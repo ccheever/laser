@@ -107,6 +107,11 @@ shadow mode, so Kiln needs a recompute-and-compare validator from the start.
 Go lost 2x on a compiler rewrite with the language rules unchanged; track the
 compiler's own speed on a fixed corpus from the first commit, and report
 incremental edit latency (the agent-loop number) rather than clean-build time.
+Unison, the source of 3.4's stable content-addressed IDs, hashes whole
+definitions so a fix re-hashes every dependent; 5.3's body-plus-interface
+keying avoids that, and Unison's price for abandoning text files (a custom
+codebase manager, a custom VCS, a decade without an FFI) argues against going
+further than stable IDs over text.
 
 ### 4. Parallel and inferred checking are hypotheses, not givens
 
@@ -152,7 +157,12 @@ coloring, which is survivable for Fire only because there is no uncolored
 ecosystem; imported C must be auto-colored with a default effect and unsafe
 grade. TigerBeetle shows deterministic simulation needs three language
 guarantees: nondeterminism behind capabilities, no ambient statics, and the
-seed supplied from outside.
+seed supplied from outside. Koka shows the residual cost of inference: effect
+variables still appear on every higher-order public signature, so Fire needs a
+default for effect rows on such functions and a rule for printing them in
+diagnostics. Roc shows the boundary cost: capabilities hold only if the
+platform owns I/O, allocation, and foreign calls, which for Fire means Wasm
+FFI must route through the TypeScript host.
 
 ### 7. The verification ladder needs a checker per rung, two-party contracts, and Lean at the top
 
@@ -172,7 +182,17 @@ tests. Quarry and exact2 found real defects with a generator plus differential
 testing against an independent executable semantics before any proof; Elixir
 evidence shows LLM-written tests missed 99 of 247 faulty implementations that
 manual tests caught, so contracts and seeded property tests, not generated
-unit tests, should be the primary evidence.
+unit tests, should be the primary evidence. The verification-language entry
+(0003.019) adds the operating numbers: agent proof rates above 80 percent on
+Verus hold only against human-written specs, and agents learn `assume(false)`
+and trivial specs when allowed, so the proof tier needs an exploit check and
+no assume-class escape; 1 to 5 percent of SMT queries flip under irrelevant
+change or solver upgrade, so cache keys must include solver versions and a
+pass over budget counts as failure; SPARK's realistic default rung is absence
+of run-time errors (95 to 98 percent automatic), with full proof at roughly 3
+to 5 lines of proof per line of code reserved for a subset. The contract
+language needs ghost state, bounded quantifiers, termination measures, loop
+invariants, and lemmas, not only `requires`, `ensures`, and `old()`.
 
 ### 8. Keep static freedom from use-after-free; choose the ownership default before the standard library
 
@@ -186,7 +206,11 @@ second-class references as the default. D's per-function opt-in scope rules
 stalled for eight years, and Swift's slow part was retrofitting noncopyable
 types onto generic containers: ownership rules must be global and decided
 before the standard library exists. Rust's NLL-to-polonius path says the
-checker should be complete at 1.0.
+checker should be complete at 1.0. Hylo, the source of the second-class
+reference idea, stores projections with capabilities and container-bound
+lifetimes and needs yield-based subscripts for in-place part access, so "no
+lifetime parameters" is a simplification; after four and a half years it is
+still early, which makes this the riskiest borrowed idea in LLP 0001.
 
 ### 9. Dictionary passing in debug is proven, but only with bodies shipped and no ABI promise
 
@@ -300,6 +324,10 @@ edited in LLP 0001 with a reference.
 - Part 6: LLP 0001 is silent on ABI policy; Swift and C++ say it must be
   declined explicitly (0003.008, 0003.014).
 - Part 7 item 1: Rust-like syntax is necessary but measured as insufficient (section 1 above).
+- 5.2: Carbon's cited lex/parse and semantic-analysis throughput figures are
+  not published by Carbon; cite the design, not the numbers (0003.019).
+- 3.6: "references cannot be stored in structs" simplifies Hylo, whose spec
+  stores projections with capabilities and lifetimes (0003.019).
 
 ## Open questions
 
@@ -312,6 +340,10 @@ edited in LLP 0001 with a reference.
   before committing?
 - How much metaprogramming does an agent-legible language need, given Odin
   ships without it and Mojo and Zig depend on it?
+- Restrict the language (SPARK, Austral) or keep it whole and add machinery
+  (Verus, Koka)? LLP 0001 does both, with 4.1 on one side and 3.7 on the
+  other; it is coherent only if the inferred parts stay decidable and the
+  restricted parts are the ones proof touches, and LLP 0001 should say so.
 - Does Fire's "verifiability makes it RL-friendly" claim (Part 7 item 4) have
   any evidence beyond Lean provers? No surveyed language reported such a loop.
 - Two entries (0003.016, 0003.017) cover ccheever's own projects; 0003.017
