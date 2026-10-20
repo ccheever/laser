@@ -1,4 +1,12 @@
-# Fire: an agent-native systems language
+# LLP 0001: Fire — an agent-native systems language
+
+**Type:** RFC
+**Status:** Draft
+**Systems:** Language, Compiler, Kiln, Pilot, Forge, Interop
+**Author:** Original repository contributors; Codex (LLP migration)
+**Date:** 2026-10-20
+**Related:** LLP 0000, LLP 0001.000
+**Provenance:** [observed] Migrated from docs/design.md at git commit 4b090c5. The original body is preserved below; only its title and this metadata were added. Its rationale and examples are proposals, not independently verified implementation claims.
 
 > **Decisions so far:** the language is called **Fire** (source files `.fire`). The scripting/light tier is **literally TypeScript** (agent-strict profile, §9.2), not a new dialect. The package registry is **npm** (§10).
 >

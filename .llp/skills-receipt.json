@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "origin": "https://github.com/ccheever/llp",
+  "tag": "v0.5.2",
+  "resolved_commit": "bf43fc0d8f9fb028a33d8c2090e398a5af8b5c8c",
+  "installed_on": "2026-10-20",
+  "profile": "core",
+  "flags": [],
+  "installation": "project-local",
+  "runtimes": [
+    ".agents/skills",
+    ".claude/skills"
+  ],
+  "hash_algorithm": "sha256",
+  "files": {
+    "ref-check": "84cab265319032ed760ff60e934092106ca43e2b70846a64f9cf5233b2a3abe5",
+    ".agents/skills/llp-adopt/SKILL.md": "a4ae6b27d44d26fe3ba6701c9d15be1823b528edca15d180ad5668ac45bc07e0",
+    ".agents/skills/llp-orient/SKILL.md": "6a421cd027e06676e2fe2ecc104ea8a7f6ab6ba4f7013fbbbbc42c52df532a90",
+    ".agents/skills/llp-create/SKILL.md": "8711aa16bd90597b66410771de8a90c6e66f1fdf9e15eec169b07cdbddb7a71d",
+    ".agents/skills/llp-review/SKILL.md": "b79df36f677dd1150b45f9ab518bb96985ee01599153a441aad3ab81abc94e5c",
+    ".agents/skills/llp-maintain/SKILL.md": "e956c3fefb0f345293b3054c7fb9af3edb31ffbd92c328510371f3074956a3ac",
+    ".claude/skills/llp-adopt/SKILL.md": "a4ae6b27d44d26fe3ba6701c9d15be1823b528edca15d180ad5668ac45bc07e0",
+    ".claude/skills/llp-orient/SKILL.md": "6a421cd027e06676e2fe2ecc104ea8a7f6ab6ba4f7013fbbbbc42c52df532a90",
+    ".claude/skills/llp-create/SKILL.md": "8711aa16bd90597b66410771de8a90c6e66f1fdf9e15eec169b07cdbddb7a71d",
+    ".claude/skills/llp-review/SKILL.md": "b79df36f677dd1150b45f9ab518bb96985ee01599153a441aad3ab81abc94e5c",
+    ".claude/skills/llp-maintain/SKILL.md": "e956c3fefb0f345293b3054c7fb9af3edb31ffbd92c328510371f3074956a3ac"
+  },
+  "source_paths": {
+    "ref-check": "ref-check",
+    ".agents/skills/llp-adopt/SKILL.md": "skills/llp-adopt/SKILL.md",
+    ".agents/skills/llp-orient/SKILL.md": "skills/llp-orient/SKILL.md",
+    ".agents/skills/llp-create/SKILL.md": "skills/llp-create/SKILL.md",
+    ".agents/skills/llp-review/SKILL.md": "skills/llp-review/SKILL.md",
+    ".agents/skills/llp-maintain/SKILL.md": "skills/llp-maintain/SKILL.md",
+    ".claude/skills/llp-adopt/SKILL.md": "skills/llp-adopt/SKILL.md",
+    ".claude/skills/llp-orient/SKILL.md": "skills/llp-orient/SKILL.md",
+    ".claude/skills/llp-create/SKILL.md": "skills/llp-create/SKILL.md",
+    ".claude/skills/llp-review/SKILL.md": "skills/llp-review/SKILL.md",
+    ".claude/skills/llp-maintain/SKILL.md": "skills/llp-maintain/SKILL.md"
+  },
+  "tooling": [
+    "ref-check"
+  ],
+  "detached": [],
+  "local_adaptations": {
+    "ref-check": {
+      "upstream_sha256": "c8055431baf17084078bcf1e18e01a85db1123ade7800bacd93c761cf094760c",
+      "reason": "Qualify the original checker contract reference with its pinned upstream URL, because Fire owns LLP 0000."
+    }
+  }
+}

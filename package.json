@@ -1,0 +1,14 @@
+{
+  "name": "fire-repository",
+  "private": true,
+  "description": "Repository checks for the Fire language design; not the Fire compiler",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "check": "node scripts/check.mjs",
+    "caps": "node scripts/caps.mjs",
+    "test": "node scripts/caps.test.mjs",
+    "issue": "node scripts/issue.mjs"
+  }
+}

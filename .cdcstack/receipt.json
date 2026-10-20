@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "origin": "https://github.com/ccheever/cdcstack",
+  "tag": null,
+  "resolved_commit": "7a2b6b4c77d65fb73b45976ce2cfe8c698fb7682",
+  "installed_on": "2026-10-20",
+  "installation": "manual-project-local",
+  "note": "Upstream has no tagged release or installer. These are explicit commit-pinned copies, not a tagged install or an automatic update contract.",
+  "hash_algorithm": "sha256",
+  "files": {
+    ".agents/skills/orchestrate/SKILL.md": "131625d60c7cea7318d9f3d996e76c99a75078d620f7c1a0912d5147990ccb85",
+    ".agents/skills/panel/SKILL.md": "f2f16c1f5c112ad4ae78543a33670f8f1f088dbaead6246961d8bd402c35e043",
+    ".agents/skills/style/SKILL.md": "bd211f74ca193fdbfa2d5e8b4715133aebbfc5f7e1e38d4af5e63f98c19a47cb",
+    ".claude/skills/orchestrate/SKILL.md": "131625d60c7cea7318d9f3d996e76c99a75078d620f7c1a0912d5147990ccb85",
+    ".claude/skills/panel/SKILL.md": "f2f16c1f5c112ad4ae78543a33670f8f1f088dbaead6246961d8bd402c35e043",
+    ".claude/skills/style/SKILL.md": "bd211f74ca193fdbfa2d5e8b4715133aebbfc5f7e1e38d4af5e63f98c19a47cb",
+    "scripts/caps.mjs": "a41e72c357fc85d86f21fefbb7354c161f4b1c77f0b78055740d9e7ef8cd5fcd",
+    "scripts/caps.test.mjs": "f547fabe8841f78f6288b65dfad29d32a3986baec72b90533a13c3bbe843cb12",
+    "scripts/issue.mjs": "679ee7de032595c5fceb571619d8d871db58fbec2e055db8efaf1a9f81f4cd3a",
+    "docs/issues.md": "2413c780f33c350973731142a4b99737e3e06a4cf6c24808ecbadaa1a5cde9ad",
+    "rules/RULES.md": "07a30c061183c2e9e5aa2f61f729ec1f2258a42518f59ece4cbf810d0cf10e30",
+    "rules/NOT-DOING.md": "6a44524c48b9713436749ceff714d8a3338d6d0d2160cfb1d61f2b02ec6b12bc"
+  },
+  "source_paths": {
+    ".agents/skills/orchestrate/SKILL.md": "skills/orchestrate/SKILL.md",
+    ".agents/skills/panel/SKILL.md": "skills/panel/SKILL.md",
+    ".agents/skills/style/SKILL.md": "skills/style/SKILL.md",
+    ".claude/skills/orchestrate/SKILL.md": "skills/orchestrate/SKILL.md",
+    ".claude/skills/panel/SKILL.md": "skills/panel/SKILL.md",
+    ".claude/skills/style/SKILL.md": "skills/style/SKILL.md",
+    "scripts/caps.mjs": "scripts/caps.mjs",
+    "scripts/caps.test.mjs": "scripts/caps.test.mjs",
+    "scripts/issue.mjs": "scripts/issue.mjs",
+    "docs/issues.md": "docs/issues.md",
+    "rules/RULES.md": "rules/RULES.md",
+    "rules/NOT-DOING.md": "rules/NOT-DOING.md"
+  },
+  "local_adaptations": {
+    "scripts/caps.mjs": {
+      "upstream_sha256": "ce084fd46a2ac602ff8f88d6f775c34e5b9e4b9682206aad3eb60d4f250b5c3c",
+      "reason": "Count project-local skills in both runtimes and recognize .fire source files."
+    },
+    "scripts/caps.test.mjs": {
+      "upstream_sha256": "5f9b1292a9cf925841b18dcffe8fc349d9592eedd0b5181c440c6671a554c5ce",
+      "reason": "Regression cases for project-local skill paths and .fire source."
+    },
+    "rules/RULES.md": {
+      "upstream_sha256": "3a939e0fbccaf962b701d6472ba56c34ea9dcd1af26cdb795f37309631055dd6",
+      "reason": "Fill project budgets, declare the actual gate, and retain Pilot/comptime as intentional language features."
+    },
+    "rules/NOT-DOING.md": {
+      "upstream_sha256": "a1dd86df3bfa74c0eb14a8e9d86e1c051e2c78c31558bf41b9b6777e7dd0682f",
+      "reason": "Fill the scope fence for the design phase and this adoption."
+    }
+  },
+  "project_owned": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "package.json",
+    "scripts/check.mjs",
+    ".github/workflows/check.yml",
+    "llp/",
+    "issues/"
+  ]
+}

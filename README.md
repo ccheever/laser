@@ -22,7 +22,35 @@ Packages are distributed through **npm**.
 
 ## Docs
 
-- [Design doc](docs/design.md)
+- [LLP 0000: project overview](llp/0000-fire.explainer.md)
+- [LLP 0000.000: the four goals of Fire](llp/0000.000-fire-goals.principles.md)
+- [LLP 0001: language design](llp/0001-fire-language-design.rfc.md)
+
+<!-- BEGIN CDCSTACK MANAGED BLOCK -->
+## Working on Fire
+
+This project uses [cdcstack](https://github.com/ccheever/cdcstack):
+[rules](rules/RULES.md), a [scope fence](rules/NOT-DOING.md),
+[LLPs](llp/0000-fire.explainer.md), and [filesystem issues](docs/issues.md).
+The language design is a Draft RFC; it describes the intended toolchain.
+
+Run repository checks with Node.js 24+ and Python 3 (no dependency install needed):
+
+```sh
+npm run check
+node scripts/issue.mjs new "Issue title" --systems "Compiler"
+```
+
+Checks inspect tracked files; add new files to git before validating them.
+One CI check, `caps`, runs budgets, caps tests, issue formatting, and LLP validation.
+These are repository tools; there is no compiler build command yet.
+Project-local LLP, style, panel, and orchestration skills are installed for Codex
+and Claude Code. See [AGENTS.md](AGENTS.md) for the working conventions.
+
+Upstream pins and file hashes are recorded in
+[the cdcstack receipt](.cdcstack/receipt.json) and
+[the LLP skills receipt](.llp/skills-receipt.json).
+<!-- END CDCSTACK MANAGED BLOCK -->
 
 ## License
 
