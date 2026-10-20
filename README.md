@@ -23,3 +23,7 @@ Packages are distributed through **npm**.
 ## Docs
 
 - [Design doc](docs/design.md)
+
+## License
+
+MIT. See [LICENSE](LICENSE).
