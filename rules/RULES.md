@@ -1,6 +1,6 @@
 # Rules
 
-**Fire optimizes for verifiable systems code and a short agent edit-to-verified loop.**
+**Fire aims to replace Rust and TypeScript with safe, fast code and a short agent loop.**
 
 Adapted from ccheever/cdcstack. Each rule is **[check]** (automated) or
 **[review]** (requires judgment). Product targets are provisional while Fire
@@ -39,7 +39,7 @@ Only the repository gate is measurable now; the other rows guide implementation.
 ## Scope
 
 - **`NOT-DOING.md` is binding.** Expanding current scope requires saying what it unblocks and what gets deferred. **[review]**
-- **Delete; don't deprecate.** No compatibility shims or migration paths before 1.0. **[review]**
+- **Delete; don't deprecate.** No legacy Fire-version shims before 1.0. This does not waive interop or existing application wire/storage compatibility. **[review]**
 - Build ahead when possible. Fire's planned comptime and Pilot interpreter are intentional execution models, not violations of this rule. **[review]**
 - **A new implementation spec needs an implementer and a date.** Unassigned exploration remains a Draft RFC, not a binding spec. **[review]**
 - **Only implemented specs bind.** A proposal with no running code cannot block a change or justify a check. **[review]**

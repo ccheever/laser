@@ -4,13 +4,16 @@
 
 Keep one coherent language and toolchain design, preserve its rationale, and
 verify repository structure in under 60 seconds. Fire currently has no runnable
-compiler. Implementation milestones and their exact language subset remain to
-be chosen; the design RFC describes intent rather than delivered behavior.
+compiler. LLP 0001 Part 8 proposes workload-led milestones for replacing Rust and
+TypeScript in exact2 and snapback4. They are not an assigned implementation
+project; the design RFC describes intent rather than delivered behavior.
 
 ## Not building in this adoption
 
 - A compiler, runtime, or backend. This change installs the working process.
-- A separate scripting language. The design's light tier is TypeScript.
+- A separate Fire scripting dialect or a permanent TypeScript-only application
+  tier. One Fire source language is the goal; JavaScript/TypeScript is an
+  interop surface while adoption proceeds.
 - A replacement package registry. npm stores packages; forge is a proposed layer over it.
 - A custom package publishing service or npm scope registration.
 - A choice of implementation language or compiler framework by implication from these tools.
@@ -24,7 +27,8 @@ as proposals. Mentioning them there does not allocate an implementation project.
 ## Process not doing
 
 - No document-before-code gate or requirement to implement every item in an RFC.
-- No speculative subsystem LLPs beyond the root and the migrated design.
+- No speculative subsystem LLPs without an authorized research/design task.
+  The current corpus and its revision are requested language planning.
 - No required panel or multi-model review for routine edits.
 - No duplicate live issue tracker, boards, sprints, assignment system, or scoring registry.
 - No lane manifests, authority maps, debt ledgers, or per-PR process metadata.
@@ -35,8 +39,9 @@ as proposals. Mentioning them there does not allocate an implementation project.
 
 ## Deliberately worse
 
-The initial scope is small, the language is unstable, and compatibility and
-migration support are deferred before 1.0. The first product budget is provisional
+The initial implementation scope is small and the language is unstable. Legacy
+Fire-version compatibility is deferred before 1.0; adapters to incumbent
+languages and preservation of application wire/storage data are adoption needs. The first product budget is provisional
 until a runnable Pilot workload can be measured. Foundation stays empty while
 the root is Draft, rather than presenting generated rationale as ratified truth.
 
@@ -44,3 +49,13 @@ the root is Draft, rather than presenting generated rationale as ratified truth.
 
 Name what it unblocks and what work or apparatus it displaces in the same change.
 Update the relevant LLP when the actual design changes.
+
+## Scope clarification — 2026-10-20
+
+ccheever requested a review and revision toward replacing Rust and TypeScript
+across exact2, snapback4, and our software. This authorizes the planning update
+and displaces the permanent TypeScript light-tier assumption. It unblocks
+application-language, host-runtime, and migration design. A compiler, consumer
+repo rewrites, new checks, a new registry, GPU/hardware backends, and remote
+cache infrastructure remain unallocated. Broad product scope is not an
+instruction to build all mechanisms together.
