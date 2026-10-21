@@ -7,13 +7,13 @@ See [LLP 0001.002](../../../llp/0001.002-fire-language.spec.md#44-refinements).
 Failing program:
 
 ```laser
-type Positive = i53 where self > 0
-fn main() { let x = Positive(0) }
+type Positive = i53 where (self > 0)
+fn main(caps: Caps) { let x = Positive.new(0) }
 ```
 
 Fixed program:
 
 ```laser
-type Positive = i53 where self > 0
-fn main() { let x = Positive(1) }
+type Positive = i53 where (self > 0)
+fn main(caps: Caps) { let x = Positive.new(1) }
 ```

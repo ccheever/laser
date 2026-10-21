@@ -671,3 +671,29 @@ fn receiver_resource_obligations_are_emitted_only_for_resource_owners() {
         );
     }
 }
+
+#[test]
+fn refinement_why_programs_trap_then_succeed() {
+    let output = laser(&["why", "E_REFINEMENT"]);
+    let page = String::from_utf8(output.stdout).unwrap();
+    let page = Json::parse(page.trim()).unwrap();
+    let programs = text(&page, "text")
+        .split("```laser\n")
+        .skip(1)
+        .map(|p| p.split("```").next().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(programs.len(), 2);
+    let dir = Temp::new();
+    for (program, exit) in programs.into_iter().zip([101, 0]) {
+        let path = dir.file("why.lsr", program);
+        let output = laser(&["run", path.to_str().unwrap()]);
+        assert_eq!(output.status.code(), Some(exit), "{program}: {output:?}");
+        if exit == 101 {
+            assert!(
+                String::from_utf8(output.stderr)
+                    .unwrap()
+                    .contains("E_REFINEMENT")
+            );
+        }
+    }
+}
