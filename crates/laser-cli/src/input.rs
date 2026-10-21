@@ -125,3 +125,11 @@ pub(crate) fn normalize(path: &Path) -> PathBuf {
     }
     normalized
 }
+
+// @ref LLP 0001.002#3-modules-packages-and-visibility — npm manifests alone do not define Laser packages.
+pub(crate) fn laser_package(path: &Path) -> bool {
+    fs::read_to_string(path.join("package.json"))
+        .ok()
+        .and_then(|text| laser_core::Json::parse(&text).ok())
+        .is_some_and(|manifest| manifest.get("laser").is_some())
+}

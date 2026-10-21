@@ -127,16 +127,16 @@ pub(crate) fn split_subject(subject: &str) -> (&str, Option<&str>) {
     }
 }
 pub(crate) fn load_file_package(path: &str) -> Result<Compilation, String> {
-    let file = FsPath::new(path);
-    let parent = file
+    let file = FsPath::new(path)
+        .canonicalize()
+        .map_err(|e| format!("{path}: {e}"))?;
+    let root = file
         .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .unwrap_or(FsPath::new("."));
-    let root = parent
-        .ancestors()
-        .find(|p| p.join("package.json").is_file())
-        .unwrap_or(parent);
-    let paths = source_paths(root, true)?;
+        .and_then(|parent| parent.ancestors().find(|p| crate::input::laser_package(p)));
+    let paths = match root {
+        Some(root) => source_paths(root, true)?,
+        None => vec![file.to_string_lossy().into_owned()],
+    };
     Compilation::load(&paths, true)
 }
 // Negative conformance fixtures are separate packages, not imported source.
@@ -174,7 +174,7 @@ pub(crate) fn source_paths(root: &FsPath, package: bool) -> Result<Vec<String>, 
                 continue;
             }
             if path.is_dir() {
-                if package && path != root && path.join("package.json").is_file() {
+                if package && path != root && crate::input::laser_package(&path) {
                     continue;
                 }
                 walk(root, &path, package, paths, errors);

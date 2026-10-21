@@ -623,6 +623,7 @@ fn backslash_filename_roundtrips_through_format_and_check() {
 #[test]
 fn type_query_loads_neighbors_and_chooses_checked_node() {
     let dir = Temp::new();
+    dir.file("package.json", "{\"laser\":{}}");
     dir.file("a.lsr", "fn other() -> i53 { 42 }\n");
     let source = "fn main(caps: Caps) { let answer = other() }\nobject type Cell = { n: i53 }\nimpl Cell { fn read(self) -> i53 { self.n } }\nfn identity() { let f = |x: i53| x }\n";
     let path = dir.file("b.lsr", source);

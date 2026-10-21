@@ -496,3 +496,39 @@ fn run_stderr_records_are_complete_json_and_json_diagnostics_are_explicit() {
             .any(|r| text(&r, "code") == "E_UNRESOLVED_NAME")
     );
 }
+
+#[test]
+fn standalone_queries_ignore_siblings_and_non_laser_manifests() {
+    let dir = Temp::new();
+    let path = dir.file("one.lsr", "fn answer() -> i53 { 42 }\n");
+    dir.file("bad.lsr", "fn broken() { missing }\n");
+    dir.file("package.json", "{\"name\":\"ordinary-node-package\"}");
+    for relative in [false, true] {
+        for (kind, suffix) in [
+            ("type", ":1:22"),
+            ("context", ":answer"),
+            ("access", ":answer"),
+            ("storage", ":answer"),
+            ("effects", ""),
+        ] {
+            let subject = format!(
+                "{}{suffix}",
+                if relative {
+                    "one.lsr".into()
+                } else {
+                    path.display().to_string()
+                }
+            );
+            let result = Command::new(env!("CARGO_BIN_EXE_laser"))
+                .current_dir(&dir.0)
+                .args(["query", kind, &subject])
+                .output()
+                .unwrap();
+            assert!(result.status.success(), "{result:?}");
+            assert!(
+                !String::from_utf8_lossy(&result.stdout).contains("E_UNRESOLVED_NAME"),
+                "{result:?}"
+            );
+        }
+    }
+}

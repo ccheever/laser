@@ -49,7 +49,7 @@ impl Compilation {
         }
         let package_root = root
             .ancestors()
-            .find(|p| p.join("package.json").is_file())
+            .find(|p| crate::input::laser_package(p))
             .unwrap_or(root);
         let package_root = if inputs.in_memory {
             Path::new("")
