@@ -7,12 +7,14 @@
 //! @ref LLP 0001.003#1-the-laser-command — `laser fmt` is the canonical writer
 
 pub mod ast;
+pub mod ident;
 pub mod lexer;
 pub mod parser;
 pub mod printer;
 pub mod token;
 
 pub use ast::File;
+pub use ident::{assign_ids, duplicate_ids};
 pub use lexer::lex;
 pub use parser::parse_file;
 pub use printer::print_file;
