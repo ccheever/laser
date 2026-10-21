@@ -204,7 +204,7 @@ impl Task<T> {
 }
 
 /// Lets other runnable tasks run before this one continues.
-#[intrinsic("yield_now")] pub fn yield_now() -> Future<()> ! {async}
+#[intrinsic("yield_now")] pub fn yield_now() -> Future<Result<(), Cancelled>> ! {async}
 
 // ---------------------------------------------------------------------------
 // Capabilities. Opaque, copyable values that only trusted host primitives
@@ -231,7 +231,7 @@ impl Clock {
   #[intrinsic("clock.now")] fn now(self) -> i53 ! {io}
   /// Resolves when the clock reaches `now + ms`; the fake advances only
   /// through `advance` or the session's `clock` operation.
-  #[intrinsic("clock.sleep")] fn sleep(self, ms: i53) -> Future<()> ! {io, async}
+  #[intrinsic("clock.sleep")] fn sleep(self, ms: i53) -> Future<Result<(), Cancelled>> ! {io, async}
   /// Fake only: advance simulated time, delivering due sleeps in order.
   #[intrinsic("clock.advance")] fn advance(self, ms: i53) ! {io}
 }
@@ -333,3 +333,6 @@ impl f64 {
 
 /// Traps with `E_UNREACHABLE`.
 #[intrinsic("unreachable")] pub fn unreachable() -> Never ! {trap}
+
+/// Marks listener delivery in the deterministic trace; payload is redacted.
+#[intrinsic("trace.notify")] pub fn trace_notify(listener: i53, payload: string)

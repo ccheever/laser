@@ -1,0 +1,94 @@
+use super::{Evaluator, Flow, program::path_name};
+use crate::{
+    fault::{RuntimeResult, Trap},
+    place::{Place, Projection},
+    value::Value,
+};
+use laser_syntax::ast::{Expr, ExprKind};
+
+impl Evaluator<'_> {
+    pub(crate) fn place(&mut self, expr: &Expr) -> Result<Place, Flow> {
+        match &expr.kind {
+            ExprKind::Path(path) => {
+                let name = path_name(path);
+                if let Some(p) = self.lookup(&name) {
+                    return Ok(p);
+                }
+                let Some(first) = path.segments.first() else {
+                    return Err(Trap::type_error("place path").into());
+                };
+                let mut place = self.lookup(&first.name.name).ok_or_else(|| {
+                    Trap::new("E_UNRESOLVED_NAME", format!("unknown local {name}"))
+                })?;
+                for segment in path.segments.iter().skip(1) {
+                    place = self.project(place, Projection::Field(segment.name.name.clone()))?;
+                }
+                Ok(place)
+            }
+            ExprKind::Field { base, name } => {
+                let place = self.base_place(base)?;
+                self.project(place, Projection::Field(name.name.clone()))
+                    .map_err(Flow::from)
+            }
+            ExprKind::Index { base, index } => {
+                let place = self.base_place(base)?;
+                let value = self.cx.world().heap.read(&place)?;
+                self.temporaries.push(value.clone());
+                let key = self.expr(index);
+                self.temporaries.pop();
+                let key = key?;
+                let projection = if let Value::Map(xs) = &value {
+                    let key = match self.cx.world().heap.search(xs, &key)? {
+                        Ok(i) => xs[i].0.clone(),
+                        Err(_) => key,
+                    };
+                    Projection::Key(key)
+                } else {
+                    Projection::Index(key.as_index()?)
+                };
+                self.project(place, projection).map_err(Flow::from)
+            }
+            _ => Err(Trap::type_error("assignable place").into()),
+        }
+    }
+    fn base_place(&mut self, base: &Expr) -> Result<Place, Flow> {
+        if self.is_place(base) {
+            return self.place(base);
+        }
+        let value = self.expr(base)?;
+        Ok(self.cx.world_mut().heap.cell(value))
+    }
+    pub(crate) fn is_place(&self, expr: &Expr) -> bool {
+        match &expr.kind {
+            ExprKind::Path(path) => path
+                .segments
+                .first()
+                .is_some_and(|p| self.lookup(&p.name.name).is_some()),
+            ExprKind::Field { base, .. } | ExprKind::Index { base, .. } => self.is_place(base),
+            _ => false,
+        }
+    }
+    fn project(&self, mut place: Place, projection: Projection) -> RuntimeResult<Place> {
+        let value = self.cx.world().heap.read(&place)?;
+        match value {
+            Value::Object(r) => place = Place::root(r),
+            Value::Frozen(r) => {
+                place = Place::root(r);
+                place.readonly = true;
+            }
+            Value::Resource(r) | Value::Handle(r) | Value::Task(r) => place = Place::root(r),
+            _ => {}
+        }
+        place.path.push(projection);
+        Ok(place)
+    }
+    pub(crate) fn read_expr_place(&mut self, expr: &Expr) -> super::EvalResult {
+        let place = self.place(expr)?;
+        if self.program.tables.moves.contains(&expr.id) {
+            self.cx.world().check_write(&place, true)?;
+            Ok(self.cx.world_mut().heap.take(&place)?)
+        } else {
+            Ok(self.cx.world().heap.read(&place)?)
+        }
+    }
+}
