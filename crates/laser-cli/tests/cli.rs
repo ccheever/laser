@@ -90,7 +90,7 @@ fn fixture_listing_reports_total_and_area_mode_expectation_counts() {
     );
 }
 #[test]
-fn session_stub_responds_to_every_request_and_preserves_ids() {
+fn session_responds_to_every_request_and_preserves_ids() {
     let mut child = Command::new(env!("CARGO_BIN_EXE_laser"))
         .args(["pilot", "--session"])
         .stdin(Stdio::piped())
@@ -106,14 +106,14 @@ fn session_stub_responds_to_every_request_and_preserves_ids() {
         )
         .unwrap();
     let result = child.wait_with_output().unwrap();
-    assert_eq!(result.status.code(), Some(2));
+    assert_eq!(result.status.code(), Some(0));
     let records = lines(&result.stdout);
     assert_eq!(records.len(), 3);
     assert_eq!(records[0].get("id").and_then(Json::as_i64), Some(1));
     assert_eq!(records[2].get("id").and_then(Json::as_i64), Some(2));
     assert_eq!(
-        records[2].get("status").and_then(Json::as_str),
-        Some("not_implemented")
+        records[2].get("code").and_then(Json::as_str),
+        Some("E_UNEXPECTED_TOKEN")
     );
 }
 #[test]

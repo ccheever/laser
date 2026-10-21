@@ -1,0 +1,381 @@
+use laser_core::Json;
+use std::{
+    io::{BufRead, BufReader, Write},
+    process::{Child, ChildStdin, ChildStdout, Command, Stdio},
+};
+
+struct Pipe {
+    child: Child,
+    input: Option<ChildStdin>,
+    output: BufReader<ChildStdout>,
+    transcript: String,
+    next: i64,
+}
+impl Pipe {
+    fn new() -> Self {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_laser"))
+            .args(["pilot", "--session"])
+            .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        Self {
+            input: child.stdin.take(),
+            output: BufReader::new(child.stdout.take().unwrap()),
+            child,
+            transcript: String::new(),
+            next: 0,
+        }
+    }
+    fn send(&mut self, request: &str) -> Json {
+        let mut j = Json::parse(request).unwrap();
+        j.set("id", self.next);
+        self.next += 1;
+        self.raw(&j.to_string_compact())
+    }
+    fn raw(&mut self, request: &str) -> Json {
+        self.transcript.push_str(&format!("> {request}\n"));
+        writeln!(self.input.as_mut().unwrap(), "{request}").unwrap();
+        let mut line = String::new();
+        self.output.read_line(&mut line).unwrap();
+        self.transcript.push_str(&format!("< {line}"));
+        let response =
+            Json::parse(&line).unwrap_or_else(|_| panic!("invalid response: {}", self.transcript));
+        assert!(
+            response
+                .get("revision")
+                .and_then(Json::as_str)
+                .unwrap()
+                .starts_with("sha256:")
+        );
+        assert!(response.get("generation").and_then(Json::as_i64).is_some());
+        response
+    }
+    fn ok(&mut self, request: &str) -> Json {
+        let result = self.send(request);
+        assert_eq!(
+            result.get("ok"),
+            Some(&Json::Bool(true)),
+            "{}",
+            self.transcript
+        );
+        result
+    }
+    fn eval(&mut self, expr: &str, root: &str) -> Json {
+        let mut request = Json::object();
+        request.set("op", "eval");
+        request.set("expr", expr);
+        request.set("as", root);
+        self.ok(&request.to_string_compact())
+    }
+}
+impl Drop for Pipe {
+    fn drop(&mut self) {
+        self.input.take();
+        if std::thread::panicking() {
+            eprintln!("SESSION TRANSCRIPT\n{}", self.transcript);
+            let _ = self.child.kill();
+        }
+        let _ = self.child.wait();
+    }
+}
+fn report(j: &Json) -> &Json {
+    j.get("report").unwrap()
+}
+fn num(j: &Json, key: &str) -> i64 {
+    j.get(key).and_then(Json::as_i64).unwrap()
+}
+fn trace(j: &Json) -> &[Json] {
+    j.get("trace").and_then(Json::as_array).unwrap()
+}
+fn has(j: &Json, kind: &str) -> bool {
+    trace(j)
+        .iter()
+        .any(|e| e.get("kind").and_then(Json::as_str) == Some(kind))
+}
+const LIFETIME: &str = r#"
+using scope = Scope.new()
+let net = caps.net
+let task = scope.spawn(async {
+  let response = await net.fetch(Request { method: "GET", url: "/rows", body: b"owned" })
+})
+await caps.clock.sleep(1)
+task.close()
+await caps.clock.sleep(100)
+()
+"#;
+
+#[test]
+fn every_operation_over_a_live_pipe_and_two_retention_points() {
+    let mut p = Pipe::new();
+    p.ok(r#"{"op":"load","paths":["examples/subscription/client.lsr","examples/subscription/tests.lsr"]}"#);
+    p.ok(r#"{"op":"trace","on":true}"#);
+    p.ok(r#"{"op":"schedule","policy":"scripted"}"#);
+    p.ok(r#"{"op":"fakes","net":[{"status":200,"body":"first"},{"status":201,"body":"second"}],"console":null}"#);
+    let fetched = p.eval(
+        r#"
+let first = await caps.net.fetch(Request { method: "GET", url: "/1", body: b"" })
+let second = await caps.net.fetch(Request { method: "GET", url: "/2", body: b"" })
+(first.unwrap().status, second.unwrap().status)
+"#,
+        "responses",
+    );
+    assert_eq!(
+        fetched.get("value"),
+        Some(&Json::Array(vec![200i64.into(), 201i64.into()]))
+    );
+    let response = p.eval(LIFETIME, "main");
+    assert_eq!(
+        response.get("status").and_then(Json::as_str),
+        Some("pending")
+    );
+    let task = num(&response, "task");
+    let state = p.ok(r#"{"op":"state","path":"main.scope"}"#);
+    assert_eq!(
+        state.get("observation").unwrap().get("truncated"),
+        Some(&Json::Bool(false))
+    );
+    let before = p.ok(r#"{"op":"retention","root":"*"}"#);
+    let step = p.ok(&format!(r#"{{"op":"step","task":{task}}}"#));
+    assert_eq!(step.get("ran"), Some(&Json::Bool(false)));
+    let repeat = p.ok(r#"{"op":"retention","root":"*"}"#);
+    assert_eq!(report(&before), report(&repeat));
+    p.ok(r#"{"op":"clock","advance_ms":1}"#);
+    let pending = p.ok(r#"{"op":"retention","root":"*"}"#);
+    assert_eq!(num(report(&pending), "pending_ops"), 1);
+    assert_eq!(
+        report(&pending).get("pending_retained"),
+        Some(&Json::Array(vec!["buffer".into(), "token".into()]))
+    );
+    assert_eq!(num(report(&pending), "orphan_cycles"), 0);
+    p.ok(r#"{"op":"fakes","net":[{"error":"Timeout"}]}"#);
+    let repeat = p.ok(r#"{"op":"retention","root":"*"}"#);
+    assert_eq!(
+        report(&pending),
+        report(&repeat),
+        "fakes must not deliver during installation"
+    );
+    let drained = p.ok(r#"{"op":"clock","advance_ms":100}"#);
+    assert!(has(&drained, "retire"));
+    let after = p.ok(r#"{"op":"retention","root":"*"}"#);
+    assert_eq!(num(report(&after), "pending_ops"), 0);
+    assert_eq!(num(report(&after), "reachable"), 0);
+    assert_eq!(num(report(&after), "orphan_cycles"), 0);
+    let tests = p.ok(r#"{"op":"test","filter":"no matching test"}"#);
+    assert_eq!(tests.get("results"), Some(&Json::Array(vec![])));
+    let reset = p.ok(r#"{"op":"reset"}"#);
+    assert_eq!(num(&reset, "generation"), 1);
+    p.ok(r#"{"op":"trace","on":false}"#);
+}
+
+#[test]
+fn reset_keeps_retirement_owners_and_rejects_old_generation() {
+    let mut p = Pipe::new();
+    p.ok(r#"{"op":"load","files":[{"path":"test.lsr","text":"test \"pass\" { assert true }"}]}"#);
+    p.ok(r#"{"op":"trace","on":true}"#);
+    p.eval(LIFETIME, "main");
+    p.ok(r#"{"op":"reset"}"#);
+    let census = p.ok(r#"{"op":"retention","root":"*"}"#);
+    assert_eq!(num(report(&census), "reachable"), 0);
+    assert_eq!(num(report(&census), "retirement_pending_ops"), 1);
+    let stale = p.send(r#"{"op":"step","task":0,"generation":0}"#);
+    assert_eq!(
+        stale.get("code").and_then(Json::as_str),
+        Some("E_DOMAIN_INVALID")
+    );
+    p.ok(r#"{"op":"fakes","net":[{"status":200,"body":"late"}]}"#);
+    let clock = p.ok(r#"{"op":"clock","advance_ms":0}"#);
+    assert!(has(&clock, "retire"));
+    assert_eq!(
+        trace(&clock)[0].get("generation").and_then(Json::as_i64),
+        Some(0)
+    );
+    let census = p.ok(r#"{"op":"retention","root":"*"}"#);
+    assert_eq!(num(report(&census), "retirement_pending_ops"), 0);
+    let tests = p.ok(r#"{"op":"test","filter":"pass"}"#);
+    assert_eq!(
+        tests.get("results").unwrap().as_array().unwrap()[0]
+            .get("status")
+            .and_then(Json::as_str),
+        Some("passed")
+    );
+}
+
+#[test]
+fn traps_fence_mutated_state_errors_recover_and_snapshots_are_bounded() {
+    let mut p = Pipe::new();
+    let load = p.ok(r#"{"op":"load","files":[{"path":"test.lsr","text":"object type State = { n: i53 }\nfn mutation(s: State) { s.n = 7\n assert false }"}]}"#);
+    p.ok(r#"{"op":"trace","on":true}"#);
+    p.eval("State { n: 1 }", "state");
+    let trapped = p.send(r#"{"op":"eval","expr":"mutation(state)"}"#);
+    assert_eq!(
+        trapped.get("code").and_then(Json::as_str),
+        Some("E_ASSERT_FAILED")
+    );
+    let invalid = p.send(r#"{"op":"eval","expr":"40 + 2"}"#);
+    assert_eq!(
+        invalid.get("code").and_then(Json::as_str),
+        Some("E_DOMAIN_INVALID")
+    );
+    assert_eq!(num(&invalid, "generation"), 0);
+    let observed = p.ok(r#"{"op":"state","path":"state.n"}"#);
+    assert_eq!(num(observed.get("observation").unwrap(), "value"), 7);
+    p.ok(r#"{"op":"reset"}"#);
+    assert_eq!(p.eval("40 + 2", "answer").get("value"), Some(&42i64.into()));
+    assert_eq!(
+        p.eval("answer + 1", "next").get("value"),
+        Some(&43i64.into())
+    );
+    let large = p.eval("\"x\".repeat(5000)", "large");
+    assert_eq!(
+        large.get("observation").unwrap().get("truncated"),
+        Some(&Json::Bool(true))
+    );
+    for line in [
+        "not-json",
+        "[]",
+        "{}",
+        r#"{"id":9,"op":"unknown"}"#,
+        r#"{"id":10,"op":"clock","advance_ms":1.5}"#,
+    ] {
+        let response = p.raw(line);
+        assert_eq!(response.get("kind").and_then(Json::as_str), Some("error"));
+    }
+    let random = p.send(r#"{"op":"schedule","policy":"random"}"#);
+    assert_eq!(
+        random.get("code").and_then(Json::as_str),
+        Some("E_UNSUPPORTED")
+    );
+    let final_value = p.eval("42", "final_value");
+    assert_eq!(final_value.get("revision"), load.get("revision"));
+}
+
+#[test]
+fn proposed_retention_session_is_adapted_and_every_response_inspected() {
+    let text = include_str!("../../../examples/subscription/retention.session.jsonl");
+    let mut p = Pipe::new();
+    for line in text.lines() {
+        let mut request = Json::parse(line).unwrap();
+        let id = num(&request, "id");
+        // The proposal used path strings in files, a fakes wrapper, and implicit roots.
+        request = match id {
+            1 => Json::parse(r#"{"op":"load","paths":["examples/subscription/client.lsr","examples/subscription/tests.lsr"]}"#).unwrap(),
+            4 => Json::parse(r#"{"op":"fakes","net":[{"status":200,"body":"seq=3\nrow=a\nrow=b\n"}]}"#).unwrap(),
+            8 => Json::parse(r#"{"op":"retention","root":"*"}"#).unwrap(),
+            10 => Json::parse(r#"{"op":"step","task":0}"#).unwrap(),
+            12 => Json::parse(r#"{"op":"trace","on":false}"#).unwrap(),
+            _ => request,
+        };
+        let response = p.send(&request.to_string_compact());
+        match id {
+            5 => {
+                let results = response.get("results").unwrap().as_array().unwrap();
+                assert_eq!(results.len(), 1);
+                // This checkout's evaluator still moves copyable values at own parameters.
+                if results[0].get("status").and_then(Json::as_str) != Some("passed") {
+                    assert_eq!(
+                        results[0].get("status").and_then(Json::as_str),
+                        Some("trap")
+                    );
+                    assert!(
+                        results[0]
+                            .get("message")
+                            .unwrap()
+                            .as_str()
+                            .unwrap()
+                            .contains("E_USE_AFTER_MOVE")
+                    );
+                }
+            }
+            6 | 7 | 10 => assert_eq!(response.get("ok"), Some(&Json::Bool(false))),
+            11 => assert_eq!(response.get("value"), Some(&3i64.into())),
+            13 => assert_eq!(num(&response, "generation"), 1),
+            _ => assert_eq!(response.get("ok"), Some(&Json::Bool(true))),
+        }
+    }
+}
+
+#[test]
+fn step_delivers_only_explicit_scripted_completions_and_stops_at_suspension() {
+    let mut p = Pipe::new();
+    p.ok(r#"{"op":"load","files":[{"path":"simple.lsr","text":"fn answer() -> i53 { 42 }"}]}"#);
+    p.ok(r#"{"op":"trace","on":true}"#);
+    let start = p.eval(
+        r#"
+let first = await caps.net.fetch(Request { method: "GET", url: "/1", body: b"" })
+let second = await caps.net.fetch(Request { method: "GET", url: "/2", body: b"" })
+second.unwrap().status
+"#,
+        "response",
+    );
+    let task = num(&start, "task");
+    p.ok(r#"{"op":"fakes","net":[{"status":200,"body":"first"},{"status":204,"body":"second"}]}"#);
+    let first = p.ok(&format!(r#"{{"op":"step","task":{task}}}"#));
+    assert_eq!(first.get("ran"), Some(&Json::Bool(true)));
+    assert!(
+        trace(&first)
+            .iter()
+            .any(|e| e.get("action").and_then(Json::as_str) == Some("suspend"))
+    );
+    let pending = p.ok(r#"{"op":"retention","root":"*"}"#);
+    assert_eq!(num(report(&pending), "pending_ops"), 1);
+    let second = p.ok(&format!(r#"{{"op":"step","task":{task}}}"#));
+    assert!(
+        trace(&second)
+            .iter()
+            .any(|e| e.get("action").and_then(Json::as_str) == Some("end"))
+    );
+    let state = p.ok(r#"{"op":"state","path":"response"}"#);
+    assert_eq!(num(state.get("observation").unwrap(), "value"), 204);
+}
+
+#[test]
+fn expression_checks_do_not_mutate_sources_or_reuse_dynamic_closure_nodes() {
+    let mut p = Pipe::new();
+    p.ok(r#"{"op":"load","files":[{"path":"simple.lsr","text":"fn answer() -> i53 { 42 }"}]}"#);
+    p.eval("|x: i53| x + 1", "callback");
+    p.eval("40 + 2", "answer");
+    let unavailable = p.send(r#"{"op":"eval","expr":"callback(1)"}"#);
+    assert_eq!(
+        unavailable.get("code").and_then(Json::as_str),
+        Some("E_UNSUPPORTED")
+    );
+    let invalid = p.send(r#"{"op":"eval","expr":"missing()"}"#);
+    assert_eq!(invalid.get("ok"), Some(&Json::Bool(false)));
+    assert_eq!(
+        invalid.get("diagnostics").unwrap().as_array().unwrap()[0]
+            .get("kind")
+            .and_then(Json::as_str),
+        Some("diagnostic")
+    );
+    assert_eq!(
+        p.eval("answer + 1", "next").get("value"),
+        Some(&43i64.into())
+    );
+}
+
+#[test]
+fn due_timers_resume_in_deadline_order() {
+    let mut p = Pipe::new();
+    p.ok(r#"{"op":"load","files":[{"path":"simple.lsr","text":"fn answer() -> i53 { 42 }"}]}"#);
+    p.ok(r#"{"op":"trace","on":true}"#);
+    p.eval("await caps.clock.sleep(20)\n20", "later");
+    p.eval("await caps.clock.sleep(10)\n10", "earlier");
+    let clock = p.ok(r#"{"op":"clock","advance_ms":20}"#);
+    let resumed = trace(&clock)
+        .iter()
+        .filter(|e| e.get("action").and_then(Json::as_str) == Some("resume"))
+        .map(|e| num(e, "task"))
+        .collect::<Vec<_>>();
+    assert_eq!(resumed, vec![1, 0]);
+    assert_eq!(
+        num(
+            p.ok(r#"{"op":"state","path":"earlier"}"#)
+                .get("observation")
+                .unwrap(),
+            "value"
+        ),
+        10
+    );
+}

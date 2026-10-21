@@ -1,20 +1,13 @@
-Every task is parked and the root has no result.
+# E_ASYNC_STALLED
 
-[observed] Pilot reports this when execution cannot progress without a fake
-completion or clock advance. See [LLP 0001.002](../../../llp/0001.002-fire-language.spec.md#11-async-tasks-and-cancellation).
+A batch Pilot run has unfinished tasks, but none can run. A task may be
+waiting for a fake network response or for simulated time to advance.
 
-Failing program:
+Supply the scripted completion with `net.respond` or `net.fail`, or advance
+the fake clock. Yield so the task can submit its operation before releasing
+its completion. Check that every spawned task can finish or acknowledge
+cancellation before its scope closes.
 
-```laser
-test "parked forever" {
-  let caps = Caps.fake()
-  await caps.clock.sleep(10)
-}
-```
-
-Arrange a runnable task to advance the fake clock or release the scripted
-network response before awaiting its dependent task. A host capability must
-supply its completion through the host adapter. A stalled run is a trap,
-not evidence that the test passed.
-
-Related: `E_DOMAIN_INVALID`, `E_UNSUPPORTED`.
+A retained session reports a parked evaluation as `pending`; use `clock`,
+`step`, or another evaluation to deliver the missing input. Batch runs have
+no later request to supply it, so they report this trap.

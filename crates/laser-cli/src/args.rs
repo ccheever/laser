@@ -11,7 +11,7 @@ pub(crate) enum Command {
     Session,
     Fixtures(Option<String>),
 }
-pub(crate) const HELP: &str = "laser check <paths>\nlaser run <path> [--target pilot]\nlaser test <path> [filter]\nlaser fmt <paths> [--check]\nlaser why <CODE>\nlaser query <symbols|type|effects> <subject>\nlaser pilot --session\nlaser --version\nlaser --help\nAdd --human for prose; the default is JSON lines.";
+pub(crate) const HELP: &str = "laser check <paths>\nlaser run <path> [--target pilot]\nlaser test <path> [filter]\nlaser fmt <paths> [--check]\nlaser why <CODE>\nlaser query <symbols|type|effects|capabilities> <subject>\nlaser pilot --session\nlaser --version\nlaser --help\nAdd --human for prose; the default is JSON lines.";
 pub(crate) fn parse(args: &[String]) -> Result<Command, String> {
     let args = args
         .iter()
@@ -53,9 +53,13 @@ pub(crate) fn parse(args: &[String]) -> Result<Command, String> {
             Command::Fmt(paths.iter().map(|s| s.to_string()).collect(), check)
         }
         ("why", [code]) => Command::Why(code.to_string()),
-        ("query", [kind @ ("symbols" | "type" | "effects"), subject]) => {
-            Command::Query(kind.to_string(), subject.to_string())
-        }
+        (
+            "query",
+            [
+                kind @ ("symbols" | "type" | "effects" | "capabilities"),
+                subject,
+            ],
+        ) => Command::Query(kind.to_string(), subject.to_string()),
         ("pilot", ["--session"]) => Command::Session,
         ("--list-fixtures", []) => Command::Fixtures(None),
         ("--list-fixtures", [p]) if !p.starts_with('-') => Command::Fixtures(Some(p.to_string())),

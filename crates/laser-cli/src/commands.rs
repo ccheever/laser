@@ -20,6 +20,9 @@ pub(crate) struct Compilation {
 impl Compilation {
     pub fn load(paths: &[String], check: bool) -> Result<Self, String> {
         let inputs = Inputs::read(paths)?;
+        Self::from_inputs(inputs, check)
+    }
+    pub(crate) fn from_inputs(inputs: Inputs, check: bool) -> Result<Self, String> {
         let mut parse_diags = Diagnostics::new();
         let mut files = Vec::new();
         let mut next = 0;
@@ -128,6 +131,40 @@ impl Compilation {
     }
 }
 
+pub(crate) fn source_paths(sources: &laser_core::SourceMap) -> Vec<(laser_core::FileId, String)> {
+    let sources = sources.files();
+    let mut root = Path::new(&sources[0].path)
+        .parent()
+        .unwrap_or(Path::new(""));
+    while sources
+        .iter()
+        .any(|s| !Path::new(&s.path).starts_with(root))
+    {
+        let Some(parent) = root.parent() else {
+            root = Path::new("");
+            break;
+        };
+        root = parent;
+    }
+    let package_root = root
+        .ancestors()
+        .find(|p| p.join("package.json").is_file())
+        .unwrap_or(root);
+    sources
+        .iter()
+        .map(|s| {
+            (
+                s.id,
+                Path::new(&s.path)
+                    .strip_prefix(package_root)
+                    .unwrap_or(Path::new(&s.path))
+                    .to_string_lossy()
+                    .replace('\\', "/"),
+            )
+        })
+        .collect()
+}
+
 pub(crate) fn execute(
     command: Command,
     stdin: &mut dyn BufRead,
@@ -168,7 +205,7 @@ pub(crate) fn execute(
         Command::Test(path, filter) => test_program(&path, filter.as_deref(), out),
         Command::Fmt(paths, check) => format::execute(&paths, check, out),
         Command::Query(kind, subject) => query::execute(&kind, &subject, out),
-        Command::Session => session_stub(stdin, out),
+        Command::Session => crate::session::serve(stdin, out),
         Command::Fixtures(path) => {
             let default = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/conformance");
             let root = path.as_deref().map(Path::new).unwrap_or(&default);
@@ -284,65 +321,4 @@ fn test_program(path: &str, filter: Option<&str>, out: &mut Output<'_>) -> Resul
     r.set("elapsed_ms", started.elapsed().as_millis() as i64);
     out.emit(r);
     Ok(i32::from(c.errors() != 0 || failed != 0))
-}
-
-// LANE-STUB: replace when lane 3 exports its session. No operation advances fake state here.
-fn session_stub(stdin: &mut dyn BufRead, out: &mut Output<'_>) -> Result<i32, String> {
-    let revision = laser_core::revision_of(&[]);
-    let mut code = 0;
-    for line in stdin.lines() {
-        let line = line.map_err(|e| format!("session input: {e}"))?;
-        if line.trim().is_empty() {
-            continue;
-        }
-        let request = Json::parse(&line);
-        let mut r = record("error", &revision);
-        match request {
-            Ok(request) => {
-                if let Some(id) = request.get("id") {
-                    r.set("id", id.clone());
-                }
-                if let Some(op) = request.get("op").and_then(Json::as_str) {
-                    if !matches!(
-                        op,
-                        "load"
-                            | "eval"
-                            | "test"
-                            | "trace"
-                            | "clock"
-                            | "fakes"
-                            | "schedule"
-                            | "state"
-                            | "step"
-                            | "retention"
-                            | "reset"
-                    ) {
-                        r.set("message", format!("unknown session operation `{op}`"));
-                        out.emit(r);
-                        code = 2;
-                        continue;
-                    }
-                    r.set("kind", "enforcement");
-                    r.set("rule", "pilot-session");
-                    r.set("mode", "unsupported");
-                    r.set("op", op);
-                    r.set("status", "not_implemented");
-                    r.set(
-                        "message",
-                        "Pilot session is not implemented (no public session entry point)",
-                    );
-                    code = code.max(1);
-                } else {
-                    r.set("message", "session request requires a string `op`");
-                    code = 2;
-                }
-            }
-            Err(e) => {
-                r.set("message", format!("invalid session JSON: {e:?}"));
-                code = 2;
-            }
-        }
-        out.emit(r);
-    }
-    Ok(code)
 }

@@ -1,12 +1,13 @@
-Pilot refuses entry into a state generation invalidated by a trap.
+# E_DOMAIN_INVALID
 
-[observed] Pilot's current runtime emits this code from its domain entry guard.
-See [LLP 0001.002](../../../llp/0001.002-fire-language.spec.md#10-errors-assertions-and-traps).
+A previous trap invalidated the retained Pilot execution domain, or a request
+names an older execution generation. Entry into damaged state is refused.
 
-A trap can leave partially mutated state. Discard an isolated test fixture,
-or reset a retained session before entering a fresh generation. Pending host
-operations still need independent retirement; resetting state does not prove
-that retirement occurred. Do not catch this result and reenter the damaged
-generation.
+Send `reset` to establish a fresh generation, then recreate the program state.
+A reset preserves the loaded source revision and fences old task and object
+identities. Pending host operations keep their own buffers and fenced tokens
+until their completions retire; reset is not proof of retirement.
 
-Related: `E_ASSERT_FAILED`, `E_ASYNC_STALLED`.
+Correct the original trap before rerunning the program. Inspection is copied
+and cannot repair partially mutated state. Use the generation returned by
+reset on subsequent requests that carry execution identities.
