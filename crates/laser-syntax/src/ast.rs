@@ -248,7 +248,7 @@ pub enum VariantPayload {
     Record(Vec<Field>),
 }
 
-/// `trait A: B { type Item  fn f(self) -> Self::Item  fn g(x: i53) -> i53 { … } }`
+/// `trait A: B { type Item  fn f(self) -> Self.Item  fn g(x: i53) -> i53 { … } }`
 /// @ref LLP 0001.002#46-generics-and-traits
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TraitDecl {
@@ -263,6 +263,8 @@ pub enum TraitItem {
     /// A required (no body) or provided (with body) method.
     Fn(Item),
     AssocType(Ident),
+    /// Associated type declaration, including attributes and an optional default.
+    Type(Item),
 }
 
 /// `impl<T: Eq> Codec for Message<T> { … }` or `impl Client { … }`.
@@ -278,6 +280,8 @@ pub struct ImplDecl {
 pub enum ImplItem {
     Fn(Item),
     AssocType(Ident, Type),
+    /// Associated type declaration, including attributes and an optional definition.
+    Type(Item),
 }
 
 /// `pub resource Subscription { registration: Handle<Watch>  fn close(own self) ! {io} }`
@@ -337,7 +341,12 @@ pub enum TypeKind {
     /// `(A, B)`; `()` is the unit type.
     Tuple(Vec<Type>),
     /// `fn(A, B) -> R ! {e}`; `async fn(…)` is spelled with `is_async`.
-    Fn { is_async: bool, params: Vec<Type>, ret: Option<Box<Type>>, effects: Option<EffectRow> },
+    Fn {
+        is_async: bool,
+        params: Vec<Type>,
+        ret: Option<Box<Type>>,
+        effects: Option<EffectRow>,
+    },
     /// `T @r`.
     Region { inner: Box<Type>, region: Ident },
     /// `T where expr`, with `self` bound to the value in `expr`.
@@ -366,17 +375,38 @@ pub struct Stmt {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum StmtKind {
     /// `let x = e`, `let mut x: T = e`, `let (a, b) = e`.
-    Let { mutable: bool, pat: Pattern, ty: Option<Type>, init: Expr },
+    Let {
+        mutable: bool,
+        pat: Pattern,
+        ty: Option<Type>,
+        init: Expr,
+    },
     /// `using sub = e`: a resource closed at block end.
-    Using { name: Ident, init: Expr },
+    Using {
+        name: Ident,
+        init: Expr,
+    },
     /// `provide caps.net as net, caps.clock as clock { … }`.
-    Provide { bindings: Vec<ProvideBinding>, body: Block },
+    Provide {
+        bindings: Vec<ProvideBinding>,
+        body: Block,
+    },
     /// `region scratch { … }`.
-    Region { name: Ident, body: Block },
+    Region {
+        name: Ident,
+        body: Block,
+    },
     /// `x = e`, `x.f = e`, `xs[i] = e`, `x += e`.
-    Assign { target: Expr, op: Option<BinOp>, value: Expr },
+    Assign {
+        target: Expr,
+        op: Option<BinOp>,
+        value: Expr,
+    },
     /// `assert cond` or `assert cond, "message"`.
-    Assert { cond: Expr, message: Option<Expr> },
+    Assert {
+        cond: Expr,
+        message: Option<Expr>,
+    },
     Expr(Expr),
 }
 
@@ -403,42 +433,100 @@ pub enum ExprKind {
     /// A name, a variant, an associated function, or a module member.
     Path(Path),
     /// `e.name`.
-    Field { base: Box<Expr>, name: Ident },
+    Field {
+        base: Box<Expr>,
+        name: Ident,
+    },
     /// `e[i]`; indexing yields a place, not an owned value.
-    Index { base: Box<Expr>, index: Box<Expr> },
+    Index {
+        base: Box<Expr>,
+        index: Box<Expr>,
+    },
     /// `f(a, b)` where `f` is any expression; `Value.Int(1)` and
     /// `Frozen.new(x)` are calls whose callee is a path.
-    Call { callee: Box<Expr>, args: Vec<Expr> },
+    Call {
+        callee: Box<Expr>,
+        args: Vec<Expr>,
+    },
     /// `x.f(a)`; generic arguments on the method go in `turbofish`.
-    MethodCall { receiver: Box<Expr>, method: Ident, turbofish: Vec<Type>, args: Vec<Expr> },
+    MethodCall {
+        receiver: Box<Expr>,
+        method: Ident,
+        turbofish: Vec<Type>,
+        args: Vec<Expr>,
+    },
     /// `Client { state, scope, net: n }`; shorthand fields have `value: None`.
-    Record { path: Path, fields: Vec<FieldInit> },
+    Record {
+        path: Path,
+        fields: Vec<FieldInit>,
+    },
     /// `(a, b)`; `()` is unit.
     Tuple(Vec<Expr>),
     /// `[a, b]`: a `List<T>` literal; coerces to a view at a view parameter.
     List(Vec<Expr>),
-    Unary { op: UnOp, expr: Box<Expr> },
-    Binary { op: BinOp, lhs: Box<Expr>, rhs: Box<Expr> },
+    Unary {
+        op: UnOp,
+        expr: Box<Expr>,
+    },
+    Binary {
+        op: BinOp,
+        lhs: Box<Expr>,
+        rhs: Box<Expr>,
+    },
     /// `a..b` or `a..=b`.
-    Range { lo: Box<Expr>, hi: Box<Expr>, inclusive: bool },
+    Range {
+        lo: Box<Expr>,
+        hi: Box<Expr>,
+        inclusive: bool,
+    },
     /// `e?`.
     Try(Box<Expr>),
     /// `x as i64`.
-    Cast { expr: Box<Expr>, ty: Type },
+    Cast {
+        expr: Box<Expr>,
+        ty: Type,
+    },
     Block(Block),
-    If { cond: Box<Expr>, then: Block, else_: Option<Box<Expr>> },
-    Match { scrutinee: Box<Expr>, arms: Vec<Arm> },
-    For { label: Option<Ident>, pat: Pattern, iter: Box<Expr>, body: Block },
-    While { label: Option<Ident>, cond: Box<Expr>, body: Block },
-    Loop { label: Option<Ident>, body: Block },
+    If {
+        cond: Box<Expr>,
+        then: Block,
+        else_: Option<Box<Expr>>,
+    },
+    Match {
+        scrutinee: Box<Expr>,
+        arms: Vec<Arm>,
+    },
+    For {
+        label: Option<Ident>,
+        pat: Pattern,
+        iter: Box<Expr>,
+        body: Block,
+    },
+    While {
+        label: Option<Ident>,
+        cond: Box<Expr>,
+        body: Block,
+    },
+    Loop {
+        label: Option<Ident>,
+        body: Block,
+    },
     /// `|x: i53| x + 1` or `|a, b| { … }`.
-    Closure { params: Vec<ClosureParam>, body: Box<Expr> },
+    Closure {
+        params: Vec<ClosureParam>,
+        body: Box<Expr>,
+    },
     Await(Box<Expr>),
     Async(Block),
     Unsafe(Block),
     Return(Option<Box<Expr>>),
-    Break { label: Option<Ident>, value: Option<Box<Expr>> },
-    Continue { label: Option<Ident> },
+    Break {
+        label: Option<Ident>,
+        value: Option<Box<Expr>>,
+    },
+    Continue {
+        label: Option<Ident>,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -578,17 +666,33 @@ pub enum PatternKind {
     /// `_`.
     Wild,
     /// `x` or `x @ pat`.
-    Binding { name: Ident, sub: Option<Box<Pattern>> },
+    Binding {
+        name: Ident,
+        sub: Option<Box<Pattern>>,
+    },
     Lit(Lit),
     /// `0..=9` or `0..9`; bounds are integer literals, possibly negated.
-    Range { lo: i128, hi: i128, inclusive: bool },
+    Range {
+        lo: i128,
+        hi: i128,
+        inclusive: bool,
+    },
+    /// A negative integer literal; magnitude remains exact through u128.
+    NegativeInt(u128),
     Tuple(Vec<Pattern>),
     /// `Value.Null`, `None`, or a constant.
     Path(Path),
     /// `Value.Int(i)`, `Some(x)`.
-    TupleStruct { path: Path, fields: Vec<Pattern> },
+    TupleStruct {
+        path: Path,
+        fields: Vec<Pattern>,
+    },
     /// `{ id, rows, .. }` (type from context) or `Link.Ended { reason }`.
-    Record { path: Option<Path>, fields: Vec<FieldPattern>, rest: bool },
+    Record {
+        path: Option<Path>,
+        fields: Vec<FieldPattern>,
+        rest: bool,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -604,8 +708,9 @@ pub struct FieldPattern {
 /// @ref LLP 0001.002#2-lexical-structure — keyword list, plus `assert`,
 /// `requires`, `ensures`, `const`, `todo` adopted by LLP 0007.
 pub const KEYWORDS: &[&str] = &[
-    "fn", "let", "mut", "pub", "type", "enum", "trait", "impl", "match", "if", "else", "for", "in", "while",
-    "loop", "break", "continue", "return", "import", "module", "as", "async", "await", "region", "using",
-    "resource", "test", "todo", "where", "own", "inout", "extern", "unsafe", "value", "object", "frozen",
-    "uses", "provide", "self", "Self", "true", "false", "assert", "requires", "ensures", "const",
+    "fn", "let", "mut", "pub", "type", "enum", "trait", "impl", "match", "if", "else", "for", "in",
+    "while", "loop", "break", "continue", "return", "import", "module", "as", "async", "await",
+    "region", "using", "resource", "test", "todo", "where", "own", "inout", "extern", "unsafe",
+    "value", "object", "frozen", "uses", "provide", "self", "Self", "true", "false", "assert",
+    "requires", "ensures", "const",
 ];
