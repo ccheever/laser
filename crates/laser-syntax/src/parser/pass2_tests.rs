@@ -150,3 +150,18 @@ fn provide_control_flow_casts_preserve_grouping() {
         roundtrip(&format!("fn f() {{ provide ({value}) as cap {{}} }}"));
     }
 }
+
+#[test]
+fn dyn_is_an_ordinary_identifier_except_in_trait_object_shape() {
+    for source in [
+        "type dyn = i53\nfn id(x: dyn) -> dyn { x }",
+        "fn id<dyn>(x: dyn) -> dyn { x }",
+        "fn id(x: dyn<i53>) -> dyn.Inner { x }",
+    ] {
+        roundtrip(source);
+    }
+    let mut d = Diagnostics::new();
+    let (file, _) = parse_file(FileId(0), "fn id(x: dyn Trait) {}", 0, &mut d);
+    assert_eq!(file.items.len(), 1);
+    assert!(d.items.iter().any(|d| d.divergence == Some("D011")));
+}
