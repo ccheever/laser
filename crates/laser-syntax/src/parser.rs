@@ -62,7 +62,7 @@ fn continuations(tokens: Vec<Token>) -> Vec<Token> {
                         | PercentEq
                         | DotDot
                         | DotDotEq
-                ))
+                )) | Some(TokenKind::Keyword("as" | "await"))
             );
             let continues = matches!(
                 next,
@@ -281,11 +281,23 @@ impl Parser<'_> {
         }
     }
     fn starts_item(&self, index: usize) -> bool {
+        let next = self.tokens.get(index + 1).map(|t| &t.kind);
+        match self.tokens[index].kind {
+            TokenKind::Keyword("value" | "object" | "frozen") => {
+                return matches!(next, Some(TokenKind::Keyword("type")));
+            }
+            TokenKind::Keyword("async") => {
+                return matches!(next, Some(TokenKind::Keyword("fn")));
+            }
+            TokenKind::Punct(Punct::Hash) => {
+                return matches!(next, Some(TokenKind::Punct(Punct::LBracket)));
+            }
+            _ => {}
+        }
         matches!(
             self.tokens[index].kind,
             TokenKind::Keyword(
-                "fn" | "async"
-                    | "pub"
+                "fn" | "pub"
                     | "type"
                     | "enum"
                     | "trait"
@@ -294,15 +306,11 @@ impl Parser<'_> {
                     | "const"
                     | "import"
                     | "test"
-                    | "value"
-                    | "object"
-                    | "frozen"
-            ) | TokenKind::Punct(Punct::Hash)
-                | TokenKind::DocComment(_)
+            ) | TokenKind::DocComment(_)
         )
     }
     fn recover(&mut self, start: usize) {
-        let mut depth = 0i32;
+        let mut braces = Vec::new();
         let mut next = start;
         while next < self.tokens.len() - 1 {
             let token = &self.tokens[next];
@@ -311,16 +319,32 @@ impl Parser<'_> {
             let starts_line = self.text[line_start..offset].trim().is_empty();
             if next > start
                 && next >= self.pos
-                && depth == 0
+                && (braces.is_empty() || offset == line_start)
                 && starts_line
                 && self.starts_item(next)
             {
+                // @ref LLP 0007#architecture — one broken item cannot hide its neighbors.
+                // Column one is a recovery fence even when an earlier brace is missing;
+                // indented members must not become top-level items by accident.
+                if let Some(open) = braces.first() {
+                    self.diags.push(
+                        Diagnostic::error(
+                            "E_UNEXPECTED_TOKEN",
+                            *open,
+                            "unclosed `{` before next item",
+                        )
+                        .with_related(token.span, "parsing resumes at this item")
+                        .needs_intent("close the preceding item before this declaration"),
+                    );
+                }
                 self.pos = next;
                 return;
             }
             match token.kind {
-                TokenKind::Punct(Punct::LBrace) => depth += 1,
-                TokenKind::Punct(Punct::RBrace) => depth = (depth - 1).max(0),
+                TokenKind::Punct(Punct::LBrace) => braces.push(token.span),
+                TokenKind::Punct(Punct::RBrace) => {
+                    braces.pop();
+                }
                 _ => {}
             }
             next += 1;
@@ -364,3 +388,6 @@ mod syntax_tests;
 
 #[cfg(test)]
 mod spec_tests;
+
+#[cfg(test)]
+mod review_tests;

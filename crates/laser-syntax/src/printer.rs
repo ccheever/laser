@@ -117,7 +117,7 @@ pub(crate) fn type_text(t: &Type) -> String {
                 joined(params, type_text)
             );
             if let Some(t) = ret {
-                out.push_str(&format!(" -> {}", type_text(t)));
+                out.push_str(&format!(" -> {}", return_type_text(t)));
             }
             if let Some(e) = effects {
                 out.push_str(&format!(" {}", effect_text(e)));
@@ -129,6 +129,26 @@ pub(crate) fn type_text(t: &Type) -> String {
             format!("{} where ({})", type_text(inner), expression(pred, 0, 0))
         }
         TypeKind::Newtype(t) => format!("{} as newtype", type_text(t)),
+    }
+}
+fn return_type_text(t: &Type) -> String {
+    let text = type_text(t);
+    if return_type_has_effects(t) {
+        format!("({text})")
+    } else {
+        text
+    }
+}
+fn return_type_has_effects(t: &Type) -> bool {
+    match &t.kind {
+        TypeKind::Fn { effects, .. } => effects.is_some(),
+        TypeKind::View { elem, .. } | TypeKind::Array { elem, .. } | TypeKind::Newtype(elem) => {
+            return_type_has_effects(elem)
+        }
+        TypeKind::Region { inner, .. } | TypeKind::Refined { inner, .. } => {
+            return_type_has_effects(inner)
+        }
+        _ => false,
     }
 }
 fn record_fields(fs: &[Field], depth: usize) -> String {
@@ -199,7 +219,7 @@ fn item(i: &Item, depth: usize) -> String {
             out.push_str(&params.join(", "));
             out.push(')');
             if let Some(t) = &f.ret {
-                out.push_str(&format!(" -> {}", type_text(t)));
+                out.push_str(&format!(" -> {}", return_type_text(t)));
             }
             if let Some(e) = &f.effects {
                 out.push_str(&format!(" {}", effect_text(e)));
@@ -405,9 +425,10 @@ fn statement(s: &Stmt, depth: usize) -> String {
         StmtKind::Provide { bindings, body } => format!(
             "provide {} {}",
             joined(bindings, |b| {
-                // A cast needs grouping to distinguish it from the binding's `as`.
+                // Casts and record braces are ambiguous with the binding's `as`
+                // and body unless the value enables them through grouping.
                 let value = expression(&b.value, 0, depth);
-                let value = if contains_cast(&b.value) {
+                let value = if contains_cast(&b.value) || condition_record(&b.value) {
                     format!("({value})")
                 } else {
                     value
@@ -450,7 +471,7 @@ fn open_refinement(t: &Type) -> bool {
 fn precedence(e: &Expr) -> u8 {
     match &e.kind {
         ExprKind::Binary { op, .. } => op.precedence() * 2,
-        ExprKind::Range { .. } => 5,
+        ExprKind::Range { .. } => 1,
         ExprKind::Cast { ty, .. } if open_refinement(ty) => 0,
         ExprKind::Cast { .. } => 20,
         ExprKind::Unary { .. } => 21,
@@ -543,9 +564,9 @@ fn expression(e: &Expr, min: u8, depth: usize) -> String {
         ),
         ExprKind::Range { lo, hi, inclusive } => format!(
             "{}..{}{}",
-            expression(lo, 5, depth),
+            expression(lo, 2, depth),
             if *inclusive { "=" } else { "" },
-            expression(hi, 6, depth)
+            expression(hi, 2, depth)
         ),
         ExprKind::Try(e) => format!("{}?", expression(e, 22, depth)),
         ExprKind::Cast { expr, ty } => {
@@ -661,7 +682,11 @@ fn condition_record(e: &Expr) -> bool {
         ExprKind::Unary { expr, .. }
         | ExprKind::Cast { expr, .. }
         | ExprKind::Try(expr)
-        | ExprKind::Await(expr) => condition_record(expr),
+        | ExprKind::Await(expr)
+        | ExprKind::Return(Some(expr))
+        | ExprKind::Break {
+            value: Some(expr), ..
+        } => condition_record(expr),
         ExprKind::Field { base, .. } | ExprKind::Index { base, .. } => condition_record(base),
         ExprKind::Call { callee, .. } => condition_record(callee),
         ExprKind::MethodCall { receiver, .. } => condition_record(receiver),

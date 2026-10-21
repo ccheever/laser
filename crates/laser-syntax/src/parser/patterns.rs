@@ -12,14 +12,20 @@ impl Parser<'_> {
             PatternKind::NegativeInt(n)
         } else if self.eat(Punct::LParen) {
             let mut patterns = vec![];
+            let mut comma = false;
             while !self.at(Punct::RParen) {
                 patterns.push(self.pattern()?);
                 if !self.eat(Punct::Comma) {
                     break;
                 }
+                comma = true;
             }
             self.expect(Punct::RParen)?;
-            PatternKind::Tuple(patterns)
+            if patterns.len() == 1 && !comma {
+                patterns.pop().unwrap().kind
+            } else {
+                PatternKind::Tuple(patterns)
+            }
         } else if self.at(Punct::LBrace) {
             self.record_pattern(None)?
         } else if let Some(lit) = self.literal() {
