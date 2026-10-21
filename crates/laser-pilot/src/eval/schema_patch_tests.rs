@@ -126,6 +126,7 @@ fn limits() -> Value {
         fields: vec![
             ("max_bytes".into(), Value::size(4096)),
             ("max_depth".into(), Value::size(128)),
+            ("max_work".into(), Value::size(8 << 20)),
         ],
     }
 }

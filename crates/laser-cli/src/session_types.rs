@@ -72,16 +72,25 @@ impl<'a> RootTypes<'a> {
             Ty::Fn {
                 is_async,
                 params,
-                param_modes: _,
+                param_modes,
                 ret,
                 effects,
-                uses: _,
+                uses,
             } => format!(
-                "{}fn({}) -> {} ! {{{}}}",
+                "{}fn({}) -> {} ! {{{}}}{}",
                 if *is_async { "async " } else { "" },
                 params
                     .iter()
-                    .map(|t| self.render(t, module))
+                    .enumerate()
+                    .map(|(i, t)| {
+                        let mode = match param_modes.get(i) {
+                            Some(laser_syntax::ast::ParamMode::Inout) => "inout ",
+                            Some(laser_syntax::ast::ParamMode::Own) => "own ",
+                            Some(laser_syntax::ast::ParamMode::Read) => "read ",
+                            _ => "",
+                        };
+                        format!("{mode}{}", self.render(t, module))
+                    })
                     .collect::<Vec<_>>()
                     .join(", "),
                 self.render(ret, module),
@@ -90,7 +99,13 @@ impl<'a> RootTypes<'a> {
                     .iter()
                     .map(|e| e.name())
                     .collect::<Vec<_>>()
-                    .join(", ")
+                    .join(", "),
+                // An omitted bound is unbounded; an explicit empty one is `uses {}`.
+                match uses {
+                    None => String::new(),
+                    Some(caps) if caps.is_empty() => " uses {}".to_string(),
+                    Some(caps) => format!(" uses {}", caps.join(", ")),
+                }
             ),
             _ => type_name(ty, tables),
         }

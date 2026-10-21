@@ -2,6 +2,7 @@ use crate::{commands::Compilation, input::Inputs, session_types::RootTypes};
 use laser_core::{Json, SourceMap, diag::Diagnostics};
 use laser_pilot::eval::program::Program;
 use laser_sema::{DefId, Tables, Ty};
+use laser_syntax::ast::ParamMode;
 use laser_syntax::ast::*;
 use std::{collections::BTreeMap, path::Path, sync::Arc};
 
@@ -269,7 +270,11 @@ fn canonical_type(ty: &Ty, from: &Tables, loaded: &Tables) -> Ty {
                 .collect(),
             ret: Box::new(canonical_type(ret, from, loaded)),
             effects: effects.clone(),
-            param_modes: param_modes.clone(),
+            // Legacy internally built function types carry no modes; a parsed
+            // type carries one per parameter. Both mean Default when absent.
+            param_modes: (0..params.len())
+                .map(|i| param_modes.get(i).copied().unwrap_or(ParamMode::Default))
+                .collect(),
             uses: uses.clone(),
         },
         _ => ty.clone(),
