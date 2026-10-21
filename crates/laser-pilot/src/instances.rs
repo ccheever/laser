@@ -34,12 +34,13 @@ struct Worker {
 }
 enum Command {
     Call(Message, Vec<Adapter>),
-    Close,
+    Close(Option<Vec<Adapter>>),
 }
 struct Reply {
     outcome: Result<Option<Message>, ChildFault>,
     adapters: Vec<Adapter>,
     trace: Vec<Json>,
+    stdout: String,
 }
 struct ChildFault {
     code: &'static str,
@@ -48,7 +49,7 @@ struct ChildFault {
 }
 impl Drop for Worker {
     fn drop(&mut self) {
-        let _ = self.send.send(Command::Close);
+        let _ = self.send.send(Command::Close(None));
         if let Some(handle) = self.handle.take() {
             let _ = handle.join();
         }
@@ -98,9 +99,10 @@ impl World {
     pub(crate) fn close_instance(&mut self, task: TaskId, resource: ResRef) -> RuntimeResult<()> {
         if let Some(mut instance) = self.instances.remove(&resource) {
             if let Some(worker) = instance.worker.take() {
-                let _ = worker.send.send(Command::Close);
+                let _ = worker.send.send(Command::Close(Some(copy_adapters(self)?)));
                 if let Ok(reply) = worker.receive.recv() {
-                    merge_adapters(self, reply.adapters);
+                    self.stdout.push_str(&reply.stdout);
+                    merge_adapters(self, reply.adapters)?;
                     self.retain_instance_trace(instance.id, reply.trace);
                 }
             }
@@ -131,7 +133,8 @@ impl World {
                 .receive
                 .recv()
                 .map_err(|_| Trap::new("E_DOMAIN_INVALID", "child worker disconnected"))?;
-            merge_adapters(self, reply.adapters);
+            self.stdout.push_str(&reply.stdout);
+            merge_adapters(self, reply.adapters)?;
             self.retain_instance_trace(instance.id, reply.trace);
             match reply.outcome {
                 Ok(Some(message)) => Value::ok(message.load(&mut self.heap)),
@@ -163,9 +166,10 @@ impl World {
         };
         if instance.worker.is_some() {
             let old = instance.worker.take().unwrap();
-            let _ = old.send.send(Command::Close);
+            let _ = old.send.send(Command::Close(Some(copy_adapters(self)?)));
             if let Ok(reply) = old.receive.recv() {
-                merge_adapters(self, reply.adapters);
+                self.stdout.push_str(&reply.stdout);
+                merge_adapters(self, reply.adapters)?;
                 self.retain_instance_trace(instance.id, reply.trace);
             }
         }
@@ -183,7 +187,8 @@ impl World {
             self.call_limit,
             self.test_mode,
         )?;
-        merge_adapters(self, reply.adapters);
+        self.stdout.push_str(&reply.stdout);
+        merge_adapters(self, reply.adapters)?;
         self.retain_instance_trace(instance.id, reply.trace);
         let result = match reply.outcome {
             Ok(_) => {
@@ -242,7 +247,8 @@ impl World {
             self.call_limit,
             self.test_mode,
         )?;
-        merge_adapters(self, reply.adapters);
+        self.stdout.push_str(&reply.stdout);
+        merge_adapters(self, reply.adapters)?;
         self.retain_instance_trace(id, reply.trace);
         match reply.outcome {
             Ok(_) => {
@@ -333,13 +339,22 @@ fn load_adapter(heap: &mut Heap, adapter: Adapter) -> FakeCaps {
         .collect();
     config
 }
-fn merge_adapters(world: &mut World, adapters: Vec<Adapter>) {
-    for (target, adapter) in world.caps.iter_mut().zip(adapters) {
-        let mut updated = load_adapter(&mut world.heap, adapter);
-        // Parent operations belong to its scheduler; child ids never enter it.
-        updated.pending = std::mem::take(&mut target.pending);
-        *target = updated;
+fn merge_adapters(world: &mut World, adapters: Vec<Adapter>) -> RuntimeResult<()> {
+    for (set, adapter) in adapters.into_iter().enumerate().take(world.caps.len()) {
+        let updated = load_adapter(&mut world.heap, adapter);
+        let target = &mut world.caps[set];
+        // Scheduler identities, host epochs and random streams stay local.
+        // Scripted adapter state is handed over while the parent is parked.
+        target.files = updated.files;
+        target.env = updated.env;
+        target.requests = updated.requests;
+        target.responses = updated.responses;
+        target.resolutions = updated.resolutions;
+        target.output = updated.output;
+        let advance = (updated.now_ms - target.now_ms).max(0);
+        world.advance(set, advance)?;
     }
+    Ok(())
 }
 
 fn launch(
@@ -367,11 +382,6 @@ fn launch(
                 .into_iter()
                 .map(|a| load_adapter(&mut world.heap, a))
                 .collect();
-            for cap in &mut world.caps {
-                if cap.host_epoch.is_some() {
-                    cap.host_epoch = Some(std::time::Instant::now());
-                }
-            }
             let mut scheduler = Scheduler::new(world);
             let p = program.clone();
             let root = scheduler.spawn_root(Box::new(move |cx| {
@@ -394,14 +404,27 @@ fn launch(
             let _ = replies.send(reply(&mut scheduler, Ok(None), &mut offset));
             while let Ok(command) = receive.recv() {
                 match command {
-                    Command::Close => {
+                    Command::Close(adapters) => {
+                        if let Some(adapters) = adapters {
+                            if let Err(trap) = merge_adapters(scheduler.world_mut(), adapters) {
+                                let mut result = abandon(&mut scheduler, Some(trap));
+                                result.trace = result.trace.into_iter().skip(offset).collect();
+                                let _ = replies.send(result);
+                                return;
+                            }
+                        }
                         let mut result = abandon(&mut scheduler, None);
                         result.trace = result.trace.into_iter().skip(offset).collect();
                         let _ = replies.send(result);
                         return;
                     }
                     Command::Call(request, adapters) => {
-                        merge_adapters(scheduler.world_mut(), adapters);
+                        if let Err(trap) = merge_adapters(scheduler.world_mut(), adapters) {
+                            let mut result = abandon(&mut scheduler, Some(trap));
+                            result.trace = result.trace.into_iter().skip(offset).collect();
+                            let _ = replies.send(result);
+                            return;
+                        }
                         let request = request.load(&mut scheduler.world_mut().heap);
                         let p = program.clone();
                         let owner = state.clone();
@@ -459,7 +482,7 @@ fn launch(
 }
 fn drive(scheduler: &mut Scheduler, root: RuntimeResult<TaskId>) -> RuntimeResult<Value> {
     let root = root?;
-    scheduler.run_until_idle()?;
+    scheduler.run_until_task(root)?;
     if let Some(trap) = &scheduler.world().failure {
         return Err(trap.clone());
     }
@@ -478,7 +501,7 @@ fn reply(
     outcome: Result<Option<Message>, ChildFault>,
     offset: &mut usize,
 ) -> Reply {
-    let world = scheduler.world();
+    let world = scheduler.world_mut();
     let trace = world.trace.records[*offset..]
         .iter()
         .map(|r| {
@@ -508,11 +531,24 @@ fn reply(
         outcome,
         adapters,
         trace,
+        stdout: std::mem::take(&mut world.stdout),
     }
 }
 fn abandon(scheduler: &mut Scheduler, trap: Option<Trap>) -> Reply {
     // @ref LLP 0001.019#5-failure-isolation-a-child-instance-as-a-library-construct — broker retirement never invokes damaged Laser cleanup
     let world = scheduler.world_mut();
+    // LANE-STUB: the prelude's Dir.read is synchronous. The pending-read
+    // falsifier uses http.get until an async filesystem contract is supplied.
+    let pending: Vec<_> = world
+        .operations
+        .iter()
+        .filter(|(_, o)| !o.retired)
+        .map(|(id, _)| *id)
+        .collect();
+    for op in pending {
+        let outcome = world.cancel_wait(&crate::sched::Wait::Fetch(op));
+        world.complete(op, outcome);
+    }
     let abandoned: Vec<_> = world
         .obligations
         .values()
@@ -527,18 +563,6 @@ fn abandon(scheduler: &mut Scheduler, trap: Option<Trap>) -> Reply {
                 ("recovery_id", recovery.clone().into()),
             ],
         );
-    }
-    // LANE-STUB: the prelude's Dir.read is synchronous. The pending-read
-    // falsifier uses http.get until an async filesystem contract is supplied.
-    let pending: Vec<_> = world
-        .operations
-        .iter()
-        .filter(|(_, o)| !o.retired)
-        .map(|(id, _)| *id)
-        .collect();
-    for op in pending {
-        world.detach_fetch(op);
-        world.complete(op, Value::cancelled(false));
     }
     for r in world.heap.slots.iter_mut() {
         if let Payload::Resource(resource) = &mut r.payload {
@@ -555,4 +579,38 @@ fn abandon(scheduler: &mut Scheduler, trap: Option<Trap>) -> Reply {
     });
     let mut offset = 0;
     reply(scheduler, outcome, &mut offset)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn drive_stops_when_the_child_root_completes() {
+        let mut scheduler = Scheduler::new(World::default());
+        let root = scheduler.spawn_root(Box::new(|_| Ok(Value::int(7))));
+        let later = scheduler
+            .spawn_root(Box::new(|_| {
+                Err(Trap::new("E_ASSERT_FAILED", "later task"))
+            }))
+            .unwrap();
+        assert_eq!(drive(&mut scheduler, root).unwrap().as_int().unwrap(), 7);
+        assert!(scheduler.result(later).is_none());
+    }
+
+    #[test]
+    fn adapter_reply_preserves_parent_epoch_clock_and_random_stream() {
+        let mut parent = World::default();
+        parent.fresh_caps(true);
+        let epoch = parent.caps[0].host_epoch;
+        let mut stale = copy_adapters(&parent).unwrap();
+        parent.caps[0].now_ms = 20;
+        parent.caps[0].random = 42;
+        stale[0].config.host_epoch = None;
+        stale[0].config.random = 99;
+        merge_adapters(&mut parent, stale).unwrap();
+        assert_eq!(parent.caps[0].host_epoch, epoch);
+        assert_eq!(parent.caps[0].now_ms, 20);
+        assert_eq!(parent.caps[0].random, 42);
+    }
 }

@@ -4,33 +4,35 @@ use laser_syntax::ast::*;
 
 impl Evaluator<'_> {
     pub(crate) fn match_pattern(
-        &self,
+        &mut self,
         pat: &Pattern,
         value: &Value,
+        scopes: &[u64],
     ) -> Result<Option<Vec<(String, Value)>>, Flow> {
         let mut bindings = Vec::new();
-        if self.pattern(pat, value, &mut bindings)? {
+        if self.pattern(pat, value, &mut bindings, scopes)? {
             Ok(Some(bindings))
         } else {
             Ok(None)
         }
     }
     fn pattern(
-        &self,
+        &mut self,
         pat: &Pattern,
         value: &Value,
         out: &mut Vec<(String, Value)>,
+        scopes: &[u64],
     ) -> Result<bool, Flow> {
         if matches!(value, Value::JsonSource { .. })
             && !matches!(pat.kind, PatternKind::Binding { .. } | PatternKind::Wild)
         {
-            return self.pattern(pat, value.unjson(), out);
+            return self.pattern(pat, value.unjson(), out, scopes);
         }
         Ok(match &pat.kind {
             PatternKind::Wild => true,
             PatternKind::Binding { name, sub } => {
                 if let Some(sub) = sub {
-                    if !self.pattern(sub, value, out)? {
+                    if !self.pattern(sub, value, out, scopes)? {
                         return Ok(false);
                     }
                 }
@@ -56,7 +58,7 @@ impl Evaluator<'_> {
             }
             PatternKind::Tuple(patterns) => {
                 if let Value::Tuple(values) = value {
-                    self.patterns(patterns, values, out)?
+                    self.patterns(patterns, values, out, scopes)?
                 } else {
                     false
                 }
@@ -72,7 +74,7 @@ impl Evaluator<'_> {
                         .constructor_path(path, vec![])
                         .is_some_and(|v| self.same_variant(&v, value))
                     {
-                        self.patterns(fields, payload, out)?
+                        self.patterns(fields, payload, out, scopes)?
                     } else {
                         false
                     }
@@ -86,6 +88,12 @@ impl Evaluator<'_> {
                 | Value::Resource(r)
                 | Value::Handle(r) = value
                 {
+                    if matches!(value, Value::Object(_)) {
+                        let task = self.cx.task;
+                        for scope in scopes {
+                            self.cx.world_mut().touch_read(task, *scope, *r)?;
+                        }
+                    }
                     self.cx.world().read(&Place::root(*r))?
                 } else {
                     value.clone()
@@ -142,7 +150,7 @@ impl Evaluator<'_> {
                         return Ok(false);
                     };
                     if let Some(pat) = &field.pat {
-                        if !self.pattern(pat, v, out)? {
+                        if !self.pattern(pat, v, out, scopes)? {
                             return Ok(false);
                         }
                     } else {
@@ -154,16 +162,17 @@ impl Evaluator<'_> {
         })
     }
     fn patterns(
-        &self,
+        &mut self,
         patterns: &[Pattern],
         values: &[Value],
         out: &mut Vec<(String, Value)>,
+        scopes: &[u64],
     ) -> Result<bool, Flow> {
         if patterns.len() != values.len() {
             return Ok(false);
         }
         for (p, v) in patterns.iter().zip(values) {
-            if !self.pattern(p, v, out)? {
+            if !self.pattern(p, v, out, scopes)? {
                 return Ok(false);
             }
         }
@@ -172,12 +181,28 @@ impl Evaluator<'_> {
     fn same_variant(&self, a: &Value, b: &Value) -> bool {
         matches!((a,b),(Value::Enum {def:a,variant:i,..},Value::Enum {def:b,variant:j,..}) if a==b && i==j)
     }
-    pub(crate) fn bind_pattern(&mut self, pat: &Pattern, value: Value) -> Result<(), Flow> {
+    pub(super) fn bind_read_value(&mut self, name: String, value: Value, scopes: &[u64]) {
+        self.bind(name.clone(), value);
+        let frame = self
+            .task_mut()
+            .frames
+            .last_mut()
+            .unwrap()
+            .last_mut()
+            .unwrap();
+        frame.get_mut(&name).unwrap().read_scopes = scopes.to_vec();
+    }
+    pub(crate) fn bind_pattern(
+        &mut self,
+        pat: &Pattern,
+        value: Value,
+        scopes: &[u64],
+    ) -> Result<(), Flow> {
         let bindings = self
-            .match_pattern(pat, &value)?
+            .match_pattern(pat, &value, scopes)?
             .ok_or_else(|| Trap::type_error("binding pattern"))?;
         for (name, value) in bindings {
-            self.bind(name, value);
+            self.bind_read_value(name, value, scopes);
         }
         Ok(())
     }

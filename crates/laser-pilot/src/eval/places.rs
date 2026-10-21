@@ -22,7 +22,6 @@ impl Evaluator<'_> {
                 let mut place = self.lookup(&first.name.name).ok_or_else(|| {
                     Trap::new("E_UNRESOLVED_NAME", format!("unknown local {name}"))
                 })?;
-                self.checked_read_place(expr, &mut place);
                 for segment in path.segments.iter().skip(1) {
                     place = self.project(place, Projection::Field(segment.name.name.clone()))?;
                 }
@@ -74,6 +73,7 @@ impl Evaluator<'_> {
     pub(crate) fn is_place(&self, expr: &Expr) -> bool {
         match &expr.kind {
             ExprKind::Path(_) => self.path_binding(expr).is_some(),
+            ExprKind::Index { index, .. } if matches!(index.kind, ExprKind::Range { .. }) => false,
             ExprKind::Field { base, .. } | ExprKind::Index { base, .. } => self.is_place(base),
             _ => false,
         }
@@ -93,31 +93,11 @@ impl Evaluator<'_> {
                 }
             }
         }
-        let mut place = self.lookup(&path_name(path)).or_else(|| {
+        self.lookup(&path_name(path)).or_else(|| {
             path.segments
                 .first()
                 .and_then(|p| self.lookup(&p.name.name))
-        })?;
-        self.checked_read_place(expr, &mut place);
-        Some(place)
-    }
-    fn checked_read_place(&self, expr: &Expr, place: &mut Place) {
-        if self.program.tables.read_paths.contains(&expr.id) {
-            // Pattern and branch bindings may copy a handle without retaining its
-            // place. The checked occurrence still belongs to this call's read scope.
-            for binding in self
-                .task()
-                .frames
-                .last()
-                .into_iter()
-                .flatten()
-                .flat_map(|f| f.values())
-            {
-                place.read_scopes.extend(&binding.read_scopes);
-            }
-            place.read_scopes.sort_unstable();
-            place.read_scopes.dedup();
-        }
+        })
     }
     pub(super) fn project(
         &mut self,
@@ -139,6 +119,7 @@ impl Evaluator<'_> {
                 return Err(Trap::new("E_INDEX_OUT_OF_RANGE", "view index out of range"));
             }
             let mut backing = *backing.clone();
+            backing.range = None;
             backing.path.push(Projection::Index(start + index));
             return Ok(backing);
         }

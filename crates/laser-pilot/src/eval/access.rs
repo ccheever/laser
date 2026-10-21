@@ -87,13 +87,12 @@ impl Evaluator<'_> {
     // Only checked read-valued expressions propagate permissions. In particular,
     // computing a fresh object from a scalar read must not taint the new object.
     pub(super) fn read_binding_scopes(&self, expr: &Expr) -> Vec<u64> {
-        let unchecked = cfg!(test) && self.program.tables.defs.is_empty();
-        if !unchecked && !self.program.tables.read_paths.contains(&expr.id) {
+        if !self.program.tables.read_paths.contains(&expr.id) {
             return vec![];
         }
         let mut scopes = vec![];
         super::contracts::visit(expr, &mut |e| {
-            if !unchecked && !self.program.tables.read_paths.contains(&e.id) {
+            if !self.program.tables.read_paths.contains(&e.id) {
                 return;
             }
             if let ExprKind::Path(p) = &e.kind {
@@ -113,7 +112,7 @@ impl Evaluator<'_> {
         len: usize,
         exclusive: bool,
     ) -> EvalResult {
-        let value = self.cx.world().read(&place)?;
+        let value = self.cx.world().heap.inspect_place(&place)?;
         if let Value::View {
             place: owner,
             start: offset,
@@ -133,8 +132,15 @@ impl Evaluator<'_> {
         if start > size || len > size - start {
             return Err(Trap::new("E_INDEX_OUT_OF_RANGE", "view range out of bounds").into());
         }
+        // @ref LLP 0001.002#83-borrows-are-second-class-the-one-rule — disjoint ranges coexist, replacing their backing still overlaps
+        place.range = Some(start..start + len);
+        self.cx.world().read(&place)?;
         let immutable = matches!(value, Value::Bytes(_));
-        if !immutable {
+        if immutable {
+            // Immutable payloads can live in replaceable fields. Retain the
+            // payload's Arc, not the mutable slot that happened to contain it.
+            place = self.cx.world_mut().heap.cell(value);
+        } else {
             let kind = if exclusive {
                 ReservationKind::Exclusive
             } else {
@@ -167,8 +173,14 @@ impl Evaluator<'_> {
             return Ok(value.clone());
         };
         match self.cx.world().read(place)? {
-            Value::Bytes(xs) => Ok(Value::Bytes(xs[*start..start + len].into())),
-            Value::List(xs) => Ok(Value::List(xs[*start..start + len].to_vec())),
+            Value::Bytes(xs) => xs
+                .get(*start..start + len)
+                .map(|xs| Value::Bytes(xs.into()))
+                .ok_or_else(|| Trap::new("E_INDEX_OUT_OF_RANGE", "view backing range")),
+            Value::List(xs) => xs
+                .get(*start..start + len)
+                .map(|xs| Value::List(xs.to_vec()))
+                .ok_or_else(|| Trap::new("E_INDEX_OUT_OF_RANGE", "view backing range")),
             _ => Err(Trap::type_error("view backing")),
         }
     }
@@ -229,7 +241,12 @@ impl Evaluator<'_> {
         }
         Err(Trap::type_error("checked view result").into())
     }
-    pub(super) fn slice_expression(&mut self, base: &Expr, range: &Expr) -> EvalResult {
+    pub(super) fn slice_expression(
+        &mut self,
+        base: &Expr,
+        range: &Expr,
+        exclusive: bool,
+    ) -> EvalResult {
         let place = if self.is_place(base) {
             self.place(base)?
         } else {
@@ -254,7 +271,7 @@ impl Evaluator<'_> {
         let len = end
             .checked_sub(start)
             .ok_or_else(|| Trap::new("E_INDEX_OUT_OF_RANGE", "reversed range"))?;
-        self.make_view(place, start, len, false)
+        self.make_view(place, start, len, exclusive)
     }
     pub(super) fn remember_view_bindings(&mut self, pattern: &Pattern) {
         if let Some(def) = self.program.resolved(pattern.id) {
@@ -358,7 +375,11 @@ fn view_ids(
         Value::View { place, .. } => {
             out.extend(&place.loans);
         }
-        Value::Tuple(xs) | Value::List(xs) | Value::Enum { payload: xs, .. } => {
+        Value::Tuple(xs)
+        | Value::List(xs)
+        | Value::Set(xs)
+        | Value::HashSet(xs)
+        | Value::Enum { payload: xs, .. } => {
             for v in xs {
                 view_ids(v, heap, seen, out);
             }
@@ -366,6 +387,24 @@ fn view_ids(
         Value::Record { fields, .. } => {
             for (_, v) in fields {
                 view_ids(v, heap, seen, out);
+            }
+        }
+        Value::Map(entries) | Value::HashMap(entries) => {
+            for (key, value) in entries {
+                view_ids(key, heap, seen, out);
+                view_ids(value, heap, seen, out);
+            }
+        }
+        Value::JsonSource { value, .. } => view_ids(value, heap, seen, out),
+        Value::Object(r)
+        | Value::Frozen(r)
+        | Value::Resource(r)
+        | Value::Handle(r)
+        | Value::Task(r)
+            if seen.insert(*r) =>
+        {
+            if let Ok(value) = heap.read(&Place::root(*r)) {
+                view_ids(&value, heap, seen, out);
             }
         }
         Value::Closure(r) if seen.insert(*r) => {

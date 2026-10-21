@@ -1,13 +1,15 @@
-//! mode: check
+//! mode: test
 //! expect: ok
-//! status: unverified
-//! note: RFC child pending-I/O falsifier is blocked: the prelude requires a synchronous handler, but awaiting submission requires async (E_TYPE_MISMATCH at spawn).
+//! note: Submitted write and read retire after a child trap; the write recovery is abandoned, parent state survives, and restart works.
 
 #[id("c0520460bd2d")]
 object type ChildState = {
   count: i53,
   net: Net,
 }
+
+resource AppCleanup { fn close(own self) ! {io} }
+impl AppCleanup { fn close(own self) { trace_notify(99, "forbidden cleanup") } }
 
 #[id("67734181c41a")]
 fn init(caps: Caps) -> ChildState {
@@ -19,6 +21,7 @@ async fn handle(inout state: ChildState, request: Frozen<i53>) -> Frozen<i53> {
   state.count += 1
   if request.clone_payload() == 0 {
     let client = state.net.https_origin("https://example.test").unwrap()
+    using app = AppCleanup {}
     using scope = Scope.new()
     using write = scope.spawn(async {
       let result = await client.post("/pending-write", b"body")
@@ -50,7 +53,7 @@ test "pending operations are retired by the surviving broker" {
   match result {
     Err(Fault.Trapped {code, message, abandoned}) => {
       assert code == "E_ASSERT_FAILED"
-      assert abandoned.is_empty()
+      assert abandoned.len() == 1 as size
     },
     _ => {
       assert false

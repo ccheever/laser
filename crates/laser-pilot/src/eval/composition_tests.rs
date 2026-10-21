@@ -232,57 +232,8 @@ test "generation" {
 
 #[test]
 fn child_fault_retires_pending_io_abandons_obligations_and_restarts() {
-    let source = r#"
-object type ChildState = { count: i53, net: Net }
-resource AppCleanup { fn close(own self) ! {io} }
-impl AppCleanup { fn close(own self) { trace_notify(99, "forbidden cleanup") } }
-fn init(caps: Caps) -> ChildState { ChildState { count: 0, net: caps.net } }
-async fn handle(inout state: ChildState, request: Frozen<i53>) -> Frozen<i53> {
-    state.count += 1
-    let client = state.net.https_origin("https://example.test").unwrap()
-    if request.clone_payload() == 0 {
-        state.net.lose_acknowledgement()
-        let unknown = await client.post("/write", "body".bytes())
-        using app = AppCleanup { }
-        using scope = Scope.new()
-        using pending = scope.spawn(async { await client.get("/read") })
-        let _ = await yield_now()
-        assert false, "child damaged"
-        match unknown {
-            Err(OpError.Unknown(u)) => u.accept(Uncertainty.Accepted { reason: "unreachable after trap" }),
-            Ok(_) => (),
-            Err(OpError.Failed(_)) => (),
-            Err(OpError.Cancelled) => (),
-        }
-    }
-    Frozen.new(state.count)
-}
-test "isolated child" {
-    let caps = Caps.fake()
-    trace_census("parent-before")
-    using worker = Instance.spawn(init, handle, caps).unwrap()
-    assert worker.faulted() == false
-    let response = await worker.call(Frozen.new(1))
-    assert response.unwrap().clone_payload() == 1
-    let trapped = await worker.call(Frozen.new(0))
-    match trapped {
-        Err(Fault.Trapped { code, message, abandoned }) => {
-            assert code == "E_ASSERT_FAILED"
-            assert abandoned.len() == 1 as size
-        },
-        _ => { assert false },
-    }
-    assert worker.faulted()
-    let closed = await worker.call(Frozen.new(1))
-    match closed { Err(Fault.Closed) => (), _ => { assert false } }
-    assert worker.restart().is_ok()
-    assert worker.faulted() == false
-    let restarted = await worker.call(Frozen.new(1))
-    assert restarted.unwrap().clone_payload() == 1
-    trace_census("parent-after")
-}
-"#;
-    let world = execute_unchecked_world(source, &["E_TYPE_MISMATCH"]);
+    let source = include_str!("../../../../tests/conformance/instances/lost_ack_fault.lsr");
+    let world = execute_world(&source);
     let child_trace = world.instance_traces.get(&0).expect("retained child trace");
     assert!(
         child_trace
@@ -413,8 +364,7 @@ test "captured authority" {
 
 #[test]
 fn read_handle_clone_cannot_regain_write_authority() {
-    unchecked_conflicts(
-        &["E_READ_WRITE"],
+    let _ = unchecked(
         r#"
 object type Node = { n: i53 }
 value type Wrapper = { node: Node }
@@ -423,6 +373,20 @@ fn probe(read wrapper: Wrapper) {
     copied.node.n = 2
 }
 test "clone read" { probe(Wrapper { node: Node { n: 1 } }) }
+"#,
+        &["E_READ_WRITE"],
+    );
+    conflicts(
+        r#"
+object type Node = { n: i53 }
+value type Wrapper = { node: Node }
+fn probe(read wrapper: Wrapper, alias: Node) {
+    let copied = wrapper.clone()
+    assert copied.node.n == 1
+    alias.n = 2
+}
+test "clone read" { let node = Node { n: 1 }
+probe(Wrapper { node: node }, node) }
 "#,
     );
 }
@@ -479,13 +443,6 @@ test "mutable result" {
     );
 }
 
-// The fixed prelude accepts a synchronous handler. These two broker defense
-// fixtures deliberately pass an async handler, whose sole expected checker error
-// is E_TYPE_MISMATCH; checked synchronous child coverage lives alongside them.
-fn execute_unchecked_world(source: &str, expected: &[&str]) -> World {
-    let file = unchecked(source, expected);
-    execute_program(file, Tables::default())
-}
 fn execute_world(source: &str) -> World {
     let (file, tables) = checked(source);
     execute_program(file, tables)
@@ -539,7 +496,7 @@ cursor.take(2) }"#,
 
 #[test]
 fn child_fake_adapters_share_scripts_and_message_payloads_are_copied() {
-    let world = execute_unchecked_world(
+    let world = execute_world(
         r#"
 value type State = { net: Net, fs: Fs }
 fn init(caps: Caps) -> State { State { net: caps.net, fs: caps.fs } }
@@ -564,7 +521,6 @@ test "broker" {
     assert caps.fs.read_dir("/").unwrap().read("child").unwrap() == "copied".bytes()
 }
 "#,
-        &["E_TYPE_MISMATCH"],
     );
     assert_eq!(world.instance_traces.len(), 1);
     assert_eq!(world.caps[0].requests.len(), 1);
@@ -599,7 +555,7 @@ fn checked_child_fault_restart_and_copied_messages_follow_the_prelude() {
         r#"
 value type State = { count: i53, fs: Fs }
 fn init(caps: Caps) -> State { State { count: 0, fs: caps.fs } }
-fn handle(inout state: State, request: Frozen<i53>) -> Frozen<i53> {
+async fn handle(inout state: State, request: Frozen<i53>) -> Frozen<i53> {
     state.count += 1
     assert request.clone_payload() != 0
     state.fs.seed("/child", "copied".bytes())
@@ -745,6 +701,429 @@ fn probe(read cell: Cell) {
     assert other.n == 7
 }
 test "fresh result" { probe(Cell { n: 1 }) }
+"#,
+    );
+}
+
+#[test]
+fn child_fault_preserves_submitted_write_recovery() {
+    let source = include_str!("../../../../tests/conformance/instances/pending_fault.lsr").replace(
+        "assert abandoned.is_empty()",
+        "assert abandoned.len() == 1 as size",
+    );
+    let world = execute_world(&source);
+    let trace = &world.instance_traces[&0];
+    assert!(
+        !trace
+            .iter()
+            .any(|r| r.get("kind").and_then(Json::as_str) == Some("notify"))
+    );
+    assert_eq!(
+        trace
+            .iter()
+            .filter(|r| r.get("kind").and_then(Json::as_str) == Some("retire"))
+            .count(),
+        2
+    );
+    assert_eq!(
+        trace
+            .iter()
+            .filter(|r| r.get("action").and_then(Json::as_str) == Some("abandoned"))
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn checked_child_falsifiers_expose_retirement_through_instance_trace() {
+    for (source, retired) in [
+        (
+            include_str!("../../../../tests/conformance/instances/pending_fault.lsr"),
+            2,
+        ),
+        (
+            include_str!("../../../../tests/conformance/instances/lost_ack_fault.lsr"),
+            1,
+        ),
+    ] {
+        let (file, tables) = checked(source);
+        let program = std::sync::Arc::new(crate::eval::program::Program::new(&[file], &tables));
+        let body = program.tests[0].1.clone();
+        let mut session = crate::session::Session::new();
+        let root = session.evaluate(program, body, &[], None).unwrap();
+        assert_eq!(
+            session
+                .outcome(root)
+                .unwrap()
+                .get("status")
+                .and_then(Json::as_str),
+            Some("done")
+        );
+        let trace = session.instance_trace(0);
+        assert_eq!(
+            trace
+                .iter()
+                .filter(|r| r.get("kind").and_then(Json::as_str) == Some("retire"))
+                .count(),
+            retired
+        );
+        assert!(
+            !trace
+                .iter()
+                .any(|r| r.get("kind").and_then(Json::as_str) == Some("notify"))
+        );
+        let abandoned: Vec<_> = trace
+            .iter()
+            .filter(|r| r.get("action").and_then(Json::as_str) == Some("abandoned"))
+            .collect();
+        assert_eq!(abandoned.len(), 1);
+        assert_eq!(
+            abandoned[0].get("recovery_id").and_then(Json::as_str),
+            Some("session/instance-0:0:0")
+        );
+    }
+}
+
+#[test]
+fn byte_view_keeps_original_storage_after_field_replacement() {
+    passes(
+        r#"
+object type Buffer = { data: bytes }
+test "stable bytes" {
+    let buffer = Buffer { data: "abc".bytes() }
+    let alias = buffer
+    let view = buffer.data.view()
+    alias.data = "".bytes()
+    assert view.to_bytes() == "abc".bytes()
+}
+"#,
+    );
+}
+
+#[test]
+fn closing_and_restarting_idle_children_preserves_parent_adapter_updates() {
+    for action in [
+        "worker.close()",
+        "assert worker.restart().is_ok()\nworker.close()",
+    ] {
+        passes(&format!(
+            r#"
+fn init(caps: Caps) -> i53 {{ 0 }}
+async fn handle(inout state: i53, request: Frozen<i53>) -> Frozen<i53> {{ request }}
+test "adapter snapshots" {{
+    let caps = Caps.fake()
+    let worker: Instance<i53, i53> = Instance.spawn(init, handle, caps).unwrap()
+    caps.fs.seed("/parent", "saved".bytes())
+    caps.net.respond(201, "queued".bytes())
+    caps.clock.advance(10)
+    {action}
+    assert caps.fs.read_dir("/").unwrap().read("parent").unwrap() == "saved".bytes()
+    assert caps.clock.now() == 10
+    let client = caps.net.https_origin("https://example.test").unwrap()
+    let response = await client.get("/queued")
+    assert response.unwrap().status == 201
+}}
+"#
+        ));
+    }
+}
+
+#[test]
+fn child_clock_advance_wakes_parent_sleepers_and_deadlines() {
+    passes(
+        r#"
+fn init(caps: Caps) -> Clock { caps.clock }
+async fn handle(inout clock: Clock, request: Frozen<i53>) -> Frozen<i53> {
+    clock.advance(10)
+    request
+}
+test "wake parent" {
+    let caps = Caps.fake()
+    using worker = Instance.spawn(init, handle, caps).unwrap()
+    using scope = Scope.new()
+    using sleeper = scope.spawn(async { await caps.clock.sleep(10) })
+    using expiring = Scope.new()
+    expiring.deadline(caps.clock, 10)
+    using cancelled = expiring.spawn(async { await caps.clock.sleep(100) })
+    let _ = await yield_now()
+    let result = await worker.call(Frozen.new(1))
+    assert result.unwrap().clone_payload() == 1
+    let woke = await sleeper.join()
+    assert woke.is_ok()
+    let expired = await cancelled.join()
+    assert expired.unwrap().is_err()
+    assert caps.clock.now() == 10
+}
+"#,
+    );
+}
+
+#[test]
+fn child_console_output_is_appended_once_including_faults_and_restart() {
+    let world = execute_world(
+        r#"
+fn init(caps: Caps) -> Console { caps.console.print("init\n")
+caps.console }
+async fn handle(inout console: Console, request: Frozen<i53>) -> Frozen<i53> {
+    console.print("call\n")
+    assert request.clone_payload() != 0
+    request
+}
+test "output" {
+    let caps = Caps.fake()
+    using worker = Instance.spawn(init, handle, caps).unwrap()
+    let result = await worker.call(Frozen.new(1))
+    assert result.unwrap().clone_payload() == 1
+    let fault = await worker.call(Frozen.new(0))
+    assert fault.is_err()
+    assert worker.restart().is_ok()
+    assert caps.console.output() == ["init\n", "call\n", "call\n", "init\n"]
+}
+"#,
+    );
+    assert_eq!(world.stdout, "init\ncall\ncall\ninit\n");
+}
+
+#[test]
+fn record_update_keeps_first_touch_read_reservation() {
+    conflicts(
+        r#"
+object type Cell = { n: i53 }
+value type Row = { n: i53 }
+fn probe(read cell: Cell, alias: Cell) {
+    let base = Row { n: 0 }
+    let updated = { ..base, n: cell.n }
+    assert updated.n == 1
+    alias.n = 2
+}
+test "record update loan" { let cell = Cell { n: 1 }
+probe(cell, cell) }
+"#,
+    );
+}
+
+#[test]
+fn object_destructuring_acquires_first_touch_read_reservation() {
+    conflicts(
+        r#"
+object type Cell = { n: i53 }
+fn probe(read cell: Cell, alias: Cell) {
+    match cell { Cell { n } => { assert n == 1
+        alias.n = 2 } }
+}
+test "destructure read" { let cell = Cell { n: 1 }
+probe(cell, cell) }
+"#,
+    );
+}
+
+#[test]
+fn inner_read_binding_does_not_attach_unrelated_outer_scope() {
+    passes(
+        r#"
+object type Cell = { n: i53 }
+fn inner(read alias: Cell, read cell: Cell) { assert cell.n == 1 }
+fn outer(read cell: Cell) {
+    let other = Cell { n: 1 }
+    inner(cell, other)
+    other.n = 3
+}
+test "scope ownership" { outer(Cell { n: 0 }) }
+"#,
+    );
+}
+
+#[test]
+fn noncopyable_read_argument_reserves_its_backing() {
+    unchecked_conflicts(
+        &[],
+        r#"
+object type Owner = { xs: List<i53> }
+fn probe(read xs: List<i53>, alias: Owner) {
+    assert xs[0] == 1
+    alias.xs[0] = 2
+}
+test "read list" { let owner = Owner { xs: [1] }
+probe(owner.xs, owner) }
+"#,
+    );
+}
+
+#[test]
+fn temporary_buffer_receiver_does_not_borrow_assignment_target() {
+    passes(
+        r#"test "temporary bytes" {
+    let mut n = 0
+    n = "A".bytes().view()[0] as i53
+    assert n == 65
+}"#,
+    );
+}
+
+#[test]
+fn cursor_lends_disjoint_ranges_while_position_remains_readable() {
+    passes(
+        r#"test "cursor range" {
+    let mut cursor = Cursor.new([1 as u8, 2 as u8, 3 as u8])
+    let first = cursor.take(1)
+    assert cursor.remaining() == 2 as size
+    let next = cursor.peek(1)
+    assert next[0] == 2 as u8
+    assert first[0] == 1 as u8
+}"#,
+    );
+}
+
+#[test]
+fn corrupted_cursor_position_traps_instead_of_underflowing() {
+    let file = unchecked(
+        r#"test "corrupt cursor" {
+    let mut cursor = Cursor.new([1 as u8])
+    cursor.pos = 2 as size
+    let remaining = cursor.remaining()
+}"#,
+        &["E_UNKNOWN_FIELD"],
+    );
+    let report = run_tests(&[file], &Tables::default(), None).remove(0);
+    assert!(report.message.unwrap().contains("E_INDEX_OUT_OF_RANGE"));
+}
+
+#[test]
+fn mutable_slice_is_exclusive_before_any_result_conversion() {
+    conflicts(
+        r#"
+object type Owner = { xs: List<i53> }
+test "mutable slice creation" {
+    let owner = Owner { xs: [1] }
+    let alias = owner
+    let view: []mut i53 = owner.xs[0..1]
+    let observed = alias.xs[0]
+    assert view[0] == 1
+}
+"#,
+    );
+}
+
+#[test]
+fn subrange_loans_allow_disjoint_indexes_and_other_views() {
+    passes(
+        r#"
+object type Owner = { xs: List<i53> }
+test "disjoint ranges" {
+    let owner = Owner { xs: [1, 2, 3] }
+    let alias = owner
+    let first: []mut i53 = owner.xs[0..1]
+    alias.xs[2] = 9
+    let last: []mut i53 = alias.xs[2..3]
+    first[0] = 7
+    last[0] = 8
+    assert first[0] == 7
+    assert last[0] == 8
+}
+"#,
+    );
+}
+
+#[test]
+fn subrange_loans_still_reject_overlap_and_backing_replacement() {
+    for mutation in [
+        "alias.xs[0] = 9",
+        "alias.xs = [9]",
+        "let other: []mut i53 = alias.xs[0..2]\nassert other[0] == 1",
+    ] {
+        conflicts(&format!(
+            r#"
+object type Owner = {{ xs: List<i53> }}
+test "overlap" {{
+    let owner = Owner {{ xs: [1, 2, 3] }}
+    let alias = owner
+    let first: []mut i53 = owner.xs[0..1]
+    {mutation}
+    assert first[0] == 1
+}}
+"#
+        ));
+    }
+}
+
+#[test]
+fn stored_views_keep_their_backing_reservations() {
+    for container in [
+        "Box.new((view, 0))",
+        "Frozen.new((view, 0))",
+        "let mut map = Map.empty()\nlet _ = map.insert(0, (view, 0))\nmap",
+    ] {
+        unchecked_conflicts(
+            &["E_VIEW_STORED"],
+            &format!(
+                r#"
+test "stored view defense" {{
+    let mut xs = [1, 2]
+    let held = {{
+        let view: []i53 = xs[0..2]
+        {container}
+    }}
+    xs[0] = 9
+    let _ = held
+}}
+"#
+            ),
+        );
+    }
+}
+
+#[test]
+fn generated_patch_updates_noncopyable_record_in_place() {
+    passes(
+        r#"
+value type Article = { title: string, tags: List<i53> }
+value type Edit = Article.patch { title }
+test "noncopyable patch" {
+    let mut article = Article { title: "before", tags: [1, 2] }
+    let edit = Edit { title: Patch.Set("after") }
+    edit.apply(article)
+    assert article.title == "after"
+    assert article.tags == [1, 2]
+    let replacement = Patch.Set([3]).apply([4])
+    assert replacement == [3]
+}
+"#,
+    );
+}
+
+#[test]
+fn child_handler_contract_is_async_and_stalls_become_faults() {
+    let (_, tables) = checked("");
+    let spawn = tables
+        .fn_sigs
+        .values()
+        .find(|s| tables.def(s.def).builtin.as_deref() == Some("instance.spawn"))
+        .unwrap();
+    assert!(matches!(
+        spawn.params[1].2,
+        laser_sema::Ty::Fn { is_async: true, .. }
+    ));
+    passes(
+        r#"
+fn init(caps: Caps) -> Net { caps.net }
+async fn handle(inout net: Net, request: Frozen<i53>) -> Frozen<i53> {
+    let client = net.https_origin("https://example.test").unwrap()
+    let _ = await client.get("/never-completes")
+    request
+}
+test "stalled child" {
+    let caps = Caps.fake()
+    let worker: Instance<i53, i53> = Instance.spawn(init, handle, caps).unwrap()
+    let result = await worker.call(Frozen.new(1))
+    match result {
+        Err(Fault.Trapped { code, message, abandoned }) => {
+            assert code == "E_ASYNC_STALLED"
+            assert abandoned.is_empty()
+        },
+        _ => { assert false },
+    }
+    worker.close()
+}
 "#,
     );
 }

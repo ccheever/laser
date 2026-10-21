@@ -1,32 +1,32 @@
-{"kind":"enforcement","revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a","rule":"types","mode":"static"}
-{"kind":"enforcement","revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a","rule":"declared-effects","mode":"static"}
-{"kind":"enforcement","revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a","rule":"capability-provision","mode":"static"}
-{"kind":"enforcement","revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a","rule":"straight-line-moves","mode":"static"}
-{"kind":"enforcement","revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a","rule":"containment","mode":"static"}
-{"kind":"enforcement","revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a","rule":"region-escape","mode":"static"}
-{"kind":"enforcement","revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a","rule":"resource-cleanup","mode":"static"}
-{"kind":"enforcement","revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a","rule":"straight-line-closure-captures","mode":"static"}
-{"kind":"enforcement","revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a","rule":"view-across-await","mode":"unsupported"}
-{"kind":"enforcement","revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a","rule":"general-closure-escape","mode":"unsupported"}
-{"kind":"enforcement","revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a","rule":"await-in-expression","mode":"unsupported"}
-{"kind":"enforcement","revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a","rule":"shared-access-reservation","mode":"dynamic"}
-{"kind":"enforcement","revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a","rule":"iterator-invalidation","mode":"dynamic"}
-{"kind":"enforcement","revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a","rule":"integer-traps","mode":"dynamic"}
-{"kind":"enforcement","revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a","rule":"closed-resource-handles","mode":"dynamic"}
-{"kind":"enforcement","revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a","rule":"retention","mode":"dynamic"}
-{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a"}
-{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a"}
-{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a"}
-{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a"}
-{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a"}
-{"kind":"value","task":0,"seq":5,"value":"[98, 99, 100, 101]","revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a"}
-{"kind":"value","task":0,"seq":6,"value":"[99, 100]","revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a"}
-{"kind":"reservation","task":0,"seq":7,"action":"acquire","mode":"view","owner":5,"loan":1,"revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a"}
-{"kind":"reservation","task":0,"seq":8,"action":"acquire","mode":"exclusive","owner":5,"loan":4,"revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a"}
-{"kind":"reservation","task":0,"seq":9,"action":"acquire","mode":"exclusive","owner":5,"loan":8,"revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a"}
-{"kind":"reservation","task":0,"seq":10,"action":"acquire","mode":"exclusive","owner":5,"loan":11,"revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a"}
-{"kind":"task","task":0,"seq":11,"id":0,"action":"end","scope":null,"revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a"}
-{"kind":"resource","task":0,"seq":12,"id":0,"action":"close","owner":0,"revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a"}
-{"kind":"retention","task":0,"seq":13,"label":"after-drain","live":0,"collectable":7,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a"}
-{"kind":"test","revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a","name":"retained slices and cursor","status":"passed","message":null,"span":null}
-{"kind":"summary","revision":"sha256:1b665452cc652ebfa83f7c85fd1fa65d6c53e3fc27354ea6a16d56c348e23a5a","command":"test","passed":1,"failed":0,"errors":0,"elapsed_ms":3}
+{"kind":"enforcement","revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585","rule":"types","mode":"static"}
+{"kind":"enforcement","revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585","rule":"declared-effects","mode":"static"}
+{"kind":"enforcement","revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585","rule":"capability-provision","mode":"static"}
+{"kind":"enforcement","revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585","rule":"straight-line-moves","mode":"static"}
+{"kind":"enforcement","revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585","rule":"containment","mode":"static"}
+{"kind":"enforcement","revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585","rule":"region-escape","mode":"static"}
+{"kind":"enforcement","revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585","rule":"resource-cleanup","mode":"static"}
+{"kind":"enforcement","revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585","rule":"straight-line-closure-captures","mode":"static"}
+{"kind":"enforcement","revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585","rule":"view-across-await","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585","rule":"general-closure-escape","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585","rule":"await-in-expression","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585","rule":"shared-access-reservation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585","rule":"iterator-invalidation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585","rule":"integer-traps","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585","rule":"closed-resource-handles","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585","rule":"retention","mode":"dynamic"}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585"}
+{"kind":"value","task":0,"seq":5,"value":"[98, 99, 100, 101]","revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585"}
+{"kind":"value","task":0,"seq":6,"value":"[99, 100]","revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585"}
+{"kind":"reservation","task":0,"seq":7,"action":"acquire","mode":"view","owner":7,"loan":0,"revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585"}
+{"kind":"reservation","task":0,"seq":8,"action":"acquire","mode":"exclusive","owner":7,"loan":2,"revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585"}
+{"kind":"reservation","task":0,"seq":9,"action":"acquire","mode":"exclusive","owner":7,"loan":4,"revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585"}
+{"kind":"reservation","task":0,"seq":10,"action":"acquire","mode":"exclusive","owner":7,"loan":6,"revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585"}
+{"kind":"task","task":0,"seq":11,"id":0,"action":"end","scope":null,"revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585"}
+{"kind":"resource","task":0,"seq":12,"id":0,"action":"close","owner":0,"revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585"}
+{"kind":"retention","task":0,"seq":13,"label":"after-drain","live":0,"collectable":9,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585"}
+{"kind":"test","revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585","name":"retained slices and cursor","status":"passed","message":null,"span":null}
+{"kind":"summary","revision":"sha256:70c68bb8eceb196f70e76065de7a7d7f8c32a54e35bb332e173ef1af4cf3a585","command":"test","passed":1,"failed":0,"errors":0,"elapsed_ms":4}

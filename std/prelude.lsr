@@ -461,7 +461,7 @@ pub enum Fault { Trapped { code: string, message: string, abandoned: List<Recove
   #[intrinsic("instance.close")] fn close(own self) ! {io}
   /// `init` and `handle` must be function items, not closures; `Req` and
   /// `Resp` must be handle-free. The child owns `caps`.
-  #[intrinsic("instance.spawn")] fn spawn<S, Req, Resp>(init: fn(Caps) -> S ! {alloc, io}, handle: fn(inout S, Frozen<Req>) -> Frozen<Resp> ! {alloc, io, async, trap}, own caps: Caps) -> Result<Instance<Req, Resp>, Fault> ! {alloc, io}
+  #[intrinsic("instance.spawn")] fn spawn<S, Req, Resp>(init: fn(Caps) -> S ! {alloc, io}, handle: async fn(inout S, Frozen<Req>) -> Frozen<Resp> ! {alloc, io, async, trap}, own caps: Caps) -> Result<Instance<Req, Resp>, Fault> ! {alloc, io}
   /// Parks the caller until the child answers; `Err(Fault.Closed)` after a fault until `restart`.
   #[intrinsic("instance.call")] fn call(self, own request: Frozen<Req>) -> Future<Result<Frozen<Resp>, Fault>> ! {io, async}
   /// Rebuilds the child's state from `init` on a fresh heap; undoes no external write.
