@@ -259,6 +259,7 @@ impl Checker<'_> {
         if all_never {
             Ty::Never
         } else if discard {
+            self.discard_result(&result, span);
             if self.accountable(&result) {
                 self.error(
                     "E_RESOURCE_UNCLOSED",

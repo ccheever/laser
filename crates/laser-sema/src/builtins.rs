@@ -31,6 +31,16 @@ pub fn register(tables: &mut Tables) -> DefId {
     for (name, generics, form, builtin, kind) in [
         ("Option", "T", Form::Value, "", DefKind::Enum),
         ("Result", "T,E", Form::Value, "", DefKind::Enum),
+        ("Patch", "T", Form::Value, "", DefKind::Enum),
+        ("CollisionPolicy", "", Form::Value, "", DefKind::Enum),
+        ("CollisionError", "K", Form::Value, "", DefKind::Enum),
+        ("OpError", "E", Form::Value, "", DefKind::Enum),
+        ("FsError", "", Form::Value, "", DefKind::Enum),
+        ("StatusQuery", "", Form::Value, "", DefKind::Enum),
+        ("Resolution", "", Form::Value, "", DefKind::Enum),
+        ("Uncertainty", "", Form::Value, "", DefKind::Enum),
+        ("JsonError", "", Form::Value, "", DefKind::Enum),
+        ("Value", "", Form::Value, "", DefKind::Enum),
         ("Ordering", "", Form::Value, "", DefKind::Enum),
         ("Closed", "", Form::Value, "", DefKind::Enum),
         ("Cancelled", "", Form::Value, "", DefKind::Enum),
@@ -39,6 +49,8 @@ pub fn register(tables: &mut Tables) -> DefId {
         ("List", "T", Form::Value, "list", DefKind::Builtin),
         ("Map", "K,V", Form::Value, "map", DefKind::Builtin),
         ("Set", "T", Form::Value, "set", DefKind::Builtin),
+        ("HashMap", "K,V", Form::Value, "hashmap", DefKind::Builtin),
+        ("HashSet", "T", Form::Value, "hashset", DefKind::Builtin),
         ("Range", "T", Form::Value, "range", DefKind::Builtin),
         ("Frozen", "T", Form::Frozen, "frozen", DefKind::Builtin),
         ("Box", "T", Form::Object, "box", DefKind::Record),
@@ -47,10 +59,36 @@ pub fn register(tables: &mut Tables) -> DefId {
         ("Future", "T", Form::Value, "future", DefKind::Builtin),
         ("Scope", "", Form::Value, "scope", DefKind::Resource),
         ("Task", "T", Form::Value, "task", DefKind::Resource),
+        ("Timer", "", Form::Value, "timer", DefKind::Resource),
+        (
+            "Unresolved",
+            "",
+            Form::Value,
+            "unresolved",
+            DefKind::Resource,
+        ),
+        ("Resolver", "", Form::Value, "resolver", DefKind::Resource),
         ("Caps", "", Form::Value, "caps", DefKind::Record),
         ("Clock", "", Form::Value, "clock", DefKind::Builtin),
         ("Net", "", Form::Value, "net", DefKind::Builtin),
         ("Console", "", Form::Value, "console", DefKind::Builtin),
+        ("Random", "", Form::Value, "random", DefKind::Builtin),
+        ("Env", "", Form::Value, "env", DefKind::Builtin),
+        ("Fs", "", Form::Value, "fs", DefKind::Builtin),
+        ("Dir", "", Form::Value, "dir", DefKind::Builtin),
+        (
+            "HttpClient",
+            "",
+            Form::Value,
+            "httpclient",
+            DefKind::Builtin,
+        ),
+        ("json", "", Form::Value, "json", DefKind::Builtin),
+        ("Metadata", "", Form::Frozen, "", DefKind::Record),
+        ("Receipt", "", Form::Frozen, "", DefKind::Record),
+        ("RecoveryId", "", Form::Frozen, "", DefKind::Record),
+        ("Number", "", Form::Frozen, "", DefKind::Record),
+        ("Limits", "", Form::Frozen, "", DefKind::Record),
         ("Request", "", Form::Frozen, "", DefKind::Record),
         ("Response", "", Form::Frozen, "", DefKind::Record),
     ] {
@@ -67,7 +105,9 @@ pub fn register(tables: &mut Tables) -> DefId {
             .def_types
             .insert(id, Ty::adt(id, gs.into_iter().map(Ty::Param).collect()));
     }
-    for name in ["Eq", "Ord", "Clone", "Debug", "Display", "Default", "Hash"] {
+    for name in [
+        "Eq", "Ord", "Clone", "Debug", "Display", "Default", "Hash", "Schema",
+    ] {
         let d = b.tables.add_def(info(DefKind::Trait, name, Some(root)));
         b.names.insert(name.into(), d);
     }
@@ -75,13 +115,30 @@ pub fn register(tables: &mut Tables) -> DefId {
         ("Box", vec![("value", "T")]),
         (
             "Caps",
-            vec![("clock", "Clock"), ("net", "Net"), ("console", "Console")],
+            vec![
+                ("clock", "Clock"),
+                ("random", "Random"),
+                ("env", "Env"),
+                ("fs", "Fs"),
+                ("net", "Net"),
+                ("console", "Console"),
+            ],
         ),
         (
             "Request",
-            vec![("method", "string"), ("url", "string"), ("body", "bytes")],
+            vec![
+                ("method", "string"),
+                ("origin", "string"),
+                ("path", "string"),
+                ("body", "bytes"),
+            ],
         ),
         ("Response", vec![("status", "i53"), ("body", "bytes")]),
+        ("Receipt", vec![("status", "i53"), ("body", "bytes")]),
+        ("Metadata", vec![("size", "size"), ("is_dir", "bool")]),
+        ("RecoveryId", vec![("id", "string")]),
+        ("Number", vec![("lexeme", "string")]),
+        ("Limits", vec![("max_bytes", "size"), ("max_depth", "size")]),
     ] {
         b.fields(owner, &fields);
     }
@@ -90,6 +147,39 @@ pub fn register(tables: &mut Tables) -> DefId {
         ("Option", "Some", vec![("0", "T")]),
         ("Result", "Ok", vec![("0", "T")]),
         ("Result", "Err", vec![("0", "E")]),
+        ("Patch", "Unchanged", vec![]),
+        ("Patch", "Set", vec![("0", "T")]),
+        ("CollisionPolicy", "Reject", vec![]),
+        ("CollisionPolicy", "KeepFirst", vec![]),
+        ("CollisionPolicy", "KeepLast", vec![]),
+        ("CollisionError", "DuplicateKey", vec![("0", "K")]),
+        ("OpError", "Failed", vec![("0", "E")]),
+        ("OpError", "Cancelled", vec![]),
+        ("OpError", "Unknown", vec![("0", "Unresolved")]),
+        ("StatusQuery", "Ask", vec![]),
+        ("Resolution", "Committed", vec![]),
+        ("Resolution", "NotCommitted", vec![]),
+        ("Uncertainty", "Accepted", vec![("reason", "string")]),
+        ("FsError", "NotFound", vec![]),
+        ("FsError", "Denied", vec![]),
+        ("FsError", "Exists", vec![]),
+        ("FsError", "Escapes", vec![]),
+        ("FsError", "NotADirectory", vec![]),
+        ("FsError", "Io", vec![("message", "string")]),
+        ("JsonError", "Syntax", vec![("offset", "size")]),
+        ("JsonError", "Limit", vec![("what", "string")]),
+        (
+            "JsonError",
+            "Shape",
+            vec![("path", "string"), ("expected", "string")],
+        ),
+        ("JsonError", "Inexact", vec![]),
+        ("Value", "Null", vec![]),
+        ("Value", "Bool", vec![("0", "bool")]),
+        ("Value", "Number", vec![("0", "Number")]),
+        ("Value", "String", vec![("0", "string")]),
+        ("Value", "Array", vec![("0", "List<Value>")]),
+        ("Value", "Object", vec![("0", "List<(string, Value)>")]),
         ("Ordering", "Less", vec![]),
         ("Ordering", "Equal", vec![]),
         ("Ordering", "Greater", vec![]),
@@ -99,11 +189,24 @@ pub fn register(tables: &mut Tables) -> DefId {
         ("NetError", "Refused", vec![]),
         ("NetError", "Cancelled", vec![]),
         ("NetError", "Closed", vec![]),
+        ("NetError", "BadOrigin", vec![]),
         ("NetError", "Failed", vec![("message", "string")]),
         ("Utf8Error", "InvalidAt", vec![("offset", "size")]),
     ] {
         b.variant(owner, name, &fields);
     }
+    for (name, bounds) in [
+        ("Map", vec!["Ord"]),
+        ("Set", vec!["Ord"]),
+        ("HashMap", vec!["Hash", "Eq"]),
+        ("HashSet", vec!["Hash", "Eq"]),
+    ] {
+        let generic = b.tables.generics[&b.names[name]][0];
+        b.tables
+            .bounds
+            .insert(generic, bounds.into_iter().map(str::to_string).collect());
+    }
+    b.tables.must_discharge.insert(b.names["Unresolved"]);
     register_functions(&mut b);
     b.integer_methods();
     root
@@ -118,7 +221,22 @@ impl Builder<'_> {
         names
             .split(',')
             .filter(|s| !s.is_empty())
-            .map(|s| self.tables.add_def(info(DefKind::Generic, s, Some(parent))))
+            .map(|s| {
+                let (name, bounds) = s.trim().split_once(':').unwrap_or((s.trim(), ""));
+                let d = self
+                    .tables
+                    .add_def(info(DefKind::Generic, name.trim(), Some(parent)));
+                self.tables.bounds.insert(
+                    d,
+                    bounds
+                        .split('+')
+                        .map(str::trim)
+                        .filter(|s| !s.is_empty())
+                        .map(str::to_string)
+                        .collect(),
+                );
+                d
+            })
             .collect()
     }
     fn vars(&self, owner: DefId) -> HashMap<String, DefId> {
@@ -147,24 +265,36 @@ impl Builder<'_> {
                 elem: Box::new(self.ty(s, vars, self_ty)),
             };
         }
-        if let Some((t, _)) = s.split_once(" @") {
+        if let Some(t) = s.strip_suffix(" @self").or_else(|| s.strip_suffix(" @r")) {
             return Ty::Region {
                 inner: Box::new(self.ty(t, vars, self_ty)),
                 region: DefId(u32::MAX),
             };
         }
         if let Some(s) = s.strip_prefix("fn(") {
-            if let Some((ps, r)) = s.split_once(") -> ") {
+            if let Some((ps, r)) = s.split_once(')') {
                 return Ty::Fn {
                     is_async: false,
                     params: split(ps)
                         .iter()
                         .map(|p| self.ty(p, vars, self_ty))
                         .collect(),
-                    ret: Box::new(self.ty(r, vars, self_ty)),
+                    ret: Box::new(self.ty(
+                        r.trim().strip_prefix("-> ").unwrap_or("()"),
+                        vars,
+                        self_ty,
+                    )),
                     effects: EffectSet::empty(),
                 };
             }
+        }
+        if s.starts_with('(') && s.ends_with(')') {
+            return Ty::Tuple(
+                split(&s[1..s.len() - 1])
+                    .iter()
+                    .map(|t| self.ty(t, vars, self_ty))
+                    .collect(),
+            );
         }
         let (name, args) = if let Some((name, args)) = s.split_once('<') {
             (name, split(args.strip_suffix('>').unwrap_or(args)))
@@ -309,7 +439,7 @@ impl Builder<'_> {
                 .cloned()
                 .unwrap_or_else(|| primitive(owner).unwrap_or(Ty::SelfTy))
         };
-        let ps = params
+        let ps: Vec<(DefId, ParamMode, Ty)> = params
             .iter()
             .map(|(n, m, t)| {
                 let mut info = info(DefKind::Param, n, Some(d));
@@ -321,7 +451,20 @@ impl Builder<'_> {
                 (p, *m, ty)
             })
             .collect();
-        let ret = self.ty(ret, &vars, &st);
+        let mut ret = self.ty(ret, &vars, &st);
+        if intrinsic == "json.decode_in" {
+            fn region(ty: &Ty, param: DefId) -> Ty {
+                if let Ty::Region { inner, .. } = ty {
+                    Ty::Region {
+                        inner: inner.clone(),
+                        region: param,
+                    }
+                } else {
+                    crate::infer::map_ty(ty, &mut |t| region(t, param))
+                }
+            }
+            ret = region(&ret, ps[0].0);
+        }
         self.tables.fn_sigs.insert(
             d,
             FnSig {
@@ -362,6 +505,7 @@ fn split(s: &str) -> Vec<&str> {
     for (i, c) in s.char_indices() {
         match c {
             '<' | '(' => depth += 1,
+            '>' if i > 0 && s.as_bytes()[i - 1] == b'-' => {}
             '>' | ')' => depth -= 1,
             ',' if depth == 0 => {
                 parts.push(s[start..i].trim());

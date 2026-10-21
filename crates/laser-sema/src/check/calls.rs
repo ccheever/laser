@@ -125,6 +125,9 @@ impl Checker<'_> {
     }
     pub fn call(&mut self, e: &Expr, callee: &Expr, args: &[Expr], expected: Option<&Ty>) -> Ty {
         if let ExprKind::Path(path) = &callee.kind {
+            if path.segments.len() == 1 && path.segments[0].name.name == "old" {
+                return self.contract_snapshot(e, args);
+            }
             if let Some(d) = self.resolve_path(path) {
                 self.tables.resolutions.insert(callee.id, Res::Def(d));
                 if self.tables.def(d).kind == DefKind::Fn {
@@ -182,7 +185,12 @@ impl Checker<'_> {
                 let nominal = self.lookup(&first.name.name).is_some_and(|d| {
                     matches!(
                         self.tables.def(d).kind,
-                        DefKind::Record | DefKind::Enum | DefKind::Builtin | DefKind::Resource
+                        DefKind::Record
+                            | DefKind::Enum
+                            | DefKind::Builtin
+                            | DefKind::Resource
+                            | DefKind::Newtype
+                            | DefKind::Refinement
                     )
                 });
                 if nominal
@@ -444,6 +452,13 @@ impl Checker<'_> {
         expected: Option<&Ty>,
     ) -> Ty {
         let builtin = self.tables.def(sig.def).builtin.clone().unwrap_or_default();
+        if builtin == "unresolved.close" {
+            self.error(
+                "E_RESOURCE_UNCLOSED",
+                e.span,
+                "Unresolved must be resolved, transferred, or accepted",
+            );
+        }
         if sig.self_mode.is_some() && receiver.is_none() {
             self.error("E_ARITY", e.span, "instance method requires a receiver");
         }
@@ -524,9 +539,6 @@ impl Checker<'_> {
                         self.escape_closure(a);
                     }
                     ParamMode::Inout => self.mutable_place(a, &ty),
-                    ParamMode::Default if matches!(ty, Ty::Fn { .. }) && builtin.is_empty() => {
-                        self.escape_closure(a)
-                    }
                     _ => {}
                 }
             }
@@ -541,7 +553,7 @@ impl Checker<'_> {
             }
             if matches!(
                 builtin.as_str(),
-                "list.push" | "list.insert" | "map.insert" | "box.new"
+                "list.push" | "list.insert" | "map.insert" | "hashmap.insert" | "box.new"
             ) {
                 self.storable(&ty, a.span, false);
                 self.escape_closure(a);

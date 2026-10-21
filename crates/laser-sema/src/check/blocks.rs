@@ -195,6 +195,13 @@ impl Checker<'_> {
             StmtKind::Using { name, init } => {
                 let ty = self.expr(init, None);
                 self.consume(init, &ty);
+                if self.must_discharge(&ty) {
+                    self.error(
+                        "E_RESOURCE_UNCLOSED",
+                        init.span,
+                        "Unresolved must be resolved, transferred, or accepted",
+                    );
+                }
                 if !self.resource(&ty) && !ty.is_error() {
                     self.error(
                         "E_TYPE_MISMATCH",

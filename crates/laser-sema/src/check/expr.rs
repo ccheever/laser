@@ -15,6 +15,14 @@ impl Checker<'_> {
         self.expr_context(e, None, true)
     }
     fn expr_context(&mut self, e: &Expr, expected: Option<&Ty>, discard: bool) -> Ty {
+        if !self.infer.work() {
+            return Ty::Error;
+        }
+        if matches!(e.kind, ExprKind::While { .. } | ExprKind::Loop { .. }) {
+            if let Some(d) = self.current {
+                self.non_total.insert(d);
+            }
+        }
         let projecting = std::mem::take(&mut self.projecting);
         let barrier = self.await_barrier;
         // A nested statement cannot suspend while its enclosing expression retains operands.
@@ -144,6 +152,8 @@ impl Checker<'_> {
                 args,
             } => self.method_call(e, receiver, method, turbofish, args, expected.as_ref()),
             ExprKind::Record { path, fields } => self.record_expr(path, fields, expected.as_ref()),
+            // LANE-STUB: syntax lane adds ExprKind::RecordUpdate { base, fields }.
+            // Wire it to self.record_update(e, base, fields, expected.as_ref()).
             ExprKind::Unary { op, expr } => {
                 let want = if *op == UnOp::Not {
                     Some(Ty::Bool)
@@ -293,7 +303,13 @@ impl Checker<'_> {
                             if let Ty::Adt { args: rets, .. } = &self.ret {
                                 if let (Some(a), Some(b)) = (args.get(1), rets.get(1)) {
                                     let b = b.clone();
-                                    self.expect(a, &b, e.span);
+                                    if self.adt_name(a) == Some("OpError")
+                                        && self.adt_name(&b) != Some("OpError")
+                                    {
+                                        self.error("E_INVALID_TRY", e.span, "? must propagate the accountable OpError to a caller whose error carries OpError");
+                                    } else {
+                                        self.expect(a, &b, e.span);
+                                    }
                                 }
                             }
                         }
@@ -393,6 +409,7 @@ impl Checker<'_> {
                 } else {
                     let joined = self.join_types(&a, &b, e.span);
                     if discard && joined != Ty::Never {
+                        self.discard_result(&joined, e.span);
                         if self.accountable(&joined) {
                             self.error(
                                 "E_RESOURCE_UNCLOSED",
@@ -418,11 +435,16 @@ impl Checker<'_> {
                 let t = self.expr(iter, None);
                 let elem = match &t {
                     Ty::Adt { args, .. }
-                        if matches!(self.adt_name(&t), Some("List" | "Set" | "Range")) =>
+                        if matches!(
+                            self.adt_name(&t),
+                            Some("List" | "Set" | "HashSet" | "Range")
+                        ) =>
                     {
                         args.first().cloned().unwrap_or(Ty::Error)
                     }
-                    Ty::Adt { args, .. } if self.adt_name(&t) == Some("Map") => {
+                    Ty::Adt { args, .. }
+                        if matches!(self.adt_name(&t), Some("Map" | "HashMap")) =>
+                    {
                         Ty::Tuple(args.clone())
                     }
                     Ty::View { elem, .. } => *elem.clone(),
@@ -581,6 +603,9 @@ impl Checker<'_> {
             self.check_callable_erasure(e);
         }
         self.await_barrier = barrier;
+        if discard {
+            self.discard_result(&ty, e.span);
+        }
         ty
     }
     fn numeric_pair(&mut self, lhs: &Expr, rhs: &Expr, expected: Option<&Ty>) -> (Ty, Ty) {

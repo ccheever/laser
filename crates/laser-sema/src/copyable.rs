@@ -25,13 +25,39 @@ fn copyable_inner(tables: &Tables, t: &Ty, seen: &mut BTreeSet<DefId>) -> bool {
         Ty::Tuple(ts) => ts.iter().all(|t| copyable_inner(tables, t, seen)),
         Ty::Adt { def, args } => {
             let info = tables.def(*def);
+            if let Some(inner) = tables.newtype_inners.get(def) {
+                if !seen.insert(*def) {
+                    return false;
+                }
+                let vars = tables
+                    .generics
+                    .get(def)
+                    .into_iter()
+                    .flatten()
+                    .copied()
+                    .zip(args.iter().cloned())
+                    .collect();
+                let good = copyable_inner(tables, &substitute(inner, &vars), seen);
+                seen.remove(def);
+                return good;
+            }
             if info.kind == DefKind::Resource {
                 return false;
             }
             if matches!(info.form, Some(Form::Object | Form::Frozen))
                 || matches!(
                     info.name.as_str(),
-                    "Handle" | "Range" | "Caps" | "Clock" | "Net" | "Console"
+                    "Handle"
+                        | "Range"
+                        | "Caps"
+                        | "Clock"
+                        | "Net"
+                        | "Console"
+                        | "Random"
+                        | "Env"
+                        | "Fs"
+                        | "Dir"
+                        | "HttpClient"
                 )
             {
                 return true;

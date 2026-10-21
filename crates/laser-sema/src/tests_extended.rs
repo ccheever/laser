@@ -316,10 +316,6 @@ fn v0_rejects_each_unimplemented_ast_surface() {
     let (t, d) = b.run(items);
     for name in [
         "fixed array",
-        "refinement",
-        "newtype",
-        "requires",
-        "ensures",
         "#[target]",
         "#[layout]",
         "impl Trait for",
@@ -345,11 +341,11 @@ fn views_across_await_are_refused_but_function_handles_copy() {
     );
     function(&mut f).is_async = true;
     has(&b.run(vec![f]).1, "E_UNSUPPORTED");
-    let mut cb = b.param("f", "i53", ParamMode::Default);
+    let mut cb = b.param("f", "i53", ParamMode::Own);
     cb.ty = b.ft(vec![], b.ty("i53"));
     let mut f = b.fun("escape", vec![cb], "i53", vec![b.es(b.name("f"))]);
     function(&mut f).ret = Some(b.ft(vec![], b.ty("i53")));
-    // P2: a function parameter is already a copyable managed handle.
+    // P2 handles remain copyable; retaining a parameter now requires own.
     clean(&b.run(vec![f]).1);
 }
 #[test]

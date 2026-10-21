@@ -256,7 +256,11 @@ fn try_await_and_loop_boundaries() {
     }
     let good = b.test(
         "await",
-        vec![b.es(b.expr(ExprKind::Await(Box::new(b.call("yield_now", vec![])))))],
+        vec![b.let_(
+            "result",
+            None,
+            b.expr(ExprKind::Await(Box::new(b.call("yield_now", vec![])))),
+        )],
     );
     clean(&b.run(vec![good]).1);
     let good = b.fun(
