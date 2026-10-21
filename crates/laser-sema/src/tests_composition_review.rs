@@ -258,7 +258,13 @@ fn opaque_storage_types_keep_read_and_instance_restrictions() {
     let (_, d) = checked("fn f(read c:Cursor) {let _=c.take(1)}");
     has(&d, "E_READ_WRITE");
     assert!(!codes(&d).contains(&"W_READ_REDUNDANT"));
-    for ty in ["Cursor", "Slice", "List<Cursor>", "Option<Slice>"] {
+    for ty in [
+        "Cursor",
+        "Slice",
+        "List<Cursor>",
+        "Option<Slice>",
+        "List<List<Cursor>>",
+    ] {
         let (_, d) = checked(&format!(
             "fn init(c:Caps)->i53 {{1}}\nfn handle(inout s:i53,r:Frozen<{ty}>)->Frozen<{ty}> {{r}}\nfn start(c:Caps) {{let _=Instance.spawn<i53,{ty},{ty}>(init,handle,c)}}"
         ));

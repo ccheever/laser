@@ -53,7 +53,11 @@ impl Checker<'_> {
             Ty::Array(_, t) => self.forbidden_path(t, &format!("{path}[]"), boundary, seen),
             Ty::Adt { def, args } => {
                 if !seen.insert(*def) {
-                    return None;
+                    // Repeated nominal definitions stop field expansion, but a
+                    // nested instantiation can still carry forbidden arguments.
+                    return args.iter().find_map(|t| {
+                        self.forbidden_path(t, &format!("{path}[]"), boundary, seen)
+                    });
                 }
                 let vars = self
                     .tables
