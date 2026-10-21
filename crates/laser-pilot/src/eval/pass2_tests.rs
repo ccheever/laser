@@ -137,6 +137,10 @@ test "async close shape" {
     assert result == Ok(())
     assert counter.n == 1
     assert !h.is_open()
+    let direct = Async { counter }
+    let direct_result = await direct.close()
+    assert direct_result == Ok(())
+    assert counter.n == 2
 }
 "#,
     );
@@ -351,4 +355,39 @@ test "join retention" {
             .and_then(Json::as_i64),
         Some(0)
     );
+}
+
+#[test]
+fn cancelled_join_does_not_close_a_target_that_finished_before_delivery() {
+    // Sema currently rejects the captured join future as a resource owner;
+    // the runtime must still distinguish a cancelled wait from a delivered result.
+    let (mut scheduler, root) = super::lifecycle_tests::unchecked_scheduler(
+        r#"
+test "cancelled completed join" {
+    using scope = Scope.new()
+    let target = scope.spawn(async { await yield_now()
+        7 })
+    let future = target.join()
+    using joiner = scope.spawn(async {
+        let result = await future
+        assert result.is_err()
+    })
+    await yield_now()
+}
+"#,
+        &["E_UNSUPPORTED"],
+    );
+    scheduler.step(root).unwrap();
+    scheduler.step(1).unwrap();
+    scheduler.step(2).unwrap();
+    scheduler.step(1).unwrap();
+    assert_eq!(scheduler.result(1), Some(&Ok(Value::int(7))));
+    scheduler.world_mut().cancel(root, 2);
+    scheduler.step(2).unwrap();
+    let target = scheduler.world().schedule.tasks[&1].resource;
+    assert!(scheduler.world().is_open(target));
+    scheduler.run_until_idle().unwrap();
+    assert!(scheduler.result(root).unwrap().is_ok());
+    assert_eq!(scheduler.result(1), Some(&Ok(Value::int(7))));
+    assert!(!scheduler.world().is_open(target));
 }

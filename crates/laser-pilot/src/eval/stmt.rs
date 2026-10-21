@@ -60,10 +60,13 @@ impl Evaluator<'_> {
                     }
                     let failure = match cleanup {
                         // @ref LLP 0001.002#88-resources — implicit cleanup must be total, never an untyped return or an ownerless refusal
-                        Ok(value) if value.is_err() => Some(Flow::Trap(Trap::new(
-                            "E_RESOURCE_UNCLOSED",
-                            format!("implicit close refused: {}", value.display()),
-                        ))),
+                        Ok(value) if value.is_err() => Some(Flow::Trap(
+                            Trap::new(
+                                "E_RESOURCE_UNCLOSED",
+                                format!("implicit close refused: {}", value.display()),
+                            )
+                            .at(block.span),
+                        )),
                         Err(error) => Some(error),
                         _ => None,
                     };
