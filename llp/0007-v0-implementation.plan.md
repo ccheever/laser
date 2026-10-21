@@ -262,11 +262,15 @@ implemented in `laser-sema` with a fixture:
 | P11 | Containment rules apply to declarations and stores, not transient expression types; `promote` yields the owned type |
 | P12 | `main` may return `()` or `Result<(), E>` |
 | P13 | A method without `self` is an associated function called as `Type.f(args)` |
+| P14 | The right operand of `<<`/`>>` may be any integer type; the result has the left operand's type; an out-of-range count traps |
+| P15 | Refinement of P5: the arms of a discarded `if`/`else` or `match` must still share a type; a standalone `await` (or its direct `?`) ending an unused arm is a suspension statement whose result is discarded |
 
 [observed] Blind reviews of the checker (GPT and Grok, recorded under
 `.lane/` reports and applied as lane 2c) agreed that object fields may hold a
 resource only as `Handle<R>` and that floats are not `Ord`; their remaining
-findings are tracked as fixes with regression tests.
+findings are tracked as fixes with regression tests. A second blind round over
+every crate's fix diffs (lanes 1c, 2e, 3d, 4d) was applied the same way; the
+session scratchpad holds the review texts and each lane's report.
 
 ## Status — 2026-10-21, end of the first build day
 
