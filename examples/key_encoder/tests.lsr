@@ -1,5 +1,4 @@
 #[profile(systems)]
-import codec.{Value, encode, decode}
 
 // Hand-computed bytes, never copied from encode's output. Signed zero's sign
 // byte becomes 80; -1 becomes 7F FF...; min/max become 00.../FF... respectively.
