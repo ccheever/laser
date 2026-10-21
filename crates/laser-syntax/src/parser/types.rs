@@ -285,7 +285,7 @@ impl Parser<'_> {
         // boundary: `fn f() -> (fn() ! {io}) ! {alloc}` gives each its own row.
         // The same grouping distinguishes a returned callback's authority bound.
         let start = self.span();
-        if self.at(Punct::Amp) {
+        if self.at(Punct::Amp) || self.at(Punct::AmpAmp) {
             self.divergence("D004", self.span());
             self.bump();
             if self.at(Punct::Apostrophe) {
@@ -298,7 +298,22 @@ impl Parser<'_> {
             self.rust_lifetime()?;
             return self.type_with_effects(allow_effects);
         }
-        if self.rust_word("dyn") {
+        if self.rust_word("dyn")
+            && matches!(
+                self.tokens.get(self.pos + 1).map(|t| &t.kind),
+                Some(
+                    TokenKind::Ident(_)
+                        | TokenKind::Keyword("Self" | "fn" | "async")
+                        | TokenKind::Punct(
+                            Punct::Amp
+                                | Punct::AmpAmp
+                                | Punct::LBracket
+                                | Punct::LParen
+                                | Punct::Apostrophe
+                        )
+                )
+            )
+        {
             self.divergence("D011", self.span());
             self.bump();
             return self.type_with_effects(allow_effects);

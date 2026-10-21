@@ -127,16 +127,16 @@ pub(crate) fn split_subject(subject: &str) -> (&str, Option<&str>) {
     }
 }
 pub(crate) fn load_file_package(path: &str) -> Result<Compilation, String> {
-    let file = FsPath::new(path);
-    let parent = file
+    let file = FsPath::new(path)
+        .canonicalize()
+        .map_err(|e| format!("{path}: {e}"))?;
+    let root = file
         .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .unwrap_or(FsPath::new("."));
-    let root = parent
-        .ancestors()
-        .find(|p| p.join("package.json").is_file())
-        .unwrap_or(parent);
-    let paths = source_paths(root, true)?;
+        .and_then(|parent| parent.ancestors().find(|p| crate::input::laser_package(p)));
+    let paths = match root {
+        Some(root) => source_paths(root, true)?,
+        None => vec![file.to_string_lossy().into_owned()],
+    };
     Compilation::load(&paths, true)
 }
 // Negative conformance fixtures are separate packages, not imported source.
@@ -174,7 +174,7 @@ pub(crate) fn source_paths(root: &FsPath, package: bool) -> Result<Vec<String>, 
                 continue;
             }
             if path.is_dir() {
-                if package && path != root && path.join("package.json").is_file() {
+                if package && path != root && crate::input::laser_package(&path) {
                     continue;
                 }
                 walk(root, &path, package, paths, errors);
@@ -288,6 +288,14 @@ fn walk_expr(e: &Expr, visit: &mut impl FnMut(&Expr), stmt: &mut impl FnMut(&Stm
             walk_expr(receiver, visit, stmt);
             for e in args {
                 walk_expr(e, visit, stmt);
+            }
+        }
+        ExprKind::RecordUpdate { base, fields } => {
+            walk_expr(base, visit, stmt);
+            for field in fields {
+                if let Some(value) = &field.value {
+                    walk_expr(value, visit, stmt);
+                }
             }
         }
         ExprKind::Record { fields, .. } => {
@@ -415,4 +423,38 @@ pub(crate) fn select<'a>(c: &'a Compilation, subject: &str) -> Result<(String, &
         ));
     }
     Ok(candidates.remove(0))
+}
+
+// Query substitution mirrors the checked representation without changing shared sema interfaces.
+pub(crate) fn substitute(
+    ty: &laser_sema::Ty,
+    vars: &std::collections::BTreeMap<DefId, laser_sema::Ty>,
+) -> laser_sema::Ty {
+    use laser_sema::Ty;
+    match ty {
+        Ty::Param(id) => vars.get(id).cloned().unwrap_or_else(|| ty.clone()),
+        Ty::Adt { def, args } => Ty::adt(*def, args.iter().map(|t| substitute(t, vars)).collect()),
+        Ty::Tuple(ts) => Ty::Tuple(ts.iter().map(|t| substitute(t, vars)).collect()),
+        Ty::Array(n, t) => Ty::Array(*n, Box::new(substitute(t, vars))),
+        Ty::Region { inner, region } => Ty::Region {
+            inner: Box::new(substitute(inner, vars)),
+            region: *region,
+        },
+        Ty::View { mutable, elem } => Ty::View {
+            mutable: *mutable,
+            elem: Box::new(substitute(elem, vars)),
+        },
+        Ty::Fn {
+            is_async,
+            params,
+            ret,
+            effects,
+        } => Ty::Fn {
+            is_async: *is_async,
+            params: params.iter().map(|t| substitute(t, vars)).collect(),
+            ret: Box::new(substitute(ret, vars)),
+            effects: effects.clone(),
+        },
+        _ => ty.clone(),
+    }
 }

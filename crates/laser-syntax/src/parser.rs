@@ -289,10 +289,17 @@ impl Parser<'_> {
             self.ident()
         }
     }
+    // Rust-only recovery must not change Laser expression/type lookahead.
+    fn recovery_item(&self, index: usize) -> bool {
+        matches!(&self.tokens[index].kind, TokenKind::Ident(s) if s == "struct" || s == "use")
+            && matches!(
+                self.tokens.get(index + 1).map(|t| &t.kind),
+                Some(TokenKind::Ident(_))
+            )
+    }
     fn starts_item(&self, index: usize) -> bool {
         let next = self.tokens.get(index + 1).map(|t| &t.kind);
         match self.tokens[index].kind {
-            TokenKind::Ident(ref s) if s == "struct" || s == "use" => return true,
             TokenKind::Keyword("value" | "object" | "frozen") => {
                 return matches!(next, Some(TokenKind::Keyword("type")));
             }
@@ -344,7 +351,7 @@ impl Parser<'_> {
                 && (braces.is_empty()
                     || (offset == line_start && braces.iter().all(|open| unmatched.contains(open))))
                 && starts_line
-                && self.starts_item(next)
+                && (self.starts_item(next) || self.recovery_item(next))
             {
                 // @ref LLP 0007#architecture — one broken item cannot hide its neighbors.
                 if let Some(open) = braces.first() {

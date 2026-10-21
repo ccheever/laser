@@ -299,8 +299,15 @@ fn expr(e: &Expr, out: &mut Vec<(NodeId, Span)>) {
             expr(body, out);
         }
         ExprKind::Return(Some(e)) | ExprKind::Break { value: Some(e), .. } => expr(e, out),
-        // LANE-STUB: record update is handled by lane i2-sema/i2-pilot
-        ExprKind::RecordUpdate { .. } => {}
+        ExprKind::RecordUpdate { base, fields } => {
+            expr(base, out);
+            for field in fields {
+                out.push((field.id, field.span));
+                if let Some(value) = &field.value {
+                    expr(value, out);
+                }
+            }
+        }
         ExprKind::Lit(_)
         | ExprKind::Return(None)
         | ExprKind::Break { value: None, .. }

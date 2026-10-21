@@ -40,29 +40,16 @@ pub fn run_with_io(
     let human = args.iter().any(|a| a == "--human");
     let is_run = args
         .iter()
-        .find(|a| a.as_str() != "--human")
+        .find(|a| !matches!(a.as_str(), "--human" | "--json"))
         .is_some_and(|a| a == "run");
     let parsed = args::parse(args);
     let mut records = match &parsed {
         Ok(args::Command::Run(source, _, Some(path))) if path != "/dev/stderr" => {
-            if records_overlap_source(source, path) {
-                let mut out = output::Output::new(stderr, human);
-                emit_error(
-                    &mut out,
-                    "records path would overwrite a program source file",
-                );
-                return 2;
-            }
-            match std::fs::OpenOptions::new()
-                .create(true)
-                .write(true)
-                .truncate(true)
-                .open(path)
-            {
+            match open_records(source, path) {
                 Ok(file) => Some(file),
-                Err(error) => {
-                    let mut out = output::Output::new(stderr, human);
-                    emit_error(&mut out, &format!("{path}: {error}"));
+                Err(message) => {
+                    let mut out = output::Output::new(stderr, !args.iter().any(|a| a == "--json"));
+                    emit_error(&mut out, &message);
                     return 2;
                 }
             }
@@ -77,6 +64,7 @@ pub fn run_with_io(
             records.as_mut().map(|f| f as &mut dyn Write),
             human,
             matches!(&parsed, Ok(args::Command::Run(_, _, Some(path))) if path == "/dev/stderr"),
+            args.iter().any(|a| a == "--json"),
         )
     } else {
         output::Output::new(stdout, human)
@@ -88,11 +76,7 @@ pub fn run_with_io(
             if is_run {
                 let mut record = output::record("error", &laser_core::revision_of(&[]));
                 record.set("message", &*message);
-                out.run_error(&if human {
-                    format!("error: {message}")
-                } else {
-                    record.to_string_compact()
-                });
+                out.run_error(record);
                 out.flush();
                 return 2;
             }
@@ -102,6 +86,37 @@ pub fn run_with_io(
     };
     out.flush();
     if out.failed() { 2 } else { code }
+}
+
+fn open_records(source: &str, path: &str) -> Result<std::fs::File, String> {
+    let overlap = || "records path would overwrite a program source file".to_owned();
+    if records_overlap_source(source, path) {
+        return Err(overlap());
+    }
+    let inputs = input::Inputs::read(&[source.to_owned()])?;
+    // Validate the opened destination before truncating: canonical paths do not identify hard links.
+    let file = std::fs::OpenOptions::new()
+        .create(true)
+        .write(true)
+        .truncate(false)
+        .open(path)
+        .map_err(|e| format!("{path}: {e}"))?;
+    let destination = file.metadata().map_err(|e| format!("{path}: {e}"))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        for source in &inputs.paths {
+            let metadata =
+                std::fs::metadata(source).map_err(|e| format!("{}: {e}", source.display()))?;
+            if (metadata.dev(), metadata.ino()) == (destination.dev(), destination.ino()) {
+                return Err(overlap());
+            }
+        }
+    }
+    if destination.is_file() {
+        file.set_len(0).map_err(|e| format!("{path}: {e}"))?;
+    }
+    Ok(file)
 }
 
 fn records_overlap_source(source: &str, records: &str) -> bool {

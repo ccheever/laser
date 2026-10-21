@@ -381,3 +381,6 @@ mod review2;
 // second-iteration contract changed their formerly valid spelling.
 #[path = "tests_amendments.rs"]
 mod amendments;
+
+#[path = "tests_amendment_review.rs"]
+mod amendment_review;

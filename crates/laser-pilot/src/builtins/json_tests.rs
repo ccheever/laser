@@ -6,6 +6,7 @@ fn limits(world: &mut World, bytes: usize, depth: usize) -> Value {
         fields: vec![
             ("max_bytes".into(), Value::size(bytes)),
             ("max_depth".into(), Value::size(depth)),
+            ("max_work".into(), Value::size(8 << 20)),
         ],
     })
 }
@@ -190,4 +191,37 @@ fn exact_decimal_conversion_never_rounds_through_a_double() {
         invoke(&mut world, "number.to_f64", &mut [n]).unwrap(),
         Value::Float(0.1)
     );
+}
+
+#[test]
+fn work_limit_rejects_before_allocation_and_counts_parse_nodes() {
+    let mut world = World::default();
+    for (text, work, allowed) in [
+        (b"0".as_slice(), 0, false),
+        (b"0", 1, false),
+        (b"    0", 2, false),
+        (br#""abcdef""#, 3, false),
+        (b"0", 2, true),
+        (b"[0]", 4, false),
+        (b"[0]", 5, true),
+    ] {
+        let bound = world.heap.frozen(Value::Record {
+            def: LIMITS,
+            fields: vec![
+                ("max_bytes".into(), Value::size(1024)),
+                ("max_depth".into(), Value::size(8)),
+                ("max_work".into(), Value::size(work)),
+            ],
+        });
+        let slots = world.heap.slots.len();
+        let result = parse(&mut world, text, bound);
+        assert_eq!(!result.is_err(), allowed, "{text:?}, budget {work}");
+        if !allowed {
+            assert_eq!(
+                result,
+                Value::err(error(1, vec![Value::string("max_work")]))
+            );
+            assert_eq!(world.heap.slots.len(), slots);
+        }
+    }
 }

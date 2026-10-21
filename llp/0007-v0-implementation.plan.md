@@ -350,6 +350,41 @@ caching, the evidence record, `laser edit`, and everything in v0.2.
 | P23 | The census reports unreachable cycles as information (`unreachable_cycles`), never as a run or test failure; retention fails only through a test's own assertions and the subscriber-reachability oracle |
 | P24 | Filesystem paths in v0 are `string` values resolved under a directory capability with anchored resolution; bytes-backed `OsPath` values are deferred with the `Process` capability to v0.2 |
 | P25 | `Unresolved.transfer(own self, to: Handle<Resolver>) -> Result<(), Unresolved>`: a closed resolver refuses the transfer and the obligation comes back as `Err(self)`, so a refused transfer never loses accountability; LLP 0001.018 §3.6 writes `transfer(own self, to) ! {}` and leaves the closed-resolver case unstated, so this is the smallest total answer [inferred] |
+| P26a | `Set<T>` and `HashSet<T>` are `Schema` members when `T` is, encoded as a JSON array in iteration order and decoded by insertion; LLP 0001.000 D.3 has no set row, so this is an extension of the mapping until that table gains one. `Limits` gains `max_work: size` (parse steps), which LLP 0001.018 §3.11 requires and the first prelude omitted [inferred] |
+
+### Status — 2026-10-21, end of the second iteration
+
+[observed] Every amendment lane merged on `iter2` and landed on `main` the
+same day: 441 workspace tests pass; 98 conformance fixtures and 12
+subscription counterexamples verify against inspected goldens; the
+subscription oracle passes 15/15 (five new pending-write tests covering a
+committed write, a certified failure, and a lost acknowledgement discharged by
+acceptance, transfer to a `Resolver`, and direct resolution), the key encoder
+4/4, and the new `examples/data_module` 6/6; `laser run` leaves stdout to the
+program and writes records only to `--records`; `laser query` gained
+`storage`, `access`, `context`, and `divergences` (30 ledger entries);
+`laser fmt` writes record forms and materializes packages; 71 why pages
+exist; `npm run check` passes. Blind two-family reviews of each crate's diff
+(Sol and Grok; artifacts in the session scratchpad) produced 36 findings, all
+of which were reproduced, fixed with regressions, or rejected with a reason
+(two: the `laser resolve` script header, which is not in v0, and the set
+mapping of P26a); fix lanes `i2-cli-fix` and `i2-sema-fix` carry one commit
+per finding.
+
+[inferred] Decisions taken in this iteration beyond P16–P26a: predicate
+expressions (`requires`, `ensures`, refinement `where`) are isolated Boolean
+contexts that cannot `return` or propagate `?`; postcondition reads are
+validated against every exit's ownership state and entry observations use
+`old`; a borrowed callback may only be called or passed to a declared
+non-`own` function parameter, never to a generic `T`; type parameters and
+unresolved inference variables carry obligations in every dropping
+operation; `Schema` is never proved for an inference variable and bounds are
+rechecked after body inference; a record update holds its base borrowed
+through every replacement expression (so a replacement that mutates the
+base through an object handle is `E_ACCESS_CONFLICT`, which changed one
+fixture's expectation). Not done: everything in the "not planned" list of
+the first status section, plus the standard-library example bank for
+`query context` and the `laser resolve` header.
 
 ## Third iteration — LLP 0001.019, the six composition improvements
 

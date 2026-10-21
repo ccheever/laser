@@ -2,9 +2,11 @@
 use crate::commands::Compilation;
 use laser_core::{Diagnostic, FileId, diag::Diagnostics};
 use laser_syntax::ast::File;
+use std::collections::BTreeMap;
 
 // @ref LLP 0001.019#2-read-only-access-a-read-mode-enforced-by-what-the-scope-touched — handle-free read is canonicalized to default mode
-pub(crate) fn apply(c: &mut Compilation) {
+pub(crate) fn apply(c: &mut Compilation) -> BTreeMap<FileId, String> {
+    let mut rewritten_sources = BTreeMap::new();
     let mut diagnostics = Diagnostics::new();
     // Formatting remains useful on incomplete programs. Only a positive checker
     // proposal authorizes removing a mode; failed inference cannot do so.
@@ -13,16 +15,19 @@ pub(crate) fn apply(c: &mut Compilation) {
     })
     .is_err()
     {
-        return;
+        return rewritten_sources;
     }
     for file in &mut c.files {
         let source = c.inputs.sources.get(file.file);
-        if let Some(rewritten) = rewrite(file.file, &source.text, &diagnostics.items) {
+        if let Some((rewritten, text)) = rewrite(file.file, &source.text, &diagnostics.items) {
+            // The source-aware printer must use the text that these new spans index.
+            rewritten_sources.insert(file.file, text);
             *file = rewritten;
         }
     }
+    rewritten_sources
 }
-fn rewrite(file: FileId, source: &str, diagnostics: &[Diagnostic]) -> Option<File> {
+fn rewrite(file: FileId, source: &str, diagnostics: &[Diagnostic]) -> Option<(File, String)> {
     let mut edits = diagnostics
         .iter()
         .filter(|d| d.code == "W_READ_REDUNDANT")
@@ -49,7 +54,7 @@ fn rewrite(file: FileId, source: &str, diagnostics: &[Diagnostic]) -> Option<Fil
     }
     let mut diagnostics = Diagnostics::new();
     let (parsed, _) = laser_syntax::parse_file(file, &text, 0, &mut diagnostics);
-    (!diagnostics.has_errors()).then_some(parsed)
+    (!diagnostics.has_errors()).then_some((parsed, text))
 }
 
 #[cfg(test)]
@@ -78,7 +83,8 @@ mod tests {
             proposal(FileId(0), a, a + 5, ""),
             proposal(FileId(0), b, b + 5, ""),
         ];
-        let printed = laser_syntax::print_file(&rewrite(FileId(0), source, &diagnostics).unwrap());
+        let (parsed, _) = rewrite(FileId(0), source, &diagnostics).unwrap();
+        let printed = laser_syntax::print_file(&parsed);
         assert!(!printed.contains("read "));
         assert!(printed.contains("fn f(x: i53, y: i53)"));
         assert!(printed.contains("kept"));
@@ -88,6 +94,16 @@ mod tests {
             d.code = "E_READ_WRITE";
         }
         assert!(rewrite(FileId(0), source, &unrelated).is_none());
+    }
+    #[test]
+    fn redundant_read_rewrites_preserve_binary_continuations() {
+        let source = "fn f(read x: i53) -> i53 {\n  x + 12345 +\n    1\n}\n";
+        let a = source.find("read x").unwrap();
+        let diagnostics = [proposal(FileId(0), a, a + 5, "")];
+        let (parsed, rewritten) = rewrite(FileId(0), source, &diagnostics).unwrap();
+        let printed = laser_syntax::print_file_with_source(&parsed, &rewritten);
+        assert!(printed.contains("12345 +\n"), "{printed}");
+        assert!(!printed.contains("read "), "{printed}");
     }
     #[test]
     fn conflicting_invalid_or_unparseable_proposals_leave_source_untouched() {

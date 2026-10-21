@@ -279,3 +279,27 @@ test "epilogue" { trace_census("explicit") }
         assert_eq!(record.get("seq").and_then(Json::as_i64), Some(seq as i64));
     }
 }
+
+#[test]
+fn record_update_reserves_object_base_against_alias_mutation() {
+    let (files, tables) = checked(
+        r#"
+object type Pair = { n: i53, rows: List<i53> }
+test "update alias" {
+    let base = Pair { n: 1, rows: [1] }
+    let alias = base
+    let updated = { ..base, n: { alias.rows.clear()
+        2 } }
+}
+"#,
+    );
+    let reports = run_tests(&files, &tables, None);
+    assert_eq!(reports.len(), 1);
+    assert!(
+        reports[0]
+            .message
+            .as_deref()
+            .is_some_and(|m| m.contains("E_ACCESS_CONFLICT")),
+        "{reports:?}"
+    );
+}

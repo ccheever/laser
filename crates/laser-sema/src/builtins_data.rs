@@ -11,7 +11,7 @@ pub(crate) fn register_functions(b: &mut Builder<'_>) {
     b.function("Display", "display", "", Some(Default), &[], "string", &[Alloc], "derive.display");
     b.function("Default", "default", "", None, &[], "Self", &[], "");
     b.function("Hash", "hash", "", Some(Default), &[], "u64", &[], "derive.hash");
-    b.function("Schema", "schema_name", "", Some(Default), &[], "string", &[], "");
+    b.function("Schema", "schema_name", "", Some(Default), &[], "string", &[], "derive.schema_name");
     b.function("Option<T>", "is_some", "", Some(Default), &[], "bool", &[], "option.is_some");
     b.function("Option<T>", "is_none", "", Some(Default), &[], "bool", &[], "option.is_none");
     b.function("Option<T>", "unwrap", "", Some(Own), &[], "T", &[Trap], "option.unwrap");

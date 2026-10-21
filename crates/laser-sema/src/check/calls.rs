@@ -482,6 +482,7 @@ impl Checker<'_> {
         let mut callback_effects = EffectSet::empty();
         let mut effect_args: HashMap<DefId, EffectSet> = HashMap::new();
         let mut region_args = HashMap::new();
+        let mut returned_origins = vec![];
         for (n, a) in args.iter().enumerate() {
             let want = sig.params.get(n).map(|(_, _, t)| self.infer.resolve(t));
             let ty = if builtin == "promote" {
@@ -514,6 +515,17 @@ impl Checker<'_> {
                     "integer try_from requires a numeric primitive",
                 );
             }
+            if builtin == "newtype.try_new"
+                && n == 0
+                && self
+                    .tables
+                    .def(sig.def)
+                    .parent
+                    .is_some_and(|d| self.tables.refinements.contains_key(&d))
+                && self.contains_obligation(&ty)
+            {
+                self.error("E_RESOURCE_UNCLOSED", a.span, "a rejected refinement constructor can discard this obligation; use an ownership-preserving result");
+            }
             if let Ty::Fn { effects, .. } = &ty {
                 if !builtin.is_empty() {
                     callback_effects = callback_effects.union(effects);
@@ -529,6 +541,27 @@ impl Checker<'_> {
                 self.latent_call(a);
             }
             if let Some((parameter, mode, declared)) = sig.params.get(n) {
+                // @ref LLP 0001.018#32-lexical-structure-and-grammar — only a declared callback parameter promises no retention
+                let original = self
+                    .tables
+                    .fn_sigs
+                    .get(&sig.def)
+                    .and_then(|s| s.params.get(n))
+                    .map(|(_, _, ty)| ty)
+                    .unwrap_or(declared);
+                if (*mode == ParamMode::Own || !matches!(original, Ty::Fn { .. }))
+                    && matches!(self.infer.resolve(&result), Ty::Fn { .. })
+                {
+                    if let Some(origin) = self.closure_origin(a) {
+                        returned_origins.extend(self.closure_leaves(origin));
+                    }
+                }
+                if *mode != ParamMode::Own
+                    && !matches!(original, Ty::Fn { .. })
+                    && self.closure_borrows(a)
+                {
+                    self.error("E_VIEW_STORED", a.span, "a borrowed callback requires a declared function parameter; a generic parameter may retain it");
+                }
                 if self.adt_name(declared) == Some("Region") {
                     if let Some(actual) = self.place_def(a) {
                         region_args.insert(*parameter, actual);
@@ -546,12 +579,13 @@ impl Checker<'_> {
             if matches!(builtin.as_str(), "scope.spawn" | "scope_handle.spawn") {
                 self.latent_call(a);
             }
-            if (builtin.ends_with(".from_entries")
-                || builtin.ends_with(".from_list")
-                || builtin == "option.unwrap_or")
-                && self.contains_obligation(&ty)
-            {
-                self.error("E_RESOURCE_UNCLOSED", a.span, "a collision or unused fallback can discard an obligation; it must be resolved, transferred, or accepted");
+            self.check_obligation_argument(&builtin, n, &ty, a.span);
+            if builtin == "list.zip" && n == 0 {
+                if let Ty::Adt { args, .. } = self.infer.resolve(&ty) {
+                    if let Some(elem) = args.first() {
+                        self.require_trait(elem, "Clone", a.span);
+                    }
+                }
             }
             if builtin == "box.new" {
                 self.object_field(&ty, a.span, false);
@@ -568,6 +602,11 @@ impl Checker<'_> {
             }
         }
         let mut bindings = vars.iter().collect::<Vec<_>>();
+        if !returned_origins.is_empty() {
+            returned_origins.sort();
+            returned_origins.dedup();
+            self.closure_sources.insert(e.id, returned_origins);
+        }
         bindings.sort_by_key(|(d, _)| **d);
         for (g, t) in bindings {
             let t = self.infer.resolve(t);
@@ -692,7 +731,7 @@ impl Checker<'_> {
             }
             "list.get" | "list.first" | "list.last" | "list.slice" | "list.find"
             | "list.filter" | "list.take" | "list.skip" | "list.enumerate" | "set.to_list"
-            | "hashset.to_list" => Some((0, "Clone")),
+            | "hashset.to_list" | "list.zip" => Some((0, "Clone")),
             _ => None,
         };
         if matches!(

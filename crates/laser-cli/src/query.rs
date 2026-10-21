@@ -52,29 +52,11 @@ pub(crate) fn execute_budget(
     } else {
         (subject, None)
     };
-    let package = if position.is_some() {
-        Path::new(path)
-            .parent()
-            .filter(|p| !p.as_os_str().is_empty())
-            .unwrap_or(Path::new("."))
+    let c = if Path::new(path).extension().is_some_and(|ext| ext == "lsr") {
+        crate::query_support::load_file_package(path)?
     } else {
-        Path::new(path)
+        Compilation::load(&[path.to_owned()], true)?
     };
-    let paths = if position.is_some() {
-        let mut paths = std::fs::read_dir(package)
-            .map_err(|e| e.to_string())?
-            .map(|entry| entry.map(|e| e.path()).map_err(|e| e.to_string()))
-            .collect::<Result<Vec<_>, _>>()?;
-        paths.retain(|p| p.is_file() && p.extension().is_some_and(|ext| ext == "lsr"));
-        paths.sort();
-        paths
-            .iter()
-            .map(|p| p.to_string_lossy().into_owned())
-            .collect::<Vec<_>>()
-    } else {
-        vec![package.to_string_lossy().into_owned()]
-    };
-    let c = Compilation::load(&paths, true)?;
     c.diagnostics(out);
     let mut r = record("query", &c.inputs.revision);
     r.set("query", kind);

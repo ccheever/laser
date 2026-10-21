@@ -829,6 +829,7 @@ impl Evaluator<'_> {
                 self.temp_truncate(output);
                 result
             }
+            "derive.schema_name" => self.schema_name(),
             "derive.debug" | "derive.display" => {
                 Ok(Value::string(self.display(self.intrinsic_arg(operand, 0)?)))
             }

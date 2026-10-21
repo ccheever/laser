@@ -219,7 +219,10 @@ fn interfaces(c: &Compilation, item: &Item) -> Vec<Json> {
         let mut r = interface(t, id);
         if let Some((name, item)) = by_def.get(&id) {
             r.set("name", name.as_str());
-            r.set("signature", query::signature(item));
+            r.set("source_signature", query::signature(item));
+            if !t.fn_sigs.contains_key(&id) {
+                r.set("signature", query::signature(item));
+            }
             r.set(
                 "span",
                 laser_core::diag::span_json(&c.inputs.sources, item.span),
@@ -322,7 +325,15 @@ fn examples(c: &Compilation, item: &Item) -> Vec<Json> {
         r.set("body", laser_syntax::print_file(&source).trim());
         r.set("shared_parameter_types", shared_parameters);
         r.set("shared_effects", shared_effects);
-        examples.push((shared_parameters, shared_effects, name, other.span, r));
+        let matching_return_type = sig.ret == other_sig.ret;
+        r.set("matching_return_type", matching_return_type);
+        examples.push((
+            shared_parameters + usize::from(matching_return_type),
+            shared_effects,
+            name,
+            other.span,
+            r,
+        ));
     }
     examples.sort_by(|a, b| {
         b.0.cmp(&a.0)
@@ -330,11 +341,7 @@ fn examples(c: &Compilation, item: &Item) -> Vec<Json> {
             .then_with(|| a.2.cmp(&b.2))
             .then_with(|| (a.3.file, a.3.start).cmp(&(b.3.file, b.3.start)))
     });
-    examples
-        .into_iter()
-        .take(3)
-        .map(|(_, _, _, _, r)| r)
-        .collect()
+    examples.into_iter().map(|(_, _, _, _, r)| r).collect()
 }
 fn tests(c: &Compilation, item: &Item) -> Vec<Json> {
     let Some(t) = &c.tables else {

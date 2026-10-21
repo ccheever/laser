@@ -49,7 +49,7 @@ impl Compilation {
         }
         let package_root = root
             .ancestors()
-            .find(|p| p.join("package.json").is_file())
+            .find(|p| crate::input::laser_package(p))
             .unwrap_or(root);
         let package_root = if inputs.in_memory {
             Path::new("")
@@ -248,10 +248,13 @@ fn run_program(path: &str, target: &str, out: &mut Output<'_>) -> Result<i32, St
                             })
                             .and_then(|event| event.get("value"))
                         {
-                            out.run_error(&format!(
-                                "main returned Err: {}",
-                                value.to_string_compact()
-                            ));
+                            let mut error = record("error", &c.inputs.revision);
+                            error.set(
+                                "message",
+                                format!("main returned Err: {}", value.to_string_compact()),
+                            );
+                            error.set("value", value.clone());
+                            out.run_error(error);
                         }
                     }
                     for mut event in report.trace {

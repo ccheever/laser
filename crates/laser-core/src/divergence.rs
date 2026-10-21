@@ -184,30 +184,36 @@ pub const LEDGER: &[Divergence] = &[
         laser: "let _ = … or handle it",
         reason: "discarding a Result/Option is an error",
     },
-    // @ref LLP 0001.019#3-data-shaping-two-generated-declaration-forms-and-one-derive — generated selection and conversion
     Divergence {
         id: "D030",
+        rust: "Name { field: value, ..base }",
+        laser: "{ ..base, field: value }",
+        reason: "record updates infer their nominal type from the base and put it first",
+    },
+    // @ref LLP 0001.019#3-data-shaping-two-generated-declaration-forms-and-one-derive — generated selection and conversion
+    Divergence {
+        id: "D031",
         rust: "hand-written impl From<A> for B selecting and renaming fields",
         laser: "value type B = A.{ field, renamed: source }",
         reason: "a projection generates its closed nominal record and From conversion",
     },
     // @ref LLP 0001.019#1-zero-copy-apis-a-view-result-with-exactly-one-origin — no lifetime parameters
     Divergence {
-        id: "D031",
+        id: "D032",
         rust: "-> &'a [u8] result with a lifetime parameter",
         laser: "-> []u8 @p (or @self)",
         reason: "a returned view names exactly one borrowed owner parameter",
     },
     // @ref LLP 0001.019#4-reusable-interfaces-seven-facets-hashed-with-authority-on-function-types — closed adapter shape
     Divergence {
-        id: "D032",
+        id: "D033",
         rust: "Box<dyn Trait>",
         laser: "Trait.of(x)",
         reason: "an eligible trait generates a function record carrying receiver authority",
     },
     // @ref LLP 0001.019#2-read-only-access-a-read-mode-enforced-by-what-the-scope-touched — permission and reservation
     Divergence {
-        id: "D033",
+        id: "D034",
         rust: "Rc<RefCell<T>> borrowed for a read-only phase",
         laser: "read x: T or read self",
         reason: "read restricts reachable bindings and reserves each touched object for the call",
@@ -223,8 +229,8 @@ mod tests {
     fn ids_are_unique_and_complete() {
         let ids = LEDGER.iter().map(|d| d.id).collect::<BTreeSet<_>>();
         assert_eq!(ids.len(), LEDGER.len());
-        assert_eq!(LEDGER.len(), 33);
-        for n in 1..=33 {
+        assert_eq!(LEDGER.len(), 34);
+        for n in 1..=34 {
             assert!(ids.contains(format!("D{n:03}").as_str()));
         }
         assert!(

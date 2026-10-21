@@ -28,6 +28,6 @@ test "typed JSON schema" {
   assert valid.is_ok()
   let extra: Result<Row, JsonError> = json.decode<Row>(b"{\"id\":\"1\",\"payload\":\"YWJj\",\"label\":{\"tag\":\"None\"},\"extra\":1}", json.limits())
   assert extra.is_err()
-  let limited: Result<Row, JsonError> = json.decode<Row>(encoded, Limits {max_bytes: 1, max_depth: 1})
+  let limited: Result<Row, JsonError> = json.decode<Row>(encoded, Limits {max_bytes: 1, max_depth: 1, max_work: 8388608})
   assert limited.is_err()
 }

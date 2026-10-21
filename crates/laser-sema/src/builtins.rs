@@ -138,7 +138,14 @@ pub fn register(tables: &mut Tables) -> DefId {
         ("Metadata", vec![("size", "size"), ("is_dir", "bool")]),
         ("RecoveryId", vec![("id", "string")]),
         ("Number", vec![("lexeme", "string")]),
-        ("Limits", vec![("max_bytes", "size"), ("max_depth", "size")]),
+        (
+            "Limits",
+            vec![
+                ("max_bytes", "size"),
+                ("max_depth", "size"),
+                ("max_work", "size"),
+            ],
+        ),
     ] {
         b.fields(owner, &fields);
     }

@@ -25,12 +25,22 @@ impl Parser<'_> {
                 && self.at(Punct::Bang)
                 && matches!(
                     self.tokens.get(self.pos + 1).map(|t| &t.kind),
-                    Some(TokenKind::Punct(Punct::LParen))
+                    Some(TokenKind::Punct(
+                        Punct::LParen | Punct::LBracket | Punct::LBrace
+                    ))
                 )
                 && matches!(&lhs.kind, ExprKind::Path(_) | ExprKind::Field { .. })
             {
                 self.divergence("D008", self.span());
                 self.bump();
+                let close = match self.bump().kind {
+                    TokenKind::Punct(Punct::LParen) => Punct::RParen,
+                    TokenKind::Punct(Punct::LBracket) => Punct::RBracket,
+                    _ => Punct::RBrace,
+                };
+                self.skip_group_tail(close)?;
+                lhs.span = self.end_span(start);
+                continue;
             }
             if binary(self.kind()).is_some_and(|op| op.precedence() * 2 < min) {
                 break;
@@ -261,10 +271,15 @@ impl Parser<'_> {
                 ExprKind::Block(self.block()?)
             }
         } else if self.eat_kw("if") {
-            if self.kw("let") {
+            let pattern = if self.kw("let") {
                 self.divergence("D005", self.span());
-                return Err(());
-            }
+                self.bump();
+                let pattern = self.pattern()?;
+                self.expect(Punct::Eq)?;
+                Some(pattern)
+            } else {
+                None
+            };
             let cond = self.expression(false)?;
             self.newlines();
             let then = self.block()?;
@@ -277,10 +292,46 @@ impl Parser<'_> {
             } else {
                 None
             };
-            ExprKind::If {
-                cond: Box::new(cond),
-                then,
-                else_,
+            if let Some(pat) = pattern {
+                let then_span = then.span;
+                let fallback = else_.map(|e| *e).unwrap_or(Expr {
+                    id: NodeId::DUMMY,
+                    span: then_span,
+                    kind: ExprKind::Lit(Lit::Unit),
+                });
+                ExprKind::Match {
+                    scrutinee: Box::new(cond),
+                    arms: vec![
+                        Arm {
+                            id: NodeId::DUMMY,
+                            span: pat.span.to(then_span),
+                            pat,
+                            guard: None,
+                            body: Expr {
+                                id: NodeId::DUMMY,
+                                span: then_span,
+                                kind: ExprKind::Block(then),
+                            },
+                        },
+                        Arm {
+                            id: NodeId::DUMMY,
+                            span: fallback.span,
+                            pat: Pattern {
+                                id: NodeId::DUMMY,
+                                span: fallback.span,
+                                kind: PatternKind::Wild,
+                            },
+                            guard: None,
+                            body: fallback,
+                        },
+                    ],
+                }
+            } else {
+                ExprKind::If {
+                    cond: Box::new(cond),
+                    then,
+                    else_,
+                }
             }
         } else if self.eat_kw("match") {
             let scrutinee = self.expression(false)?;
@@ -487,6 +538,11 @@ impl Parser<'_> {
         self.newlines();
         let mut fields = Vec::new();
         while !self.at(Punct::RBrace) {
+            if self.at(Punct::DotDot) {
+                self.divergence("D030", self.span());
+                self.skip_group_tail(Punct::RBrace)?;
+                return Ok(fields);
+            }
             let start = self.span();
             let name = self.ident()?;
             let value = if self.eat(Punct::Colon) {
@@ -608,12 +664,27 @@ impl Parser<'_> {
         } else {
             None
         };
-        self.expect(Punct::Eq)?;
+        let init = if !self.at(Punct::Eq)
+            && matches!(
+                self.kind(),
+                TokenKind::Newline | TokenKind::Punct(Punct::Semicolon | Punct::RBrace)
+            ) {
+            self.divergence("D017", pat.span);
+            // The file remains rejected; a unit placeholder preserves later statements for recovery.
+            Expr {
+                id: NodeId::DUMMY,
+                span: pat.span,
+                kind: ExprKind::Lit(Lit::Unit),
+            }
+        } else {
+            self.expect(Punct::Eq)?;
+            self.expression(true)?
+        };
         Ok(StmtKind::Let {
             mutable,
             pat,
             ty,
-            init: self.expression(true)?,
+            init,
         })
     }
     fn statement(&mut self) -> Parsed<Stmt> {

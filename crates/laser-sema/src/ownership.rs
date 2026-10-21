@@ -95,6 +95,11 @@ impl Checker<'_> {
     }
     pub fn require_trait(&mut self, t: &Ty, name: &str, span: Span) {
         let t = self.infer.resolve(t);
+        if crate::infer::unresolved(&t) {
+            self.pending_trait_bounds
+                .push((self.current, t, name.into(), span));
+            return;
+        }
         if !self.has_trait(&t, name, &mut HashSet::new()) {
             self.error(
                 "E_MISSING_BOUND",
@@ -109,7 +114,7 @@ impl Checker<'_> {
         name: &str,
         visited: &mut HashSet<(DefId, String)>,
     ) -> bool {
-        if matches!(t, Ty::Error | Ty::Infer(_) | Ty::Never) {
+        if matches!(t, Ty::Error | Ty::Never) {
             return true;
         }
         if name == "Schema" {
@@ -490,6 +495,7 @@ impl Checker<'_> {
             _ => e,
         };
         if let Some((d, path)) = self.field_place(place) {
+            self.postcondition_read(d, path.clone(), e.span);
             if self.flow.partial_moves.iter().any(|(root, moved)| {
                 *root == d && (path.starts_with(moved) || moved.starts_with(&path))
             }) {
@@ -595,6 +601,9 @@ impl Checker<'_> {
         }
     }
     pub fn use_def(&mut self, d: DefId, span: Span) {
+        if !self.projecting {
+            self.postcondition_read(d, vec![], span);
+        }
         if self.flow.moved.contains(&d)
             || (!self.projecting && self.flow.partial_moves.iter().any(|(root, _)| *root == d))
         {
@@ -619,6 +628,7 @@ impl Checker<'_> {
         if self.copyable(&t) {
             return;
         }
+        self.check_update_place(e);
         if matches!(e.kind, ExprKind::Field { .. }) && self.owned_field_place(e) {
             if let Some((d, path)) = self.field_place(e) {
                 self.move_resource_place(d, &path);
@@ -656,6 +666,7 @@ impl Checker<'_> {
         self.tables.moves.insert(e.id);
     }
     pub fn mutable_place(&mut self, e: &Expr, t: &Ty) {
+        self.check_update_place(e);
         let allowed = self.place_mutable(e);
         if !allowed && !t.is_error() {
             self.error(
@@ -935,6 +946,7 @@ impl Checker<'_> {
                 } else if self.copyable(&ty) {
                     CaptureMode::Copy
                 } else {
+                    self.check_update_borrow(d, &[], e.span);
                     self.flow.moved.insert(d);
                     self.move_resource_place(d, &[]);
                     CaptureMode::Move
