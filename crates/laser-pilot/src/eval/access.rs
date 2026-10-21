@@ -113,7 +113,7 @@ impl Evaluator<'_> {
         len: usize,
         exclusive: bool,
     ) -> EvalResult {
-        let value = self.cx.world().read(&place)?;
+        let value = self.cx.world().heap.inspect_place(&place)?;
         if let Value::View {
             place: owner,
             start: offset,
@@ -133,6 +133,9 @@ impl Evaluator<'_> {
         if start > size || len > size - start {
             return Err(Trap::new("E_INDEX_OUT_OF_RANGE", "view range out of bounds").into());
         }
+        // @ref LLP 0001.002#83-borrows-are-second-class-the-one-rule — disjoint ranges coexist, replacing their backing still overlaps
+        place.range = Some(start..start + len);
+        self.cx.world().read(&place)?;
         let immutable = matches!(value, Value::Bytes(_));
         if immutable {
             // Immutable payloads can live in replaceable fields. Retain the

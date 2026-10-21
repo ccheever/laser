@@ -990,3 +990,45 @@ test "mutable slice creation" {
 "#,
     );
 }
+
+#[test]
+fn subrange_loans_allow_disjoint_indexes_and_other_views() {
+    passes(
+        r#"
+object type Owner = { xs: List<i53> }
+test "disjoint ranges" {
+    let owner = Owner { xs: [1, 2, 3] }
+    let alias = owner
+    let first: []mut i53 = owner.xs[0..1]
+    alias.xs[2] = 9
+    let last: []mut i53 = alias.xs[2..3]
+    first[0] = 7
+    last[0] = 8
+    assert first[0] == 7
+    assert last[0] == 8
+}
+"#,
+    );
+}
+
+#[test]
+fn subrange_loans_still_reject_overlap_and_backing_replacement() {
+    for mutation in [
+        "alias.xs[0] = 9",
+        "alias.xs = [9]",
+        "let other: []mut i53 = alias.xs[0..2]\nassert other[0] == 1",
+    ] {
+        conflicts(&format!(
+            r#"
+object type Owner = {{ xs: List<i53> }}
+test "overlap" {{
+    let owner = Owner {{ xs: [1, 2, 3] }}
+    let alias = owner
+    let first: []mut i53 = owner.xs[0..1]
+    {mutation}
+    assert first[0] == 1
+}}
+"#
+        ));
+    }
+}
