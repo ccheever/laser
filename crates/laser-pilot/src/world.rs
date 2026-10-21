@@ -43,6 +43,7 @@ pub struct World {
     pub caps: Vec<FakeCaps>,
     pub operations: BTreeMap<u64, Operation>,
     pub roots: BTreeMap<String, Value>,
+    pub type_defs: BTreeMap<String, DefId>,
     pub regions: BTreeMap<RegionId, usize>,
     pub reservations: Vec<Reservation>,
     pub stdout: String,
@@ -71,6 +72,7 @@ impl World {
             caps: vec![],
             operations: BTreeMap::new(),
             roots: BTreeMap::new(),
+            type_defs: BTreeMap::new(),
             regions: BTreeMap::new(),
             reservations: vec![],
             stdout: String::new(),
@@ -86,6 +88,12 @@ impl World {
                 [("rule", rule.into()), ("mode", "dynamic".into())],
             );
         }
+        world
+    }
+    pub fn new_generation(domain: impl Into<String>, test_mode: bool, generation: u64) -> Self {
+        let mut world = Self::new(domain, test_mode);
+        world.generation = generation;
+        world.heap.generation = generation;
         world
     }
     pub fn enter(&mut self, task: TaskId) -> RuntimeResult<()> {
@@ -128,6 +136,9 @@ impl World {
         );
         self.valid = false;
     }
+    pub(crate) fn type_def(&self, name: &str, fallback: DefId) -> DefId {
+        self.type_defs.get(name).copied().unwrap_or(fallback)
+    }
     pub fn fresh_caps(&mut self, host: bool) -> Value {
         let set = self.caps.len();
         self.caps.push(FakeCaps {
@@ -139,7 +150,7 @@ impl World {
             host_epoch: host.then(Instant::now),
         });
         Value::Record {
-            def: CAPS,
+            def: self.type_def("Caps", CAPS),
             fields: vec![
                 (
                     "clock".into(),

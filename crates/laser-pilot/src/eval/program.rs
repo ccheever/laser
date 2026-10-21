@@ -58,6 +58,13 @@ impl Program {
         }
         p
     }
+    pub fn configure_world(&self, world: &mut crate::world::World) {
+        for name in ["Caps", "Response", "Request", "Box", "Scope", "Task"] {
+            if let Some(def) = self.names.get(name) {
+                world.type_defs.insert(name.into(), *def);
+            }
+        }
+    }
     fn library_records(&mut self) {
         let span = laser_core::Span::new(laser_core::FileId(0), 0, 0);
         for (index, def) in self.tables.defs.iter().enumerate() {
@@ -245,6 +252,27 @@ impl Program {
             return Err(Trap::unsupported("invalid checked item cannot execute"));
         }
         Ok(())
+    }
+    pub fn constructor_def(&self, def: DefId, payload: Vec<Value>) -> Option<Value> {
+        let info = self.tables.defs.get(def.0 as usize)?;
+        if info.kind != DefKind::Variant {
+            return None;
+        }
+        let parent = info.parent.or_else(|| {
+            self.tables
+                .variants
+                .iter()
+                .find(|(_, vs)| vs.iter().any(|(v, _)| *v == def))
+                .map(|(d, _)| *d)
+        })?;
+        let parent = self.def_name(parent)?;
+        let variant = info.name.rsplit('.').next()?;
+        self.constructor(&format!("{parent}.{variant}"), payload)
+    }
+    pub fn constructor_path(&self, path: &Path, payload: Vec<Value>) -> Option<Value> {
+        self.resolved(path.id)
+            .and_then(|def| self.constructor_def(def, payload.clone()))
+            .or_else(|| self.constructor(&path_name(path), payload))
     }
     pub fn constructor(&self, path: &str, payload: Vec<Value>) -> Option<Value> {
         let name = path.rsplit('.').next()?;

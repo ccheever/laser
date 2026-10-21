@@ -336,3 +336,6 @@ impl f64 {
 
 /// Marks listener delivery in the deterministic trace; payload is redacted.
 #[intrinsic("trace.notify")] pub fn trace_notify(listener: i53, payload: string)
+
+/// Records an explicit value observation without advancing the scheduler.
+#[intrinsic("trace.value")] pub fn trace_value<T>(value: T)

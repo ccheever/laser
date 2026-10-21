@@ -69,7 +69,10 @@ impl Evaluator<'_> {
                         }
                     }
                 }
-                if let Some(value) = self.program.constructor(&name, vec![]) {
+                if let Some(value) = def
+                    .and_then(|d| self.program.constructor_def(d, vec![]))
+                    .or_else(|| self.program.constructor(&name, vec![]))
+                {
                     if self.constructor_is_unit(&value) {
                         return Ok(value);
                     }
@@ -451,7 +454,8 @@ impl Evaluator<'_> {
             values.push((field.name.name.clone(), value));
         }
         let name = path_name(path);
-        if let Some(Value::Enum { def, variant, .. }) = self.program.constructor(&name, vec![]) {
+        if let Some(Value::Enum { def, variant, .. }) = self.program.constructor_path(path, vec![])
+        {
             let payload = if let Some(Variant {
                 payload: VariantPayload::Record(fields),
                 ..

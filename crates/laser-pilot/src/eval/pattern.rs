@@ -50,13 +50,13 @@ impl Evaluator<'_> {
             }
             PatternKind::Path(path) => self
                 .program
-                .constructor(&path_name(path), vec![])
+                .constructor_path(path, vec![])
                 .is_some_and(|v| self.same_variant(&v, value)),
             PatternKind::TupleStruct { path, fields } => {
                 if let Value::Enum { payload, .. } = value {
                     if self
                         .program
-                        .constructor(&path_name(path), vec![])
+                        .constructor_path(path, vec![])
                         .is_some_and(|v| self.same_variant(&v, value))
                     {
                         self.patterns(fields, payload, out)?
@@ -99,7 +99,7 @@ impl Evaluator<'_> {
                         if let Some(path) = path {
                             if !self
                                 .program
-                                .constructor(&path_name(path), vec![])
+                                .constructor_path(path, vec![])
                                 .is_some_and(|v| self.same_variant(&v, value))
                             {
                                 return Ok(false);

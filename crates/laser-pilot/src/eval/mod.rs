@@ -42,6 +42,7 @@ pub struct Evaluator<'a> {
 }
 impl<'a> Evaluator<'a> {
     pub fn new(program: Arc<Program>, cx: &'a mut TaskContext) -> Self {
+        program.configure_world(cx.world_mut());
         Self {
             program,
             cx,

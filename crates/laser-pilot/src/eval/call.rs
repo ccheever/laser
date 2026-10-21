@@ -244,8 +244,37 @@ impl Evaluator<'_> {
                 }
             }
             let values = prepared.iter().map(|a| a.value.clone()).collect::<Vec<_>>();
-            if let Some(value) = self.program.constructor(name, values.clone()) {
+            if let Some(value) = def
+                .and_then(|d| self.program.constructor_def(d, values.clone()))
+                .or_else(|| self.program.constructor(name, values.clone()))
+            {
                 return Ok(value);
+            }
+            if builtin == "promote" {
+                let from = args
+                    .first()
+                    .and_then(|arg| match self.program.tables.ty(arg.id) {
+                        Some(laser_sema::Ty::Region { region, .. }) => self
+                            .program
+                            .def_name(*region)
+                            .and_then(|n| self.lookup(n))
+                            .and_then(|p| self.cx.world().heap.read(&p).ok())
+                            .and_then(|v| {
+                                if let Value::Region(r) = v {
+                                    Some(r)
+                                } else {
+                                    None
+                                }
+                            }),
+                        _ => None,
+                    });
+                let task = self.cx.task;
+                return Ok(builtins::promote(
+                    self.cx.world_mut(),
+                    task,
+                    builtins::arg(&values, 0)?.clone(),
+                    from,
+                ));
             }
             let mut values = values;
             let value = self.intrinsic(&builtin, &mut values)?;
@@ -422,7 +451,10 @@ impl Evaluator<'_> {
                     .collect(),
             ),
             Value::Function { name, def } => {
-                if let Some(value) = self.program.constructor(&name, args.clone()) {
+                if let Some(value) = def
+                    .and_then(|d| self.program.constructor_def(d, args.clone()))
+                    .or_else(|| self.program.constructor(&name, args.clone()))
+                {
                     return Ok(value);
                 }
                 if let Some(def) = def {

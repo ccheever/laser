@@ -48,6 +48,7 @@ pub fn run_main(files: &[File], tables: &Tables, diags: &mut Diagnostics) -> Run
         };
     };
     let mut world = World::new("program", false);
+    program.configure_world(&mut world);
     let caps = world.fresh_caps(true);
     let params = program
         .functions

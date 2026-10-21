@@ -81,7 +81,12 @@ impl World {
         }
         let id = self.schedule.next;
         self.schedule.next += 1;
-        let resource = self.open_resource(owner, DefId(u32::MAX - 11), vec![], false);
+        let resource = self.open_resource(
+            owner,
+            self.type_def("Task", DefId(u32::MAX - 11)),
+            vec![],
+            false,
+        );
         self.heap.resource_mut(resource)?.task = Some(id);
         self.heap.resource_mut(resource)?.retained = roots.clone();
         if let Some(scope) = scope {

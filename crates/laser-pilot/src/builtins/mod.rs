@@ -133,28 +133,14 @@ pub fn invoke(
                 Trap::new("E_REGION_ESCAPE", "region has ended")
             })?))
         }
-        "promote" => {
-            let v = arg(args, 0)?.clone();
-            world.trace.emit(
-                task,
-                "promote",
-                [
-                    ("bytes", (v.estimated_bytes() as i64).into()),
-                    (
-                        "from",
-                        world
-                            .regions
-                            .keys()
-                            .next_back()
-                            .map(|r| (*r as i64).into())
-                            .unwrap_or(laser_core::Json::Null),
-                    ),
-                ],
-            );
-            Ok(v)
-        }
+        "promote" => Ok(promote(world, task, arg(args, 0)?.clone(), None)),
         "scope.new" => {
-            let r = world.open_resource(task, laser_sema::DefId(u32::MAX - 10), vec![], true);
+            let r = world.open_resource(
+                task,
+                world.type_def("Scope", laser_sema::DefId(u32::MAX - 10)),
+                vec![],
+                true,
+            );
             Ok(Value::Resource(r))
         }
         "scope.handle" | "resource.handle" => Ok(Value::Handle(resource(arg(args, 0)?)?)),
@@ -286,6 +272,27 @@ pub fn invoke(
     }
 }
 
+pub(crate) fn promote(
+    world: &mut World,
+    task: TaskId,
+    value: Value,
+    from: Option<RegionId>,
+) -> Value {
+    world.trace.emit(
+        task,
+        "promote",
+        [
+            ("bytes", (value.estimated_bytes() as i64).into()),
+            (
+                "from",
+                from.map(|r| (r as i64).into())
+                    .unwrap_or(laser_core::Json::Null),
+            ),
+        ],
+    );
+    value
+}
+
 pub(crate) fn arg(args: &[Value], index: usize) -> RuntimeResult<&Value> {
     args.get(index)
         .ok_or_else(|| Trap::type_error("intrinsic argument"))
@@ -340,7 +347,7 @@ fn capability(world: &mut World, task: TaskId, name: &str, args: &[Value]) -> Ru
         }
         "net.respond" => {
             let response = Value::Record {
-                def: RESPONSE,
+                def: world.type_def("Response", RESPONSE),
                 fields: vec![
                     ("status".into(), arg(args, 1)?.clone()),
                     ("body".into(), arg(args, 2)?.clone()),

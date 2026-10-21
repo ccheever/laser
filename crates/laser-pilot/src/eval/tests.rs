@@ -877,3 +877,161 @@ fn checked_signature_modes_and_cleanups_override_fallback_facts() {
                 && j.get("action").and_then(Json::as_str) == Some("close"))
     );
 }
+
+#[test]
+fn closure_parameters_hold_the_same_reservation_as_named_functions() {
+    let a = Ast::default();
+    let object = a.record("Buffer", Form::Object, &[("rows", "List")]);
+    let test = a.test(
+        "closure view",
+        vec![
+            a.let_(
+                "o",
+                a.construct("Buffer", vec![("rows", a.list(vec![a.n(1)]))]),
+            ),
+            a.let_(
+                "f",
+                a.closure(&["rows"], a.method(a.name("o.rows"), "push", vec![a.n(2)])),
+            ),
+            a.e(a.call("f", vec![a.name("o.rows")])),
+        ],
+    );
+    let reports = run_tests(&[a.file(vec![object, test])], &Tables::default(), None);
+    assert!(
+        reports[0]
+            .message
+            .as_ref()
+            .unwrap()
+            .contains("E_ACCESS_CONFLICT")
+    );
+}
+
+#[test]
+fn async_functions_start_on_await_and_builtin_functions_work_as_callbacks() {
+    let a = Ast::default();
+    let object = a.record("State", Form::Object, &[("n", "i53")]);
+    let mut function = a.function(
+        "change",
+        &[("o", ParamMode::Default, "State")],
+        a.block(vec![a.assign(a.name("o.n"), a.n(1)), a.e(a.n(42))]),
+    );
+    if let ItemKind::Fn(f) = &mut function.kind {
+        f.is_async = true;
+    }
+    let test = a.test(
+        "inline future",
+        vec![
+            a.let_("o", a.construct("State", vec![("n", a.n(0))])),
+            a.let_("future", a.call("change", vec![a.name("o")])),
+            a.assert_eq(a.name("o.n"), a.n(0)),
+            a.assert_eq(a.await_(a.name("future")), a.n(42)),
+            a.assert_eq(a.name("o.n"), a.n(1)),
+            a.let_("xs", a.list(vec![a.n(1), a.n(2)])),
+            a.assert_eq(
+                a.method(a.name("xs"), "map", vec![a.name("promote")]),
+                a.list(vec![a.n(1), a.n(2)]),
+            ),
+        ],
+    );
+    passed(&[a.file(vec![object, function, test])]);
+}
+
+#[test]
+fn builtin_responses_use_the_checked_nominal_record_identity() {
+    use laser_sema::{Ty, types::IntKind};
+    let a = Ast::default();
+    let mut tables = Tables::default();
+    let mut info = definition("Response", laser_sema::DefKind::Record, None);
+    info.form = Some(Form::Frozen);
+    let response = tables.add_def(info);
+    tables.fields.insert(
+        response,
+        vec![
+            ("status".into(), Ty::Int(IntKind::I53)),
+            ("body".into(), Ty::Bytes),
+        ],
+    );
+    let bytes = || a.expr(ExprKind::Lit(Lit::Bytes(vec![1, 2])));
+    let test = a.test(
+        "nominal response",
+        vec![
+            a.let_("caps", a.call("Caps.fake", vec![])),
+            a.e(a.method(a.name("caps.net"), "respond", vec![a.n(200), bytes()])),
+            a.let_(
+                "response",
+                a.method(
+                    a.await_(a.method(
+                        a.name("caps.net"),
+                        "fetch",
+                        vec![a.construct(
+                            "Request",
+                            vec![
+                                ("method", a.s("GET")),
+                                ("url", a.s("/fixture")),
+                                ("body", bytes()),
+                            ],
+                        )],
+                    )),
+                    "unwrap",
+                    vec![],
+                ),
+            ),
+            a.assert_eq(
+                a.name("response"),
+                a.construct("Response", vec![("status", a.n(200)), ("body", bytes())]),
+            ),
+        ],
+    );
+    let reports = run_tests(&[a.file(vec![test])], &tables, None);
+    assert_eq!(reports[0].status, "passed", "{:?}", reports[0]);
+}
+
+#[test]
+fn imported_variant_aliases_follow_checked_resolution() {
+    use laser_sema::tables::Res;
+    let a = Ast::default();
+    let variant = Variant {
+        id: a.id(),
+        span: a.span(),
+        name: a.ident("Number"),
+        payload: VariantPayload::Tuple(vec![a.ty("i53")]),
+    };
+    let item = a.item(ItemKind::Enum(EnumDecl {
+        name: a.ident("Message"),
+        generics: vec![],
+        variants: vec![variant.clone()],
+    }));
+    let mut tables = Tables::default();
+    let en = tables.add_def(definition(
+        "Message",
+        laser_sema::DefKind::Enum,
+        Some(item.id),
+    ));
+    let mut info = definition("Number", laser_sema::DefKind::Variant, Some(variant.id));
+    info.parent = Some(en);
+    let number = tables.add_def(info);
+    let callee = a.name("Alias.Number");
+    tables.resolutions.insert(callee.id, Res::Def(number));
+    let constructor = a.expr(ExprKind::Call {
+        callee: Box::new(callee),
+        args: vec![a.n(5)],
+    });
+    let path = a.path("Alias.Number");
+    tables.resolutions.insert(path.id, Res::Def(number));
+    let matched = a.expr(ExprKind::Match {
+        scrutinee: Box::new(constructor),
+        arms: vec![Arm {
+            id: a.id(),
+            span: a.span(),
+            pat: a.pat(PatternKind::TupleStruct {
+                path,
+                fields: vec![a.binding("n")],
+            }),
+            guard: None,
+            body: a.name("n"),
+        }],
+    });
+    let test = a.test("variant alias", vec![a.assert_eq(matched, a.n(5))]);
+    let reports = run_tests(&[a.file(vec![item, test])], &tables, None);
+    assert_eq!(reports[0].status, "passed", "{:?}", reports[0]);
+}
