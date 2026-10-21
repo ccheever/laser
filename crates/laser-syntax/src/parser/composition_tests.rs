@@ -287,6 +287,18 @@ fn contextual_read_preserves_type_names_and_mode_prefixes() {
 }
 
 #[test]
+fn authority_bounds_end_before_complete_parameter_declarations() {
+    for name in ["value", "Self", "next", "read"] {
+        for mode in ["", "read ", "own ", "inout "] {
+            roundtrip(&format!(
+                "fn f(cb: (fn() uses clock), {mode}{name}: Graph) todo"
+            ));
+        }
+    }
+    roundtrip("fn f(cb: fn() uses clock, read, value: Graph) todo");
+}
+
+#[test]
 fn enum_payload_fields_preserve_bounded_callbacks() {
     let source = "enum E { V((fn() uses clock), i53) }";
     roundtrip(source);

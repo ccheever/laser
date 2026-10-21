@@ -478,17 +478,11 @@ impl Parser<'_> {
             // In a parameter/field list, `, name: T` starts the next declaration.
             // In an unnamed type list, group the bounded function to end its bound.
             let next = self.next_non_newline(self.pos + 1);
-            let after = self.next_non_newline(next + 1);
             if !matches!(
                 self.tokens.get(next).map(|t| &t.kind),
                 Some(TokenKind::Ident(_) | TokenKind::Keyword("self" | "Self" | "value"))
-            ) || matches!(
-                self.tokens.get(after).map(|t| &t.kind),
-                Some(TokenKind::Punct(Punct::Colon))
-            ) || matches!(
-                (self.tokens.get(next).map(|t| &t.kind), self.tokens.get(after).map(|t| &t.kind)),
-                (Some(TokenKind::Ident(s)), Some(TokenKind::Ident(_))) if s == "read"
-            ) {
+            ) || self.parameter_declaration_at(next)
+            {
                 break;
             }
             self.bump();
@@ -496,6 +490,24 @@ impl Parser<'_> {
             uses.push(self.ident()?);
         }
         Ok(uses)
+    }
+    fn parameter_declaration_at(&self, start: usize) -> bool {
+        let kind = |pos: usize| self.tokens.get(pos).map(|t| &t.kind);
+        let named = |pos| {
+            matches!(
+                kind(pos),
+                Some(TokenKind::Ident(_) | TokenKind::Keyword("self" | "Self" | "value"))
+            ) && matches!(
+                kind(self.next_non_newline(pos + 1)),
+                Some(TokenKind::Punct(Punct::Colon))
+            )
+        };
+        if named(start) {
+            return true;
+        }
+        let mode = matches!(kind(start), Some(TokenKind::Keyword("own" | "inout")))
+            || matches!(kind(start), Some(TokenKind::Ident(s)) if s == "read");
+        mode && named(self.next_non_newline(start + 1))
     }
     pub(super) fn effects(&mut self) -> Parsed<EffectRow> {
         let start = self.span();
