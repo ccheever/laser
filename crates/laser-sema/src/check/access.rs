@@ -22,6 +22,7 @@ impl Checker<'_> {
         let bad = match ty {
             Ty::Fn { .. } | Ty::View { .. } | Ty::Region { .. } => true,
             Ty::Param(_) | Ty::SelfTy => true,
+            Ty::Infer(_) | Ty::Error => boundary,
             Ty::Adt { def, .. } => {
                 self.tables.def(*def).form == Some(Form::Object)
                     || self.tables.def(*def).kind == DefKind::Resource

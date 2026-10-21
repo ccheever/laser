@@ -386,3 +386,5 @@ mod amendments;
 mod amendment_review;
 #[path = "tests_composition.rs"]
 mod composition;
+#[path = "tests_composition_review.rs"]
+mod composition_review;

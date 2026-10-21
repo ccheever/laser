@@ -90,26 +90,39 @@ impl Checker<'_> {
     }
     // @ref LLP 0001.019#5-failure-isolation-a-child-instance-as-a-library-construct — no parent pointers cross the boundary
     pub fn check_instance(&mut self, e: &Expr, sig: &FnSig, args: &[Expr]) {
+        let mut valid = true;
         for arg in args.iter().take(2) {
             let item = matches!(arg.kind, ExprKind::Path(_))
                 && self
                     .place_def(arg)
                     .is_some_and(|d| self.tables.def(d).kind == DefKind::Fn);
             if !item {
+                valid = false;
                 self.error("E_OBJECT_ACROSS_INSTANCE",arg.span,"Instance.spawn requires function items for init and handle; closures and function-valued bindings may retain parent state");
             }
         }
-        let result = self.infer.resolve(&sig.ret);
-        if let Ty::Adt { args: result, .. } = result {
-            if let Some(Ty::Adt { args: messages, .. }) = result.first() {
-                for (name, ty) in ["Req", "Resp"].iter().zip(messages) {
-                    if let Some(path) = self.forbidden_path(ty, name, true, &mut HashSet::new()) {
-                        self.error("E_OBJECT_ACROSS_INSTANCE",e.span,format!("instance message {path} contains an object, view, resource, capability, or function; send handle-free data"));
+        self.pending_instances
+            .push((e.id, sig.ret.clone(), e.span, valid));
+    }
+    pub fn finish_instances(&mut self) {
+        // @ref LLP 0001.019#5-failure-isolation-a-child-instance-as-a-library-construct — later body constraints can reveal forbidden message storage
+        for (node, result, span, mut valid) in std::mem::take(&mut self.pending_instances) {
+            let result = self.infer.resolve(&result);
+            if let Ty::Adt { args: result, .. } = result {
+                if let Some(Ty::Adt { args: messages, .. }) = result.first() {
+                    for (name, ty) in ["Req", "Resp"].iter().zip(messages) {
+                        if let Some(path) = self.forbidden_path(ty, name, true, &mut HashSet::new())
+                        {
+                            valid = false;
+                            self.error("E_OBJECT_ACROSS_INSTANCE",span,format!("instance message {path} contains an object, view, resource, capability, function, or unresolved type; send handle-free data"));
+                        }
                     }
                 }
             }
+            if valid {
+                self.tables.recoverable.insert(node);
+            }
         }
-        self.tables.recoverable.insert(e.id);
     }
     fn effect_summary(&self, row: &EffectSet) -> String {
         let mut names = row
