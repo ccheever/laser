@@ -40,6 +40,7 @@ struct Reply {
     outcome: Result<Option<Message>, ChildFault>,
     adapters: Vec<Adapter>,
     trace: Vec<Json>,
+    stdout: String,
 }
 struct ChildFault {
     code: &'static str,
@@ -100,6 +101,7 @@ impl World {
             if let Some(worker) = instance.worker.take() {
                 let _ = worker.send.send(Command::Close(Some(copy_adapters(self)?)));
                 if let Ok(reply) = worker.receive.recv() {
+                    self.stdout.push_str(&reply.stdout);
                     merge_adapters(self, reply.adapters)?;
                     self.retain_instance_trace(instance.id, reply.trace);
                 }
@@ -131,6 +133,7 @@ impl World {
                 .receive
                 .recv()
                 .map_err(|_| Trap::new("E_DOMAIN_INVALID", "child worker disconnected"))?;
+            self.stdout.push_str(&reply.stdout);
             merge_adapters(self, reply.adapters)?;
             self.retain_instance_trace(instance.id, reply.trace);
             match reply.outcome {
@@ -165,6 +168,7 @@ impl World {
             let old = instance.worker.take().unwrap();
             let _ = old.send.send(Command::Close(Some(copy_adapters(self)?)));
             if let Ok(reply) = old.receive.recv() {
+                self.stdout.push_str(&reply.stdout);
                 merge_adapters(self, reply.adapters)?;
                 self.retain_instance_trace(instance.id, reply.trace);
             }
@@ -183,6 +187,7 @@ impl World {
             self.call_limit,
             self.test_mode,
         )?;
+        self.stdout.push_str(&reply.stdout);
         merge_adapters(self, reply.adapters)?;
         self.retain_instance_trace(instance.id, reply.trace);
         let result = match reply.outcome {
@@ -242,6 +247,7 @@ impl World {
             self.call_limit,
             self.test_mode,
         )?;
+        self.stdout.push_str(&reply.stdout);
         merge_adapters(self, reply.adapters)?;
         self.retain_instance_trace(id, reply.trace);
         match reply.outcome {
@@ -495,7 +501,7 @@ fn reply(
     outcome: Result<Option<Message>, ChildFault>,
     offset: &mut usize,
 ) -> Reply {
-    let world = scheduler.world();
+    let world = scheduler.world_mut();
     let trace = world.trace.records[*offset..]
         .iter()
         .map(|r| {
@@ -525,6 +531,7 @@ fn reply(
         outcome,
         adapters,
         trace,
+        stdout: std::mem::take(&mut world.stdout),
     }
 }
 fn abandon(scheduler: &mut Scheduler, trap: Option<Trap>) -> Reply {

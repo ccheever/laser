@@ -844,3 +844,29 @@ test "wake parent" {
 "#,
     );
 }
+
+#[test]
+fn child_console_output_is_appended_once_including_faults_and_restart() {
+    let world = execute_world(
+        r#"
+fn init(caps: Caps) -> Console { caps.console.print("init\n")
+caps.console }
+async fn handle(inout console: Console, request: Frozen<i53>) -> Frozen<i53> {
+    console.print("call\n")
+    assert request.clone_payload() != 0
+    request
+}
+test "output" {
+    let caps = Caps.fake()
+    using worker = Instance.spawn(init, handle, caps).unwrap()
+    let result = await worker.call(Frozen.new(1))
+    assert result.unwrap().clone_payload() == 1
+    let fault = await worker.call(Frozen.new(0))
+    assert fault.is_err()
+    assert worker.restart().is_ok()
+    assert caps.console.output() == ["init\n", "call\n", "call\n", "init\n"]
+}
+"#,
+    );
+    assert_eq!(world.stdout, "init\ncall\ncall\ninit\n");
+}
