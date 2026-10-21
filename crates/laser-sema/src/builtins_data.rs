@@ -16,7 +16,15 @@ pub(crate) fn register_functions(b: &mut Builder<'_>) {
     b.function("Cursor", "peek", "", Some(Default), &[("n", Default, "size")], "[]u8 @self", &[Trap], "cursor.peek");
     b.function("Cursor", "remaining", "", Some(Default), &[], "size", &[], "cursor.remaining");
     b.function("Cursor", "position", "", Some(Default), &[], "size", &[], "cursor.position");
-    b.function("Instance", "spawn", "S,Req,Resp", None, &[("init", Default, "fn(Caps) -> S ! {alloc, io}"), ("handle", Default, "async fn(inout S, Frozen<Req>) -> Frozen<Resp> ! {alloc, io, async, trap}"), ("caps", Own, "Caps")], "Result<Instance<Req, Resp>, Fault>", &[Alloc, Io], "instance.spawn");
+    b.function("Instance", "spawn", "S,Req,Resp", None, &[("init", Default, "fn(Caps) -> S ! {alloc, io}"), ("handle", Default, "fn(inout S, Frozen<Req>) -> Frozen<Resp> ! {alloc, io, async, trap}"), ("caps", Own, "Caps")], "Result<Instance<Req, Resp>, Fault>", &[Alloc, Io], "instance.spawn");
+    // LANE-STUB: Builder's compact type parser handles only synchronous fn
+    // text. Set the approved async handler flag explicitly in this mirror row.
+    let spawn = b.tables.defs.iter().position(|d| d.builtin.as_deref() == Some("instance.spawn")).unwrap();
+    let signature = b.tables.fn_sigs.get_mut(&crate::DefId(spawn as u32)).unwrap();
+    let (parameter, _, handler) = &mut signature.params[1];
+    let crate::Ty::Fn { is_async, .. } = handler else { unreachable!("handler signature") };
+    *is_async = true;
+    b.tables.def_types.insert(*parameter, handler.clone());
     b.function("Instance", "call", "", Some(Default), &[("request", Own, "Frozen<Req>")], "Future<Result<Frozen<Resp>, Fault>>", &[Io, Async], "instance.call");
     b.function("Instance", "restart", "", Some(Default), &[], "Result<(), Fault>", &[Alloc, Io], "instance.restart");
     b.function("Instance", "faulted", "", Some(Default), &[], "bool", &[], "instance.faulted");

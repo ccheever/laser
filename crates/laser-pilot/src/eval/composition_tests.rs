@@ -1090,3 +1090,40 @@ test "noncopyable patch" {
 "#,
     );
 }
+
+#[test]
+fn child_handler_contract_is_async_and_stalls_become_faults() {
+    let (_, tables) = checked("");
+    let spawn = tables
+        .fn_sigs
+        .values()
+        .find(|s| tables.def(s.def).builtin.as_deref() == Some("instance.spawn"))
+        .unwrap();
+    assert!(matches!(
+        spawn.params[1].2,
+        laser_sema::Ty::Fn { is_async: true, .. }
+    ));
+    passes(
+        r#"
+fn init(caps: Caps) -> Net { caps.net }
+async fn handle(inout net: Net, request: Frozen<i53>) -> Frozen<i53> {
+    let client = net.https_origin("https://example.test").unwrap()
+    let _ = await client.get("/never-completes")
+    request
+}
+test "stalled child" {
+    let caps = Caps.fake()
+    let worker: Instance<i53, i53> = Instance.spawn(init, handle, caps).unwrap()
+    let result = await worker.call(Frozen.new(1))
+    match result {
+        Err(Fault.Trapped { code, message, abandoned }) => {
+            assert code == "E_ASYNC_STALLED"
+            assert abandoned.is_empty()
+        },
+        _ => { assert false },
+    }
+    worker.close()
+}
+"#,
+    );
+}
