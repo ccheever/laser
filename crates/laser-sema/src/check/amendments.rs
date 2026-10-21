@@ -139,8 +139,6 @@ impl Checker<'_> {
     }
 
     // @ref LLP 0001.018#32-lexical-structure-and-grammar — update borrows the base and clones omitted fields
-    // LANE-STUB: tested directly until the syntax lane supplies RecordUpdate.
-    #[allow(dead_code)]
     pub fn record_update(
         &mut self,
         e: &Expr,
@@ -184,6 +182,13 @@ impl Checker<'_> {
         let declared = self.tables.fields.get(def).cloned().unwrap_or_default();
         let frozen = self.tables.def(*def).form == Some(Form::Frozen);
         let mut seen = HashSet::new();
+        let borrow_mark = self.update_borrows.len();
+        if let Some(place) = self
+            .field_place(base)
+            .or_else(|| self.place_def(base).map(|d| (d, vec![])))
+        {
+            self.update_borrows.push(place);
+        }
         for f in fields {
             if !seen.insert(f.name.name.clone()) {
                 self.error(
@@ -242,7 +247,29 @@ impl Checker<'_> {
         ) {
             self.effect(Effect::Alloc);
         }
+        self.update_borrows.truncate(borrow_mark);
         plain
+    }
+
+    pub fn check_update_borrow(&mut self, root: DefId, path: &[String], span: Span) {
+        if self.update_borrows.iter().any(|(d, borrowed)| {
+            *d == root && (borrowed.starts_with(path) || path.starts_with(borrowed))
+        }) {
+            self.error(
+                "E_INOUT_OVERLAP",
+                span,
+                "record update borrows its base until every field has been evaluated and cloned",
+            );
+        }
+    }
+
+    pub fn check_update_place(&mut self, e: &Expr) {
+        if let Some((d, path)) = self
+            .field_place(e)
+            .or_else(|| self.place_def(e).map(|d| (d, vec![])))
+        {
+            self.check_update_borrow(d, &path, e.span);
+        }
     }
 }
 

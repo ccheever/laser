@@ -182,3 +182,21 @@ fn refinement_totality_rejects_direct_and_transitive_for_loops() {
     }
     errors("fn scan() -> bool { for x in 0..3 { () }\n true }", &[]);
 }
+
+#[test]
+fn record_update_borrows_base_through_field_evaluation() {
+    for body in [
+        "{ ..base, n: { let moved = base\n moved.n } }",
+        "{ ..base, n: { base.rows.clear()\n 1 } }",
+        "{ ..base, n: { let capture = || base.rows.len()\n 1 } }",
+    ] {
+        let (_, d) = checked(&format!(
+            "value type Pair = {{ n: i53, rows: List<i53> }}\nfn bad(own input: Pair) -> Pair {{ let mut base = input\n {body} }}"
+        ));
+        has(&d, "E_INOUT_OVERLAP");
+    }
+    errors(
+        "value type Pair = { n: i53, rows: List<i53> }\nfn good(own base: Pair) -> Pair { { ..base, n: base.n } }",
+        &[],
+    );
+}

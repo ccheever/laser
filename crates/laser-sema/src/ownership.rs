@@ -623,6 +623,7 @@ impl Checker<'_> {
         if self.copyable(&t) {
             return;
         }
+        self.check_update_place(e);
         if matches!(e.kind, ExprKind::Field { .. }) && self.owned_field_place(e) {
             if let Some((d, path)) = self.field_place(e) {
                 self.move_resource_place(d, &path);
@@ -660,6 +661,7 @@ impl Checker<'_> {
         self.tables.moves.insert(e.id);
     }
     pub fn mutable_place(&mut self, e: &Expr, t: &Ty) {
+        self.check_update_place(e);
         let allowed = self.place_mutable(e);
         if !allowed && !t.is_error() {
             self.error(
@@ -939,6 +941,7 @@ impl Checker<'_> {
                 } else if self.copyable(&ty) {
                     CaptureMode::Copy
                 } else {
+                    self.check_update_borrow(d, &[], e.span);
                     self.flow.moved.insert(d);
                     self.move_resource_place(d, &[]);
                     CaptureMode::Move
