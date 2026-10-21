@@ -439,8 +439,10 @@ impl Evaluator<'_> {
                     arg.place = None;
                     return Ok(arg);
                 }
-                ParamMode::Default if !arg.copyable => {
-                    self.cx.world_mut().reserve(place, ReservationKind::Read);
+                ParamMode::Default | ParamMode::Read if !arg.copyable => {
+                    self.cx
+                        .world_mut()
+                        .reserve_checked(place, ReservationKind::Read)?;
                 }
                 _ => {}
             }

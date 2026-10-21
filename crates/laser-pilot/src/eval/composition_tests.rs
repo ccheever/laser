@@ -919,3 +919,19 @@ test "scope ownership" { outer(Cell { n: 0 }) }
 "#,
     );
 }
+
+#[test]
+fn noncopyable_read_argument_reserves_its_backing() {
+    unchecked_conflicts(
+        &[],
+        r#"
+object type Owner = { xs: List<i53> }
+fn probe(read xs: List<i53>, alias: Owner) {
+    assert xs[0] == 1
+    alias.xs[0] = 2
+}
+test "read list" { let owner = Owner { xs: [1] }
+probe(owner.xs, owner) }
+"#,
+    );
+}
