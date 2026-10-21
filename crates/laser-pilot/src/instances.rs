@@ -482,7 +482,7 @@ fn launch(
 }
 fn drive(scheduler: &mut Scheduler, root: RuntimeResult<TaskId>) -> RuntimeResult<Value> {
     let root = root?;
-    scheduler.run_until_idle()?;
+    scheduler.run_until_task(root)?;
     if let Some(trap) = &scheduler.world().failure {
         return Err(trap.clone());
     }
@@ -584,6 +584,19 @@ fn abandon(scheduler: &mut Scheduler, trap: Option<Trap>) -> Reply {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn drive_stops_when_the_child_root_completes() {
+        let mut scheduler = Scheduler::new(World::default());
+        let root = scheduler.spawn_root(Box::new(|_| Ok(Value::int(7))));
+        let later = scheduler
+            .spawn_root(Box::new(|_| {
+                Err(Trap::new("E_ASSERT_FAILED", "later task"))
+            }))
+            .unwrap();
+        assert_eq!(drive(&mut scheduler, root).unwrap().as_int().unwrap(), 7);
+        assert!(scheduler.result(later).is_none());
+    }
 
     #[test]
     fn adapter_reply_preserves_parent_epoch_clock_and_random_stream() {
