@@ -4,13 +4,13 @@ use crate::types::Effect::{Alloc, Async, Io, Trap};
 use laser_syntax::ast::ParamMode::{Default, Inout, Own};
 #[rustfmt::skip]
 pub(crate) fn register_functions(b: &mut Builder<'_>) {
-    b.function("Eq", "eq", "", Some(Default), &[("other", Default, "Self")], "bool", &[], "");
-    b.function("Ord", "cmp", "", Some(Default), &[("other", Default, "Self")], "Ordering", &[], "");
-    b.function("Clone", "clone", "", Some(Default), &[], "Self", &[Alloc], "");
-    b.function("Debug", "debug", "", Some(Default), &[], "string", &[Alloc], "");
-    b.function("Display", "display", "", Some(Default), &[], "string", &[Alloc], "");
+    b.function("Eq", "eq", "", Some(Default), &[("other", Default, "Self")], "bool", &[], "derive.eq");
+    b.function("Ord", "cmp", "", Some(Default), &[("other", Default, "Self")], "Ordering", &[], "derive.cmp");
+    b.function("Clone", "clone", "", Some(Default), &[], "Self", &[Alloc], "derive.clone");
+    b.function("Debug", "debug", "", Some(Default), &[], "string", &[Alloc], "derive.debug");
+    b.function("Display", "display", "", Some(Default), &[], "string", &[Alloc], "derive.display");
     b.function("Default", "default", "", None, &[], "Self", &[], "");
-    b.function("Hash", "hash", "", Some(Default), &[], "u64", &[], "");
+    b.function("Hash", "hash", "", Some(Default), &[], "u64", &[], "derive.hash");
     b.function("Schema", "schema_name", "", Some(Default), &[], "string", &[], "");
     b.function("Option<T>", "is_some", "", Some(Default), &[], "bool", &[], "option.is_some");
     b.function("Option<T>", "is_none", "", Some(Default), &[], "bool", &[], "option.is_none");

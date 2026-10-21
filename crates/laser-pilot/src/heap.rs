@@ -20,6 +20,7 @@ pub enum FutureKind {
     },
     Hole(laser_core::Span),
     Function {
+        def: DefId,
         decl: Box<laser_syntax::ast::FnDecl>,
         env: Environment,
     },

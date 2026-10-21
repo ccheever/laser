@@ -410,7 +410,7 @@ impl Evaluator<'_> {
                 .cloned()
                 .ok_or_else(|| Trap::type_error("newtype underlying type"))?;
             let v = self.schema_decode(&underlying, value)?;
-            return self.newtype_call(&format!("{name}.new"), &[v]).unwrap();
+            return self.newtype_call(self.program.newtypes[name].0, "new", &[v]);
         }
         let def = self
             .program

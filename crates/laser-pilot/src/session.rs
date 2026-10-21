@@ -606,19 +606,5 @@ pub fn checked_program(
     files: &[laser_syntax::ast::File],
     tables: &laser_sema::Tables,
 ) -> Arc<Program> {
-    let mut program = Program::new(files, tables);
-    // LANE-STUB: replace when lane 3 dispatches sema's builtin Clone.clone resolution.
-    // Sema resolves this method to the trait member; Pilot currently dispatches bare `clone`.
-    for index in 0..program.tables.defs.len() {
-        let def = &program.tables.defs[index];
-        if def.name == "clone"
-            && def.span.is_none()
-            && def
-                .parent
-                .is_some_and(|p| program.tables.def(p).name == "Clone")
-        {
-            program.tables.defs[index].builtin = Some("derive.clone".into());
-        }
-    }
-    Arc::new(program)
+    Arc::new(Program::new(files, tables))
 }

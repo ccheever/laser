@@ -105,7 +105,7 @@ test "places" {
     let moved = local
     let copy = Pair { n: 7 }
     let duplicate = copy
-    await yield_now()
+    let _ = await yield_now()
     assert destination.len() == 2
     assert copy == duplicate
     assert moved.len() == 1
@@ -156,9 +156,9 @@ test "clone" {
     assert xs.len() == 2
     assert copied.len() == 3
     let mut map = Map.empty<string, i53>()
-    map.insert("a", 1)
+    let _ = map.insert("a", 1)
     let mut map_copy = map.clone()
-    map_copy.insert("b", 2)
+    let _ = map_copy.insert("b", 2)
     assert map.len() == 1
     let mut set = Set.empty<i53>()
     set.insert(1)

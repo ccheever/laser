@@ -1,10 +1,10 @@
-use super::review_tests::parsed;
+use super::review_tests::{checked, unchecked};
 use super::*;
 use crate::{builtins, heap::Payload, value::*};
 
-// LANE-STUB: the new prelude is checked in the checker lane; exercise its runtime here.
 fn reports(source: &str) -> Vec<TestReport> {
-    run_tests(&[parsed(source)], &Tables::default(), None)
+    let (files, tables) = checked(source);
+    run_tests(&files, &tables, None)
 }
 fn passes(source: &str) {
     for report in reports(source) {
@@ -33,7 +33,8 @@ test "helpers" {
     assert s.to_list() == [3, 1, 2]
     assert Map.from_entries([(1, 2), (1, 3)], CollisionPolicy.Reject).is_err()
     assert Set.from_list([2, 1, 2], CollisionPolicy.KeepLast).unwrap().to_list() == [1, 2]
-    assert Patch.Set(None).is_set()
+    let clear: Patch<Option<i53>> = Patch.Set(None)
+    assert clear.is_set()
     assert Patch.Set(9).apply(4) == 9
     let patch = Patch.Unchanged
     assert patch.apply(4) == 4
@@ -109,7 +110,10 @@ test "http" {
     assert read.unwrap().body == b"read"
     caps.net.respond(201, b"written")
     let write = await client.post("/write", b"body")
-    assert write.unwrap().status == 201
+    match write { Ok(receipt) => { assert receipt.status == 201 },
+        Err(OpError.Unknown(u)) => {u.accept(Uncertainty.Accepted("unexpected"))
+            assert false},
+        Err(OpError.Failed(_)) => {assert false}, Err(OpError.Cancelled) => {assert false} }
     let requests = caps.net.requests()
     assert requests[1].method == "POST"
     assert requests[1].origin == "https://host:443"
@@ -117,7 +121,11 @@ test "http" {
     assert requests[1].body == b"body"
     caps.net.fail(NetError.Refused)
     let failed = await client.delete("/write")
-    match failed { Err(OpError.Failed(NetError.Refused)) => {}, _ => { assert false } }
+    match failed { Ok(_) => {assert false},
+        Err(OpError.Unknown(u)) => {u.accept(Uncertainty.Accepted("unexpected"))
+            assert false},
+        Err(OpError.Failed(err)) => {assert err == NetError.Refused},
+        Err(OpError.Cancelled) => {assert false} }
 }
 "#,
     );
@@ -137,24 +145,26 @@ test "obligations" {
             trace_census("unresolved")
             u.accept(Uncertainty.Accepted("test policy"))
         },
-        _ => { assert false },
+        Ok(_) => { assert false }, Err(OpError.Failed(_)) => { assert false }, Err(OpError.Cancelled) => { assert false },
     }
     using resolver = Resolver.new()
     caps.net.lose_acknowledgement()
-    let outcome = await client.delete("/write")
-    match outcome { Err(OpError.Unknown(u)) => { assert u.transfer(resolver.handle()).is_ok() }, _ => { assert false } }
+    let transferred = await client.delete("/write")
+    match transferred { Err(OpError.Unknown(u)) => { assert u.transfer(resolver.handle()).is_ok() }, Ok(_) => { assert false }, Err(OpError.Failed(_)) => { assert false }, Err(OpError.Cancelled) => { assert false } }
     assert resolver.pending() == 1 as size
     caps.net.resolve_as(Resolution.Committed)
     let answers = await resolver.drain()
     assert answers.unwrap() == [Resolution.Committed]
     assert resolver.pending() == 0 as size
     caps.net.lose_acknowledgement()
-    let outcome = await client.post("/write", b"body")
+    let resolved = await client.post("/write", b"body")
     caps.net.resolve_as(Resolution.NotCommitted)
-    match outcome {
+    match resolved {
         Err(OpError.Unknown(u)) => { let answer = await u.resolve(StatusQuery.Ask)
-            assert answer.unwrap() == Resolution.NotCommitted },
-        _ => { assert false },
+            match answer {Ok(resolution) => {assert resolution == Resolution.NotCommitted},
+                Err(again) => {again.accept(Uncertainty.Accepted("unexpected"))
+                    assert false}} },
+        Ok(_) => { assert false }, Err(OpError.Failed(_)) => { assert false }, Err(OpError.Cancelled) => { assert false },
     }
 }
 "#,
@@ -162,27 +172,52 @@ test "obligations" {
 }
 #[test]
 fn obligations_cannot_close_drop_or_resolve_without_script() {
-    for (action, code) in [
-        ("u.close()", "E_RESOURCE_UNCLOSED"),
-        ("()", "E_RESOURCE_UNCLOSED"),
-        ("await u.resolve(StatusQuery.Ask)", "E_ASYNC_STALLED"),
-    ] {
+    // Defensive runtime enforcement still traps if static rejection is bypassed.
+    for action in ["u.close()", "()"] {
         let source = format!(
             r#"test "obligation" {{
             let caps = Caps.fake()
             let client = caps.net.https_origin("https://host").unwrap()
             caps.net.lose_acknowledgement()
             let outcome = await client.post("/", b"body")
-            match outcome {{ Err(OpError.Unknown(u)) => {{ {action} }}, _ => () }}
+            match outcome {{ Err(OpError.Unknown(u)) => {{ {action} }},
+                Ok(_) => (), Err(OpError.Failed(_)) => (), Err(OpError.Cancelled) => () }}
         }}"#
         );
-        let report = reports(&source).remove(0);
+        let (files, tables) = unchecked(&source, &["E_RESOURCE_UNCLOSED"]);
+        let report = run_tests(&files, &tables, None).remove(0);
         assert!(
-            report.message.as_ref().is_some_and(|m| m.contains(code)),
+            report
+                .message
+                .as_ref()
+                .is_some_and(|m| m.contains("E_RESOURCE_UNCLOSED")),
             "{report:?}"
         );
     }
+    let report = reports(
+        r#"
+test "unscripted resolve" {
+    let caps = Caps.fake()
+    let client = caps.net.https_origin("https://host").unwrap()
+    caps.net.lose_acknowledgement()
+    let outcome = await client.post("/", b"body")
+    match outcome {Err(OpError.Unknown(u)) => {
+        let answer = await u.resolve(StatusQuery.Ask)
+        match answer {Ok(_) => (), Err(again) => again.accept(Uncertainty.Accepted("cancelled"))}
+    }, Ok(_) => (), Err(OpError.Failed(_)) => (), Err(OpError.Cancelled) => ()}
 }
+"#,
+    )
+    .remove(0);
+    assert!(
+        report
+            .message
+            .as_ref()
+            .is_some_and(|m| m.contains("E_ASYNC_STALLED")),
+        "{report:?}"
+    );
+}
+
 #[test]
 fn assertion_values_are_captured_without_repeating_calls() {
     let report = reports(
@@ -192,7 +227,7 @@ fn next(c: Counter) -> i53 { c.n += 1
     c.n }
 test "capture" { let c = Counter {n: 0}
     let a = [1, 2]
-    let b = next(c)
+    let b = size.try_from(next(c)).unwrap()
     assert a.len() == b + 2 }
 "#,
     )
@@ -251,10 +286,10 @@ fn timer_deadline_and_scope_waits() {
 test "timer" {
     let caps = Caps.fake()
     using scope = Scope.new()
-    let timer = caps.clock.timer(5)
-    let t = scope.spawn(async { let answer = await timer.wait()
+    let t = scope.spawn(async { let timer = caps.clock.timer(5)
+        let answer = await timer.wait()
         assert answer.is_ok() })
-    await yield_now()
+    let _ = await yield_now()
     caps.clock.advance(5)
     let done = await scope.drain()
     assert done.is_ok()
@@ -278,7 +313,11 @@ fn record_update_preserves_fields_and_allocates_a_new_object() {
                 laser_sema::DefId(7),
                 vec![("a".into(), Value::int(1)), ("b".into(), Value::int(2))],
             );
-            let copy = match e.record_update(base.clone(), vec![("a".into(), Value::int(3))]) {
+            let copy = match e.record_update(
+                laser_sema::DefId(7),
+                base.clone(),
+                vec![("a".into(), Value::int(3))],
+            ) {
                 Ok(v) => v,
                 Err(_) => panic!("update failed"),
             };
@@ -336,9 +375,9 @@ test "cancel write" {
     using scope = Scope.new()
     let t = scope.spawn(async {
         let outcome = await client.post("/write", b"body")
-        match outcome { Err(OpError.Unknown(u)) => {u.accept(Uncertainty.Accepted("cancelled waiter"))}, _ => {assert false} }
+        match outcome { Err(OpError.Unknown(u)) => {u.accept(Uncertainty.Accepted("cancelled waiter"))}, Ok(_) => {assert false}, Err(OpError.Failed(_)) => {assert false}, Err(OpError.Cancelled) => {assert false} }
     })
-    await yield_now()
+    let _ = await yield_now()
     t.cancel()
     let drained = await scope.drain()
     assert drained.is_ok()
@@ -374,7 +413,10 @@ test "not submitted" {
     using scope = Scope.new()
     let t = scope.spawn(async {
         let outcome = await client.put("/write", b"body")
-        match outcome { Err(OpError.Cancelled) => {}, _ => {assert false} }
+        match outcome { Err(OpError.Cancelled) => {}, Ok(_) => {assert false},
+            Err(OpError.Failed(_)) => {assert false},
+            Err(OpError.Unknown(u)) => {u.accept(Uncertainty.Accepted("unexpected"))
+                assert false} }
     })
     t.cancel()
     let drained = await scope.drain()
@@ -387,7 +429,9 @@ test "not submitted" {
 }
 #[test]
 fn refused_transfer_keeps_ownership_and_resolver_close_names_pending() {
-    passes(
+    // The transfer signature cannot return a refused owner. Verify the runtime's
+    // defensive restoration while pinning the checker's use-after-move rejection.
+    let (files, tables) = unchecked(
         r#"
 test "refused transfer" {
     let caps = Caps.fake()
@@ -400,10 +444,14 @@ test "refused transfer" {
     match outcome { Err(OpError.Unknown(u)) => {
         assert u.transfer(handle).is_err()
         u.accept(Uncertainty.Accepted("closed resolver"))
-    }, _ => {assert false} }
+    }, Ok(_) => {assert false}, Err(OpError.Failed(_)) => {assert false}, Err(OpError.Cancelled) => {assert false} }
 }
 "#,
+        &["E_USE_AFTER_MOVE"],
     );
+    let outcomes = run_tests(&files, &tables, None);
+    assert_eq!(outcomes[0].status, "passed", "{:?}", outcomes[0].message);
+
     let report=reports(r#"
 test "pending close" {
     let caps = Caps.fake()
@@ -411,7 +459,7 @@ test "pending close" {
     let resolver = Resolver.new()
     caps.net.lose_acknowledgement()
     let outcome = await client.delete("/")
-    match outcome { Err(OpError.Unknown(u)) => { assert u.transfer(resolver.handle()).is_ok() }, _ => {assert false} }
+    match outcome { Err(OpError.Unknown(u)) => { assert u.transfer(resolver.handle()).is_ok() }, Ok(_) => {assert false}, Err(OpError.Failed(_)) => {assert false}, Err(OpError.Cancelled) => {assert false} }
     resolver.close()
 }
 "#).remove(0);
@@ -433,24 +481,24 @@ test "resolution ownership" {
     let resolver_handle = resolver.handle()
     using scope = Scope.new()
     caps.net.lose_acknowledgement()
-    let outcome = await client.post("/", b"x")
     let t = scope.spawn(async {
+        let outcome = await client.post("/", b"x")
         match outcome { Err(OpError.Unknown(u)) => {
             let id = u.recovery_id()
             let answer = await u.resolve(StatusQuery.Ask)
             match answer {Err(again) => {
                 assert again.recovery_id() == id
                 assert again.transfer(resolver_handle).is_ok()
-            }, _ => {assert false}}
-        }, _ => {assert false} }
+            }, Ok(_) => {assert false}}
+        }, Ok(_) => {assert false}, Err(OpError.Failed(_)) => {assert false}, Err(OpError.Cancelled) => {assert false} }
     })
-    await yield_now()
+    let _ = await yield_now()
     t.cancel()
     let done = await scope.drain()
     assert done.is_ok()
     caps.net.lose_acknowledgement()
     let second = await client.put("/", b"x")
-    match second {Err(OpError.Unknown(u)) => {assert u.transfer(resolver.handle()).is_ok()}, _ => {assert false}}
+    match second {Err(OpError.Unknown(u)) => {assert u.transfer(resolver.handle()).is_ok()}, Ok(_) => {assert false}, Err(OpError.Failed(_)) => {assert false}, Err(OpError.Cancelled) => {assert false}}
     caps.net.resolve_as(Resolution.NotCommitted)
     caps.net.resolve_as(Resolution.Committed)
     let answers = await resolver.drain()
@@ -464,7 +512,7 @@ test "resolution ownership" {
 fn stable_sort_each_and_hash_structural_keys() {
     passes(
         r#"
-value type Row = { key: i53, n: i53 }
+#[derive(Hash)] value type Row = { key: i53, n: i53 }
 object type Counter = {n: i53}
 test "helpers" {
     let mut xs = [Row {key: 2, n: 0}, Row {key: 1, n: 1}, Row {key: 2, n: 2}]
@@ -475,7 +523,7 @@ test "helpers" {
     assert c.n == 3
     let mut m = HashMap.empty()
     let key = Frozen.new(Row {key: 2, n: 0})
-    m.insert(key, 7)
+    let _ = m.insert(key, 7)
     assert m.get(Frozen.new(Row {key: 2, n: 0})).unwrap() == 7
     assert m[key] == 7
 }
@@ -488,13 +536,14 @@ fn async_contracts_old_objects_and_short_circuit_capture() {
         r#"
 object type Counter = {n: i53}
 async fn bump(c: Counter) -> i53 ensures result == old(c).n + 1 {
-    await yield_now()
+    let _ = await yield_now()
     c.n += 1
     c.n
 }
 test "old object" {
     let c = Counter {n: 3}
-    assert (await bump(c)) == 4
+    let bumped = await bump(c)
+    assert bumped == 4
 }
 "#,
     );
@@ -540,20 +589,15 @@ test "schema" {
     assert json.decode<Row>(b"{}", limits).is_err()
     let map = json.decode<Map<string, i53>>(b"{\"x\": 1}", limits).unwrap()
     assert map.get("x").unwrap() == 1
-    let numbers = json.decode<[2]i53>(b"[1,2]", limits).unwrap()
-    assert numbers == [1,2]
-    let set = json.decode<HashSet<i53>>(b"[3,1,2]", limits).unwrap()
-    assert set.to_list() == [3,1,2]
-
     let n = Number.from_i53(7)
     assert n.to_i53().unwrap() == 7
     assert n.to_f64() == 7.0
     region r {let in_region = json.decode_in<Row>(r, out, limits)
-        assert in_region.unwrap() == row}
+        assert promote(in_region.unwrap()) == row}
 }
 "#,
     );
-    let report=reports("type Positive = i53 where self > 0\ntest \"ingress\" {json.decode<Positive>(b\"0\", json.limits())}").remove(0);
+    let report=reports("#[derive(Schema)] type Positive = i53 where self > 0\ntest \"ingress\" {let _ = json.decode<Positive>(b\"0\", json.limits())}").remove(0);
     assert!(
         report
             .message
@@ -575,11 +619,11 @@ test "write script" {
     let read = await client.get("/")
     assert read.unwrap().body == b"read"
     let write = await client.delete("/")
-    match write {Err(OpError.Unknown(u)) => {u.accept(Uncertainty.Accepted("test"))}, _ => {assert false}}
+    match write {Err(OpError.Unknown(u)) => {u.accept(Uncertainty.Accepted("test"))}, Ok(_) => {assert false}, Err(OpError.Failed(_)) => {assert false}, Err(OpError.Cancelled) => {assert false}}
     using scope = Scope.new()
     let t = scope.spawn(async {let wait = await caps.clock.sleep(100)
         assert wait.is_err()})
-    await yield_now()
+    let _ = await yield_now()
     scope.deadline(caps.clock, 10)
     caps.clock.advance(10)
     let done = await scope.drain()
@@ -624,8 +668,11 @@ test "known commitment" {
     let client = caps.net.https_origin("https://host").unwrap()
     using scope = Scope.new()
     let t = scope.spawn(async {let reply = await client.post("/", b"body")
-        assert reply.unwrap().status == 200})
-    await yield_now()
+        match reply {Ok(receipt) => {assert receipt.status == 200},
+            Err(OpError.Unknown(u)) => {u.accept(Uncertainty.Accepted("unexpected"))
+                assert false},
+            Err(OpError.Failed(_)) => {assert false}, Err(OpError.Cancelled) => {assert false}}})
+    let _ = await yield_now()
     caps.net.respond(200, b"done")
     t.cancel()
     let done = await scope.drain()
@@ -640,6 +687,18 @@ test "known commitment" {
 fn resolution_answers_follow_wait_order_instead_of_task_identity() {
     passes(
         r#"
+async fn resolve_answer(own outcome: Result<Receipt, OpError<NetError>>, pause: bool) -> Resolution {
+    match outcome {
+        Err(OpError.Unknown(u)) => {
+            if pause { let _ = await yield_now() }
+            let answer = await u.resolve(StatusQuery.Ask)
+            match answer { Ok(resolution) => resolution,
+                Err(again) => { again.accept(Uncertainty.Accepted("unexpected cancellation"))
+                    unreachable() } }
+        },
+        Ok(_) => unreachable(), Err(OpError.Failed(_)) => unreachable(), Err(OpError.Cancelled) => unreachable(),
+    }
+}
 test "resolution order" {
     let caps = Caps.fake()
     let client = caps.net.https_origin("https://host").unwrap()
@@ -648,29 +707,35 @@ test "resolution order" {
     caps.net.lose_acknowledgement()
     let second = await client.post("/", b"2")
     using scope = Scope.new()
-    match (first, second) {
-        (Err(OpError.Unknown(a)), Err(OpError.Unknown(b))) => {
-            let t1 = scope.spawn(async {
-                await yield_now()
-                let answer = await a.resolve(StatusQuery.Ask)
-                assert answer.unwrap() == Resolution.Committed
-            })
-            let t2 = scope.spawn(async {
-                let answer = await b.resolve(StatusQuery.Ask)
-                assert answer.unwrap() == Resolution.NotCommitted
-            })
-            await yield_now()
-            await yield_now()
-            caps.net.resolve_as(Resolution.NotCommitted)
-            caps.net.resolve_as(Resolution.Committed)
-            let done = await scope.drain()
-            assert done.is_ok()
-            t1.close()
-            t2.close()
-        },
-        _ => {assert false},
-    }
+    let t1 = scope.spawn(resolve_answer(first, true))
+    let t2 = scope.spawn(resolve_answer(second, false))
+    let _ = await yield_now()
+    let _ = await yield_now()
+    caps.net.resolve_as(Resolution.NotCommitted)
+    caps.net.resolve_as(Resolution.Committed)
+    let first_answer = await t1.join()
+    let second_answer = await t2.join()
+    assert first_answer.unwrap() == Resolution.Committed
+    assert second_answer.unwrap() == Resolution.NotCommitted
 }
 "#,
     );
+}
+
+#[test]
+fn unchecked_schema_shapes_are_defensive_runtime_coverage() {
+    // Fixed arrays and HashSet Schema are outside the current checker subset.
+    let (files, tables) = unchecked(
+        r#"
+test "codec shapes" {
+    let numbers = json.decode<[2]i53>(b"[1,2]", json.limits()).unwrap()
+    assert numbers == [1,2]
+    let set = json.decode<HashSet<i53>>(b"[3,1,2]", json.limits()).unwrap()
+    assert set.to_list() == [3,1,2]
+}
+"#,
+        &["E_UNSUPPORTED", "E_MISSING_BOUND"],
+    );
+    let outcomes = run_tests(&files, &tables, None);
+    assert_eq!(outcomes[0].status, "passed", "{:?}", outcomes[0].message);
 }
