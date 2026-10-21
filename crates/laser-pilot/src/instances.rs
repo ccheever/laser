@@ -66,13 +66,16 @@ impl World {
     pub(crate) fn retain_instance_trace(&mut self, id: u64, trace: Vec<Json>) {
         self.instance_traces.entry(id).or_default().extend(trace);
     }
-    fn instance_fault(&self, fault: ChildFault) -> Value {
+    fn instance_fault(&mut self, fault: ChildFault) -> Value {
+        let def = self.type_def("RecoveryId", RECOVERY_ID);
         let abandoned = fault
             .abandoned
             .into_iter()
-            .map(|id| Value::Record {
-                def: self.type_def("RecoveryId", RECOVERY_ID),
-                fields: vec![("id".into(), Value::string(id))],
+            .map(|id| {
+                self.heap.frozen(Value::Record {
+                    def,
+                    fields: vec![("id".into(), Value::string(id))],
+                })
             })
             .collect();
         Value::err(Value::Enum {
@@ -378,10 +381,7 @@ fn launch(
             let mut state = match initial {
                 Ok(state) => {
                     let place = scheduler.world_mut().heap.cell(state);
-                    scheduler
-                        .world_mut()
-                        .roots
-                        .insert("instance-state".into(), Value::Frozen(place.root));
+                    scheduler.world_mut().instance_state = Some(place.clone());
                     place
                 }
                 Err(trap) => {
@@ -528,6 +528,8 @@ fn abandon(scheduler: &mut Scheduler, trap: Option<Trap>) -> Reply {
             ],
         );
     }
+    // LANE-STUB: the prelude's Dir.read is synchronous. The pending-read
+    // falsifier uses http.get until an async filesystem contract is supplied.
     let pending: Vec<_> = world
         .operations
         .iter()

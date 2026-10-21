@@ -517,3 +517,25 @@ test "broker" {
     assert_eq!(world.caps[0].requests.len(), 1);
     assert!(world.caps[0].responses.is_empty());
 }
+
+#[test]
+fn generated_trait_function_fields_preserve_inout_and_own_parameter_modes() {
+    passes(
+        r#"
+value type Prefix = { n: i53 }
+trait Append { fn append(self, inout out: List<i53>, own tail: List<i53>) }
+impl Append for Prefix {
+    fn append(self, inout out: List<i53>, own tail: List<i53>) {
+        out.push(self.n)
+        out.extend(tail)
+    }
+}
+test "field parameter modes" {
+    let functions = Append.of(Prefix { n: 1 })
+    let mut out = [0]
+    functions.append(out, [2, 3])
+    assert out == [0, 1, 2, 3]
+}
+"#,
+    );
+}

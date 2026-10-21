@@ -43,6 +43,7 @@ pub struct Operation {
 
 pub struct World {
     pub heap: Heap,
+    pub(crate) instance_state: Option<Place>,
     pub(crate) instances: BTreeMap<ResRef, crate::instances::Instance>,
     pub instance_traces: BTreeMap<u64, Vec<Json>>,
     pub(crate) next_instance: u64,
@@ -86,6 +87,7 @@ impl World {
         let mut world = Self {
             heap: Heap::default(),
             instances: Default::default(),
+            instance_state: None,
             instance_traces: Default::default(),
             next_instance: 0,
             schedule: ScheduleState::default(),
@@ -640,6 +642,9 @@ impl World {
     }
     pub(crate) fn execution_roots(&self) -> Vec<HeapRef> {
         let mut roots = Vec::new();
+        if let Some(state) = &self.instance_state {
+            state.references(&mut roots);
+        }
         for value in self.roots.values().chain(self.constants.values()) {
             value.references(&mut roots);
         }

@@ -341,7 +341,16 @@ impl Program {
                         m.name.name,
                         m.params
                             .iter()
-                            .map(|p| type_text(&p.ty))
+                            .map(|p| format!(
+                                "{}{}",
+                                match p.mode {
+                                    ParamMode::Default => "",
+                                    ParamMode::Inout => "inout ",
+                                    ParamMode::Own => "own ",
+                                    ParamMode::Read => "read ",
+                                },
+                                type_text(&p.ty)
+                            ))
                             .collect::<Vec<_>>()
                             .join(", "),
                         m.ret.as_ref().map(type_text).unwrap_or("()".into())
@@ -401,11 +410,27 @@ impl Program {
     fn record_generated_closures(&mut self, decl: &FnDecl) {
         if let FnBody::Block(block) = &decl.body {
             let mut nodes = BTreeSet::new();
+            let mut modes = vec![];
+            let receiver = decl.params.first().map(|p| type_name(&p.ty));
             for stmt in &block.stmts {
                 if let StmtKind::Expr(e) = &stmt.kind {
                     super::contracts::visit(e, &mut |e| {
-                        if matches!(e.kind, ExprKind::Closure { .. }) {
+                        if let ExprKind::Closure { body, .. } = &e.kind {
                             nodes.insert(e.id);
+                            if let (Some(receiver), ExprKind::MethodCall { method, .. }) =
+                                (&receiver, &body.kind)
+                            {
+                                if let Some(function) = self
+                                    .names
+                                    .get(&format!("{receiver}.{}", method.name))
+                                    .and_then(|d| self.functions.get(d))
+                                {
+                                    modes.push((
+                                        body.id,
+                                        function.decl.params.iter().map(|p| p.mode).collect(),
+                                    ));
+                                }
+                            }
                         }
                     });
                 }
@@ -414,6 +439,7 @@ impl Program {
                 self.generated_capture_uses
                     .insert(*node, decl.uses.iter().map(|u| u.name.clone()).collect());
             }
+            self.generated_closure_modes.extend(modes);
             self.generated_closures.extend(nodes);
         }
     }

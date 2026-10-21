@@ -10,6 +10,7 @@ use laser_sema::DefId;
 #[derive(Clone)]
 pub(crate) enum Message {
     Scalar(Value),
+    JsonSource(Box<Message>, String, usize, usize),
     Frozen(Box<Message>),
     Sequence(u8, Vec<Message>),
     Record(DefId, Vec<(String, Message)>),
@@ -29,6 +30,12 @@ impl Message {
         }
         let next = |v: &Value| Self::copy_at(heap, v, depth + 1);
         Ok(match value {
+            Value::JsonSource {
+                value,
+                source,
+                start,
+                end,
+            } => Self::JsonSource(Box::new(next(value)?), source.to_string(), *start, *end),
             Value::Frozen(r) => Self::Frozen(Box::new(next(&heap.read(&Place::root(*r))?)?)),
             Value::Record { def, fields } => Self::Record(
                 *def,
@@ -88,6 +95,12 @@ impl Message {
     pub(crate) fn load(self, heap: &mut Heap) -> Value {
         match self {
             Self::Scalar(v) => v,
+            Self::JsonSource(value, source, start, end) => Value::JsonSource {
+                value: Box::new(value.load(heap)),
+                source: source.into(),
+                start,
+                end,
+            },
             Self::Frozen(v) => {
                 let v = v.load(heap);
                 heap.frozen(v)
@@ -121,6 +134,68 @@ impl Message {
                     Value::Map(xs)
                 }
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::place::Place;
+    use std::sync::Arc;
+
+    #[test]
+    fn copied_frozen_payloads_rebuild_references_and_backing_in_destination_heap() {
+        let mut source = Heap::default();
+        let original_bytes: Arc<[u8]> = vec![1, 2, 3].into();
+        let frozen = source.frozen(Value::List(vec![Value::Bytes(original_bytes.clone())]));
+        let wire = Message::copy(&source, &frozen).unwrap();
+        let mut destination = Heap::default();
+        destination.cell(Value::int(99));
+        let copied = wire.load(&mut destination);
+        assert_ne!(copied.reference(), frozen.reference());
+        let Value::List(values) = destination
+            .read(&Place::root(copied.reference().unwrap()))
+            .unwrap()
+        else {
+            panic!("list");
+        };
+        let Value::Bytes(bytes) = &values[0] else {
+            panic!("bytes");
+        };
+        assert_eq!(bytes.as_ref(), original_bytes.as_ref());
+        assert!(!Arc::ptr_eq(bytes, &original_bytes));
+    }
+    #[test]
+    fn nested_objects_views_resources_functions_and_caps_cannot_cross() {
+        let mut heap = Heap::default();
+        let object = heap.object(DefId(0), vec![]);
+        let place = heap.cell(Value::List(vec![Value::int(1)]));
+        for value in [
+            object,
+            Value::View {
+                place: Box::new(place.clone()),
+                start: 0,
+                len: 1,
+            },
+            Value::Resource(place.root),
+            Value::Function {
+                name: "f".into(),
+                def: Some(DefId(0)),
+            },
+            Value::Cap(CapRef {
+                set: 0,
+                kind: CapKind::Fs,
+            }),
+        ] {
+            let payload = heap.frozen(Value::Record {
+                def: DefId(1),
+                fields: vec![("nested".into(), Value::some(value))],
+            });
+            let error = Message::copy(&heap, &payload)
+                .err()
+                .expect("boundary rejection");
+            assert_eq!(error.code, "E_OBJECT_ACROSS_INSTANCE");
         }
     }
 }

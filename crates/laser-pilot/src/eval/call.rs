@@ -58,6 +58,17 @@ impl Evaluator<'_> {
                 let temp_mark = self.temp_len();
                 let guard_mark = self.cx.world().reservation_mark();
                 self.temp_push(Value::Closure(r));
+                // LANE-STUB: generated wrappers carry modes locally; use the
+                // checker's callable-mode facts for ordinary typed closures.
+                let modes = match &self.cx.world().heap.get(r)?.payload {
+                    Payload::Closure { body, .. } => self
+                        .program
+                        .generated_closure_modes
+                        .get(&body.id)
+                        .cloned()
+                        .unwrap_or_default(),
+                    _ => vec![],
+                };
                 let result = (|| {
                     let mut prepared = vec![];
                     for expr in args {
@@ -72,7 +83,11 @@ impl Evaluator<'_> {
                             self.expr(expr)?
                         };
                         let arg = self.expression_argument(expr, value, place);
-                        let argument = self.prepare(arg, ParamMode::Default)?;
+                        let mode = modes
+                            .get(prepared.len())
+                            .copied()
+                            .unwrap_or(ParamMode::Default);
+                        let argument = self.prepare(arg, mode)?;
                         prepared.push(argument);
                     }
                     self.call_closure(r, prepared)
@@ -659,16 +674,38 @@ impl Evaluator<'_> {
         if params.len() != args.len() {
             return Err(Trap::type_error("closure argument count").into());
         }
+        let modes = self
+            .program
+            .generated_closure_modes
+            .get(&body.id)
+            .cloned()
+            .unwrap_or_default();
+        let read_scope = modes
+            .contains(&ParamMode::Read)
+            .then(|| self.cx.world_mut().begin_read());
         env.push(BTreeMap::new());
-        for (param, arg) in params.iter().zip(args) {
+        for (index, (param, arg)) in params.iter().zip(args).enumerate() {
+            let mode = modes.get(index).copied().unwrap_or(ParamMode::Default);
             let value = std::mem::replace(&mut self.task_mut().operands[arg.operand], Value::Unit);
-            let mut place = if arg.copyable {
-                self.cx.world_mut().heap.cell(value)
-            } else {
+            let inherited = arg
+                .place
+                .as_ref()
+                .map(|p| p.read_scopes.clone())
+                .unwrap_or_default();
+            let mut place = if mode == ParamMode::Inout || (!arg.copyable && mode != ParamMode::Own)
+            {
                 arg.place
                     .unwrap_or_else(|| self.cx.world_mut().heap.cell(value))
+            } else {
+                self.cx.world_mut().heap.cell(value)
             };
-            place.readonly = true;
+            place.read_scopes.extend(inherited);
+            place.readonly |= matches!(mode, ParamMode::Default | ParamMode::Read);
+            if let Some(scope) = read_scope {
+                if mode == ParamMode::Read {
+                    place.read_scopes.push(scope);
+                }
+            }
             env.last_mut()
                 .expect("argument frame")
                 .insert(param.name.name.clone(), place);
@@ -678,6 +715,11 @@ impl Evaluator<'_> {
         let result = self.expr(&body);
         self.exit_env();
         self.depth -= 1;
+        if let Some(scope) = read_scope {
+            if let Some(world) = self.cx.world.as_mut() {
+                world.end_read(scope);
+            }
+        }
         match result {
             Err(Flow::Return(v)) => Ok(v),
             other => other,

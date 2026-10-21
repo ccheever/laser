@@ -84,6 +84,8 @@ impl World {
 }
 
 impl Evaluator<'_> {
+    // LANE-STUB: consume the checker's per-expression read provenance when
+    // available; this AST fallback conservatively propagates every read input.
     pub(super) fn read_binding_scopes(&self, expr: &Expr) -> Vec<u64> {
         let mut scopes = vec![];
         super::contracts::visit(expr, &mut |e| {
@@ -164,6 +166,7 @@ impl Evaluator<'_> {
         }
     }
     // @ref LLP 0001.019#1-zero-copy-apis-a-view-result-with-exactly-one-origin — the result loan survives call cleanup and return delivery
+    // LANE-STUB: use the checker's resolved result origin/mode instead of At.
     pub(super) fn result_view(&mut self, decl: &FnDecl, value: Value) -> EvalResult {
         if let Some(Type {
             kind: TypeKind::At { name, inner },
