@@ -48,7 +48,7 @@ fn item(i: &Item, out: &mut Vec<(NodeId, Span)>) {
         }
         ItemKind::Trait(t) => {
             for member in &t.items {
-                if let TraitItem::Fn(i) = member {
+                if let TraitItem::Fn(i) | TraitItem::Type(i) = member {
                     item(i, out);
                 }
             }
@@ -57,7 +57,7 @@ fn item(i: &Item, out: &mut Vec<(NodeId, Span)>) {
             ty(&i.for_type, out);
             for member in &i.items {
                 match member {
-                    ImplItem::Fn(i) => item(i, out),
+                    ImplItem::Fn(i) | ImplItem::Type(i) => item(i, out),
                     ImplItem::AssocType(_, t) => ty(t, out),
                 }
             }
