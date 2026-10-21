@@ -312,13 +312,17 @@ impl Checker<'_> {
                 } else if safe {
                     b
                 } else {
+                    let repair = if matches!(b, Ty::Int(_)) {
+                        format!("; use {}.try_from(x)", self.show(&b))
+                    } else {
+                        String::new()
+                    };
                     self.error(
                         "E_TYPE_MISMATCH",
                         e.span,
                         format!(
-                            "as may fail converting {} to {}; use {}.try_from(x)",
+                            "as may fail converting {} to {}{repair}",
                             self.show(&a),
-                            self.show(&b),
                             self.show(&b)
                         ),
                     );

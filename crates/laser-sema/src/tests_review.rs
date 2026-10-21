@@ -318,6 +318,10 @@ fn bad(flag: bool) {
         "fn take(own xs: List<i53>) {}\nfn bad() { let f: fn(List<i53>) = take }",
         "E_TYPE_MISMATCH",
     );
+    rejects(
+        "fn loose<T>(x: T) {}\nfn strict<T: Ord>(x: T) {}\nfn bad(flag: bool) { let f = if flag { loose } else { strict }\n f(1.0) }",
+        "E_MISSING_BOUND",
+    );
     let (tables, diags) =
         checked("fn take<T>(own xs: List<T>) {}\nfn good() { let f = take\n f([1]) }");
     clean(&diags);

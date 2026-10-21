@@ -136,6 +136,13 @@ impl Checker<'_> {
             args,
             expected,
         );
+        for c in contracts.iter().skip(1) {
+            for (generic, ty) in &c.type_args {
+                for bound in self.tables.bounds.get(generic).cloned().unwrap_or_default() {
+                    self.require_trait(ty, &bound, e.span);
+                }
+            }
+        }
         // Pilot must evaluate the actual handle, especially after a branch join.
         self.tables.resolutions.remove(&e.id);
         ty
