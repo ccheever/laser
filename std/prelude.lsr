@@ -192,9 +192,13 @@ impl Handle<Scope> {
 
 pub enum Cancelled { Cancelled }
 
-/// A spawned task. Awaiting it yields its result or `Err(Cancelled)`.
+/// A spawned task. Awaiting `join` yields its result or `Err(Cancelled)`.
+/// `close` is synchronous: it requests cancellation and detaches this owner;
+/// the scope that spawned the task stays accountable for awaiting it at
+/// scope exit, so a resource holding a task can keep a synchronous `close`.
+/// @ref LLP 0001.002#88-resources — owners stay accountable
 #[builtin("task")] pub resource Task<T> {
-  #[intrinsic("task.close")] fn close(own self) ! {async}
+  #[intrinsic("task.close")] fn close(own self)
 }
 
 impl Task<T> {
