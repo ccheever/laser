@@ -1,0 +1,13 @@
+//! mode: check
+//! expect: error E_CLOSURE_CAPTURES_VIEW
+//! note: An own callback can outlive the caller and cannot capture its view.
+
+#[id("8fddbd5b96d8")]
+fn retain(own callback: fn() -> size) -> fn() -> size {
+  callback
+}
+
+#[id("e42ab17e83b7")]
+fn invalid(xs: []i53) {
+  let callback = retain(|| xs.len())
+}

@@ -2,4 +2,9 @@
 //! expect: error E_REGION_ESCAPE
 //! note: LLP 0007 item 11; LLP 0001.002 §8.4: region storage cannot escape.
 
-fn escaped() -> List<i53> { region scratch { return scratch.new([1]) } }
+#[id("94724263183b")]
+fn escaped() -> List<i53> {
+  region scratch {
+    return scratch.new([1])
+  }
+}

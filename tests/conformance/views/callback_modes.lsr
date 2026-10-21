@@ -1,0 +1,38 @@
+//! mode: test
+//! expect: ok
+//! note: Borrowed callbacks may capture a view for immediate use; own permits storage and return of an owned capture.
+
+#[id("547420f7f70e")]
+object type Holder = {
+  callback: fn() -> size,
+}
+
+#[id("c577d1842b09")]
+fn invoke(callback: fn() -> size) -> size {
+  callback()
+}
+
+#[id("94420d5f4cd7")]
+fn borrow(xs: []i53) -> size {
+  invoke(|| xs.len())
+}
+
+#[id("41e2d25f8df8")]
+fn store(own callback: fn() -> size) -> Holder {
+  Holder {callback}
+}
+
+#[id("ed95154e3472")]
+fn retain(own callback: fn() -> size) -> fn() -> size {
+  callback
+}
+
+#[id("2ce63d38a763")]
+test "borrowed and owned callbacks" {
+  assert borrow([1, 2]) == 2
+  let xs = [3, 4, 5]
+  let holder = store(|| xs.len())
+  assert holder.callback() == 3
+  let callback = retain(|| 4)
+  assert callback() == 4
+}

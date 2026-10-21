@@ -2,10 +2,17 @@
 //! expect: ok
 //! note: LLP 0007 item 9; LLP 0001.002 §8.1: object aliases share mutation.
 //! note: Inspected task end, unit value and run ok after the assertion that the first alias observes n = 2.
-//! note: Reverified root-resource close and final retention(after-drain): reachable=0, orphan_cycles=0, pending_ops=0, pending_retained=[].
+//! note: Reverified root-resource close and final retention(after-drain): reachable=0, unreachable_cycles=0, pending_ops=0, pending_retained=[].
 
-object type Cell = { n: i53 }
-fn main(caps: Caps) { let a = Cell { n: 1 }
- let b = a
- b.n = 2
- assert a.n == 2 }
+#[id("669596a4417b")]
+object type Cell = {
+  n: i53,
+}
+
+#[id("458ab63a7bc1")]
+fn main(caps: Caps) {
+  let a = Cell {n: 1}
+  let b = a
+  b.n = 2
+  assert a.n == 2
+}

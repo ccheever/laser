@@ -1,11 +1,22 @@
 //! mode: run
-//! expect: failed
-//! note: LLP 0001.002 §8.7; LLP 0007 item 16: the after-drain census rejects an orphan cycle even with no reachable objects.
-//! note: Inspected retention(after-drain): reachable=0, orphan_cycles=1, three orphan_objects (object/local/closure), pending_ops=0, pending_retained=[]; retention status=failed and run status=failed.
+//! expect: ok
+//! note: LLP 0001.002 §8.7; LLP 0007 item 16: the after-drain census reports unreachable cycles as garbage without failing the run.
+//! note: Inspected retention(after-drain): reachable=0, unreachable_cycles=1, three unreachable_cycle_objects (object/local/closure), pending_ops=0, pending_retained=[]; unreachable cycles are informational and run status=ok.
 
-object type Node = { callback: Option<fn()> }
-fn orphan() {
-  let node = Node { callback: None }
-  node.callback = Some(|| { let retained = node })
+#[id("b8f473630e95")]
+object type Node = {
+  callback: Option<fn()>,
 }
-fn main(caps: Caps) { orphan() }
+
+#[id("08a0065b8acb")]
+fn orphan() {
+  let node = Node {callback: None}
+  node.callback = Some(|| {
+    let retained = node
+  })
+}
+
+#[id("5c7a7bacc90a")]
+fn main(caps: Caps) {
+  orphan()
+}

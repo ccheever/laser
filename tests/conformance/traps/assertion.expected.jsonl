@@ -19,8 +19,8 @@
 {"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0}
 {"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null}
 {"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null}
-{"kind":"trap","task":0,"seq":5,"site":{"file":0,"start":382,"end":394},"code":"E_ASSERT_FAILED","message":"assertion failed","domain":"program","generation":0}
+{"kind":"trap","task":0,"seq":5,"site":{"file":0,"start":418,"end":423},"code":"E_ASSERT_FAILED","message":"assertion failed: false; subexpressions: false = false","domain":"program","generation":0,"subexpressions":[{"text":"false","value":false}]}
 {"kind":"task","task":0,"seq":6,"id":0,"action":"end","scope":null}
-{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":2,"orphan_cycles":0,"orphan_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[]}}
-{"kind":"diagnostic","code":"E_ASSERT_FAILED","severity":"error","span":{"file":"assertion.lsr","start":[7,23],"end":[7,35]},"message":"assertion failed","rewrite":null,"related":[],"why":"laser why E_ASSERT_FAILED"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":2,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]}}
+{"kind":"diagnostic","code":"E_ASSERT_FAILED","severity":"error","span":{"file":"assertion.lsr","start":[9,10],"end":[9,15]},"message":"assertion failed: false; subexpressions: false = false","rewrite":null,"related":[],"why":"laser why E_ASSERT_FAILED"}
 {"kind":"run","status":"trap"}

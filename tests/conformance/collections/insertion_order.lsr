@@ -1,0 +1,20 @@
+//! mode: test
+//! expect: ok
+//! note: Hashed collections preserve insertion order, keep replacement positions, and append removed keys on reinsertion.
+
+#[id("9ecb27c722a0")]
+test "hash iteration order" {
+  let mut map = HashMap.from_entries([("z", 1), ("a", 2)], CollisionPolicy.Reject).unwrap()
+  assert map.insert("z", 3).unwrap() == 1
+  assert map.keys() == ["z", "a"]
+  assert map.values() == [3, 2]
+  assert map.entries() == [("z", 3), ("a", 2)]
+  assert map.remove("z").unwrap() == 3
+  let _ = map.insert("z", 4)
+  assert map.keys() == ["a", "z"]
+  let mut set = HashSet.from_list([3, 1, 2], CollisionPolicy.Reject).unwrap()
+  assert !set.insert(1)
+  assert set.remove(3)
+  assert set.insert(3)
+  assert set.to_list() == [1, 2, 3]
+}

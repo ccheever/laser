@@ -1,18 +1,28 @@
 //! mode: test
 //! expect: ok
 //! note: LLP 0007 item 16: unsubscribe detaches captures while the client stays rooted, then drain returns to baseline.
-//! note: Inspected retention reachable counts baseline=2, attached=7, detached=4 with client live, after-drain=2, runner=0; all orphan_cycles=0, pending_ops=0, pending_retained=[].
+//! note: Inspected retention reachable counts baseline=2, attached=7, detached=4 with client live, after-drain=2, runner=0; all unreachable_cycles=0, pending_ops=0, pending_retained=[].
 
-object type Listener = { open: bool, callback: fn() ! {io} }
-object type Client = { listeners: List<Listener> }
+#[id("a549c25c3323")]
+object type Listener = {
+  open: bool,
+  callback: fn() ! {io},
+}
+
+#[id("1a18f58ab98d")]
+object type Client = {
+  listeners: List<Listener>,
+}
+
+#[id("111f8d5878d0")]
 test "detach captures" {
   let caps = Caps.fake()
   trace_census("baseline")
   {
-    let client = Client { listeners: List.empty() }
+    let client = Client {listeners: List.empty()}
     {
       let console = caps.console
-      let listener = Listener { open: true, callback: || console.print("retained") }
+      let listener = Listener {open: true, callback: || console.print("retained")}
       client.listeners.push(listener)
     }
     trace_census("attached")

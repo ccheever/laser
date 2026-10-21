@@ -24,6 +24,6 @@
 {"kind":"effect","task":0,"seq":7,"effect":"io","capability":"Clock#0","operation":"now","host":false,"args":[]}
 {"kind":"task","task":0,"seq":8,"id":0,"action":"end","scope":null}
 {"kind":"resource","task":0,"seq":9,"id":0,"action":"close","owner":0}
-{"kind":"retention","task":0,"seq":10,"label":"after-drain","live":0,"collectable":2,"orphan_cycles":0,"orphan_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[]}}
+{"kind":"retention","task":0,"seq":10,"label":"after-drain","live":0,"collectable":2,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]}}
 {"kind":"test","name":"simulated clock","status":"passed","message":null,"span":null}
 {"kind":"summary","command":"test","passed":1,"failed":0,"errors":0}

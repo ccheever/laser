@@ -4,5 +4,10 @@
 //! note: Checked closure reaches missing; preflight returns incomplete at the test span before any runtime events.
 //! note: Inspected incomplete result, zero passed, one failed and zero errors; no task or retention trace is earned.
 
+#[id("4785594a4372")]
 fn missing() -> i53 todo
-test "reaches hole" { assert missing() == 1 }
+
+#[id("1176014d23a3")]
+test "reaches hole" {
+  assert missing() == 1
+}

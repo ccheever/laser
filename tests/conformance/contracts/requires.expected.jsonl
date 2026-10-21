@@ -1,0 +1,27 @@
+{"kind":"diagnostic","code":"W_CONTRACT_ASSERTED_NOT_PROVED","severity":"warning","span":{"file":"requires.lsr","start":[6,4],"end":[6,12]},"message":"contract evidence: asserted (runtime checks), not proved","rewrite":null,"related":[],"why":"laser why W_CONTRACT_ASSERTED_NOT_PROVED"}
+{"kind":"enforcement","rule":"types","mode":"static"}
+{"kind":"enforcement","rule":"declared-effects","mode":"static"}
+{"kind":"enforcement","rule":"capability-provision","mode":"static"}
+{"kind":"enforcement","rule":"straight-line-moves","mode":"static"}
+{"kind":"enforcement","rule":"containment","mode":"static"}
+{"kind":"enforcement","rule":"region-escape","mode":"static"}
+{"kind":"enforcement","rule":"resource-cleanup","mode":"static"}
+{"kind":"enforcement","rule":"straight-line-closure-captures","mode":"static"}
+{"kind":"enforcement","rule":"view-across-await","mode":"unsupported"}
+{"kind":"enforcement","rule":"general-closure-escape","mode":"unsupported"}
+{"kind":"enforcement","rule":"await-in-expression","mode":"unsupported"}
+{"kind":"enforcement","rule":"shared-access-reservation","mode":"dynamic"}
+{"kind":"enforcement","rule":"iterator-invalidation","mode":"dynamic"}
+{"kind":"enforcement","rule":"integer-traps","mode":"dynamic"}
+{"kind":"enforcement","rule":"closed-resource-handles","mode":"dynamic"}
+{"kind":"enforcement","rule":"retention","mode":"dynamic"}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null}
+{"kind":"trap","task":0,"seq":5,"site":{"file":0,"start":183,"end":188},"code":"E_CONTRACT","message":"requires failed: n > 0; subexpressions: n = 0, 0 = 0, n > 0 = false","domain":"program","generation":0,"subexpressions":[{"text":"n","value":0},{"text":"0","value":0},{"text":"n > 0","value":false}]}
+{"kind":"task","task":0,"seq":6,"id":0,"action":"end","scope":null}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":3,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]}}
+{"kind":"diagnostic","code":"E_CONTRACT","severity":"error","span":{"file":"requires.lsr","start":[6,37],"end":[6,42]},"message":"requires failed: n > 0; subexpressions: n = 0, 0 = 0, n > 0 = false","rewrite":null,"related":[],"why":"laser why E_CONTRACT"}
+{"kind":"run","status":"trap"}

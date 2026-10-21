@@ -2,17 +2,29 @@
 //! expect: ok
 //! note: LLP 0007 item 15: A closing B suppresses B in the current delivery.
 //! note: Inspected only A (independent SHA-256), no B print, and passed output assertion after closing B.
-//! note: Reverified root-resource close and final retention(after-drain): reachable=0, orphan_cycles=0, pending_ops=0, pending_retained=[].
+//! note: Reverified root-resource close and final retention(after-drain): reachable=0, unreachable_cycles=0, pending_ops=0, pending_retained=[].
 
-object type Listener = { open: bool, callback: fn() ! {io} }
+#[id("424c4b4ab082")]
+object type Listener = {
+  open: bool,
+  callback: fn() ! {io},
+}
+
+#[id("0e4353ad5e0b")]
 test "close B" {
   let caps = Caps.fake()
   let console = caps.console
-  let b = Listener { open: true, callback: || console.print("B") }
-  let a = Listener { open: true, callback: || { console.print("A")
-    b.open = false } }
+  let b = Listener {open: true, callback: || console.print("B")}
+  let a = Listener {open: true, callback: || {
+    console.print("A")
+    b.open = false
+  }}
   let snapshot = [a, b]
-  for listener in snapshot { if listener.open { let callback = listener.callback
-    callback() } }
+  for listener in snapshot {
+    if listener.open {
+      let callback = listener.callback
+      callback()
+    }
+  }
   assert caps.console.output() == ["A"]
 }

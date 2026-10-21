@@ -19,8 +19,8 @@
 {"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0}
 {"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null}
 {"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null}
-{"kind":"trap","task":0,"seq":5,"site":{"file":0,"start":545,"end":561},"code":"E_ITER_INVALIDATED","message":"write conflicts with an active view","domain":"program","generation":0}
+{"kind":"trap","task":0,"seq":5,"site":{"file":0,"start":604,"end":620},"code":"E_ITER_INVALIDATED","message":"write conflicts with an active view","domain":"program","generation":0}
 {"kind":"task","task":0,"seq":6,"id":0,"action":"end","scope":null}
-{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":6,"orphan_cycles":0,"orphan_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[]}}
-{"kind":"diagnostic","code":"E_ITER_INVALIDATED","severity":"error","span":{"file":"iteration_invalidated.lsr","start":[10,18],"end":[10,34]},"message":"write conflicts with an active view","rewrite":null,"related":[],"why":"laser why E_ITER_INVALIDATED"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":6,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]}}
+{"kind":"diagnostic","code":"E_ITER_INVALIDATED","severity":"error","span":{"file":"iteration_invalidated.lsr","start":[17,5],"end":[17,21]},"message":"write conflicts with an active view","rewrite":null,"related":[],"why":"laser why E_ITER_INVALIDATED"}
 {"kind":"run","status":"trap"}

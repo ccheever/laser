@@ -1,0 +1,16 @@
+//! mode: test
+//! expect: ok
+//! note: Patch distinguishes unchanged, replacement, and explicit clearing of an optional field.
+
+#[id("3fb325479670")]
+test "three patch intentions" {
+  let unchanged: Patch<Option<i53>> = Patch.Unchanged
+  assert !unchanged.is_set()
+  assert unchanged.apply(Some(1)) == Some(1)
+  let replace = Patch.Set(Some(2))
+  assert replace.is_set()
+  assert replace.apply(Some(1)) == Some(2)
+  let clear: Patch<Option<i53>> = Patch.Set(None)
+  assert clear.is_set()
+  assert clear.apply(Some(1)).is_none()
+}

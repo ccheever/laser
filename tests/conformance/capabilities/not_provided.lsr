@@ -3,5 +3,12 @@
 //! note: LLP 0007 item 6; LLP 0001.002 §9.2: uses requires a provider.
 //! note: P12: main takes Caps and may return unit.
 
-fn hello() ! {io} uses console { console.print("hello") }
-fn main(caps: Caps) { hello() }
+#[id("1ab2163c7412")]
+fn hello() ! {io} uses console {
+  console.print("hello")
+}
+
+#[id("e4870fdf4ef5")]
+fn main(caps: Caps) {
+  hello()
+}

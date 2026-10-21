@@ -1,0 +1,34 @@
+//! mode: test
+//! expect: ok
+//! note: Timer completion and drain await children; a deadline cancels a pending child and run_until_cancelled reports cancellation.
+
+#[id("710e8a5d4006")]
+test "timer scope lifecycle" {
+  let caps = Caps.fake()
+  using scope = Scope.new()
+  let task = scope.spawn(async {
+    let timer = caps.clock.timer(5)
+    let answer = await timer.wait()
+    assert answer.is_ok()
+  })
+  let _ = await yield_now()
+  assert !task.is_done()
+  caps.clock.advance(5)
+  let done = await scope.drain()
+  assert done.is_ok()
+  assert task.is_done()
+  task.close()
+  let pending = scope.spawn(async {
+    let answer = await caps.clock.sleep(100)
+    assert answer.is_err()
+  })
+  let _ = await yield_now()
+  scope.deadline(caps.clock, 10)
+  caps.clock.advance(10)
+  let cancelled = await scope.run_until_cancelled()
+  assert cancelled.is_err()
+  let drained = await scope.drain()
+  assert drained.is_ok()
+  pending.close()
+  assert caps.clock.now() == 15
+}

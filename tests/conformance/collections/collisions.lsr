@@ -1,0 +1,19 @@
+//! mode: test
+//! expect: ok
+//! note: Reject reports a duplicate; KeepFirst and KeepLast select values explicitly for each map and set constructor.
+
+#[id("6bfd44e417bf")]
+test "all collision policies" {
+  assert Map.from_entries([("k", 1), ("k", 2)], CollisionPolicy.Reject).is_err()
+  assert HashMap.from_entries([("k", 1), ("k", 2)], CollisionPolicy.Reject).is_err()
+  assert Set.from_list([1, 1], CollisionPolicy.Reject).is_err()
+  assert HashSet.from_list([1, 1], CollisionPolicy.Reject).is_err()
+  assert Map.from_entries([("k", 1), ("k", 2)], CollisionPolicy.KeepFirst).unwrap().get("k").unwrap() == 1
+  assert Map.from_entries([("k", 1), ("k", 2)], CollisionPolicy.KeepLast).unwrap().get("k").unwrap() == 2
+  assert HashMap.from_entries([("k", 1), ("k", 2)], CollisionPolicy.KeepFirst).unwrap().get("k").unwrap() == 1
+  assert HashMap.from_entries([("k", 1), ("k", 2)], CollisionPolicy.KeepLast).unwrap().get("k").unwrap() == 2
+  assert Set.from_list([2, 1, 2], CollisionPolicy.KeepFirst).unwrap().to_list() == [1, 2]
+  assert Set.from_list([2, 1, 2], CollisionPolicy.KeepLast).unwrap().to_list() == [1, 2]
+  assert HashSet.from_list([2, 1, 2], CollisionPolicy.KeepFirst).unwrap().to_list() == [2, 1]
+  assert HashSet.from_list([2, 1, 2], CollisionPolicy.KeepLast).unwrap().to_list() == [2, 1]
+}

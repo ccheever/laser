@@ -1,0 +1,11 @@
+//! mode: run
+//! expect: trap E_REFINEMENT
+//! note: A failed construction traps before an invalid refined value can escape.
+
+#[id("5a11903a3f85")]
+type Positive = i53 where (self > 0)
+
+#[id("83f5e2fb38ee")]
+fn main(caps: Caps) {
+  Positive.new(0)
+}

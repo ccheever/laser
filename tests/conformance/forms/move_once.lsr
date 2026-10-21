@@ -3,6 +3,11 @@
 //! note: LLP 0007 item 9; LLP 0001.002 §8.1: an owned List moves once.
 //! note: P12: main takes Caps and may return unit.
 
+#[id("09374379860a")]
 fn consume(own xs: List<i53>) {}
-fn main(caps: Caps) { let xs = [1]
- consume(xs) }
+
+#[id("7500721da61e")]
+fn main(caps: Caps) {
+  let xs = [1]
+  consume(xs)
+}

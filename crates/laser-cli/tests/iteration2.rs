@@ -339,3 +339,105 @@ fn resource_method_queries_join_the_declaration_with_its_checked_body() {
     assert_eq!(text(&task, "name"), "Subscription.close");
     assert!(!array(&task, "interfaces").is_empty());
 }
+
+#[test]
+fn fixture_headers_survive_formatting_and_package_materialization() {
+    let dir = Temp::new();
+    let header =
+        "//! mode: run\n//! expect: ok\n//! stdout: \"ok\\n\"\n//! note: preserve the oracle\n";
+    let path = dir.file("fixture.lsr", &format!("{header}\ntype Cell = {{ n: i53 }}\nfn main(caps: Caps) {{ caps.console.print(\"ok\\n\") }}\n"));
+    assert!(laser(&["fmt", path.to_str().unwrap()]).status.success());
+    let first = std::fs::read_to_string(&path).unwrap();
+    assert!(first.starts_with(header));
+    assert!(first.contains("object type Cell"));
+    assert!(
+        laser(&["fmt", "--check", path.to_str().unwrap()])
+            .status
+            .success()
+    );
+    assert!(
+        laser(&["fmt", "--package", path.to_str().unwrap()])
+            .status
+            .success()
+    );
+    let packaged = std::fs::read_to_string(dir.0.join("fixture/fixture.lsr")).unwrap();
+    assert_eq!(first, packaged);
+    laser_cli::conformance::parse_fixture(path, &dir.0, &packaged).unwrap();
+}
+
+#[test]
+fn rust_spelling_fixtures_name_the_versioned_divergence_ledger() {
+    let result = laser(&["query", "divergences"]);
+    assert!(result.status.success());
+    assert_eq!(result.stdout, laser(&["query", "divergences"]).stdout);
+    let ledger = record(&result);
+    let entries = array(&ledger, "items");
+    assert_eq!(entries.len(), 29);
+    for (name, id, replacement) in [
+        ("vec", "D020", "List<T>"),
+        ("string", "D021", "string"),
+        ("usize", "D022", "size"),
+    ] {
+        let path = repo().join(format!("tests/conformance/divergences/{name}.lsr"));
+        let result = laser(&["check", path.to_str().unwrap()]);
+        assert_eq!(result.status.code(), Some(1));
+        let diagnostic = std::str::from_utf8(&result.stdout)
+            .unwrap()
+            .lines()
+            .map(|line| Json::parse(line).unwrap())
+            .find(|j| text(j, "kind") == "diagnostic")
+            .unwrap();
+        assert_eq!(text(&diagnostic, "divergence"), id);
+        let entry = entries
+            .iter()
+            .find(|entry| text(entry, "id") == id)
+            .unwrap();
+        assert!(entry.to_string_compact().contains(replacement), "{entry:?}");
+        let human = laser(&["check", path.to_str().unwrap(), "--human"]);
+        let rendered = String::from_utf8(human.stdout).unwrap();
+        assert!(
+            rendered.contains(id) && rendered.contains(replacement),
+            "{rendered}"
+        );
+    }
+}
+
+#[test]
+fn pending_write_queries_expose_the_callers_unknown_outcome_obligation() {
+    let file = repo().join("examples/subscription/client.lsr");
+    let subject = format!("{}:perform_write", file.display());
+    let result = laser(&["query", "access", &subject]);
+    assert!(result.status.success(), "{result:?}");
+    let query = record(&result);
+    let facts = array(&query, "items")[0].get("facts").unwrap();
+    assert_eq!(text(facts, "result_owner"), "caller");
+    assert_eq!(
+        text(facts, "result_obligation"),
+        "resolve, transfer, or explicitly accept"
+    );
+    assert!(array(facts, "operations").iter().any(|operation| {
+        text(operation, "accountable_owner") == "outcome"
+            && text(operation, "type").contains("OpError<NetError>")
+            && text(operation, "status") == "potential"
+    }));
+    let result = laser(&["query", "storage", &subject]);
+    assert!(result.status.success(), "{result:?}");
+    let query = record(&result);
+    assert!(
+        !array(
+            array(&query, "items")[0].get("facts").unwrap(),
+            "allocations"
+        )
+        .is_empty()
+    );
+    let subject = format!("{}:write", file.display());
+    let result = laser(&["query", "context", &subject]);
+    assert!(result.status.success(), "{result:?}");
+    let query = record(&result);
+    assert!(text(&query, "signature").contains("own body: bytes"));
+    assert_eq!(array(&query, "tests").len(), 5);
+    assert_eq!(
+        text(query.get("obligations").unwrap(), "result_owner"),
+        "caller"
+    );
+}

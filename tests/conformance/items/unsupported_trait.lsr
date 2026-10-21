@@ -2,4 +2,8 @@
 //! expect: error E_UNSUPPORTED
 //! note: LLP 0007 item 4: user traits remain beyond the slice.
 
-trait UserTrait { fn value(self) -> i53 }
+#[id("ff087dfa1e3d")]
+trait UserTrait {
+  #[id("3c1d6b41221b")]
+  fn value(self) -> i53
+}

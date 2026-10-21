@@ -1,0 +1,6 @@
+//! mode: check
+//! expect: error E_UNRESOLVED_NAME
+//! note: Rust usize is rejected with divergence D022 and the Laser size spelling.
+
+#[id("e6b211d8bd4e")]
+fn invalid(n: usize) {}

@@ -2,7 +2,10 @@
 //! expect: ok
 //! note: LLP 0001.002 §7: scalar and UTF-8 lengths are distinct.
 //! note: Inspected task end, unit value and run ok after independent Unicode scalar/byte length assertions.
-//! note: Reverified root-resource close and final retention(after-drain): reachable=0, orphan_cycles=0, pending_ops=0, pending_retained=[].
+//! note: Reverified root-resource close and final retention(after-drain): reachable=0, unreachable_cycles=0, pending_ops=0, pending_retained=[].
 
-fn main(caps: Caps) { assert "λ".scalar_len() == 1
- assert "λ".byte_len() == 2 }
+#[id("b679c709ca37")]
+fn main(caps: Caps) {
+  assert "λ".scalar_len() == 1
+  assert "λ".byte_len() == 2
+}

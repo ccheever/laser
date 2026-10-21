@@ -2,4 +2,7 @@
 //! expect: ok
 //! note: LLP 0007 item 5; LLP 0001.002 §9: private io effects are inferred.
 
-fn output(console: Console) { console.print("hello") }
+#[id("23c148e8607d")]
+fn output(console: Console) {
+  console.print("hello")
+}

@@ -2,4 +2,7 @@
 //! expect: ok
 //! note: LLP 0007 item 5; LLP 0001.002 §9: public io is explicit.
 
-pub fn output(console: Console) ! {io} { console.print("hello") }
+#[id("5c088e7d1536")]
+pub fn output(console: Console) ! {io} {
+  console.print("hello")
+}

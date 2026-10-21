@@ -3,4 +3,7 @@
 //! note: LLP 0001.002 §9.1: fake roots are test-only.
 //! note: P12: main takes Caps and may return unit.
 
-fn main(caps: Caps) { let caps = Caps.fake() }
+#[id("d9173f7901d1")]
+fn main(caps: Caps) {
+  let caps = Caps.fake()
+}

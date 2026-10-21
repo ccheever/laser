@@ -19,8 +19,8 @@
 {"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0}
 {"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null}
 {"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null}
-{"kind":"trap","task":0,"seq":5,"site":{"file":0,"start":405,"end":413},"code":"E_DIVIDE_BY_ZERO","message":"division or remainder by zero","domain":"program","generation":0}
+{"kind":"trap","task":0,"seq":5,"site":{"file":0,"start":435,"end":443},"code":"E_DIVIDE_BY_ZERO","message":"division or remainder by zero","domain":"program","generation":0}
 {"kind":"task","task":0,"seq":6,"id":0,"action":"end","scope":null}
-{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":3,"orphan_cycles":0,"orphan_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[]}}
-{"kind":"diagnostic","code":"E_DIVIDE_BY_ZERO","severity":"error","span":{"file":"divide_zero.lsr","start":[8,2],"end":[8,10]},"message":"division or remainder by zero","rewrite":null,"related":[],"why":"laser why E_DIVIDE_BY_ZERO"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":3,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]}}
+{"kind":"diagnostic","code":"E_DIVIDE_BY_ZERO","severity":"error","span":{"file":"divide_zero.lsr","start":[10,3],"end":[10,11]},"message":"division or remainder by zero","rewrite":null,"related":[],"why":"laser why E_DIVIDE_BY_ZERO"}
 {"kind":"run","status":"trap"}

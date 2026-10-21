@@ -14,5 +14,5 @@
 {"kind":"enforcement","rule":"integer-traps","mode":"dynamic"}
 {"kind":"enforcement","rule":"closed-resource-handles","mode":"dynamic"}
 {"kind":"enforcement","rule":"retention","mode":"dynamic"}
-{"kind":"test","name":"reaches hole","status":"incomplete","message":"test closure contains an invalid or incomplete item; see diagnostics","span":{"file":"reached.lsr","start":[8,1],"end":[8,46]}}
+{"kind":"test","name":"reaches hole","status":"incomplete","message":"test closure contains an invalid or incomplete item; see diagnostics","span":{"file":"reached.lsr","start":[10,1],"end":[13,2]}}
 {"kind":"summary","command":"test","passed":0,"failed":1,"errors":0}
