@@ -257,6 +257,7 @@ async fn handle(inout state: ChildState, request: Frozen<i53>) -> Frozen<i53> {
     }
     Frozen.new(state.count)
 }
+
 test "isolated child" {
     let caps = Caps.fake()
     trace_census("parent-before")
@@ -746,5 +747,29 @@ fn probe(read cell: Cell) {
 }
 test "fresh result" { probe(Cell { n: 1 }) }
 "#,
+    );
+}
+
+#[test]
+fn child_fault_preserves_submitted_write_recovery() {
+    let source = include_str!("../../../../tests/conformance/instances/pending_fault.lsr").replace(
+        "assert abandoned.is_empty()",
+        "assert abandoned.len() == 1 as size",
+    );
+    let world = execute_unchecked_world(&source, &["E_TYPE_MISMATCH"]);
+    let trace = &world.instance_traces[&0];
+    assert_eq!(
+        trace
+            .iter()
+            .filter(|r| r.get("kind").and_then(Json::as_str) == Some("retire"))
+            .count(),
+        2
+    );
+    assert_eq!(
+        trace
+            .iter()
+            .filter(|r| r.get("action").and_then(Json::as_str) == Some("abandoned"))
+            .count(),
+        1
     );
 }

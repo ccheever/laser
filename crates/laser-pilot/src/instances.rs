@@ -513,6 +513,18 @@ fn reply(
 fn abandon(scheduler: &mut Scheduler, trap: Option<Trap>) -> Reply {
     // @ref LLP 0001.019#5-failure-isolation-a-child-instance-as-a-library-construct — broker retirement never invokes damaged Laser cleanup
     let world = scheduler.world_mut();
+    // LANE-STUB: the prelude's Dir.read is synchronous. The pending-read
+    // falsifier uses http.get until an async filesystem contract is supplied.
+    let pending: Vec<_> = world
+        .operations
+        .iter()
+        .filter(|(_, o)| !o.retired)
+        .map(|(id, _)| *id)
+        .collect();
+    for op in pending {
+        let outcome = world.cancel_wait(&crate::sched::Wait::Fetch(op));
+        world.complete(op, outcome);
+    }
     let abandoned: Vec<_> = world
         .obligations
         .values()
@@ -527,18 +539,6 @@ fn abandon(scheduler: &mut Scheduler, trap: Option<Trap>) -> Reply {
                 ("recovery_id", recovery.clone().into()),
             ],
         );
-    }
-    // LANE-STUB: the prelude's Dir.read is synchronous. The pending-read
-    // falsifier uses http.get until an async filesystem contract is supplied.
-    let pending: Vec<_> = world
-        .operations
-        .iter()
-        .filter(|(_, o)| !o.retired)
-        .map(|(id, _)| *id)
-        .collect();
-    for op in pending {
-        world.detach_fetch(op);
-        world.complete(op, Value::cancelled(false));
     }
     for r in world.heap.slots.iter_mut() {
         if let Payload::Resource(resource) = &mut r.payload {
