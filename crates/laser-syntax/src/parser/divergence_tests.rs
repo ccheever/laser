@@ -92,9 +92,7 @@ fn every_rust_spelling_names_its_divergence_and_laser_form() {
             "{source}: {diagnostic:?}"
         );
         assert_eq!(file.items.last().unwrap().name().unwrap().name, "next");
-        if id != "D005" {
-            assert_eq!(file.items.len(), 2, "should recover the item: {source}");
-        }
+        assert_eq!(file.items.len(), 2, "should recover the item: {source}");
         for diagnostic in d.items {
             let id = diagnostic
                 .divergence
@@ -220,4 +218,24 @@ fn independent_rust_spellings_report_together() {
         .filter_map(|d| d.divergence)
         .collect::<BTreeSet<_>>();
     assert_eq!(emitted, CASES.iter().map(|case| case.0).collect(), "{d:?}");
+}
+
+#[test]
+fn if_let_recovery_keeps_following_statements_and_else_branches() {
+    let source = "fn f() { if let Some(x) = value { x } else { 0 }\nlet y = 1\ny }\nfn next() {}";
+    let mut d = Diagnostics::new();
+    let (file, _) = parse_file(FileId(0), source, 0, &mut d);
+    assert_eq!(file.items.len(), 2, "{d:?}");
+    let ItemKind::Fn(f) = &file.items[0].kind else {
+        panic!()
+    };
+    let FnBody::Block(body) = &f.body else {
+        panic!()
+    };
+    assert_eq!(body.stmts.len(), 3);
+    assert!(
+        d.items.iter().all(|d| d.divergence == Some("D005")),
+        "{d:?}"
+    );
+    roundtrip(&crate::print_file(&file));
 }

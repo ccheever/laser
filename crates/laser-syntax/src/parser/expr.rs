@@ -261,10 +261,15 @@ impl Parser<'_> {
                 ExprKind::Block(self.block()?)
             }
         } else if self.eat_kw("if") {
-            if self.kw("let") {
+            let pattern = if self.kw("let") {
                 self.divergence("D005", self.span());
-                return Err(());
-            }
+                self.bump();
+                let pattern = self.pattern()?;
+                self.expect(Punct::Eq)?;
+                Some(pattern)
+            } else {
+                None
+            };
             let cond = self.expression(false)?;
             self.newlines();
             let then = self.block()?;
@@ -277,10 +282,46 @@ impl Parser<'_> {
             } else {
                 None
             };
-            ExprKind::If {
-                cond: Box::new(cond),
-                then,
-                else_,
+            if let Some(pat) = pattern {
+                let then_span = then.span;
+                let fallback = else_.map(|e| *e).unwrap_or(Expr {
+                    id: NodeId::DUMMY,
+                    span: then_span,
+                    kind: ExprKind::Lit(Lit::Unit),
+                });
+                ExprKind::Match {
+                    scrutinee: Box::new(cond),
+                    arms: vec![
+                        Arm {
+                            id: NodeId::DUMMY,
+                            span: pat.span.to(then_span),
+                            pat,
+                            guard: None,
+                            body: Expr {
+                                id: NodeId::DUMMY,
+                                span: then_span,
+                                kind: ExprKind::Block(then),
+                            },
+                        },
+                        Arm {
+                            id: NodeId::DUMMY,
+                            span: fallback.span,
+                            pat: Pattern {
+                                id: NodeId::DUMMY,
+                                span: fallback.span,
+                                kind: PatternKind::Wild,
+                            },
+                            guard: None,
+                            body: fallback,
+                        },
+                    ],
+                }
+            } else {
+                ExprKind::If {
+                    cond: Box::new(cond),
+                    then,
+                    else_,
+                }
             }
         } else if self.eat_kw("match") {
             let scrutinee = self.expression(false)?;
