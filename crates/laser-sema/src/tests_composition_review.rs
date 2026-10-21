@@ -221,6 +221,8 @@ fn views_cannot_claim_storage_reached_through_a_shared_owner() {
         "object type Buf={data:bytes}\nfn share(p:Buf)->[]u8 @p {p.data.view()}",
         "resource Buf {data:bytes}\nfn share(p:Buf)->[]u8 @p {p.data.view()}",
         "object type Buf={data:bytes}\nfn share(p:Buf)->[]u8 @p {p.data[0..1]}",
+        "object type Buf={data:bytes}\nfn share(p:Buf)->[]u8 @p {let {data}=p\n data.view()}",
+        "object type Buf={data:bytes}\nenum Wrap {Wrapped(Buf)}\nfn share(p:Wrap)->[]u8 @p {match p {Wrap.Wrapped(Buf {data})=>data.view()}}",
     ] {
         let (_, d) = checked(source);
         has(&d, "E_VIEW_ORIGIN");

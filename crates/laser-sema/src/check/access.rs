@@ -174,22 +174,35 @@ impl Checker<'_> {
         self.flow.origins.insert(d, origins);
     }
     pub fn pattern_access(&mut self, p: &Pattern, source: &Expr) {
+        self.pattern_access_from(p, source, false);
+    }
+    fn pattern_access_from(&mut self, p: &Pattern, source: &Expr, crossed: bool) {
+        let crossed = crossed
+            || (matches!(
+                p.kind,
+                PatternKind::Tuple(_)
+                    | PatternKind::TupleStruct { .. }
+                    | PatternKind::Record { .. }
+            ) && self
+                .tables
+                .ty(p.id)
+                .is_some_and(|t| self.shared_storage_handle(t)));
         let mut ids = vec![p.id];
         match &p.kind {
             PatternKind::Binding { sub, .. } => {
                 if let Some(p) = sub {
-                    self.pattern_access(p, source);
+                    self.pattern_access_from(p, source, crossed);
                 }
             }
             PatternKind::Tuple(ps) | PatternKind::TupleStruct { fields: ps, .. } => {
                 for p in ps {
-                    self.pattern_access(p, source);
+                    self.pattern_access_from(p, source, crossed);
                 }
             }
             PatternKind::Record { fields, .. } => {
                 for f in fields {
                     if let Some(p) = &f.pat {
-                        self.pattern_access(p, source);
+                        self.pattern_access_from(p, source, crossed);
                     } else {
                         ids.push(f.id);
                     }
@@ -201,6 +214,13 @@ impl Checker<'_> {
             if let Some(Res::Def(d)) = self.tables.res(id) {
                 if self.tables.def(d).kind == DefKind::Local {
                     self.bind_access(d, source);
+                    if crossed {
+                        for origin in self.flow.origins.get_mut(&d).into_iter().flatten() {
+                            if let StorageOrigin::Input { crossed, .. } = origin {
+                                *crossed = true;
+                            }
+                        }
+                    }
                 }
             }
         }
