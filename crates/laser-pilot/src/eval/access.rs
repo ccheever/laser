@@ -134,7 +134,11 @@ impl Evaluator<'_> {
             return Err(Trap::new("E_INDEX_OUT_OF_RANGE", "view range out of bounds").into());
         }
         let immutable = matches!(value, Value::Bytes(_));
-        if !immutable {
+        if immutable {
+            // Immutable payloads can live in replaceable fields. Retain the
+            // payload's Arc, not the mutable slot that happened to contain it.
+            place = self.cx.world_mut().heap.cell(value);
+        } else {
             let kind = if exclusive {
                 ReservationKind::Exclusive
             } else {
@@ -167,8 +171,14 @@ impl Evaluator<'_> {
             return Ok(value.clone());
         };
         match self.cx.world().read(place)? {
-            Value::Bytes(xs) => Ok(Value::Bytes(xs[*start..start + len].into())),
-            Value::List(xs) => Ok(Value::List(xs[*start..start + len].to_vec())),
+            Value::Bytes(xs) => xs
+                .get(*start..start + len)
+                .map(|xs| Value::Bytes(xs.into()))
+                .ok_or_else(|| Trap::new("E_INDEX_OUT_OF_RANGE", "view backing range")),
+            Value::List(xs) => xs
+                .get(*start..start + len)
+                .map(|xs| Value::List(xs.to_vec()))
+                .ok_or_else(|| Trap::new("E_INDEX_OUT_OF_RANGE", "view backing range")),
             _ => Err(Trap::type_error("view backing")),
         }
     }

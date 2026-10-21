@@ -770,3 +770,19 @@ fn checked_child_falsifiers_expose_retirement_through_instance_trace() {
         );
     }
 }
+
+#[test]
+fn byte_view_keeps_original_storage_after_field_replacement() {
+    passes(
+        r#"
+object type Buffer = { data: bytes }
+test "stable bytes" {
+    let buffer = Buffer { data: "abc".bytes() }
+    let alias = buffer
+    let view = buffer.data.view()
+    alias.data = "".bytes()
+    assert view.to_bytes() == "abc".bytes()
+}
+"#,
+    );
+}
