@@ -182,6 +182,7 @@ pub fn invoke(
                 .resource(r)?
                 .task
                 .ok_or_else(|| Trap::type_error("Task"))?;
+            world.schedule.tasks.get_mut(&id).unwrap().join_pending = true;
             Ok(future(
                 world,
                 FutureKind::Join {
@@ -260,16 +261,8 @@ pub fn invoke(
             world.trace.emit(task, "retention", [("report", report)]);
             Ok(Value::Unit)
         }
-        // @ref LLP 0001.002#86-transitions — clone the outer object; nested handles keep identity
-        "derive.clone" => {
-            let value = arg(args, 0)?;
-            if let Value::Object(r) = value {
-                let payload = world.heap.read(&Place::root(*r))?;
-                Ok(Value::Object(world.heap.alloc(Payload::Object(payload))))
-            } else {
-                Ok(value.clone())
-            }
-        }
+        // @ref LLP 0007#checker-policy-decisions-taken-during-integration--2026-10-21 — P3 copies handles without reading reserved object payloads
+        "derive.clone" => Ok(arg(args, 0)?.clone()),
         "derive.eq" => Ok(Value::Bool(world.heap.equal(arg(args, 0)?, arg(args, 1)?))),
         "derive.cmp" => Ok(Value::ordering(
             world.heap.compare(arg(args, 0)?, arg(args, 1)?)?,

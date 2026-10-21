@@ -304,24 +304,39 @@ impl World {
         );
         Value::closed()
     }
+    pub(crate) fn release_join(&mut self, task: TaskId) -> RuntimeResult<()> {
+        let record = self
+            .schedule
+            .tasks
+            .get_mut(&task)
+            .expect("joined task exists");
+        record.join_pending = false;
+        let resource = self.heap.resource_mut(record.resource)?;
+        if resource.closed {
+            resource.fields.clear();
+        }
+        Ok(())
+    }
     pub fn mark_closed(&mut self, task: TaskId, r: ResRef) -> RuntimeResult<()> {
-        self.roots.remove(&format!("refused_cleanup:{}", r.index));
+        let join_pending = self
+            .heap
+            .resource(r)?
+            .task
+            .and_then(|id| self.schedule.tasks.get(&id))
+            .is_some_and(|t| t.join_pending);
         let slot = self.heap.resource_mut(r)?;
         if slot.closed {
             return Ok(());
         }
         slot.closed = true;
         slot.fenced = true;
-        slot.fields.clear();
+        if !join_pending {
+            slot.fields.clear();
+        }
         slot.resources.clear();
         slot.retained.clear();
         let owner = slot.owner;
         let completed_task = slot.task;
-        if let Some(record) = completed_task.and_then(|id| self.schedule.tasks.get_mut(&id)) {
-            if let TaskState::Done(Ok(value)) = &mut record.state {
-                *value = Value::Unit;
-            }
-        }
         if let Some(scope) = completed_task
             .and_then(|id| self.schedule.tasks.get(&id))
             .and_then(|t| t.scope)

@@ -43,6 +43,7 @@ pub struct TaskRecord {
     pub operands: Vec<Value>,
     pub place_operands: Vec<crate::place::Place>,
     pub start: Option<FutureKind>,
+    pub join_pending: bool,
 }
 
 pub type TaskBody = Box<dyn FnOnce(&mut TaskContext) -> RuntimeResult<Value> + Send + 'static>;
@@ -121,6 +122,7 @@ impl World {
                 operands: vec![],
                 place_operands: vec![],
                 start: None,
+                join_pending: false,
             },
         );
         self.schedule.runnable.push_back(id);
@@ -478,12 +480,10 @@ impl Scheduler {
         let resource = record.resource;
         if let Ok(slot) = world.heap.resource_mut(resource) {
             slot.retained.clear();
-            if !slot.closed {
+            if !slot.closed || record.join_pending {
                 if let Ok(value) = &result {
                     slot.fields = vec![("result".into(), value.clone())];
                 }
-            } else if result.is_ok() {
-                world.schedule.tasks.get_mut(&id).unwrap().state = TaskState::Done(Ok(Value::Unit));
             }
         }
         world.task_event(id, id, "end");

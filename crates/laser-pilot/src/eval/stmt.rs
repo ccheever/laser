@@ -34,7 +34,6 @@ impl Evaluator<'_> {
                 }
             }
         }
-        let mut preserve_flow = result.is_err() || result.as_ref().is_ok_and(Value::is_err);
         // A return/break operand must remain visible while asynchronous cleanup runs.
         if let Ok(v) | Err(Flow::Return(v)) | Err(Flow::Break(_, v)) = &mut result {
             self.temp_push(std::mem::replace(v, Value::Unit));
@@ -49,12 +48,25 @@ impl Evaluator<'_> {
                     if fatal || !self.cx.world().valid {
                         continue;
                     }
-                    let cleanup = self.close_value(value);
+                    let cleanup = self.close_value(value).and_then(|value| {
+                        if matches!(value, Value::Future(_)) {
+                            self.await_value(value)
+                        } else {
+                            Ok(value)
+                        }
+                    });
                     if self.cx.world.is_none() {
                         return cleanup;
                     }
                     let failure = match cleanup {
-                        Ok(value) if value.is_err() => Some(Flow::Return(value)),
+                        // @ref LLP 0001.002#88-resources — implicit cleanup must be total, never an untyped return or an ownerless refusal
+                        Ok(value) if value.is_err() => Some(Flow::Trap(
+                            Trap::new(
+                                "E_RESOURCE_UNCLOSED",
+                                format!("implicit close refused: {}", value.display()),
+                            )
+                            .at(block.span),
+                        )),
                         Err(error) => Some(error),
                         _ => None,
                     };
@@ -70,6 +82,7 @@ impl Evaluator<'_> {
                             Flow::Return(v) => v.display(),
                             _ => "cleanup control flow".into(),
                         };
+                        let propagating = self.operand(self.temp_len() - 1).display();
                         self.cx.world_mut().trace.emit(
                             task,
                             "error",
@@ -77,24 +90,14 @@ impl Evaluator<'_> {
                                 ("phase", "cleanup".into()),
                                 ("message", detail.into()),
                                 ("resource", (resource.index as i64).into()),
+                                ("propagating", propagating.into()),
                             ],
                         );
-                        if self.cx.world().is_open(resource) {
-                            self.cx.world_mut().roots.insert(
-                                format!("refused_cleanup:{}", resource.index),
-                                Value::Resource(resource),
-                            );
-                        }
-                        // @ref LLP 0001.002#88-resources — a refusal accompanies existing control flow
-                        if !preserve_flow {
-                            preserve_flow = true;
+                        let fatal = matches!(&error, Flow::Trap(t) if t.code != "E_HOLE_REACHED");
+                        if fatal || result.is_ok() {
                             self.temp_pop();
                             self.temp_push(Value::Unit);
                             result = Err(error);
-                            if let Err(Flow::Return(v)) = &mut result {
-                                self.temp_pop();
-                                self.temp_push(std::mem::replace(v, Value::Unit));
-                            }
                         }
                     }
                 }

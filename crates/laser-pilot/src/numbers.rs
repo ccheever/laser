@@ -67,7 +67,15 @@ pub fn intrinsic(name: &str, args: &[Value]) -> RuntimeResult<Value> {
     };
     let (kind, a) = (*kind, *a);
     if name == "try_from" {
-        let value = args.get(1).unwrap_or(&args[0]).as_int()?;
+        let value = match args.get(1).unwrap_or(&args[0]) {
+            Value::Float(n) if n.is_finite() => {
+                // All supported integer ranges fit strictly inside i128, so this
+                // conversion cannot saturate into an otherwise valid destination.
+                n.trunc() as i128
+            }
+            Value::Float(_) => return Ok(Value::none()),
+            value => value.as_int()?,
+        };
         return Ok(checked(kind, value)
             .map(Value::some)
             .unwrap_or_else(|_| Value::none()));

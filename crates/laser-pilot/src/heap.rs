@@ -14,12 +14,29 @@ use std::{
 
 #[derive(Clone, Debug)]
 pub enum FutureKind {
-    Body { block: Arc<Block>, env: Environment },
+    Body {
+        block: Arc<Block>,
+        env: Environment,
+    },
     Hole(laser_core::Span),
     Yield,
-    Sleep { cap: CapRef, ms: i128 },
-    Fetch { cap: CapRef, request: Value },
-    Join { task: TaskId, resource: ResRef },
+    Sleep {
+        cap: CapRef,
+        ms: i128,
+    },
+    Fetch {
+        cap: CapRef,
+        request: Value,
+    },
+    Join {
+        task: TaskId,
+        resource: ResRef,
+    },
+    Close {
+        resource: ResRef,
+        future: HeapRef,
+        owner: Option<Place>,
+    },
 }
 
 impl FutureKind {
@@ -32,6 +49,16 @@ impl FutureKind {
             }
             Self::Fetch { request, .. } => request.references(out),
             Self::Join { resource, .. } => out.push(*resource),
+            Self::Close {
+                resource,
+                future,
+                owner,
+            } => {
+                out.extend([*resource, *future]);
+                if let Some(owner) = owner {
+                    owner.references(out);
+                }
+            }
             _ => {}
         }
     }
@@ -102,15 +129,12 @@ impl Slot {
                 out.extend(r.resources.iter().copied());
                 out.extend(r.retained.iter().copied());
             }
-            Payload::Closure { env, .. } | Payload::Future(Some(FutureKind::Body { env, .. })) => {
+            Payload::Closure { env, .. } => {
                 for place in env.iter().flat_map(|f| f.values()) {
                     place.references(&mut out);
                 }
             }
-            Payload::Future(Some(FutureKind::Fetch { request, .. })) => {
-                request.references(&mut out)
-            }
-            Payload::Future(Some(FutureKind::Join { resource, .. })) => out.push(*resource),
+            Payload::Future(Some(kind)) => kind.references(&mut out),
             _ => {}
         }
         out
@@ -171,6 +195,13 @@ impl Heap {
         }
     }
     pub fn read(&self, place: &Place) -> RuntimeResult<Value> {
+        let value = self.inspect_place(place)?;
+        ensure_initialized(&value)?;
+        Ok(value)
+    }
+    // Projection resolution may inspect aggregate structure without reading its
+    // fields. Only the final selected place is validated for moves and loans.
+    pub(crate) fn inspect_place(&self, place: &Place) -> RuntimeResult<Value> {
         let value = match &self.get(place.root)?.payload {
             Payload::Object(v) | Payload::Frozen(v) | Payload::Cell(Some(v)) => v.clone(),
             Payload::Cell(None) => return Err(Trap::new("E_USE_AFTER_MOVE", "value has moved")),
@@ -180,9 +211,7 @@ impl Heap {
             },
             _ => return Err(Trap::type_error("place")),
         };
-        let value = project(&value, &place.path)?;
-        ensure_initialized(value)?;
-        Ok(value.clone())
+        project(&value, &place.path)
     }
     pub fn write(&mut self, place: &Place, value: Value) -> RuntimeResult<()> {
         if place.readonly {
@@ -598,10 +627,25 @@ fn ensure_initialized(value: &Value) -> RuntimeResult<()> {
     Ok(())
 }
 
-fn project<'a>(value: &'a Value, path: &[Projection]) -> RuntimeResult<&'a Value> {
+fn project(value: &Value, path: &[Projection]) -> RuntimeResult<Value> {
+    if matches!(value, Value::Moved) {
+        return Err(Trap::new("E_USE_AFTER_MOVE", "value has moved"));
+    }
     let Some((first, rest)) = path.split_first() else {
-        return Ok(value);
+        return Ok(value.clone());
     };
+    if let (Value::Bytes(xs), Projection::Index(i)) = (value, first) {
+        let byte = xs
+            .get(*i)
+            .ok_or_else(|| Trap::new("E_INDEX_OUT_OF_RANGE", "byte index out of range"))?;
+        return project(
+            &Value::Int {
+                kind: laser_sema::types::IntKind::U8,
+                value: *byte as i128,
+            },
+            rest,
+        );
+    }
     let next = match (value, first) {
         (Value::Record { fields, .. }, Projection::Field(n)) => {
             fields.iter().find(|(k, _)| k == n).map(|(_, v)| v)

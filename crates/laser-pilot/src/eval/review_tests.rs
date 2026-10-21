@@ -140,7 +140,7 @@ test "constant identity" {
 }
 
 #[test]
-fn derived_object_clone_allocates_and_preserves_nested_handles() {
+fn derived_object_clone_copies_the_handle_and_preserves_identity() {
     let mut world = World::default();
     let inner = world.heap.object(DefId(1), vec![]);
     let a = world.heap.object(
@@ -151,17 +151,14 @@ fn derived_object_clone_allocates_and_preserves_nested_handles() {
         ],
     );
     let b = builtins::invoke(&mut world, 0, "derive.clone", &mut [a.clone()]).unwrap();
-    assert_ne!(a, b);
+    assert_eq!(a, b);
     let mut p = Place::root(b.reference().unwrap());
     p.path.push(Projection::Field("inner".into()));
     assert_eq!(world.heap.read(&p).unwrap(), inner);
     p.path = vec![Projection::Field("xs".into())];
     world.heap.write(&p, Value::List(vec![])).unwrap();
     p.root = a.reference().unwrap();
-    assert_eq!(
-        world.heap.read(&p).unwrap(),
-        Value::List(vec![Value::int(1)])
-    );
+    assert_eq!(world.heap.read(&p).unwrap(), Value::List(vec![]));
 }
 
 #[test]

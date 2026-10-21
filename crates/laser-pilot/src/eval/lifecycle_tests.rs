@@ -1,26 +1,38 @@
-use super::review_tests::parsed;
+use super::review_tests::{checked, parsed};
 use super::*;
 use crate::{heap::Payload, sched::TaskState, value::*};
 
-fn source_scheduler(source: &str) -> (Scheduler, u64) {
+pub(super) fn source_scheduler(source: &str) -> (Scheduler, u64) {
+    let (mut files, tables) = checked(source);
+    scheduler_for(files.remove(0), tables)
+}
+
+pub(super) fn unchecked_scheduler(source: &str, expected: &[&str]) -> (Scheduler, u64) {
     let file = parsed(source);
     let mut diags = Diagnostics::new();
-    let tables = laser_sema::check_package(std::slice::from_ref(&file), &mut diags);
-    // The lane must exercise defensive runtime paths while sema integration is concurrent.
-    // Use checked facts whenever this checkout accepts the fixture.
-    let tables = if diags.has_errors() {
-        eprintln!(
-            "runtime-only fixture: {:?}",
-            diags
-                .items
-                .iter()
-                .map(|d| (d.code, &d.message))
-                .collect::<Vec<_>>()
-        );
-        Tables::default()
-    } else {
-        tables
-    };
+    laser_sema::check_package(std::slice::from_ref(&file), &mut diags);
+    let mut codes: Vec<_> = diags
+        .items
+        .iter()
+        .filter(|d| d.is_error())
+        .map(|d| d.code)
+        .collect();
+    codes.sort();
+    let mut expected = expected.to_vec();
+    expected.sort();
+    assert_eq!(
+        codes, expected,
+        "unchecked fixture diagnostics: {:?}",
+        diags.items
+    );
+    assert!(
+        !expected.is_empty(),
+        "accepted fixtures must use source_scheduler"
+    );
+    scheduler_for(file, Tables::default())
+}
+
+fn scheduler_for(file: laser_syntax::ast::File, tables: Tables) -> (Scheduler, u64) {
     let program = Arc::new(Program::new(&[file], &tables));
     let block = program.tests[0].1.clone();
     let mut scheduler = Scheduler::new(World::default());
@@ -91,7 +103,7 @@ test "frames" {
 
 #[test]
 fn nested_await_keeps_operands_in_world() {
-    let (mut scheduler, task) = source_scheduler(
+    let (mut scheduler, task) = unchecked_scheduler(
         r#"
 object type Boxed = { n: i53 }
 test "operands" {
@@ -101,6 +113,7 @@ test "operands" {
     assert pair[1].n == 8
 }
 "#,
+        &["E_UNSUPPORTED"],
     );
     scheduler.step(task).unwrap();
     assert!(
@@ -219,20 +232,22 @@ fn cancellation_detaches_without_waiting_for_host_completion() {
 
 #[test]
 fn interrupted_join_leaves_target_open_for_scope_drain() {
-    let (mut scheduler, root) = source_scheduler(
+    let (mut scheduler, root) = unchecked_scheduler(
         r#"
 test "join cancellation" {
     using scope = Scope.new()
     let target = scope.spawn(async { await yield_now()
         await yield_now()
         7 })
-    let joiner = scope.spawn(async { let result = await target.join()
+    let future = target.join()
+    using joiner = scope.spawn(async { let result = await future
         assert result.is_err() })
     await yield_now()
     joiner.cancel()
     await yield_now()
 }
 "#,
+        &["E_UNSUPPORTED"],
     );
     scheduler.step(root).unwrap();
     scheduler.step(1).unwrap();
@@ -259,10 +274,10 @@ fn leak() {
     node.callback = || { node.callback() }
 }
 "#;
-    let files = vec![parsed(&format!(
-        "{definitions}\ntest \"cycle\" {{ leak() }}\nfn main() {{ leak() }}"
-    ))];
-    let report = run_tests(&files, &Tables::default(), None).remove(0);
+    let (files, tables) = checked(&format!(
+        "{definitions}\ntest \"cycle\" {{ leak() }}\nfn main(caps: Caps) {{ leak() }}"
+    ));
+    let report = run_tests(&files, &tables, None).remove(0);
     assert_eq!(report.status, "failed");
     assert!(
         report
@@ -271,7 +286,7 @@ fn leak() {
             .contains("orphan reference-counted cycles retain objects")
     );
     let mut diags = Diagnostics::new();
-    let report = run_main(&files, &Tables::default(), &mut diags);
+    let report = run_main(&files, &tables, &mut diags);
     assert_eq!(report.status, "failed");
     assert!(!diags.has_errors());
 }
@@ -283,8 +298,9 @@ impl Refuser { fn close(own self) -> Result<(), string> { Err("refused") } }
 
 #[test]
 fn refusing_close_leaves_resource_open_and_owner_readable() {
-    let (mut scheduler, task) = source_scheduler(&format!(
-        r#"{REFUSING_RESOURCE}
+    let (mut scheduler, task) = unchecked_scheduler(
+        &format!(
+            r#"{REFUSING_RESOURCE}
 test "refusal" {{
     let r = Refuser {{}}
     let handle = r.handle()
@@ -295,7 +311,9 @@ test "refusal" {{
     assert again.is_err()
 }}
 "#
-    ));
+        ),
+        &["E_USE_AFTER_MOVE"],
+    );
     scheduler.run_until_idle().unwrap();
     assert!(scheduler.result(task).unwrap().is_ok());
     let resource = scheduler
@@ -312,35 +330,66 @@ test "refusal" {{
 }
 
 #[test]
-fn cleanup_refusal_preserves_return_break_and_existing_error() {
-    let source = format!(
-        r#"{REFUSING_RESOURCE}
-fn returned() -> i53 {{ using r = Refuser {{}}
-    return 9 }}
-fn errored() -> Result<(), string> {{ using r = Refuser {{}}
-    return Err("original") }}
-fn implicit() -> Result<(), string> {{ using r = Refuser {{}}
-    Err("implicit") }}
-test "cleanup flow" {{
-    assert returned() == 9
-    let value = loop {{ using r = Refuser {{}}
-        break 7 }}
-    assert value == 7
-    assert errored() == Err("original")
-    assert implicit() == Err("implicit")
-}}
+fn cleanup_refusal_traps_on_normal_return_break_and_existing_error() {
+    for (signature, body, expected) in [
+        ("i53", "9", "9"),
+        ("i53", "return 9", "9"),
+        ("i53", "loop { using r = Refuser {}\n break 7 }", "7"),
+        ("Result<(), string>", "return Err(\"original\")", "original"),
+        ("Result<(), string>", "Err(\"implicit\")", "implicit"),
+    ] {
+        let using = if body.starts_with("loop") {
+            ""
+        } else {
+            "using r = Refuser {}"
+        };
+        let source = format!(
+            r#"{REFUSING_RESOURCE}
+fn f() -> {signature} {{ {using}
+    {body} }}
+test "cleanup refusal" {{ f()
+    trace_notify(1, "must not run") }}
 "#
-    );
-    let reports = run_tests(&[parsed(&source)], &Tables::default(), None);
-    assert_eq!(reports[0].status, "passed", "{:?}", reports[0].message);
-    assert_eq!(
-        reports[0]
-            .trace
+        );
+        let (mut scheduler, task) = source_scheduler(&source);
+        scheduler.run_until_idle().unwrap();
+        assert_eq!(
+            scheduler.result(task).unwrap().as_ref().unwrap_err().code,
+            "E_RESOURCE_UNCLOSED"
+        );
+        assert!(!scheduler.world().valid);
+        assert!(
+            !scheduler
+                .world()
+                .roots
+                .keys()
+                .any(|key| key.starts_with("refused_cleanup:"))
+        );
+        let trace = &scheduler.world().trace.records;
+        assert!(
+            !trace
+                .iter()
+                .any(|j| j.get("kind").and_then(Json::as_str) == Some("notify"))
+        );
+        let failure = trace
             .iter()
-            .filter(|j| j.get("phase").and_then(Json::as_str) == Some("cleanup"))
-            .count(),
-        4
-    );
+            .find(|j| j.get("phase").and_then(Json::as_str) == Some("cleanup"))
+            .unwrap();
+        assert!(
+            failure
+                .get("message")
+                .and_then(Json::as_str)
+                .unwrap()
+                .contains("refused")
+        );
+        assert!(
+            failure
+                .get("propagating")
+                .and_then(Json::as_str)
+                .unwrap()
+                .contains(expected)
+        );
+    }
 }
 
 #[test]
@@ -375,18 +424,30 @@ test "hole cleanup" {
 }
 
 #[test]
-fn cleanup_trap_keeps_return_operand_and_invalidates_domain() {
+fn cleanup_trap_propagates_and_prevents_caller_reentry() {
     let (mut scheduler, task) = source_scheduler(
         r#"
 resource Broken { fn close(own self) }
 impl Broken { fn close(own self) { assert false } }
 fn returned() -> i53 { using r = Broken {}
     return 9 }
-test "trap in cleanup" { returned() }
+test "trap in cleanup" { returned()
+    trace_notify(1, "must not run") }
 "#,
     );
     scheduler.run_until_idle().unwrap();
-    assert_eq!(scheduler.result(task), Some(&Ok(Value::int(9))));
+    assert_eq!(
+        scheduler.result(task).unwrap().as_ref().unwrap_err().code,
+        "E_ASSERT_FAILED"
+    );
+    assert!(
+        !scheduler
+            .world()
+            .trace
+            .records
+            .iter()
+            .any(|j| j.get("kind").and_then(Json::as_str) == Some("notify"))
+    );
     assert!(!scheduler.world().valid);
     assert_eq!(
         scheduler.world().failure.as_ref().unwrap().code,
@@ -445,7 +506,7 @@ test "retention baseline" {
 
 #[test]
 fn temporary_assignment_target_is_rooted_across_await() {
-    let (mut scheduler, task) = source_scheduler(
+    let (mut scheduler, task) = unchecked_scheduler(
         r#"
 object type App = { n: i53 }
 fn make() -> App { App { n: 1 } }
@@ -454,6 +515,7 @@ test "place operand" {
         9 }
 }
 "#,
+        &["E_UNSUPPORTED"],
     );
     scheduler.step(task).unwrap();
     assert_eq!(

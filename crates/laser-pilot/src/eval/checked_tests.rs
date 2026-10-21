@@ -174,10 +174,10 @@ test "clone" {
     let child = Child { n: 1 }
     let holder = Holder { child, rows: [3] }
     let holder_copy = holder.clone()
-    assert holder_copy != holder
+    assert holder_copy == holder
     assert holder_copy.child == child
     holder_copy.rows.push(4)
-    assert holder.rows.len() == 1
+    assert holder.rows.len() == 2
     let frozen_rows = Frozen.new([1, 2])
     assert frozen_rows.clone() == frozen_rows
     let closure = |n: i53| n + 1
