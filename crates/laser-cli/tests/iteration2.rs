@@ -1191,24 +1191,14 @@ fn composition_child_falsifier_pins_parent_roots_and_reports_the_pending_io_gap(
             "spawn", "call", "call", "fault", "call", "restart", "call", "close"
         ]
     );
-    // This is an explicitly unverified acceptance input, never a passing
-    // pending-I/O golden. If the handler contract changes, the owner should
-    // promote it to runtime mode and verify broker retirement via instance_trace.
+    // The pending-I/O falsifier is a verified test-mode fixture now that the
+    // child handler is `async fn` (P30 as amended): it checks and passes.
     let pending = root.join("pending_fault.lsr");
-    assert!(
-        std::fs::read_to_string(&pending)
-            .unwrap()
-            .contains("//! status: unverified")
-    );
-    let output = laser(&["check", pending.to_str().unwrap()]);
-    let diagnostics = String::from_utf8_lossy(&output.stdout)
-        .lines()
-        .map(|l| Json::parse(l).unwrap())
-        .filter(|r| text(r, "kind") == "diagnostic")
-        .collect::<Vec<_>>();
-    assert_eq!(diagnostics.len(), 1, "{output:?}");
-    assert_eq!(text(&diagnostics[0], "code"), "E_TYPE_MISMATCH");
-    assert!(text(&diagnostics[0], "message").contains("found async fn"));
+    let source = std::fs::read_to_string(&pending).unwrap();
+    assert!(!source.contains("//! status: unverified"));
+    assert!(source.contains("//! mode: test"));
+    let output = laser(&["test", pending.to_str().unwrap()]);
+    assert!(output.status.success(), "{output:?}");
 }
 
 #[test]

@@ -3,7 +3,7 @@
 //! note: A closure cannot be an instance entry even if it captures nothing.
 
 #[id("275e2a0000cf")]
-fn handle(inout state: i53, request: Frozen<i53>) -> Frozen<i53> {
+async fn handle(inout state: i53, request: Frozen<i53>) -> Frozen<i53> {
   request
 }
 

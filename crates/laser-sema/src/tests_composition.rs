@@ -160,7 +160,7 @@ fn trait_adapter_retains_receiver_authority() {
 }
 #[test]
 fn instances_require_function_items_and_data_messages() {
-    let source = "fn init(c: Caps) -> i53 { 1 }\nfn handle(inout s: i53, r: Frozen<i53>) -> Frozen<i53> { r }\nfn start(c: Caps) -> Result<Instance<i53,i53>,Fault> { Instance.spawn<i53,i53,i53>(init, handle, c) }";
+    let source = "fn init(c: Caps) -> i53 { 1 }\nasync fn handle(inout s: i53, r: Frozen<i53>) -> Frozen<i53> { r }\nfn start(c: Caps) -> Result<Instance<i53,i53>,Fault> { Instance.spawn<i53,i53,i53>(init, handle, c) }";
     let (t, d) = checked(source);
     clean(&d);
     assert_eq!(t.recoverable.len(), 1);
@@ -169,7 +169,7 @@ fn instances_require_function_items_and_data_messages() {
         "E_OBJECT_ACROSS_INSTANCE",
     );
     has(
-        "object type Cell = { n: i53 }\nvalue type Message = { child: Cell }\nfn init(c: Caps) -> i53 {1}\nfn handle(inout s: i53, r: Frozen<Message>) -> Frozen<i53> { Frozen.new(1) }\nfn start(c: Caps) { let _ = Instance.spawn<i53,Message,i53>(init,handle,c) }",
+        "object type Cell = { n: i53 }\nvalue type Message = { child: Cell }\nfn init(c: Caps) -> i53 {1}\nasync fn handle(inout s: i53, r: Frozen<Message>) -> Frozen<i53> { Frozen.new(1) }\nfn start(c: Caps) { let _ = Instance.spawn<i53,Message,i53>(init,handle,c) }",
         "E_OBJECT_ACROSS_INSTANCE",
     );
 }

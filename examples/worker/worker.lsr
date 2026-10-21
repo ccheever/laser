@@ -19,7 +19,7 @@ fn init(caps: Caps) -> WorkerState {
 }
 
 #[id("2e3a8992446b")]
-fn handle(inout state: WorkerState, request: Frozen<i53>) -> Frozen<i53> {
+async fn handle(inout state: WorkerState, request: Frozen<i53>) -> Frozen<i53> {
   state.total += request.clone_payload()
   assert request.clone_payload() >= 0, "worker rejected request after mutation"
   Frozen.new(state.total)

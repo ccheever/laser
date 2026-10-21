@@ -504,7 +504,7 @@ fn step_reports_child_faults_independently_of_trace_visibility() {
         let mut p = Pipe::new();
         let source = r#"
 fn init(caps: Caps) -> i53 { 0 }
-fn handle(inout count: i53, request: Frozen<i53>) -> Frozen<i53> {
+async fn handle(inout count: i53, request: Frozen<i53>) -> Frozen<i53> {
     count += 1
     assert request.clone_payload() != 0
     Frozen.new(count)
@@ -562,7 +562,7 @@ fn instance_trace_retains_faults_and_restart_incarnations_separately_from_parent
     let mut p = Pipe::new();
     let source = r#"
 fn init(caps: Caps) -> i53 { 0 }
-fn handle(inout count: i53, request: Frozen<i53>) -> Frozen<i53> {
+async fn handle(inout count: i53, request: Frozen<i53>) -> Frozen<i53> {
     count += 1
     assert request.clone_payload() != 0
     Frozen.new(count)

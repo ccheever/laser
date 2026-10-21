@@ -13,7 +13,7 @@ fn init(caps: Caps) -> ChildState {
 }
 
 #[id("ab16380f1b36")]
-fn handle(inout state: ChildState, request: Frozen<i53>) -> Frozen<i53> {
+async fn handle(inout state: ChildState, request: Frozen<i53>) -> Frozen<i53> {
   state.count += 1
   state.count += request.clone_payload()
   assert request.clone_payload() != 0, "child damaged"
