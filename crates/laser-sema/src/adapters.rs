@@ -17,6 +17,20 @@ impl Checker<'_> {
             }
         }
         self.self_ty = old;
+        let receiver_dependent = self
+            .tables
+            .fn_sigs
+            .iter()
+            .filter(|(m, _)| self.tables.def(**m).parent == Some(d))
+            .any(|(_, sig)| {
+                let ty = self.sig_ty(sig);
+                replace_self(&ty, &Ty::Error) != ty
+            });
+        if receiver_dependent {
+            // @ref LLP 0001.019#4-reusable-interfaces-seven-facets-hashed-with-authority-on-function-types — a shared record needs receiver-independent argument and result contracts
+            self.unsupported(span, "trait adapter with Self in an argument or result; the fixed Fns record cannot vary by receiver");
+            return;
+        }
         let mut info = builtins::info(DefKind::Record, "Fns", Some(d));
         info.form = Some(Form::Value);
         info.is_pub = self.tables.def(d).is_pub;

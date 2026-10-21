@@ -82,6 +82,14 @@ fn trait_adapter_fields_keep_the_declared_effect_row() {
 }
 
 #[test]
+fn shared_trait_records_cannot_change_self_types_between_receivers() {
+    let (_, d) = checked(
+        "trait Make {fn make(self)->Self ! {}}\nobject type A={n:i53}\nobject type B={n:i53}\nimpl Make for A {fn make(self)->A ! {} {self}}\nimpl Make for B {fn make(self)->B ! {} {self}}\nfn wrong(own a:A)->B {let f=Make.of(a)\n f.make()}",
+    );
+    has(&d, "E_UNSUPPORTED");
+}
+
+#[test]
 fn provision_keeps_read_facts_on_direct_and_implicit_capabilities() {
     for body in [
         "console.print(\"changed\")",
