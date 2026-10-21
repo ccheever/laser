@@ -304,3 +304,16 @@ fn doubled_reference_tokens_report_d004_and_recover_the_type() {
         roundtrip(&crate::print_file(&file));
     }
 }
+
+#[test]
+fn macro_groups_name_d008_and_recover_all_delimiters() {
+    for expression in ["vec![1]", "include!{ \"path\" }", "println!(f([1], { 2 }))"] {
+        let source = format!("fn f() {{ {expression}\nlet later = 1\nlater }}\nfn next() {{}}");
+        let mut d = Diagnostics::new();
+        let (file, _) = parse_file(FileId(0), &source, 0, &mut d);
+        assert_eq!(file.items.len(), 2, "{d:?}");
+        assert_eq!(d.items.len(), 1, "{d:?}");
+        assert_eq!(d.items[0].divergence, Some("D008"));
+        roundtrip(&crate::print_file(&file));
+    }
+}

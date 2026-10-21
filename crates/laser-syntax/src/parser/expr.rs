@@ -25,12 +25,22 @@ impl Parser<'_> {
                 && self.at(Punct::Bang)
                 && matches!(
                     self.tokens.get(self.pos + 1).map(|t| &t.kind),
-                    Some(TokenKind::Punct(Punct::LParen))
+                    Some(TokenKind::Punct(
+                        Punct::LParen | Punct::LBracket | Punct::LBrace
+                    ))
                 )
                 && matches!(&lhs.kind, ExprKind::Path(_) | ExprKind::Field { .. })
             {
                 self.divergence("D008", self.span());
                 self.bump();
+                let close = match self.bump().kind {
+                    TokenKind::Punct(Punct::LParen) => Punct::RParen,
+                    TokenKind::Punct(Punct::LBracket) => Punct::RBracket,
+                    _ => Punct::RBrace,
+                };
+                self.skip_group_tail(close)?;
+                lhs.span = self.end_span(start);
+                continue;
             }
             if binary(self.kind()).is_some_and(|op| op.precedence() * 2 < min) {
                 break;
