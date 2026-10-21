@@ -300,7 +300,7 @@ impl Builder<'_> {
             .collect();
         let st = if owner.is_empty() {
             Ty::Error
-        } else if owner == "Handle<Scope>" {
+        } else if owner == "Handle<Scope>" || owner.starts_with("[]") {
             self.ty(owner, &vars, &Ty::SelfTy)
         } else {
             self.tables

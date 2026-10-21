@@ -85,6 +85,19 @@ impl List<T> {
   #[intrinsic("list.join")] fn join(self, sep: string) -> string ! {alloc}
 }
 
+// Views share these read-only methods with mutable views; no ownership is transferred.
+impl []T {
+  #[intrinsic("view.len")] fn len(self) -> size
+  #[intrinsic("view.is_empty")] fn is_empty(self) -> bool
+  /// Copies the element; requires `T: Clone`.
+  #[intrinsic("view.get")] fn get(self, i: size) -> Option<T>
+  #[intrinsic("view.to_list")] fn to_list(self) -> List<T> ! {alloc}
+}
+
+impl []u8 {
+  #[intrinsic("view.to_bytes")] fn to_bytes(self) -> bytes ! {alloc}
+}
+
 /// Ordered by `K: Ord`; iteration is in key order.
 #[builtin("map")] pub value type Map<K, V>
 

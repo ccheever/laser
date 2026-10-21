@@ -82,7 +82,7 @@ impl Infer {
                 a == b
                     && self.list(ap, bp)
                     && self.unify(ar, br)
-                    && (ae == be || !ae.vars.is_empty() || !be.vars.is_empty())
+                    && (ae.minus(be).is_empty() || !ae.vars.is_empty() || !be.vars.is_empty())
             }
             _ => false,
         }

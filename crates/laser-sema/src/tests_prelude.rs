@@ -38,7 +38,6 @@ fn builtin_intrinsics_mirror_contract_without_parser() {
     }
 }
 #[test]
-#[ignore = "lane 1 parser is a todo stub; run once syntax implementation is integrated"]
 fn parsed_prelude_agrees_in_names_arity_modes_effects() {
     let mut diags = Diagnostics::new();
     let (file, _) = laser_syntax::parse_file(

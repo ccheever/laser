@@ -9,6 +9,12 @@ use laser_syntax::ast::*;
 use std::collections::HashMap;
 impl Checker<'_> {
     pub fn expr(&mut self, e: &Expr, expected: Option<&Ty>) -> Ty {
+        self.expr_context(e, expected, false)
+    }
+    pub fn discard_expr(&mut self, e: &Expr) -> Ty {
+        self.expr_context(e, None, true)
+    }
+    fn expr_context(&mut self, e: &Expr, expected: Option<&Ty>, discard: bool) -> Ty {
         let expected = expected.map(|t| self.infer.resolve(t));
         let ty = match &e.kind {
             ExprKind::Lit(l) => self.literal(l, expected.as_ref(), e.span),
@@ -65,11 +71,13 @@ impl Checker<'_> {
                 self.builtin_ty("List", vec![self.infer.resolve(&elem)])
             }
             ExprKind::Field { base, name } => {
-                let t = self.expr(base, None);
+                let t = self.project_base(base);
+                self.check_partial_use(e);
                 self.field(&t, &name.name, name.span)
             }
             ExprKind::Index { base, index } => {
-                let t = self.expr(base, None);
+                let t = self.project_base(base);
+                self.check_partial_use(e);
                 let (key, value) = match &t {
                     Ty::Adt { args, .. } if self.adt_name(&t) == Some("Map") => (
                         args.first().cloned().unwrap_or(Ty::Error),
@@ -112,7 +120,27 @@ impl Checker<'_> {
                 } else {
                     expected.clone()
                 };
-                let t = self.expr(expr, want.as_ref());
+                let t = if *op == UnOp::Neg && matches!(expr.kind, ExprKind::Lit(Lit::Int(_))) {
+                    let ExprKind::Lit(Lit::Int(n)) = expr.kind else {
+                        unreachable!()
+                    };
+                    let k = match want {
+                        Some(Ty::Int(k)) => k,
+                        _ => IntKind::I53,
+                    };
+                    if !k.is_signed() || n > k.range().0.unsigned_abs() {
+                        self.error(
+                            "E_TYPE_MISMATCH",
+                            e.span,
+                            format!("negative integer literal -{n} is outside {}", k.name()),
+                        );
+                    }
+                    let t = Ty::Int(k);
+                    self.record(expr.id, &t);
+                    t
+                } else {
+                    self.expr(expr, want.as_ref())
+                };
                 if *op == UnOp::Neg && !numeric(&t) && !t.is_error() {
                     self.error(
                         "E_TYPE_MISMATCH",
@@ -138,9 +166,12 @@ impl Checker<'_> {
                 } else {
                     None
                 };
-                let a = self.expr(lhs, want.as_ref());
-                let b = self.expr(rhs, Some(&a));
-                let t = self.expect(&b, &a, rhs.span);
+                let (a, b) = self.numeric_pair(lhs, rhs, want.as_ref());
+                let t = if a.is_error() || b.is_error() {
+                    Ty::Error
+                } else {
+                    a.clone()
+                };
                 if compare {
                     self.require_trait(
                         &a,
@@ -178,8 +209,15 @@ impl Checker<'_> {
                 }
             }
             ExprKind::Range { lo, hi, .. } => {
-                let a = self.expr(lo, None);
-                self.expr(hi, Some(&a));
+                let hint = expected.as_ref().and_then(|t| {
+                    if self.adt_name(t) == Some("Range") {
+                        if let Ty::Adt { args, .. } = t {
+                            return args.first();
+                        }
+                    }
+                    None
+                });
+                let (a, _) = self.numeric_pair(lo, hi, hint);
                 if !matches!(a, Ty::Int(_) | Ty::Error) {
                     self.error(
                         "E_TYPE_MISMATCH",
@@ -232,24 +270,46 @@ impl Checker<'_> {
                     b
                 }
             }
-            ExprKind::Block(b) => self.block(b, expected.as_ref()),
+            ExprKind::Block(b) => self.block(
+                b,
+                if discard {
+                    Some(&Ty::Unit)
+                } else {
+                    expected.as_ref()
+                },
+            ),
             ExprKind::If { cond, then, else_ } => {
                 self.expr(cond, Some(&Ty::Bool));
                 let initial = self.flow.clone();
-                let a = self.block(then, expected.as_ref());
+                let unit = Ty::Unit;
+                let want = if discard || else_.is_none() {
+                    Some(&unit)
+                } else {
+                    expected.as_ref()
+                };
+                let a = self.block(then, want);
                 let left = self.flow.clone();
                 self.flow = initial;
                 let b = else_
                     .as_ref()
-                    .map(|e| self.expr(e, expected.as_ref().or(Some(&a))))
+                    .map(|e| {
+                        if discard {
+                            self.discard_expr(e)
+                        } else {
+                            self.expr(e, want)
+                        }
+                    })
                     .unwrap_or(Ty::Unit);
                 let right = self.flow.clone();
                 self.flow = self.merge_flow(&left, &right);
-                self.expect(&a, &b, e.span);
-                if a == Ty::Never { b } else { a }
+                if discard || else_.is_none() {
+                    Ty::Unit
+                } else {
+                    self.join_types(&a, &b, e.span)
+                }
             }
             ExprKind::Match { scrutinee, arms } => {
-                self.match_expr(scrutinee, arms, expected.as_ref(), e.span)
+                self.match_expr(scrutinee, arms, expected.as_ref(), e.span, discard)
             }
             ExprKind::For {
                 label,
@@ -292,6 +352,10 @@ impl Checker<'_> {
             ExprKind::Closure { params, body } => self.closure(e, params, body, expected.as_ref()),
             ExprKind::Async(b) => self.async_block(e, b),
             ExprKind::Await(value) => {
+                // @ref LLP 0007#summary — Pilot keeps no temporary values across a baton exchange
+                if !self.allowed_awaits.contains(&e.id) {
+                    self.unsupported(e.span, "await-in-expression");
+                }
                 if !self.async_ok {
                     self.error(
                         "E_AWAIT_OUTSIDE_ASYNC",
@@ -400,6 +464,17 @@ impl Checker<'_> {
         self.record(e.id, &ty);
         ty
     }
+    fn numeric_pair(&mut self, lhs: &Expr, rhs: &Expr, expected: Option<&Ty>) -> (Ty, Ty) {
+        if literal_number(lhs) && !literal_number(rhs) && !expected.is_some_and(super::numeric) {
+            let b = self.expr(rhs, None);
+            let a = self.expr(lhs, Some(&b));
+            (a, b)
+        } else {
+            let a = self.expr(lhs, expected);
+            let b = self.expr(rhs, Some(&a));
+            (a, b)
+        }
+    }
     pub fn literal(&mut self, l: &Lit, expected: Option<&Ty>, span: Span) -> Ty {
         match l {
             Lit::Int(n) => {
@@ -431,7 +506,7 @@ impl Checker<'_> {
         }
     }
     pub fn path_value(&mut self, p: &Path) -> Ty {
-        let Some(d) = self.resolve_path(p) else {
+        let Some(d) = self.resolve_value_path(p) else {
             return Ty::Error;
         };
         self.use_def(d, p.span);
@@ -524,7 +599,7 @@ impl Checker<'_> {
             has_break: false,
         });
         let initial = self.flow.clone();
-        self.block(body, None);
+        self.block(body, Some(&Ty::Unit));
         let mut after = self.flow.clone();
         after.terminated = initial.terminated;
         self.flow = self.merge_flow(&initial, &after);
@@ -561,5 +636,16 @@ impl Checker<'_> {
             );
         }
         n
+    }
+}
+
+fn literal_number(e: &Expr) -> bool {
+    match &e.kind {
+        ExprKind::Lit(Lit::Int(_) | Lit::Float(_)) => true,
+        ExprKind::Unary {
+            expr,
+            op: UnOp::Neg,
+        } => literal_number(expr),
+        _ => false,
     }
 }

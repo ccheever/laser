@@ -1,4 +1,3 @@
-import client.{Row, Listener, Watch, create_client, observe, unsubscribe, listener_count, apply_update}
 
 fn listening(console: Console, own name: string) -> Listener {
   Listener { open: true, on_change: |rows: Frozen<List<Row>>| console.print(name) }

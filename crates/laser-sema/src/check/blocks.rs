@@ -2,7 +2,18 @@ use crate::{check::Checker, tables::*, types::*};
 use laser_syntax::ast::*;
 use std::collections::HashMap;
 impl Checker<'_> {
+    fn allow_statement_await(&mut self, e: &Expr) {
+        let e = if let ExprKind::Try(inner) = &e.kind {
+            inner
+        } else {
+            e
+        };
+        if matches!(e.kind, ExprKind::Await(_)) {
+            self.allowed_awaits.insert(e.id);
+        }
+    }
     pub fn block(&mut self, b: &Block, expected: Option<&Ty>) -> Ty {
+        let discard = expected == Some(&Ty::Unit);
         self.scopes.push(HashMap::new());
         let old_block = self.current_block;
         self.current_block = b.id;
@@ -10,7 +21,7 @@ impl Checker<'_> {
         let mut diverged = self.flow.terminated;
         for (n, s) in b.stmts.iter().enumerate() {
             let last = n + 1 == b.stmts.len();
-            result = self.stmt(s, if last { expected } else { None });
+            result = self.stmt(s, if last { expected } else { None }, last && !discard);
             if self.flow.terminated {
                 diverged = true;
             }
@@ -31,18 +42,23 @@ impl Checker<'_> {
         self.current_block = old_block;
         if diverged {
             result = Ty::Never;
+        } else if discard {
+            result = Ty::Unit;
         }
         self.record(b.id, &result);
         result
     }
-    fn stmt(&mut self, s: &Stmt, expected: Option<&Ty>) -> Ty {
+    fn stmt(&mut self, s: &Stmt, expected: Option<&Ty>, value_used: bool) -> Ty {
         match &s.kind {
             StmtKind::Expr(e) => {
-                let t = self.expr(e, expected);
-                if expected.is_some() {
+                self.allow_statement_await(e);
+                let t = if value_used {
+                    self.expr(e, expected)
+                } else {
+                    self.discard_expr(e)
+                };
+                if value_used {
                     self.consume(e, &t);
-                    self.escape_region(&t, None, e.span);
-                    self.escape_closure(e);
                 }
                 t
             }
@@ -53,6 +69,7 @@ impl Checker<'_> {
                 init,
             } => {
                 let want = ty.as_ref().map(|t| self.type_node(t));
+                self.allow_statement_await(init);
                 let got = self.expr(init, want.as_ref());
                 self.consume(init, &got);
                 self.pattern(pat, &got, *mutable);
@@ -76,6 +93,23 @@ impl Checker<'_> {
                 if let Ty::Adt { def, .. } = &ty {
                     if let Some(close) = self.members.get(def).and_then(|m| m.get("close")).copied()
                     {
+                        if !self.async_ok
+                            && self
+                                .tables
+                                .fn_sigs
+                                .get(&close)
+                                .is_some_and(|s| s.is_async || s.effects.contains(Effect::Async))
+                        {
+                            self.error(
+                                "E_AWAIT_OUTSIDE_ASYNC",
+                                s.span,
+                                format!(
+                                    "using {} requires async cleanup for resource {}",
+                                    name.name,
+                                    self.show(&ty)
+                                ),
+                            );
+                        }
                         if let Some(caller) = self.current {
                             self.calls.entry(caller).or_default().push(super::CallEdge {
                                 callee: close,
@@ -173,7 +207,14 @@ impl Checker<'_> {
                     self.tables.resolutions.insert(b.id, Res::Def(d));
                     self.provided.push(b.name.name.clone());
                 }
-                let ty = self.block(body, expected);
+                let ty = self.block(
+                    body,
+                    if value_used {
+                        expected
+                    } else {
+                        Some(&Ty::Unit)
+                    },
+                );
                 self.provided.truncate(old);
                 self.scopes.pop();
                 ty
@@ -188,7 +229,14 @@ impl Checker<'_> {
                     None,
                 );
                 self.regions.push(d);
-                let t = self.block(body, expected);
+                let t = self.block(
+                    body,
+                    if value_used {
+                        expected
+                    } else {
+                        Some(&Ty::Unit)
+                    },
+                );
                 if self.contains_region(&t, d) {
                     self.error(
                         "E_REGION_ESCAPE",

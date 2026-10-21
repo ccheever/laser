@@ -364,3 +364,6 @@ fn function(i: &mut Item) -> &mut FnDecl {
 mod edge_cases;
 #[path = "tests_extended.rs"]
 mod extended_cases;
+
+#[path = "tests_integration.rs"]
+mod parser_integration;

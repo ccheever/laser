@@ -71,7 +71,11 @@ impl Checker<'_> {
         }
         visit(self, t, &mut HashSet::new())
     }
+    // @ref LLP 0001.002#81-sharing-discipline — copyability follows payloads, not nominal spelling
     pub fn copyable(&self, t: &Ty) -> bool {
+        self.copyable_inner(t, &mut HashSet::new())
+    }
+    fn copyable_inner(&self, t: &Ty, seen: &mut HashSet<DefId>) -> bool {
         match t {
             Ty::Bool
             | Ty::Int(_)
@@ -80,13 +84,51 @@ impl Checker<'_> {
             | Ty::Bytes
             | Ty::Unit
             | Ty::Never
-            | Ty::Error => true,
-            Ty::Adt { def, .. } => {
-                matches!(
-                    self.tables.def(*def).form,
-                    Some(Form::Object | Form::Frozen)
-                ) || matches!(self.adt_name(t), Some("Handle" | "Range"))
+            | Ty::Error
+            | Ty::Fn { .. } => true,
+            Ty::Tuple(ts) => ts.iter().all(|t| self.copyable_inner(t, seen)),
+            Ty::Adt { def, args } => {
+                let info = self.tables.def(*def);
+                if info.kind == DefKind::Resource {
+                    return false;
+                }
+                if matches!(info.form, Some(Form::Object | Form::Frozen))
+                    || matches!(self.adt_name(t), Some("Handle" | "Range"))
                     || self.capability(t)
+                {
+                    return true;
+                }
+                if !matches!(info.kind, DefKind::Record | DefKind::Enum) || !seen.insert(*def) {
+                    return false;
+                }
+                let vars = self
+                    .tables
+                    .generics
+                    .get(def)
+                    .into_iter()
+                    .flatten()
+                    .copied()
+                    .zip(args.iter().cloned())
+                    .collect();
+                let good = self
+                    .tables
+                    .fields
+                    .get(def)
+                    .into_iter()
+                    .flatten()
+                    .all(|(_, t)| self.copyable_inner(&substitute(t, &vars), seen))
+                    && self
+                        .tables
+                        .variants
+                        .get(def)
+                        .into_iter()
+                        .flatten()
+                        .all(|(_, ts)| {
+                            ts.iter()
+                                .all(|t| self.copyable_inner(&substitute(t, &vars), seen))
+                        });
+                seen.remove(def);
+                good
             }
             Ty::Region { .. } | Ty::View { .. } => true,
             _ => false,
@@ -115,16 +157,29 @@ impl Checker<'_> {
                 .bounds
                 .get(d)
                 .is_some_and(|bs| bs.iter().any(|b| b == name || (name == "Eq" && b == "Ord"))),
-            Ty::Bool | Ty::Int(_) | Ty::Float(_) | Ty::Str | Ty::Bytes | Ty::Unit => true,
+            Ty::Bool | Ty::Int(_) | Ty::Str | Ty::Bytes | Ty::Unit => true,
+            Ty::Float(_) => !matches!(name, "Ord" | "Hash"),
+            Ty::Fn { .. } => name == "Clone",
             Ty::Tuple(ts) => ts.iter().all(|t| self.has_trait(t, name, visited)),
             Ty::Region { inner, .. } => self.has_trait(inner, name, visited),
             Ty::Adt { def, args } => {
                 let info = self.tables.def(*def);
                 let builtin = info.span.is_none();
+                if info.form == Some(Form::Object) && matches!(name, "Clone" | "Eq") {
+                    return true;
+                }
+                if (info.form == Some(Form::Frozen) || self.adt_name(t) == Some("Handle"))
+                    && name == "Clone"
+                {
+                    return true;
+                }
                 if self.capability(t) || info.kind == DefKind::Resource {
                     return matches!(name, "Debug") || (name == "Clone" && self.capability(t));
                 }
+                let structural = matches!(name, "Eq" | "Clone")
+                    && matches!(info.form, Some(Form::Value | Form::Frozen));
                 if !builtin
+                    && !structural
                     && !self.tables.derives.get(def).is_some_and(|ds| {
                         ds.iter().any(|d| d == name || (name == "Eq" && d == "Ord"))
                     })
@@ -337,8 +392,122 @@ impl Checker<'_> {
             _ => None,
         }
     }
+    pub fn project_base(&mut self, e: &Expr) -> Ty {
+        let old = self.projecting;
+        self.projecting = true;
+        let ty = self.expr(e, None);
+        self.projecting = old;
+        ty
+    }
+    fn field_place(&self, e: &Expr) -> Option<(DefId, Vec<String>)> {
+        match &e.kind {
+            ExprKind::Path(_) => self.place_def(e).map(|d| (d, vec![])),
+            ExprKind::Field { base, name } => {
+                let (d, mut path) = self.field_place(base)?;
+                path.push(name.name.clone());
+                Some((d, path))
+            }
+            _ => None,
+        }
+    }
+    pub fn check_partial_use(&mut self, e: &Expr) {
+        if self.projecting {
+            return;
+        }
+        if let Some((d, path)) = self.field_place(e) {
+            if self.flow.partial_moves.iter().any(|(root, moved)| {
+                *root == d && (path.starts_with(moved) || moved.starts_with(&path))
+            }) {
+                self.error(
+                    "E_USE_AFTER_MOVE",
+                    e.span,
+                    format!(
+                        "{}.{} was partially moved",
+                        self.tables.def(d).name,
+                        path.join(".")
+                    ),
+                );
+            }
+        }
+    }
+    fn owned_field_place(&self, e: &Expr) -> bool {
+        match &e.kind {
+            ExprKind::Path(_) => self.place_def(e).is_some_and(|d| {
+                matches!(self.tables.def(d).kind, DefKind::Local | DefKind::Param)
+                    && matches!(self.tables.def(d).param_mode, None | Some(ParamMode::Own))
+            }),
+            ExprKind::Field { base, .. } => {
+                let owned = match self.tables.ty(base.id) {
+                    Some(Ty::Tuple(_)) => true,
+                    Some(Ty::Adt { def, .. }) => {
+                        self.tables.def(*def).form == Some(Form::Value)
+                            || self.tables.def(*def).kind == DefKind::Resource
+                    }
+                    _ => false,
+                };
+                owned && self.owned_field_place(base)
+            }
+            _ => false,
+        }
+    }
+    fn resource_remainders(&self, d: DefId, t: &Ty, path: Vec<String>, out: &mut Vec<String>) {
+        if self.flow.moved.contains(&d)
+            || self
+                .flow
+                .partial_moves
+                .iter()
+                .any(|(root, moved)| *root == d && path.starts_with(moved))
+        {
+            return;
+        }
+        if !self.accountable(t) {
+            return;
+        }
+        let fields = match t {
+            Ty::Adt { def, args }
+                if !self.resource(t) || (Some(d) == self.closing_self && path.is_empty()) =>
+            {
+                let vars = self
+                    .tables
+                    .generics
+                    .get(def)
+                    .into_iter()
+                    .flatten()
+                    .copied()
+                    .zip(args.iter().cloned())
+                    .collect();
+                self.tables.fields.get(def).map(|fs| {
+                    fs.iter()
+                        .map(|(n, t)| (n.clone(), substitute(t, &vars)))
+                        .collect::<Vec<_>>()
+                })
+            }
+            Ty::Tuple(ts) => Some(
+                ts.iter()
+                    .enumerate()
+                    .map(|(n, t)| (n.to_string(), t.clone()))
+                    .collect(),
+            ),
+            _ => None,
+        };
+        if let Some(fields) = fields {
+            for (name, ty) in fields {
+                let mut child = path.clone();
+                child.push(name);
+                self.resource_remainders(d, &ty, child, out);
+            }
+        } else {
+            out.push(if path.is_empty() {
+                self.tables.def(d).name.clone()
+            } else {
+                format!("{}.{}", self.tables.def(d).name, path.join("."))
+            });
+        }
+    }
     pub fn use_def(&mut self, d: DefId, span: Span) {
-        if self.flow.moved.contains(&d) {
+        if self.flow.moved.contains(&d)
+            || (!self.projecting && self.flow.partial_moves.iter().any(|(root, _)| *root == d))
+        {
             self.error(
                 "E_USE_AFTER_MOVE",
                 span,
@@ -356,6 +525,20 @@ impl Checker<'_> {
         if self.copyable(&t) {
             return;
         }
+        if matches!(e.kind, ExprKind::Field { .. }) && self.owned_field_place(e) {
+            if let Some((d, path)) = self.field_place(e) {
+                self.flow.partial_moves.insert((d, path));
+                if let Some(ty) = self.tables.def_types.get(&d) {
+                    let mut remaining = vec![];
+                    self.resource_remainders(d, ty, vec![], &mut remaining);
+                    if remaining.is_empty() {
+                        self.flow.resources.remove(&d);
+                    }
+                }
+                self.tables.moves.insert(e.id);
+            }
+            return;
+        }
         if matches!(e.kind, ExprKind::Index { .. } | ExprKind::Field { .. }) {
             self.error(
                 "E_MOVE_OUT_OF_PLACE",
@@ -365,6 +548,9 @@ impl Checker<'_> {
             return;
         }
         if let Some(d) = self.place_def(e) {
+            if !matches!(self.tables.def(d).kind, DefKind::Local | DefKind::Param) {
+                return;
+            }
             if self.tables.def(d).param_mode == Some(ParamMode::Default) {
                 self.error(
                     "E_MOVE_OUT_OF_PLACE",
@@ -404,14 +590,17 @@ impl Checker<'_> {
         let mut ds = self.flow.resources.iter().copied().collect::<Vec<_>>();
         ds.sort();
         for d in ds {
-            self.error(
-                "E_RESOURCE_UNCLOSED",
-                span,
-                format!(
-                    "resource {} is not closed on this path",
-                    self.tables.def(d).name
-                ),
-            );
+            let mut remaining = vec![];
+            if let Some(ty) = self.tables.def_types.get(&d) {
+                self.resource_remainders(d, ty, vec![], &mut remaining);
+            }
+            for name in remaining {
+                self.error(
+                    "E_RESOURCE_UNCLOSED",
+                    span,
+                    format!("resource {name} is not closed on this path"),
+                );
+            }
         }
         self.flow.resources.clear();
     }
@@ -424,6 +613,7 @@ impl Checker<'_> {
         }
         Flow {
             moved: a.moved.union(&b.moved).copied().collect(),
+            partial_moves: a.partial_moves.union(&b.partial_moves).cloned().collect(),
             resources: a.resources.union(&b.resources).copied().collect(),
             terminated: a.terminated && b.terminated,
         }
@@ -465,6 +655,7 @@ impl Checker<'_> {
         self.async_ok = false;
         let t = self.expr(body, Some(&ret));
         self.consume(body, &t);
+        self.escape_closure(body);
         let effects = self.end_closure(e, saved);
         Ty::Fn {
             is_async: false,
@@ -551,7 +742,8 @@ impl Checker<'_> {
                     );
                 }
                 let mode = if matches!(ty, Ty::View { .. })
-                    || self.tables.def(d).param_mode == Some(ParamMode::Default)
+                    || (self.tables.def(d).param_mode == Some(ParamMode::Default)
+                        && !self.copyable(&ty))
                 {
                     CaptureMode::View
                 } else if self.copyable(&ty) {
@@ -582,7 +774,38 @@ impl Checker<'_> {
                 .and_then(|d| self.closure_origins.get(&d).copied())
         }
     }
+    pub fn escape_block_result(&mut self, b: &Block) {
+        if let Some(s) = b.stmts.last() {
+            match &s.kind {
+                StmtKind::Expr(e) => self.escape_closure(e),
+                StmtKind::Provide { body, .. } | StmtKind::Region { body, .. } => {
+                    self.escape_block_result(body)
+                }
+                _ => {}
+            }
+        }
+    }
     pub fn escape_closure(&mut self, e: &Expr) {
+        match &e.kind {
+            ExprKind::Block(b) => {
+                self.escape_block_result(b);
+                return;
+            }
+            ExprKind::If { then, else_, .. } => {
+                self.escape_block_result(then);
+                if let Some(e) = else_ {
+                    self.escape_closure(e);
+                }
+                return;
+            }
+            ExprKind::Match { arms, .. } => {
+                for arm in arms {
+                    self.escape_closure(&arm.body);
+                }
+                return;
+            }
+            _ => {}
+        }
         if let ExprKind::Tuple(es) | ExprKind::List(es) = &e.kind {
             for e in es {
                 self.escape_closure(e);

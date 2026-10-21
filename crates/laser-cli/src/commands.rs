@@ -39,7 +39,35 @@ impl Compilation {
         let mut check_diags = Diagnostics::new();
         let tables = if check && !files.is_empty() {
             match backend::call("semantic checker", || {
-                laser_sema::check_package(&files, &mut check_diags)
+                // @ref LLP 0001.002#3-modules-packages-and-visibility — directories are modules
+                let sources = inputs.sources.files();
+                let mut root = Path::new(&sources[0].path)
+                    .parent()
+                    .unwrap_or(Path::new(""));
+                while sources
+                    .iter()
+                    .any(|s| !Path::new(&s.path).starts_with(root))
+                {
+                    root = root.parent().unwrap_or(Path::new(""));
+                }
+                let package_root = root
+                    .ancestors()
+                    .find(|p| p.join("package.json").is_file())
+                    .unwrap_or(root);
+                let paths = sources
+                    .iter()
+                    .map(|s| {
+                        (
+                            s.id,
+                            Path::new(&s.path)
+                                .strip_prefix(package_root)
+                                .unwrap_or(Path::new(&s.path))
+                                .to_string_lossy()
+                                .replace('\\', "/"),
+                        )
+                    })
+                    .collect::<Vec<_>>();
+                laser_sema::check_package_with_paths(&files, &paths, &mut check_diags)
             }) {
                 Ok(tables) => Some(tables),
                 Err(message) => {

@@ -96,7 +96,7 @@ fn resource_handles_and_frozen_forward_read_only_methods() {
 #[test]
 fn cleanup_effects_and_early_try_exit_are_accounted() {
     let b = B::default();
-    let f = b.fun(
+    let mut f = b.fun(
         "scoped",
         vec![],
         "()",
@@ -105,6 +105,8 @@ fn cleanup_effects_and_early_try_exit_are_accounted() {
             init: b.call("Scope.new", vec![]),
         })],
     );
+    // Panel pass 2: implicit asynchronous cleanup requires an async function.
+    function(&mut f).is_async = true;
     let (t, d) = b.run(vec![f]);
     clean(&d);
     assert!(sig(&t, "scoped").effects.contains(Effect::Async));
