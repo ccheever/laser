@@ -5,7 +5,7 @@ use crate::{
 };
 use std::collections::HashMap;
 
-#[derive(Clone, Default)]
+#[derive(Default)]
 pub(crate) struct Infer {
     values: Vec<Option<Ty>>,
 }

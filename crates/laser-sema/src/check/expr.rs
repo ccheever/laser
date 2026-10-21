@@ -378,13 +378,13 @@ impl Checker<'_> {
                 let a = if else_.is_none() {
                     self.discard_block(then)
                 } else {
-                    self.block(then, want)
+                    self.branch_block(then, want, discard)
                 };
                 let left = self.flow.clone();
                 self.flow = initial;
                 let b = else_
                     .as_ref()
-                    .map(|e| self.expr(e, want))
+                    .map(|e| self.branch_expr(e, want, discard))
                     .unwrap_or(Ty::Unit);
                 let right = self.flow.clone();
                 self.flow = self.merge_flow(&left, &right);
@@ -393,6 +393,13 @@ impl Checker<'_> {
                 } else {
                     let joined = self.join_types(&a, &b, e.span);
                     if discard && joined != Ty::Never {
+                        if self.accountable(&joined) {
+                            self.error(
+                                "E_RESOURCE_UNCLOSED",
+                                e.span,
+                                "discarded if result owns a resource",
+                            );
+                        }
                         Ty::Unit
                     } else {
                         joined
@@ -717,7 +724,22 @@ impl Checker<'_> {
             "loop result",
             self.current,
         ));
-        self.local_regions.insert(destination, self.regions.clone());
+        let mut destination_regions = self.regions.clone();
+        destination_regions.extend(
+            self.scopes
+                .iter()
+                .flat_map(|scope| scope.values())
+                .filter(|d| {
+                    self.tables.def(**d).kind == DefKind::Param
+                        && self
+                            .tables
+                            .def_types
+                            .get(d)
+                            .is_some_and(|ty| self.adt_name(ty) == Some("Region"))
+                })
+                .copied(),
+        );
+        self.local_regions.insert(destination, destination_regions);
         self.loops.push(Loop {
             destination,
             expected: expected.cloned(),

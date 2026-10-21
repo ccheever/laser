@@ -234,7 +234,7 @@ impl Checker<'_> {
             if let Some(g) = &arm.guard {
                 self.expr(g, Some(&Ty::Bool));
             }
-            let t = self.expr(&arm.body, expected);
+            let t = self.branch_expr(&arm.body, expected, discard);
             result = self.join_types(&result, &t, arm.body.span);
             if !discard {
                 self.consume(&arm.body, &t);
@@ -259,6 +259,13 @@ impl Checker<'_> {
         if all_never {
             Ty::Never
         } else if discard {
+            if self.accountable(&result) {
+                self.error(
+                    "E_RESOURCE_UNCLOSED",
+                    span,
+                    "discarded match result owns a resource",
+                );
+            }
             Ty::Unit
         } else {
             self.infer.resolve(&result)

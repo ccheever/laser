@@ -128,9 +128,16 @@ impl Checker<'_> {
                 });
             }
         }
+        // Contracts retain modes and bounds; the joined type governs what every alternative accepts and returns.
+        let mut signature = first.sig;
+        for ((_, _, ty), joined) in signature.params.iter_mut().zip(params) {
+            *ty = joined.clone();
+        }
+        signature.ret = *ret.clone();
+        signature.effects = effects.clone();
         let ty = self.apply_call(
             e,
-            &first.sig,
+            &signature,
             &first.type_args.into_iter().collect(),
             None,
             args,

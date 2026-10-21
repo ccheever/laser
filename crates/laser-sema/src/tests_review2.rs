@@ -130,6 +130,10 @@ fn g1_break_cannot_escape_a_region() {
         "fn good() { region r { let n = r.new(1)\n let x = loop { break n }\n promote(x) } }",
         &[],
     );
+    errors(
+        "fn good(r: Region) -> i53 { let n = r.new(1)\n let x = loop { break n }\n promote(x) }",
+        &[],
+    );
 }
 
 #[test]
@@ -178,4 +182,136 @@ fn g5_discarded_branches_still_need_a_common_type() {
         "fn good(flag: bool) { if flag { 1 }\n if flag { 1 } else { 2 }\n match flag { true => 1, false => 2 } }",
         &[],
     );
+}
+
+#[test]
+fn s4_provenance_survives_every_branch_and_is_snapshotted_at_capture() {
+    for branch in [
+        "if flag { f = || 0 } else { f = || ys.len() }",
+        "match flag { true => { f = || 0 }, false => () }",
+        "flag && { f = || 0\n true }",
+        "while flag { f = || 0 }",
+        "loop { if flag { break }\n f = || 0\n break }",
+    ] {
+        rejects(
+            &format!(
+                "fn bad(xs: []i53, ys: []i53, flag: bool) -> fn() -> size {{ let mut f = || xs.len()\n {branch}\n f }}"
+            ),
+            "E_CLOSURE_CAPTURES_VIEW",
+        );
+    }
+    rejects(
+        "fn bad(xs: []i53) -> fn() -> size { let mut f = || xs.len()\n let g = || f()\n f = || 0\n g }",
+        "E_CLOSURE_CAPTURES_VIEW",
+    );
+    errors(
+        "fn good(xs: []i53) -> fn() -> size { let mut f = || xs.len()\n f = || 0\n f }",
+        &[],
+    );
+    errors(
+        "fn good(xs: []i53) -> fn() -> size { let mut f = || 0 as size\n let g = || f()\n f = || xs.len()\n g }",
+        &[],
+    );
+}
+
+#[test]
+fn s5_s7_resource_replacements_are_tracked_at_the_destination_path() {
+    let prefix = "resource R { fn close(own self) ! {} }\nvalue type Pair = { r: R, other: R }\n";
+    errors(
+        &format!(
+            "{prefix}fn good() {{ let mut p = Pair {{ r: R {{}}, other: R {{}} }}\n p.r.close()\n p.r = R {{}}\n p.r.close()\n p.other.close() }}"
+        ),
+        &[],
+    );
+    rejects(
+        &format!(
+            "{prefix}fn bad() {{ let mut p = Pair {{ r: R {{}}, other: R {{}} }}\n p.r.close()\n p.r = R {{}}\n p.other.close() }}"
+        ),
+        "E_RESOURCE_UNCLOSED",
+    );
+    errors(
+        "value type Inner = { xs: List<i53>, n: i53 }\nvalue type Outer = { inner: Inner }\nfn good() { let mut p = Outer { inner: Inner { xs: [1], n: 2 } }\n let old = p.inner.xs\n p.inner.xs = [2]\n let whole = p }",
+        &[],
+    );
+    rejects(
+        "value type Inner = { xs: List<i53> }\nvalue type Outer = { inner: Inner }\nfn bad() { let mut p = Outer { inner: Inner { xs: [1] } }\n let old = p.inner\n p.inner.xs = [2] }",
+        "E_USE_AFTER_MOVE",
+    );
+    errors("fn good() { let mut xs = [[1]]\n xs[0] = [2] }", &[]);
+}
+
+#[test]
+fn g1_g2_labelled_breaks_keep_region_and_closure_provenance() {
+    rejects(
+        "fn bad() { let x = 'outer: loop { region r { let n = r.new(1)\n loop { break 'outer n } } }\n promote(x) }",
+        "E_REGION_ESCAPE",
+    );
+    rejects(
+        "fn bad(xs: []i53, flag: bool) -> fn() -> size { 'outer: loop { loop { if flag { break 'outer || xs.len() }\n break 'outer || 0 } } }",
+        "E_CLOSURE_CAPTURES_VIEW",
+    );
+    rejects(
+        "fn bad() { let f = loop { region r { let n = r.new(1)\n break || promote(n) } }\n f() }",
+        "E_REGION_ESCAPE",
+    );
+}
+
+#[test]
+fn g3_function_joins_reverse_parameter_effects_and_union_return_effects() {
+    for branch in [
+        "if flag { || || () } else { || || console.print(\"x\") }",
+        "if flag { || || console.print(\"x\") } else { || || () }",
+        "match flag { true => || || (), false => || || console.print(\"x\") }",
+        "loop { if flag { break || || () }\n break || || console.print(\"x\") }",
+    ] {
+        rejects(
+            &format!(
+                "fn bad(flag: bool, console: Console) ! {{}} {{ let f = {branch}\n let inner = f()\n inner() }}"
+            ),
+            "E_EFFECT_NOT_DECLARED",
+        );
+    }
+    rejects(
+        "fn bad(flag: bool) { let f = if flag { |g: fn() ! {}| () } else { |g: fn() ! {trap}| () }\n f(|| { assert false }) }",
+        "E_TYPE_MISMATCH",
+    );
+    let helpers = "type Pure = fn() ! {}\ntype Noisy = fn() ! {trap}\nfn pure() -> Pure ! {} { || () }\nfn noisy() -> Noisy ! {} { || { assert false } }";
+    errors(helpers, &[]);
+    rejects(
+        &format!(
+            "{helpers}\nfn bad(flag: bool) ! {{}} {{ let f = if flag {{ pure }} else {{ noisy }}\n let inner = f()\n inner() }}"
+        ),
+        "E_EFFECT_NOT_DECLARED",
+    );
+}
+
+#[test]
+fn loop_exit_flow_respects_using_cleanup() {
+    errors(
+        "resource R { fn close(own self) ! {} }\nfn good() { loop { using r = R {}\n break } }",
+        &[],
+    );
+}
+
+#[test]
+fn g5_unused_await_arms_are_statements_and_resources_are_not_silently_dropped() {
+    errors(
+        "async fn good(flag: bool) { match flag { true => { await yield_now() }, false => () } }",
+        &[],
+    );
+    rejects(
+        "async fn bad(flag: bool) -> bool { match flag { true => { await yield_now() }, false => false } }",
+        "E_TYPE_MISMATCH",
+    );
+    for branch in [
+        "if flag { R {} } else { R {} }",
+        "match flag { true => { R {} }, false => { R {} } }",
+    ] {
+        rejects(
+            &format!(
+                "resource R {{ fn close(own self) ! {{}} }}\nfn bad(flag: bool) {{ {branch} }}"
+            ),
+            "E_RESOURCE_UNCLOSED",
+        );
+    }
 }

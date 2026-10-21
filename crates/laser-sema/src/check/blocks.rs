@@ -80,6 +80,37 @@ impl Checker<'_> {
     pub fn discard_block(&mut self, b: &Block) -> Ty {
         self.block_context(b, None, true)
     }
+    pub fn branch_block(&mut self, b: &Block, expected: Option<&Ty>, discard: bool) -> Ty {
+        // @ref LLP 0007#summary — a standalone await in an unused arm is a suspension statement
+        let await_statement = b.stmts.last().is_some_and(|s| {
+            let StmtKind::Expr(e) = &s.kind else {
+                return false;
+            };
+            let e = if let ExprKind::Try(inner) = &e.kind {
+                inner
+            } else {
+                e
+            };
+            matches!(e.kind, ExprKind::Await(_))
+        });
+        if discard && await_statement {
+            self.discard_block(b)
+        } else {
+            self.block(b, expected)
+        }
+    }
+    pub fn branch_expr(&mut self, e: &Expr, expected: Option<&Ty>, discard: bool) -> Ty {
+        if let ExprKind::Block(b) = &e.kind {
+            if discard {
+                let ty = self.branch_block(b, expected, true);
+                self.record(e.id, &ty);
+                self.record_closure_sources(e);
+                self.record_callable_sources(e);
+                return ty;
+            }
+        }
+        self.expr(e, expected)
+    }
     fn block_context(&mut self, b: &Block, expected: Option<&Ty>, discard: bool) -> Ty {
         self.scopes.push(HashMap::new());
         let old_block = self.current_block;
