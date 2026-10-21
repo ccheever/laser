@@ -5,9 +5,9 @@ use crate::{
     output::{Output, record},
     query, why,
 };
-use laser_core::{Diagnostic, Json, Severity, Span, diag::Diagnostics};
+use laser_core::{Diagnostic, Severity, Span, diag::Diagnostics};
 use laser_sema::{Tables, tables::EnforcementMode};
-use laser_syntax::ast::{File, ItemKind};
+use laser_syntax::ast::File;
 use std::{io::BufRead, path::Path, time::Instant};
 
 pub(crate) struct Compilation {
@@ -20,6 +20,9 @@ pub(crate) struct Compilation {
 impl Compilation {
     pub fn load(paths: &[String], check: bool) -> Result<Self, String> {
         let inputs = Inputs::read(paths)?;
+        Self::from_inputs(inputs, check)
+    }
+    pub(crate) fn from_inputs(inputs: Inputs, check: bool) -> Result<Self, String> {
         let mut parse_diags = Diagnostics::new();
         let mut files = Vec::new();
         let mut next = 0;
@@ -40,33 +43,7 @@ impl Compilation {
         let tables = if check && !files.is_empty() {
             match backend::call("semantic checker", || {
                 // @ref LLP 0001.002#3-modules-packages-and-visibility — directories are modules
-                let sources = inputs.sources.files();
-                let mut root = Path::new(&sources[0].path)
-                    .parent()
-                    .unwrap_or(Path::new(""));
-                while sources
-                    .iter()
-                    .any(|s| !Path::new(&s.path).starts_with(root))
-                {
-                    root = root.parent().unwrap_or(Path::new(""));
-                }
-                let package_root = root
-                    .ancestors()
-                    .find(|p| p.join("package.json").is_file())
-                    .unwrap_or(root);
-                let paths = sources
-                    .iter()
-                    .map(|s| {
-                        (
-                            s.id,
-                            Path::new(&s.path)
-                                .strip_prefix(package_root)
-                                .unwrap_or(Path::new(&s.path))
-                                .to_string_lossy()
-                                .replace('\\', "/"),
-                        )
-                    })
-                    .collect::<Vec<_>>();
+                let paths = source_paths(&inputs.sources);
                 laser_sema::check_package_with_paths(&files, &paths, &mut check_diags)
             }) {
                 Ok(tables) => Some(tables),
@@ -132,6 +109,36 @@ impl Compilation {
     }
 }
 
+pub(crate) fn source_paths(sources: &laser_core::SourceMap) -> Vec<(laser_core::FileId, String)> {
+    let sources = sources.files();
+    let mut root = Path::new(&sources[0].path)
+        .parent()
+        .unwrap_or(Path::new(""));
+    while sources
+        .iter()
+        .any(|s| !Path::new(&s.path).starts_with(root))
+    {
+        root = root.parent().unwrap_or(Path::new(""));
+    }
+    let package_root = root
+        .ancestors()
+        .find(|p| p.join("package.json").is_file())
+        .unwrap_or(root);
+    sources
+        .iter()
+        .map(|s| {
+            (
+                s.id,
+                Path::new(&s.path)
+                    .strip_prefix(package_root)
+                    .unwrap_or(Path::new(&s.path))
+                    .to_string_lossy()
+                    .replace('\\', "/"),
+            )
+        })
+        .collect()
+}
+
 pub(crate) fn execute(
     command: Command,
     stdin: &mut dyn BufRead,
@@ -172,7 +179,7 @@ pub(crate) fn execute(
         Command::Test(path, filter) => test_program(&path, filter.as_deref(), out),
         Command::Fmt(paths, check) => format::execute(&paths, check, out),
         Command::Query(kind, subject) => query::execute(&kind, &subject, out),
-        Command::Session => session_stub(stdin, out),
+        Command::Session => crate::session::serve(stdin, out),
         Command::Fixtures(path) => {
             let default = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/conformance");
             let root = path.as_deref().map(Path::new).unwrap_or(&default);
@@ -247,105 +254,22 @@ fn test_program(path: &str, filter: Option<&str>, out: &mut Output<'_>) -> Resul
     let c = Compilation::load(&[path.into()], true)?;
     c.diagnostics(out);
     c.enforcement(out);
-    let tests = c
-        .files
-        .iter()
-        .flat_map(|f| &f.items)
-        .filter_map(|i| match &i.kind {
-            ItemKind::Test(t) if filter.is_none_or(|filter| t.name.contains(filter)) => {
-                Some(t.name.as_str())
-            }
-            _ => None,
-        })
-        .collect::<Vec<_>>();
-    if tests.is_empty() {
-        let mut r = test_stub("<tests>", &c.inputs.revision);
-        r.set(
-            "message",
-            if c.errors() > 0 {
-                "tests unavailable because compilation failed"
-            } else {
-                "test execution is not implemented; no matching tests discovered"
-            },
-        );
-        out.emit(r);
-    } else {
-        for name in tests {
-            out.emit(test_stub(name, &c.inputs.revision));
-        }
+    if c.errors() > 0 {
+        return Ok(1);
     }
-    Ok(1)
-}
-
-// LANE-STUB: replace when lane 3 exports a test entry point; run_main cannot select a test.
-fn test_stub(name: &str, revision: &str) -> Json {
-    let mut r = record("test", revision);
-    r.set("name", name);
-    r.set("status", "incomplete");
-    r.set(
-        "message",
-        "test execution is not implemented (no public Pilot test entry point)",
+    let reports = laser_pilot::session::Session::new().test_reports(
+        &c.files,
+        c.tables.as_ref().unwrap(),
+        filter,
     );
-    r
-}
-
-// LANE-STUB: replace when lane 3 exports its session. No operation advances fake state here.
-fn session_stub(stdin: &mut dyn BufRead, out: &mut Output<'_>) -> Result<i32, String> {
-    let revision = laser_core::revision_of(&[]);
-    let mut code = 0;
-    for line in stdin.lines() {
-        let line = line.map_err(|e| format!("session input: {e}"))?;
-        if line.trim().is_empty() {
-            continue;
-        }
-        let request = Json::parse(&line);
-        let mut r = record("error", &revision);
-        match request {
-            Ok(request) => {
-                if let Some(id) = request.get("id") {
-                    r.set("id", id.clone());
-                }
-                if let Some(op) = request.get("op").and_then(Json::as_str) {
-                    if !matches!(
-                        op,
-                        "load"
-                            | "eval"
-                            | "test"
-                            | "trace"
-                            | "clock"
-                            | "fakes"
-                            | "schedule"
-                            | "state"
-                            | "step"
-                            | "retention"
-                            | "reset"
-                    ) {
-                        r.set("message", format!("unknown session operation `{op}`"));
-                        out.emit(r);
-                        code = 2;
-                        continue;
-                    }
-                    r.set("kind", "enforcement");
-                    r.set("rule", "pilot-session");
-                    r.set("mode", "unsupported");
-                    r.set("op", op);
-                    r.set("status", "not_implemented");
-                    r.set(
-                        "message",
-                        "Pilot session is not implemented (no public session entry point)",
-                    );
-                    code = code.max(1);
-                } else {
-                    r.set("message", "session request requires a string `op`");
-                    code = 2;
-                }
-            }
-            Err(e) => {
-                r.set("message", format!("invalid session JSON: {e:?}"));
-                code = 2;
-            }
-        }
-        out.emit(r);
+    let failed = reports.iter().any(|r| r.status != "passed");
+    for report in reports {
+        out.emit(crate::session::test_record(
+            report,
+            &c.inputs.revision,
+            0,
+            true,
+        ));
     }
-    Ok(code)
+    Ok(i32::from(failed))
 }

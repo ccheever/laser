@@ -8,6 +8,8 @@ mod input;
 mod nodes;
 mod output;
 mod query;
+pub mod session;
+mod session_compile;
 #[path = "../why/mod.rs"]
 pub mod why;
 pub use backend::install_stub_panic_filter;

@@ -14,6 +14,7 @@ mod inspect;
 pub mod numbers;
 pub mod place;
 pub mod sched;
+pub mod session;
 pub mod trace;
 pub mod value;
 pub mod world;

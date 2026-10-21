@@ -1,5 +1,7 @@
 //! @ref LLP 0001.003#21-the-diagnostic-record — every stable code has an embedded explanation
 pub const PAGES: &[(&str, &str)] = &[
+    ("E_ASYNC_STALLED", include_str!("E_ASYNC_STALLED.md")),
+    ("E_DOMAIN_INVALID", include_str!("E_DOMAIN_INVALID.md")),
     ("E_UNEXPECTED_TOKEN", include_str!("E_UNEXPECTED_TOKEN.md")),
     ("E_UNEXPECTED_EOF", include_str!("E_UNEXPECTED_EOF.md")),
     (
@@ -185,4 +187,42 @@ mod tests {
         codes.dedup();
         assert_eq!(codes.len(), PAGES.len());
     }
+}
+
+#[cfg(test)]
+#[test]
+fn every_code_literal_in_compiler_sources_has_a_page() {
+    fn scan(path: &std::path::Path, missing: &mut std::collections::BTreeSet<String>) {
+        let mut entries = std::fs::read_dir(path)
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .collect::<Vec<_>>();
+        entries.sort();
+        for entry in entries {
+            if entry.is_dir() {
+                scan(&entry, missing);
+            } else if entry.extension().is_some_and(|e| e == "rs") {
+                let text = std::fs::read_to_string(&entry).unwrap();
+                for part in text.split('"') {
+                    if (part.starts_with("E_") || part.starts_with("W_"))
+                        && part.len() > 2
+                        && part
+                            .bytes()
+                            .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_')
+                        && lookup(part).is_none()
+                    {
+                        missing.insert(format!("{}: {part}", entry.display()));
+                    }
+                }
+            }
+        }
+    }
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .unwrap();
+    let mut missing = std::collections::BTreeSet::new();
+    for name in ["laser-syntax", "laser-sema", "laser-pilot", "laser-cli"] {
+        scan(&root.join(name).join("src"), &mut missing);
+    }
+    assert!(missing.is_empty(), "missing why pages: {missing:#?}");
 }

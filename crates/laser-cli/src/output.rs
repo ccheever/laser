@@ -22,6 +22,9 @@ impl<'a> Output<'a> {
     pub fn failed(&self) -> bool {
         self.failed
     }
+    pub fn flush(&mut self) {
+        self.failed |= self.writer.flush().is_err();
+    }
     pub fn text(&mut self, text: &str) {
         self.failed |= writeln!(self.writer, "{text}").is_err();
     }

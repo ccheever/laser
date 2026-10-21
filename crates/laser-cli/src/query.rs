@@ -24,7 +24,7 @@ pub(crate) fn execute(kind: &str, subject: &str, out: &mut Output<'_>) -> Result
     } else {
         (subject, None)
     };
-    let c = Compilation::load(&[path.into()], kind != "symbols")?;
+    let c = Compilation::load(&[path.into()], true)?;
     c.diagnostics(out);
     let mut r = record("query", &c.inputs.revision);
     r.set("query", kind);
@@ -34,9 +34,15 @@ pub(crate) fn execute(kind: &str, subject: &str, out: &mut Output<'_>) -> Result
             for file in &c.files {
                 symbols(&file.items, "", &c.inputs.sources, &mut items);
             }
+            mark_states(&c, &mut items);
             r.set("items", Json::Array(items));
         }
-        "effects" => r.set("items", Json::Array(effects(&c))),
+        "effects" => {
+            let mut items = effects(&c);
+            mark_states(&c, &mut items);
+            r.set("items", Json::Array(items));
+        }
+        "capabilities" => capabilities(&c, &mut r),
         "type" => {
             let (line, col) = position.unwrap();
             let source = &c.inputs.sources.files()[0];
@@ -67,6 +73,12 @@ pub(crate) fn execute(kind: &str, subject: &str, out: &mut Output<'_>) -> Result
                 .min_by_key(|(_, s)| s.len());
             let ty = node.and_then(|(id, _)| c.tables.as_ref()?.types.get(&id));
             let known = ty.is_some_and(|t| !matches!(t, Ty::Error | Ty::Infer(_)));
+            let mut items = Vec::new();
+            for file in &c.files {
+                symbols(&file.items, "", &c.inputs.sources, &mut items);
+            }
+            mark_states(&c, &mut items);
+            r.set("items", Json::Array(items));
             r.set("subject", subject);
             r.set(
                 "type",
@@ -90,7 +102,7 @@ pub(crate) fn execute(kind: &str, subject: &str, out: &mut Output<'_>) -> Result
 
 fn symbols(items: &[Item], prefix: &str, sm: &SourceMap, out: &mut Vec<Json>) {
     for item in items {
-        let (name, kind, end) = match &item.kind {
+        let (name, kind, _end) = match &item.kind {
             ItemKind::Fn(f) => (
                 f.name.name.as_str(),
                 "fn",
@@ -127,12 +139,7 @@ fn symbols(items: &[Item], prefix: &str, sm: &SourceMap, out: &mut Vec<Json>) {
         r.set("kind", kind);
         r.set("span", laser_core::diag::span_json(sm, item.span));
         r.set("pub", item.is_pub);
-        r.set(
-            "signature",
-            sm.get(item.span.file)
-                .slice(Span::new(item.span.file, item.span.start, end))
-                .trim(),
-        );
+        r.set("signature", signature(item));
         out.push(r);
         match &item.kind {
             ItemKind::Resource(r) => symbols(&r.signatures, &format!("{prefix}{name}."), sm, out),
@@ -151,6 +158,195 @@ fn symbols(items: &[Item], prefix: &str, sm: &SourceMap, out: &mut Vec<Json>) {
             _ => {}
         }
     }
+}
+
+fn signature(item: &Item) -> String {
+    let mut item = item.clone();
+    item.docs.clear();
+    item.attrs.clear();
+    if let ItemKind::Fn(function) = &mut item.kind {
+        function.body = FnBody::None;
+    }
+    let file = File {
+        id: item.id,
+        span: item.span,
+        file: item.span.file,
+        profile: None,
+        items: vec![item],
+    };
+    laser_syntax::print_file(&file).trim().to_string()
+}
+
+fn mark_states(c: &Compilation, items: &mut Vec<Json>) {
+    for item in items.iter_mut() {
+        let span = item.get("span").cloned().unwrap_or(Json::Null);
+        let overlaps = |s: Span| {
+            let loc = laser_core::diag::span_json(&c.inputs.sources, s);
+            loc.get("file") == span.get("file")
+                && match (
+                    loc.get("start").and_then(Json::as_array),
+                    span.get("start").and_then(Json::as_array),
+                    span.get("end").and_then(Json::as_array),
+                ) {
+                    (Some(p), Some(a), Some(b)) => {
+                        let key = |x: &[Json]| (x[0].as_i64().unwrap(), x[1].as_i64().unwrap());
+                        key(p) >= key(a) && key(p) < key(b)
+                    }
+                    _ => false,
+                }
+        };
+        let invalid = c
+            .parse_diags
+            .items
+            .iter()
+            .chain(&c.check_diags.items)
+            .any(|d| d.severity == laser_core::Severity::Error && overlaps(d.span));
+        let state = c
+            .tables
+            .as_ref()
+            .and_then(|t| {
+                t.defs
+                    .iter()
+                    .find(|d| d.span.is_some_and(overlaps) && d.state.is_some())
+            })
+            .and_then(|d| d.state);
+        item.set(
+            "state",
+            if invalid || state == Some(laser_sema::ItemState::Invalid) {
+                "invalid"
+            } else if state == Some(laser_sema::ItemState::Incomplete) {
+                "incomplete"
+            } else {
+                "complete"
+            },
+        );
+    }
+    // Parser recovery may discard the malformed declaration entirely.
+    for d in c
+        .parse_diags
+        .items
+        .iter()
+        .filter(|d| d.severity == laser_core::Severity::Error)
+    {
+        let mut item = Json::object();
+        item.set("name", "<invalid>");
+        item.set("state", "invalid");
+        item.set("signature", Json::Null);
+        item.set(
+            "span",
+            laser_core::diag::span_json(&c.inputs.sources, d.span),
+        );
+        item.set("code", d.code);
+        items.push(item);
+    }
+}
+
+fn capabilities(c: &Compilation, out: &mut Json) {
+    let mut items = effects(c);
+    mark_states(c, &mut items);
+    out.set("items", Json::Array(items));
+    let Some(tables) = &c.tables else {
+        out.set("bounds", "unknown");
+        return;
+    };
+    let capability = |ty: &Ty| match ty {
+        Ty::Adt { def, .. } => matches!(
+            tables.def(*def).name.as_str(),
+            "Caps" | "Clock" | "Net" | "Console" | "Fs" | "Env" | "Random"
+        ),
+        _ => false,
+    };
+    let mut origins = Vec::new();
+    let mut main_parameters = Vec::new();
+    for (index, def) in tables.defs.iter().enumerate() {
+        let id = laser_sema::DefId(index as u32);
+        if let Some(sig) = tables.fn_sigs.get(&id) {
+            if def.span.is_none() {
+                continue;
+            }
+            for name in &sig.uses {
+                let mut origin = Json::object();
+                origin.set("kind", "uses");
+                origin.set("function", def.name.clone());
+                origin.set("capability", name.clone());
+                origin.set(
+                    "origin",
+                    if sig.uses_declared {
+                        "declared"
+                    } else {
+                        "inferred"
+                    },
+                );
+                origin.set("bounds", "unknown");
+                origin.set(
+                    "span",
+                    laser_core::diag::span_json(&c.inputs.sources, def.span.unwrap()),
+                );
+                origins.push(origin);
+            }
+            if tables.main == Some(id) {
+                for (param, _, ty) in &sig.params {
+                    if capability(ty) {
+                        let mut p = Json::object();
+                        p.set("name", tables.def(*param).name.clone());
+                        p.set("type", type_name(ty, tables));
+                        p.set("bounds", "unknown");
+                        main_parameters.push(p);
+                    }
+                }
+            }
+        }
+        if def.kind == laser_sema::DefKind::Provided {
+            let mut origin = Json::object();
+            origin.set("kind", "provide");
+            origin.set("name", def.name.clone());
+            origin.set("origin", "checked");
+            origin.set(
+                "type",
+                tables
+                    .def_types
+                    .get(&id)
+                    .map(|t| type_name(t, tables))
+                    .unwrap_or("unknown".into()),
+            );
+            origin.set("bounds", "unknown");
+            if let Some(span) = def.span {
+                origin.set("span", laser_core::diag::span_json(&c.inputs.sources, span));
+            }
+            origins.push(origin);
+        }
+    }
+    let locations = nodes::locations(&c.files)
+        .into_iter()
+        .collect::<std::collections::BTreeMap<_, _>>();
+    let mut closures = tables.closures.iter().collect::<Vec<_>>();
+    closures.sort_by_key(|(id, _)| id.0);
+    let mut transfers = Vec::new();
+    for (node, closure) in closures {
+        for (def, mode) in &closure.captures {
+            if let Some(ty) = tables.def_types.get(def).filter(|t| capability(t)) {
+                let mut transfer = Json::object();
+                transfer.set("name", tables.def(*def).name.clone());
+                transfer.set("type", type_name(ty, tables));
+                transfer.set("mode", format!("{mode:?}").to_lowercase());
+                transfer.set("escaping", closure.escaping);
+                transfer.set("origin", "checked");
+                transfer.set("bounds", "unknown");
+                if let Some(span) = locations.get(node) {
+                    transfer.set(
+                        "span",
+                        laser_core::diag::span_json(&c.inputs.sources, *span),
+                    );
+                }
+                transfers.push(transfer);
+            }
+        }
+    }
+    out.set("origins", Json::Array(origins));
+    out.set("main_parameters", Json::Array(main_parameters));
+    out.set("transfers", Json::Array(transfers));
+    out.set("bounds", "unknown");
+    out.set("aggregate_capture_authority", "unknown");
 }
 
 fn effects(c: &Compilation) -> Vec<Json> {
@@ -431,5 +627,113 @@ mod tests {
             "(string, bool)"
         );
         assert_eq!(type_name(&Ty::Error, &tables), "unknown");
+    }
+}
+
+#[cfg(test)]
+mod recovery_tests {
+    use super::*;
+    use std::collections::BTreeMap;
+
+    #[test]
+    fn signatures_use_the_printer_and_invalid_neighbors_keep_declared_interfaces() {
+        let c = Compilation::from_inputs(crate::session_compile::inputs(BTreeMap::from([("query.lsr".into(),
+            "// leading ordinary comment\n/// documentation\npub fn kept( x : i53 ) -> i53 ! {} { x }\nfn bad() -> i53 { unknown() }\n".into())])), true).unwrap();
+        assert_eq!(c.errors(), 1);
+        let mut found = Vec::new();
+        symbols(&c.files[0].items, "", &c.inputs.sources, &mut found);
+        mark_states(&c, &mut found);
+        assert_eq!(
+            found[0].get("signature").and_then(Json::as_str),
+            Some("pub fn kept(x: i53) -> i53 ! {}")
+        );
+        assert_eq!(
+            found[0].get("state").and_then(Json::as_str),
+            Some("complete")
+        );
+        assert_eq!(
+            found[1].get("state").and_then(Json::as_str),
+            Some("invalid")
+        );
+        let mut found = effects(&c);
+        mark_states(&c, &mut found);
+        assert_eq!(found[0].get("effects"), Some(&Json::Array(vec![])));
+        assert_eq!(
+            found[1].get("state").and_then(Json::as_str),
+            Some("invalid")
+        );
+    }
+
+    #[test]
+    fn capabilities_include_origins_main_and_checked_captures_in_source_order() {
+        let text = r#"
+fn count() -> size ! {io} uses net { net.pending() }
+pub fn main(caps: Caps) ! {alloc, io} {
+  provide caps.net as net { count() }
+  let console = caps.console
+  let callback = || console.print("message")
+}
+fn invalid() -> i53 { missing }
+"#;
+        let c = Compilation::from_inputs(
+            crate::session_compile::inputs(BTreeMap::from([("query.lsr".into(), text.into())])),
+            true,
+        )
+        .unwrap();
+        assert_eq!(c.errors(), 1, "{:?}", c.check_diags.items);
+        let mut result = Json::object();
+        capabilities(&c, &mut result);
+        let origins = result.get("origins").unwrap().as_array().unwrap();
+        assert!(
+            origins
+                .iter()
+                .any(|o| o.get("kind").and_then(Json::as_str) == Some("provide"))
+        );
+        assert!(
+            origins
+                .iter()
+                .any(|o| o.get("kind").and_then(Json::as_str) == Some("uses"))
+        );
+        assert_eq!(
+            result.get("main_parameters").unwrap().as_array().unwrap()[0]
+                .get("type")
+                .and_then(Json::as_str),
+            Some("Caps")
+        );
+        assert_eq!(
+            result.get("transfers").unwrap().as_array().unwrap()[0]
+                .get("type")
+                .and_then(Json::as_str),
+            Some("Console")
+        );
+        assert_eq!(result.get("bounds").and_then(Json::as_str), Some("unknown"));
+        let mut again = Json::object();
+        capabilities(&c, &mut again);
+        assert_eq!(result, again);
+    }
+
+    #[test]
+    fn malformed_declaration_is_reported_alongside_a_valid_neighbor() {
+        let c = Compilation::from_inputs(
+            crate::session_compile::inputs(BTreeMap::from([(
+                "query.lsr".into(),
+                "fn broken( { }\nfn kept() -> i53 { 42 }\n".into(),
+            )])),
+            true,
+        )
+        .unwrap();
+        assert!(c.errors() > 0);
+        let mut found = Vec::new();
+        symbols(&c.files[0].items, "", &c.inputs.sources, &mut found);
+        mark_states(&c, &mut found);
+        assert!(found.iter().any(
+            |item| item.get("name").and_then(Json::as_str) == Some("kept")
+                && item.get("state").and_then(Json::as_str) == Some("complete")
+        ));
+        assert!(
+            found
+                .iter()
+                .any(|item| item.get("state").and_then(Json::as_str) == Some("invalid"))
+        );
     }
 }
