@@ -1,0 +1,65 @@
+{
+  "arm": "batch",
+  "elapsed_seconds": 6.130304375000009,
+  "finished_at": "2026-10-21T06:56:59.528959+00:00",
+  "first_accepted_edit_seconds": 6.128848667,
+  "grade": {
+    "details": {
+      "checked": true,
+      "failures": [],
+      "oracle": "ca0f671e334136d67c0f69ce51373bb41302922418b3c53a8c5718e611d9e4cb",
+      "revision": "6795cf2bfa1eea160f13f9c3115b41a490c980fbbfd48705fb9a5952a896fd05",
+      "scope": "finite fixtures only; no general correctness claim",
+      "status": "tested",
+      "tests_run": 24
+    },
+    "passed": true
+  },
+  "id": "clamp/batch",
+  "passed": true,
+  "prompt_bytes": 3401,
+  "prompt_sha256": "b7da599fb2d3caed2f407ecde3218be0b85364baedc2d4dcae4f99ed2108e86f",
+  "provider": "grok",
+  "started_at": "2026-10-21T06:56:53.398919+00:00",
+  "status": "completed",
+  "study": "construction",
+  "task": "clamp",
+  "turns": [
+    {
+      "accepted_move": true,
+      "checker_seconds": 0.0008854169999921169,
+      "complete": true,
+      "elapsed_seconds": 6.126509292000009,
+      "feedback": "{\"checked_revision\": \"6795cf2bfa1eea160f13f9c3115b41a490c980fbbfd48705fb9a5952a896fd05\", \"expr\": {\"cond\": {\"left\": {\"name\": \"x\", \"op\": \"var\"}, \"op\": \"lt\", \"right\": {\"op\": \"lit\", \"value\": 0}}, \"else\": {\"cond\": {\"left\": {\"op\": \"lit\", \"value\": 9}, \"op\": \"lt\", \"right\": {\"name\": \"x\", \"op\": \"var\"}}, \"else\": {\"name\": \"x\", \"op\": \"var\"}, \"op\": \"if\", \"then\": {\"op\": \"lit\", \"value\": 9}}, \"op\": \"if\", \"then\": {\"op\": \"lit\", \"value\": 0}}, \"frontier\": [], \"obligations\": [], \"outcome\": \"checked\", \"resource_exit\": \"unavailable\", \"revision\": \"6795cf2bfa1eea160f13f9c3115b41a490c980fbbfd48705fb9a5952a896fd05\", \"tests\": \"pending\"}",
+      "parsed": {
+        "declared_tools": [],
+        "errors": [],
+        "event_count": 3,
+        "models": [
+          "grok-4.7"
+        ],
+        "tool_calls": [],
+        "unparsed": [],
+        "usage": [
+          {
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 1152,
+            "input_tokens": 6935,
+            "output_tokens": 508
+          },
+          {
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 1152,
+            "input_tokens": 6935,
+            "output_tokens": 508,
+            "server_tool_use": {
+              "web_search_requests": 0
+            }
+          }
+        ]
+      },
+      "status": "completed",
+      "turn": 1
+    }
+  ]
+}

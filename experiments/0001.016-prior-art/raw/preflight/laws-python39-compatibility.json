@@ -1,0 +1,9 @@
+{
+  "driver_pid": 10800,
+  "child_pid": 10801,
+  "exit": 1,
+  "exception": "AttributeError: 'int' object has no attribute 'bit_count'",
+  "cause": "Local python3 is Python 3.9; int.bit_count requires newer Python.",
+  "fix": "Use bin(mask).count(\"1\") for threshold cardinality, and equivalent zero/nonzero checks for administrator cardinality. Oracles and accepted bounds unchanged.",
+  "result_file_created": false
+}

@@ -1,0 +1,31 @@
+{
+  "source": "/Users/ccheever/projects/interview/src/project.ts",
+  "sha256": "6025f2c41958e16e40e97dd12f677069dee03f183b0949972bac92d3cb9387e5",
+  "selection": "one-question numeric subset; not the whole project function",
+  "excerpts": [
+    {
+      "line": 59,
+      "text": "// An example AI post gives way to a real one from the same provider."
+    },
+    {
+      "line": 60,
+      "text": "export const visible=(answers:Row[])=>answers.filter(a=>!a.sample||!a.provider||!answers.some(b=>b.provider===a.provider&&!b.sample));"
+    },
+    {
+      "line": 65,
+      "text": "  const score=(a:Row)=>g.scores.get(a.id)??0;"
+    },
+    {
+      "line": 66,
+      "text": "  const ranked=(question:string)=>visible(g.answersOf.get(question)??[]).sort((a,b)=>score(b)-score(a)||Number(a.created)-Number(b.created));"
+    },
+    {
+      "line": 89,
+      "text": "      const upvoters=g.upvotes.filter(v=>v.answer===a.id).map(v=>g.people.get(v.person)?.name).filter(Boolean);"
+    },
+    {
+      "line": 90,
+      "text": "      return {id:a.id,authorId:p.id,provider:a.provider,summary:a.summary,body:a.body,sample:a.sample,name:a.provider||p.name,initials:a.provider?a.provider.slice(0,1):p.initials,bio:a.provider?aiBio(a,'answer'):p.bio,score:score(a),vote:g.votes.find(v=>v.answer===a.id)?.direction??0,voters:upvoters.length?`Upvoted by ${upvoters.join(', ')}`:'No upvotes yet',comments:g.comments.filter(c=>c.answer===a.id).sort((x,y)=>Number(x.created)-Number(y.created)).map(c=>({id:c.id,body:c.body,name:g.people.get(c.author)?.name??'Member',initials:g.people.get(c.author)?.initials??'M'}))};"
+    }
+  ]
+}

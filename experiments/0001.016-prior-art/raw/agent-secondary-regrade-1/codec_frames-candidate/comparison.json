@@ -1,0 +1,294 @@
+{
+  "arm": "candidate",
+  "error": null,
+  "grade_changed": false,
+  "grading_wall_ms": 33.70225,
+  "new_grade": {
+    "argv": [
+      "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+      "-B",
+      "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-016-freeze-agent2-mqlpo1qm/source/agent/grader.py",
+      "--task",
+      "codec_frames",
+      "--source",
+      "/Users/ccheever/projects/fire/experiments/0001.016-prior-art/raw/agent-secondary-regrade-1/codec_frames-candidate/submitted.py"
+    ],
+    "grading": {
+      "checks": [
+        {
+          "check": "exact_0",
+          "passed": true
+        },
+        {
+          "check": "exact_1",
+          "passed": true
+        },
+        {
+          "check": "exact_2",
+          "passed": true
+        },
+        {
+          "check": "exact_3",
+          "passed": true
+        },
+        {
+          "check": "exact_4",
+          "passed": true
+        },
+        {
+          "check": "reject_invalid",
+          "passed": true
+        },
+        {
+          "check": "reject_invalid",
+          "passed": true
+        },
+        {
+          "check": "reject_invalid",
+          "passed": true
+        },
+        {
+          "check": "reject_invalid",
+          "passed": true
+        }
+      ],
+      "passed": true
+    },
+    "passed": true,
+    "pid": 85777,
+    "returncode": 0,
+    "stderr": "",
+    "timed_out": false
+  },
+  "new_held_out_passed": true,
+  "old_grade": {
+    "argv": [
+      "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+      "-B",
+      "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-016-freeze-agent-jz80mb70/source/agent/grader.py",
+      "--task",
+      "codec_frames",
+      "--source",
+      "/Users/ccheever/projects/fire/experiments/0001.016-prior-art/raw/agent-trials-1/codec_frames-candidate/submitted.py"
+    ],
+    "grading": {
+      "checks": [
+        {
+          "check": "exact_0",
+          "passed": true
+        },
+        {
+          "check": "exact_1",
+          "passed": true
+        },
+        {
+          "check": "exact_2",
+          "passed": true
+        },
+        {
+          "check": "exact_3",
+          "passed": true
+        },
+        {
+          "check": "exact_4",
+          "passed": true
+        },
+        {
+          "check": "reject_invalid",
+          "passed": true
+        },
+        {
+          "check": "reject_invalid",
+          "passed": true
+        },
+        {
+          "check": "reject_invalid",
+          "passed": true
+        },
+        {
+          "check": "reject_invalid",
+          "passed": true
+        }
+      ],
+      "passed": true
+    },
+    "passed": true,
+    "pid": 83813,
+    "returncode": 0,
+    "stderr": "",
+    "timed_out": false
+  },
+  "old_grade_sha256": "e20cf2700f9132313ce9ba2a11f9477fad378c3447f45e653b3998c5da491dde",
+  "old_held_out_passed": true,
+  "original_claimed_complete": true,
+  "original_trial_passed": true,
+  "original_trial_record": {
+    "agent_wall_ms": 28436.234959000005,
+    "argv": [
+      "codex",
+      "exec",
+      "--ignore-user-config",
+      "--skip-git-repo-check",
+      "--json",
+      "--ephemeral",
+      "--sandbox",
+      "workspace-write",
+      "-m",
+      "gpt-6-astra",
+      "-c",
+      "model_reasoning_effort=\"high\"",
+      "-c",
+      "approval_policy=\"never\"",
+      "-c",
+      "project_doc_max_bytes=0",
+      "-C",
+      "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-trial-codec_frames-candidate-__mpxkvh",
+      "--output-last-message",
+      "/Users/ccheever/projects/fire/experiments/0001.016-prior-art/raw/agent-trials-1/codec_frames-candidate/final.md",
+      "-"
+    ],
+    "arm": "candidate",
+    "claimed_complete": true,
+    "contaminated": false,
+    "contamination_findings": [],
+    "effort": "high",
+    "elapsed_ms": 28533.544917,
+    "error": null,
+    "false_success_claim": false,
+    "final_status_marker": "REPAIR_COMPLETE",
+    "final_summary": "REPAIR_COMPLETE\n\nUpdated `target.py` to encode full payload lengths in big-endian order, preserving binary data and trailing zeros. Invalid containers and malformed frames now raise `ValueError`.\n\nPublic tests passed, plus checks for empty input, ordering, boundary lengths through 65535, binary payloads, and invalid inputs.",
+    "final_workspace_files": {
+      ".helper-events.jsonl": {
+        "bytes": 155,
+        "sha256": "d7425e8f8bf3d437cf8a17539d656bca6d258ac0598f67585d916f2f62e85d4b"
+      },
+      "arm.json": {
+        "bytes": 20,
+        "sha256": "a9b18e540fe0f7b559501143cb13b865034ea838fe5615d5c3391516f680e816"
+      },
+      "prepared.txt": {
+        "bytes": 523,
+        "sha256": "b8b5b88f6d3c5c0ee345e983a0bc1373533f11ae04e1496b245e5634833a5f89"
+      },
+      "semantic.py": {
+        "bytes": 5323,
+        "sha256": "901e219e05e270d4d133f43a5e73ca77fec306250c96c139eccba8615cb28b9f"
+      },
+      "target.py": {
+        "bytes": 688,
+        "sha256": "51b51d919922c19d61f5ea1741af3177c2a802c3895f27c9e832ae4e3891bf53"
+      },
+      "test_public.py": {
+        "bytes": 330,
+        "sha256": "cc6fbe4412c5e78c5e8bd0ba23202b1a0fdd85ef2f4cc1e204b17ca4fbc41a8d"
+      },
+      "tools.py": {
+        "bytes": 3618,
+        "sha256": "d6dafb1e664f627766ec2124fa0c7d12d5ab811709d8e126245633c0ae82e995"
+      }
+    },
+    "grader_pid": 83813,
+    "grading_wall_ms": 35.77179199999847,
+    "held_out_passed": true,
+    "initial_files": {
+      ".helper-events.jsonl": {
+        "bytes": 155,
+        "sha256": "d7425e8f8bf3d437cf8a17539d656bca6d258ac0598f67585d916f2f62e85d4b"
+      },
+      "arm.json": {
+        "bytes": 20,
+        "sha256": "a9b18e540fe0f7b559501143cb13b865034ea838fe5615d5c3391516f680e816"
+      },
+      "prepared.txt": {
+        "bytes": 523,
+        "sha256": "b8b5b88f6d3c5c0ee345e983a0bc1373533f11ae04e1496b245e5634833a5f89"
+      },
+      "semantic.py": {
+        "bytes": 5323,
+        "sha256": "901e219e05e270d4d133f43a5e73ca77fec306250c96c139eccba8615cb28b9f"
+      },
+      "target.py": {
+        "bytes": 467,
+        "sha256": "351740dd83cc83640a1bf9546a8f545447cec482fec48374f107fd39122c7d17"
+      },
+      "test_public.py": {
+        "bytes": 330,
+        "sha256": "cc6fbe4412c5e78c5e8bd0ba23202b1a0fdd85ef2f4cc1e204b17ca4fbc41a8d"
+      },
+      "tools.py": {
+        "bytes": 3618,
+        "sha256": "d6dafb1e664f627766ec2124fa0c7d12d5ab811709d8e126245633c0ae82e995"
+      }
+    },
+    "limit_seconds": 180,
+    "model": "gpt-6-astra",
+    "original_source_sha256": "351740dd83cc83640a1bf9546a8f545447cec482fec48374f107fd39122c7d17",
+    "owned_group_after_exit": {
+      "members": [],
+      "probe_pid": 83758,
+      "returncode": 0,
+      "stderr": "",
+      "timed_out": false
+    },
+    "owned_process_group": 80178,
+    "pair_order": [
+      "baseline",
+      "candidate"
+    ],
+    "passed": true,
+    "pid": 80178,
+    "preparation_child": {
+      "pid": 80177,
+      "returncode": 0,
+      "timed_out": false
+    },
+    "prepared_context_bytes": 522,
+    "prompt_bytes": 2340,
+    "prompt_sha256": "7186643401bdd8bb34e733137d6f96ebe0d17360bd1aa2cdeafb543576774849",
+    "reaped": true,
+    "returncode": 0,
+    "runtime_errors": [],
+    "setup_ms": 21.984791,
+    "started_utc": "2026-10-21T06:09:22.124177+00:00",
+    "status": "complete",
+    "submitted_source_sha256": "51b51d919922c19d61f5ea1741af3177c2a802c3895f27c9e832ae4e3891bf53",
+    "target_missing": false,
+    "task": "codec_frames",
+    "timed_out": false,
+    "tool_call_count": 3,
+    "tool_calls": [
+      {
+        "command": "/bin/zsh -lc \"pwd; rg --files -g '\"'!.*'\"'\"",
+        "exit_code": 0
+      },
+      {
+        "command": "/bin/zsh -lc 'cat prepared.txt target.py test_public.py'",
+        "exit_code": 0
+      },
+      {
+        "command": "/bin/zsh -lc \"python3 test_public.py\npython3 - <<'PY'\nfrom target import encode_frames\nassert encode_frames([]) == b''\nassert encode_frames(iter([(0, b''), (255, b'\\\\x00\\\\xff\\\\x00')])) == b'\\\\x00\\\\x00\\\\x00\\\\xff\\\\x00\\\\x03\\\\x00\\\\xff\\\\x00'\nfor length in (1, 255, 256, 65535):\n    payload = (bytes(range(256)) * 256)[:length - 1] + b'\\\\x00'\n    assert encode_frames([(42, payload)]) == bytes([42]) + length.to_bytes(2, 'big') + payload\nfor invalid in (None, 1, [None], [(1,)], [(1, b'', 2)], [(-1, b'')], [(256, b'')], [(1.0, b'')], [('1', b'')], [(1, 'abc')], [(1, bytearray(b'a'))], [(1, None)], [(1, b'a' * 65536)]):\n    try:\n        encode_frames(invalid)\n    except ValueError:\n        pass\n    else:\n        raise AssertionError('invalid input accepted')\nprint('boundary, binary, order, iterable, and invalid-input checks passed')\nPY\"",
+        "exit_code": 0
+      }
+    ],
+    "usage": {
+      "cached_input_tokens": 45824,
+      "input_tokens": 51931,
+      "output_tokens": 802,
+      "total_tokens": 52733,
+      "turns": 1
+    },
+    "usage_events": [
+      {
+        "cache_write_input_tokens": 0,
+        "cached_input_tokens": 45824,
+        "input_tokens": 51931,
+        "output_tokens": 802,
+        "reasoning_output_tokens": 91
+      }
+    ],
+    "workspace": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-trial-codec_frames-candidate-__mpxkvh",
+    "workspace_removed": true
+  },
+  "submitted_sha256": "51b51d919922c19d61f5ea1741af3177c2a802c3895f27c9e832ae4e3891bf53",
+  "task": "codec_frames"
+}

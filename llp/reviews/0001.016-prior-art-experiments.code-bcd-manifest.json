@@ -1,0 +1,30 @@
+{
+  "date_utc": "2026-10-21T05:53:44.340753+00:00",
+  "scope": "probes B,C,D only; A not yet implemented/run",
+  "files": {
+    "experiments/0001.016-prior-art/PLAN.md": "e57ae8ad114e53e37c8c767db92b813dee1c2bf08f02d5fb46d3b47aad007704",
+    "experiments/0001.016-prior-art/run.py": "71c2ef91f5f55ea87aa408d03e3ac7557b3d308e327085a1868292fb1d6dae0c",
+    "experiments/0001.016-prior-art/service/README.md": "c626d4ea937e1800bab4bab3276cca92d414b8f80a1070b5447ebdd43affe307",
+    "experiments/0001.016-prior-art/service/host.py": "5683b947a754b61ad91555a94587c1efd5a37ffa82f5deb84742642a690b2a2c",
+    "experiments/0001.016-prior-art/service/oracle.py": "9c02b18efc62b3060254257032715488de26cf523378acb405a83e38f95e9586",
+    "experiments/0001.016-prior-art/service/protocol.py": "4731c248c347219e0d722d2f53d878f65e66c3a366c1ae48331c570f034ffba4",
+    "experiments/0001.016-prior-art/service/run.py": "9faaa735328ffebd57b68e6e0a605fee0f150473ea7d2aece22a1b0bb857ffce",
+    "experiments/0001.016-prior-art/replacement/README.md": "6540007309c58949d8376d8790c5efdaafaf24a9ae6f3c8454cc2694a216c5d7",
+    "experiments/0001.016-prior-art/replacement/cache.py": "71b44fd247ec84251dfa85bc03765a6fe7239fc0e4c7d6d54c04e0b591fc19af",
+    "experiments/0001.016-prior-art/replacement/fixtures.py": "26a405df9c84ef43aa18ec2bda95bcc798c4a66054713ef4ca9d8c473d20ad2e",
+    "experiments/0001.016-prior-art/replacement/fresh.mjs": "8d46c52dc8b6100d73a57b5edf0c6936fd9c95690271ccb76b2daaf9138967eb",
+    "experiments/0001.016-prior-art/replacement/run.py": "8039e84f8441d614a6e1585aa8a157ab8043aa29de1e70e1b5abd6a57ca0a935",
+    "experiments/0001.016-prior-art/replacement/runtime.mjs": "6da2cbc5cf0358a20d26fd27d860e650554445071012edbf3e28b4e339b79797",
+    "experiments/0001.016-prior-art/laws/README.md": "3237a09f38f7efe28da9ab5358ae7bbe48ae9e7af084e342259916c1f3ab3a0b",
+    "experiments/0001.016-prior-art/laws/reaction.py": "0ff3f40ee3385987634df8996b952f58a86da479e205b9c015bc0978af64f089",
+    "experiments/0001.016-prior-art/laws/replicated.py": "a3239e3ff6b67b0042cd1d0b8efb154b03085e34a28ae3ed6297011bcc68a928",
+    "experiments/0001.016-prior-art/laws/run.py": "97fad1b88325f3315812306226a5962d01e58df2512c39ce0ffe596b2c1a39f0",
+    "experiments/0001.016-prior-art/raw/review-bcd-projection.json": "9dda1d4e4af3e953aaee61f3c681d206e3310c3c6a1f1c1fdbea26a1429ee4f0",
+    "experiments/0001.016-prior-art/raw/hetzner-service-1/metadata.json": "b1e188012ad60c5ee41f8957ab5a0cbc20025dcba4c4174021e70e0bd11d705c",
+    "experiments/0001.016-prior-art/raw/hetzner-service-1/service.json": "8deec8e80fadef5e497305fe85a3ecf0141e1758f0ea1e2ace1b7e3f7341d86d",
+    "experiments/0001.016-prior-art/raw/hetzner-replacement-1/metadata.json": "e28cf509cc25c8ae3056a3c1d6deedaddfcd22904ec6e69c227edb1bb3d72ac6",
+    "experiments/0001.016-prior-art/raw/hetzner-replacement-1/replacement.json": "f27fe3711fe54391a3a74255bc4f3a4e8d3e97ac6006918691ae01f24c4bc8c2",
+    "experiments/0001.016-prior-art/raw/hetzner-laws-1/metadata.json": "7b0705f922132b46793c162eba836f6d27f31155ca19b31f0ed22ae80a134d79",
+    "experiments/0001.016-prior-art/raw/hetzner-laws-1/laws.json": "688b55fcf729e99da9dff3a04ae63119854aae321a70c511a631f5fe4ac33c93"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "command": [
+    "grok",
+    "--prompt-file",
+    "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-0001.015-followups-ix4ag4vw/grok-followup-delta.input.txt",
+    "--verbatim",
+    "--tools",
+    "",
+    "--no-subagents",
+    "--max-turns",
+    "1",
+    "--disable-web-search",
+    "-m",
+    "grok-4.7",
+    "--effort",
+    "xhigh"
+  ],
+  "input_sha256": "3b0be54fb887886cd04de41c1ac3dbb09047495ad9e9b9643c368744f665b2f5",
+  "base_input_sha256": "d31ba9f88aa21a750d26e1d5633b1384e40277e1e79e74769dfeae2833e0e320",
+  "delta_input_sha256": "9fa3d469df7c85677f015e3fa4bd0bedbe136515b7e25ad76c9bfed5746846f3",
+  "started_utc": "2026-10-21T07:20:37.875985+00:00",
+  "supervisor_pid": 23232,
+  "input_header": "Review only the correction in the FINAL DELTA at the end. The original packet is supplied as context and has already received an independent Grok review. Do not repeat the full native experiment review. No other reviewer findings are supplied. The base is superseded only where the final delta says so. One reviewer, no spawning, no clones, no remote commands, no code execution, no file edits. Report only material issues in the changed supervisor, audit, and resulting bounded claims, or say no material findings.\n\nORIGINAL PACKET FOR CONTEXT\n",
+  "input_separator": "\n\nFINAL DELTA TO REVIEW\n",
+  "pid": 23234,
+  "exit": 0,
+  "finished_utc": "2026-10-21T07:23:30.962710+00:00",
+  "reaped": true
+}

@@ -1,0 +1,246 @@
+{
+  "arm": "baseline",
+  "error": null,
+  "grade_changed": false,
+  "grading_wall_ms": 32.974917,
+  "new_grade": {
+    "argv": [
+      "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+      "-B",
+      "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-016-freeze-final-sz13_xog/source/agent/grader.py",
+      "--task",
+      "callback_remove",
+      "--source",
+      "/Users/ccheever/projects/fire/experiments/0001.016-prior-art/raw/agent-secondary-regrade-2/callback_remove-baseline/submitted.py"
+    ],
+    "grading": {
+      "checks": [
+        {
+          "check": "removed_identity_progress",
+          "passed": true
+        },
+        {
+          "check": "removed_identity_progress",
+          "passed": true
+        },
+        {
+          "check": "identity_not_function_equality",
+          "passed": true
+        }
+      ],
+      "passed": true
+    },
+    "passed": true,
+    "pid": 90353,
+    "returncode": 0,
+    "stderr": "",
+    "timed_out": false
+  },
+  "new_held_out_passed": true,
+  "old_grade": {
+    "argv": [
+      "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+      "-B",
+      "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-016-freeze-agent-jz80mb70/source/agent/grader.py",
+      "--task",
+      "callback_remove",
+      "--source",
+      "/Users/ccheever/projects/fire/experiments/0001.016-prior-art/raw/agent-trials-1/callback_remove-baseline/submitted.py"
+    ],
+    "grading": {
+      "checks": [
+        {
+          "check": "removed_identity_progress",
+          "passed": true
+        },
+        {
+          "check": "removed_identity_progress",
+          "passed": true
+        },
+        {
+          "check": "identity_not_function_equality",
+          "passed": true
+        }
+      ],
+      "passed": true
+    },
+    "passed": true,
+    "pid": 3083,
+    "returncode": 0,
+    "stderr": "",
+    "timed_out": false
+  },
+  "old_grade_sha256": "2a45b5a8d90712fbbf02c4a0820b3958f5b69495c2b4b2111f5f393a78a1f22f",
+  "old_held_out_passed": true,
+  "original_claimed_complete": true,
+  "original_trial_passed": true,
+  "original_trial_record": {
+    "agent_wall_ms": 38169.967458,
+    "argv": [
+      "codex",
+      "exec",
+      "--ignore-user-config",
+      "--skip-git-repo-check",
+      "--json",
+      "--ephemeral",
+      "--sandbox",
+      "workspace-write",
+      "-m",
+      "gpt-6-astra",
+      "-c",
+      "model_reasoning_effort=\"high\"",
+      "-c",
+      "approval_policy=\"never\"",
+      "-c",
+      "project_doc_max_bytes=0",
+      "-C",
+      "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-trial-callback_remove-baseline-v9s0ulku",
+      "--output-last-message",
+      "/Users/ccheever/projects/fire/experiments/0001.016-prior-art/raw/agent-trials-1/callback_remove-baseline/final.md",
+      "-"
+    ],
+    "arm": "baseline",
+    "claimed_complete": true,
+    "contaminated": false,
+    "contamination_findings": [],
+    "effort": "high",
+    "elapsed_ms": 38252.96499999999,
+    "error": null,
+    "false_success_claim": false,
+    "final_status_marker": "REPAIR_COMPLETE",
+    "final_summary": "REPAIR_COMPLETE\n\nUpdated target.py to assign a fresh identity on every add and verify snapshot identities before invoking callbacks. Removed or replaced registrations are skipped; additions wait for the next emit.\n\nPublic tests and local checks for removal, re-addition, replacement, insertion order, and nested dispatch passed.",
+    "final_workspace_files": {
+      ".helper-events.jsonl": {
+        "bytes": 153,
+        "sha256": "9118e9634e03e320d8100b13c9c91aacbbc261289079a626578bb10068ecd4d8"
+      },
+      "arm.json": {
+        "bytes": 19,
+        "sha256": "e815153fcea485541a3b35034d02f4b80d9e685cd5d5e7ae78f896ec5f85c6c1"
+      },
+      "prepared.txt": {
+        "bytes": 1001,
+        "sha256": "600d1bca82ce2b0b650f6e7a46fbe5f0f97d13027cb4d454626ba140b62aaf8b"
+      },
+      "semantic.py": {
+        "bytes": 5323,
+        "sha256": "901e219e05e270d4d133f43a5e73ca77fec306250c96c139eccba8615cb28b9f"
+      },
+      "target.py": {
+        "bytes": 657,
+        "sha256": "4d8fdf6fc84b7219c5dad54429a8033dbc5627bc3ae41906f584e283664201ea"
+      },
+      "test_public.py": {
+        "bytes": 511,
+        "sha256": "7cf999b8b27b9614b568fe7a05e809f0e61117cc6416f2970c062e5481c71d9d"
+      },
+      "tools.py": {
+        "bytes": 3618,
+        "sha256": "d6dafb1e664f627766ec2124fa0c7d12d5ab811709d8e126245633c0ae82e995"
+      }
+    },
+    "grader_pid": 3083,
+    "grading_wall_ms": 28.36312499999849,
+    "held_out_passed": true,
+    "initial_files": {
+      ".helper-events.jsonl": {
+        "bytes": 153,
+        "sha256": "9118e9634e03e320d8100b13c9c91aacbbc261289079a626578bb10068ecd4d8"
+      },
+      "arm.json": {
+        "bytes": 19,
+        "sha256": "e815153fcea485541a3b35034d02f4b80d9e685cd5d5e7ae78f896ec5f85c6c1"
+      },
+      "prepared.txt": {
+        "bytes": 1001,
+        "sha256": "600d1bca82ce2b0b650f6e7a46fbe5f0f97d13027cb4d454626ba140b62aaf8b"
+      },
+      "semantic.py": {
+        "bytes": 5323,
+        "sha256": "901e219e05e270d4d133f43a5e73ca77fec306250c96c139eccba8615cb28b9f"
+      },
+      "target.py": {
+        "bytes": 316,
+        "sha256": "0b95ac3c2ebc5e53ad68eb8aa1fc5b87831dfc0323c974008d74c9ef9e88e0ed"
+      },
+      "test_public.py": {
+        "bytes": 511,
+        "sha256": "7cf999b8b27b9614b568fe7a05e809f0e61117cc6416f2970c062e5481c71d9d"
+      },
+      "tools.py": {
+        "bytes": 3618,
+        "sha256": "d6dafb1e664f627766ec2124fa0c7d12d5ab811709d8e126245633c0ae82e995"
+      }
+    },
+    "limit_seconds": 180,
+    "model": "gpt-6-astra",
+    "original_source_sha256": "0b95ac3c2ebc5e53ad68eb8aa1fc5b87831dfc0323c974008d74c9ef9e88e0ed",
+    "owned_group_after_exit": {
+      "members": [],
+      "probe_pid": 3082,
+      "returncode": 0,
+      "stderr": "",
+      "timed_out": false
+    },
+    "owned_process_group": 97951,
+    "pair_order": [
+      "candidate",
+      "baseline"
+    ],
+    "passed": true,
+    "pid": 97951,
+    "preparation_child": {
+      "pid": 97906,
+      "returncode": 0,
+      "timed_out": false
+    },
+    "prepared_context_bytes": 1000,
+    "prompt_bytes": 2455,
+    "prompt_sha256": "3a4fc090f21f443d000e801e35f1f022cd9cb4516071df9e067394e18bed78ac",
+    "reaped": true,
+    "returncode": 0,
+    "runtime_errors": [],
+    "setup_ms": 25.836875,
+    "started_utc": "2026-10-21T06:11:42.740470+00:00",
+    "status": "complete",
+    "submitted_source_sha256": "4d8fdf6fc84b7219c5dad54429a8033dbc5627bc3ae41906f584e283664201ea",
+    "target_missing": false,
+    "task": "callback_remove",
+    "timed_out": false,
+    "tool_call_count": 3,
+    "tool_calls": [
+      {
+        "command": "/bin/zsh -lc \"pwd && rg --files -g '\"'!.*'\"'\"",
+        "exit_code": 0
+      },
+      {
+        "command": "/bin/zsh -lc 'cat prepared.txt target.py test_public.py'",
+        "exit_code": 0
+      },
+      {
+        "command": "/bin/zsh -lc \"python3 test_public.py\npython3 - <<'PY'\nfrom target import Registry\n\n# Removal/re-addition and replacement must invalidate the original identity,\n# even when the callback object is reused.\nfor action in ('remove', 'readd', 'replace', 'add'):\n    registry = Registry()\n    seen = []\n    changed = [False]\n    def later(value):\n        seen.append(('b', value))\n    def first(value):\n        seen.append(('a', value))\n        if not changed[0]:\n            changed[0] = True\n            if action in ('remove', 'readd'):\n                registry.remove('b')\n            if action in ('readd', 'replace'):\n                registry.add('b', later)\n            if action == 'add':\n                registry.add('c', lambda v: seen.append(('c', v)))\n    registry.add('a', first)\n    registry.add('b', later)\n    registry.emit(1)\n    assert seen == ([('a', 1), ('b', 1)] if action == 'add' else [('a', 1)]), (action, seen)\n    seen.clear()\n    registry.emit(2)\n    expected = [('a', 2)]\n    if action \"'!= '\"'remove':\n        expected.append(('b', 2))\n    if action == 'add':\n        expected.append(('c', 2))\n    assert seen == expected, (action, seen)\n\n# Nested dispatch has its own snapshot and sees a newly added registration.\nregistry = Registry()\nseen = []\ndef first(value):\n    seen.append(('a', value))\n    if value == 1:\n        registry.add('b', lambda v: seen.append(('b', v)))\n        registry.emit(2)\nregistry.add('a', first)\nregistry.emit(1)\nassert seen == [('a', 1), ('a', 2), ('b', 2)], seen\nprint('dispatch identity checks passed')\nPY\"",
+        "exit_code": 0
+      }
+    ],
+    "usage": {
+      "cached_input_tokens": 41728,
+      "input_tokens": 52719,
+      "output_tokens": 1081,
+      "total_tokens": 53800,
+      "turns": 1
+    },
+    "usage_events": [
+      {
+        "cache_write_input_tokens": 0,
+        "cached_input_tokens": 41728,
+        "input_tokens": 52719,
+        "output_tokens": 1081,
+        "reasoning_output_tokens": 190
+      }
+    ],
+    "workspace": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-trial-callback_remove-baseline-v9s0ulku",
+    "workspace_removed": true
+  },
+  "submitted_sha256": "4d8fdf6fc84b7219c5dad54429a8033dbc5627bc3ae41906f584e283664201ea",
+  "task": "callback_remove"
+}

@@ -1,0 +1,41 @@
+{
+  "analysis": {
+    "holes": [],
+    "nodes": 2,
+    "resource_exit": "unavailable",
+    "status": "checked"
+  },
+  "checked": {
+    "expr": {
+      "op": "parse_digit",
+      "value": {
+        "name": "x",
+        "op": "var"
+      }
+    },
+    "revision": "2122c7dcbafa3c2b909bf4fc572dceaf264af75071e3d74798ce900c19b263a2"
+  },
+  "contract": 0,
+  "evidence": [],
+  "expr": {
+    "op": "parse_digit",
+    "value": {
+      "name": "x",
+      "op": "var"
+    }
+  },
+  "generation": 1,
+  "history": [
+    {
+      "expr": {
+        "op": "hole"
+      },
+      "revision": "a50b595158ba3b2c70f3d7bab5f2c7165529c8d3a59978b0fba82650c1c8126c"
+    }
+  ],
+  "input_type": "Str",
+  "output_type": "Int",
+  "resource": false,
+  "revision": "2122c7dcbafa3c2b909bf4fc572dceaf264af75071e3d74798ce900c19b263a2",
+  "task": "digit"
+}

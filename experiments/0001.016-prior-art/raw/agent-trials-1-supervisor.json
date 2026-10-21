@@ -1,0 +1,21 @@
+{
+  "started_utc": "2026-10-21T06:08:50.015083+00:00",
+  "argv": [
+    "python3",
+    "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-016-freeze-agent-jz80mb70/source/agent/trials.py",
+    "--output",
+    "/Users/ccheever/projects/fire/experiments/0001.016-prior-art/raw/agent-trials-1",
+    "--jobs",
+    "2"
+  ],
+  "cwd": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-016-freeze-agent-jz80mb70/source/agent",
+  "source_freeze": "agent-source-freeze.json",
+  "load": [
+    3.48583984375,
+    4.38037109375,
+    5.05419921875
+  ],
+  "pid": 76155,
+  "exit": 0,
+  "finished_utc": "2026-10-21T06:15:22.297279+00:00"
+}

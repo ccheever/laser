@@ -1,0 +1,23 @@
+{
+  "frozenBeforeImplementation": "2026-10-21",
+  "sourceSha256": "a48586af96803b4784bb34b0e139970b1c24481d1b0ad06dad54dbcea4d24d66",
+  "scope": "Experiment semantics only; not an application or Fire protocol defect claim.",
+  "original": {
+    "overlap": "new",
+    "partitions": ["alice-b1", "bob-b1", "alice-b2"],
+    "publishedBeforeEdit": true,
+    "staleMarkerAfterEdit": false,
+    "reopened": "new"
+  },
+  "coordinator": [
+    {"name":"draft-commit-death","expect":{"draft":"old","ops":0,"posts":0,"callbacks":0}},
+    {"name":"enqueue-commit-death","expect":{"draft":"old","queued":1,"posts":0,"callbacks":0},"broken":"lose-enqueue"},
+    {"name":"unknown-ack-retry","expect":{"draft":null,"published":1,"posts":1,"callbacks":1},"broken":"duplicate"},
+    {"name":"ack-commit-death","expect":{"draft":null,"published":1,"posts":1,"callbacks":1}},
+    {"name":"revoke-before-publish","expect":{"draft":"old","refused":1,"posts":0,"feedback":"refused"},"broken":"ignore-authority"},
+    {"name":"switch-account-late-callback","expect":{"draft":null,"published":1,"posts":1,"callbacks":0,"active":"bob","feedback":""},"broken":"cross-account-callback"},
+    {"name":"newer-edit-old-failure","expect":{"draft":"new","refused":1,"posts":0,"callbacks":0,"feedback":""},"broken":"delete-newer"},
+    {"name":"queue-progress","expect":{"draft":null,"published":1,"posts":1,"callbacks":1},"broken":"no-progress"},
+    {"name":"immutable-operation-binding","expect":{"draft":null,"published":1,"posts":1,"bindingRefusals":3,"postBody":"old","postActor":"alice"},"broken":"mutable-binding"}
+  ]
+}

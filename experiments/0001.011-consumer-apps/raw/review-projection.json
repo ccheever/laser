@@ -1,0 +1,3597 @@
+{
+  "data": {
+    "summary": {
+      "baselineCases": 50,
+      "baselinePassed": 50,
+      "typechecks": 7,
+      "typechecksPassed": 7,
+      "controls": [
+        {
+          "arm": "manual",
+          "mode": "omit-null",
+          "witness": "clear-nullable",
+          "rejected": [
+            "clear-nullable",
+            "form-blank-clear"
+          ],
+          "pass": true
+        },
+        {
+          "arm": "descriptor",
+          "mode": "omit-null",
+          "witness": "clear-nullable",
+          "rejected": [
+            "clear-nullable",
+            "form-blank-clear"
+          ],
+          "pass": true
+        },
+        {
+          "arm": "manual",
+          "mode": "leak-private",
+          "witness": "omit-preserves",
+          "rejected": [
+            "upgrade-old-storage",
+            "omit-preserves",
+            "set-nullable",
+            "clear-nullable",
+            "old-writer-preserves",
+            "rejection-after-success",
+            "form-untouched",
+            "form-raw-set",
+            "form-blank-clear",
+            "old-reader-public-evolution"
+          ],
+          "pass": true
+        },
+        {
+          "arm": "descriptor",
+          "mode": "leak-private",
+          "witness": "omit-preserves",
+          "rejected": [
+            "upgrade-old-storage",
+            "omit-preserves",
+            "set-nullable",
+            "clear-nullable",
+            "old-writer-preserves",
+            "rejection-after-success",
+            "form-untouched",
+            "form-raw-set",
+            "form-blank-clear",
+            "old-reader-public-evolution"
+          ],
+          "pass": true
+        },
+        {
+          "arm": "manual",
+          "mode": "accept-invalid",
+          "witness": "wrong-nullable-type",
+          "rejected": [
+            "wrong-nullable-type",
+            "atomic-rejection",
+            "rejection-after-success"
+          ],
+          "pass": true
+        },
+        {
+          "arm": "descriptor",
+          "mode": "accept-invalid",
+          "witness": "wrong-nullable-type",
+          "rejected": [
+            "wrong-nullable-type",
+            "atomic-rejection",
+            "rejection-after-success"
+          ],
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    "typechecks": [
+      {
+        "name": "positive",
+        "pid": 2256099,
+        "command": [
+          "/home/ccheever/.local/node-v24.13.1-linux-x64/bin/node",
+          "/home/ccheever/projects/exact2-pr243/node_modules/typescript/lib/tsc.js",
+          "--noEmit",
+          "--strict",
+          "--exactOptionalPropertyTypes",
+          "--noUncheckedIndexedAccess",
+          "--target",
+          "ES2023",
+          "--module",
+          "nodenext",
+          "--moduleResolution",
+          "nodenext",
+          "--allowImportingTsExtensions",
+          "--skipLibCheck",
+          "false",
+          "--types",
+          "",
+          "--ignoreConfig",
+          "sqlite.d.ts",
+          "contracts.ts",
+          "storage.ts",
+          "manual.ts",
+          "descriptor.ts"
+        ],
+        "exit": 0,
+        "pass": true
+      },
+      {
+        "name": "manual-value",
+        "pid": 2256299,
+        "command": [
+          "/home/ccheever/.local/node-v24.13.1-linux-x64/bin/node",
+          "/home/ccheever/projects/exact2-pr243/node_modules/typescript/lib/tsc.js",
+          "--noEmit",
+          "--strict",
+          "--exactOptionalPropertyTypes",
+          "--noUncheckedIndexedAccess",
+          "--target",
+          "ES2023",
+          "--module",
+          "nodenext",
+          "--moduleResolution",
+          "nodenext",
+          "--allowImportingTsExtensions",
+          "--skipLibCheck",
+          "false",
+          "--types",
+          "",
+          "--ignoreConfig",
+          "sqlite.d.ts",
+          "negative/manual-value.ts"
+        ],
+        "exit": 1,
+        "expectedCode": "2322",
+        "pass": true
+      },
+      {
+        "name": "manual-private",
+        "pid": 2256417,
+        "command": [
+          "/home/ccheever/.local/node-v24.13.1-linux-x64/bin/node",
+          "/home/ccheever/projects/exact2-pr243/node_modules/typescript/lib/tsc.js",
+          "--noEmit",
+          "--strict",
+          "--exactOptionalPropertyTypes",
+          "--noUncheckedIndexedAccess",
+          "--target",
+          "ES2023",
+          "--module",
+          "nodenext",
+          "--moduleResolution",
+          "nodenext",
+          "--allowImportingTsExtensions",
+          "--skipLibCheck",
+          "false",
+          "--types",
+          "",
+          "--ignoreConfig",
+          "sqlite.d.ts",
+          "negative/manual-private.ts"
+        ],
+        "exit": 1,
+        "expectedCode": "2353",
+        "pass": true
+      },
+      {
+        "name": "manual-unvalidated",
+        "pid": 2256536,
+        "command": [
+          "/home/ccheever/.local/node-v24.13.1-linux-x64/bin/node",
+          "/home/ccheever/projects/exact2-pr243/node_modules/typescript/lib/tsc.js",
+          "--noEmit",
+          "--strict",
+          "--exactOptionalPropertyTypes",
+          "--noUncheckedIndexedAccess",
+          "--target",
+          "ES2023",
+          "--module",
+          "nodenext",
+          "--moduleResolution",
+          "nodenext",
+          "--allowImportingTsExtensions",
+          "--skipLibCheck",
+          "false",
+          "--types",
+          "",
+          "--ignoreConfig",
+          "sqlite.d.ts",
+          "negative/manual-unvalidated.ts"
+        ],
+        "exit": 1,
+        "expectedCode": "2322",
+        "pass": true
+      },
+      {
+        "name": "descriptor-value",
+        "pid": 2256662,
+        "command": [
+          "/home/ccheever/.local/node-v24.13.1-linux-x64/bin/node",
+          "/home/ccheever/projects/exact2-pr243/node_modules/typescript/lib/tsc.js",
+          "--noEmit",
+          "--strict",
+          "--exactOptionalPropertyTypes",
+          "--noUncheckedIndexedAccess",
+          "--target",
+          "ES2023",
+          "--module",
+          "nodenext",
+          "--moduleResolution",
+          "nodenext",
+          "--allowImportingTsExtensions",
+          "--skipLibCheck",
+          "false",
+          "--types",
+          "",
+          "--ignoreConfig",
+          "sqlite.d.ts",
+          "negative/descriptor-value.ts"
+        ],
+        "exit": 1,
+        "expectedCode": "2322",
+        "pass": true
+      },
+      {
+        "name": "descriptor-private",
+        "pid": 2256845,
+        "command": [
+          "/home/ccheever/.local/node-v24.13.1-linux-x64/bin/node",
+          "/home/ccheever/projects/exact2-pr243/node_modules/typescript/lib/tsc.js",
+          "--noEmit",
+          "--strict",
+          "--exactOptionalPropertyTypes",
+          "--noUncheckedIndexedAccess",
+          "--target",
+          "ES2023",
+          "--module",
+          "nodenext",
+          "--moduleResolution",
+          "nodenext",
+          "--allowImportingTsExtensions",
+          "--skipLibCheck",
+          "false",
+          "--types",
+          "",
+          "--ignoreConfig",
+          "sqlite.d.ts",
+          "negative/descriptor-private.ts"
+        ],
+        "exit": 1,
+        "expectedCode": "2353",
+        "pass": true
+      },
+      {
+        "name": "descriptor-unvalidated",
+        "pid": 2256934,
+        "command": [
+          "/home/ccheever/.local/node-v24.13.1-linux-x64/bin/node",
+          "/home/ccheever/projects/exact2-pr243/node_modules/typescript/lib/tsc.js",
+          "--noEmit",
+          "--strict",
+          "--exactOptionalPropertyTypes",
+          "--noUncheckedIndexedAccess",
+          "--target",
+          "ES2023",
+          "--module",
+          "nodenext",
+          "--moduleResolution",
+          "nodenext",
+          "--allowImportingTsExtensions",
+          "--skipLibCheck",
+          "false",
+          "--types",
+          "",
+          "--ignoreConfig",
+          "sqlite.d.ts",
+          "negative/descriptor-unvalidated.ts"
+        ],
+        "exit": 1,
+        "expectedCode": "2322",
+        "pass": true
+      }
+    ],
+    "compilerVersion": "Version 7.0.2"
+  },
+  "lifecycle": {
+    "ok": true,
+    "original": {
+      "actual": {
+        "overlap": "new",
+        "reopened": "new",
+        "partitions": [
+          "alice-b1",
+          "bob-b1",
+          "alice-b2"
+        ],
+        "publishedBeforeEdit": true,
+        "staleMarkerAfterEdit": false,
+        "order": [
+          "new-first",
+          "old-after-new",
+          "new-first",
+          "new-first",
+          "new-first",
+          "new-first"
+        ]
+      },
+      "failures": []
+    },
+    "scenarios": [
+      {
+        "name": "draft-commit-death",
+        "broken": null,
+        "expected": {
+          "draft": "old",
+          "ops": 0,
+          "posts": 0,
+          "callbacks": 0
+        },
+        "actual": {
+          "draft": "old",
+          "ops": 0,
+          "queued": 0,
+          "published": 0,
+          "refused": 0,
+          "posts": 0,
+          "callbacks": 0,
+          "active": "alice",
+          "feedback": "",
+          "postBody": null,
+          "postActor": null
+        },
+        "failures": []
+      },
+      {
+        "name": "enqueue-commit-death",
+        "broken": null,
+        "expected": {
+          "draft": "old",
+          "queued": 1,
+          "posts": 0,
+          "callbacks": 0
+        },
+        "actual": {
+          "draft": "old",
+          "ops": 1,
+          "queued": 1,
+          "published": 0,
+          "refused": 0,
+          "posts": 0,
+          "callbacks": 0,
+          "active": "alice",
+          "feedback": "",
+          "postBody": null,
+          "postActor": null
+        },
+        "failures": []
+      },
+      {
+        "name": "unknown-ack-retry",
+        "broken": null,
+        "expected": {
+          "draft": null,
+          "published": 1,
+          "posts": 1,
+          "callbacks": 1
+        },
+        "actual": {
+          "draft": null,
+          "ops": 1,
+          "queued": 0,
+          "published": 1,
+          "refused": 0,
+          "posts": 1,
+          "callbacks": 1,
+          "active": "alice",
+          "feedback": "published",
+          "postBody": "old",
+          "postActor": "alice"
+        },
+        "failures": []
+      },
+      {
+        "name": "ack-commit-death",
+        "broken": null,
+        "expected": {
+          "draft": null,
+          "published": 1,
+          "posts": 1,
+          "callbacks": 1
+        },
+        "actual": {
+          "draft": null,
+          "ops": 1,
+          "queued": 0,
+          "published": 1,
+          "refused": 0,
+          "posts": 1,
+          "callbacks": 1,
+          "active": "alice",
+          "feedback": "published",
+          "postBody": "old",
+          "postActor": "alice"
+        },
+        "failures": []
+      },
+      {
+        "name": "revoke-before-publish",
+        "broken": null,
+        "expected": {
+          "draft": "old",
+          "refused": 1,
+          "posts": 0,
+          "feedback": "refused"
+        },
+        "actual": {
+          "draft": "old",
+          "ops": 1,
+          "queued": 0,
+          "published": 0,
+          "refused": 1,
+          "posts": 0,
+          "callbacks": 1,
+          "active": "alice",
+          "feedback": "refused",
+          "postBody": null,
+          "postActor": null
+        },
+        "failures": []
+      },
+      {
+        "name": "switch-account-late-callback",
+        "broken": null,
+        "expected": {
+          "draft": null,
+          "published": 1,
+          "posts": 1,
+          "callbacks": 0,
+          "active": "bob",
+          "feedback": ""
+        },
+        "actual": {
+          "draft": null,
+          "ops": 1,
+          "queued": 0,
+          "published": 1,
+          "refused": 0,
+          "posts": 1,
+          "callbacks": 0,
+          "active": "bob",
+          "feedback": "",
+          "postBody": "old",
+          "postActor": "alice"
+        },
+        "failures": []
+      },
+      {
+        "name": "newer-edit-old-failure",
+        "broken": null,
+        "expected": {
+          "draft": "new",
+          "refused": 1,
+          "posts": 0,
+          "callbacks": 0,
+          "feedback": ""
+        },
+        "actual": {
+          "draft": "new",
+          "ops": 1,
+          "queued": 0,
+          "published": 0,
+          "refused": 1,
+          "posts": 0,
+          "callbacks": 0,
+          "active": "alice",
+          "feedback": "",
+          "postBody": null,
+          "postActor": null
+        },
+        "failures": []
+      },
+      {
+        "name": "queue-progress",
+        "broken": null,
+        "expected": {
+          "draft": null,
+          "published": 1,
+          "posts": 1,
+          "callbacks": 1
+        },
+        "actual": {
+          "draft": null,
+          "ops": 1,
+          "queued": 0,
+          "published": 1,
+          "refused": 0,
+          "posts": 1,
+          "callbacks": 1,
+          "active": "alice",
+          "feedback": "published",
+          "postBody": "old",
+          "postActor": "alice"
+        },
+        "failures": []
+      },
+      {
+        "name": "immutable-operation-binding",
+        "broken": null,
+        "expected": {
+          "draft": null,
+          "published": 1,
+          "posts": 1,
+          "bindingRefusals": 3,
+          "postBody": "old",
+          "postActor": "alice"
+        },
+        "actual": {
+          "draft": null,
+          "ops": 1,
+          "queued": 0,
+          "published": 1,
+          "refused": 0,
+          "posts": 1,
+          "callbacks": 1,
+          "active": "alice",
+          "feedback": "published",
+          "postBody": "old",
+          "postActor": "alice",
+          "bindingRefusals": 3
+        },
+        "failures": []
+      }
+    ],
+    "controls": [
+      {
+        "name": "enqueue-commit-death",
+        "broken": "lose-enqueue",
+        "expected": {
+          "draft": "old",
+          "queued": 1,
+          "posts": 0,
+          "callbacks": 0
+        },
+        "actual": {
+          "draft": "old",
+          "ops": 0,
+          "queued": 0,
+          "published": 0,
+          "refused": 0,
+          "posts": 0,
+          "callbacks": 0,
+          "active": "alice",
+          "feedback": "",
+          "postBody": null,
+          "postActor": null
+        },
+        "failures": [
+          {
+            "key": "queued",
+            "expected": 1,
+            "actual": 0
+          }
+        ],
+        "detected": true
+      },
+      {
+        "name": "unknown-ack-retry",
+        "broken": "duplicate",
+        "expected": {
+          "draft": null,
+          "published": 1,
+          "posts": 1,
+          "callbacks": 1
+        },
+        "actual": {
+          "draft": null,
+          "ops": 1,
+          "queued": 0,
+          "published": 1,
+          "refused": 0,
+          "posts": 2,
+          "callbacks": 1,
+          "active": "alice",
+          "feedback": "published",
+          "postBody": "old",
+          "postActor": "alice"
+        },
+        "failures": [
+          {
+            "key": "posts",
+            "expected": 1,
+            "actual": 2
+          }
+        ],
+        "detected": true
+      },
+      {
+        "name": "revoke-before-publish",
+        "broken": "ignore-authority",
+        "expected": {
+          "draft": "old",
+          "refused": 1,
+          "posts": 0,
+          "feedback": "refused"
+        },
+        "actual": {
+          "draft": null,
+          "ops": 1,
+          "queued": 0,
+          "published": 1,
+          "refused": 0,
+          "posts": 1,
+          "callbacks": 1,
+          "active": "alice",
+          "feedback": "published",
+          "postBody": "old",
+          "postActor": "alice"
+        },
+        "failures": [
+          {
+            "key": "draft",
+            "expected": "old",
+            "actual": null
+          },
+          {
+            "key": "refused",
+            "expected": 1,
+            "actual": 0
+          },
+          {
+            "key": "posts",
+            "expected": 0,
+            "actual": 1
+          },
+          {
+            "key": "feedback",
+            "expected": "refused",
+            "actual": "published"
+          }
+        ],
+        "detected": true
+      },
+      {
+        "name": "switch-account-late-callback",
+        "broken": "cross-account-callback",
+        "expected": {
+          "draft": null,
+          "published": 1,
+          "posts": 1,
+          "callbacks": 0,
+          "active": "bob",
+          "feedback": ""
+        },
+        "actual": {
+          "draft": null,
+          "ops": 1,
+          "queued": 0,
+          "published": 1,
+          "refused": 0,
+          "posts": 1,
+          "callbacks": 1,
+          "active": "bob",
+          "feedback": "published",
+          "postBody": "old",
+          "postActor": "alice"
+        },
+        "failures": [
+          {
+            "key": "callbacks",
+            "expected": 0,
+            "actual": 1
+          },
+          {
+            "key": "feedback",
+            "expected": "",
+            "actual": "published"
+          }
+        ],
+        "detected": true
+      },
+      {
+        "name": "newer-edit-old-failure",
+        "broken": "delete-newer",
+        "expected": {
+          "draft": "new",
+          "refused": 1,
+          "posts": 0,
+          "callbacks": 0,
+          "feedback": ""
+        },
+        "actual": {
+          "draft": null,
+          "ops": 1,
+          "queued": 0,
+          "published": 0,
+          "refused": 1,
+          "posts": 0,
+          "callbacks": 0,
+          "active": "alice",
+          "feedback": "",
+          "postBody": null,
+          "postActor": null
+        },
+        "failures": [
+          {
+            "key": "draft",
+            "expected": "new",
+            "actual": null
+          }
+        ],
+        "detected": true
+      },
+      {
+        "name": "queue-progress",
+        "broken": "no-progress",
+        "expected": {
+          "draft": null,
+          "published": 1,
+          "posts": 1,
+          "callbacks": 1
+        },
+        "actual": {
+          "draft": "old",
+          "ops": 1,
+          "queued": 1,
+          "published": 0,
+          "refused": 0,
+          "posts": 0,
+          "callbacks": 0,
+          "active": "alice",
+          "feedback": "",
+          "postBody": null,
+          "postActor": null
+        },
+        "failures": [
+          {
+            "key": "draft",
+            "expected": null,
+            "actual": "old"
+          },
+          {
+            "key": "published",
+            "expected": 1,
+            "actual": 0
+          },
+          {
+            "key": "posts",
+            "expected": 1,
+            "actual": 0
+          },
+          {
+            "key": "callbacks",
+            "expected": 1,
+            "actual": 0
+          }
+        ],
+        "detected": true
+      },
+      {
+        "name": "immutable-operation-binding",
+        "broken": "mutable-binding",
+        "expected": {
+          "draft": null,
+          "published": 1,
+          "posts": 1,
+          "bindingRefusals": 3,
+          "postBody": "old",
+          "postActor": "alice"
+        },
+        "actual": {
+          "draft": null,
+          "ops": 1,
+          "queued": 0,
+          "published": 1,
+          "refused": 0,
+          "posts": 1,
+          "callbacks": 1,
+          "active": "alice",
+          "feedback": "published",
+          "postBody": "old",
+          "postActor": "alice",
+          "bindingRefusals": 0
+        },
+        "failures": [
+          {
+            "key": "bindingRefusals",
+            "expected": 3,
+            "actual": 0
+          }
+        ],
+        "detected": true
+      }
+    ],
+    "failures": []
+  },
+  "lifecycle_processes": [
+    {
+      "pid": 2124102,
+      "command": {
+        "kind": "original-reopen"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": {
+          "reopened": "new",
+          "partitions": [
+            "alice-b1",
+            "bob-b1",
+            "alice-b2"
+          ]
+        }
+      }
+    },
+    {
+      "pid": 2124140,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": "draft-commit",
+      "checkpoints": [
+        {
+          "checkpoint": "draft-commit",
+          "pid": 2124140
+        }
+      ],
+      "expectedKill": true,
+      "code": null,
+      "signal": "SIGKILL"
+    },
+    {
+      "pid": 2124160,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 1
+      }
+    },
+    {
+      "pid": 2124174,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1",
+        "body": "old",
+        "rev": 1
+      },
+      "pause": "enqueue-commit",
+      "checkpoints": [
+        {
+          "checkpoint": "enqueue-commit",
+          "pid": 2124174
+        }
+      ],
+      "expectedKill": true,
+      "code": null,
+      "signal": "SIGKILL"
+    },
+    {
+      "pid": 2124246,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 1
+      }
+    },
+    {
+      "pid": 2124259,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1",
+        "body": "old",
+        "rev": 1
+      },
+      "pause": "enqueue-commit",
+      "checkpoints": [
+        {
+          "checkpoint": "enqueue-commit",
+          "pid": 2124259
+        }
+      ],
+      "expectedKill": true,
+      "code": null,
+      "signal": "SIGKILL"
+    },
+    {
+      "pid": 2124281,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 1
+      }
+    },
+    {
+      "pid": 2124296,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1",
+        "body": "old",
+        "rev": 1
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": {
+          "id": "op-1",
+          "actor": "alice",
+          "backend": "b1",
+          "prompt": "q",
+          "body": "old",
+          "rev": 1
+        }
+      }
+    },
+    {
+      "pid": 2124311,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1"
+      },
+      "pause": "server-commit",
+      "checkpoints": [
+        {
+          "checkpoint": "server-commit",
+          "pid": 2124311
+        }
+      ],
+      "expectedKill": true,
+      "code": null,
+      "signal": "SIGKILL"
+    },
+    {
+      "pid": 2124327,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1",
+        "offline": false
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "published"
+      }
+    },
+    {
+      "pid": 2124334,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 1
+      }
+    },
+    {
+      "pid": 2124345,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1",
+        "body": "old",
+        "rev": 1
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": {
+          "id": "op-1",
+          "actor": "alice",
+          "backend": "b1",
+          "prompt": "q",
+          "body": "old",
+          "rev": 1
+        }
+      }
+    },
+    {
+      "pid": 2124359,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1"
+      },
+      "pause": "server-commit",
+      "checkpoints": [
+        {
+          "checkpoint": "server-commit",
+          "pid": 2124359
+        }
+      ],
+      "expectedKill": true,
+      "code": null,
+      "signal": "SIGKILL"
+    },
+    {
+      "pid": 2124375,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1",
+        "offline": false
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "published"
+      }
+    },
+    {
+      "pid": 2124388,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 1
+      }
+    },
+    {
+      "pid": 2124406,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1",
+        "body": "old",
+        "rev": 1
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": {
+          "id": "op-1",
+          "actor": "alice",
+          "backend": "b1",
+          "prompt": "q",
+          "body": "old",
+          "rev": 1
+        }
+      }
+    },
+    {
+      "pid": 2124422,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1"
+      },
+      "pause": "ack-commit",
+      "checkpoints": [
+        {
+          "checkpoint": "ack-commit",
+          "pid": 2124422
+        }
+      ],
+      "expectedKill": true,
+      "code": null,
+      "signal": "SIGKILL"
+    },
+    {
+      "pid": 2124430,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1",
+        "offline": false
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "nothing queued"
+      }
+    },
+    {
+      "pid": 2124454,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 1
+      }
+    },
+    {
+      "pid": 2124473,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1",
+        "body": "old",
+        "rev": 1
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": {
+          "id": "op-1",
+          "actor": "alice",
+          "backend": "b1",
+          "prompt": "q",
+          "body": "old",
+          "rev": 1
+        }
+      }
+    },
+    {
+      "pid": 2124483,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1",
+        "offline": false
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "refused"
+      }
+    },
+    {
+      "pid": 2124498,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 1
+      }
+    },
+    {
+      "pid": 2124522,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1",
+        "body": "old",
+        "rev": 1
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": {
+          "id": "op-1",
+          "actor": "alice",
+          "backend": "b1",
+          "prompt": "q",
+          "body": "old",
+          "rev": 1
+        }
+      }
+    },
+    {
+      "pid": 2124550,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1",
+        "offline": false
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "published"
+      }
+    },
+    {
+      "pid": 2124579,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 1
+      }
+    },
+    {
+      "pid": 2124847,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1",
+        "body": "old",
+        "rev": 1
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": {
+          "id": "op-1",
+          "actor": "alice",
+          "backend": "b1",
+          "prompt": "q",
+          "body": "old",
+          "rev": 1
+        }
+      }
+    },
+    {
+      "pid": 2124921,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1"
+      },
+      "pause": "server-commit",
+      "checkpoints": [
+        {
+          "checkpoint": "server-commit",
+          "pid": 2124921
+        }
+      ],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "published"
+      }
+    },
+    {
+      "pid": 2124939,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 1
+      }
+    },
+    {
+      "pid": 2125048,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1",
+        "body": "old",
+        "rev": 1
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": {
+          "id": "op-1",
+          "actor": "alice",
+          "backend": "b1",
+          "prompt": "q",
+          "body": "old",
+          "rev": 1
+        }
+      }
+    },
+    {
+      "pid": 2125132,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1"
+      },
+      "pause": "server-commit",
+      "checkpoints": [
+        {
+          "checkpoint": "server-commit",
+          "pid": 2125132
+        }
+      ],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "published"
+      }
+    },
+    {
+      "pid": 2125199,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 1
+      }
+    },
+    {
+      "pid": 2125225,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1",
+        "body": "old",
+        "rev": 1
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": {
+          "id": "op-1",
+          "actor": "alice",
+          "backend": "b1",
+          "prompt": "q",
+          "body": "old",
+          "rev": 1
+        }
+      }
+    },
+    {
+      "pid": 2125255,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1"
+      },
+      "pause": "before-server",
+      "checkpoints": [
+        {
+          "checkpoint": "before-server",
+          "pid": 2125255
+        }
+      ],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "refused"
+      }
+    },
+    {
+      "pid": 2125313,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "new"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 2
+      }
+    },
+    {
+      "pid": 2125377,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 1
+      }
+    },
+    {
+      "pid": 2125402,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1",
+        "body": "old",
+        "rev": 1
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": {
+          "id": "op-1",
+          "actor": "alice",
+          "backend": "b1",
+          "prompt": "q",
+          "body": "old",
+          "rev": 1
+        }
+      }
+    },
+    {
+      "pid": 2125478,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1"
+      },
+      "pause": "before-server",
+      "checkpoints": [
+        {
+          "checkpoint": "before-server",
+          "pid": 2125478
+        }
+      ],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "refused"
+      }
+    },
+    {
+      "pid": 2125516,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "new"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 2
+      }
+    },
+    {
+      "pid": 2125556,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 1
+      }
+    },
+    {
+      "pid": 2125588,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1",
+        "body": "old",
+        "rev": 1
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": {
+          "id": "op-1",
+          "actor": "alice",
+          "backend": "b1",
+          "prompt": "q",
+          "body": "old",
+          "rev": 1
+        }
+      }
+    },
+    {
+      "pid": 2125659,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1",
+        "offline": true
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "deferred"
+      }
+    },
+    {
+      "pid": 2125702,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1",
+        "offline": false
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "published"
+      }
+    },
+    {
+      "pid": 2125715,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 1
+      }
+    },
+    {
+      "pid": 2125723,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1",
+        "body": "old",
+        "rev": 1
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": {
+          "id": "op-1",
+          "actor": "alice",
+          "backend": "b1",
+          "prompt": "q",
+          "body": "old",
+          "rev": 1
+        }
+      }
+    },
+    {
+      "pid": 2125741,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1",
+        "offline": true
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "deferred"
+      }
+    },
+    {
+      "pid": 2125796,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1",
+        "offline": false
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "deferred"
+      }
+    },
+    {
+      "pid": 2125814,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 1
+      }
+    },
+    {
+      "pid": 2125838,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1",
+        "body": "old",
+        "rev": 1
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": {
+          "id": "op-1",
+          "actor": "alice",
+          "backend": "b1",
+          "prompt": "q",
+          "body": "old",
+          "rev": 1
+        }
+      }
+    },
+    {
+      "pid": 2125857,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1",
+        "body": "tampered",
+        "rev": 1
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 1,
+      "signal": null,
+      "message": {
+        "error": "operation identity is already bound"
+      }
+    },
+    {
+      "pid": 2125869,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1",
+        "offline": false
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "published"
+      }
+    },
+    {
+      "pid": 2125886,
+      "command": {
+        "kind": "publish",
+        "id": "op-1",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "tampered",
+        "rev": 1,
+        "status": "published"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 1,
+      "signal": null,
+      "message": {
+        "error": "operation identity is already bound"
+      }
+    },
+    {
+      "pid": 2125932,
+      "command": {
+        "kind": "publish",
+        "id": "op-1",
+        "actor": "bob",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old",
+        "rev": 1,
+        "status": "published"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 1,
+      "signal": null,
+      "message": {
+        "error": "operation identity is already bound"
+      }
+    },
+    {
+      "pid": 2125943,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 1
+      }
+    },
+    {
+      "pid": 2125963,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1",
+        "body": "old",
+        "rev": 1
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": {
+          "id": "op-1",
+          "actor": "alice",
+          "backend": "b1",
+          "prompt": "q",
+          "body": "old",
+          "rev": 1
+        }
+      }
+    },
+    {
+      "pid": 2125970,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1",
+        "body": "tampered",
+        "rev": 1
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": {
+          "id": "op-1",
+          "actor": "alice",
+          "backend": "b1",
+          "prompt": "q",
+          "body": "old",
+          "rev": 1,
+          "status": "queued"
+        }
+      }
+    },
+    {
+      "pid": 2126159,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1",
+        "offline": false
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "published"
+      }
+    },
+    {
+      "pid": 2126990,
+      "command": {
+        "kind": "publish",
+        "id": "op-1",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "tampered",
+        "rev": 1,
+        "status": "published"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "published"
+      }
+    },
+    {
+      "pid": 2127208,
+      "command": {
+        "kind": "publish",
+        "id": "op-1",
+        "actor": "bob",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old",
+        "rev": 1,
+        "status": "published"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "published"
+      }
+    }
+  ],
+  "pipeline": {
+    "summary": {
+      "empty": {
+        "direct-ts": {
+          "n": 30,
+          "median_ns": 1843.0,
+          "p95_ns": 6439,
+          "p99_ns": 7101,
+          "min_ns": 530,
+          "max_ns": 7101,
+          "cycle_ns_per_sample": [
+            3203.7,
+            2755.1,
+            3222.8
+          ],
+          "cycle_median_ns_per_sample": 3203.7
+        },
+        "indexed-ts": {
+          "n": 30,
+          "median_ns": 3775.5,
+          "p95_ns": 10146,
+          "p99_ns": 10266,
+          "min_ns": 981,
+          "max_ns": 10266,
+          "cycle_ns_per_sample": [
+            4682.0,
+            5153.8,
+            4968.5
+          ],
+          "cycle_median_ns_per_sample": 4968.5
+        },
+        "indexed-rust": {
+          "n": 30,
+          "median_ns": 120.0,
+          "p95_ns": 170,
+          "p99_ns": 171,
+          "min_ns": 50,
+          "max_ns": 171,
+          "cycle_ns_per_sample": [
+            316.5,
+            611.9,
+            750.1
+          ],
+          "cycle_median_ns_per_sample": 611.9
+        }
+      },
+      "adversarial": {
+        "direct-ts": {
+          "n": 30,
+          "median_ns": 15634.0,
+          "p95_ns": 23615,
+          "p99_ns": 26190,
+          "min_ns": 12108,
+          "max_ns": 26190,
+          "cycle_ns_per_sample": [
+            17598.4,
+            19050.6,
+            17010.6
+          ],
+          "cycle_median_ns_per_sample": 17598.4
+        },
+        "indexed-ts": {
+          "n": 30,
+          "median_ns": 14641.5,
+          "p95_ns": 32900,
+          "p99_ns": 33600,
+          "min_ns": 9343,
+          "max_ns": 33600,
+          "cycle_ns_per_sample": [
+            16886.3,
+            16542.8,
+            16929.4
+          ],
+          "cycle_median_ns_per_sample": 16886.3
+        },
+        "indexed-rust": {
+          "n": 30,
+          "median_ns": 1802.5,
+          "p95_ns": 2193,
+          "p99_ns": 2204,
+          "min_ns": 882,
+          "max_ns": 2204,
+          "cycle_ns_per_sample": [
+            1083.6,
+            2013.0,
+            2163.3
+          ],
+          "cycle_median_ns_per_sample": 2013.0
+        }
+      },
+      "ordinary": {
+        "direct-ts": {
+          "n": 30,
+          "median_ns": 677721.5,
+          "p95_ns": 1113400,
+          "p99_ns": 1156765,
+          "min_ns": 517065,
+          "max_ns": 1156765,
+          "cycle_ns_per_sample": [
+            703977.9,
+            708819.2,
+            688418.6
+          ],
+          "cycle_median_ns_per_sample": 703977.9
+        },
+        "indexed-ts": {
+          "n": 30,
+          "median_ns": 306509.5,
+          "p95_ns": 506760,
+          "p99_ns": 700551,
+          "min_ns": 95303,
+          "max_ns": 700551,
+          "cycle_ns_per_sample": [
+            277353.0,
+            323444.1,
+            339070.5
+          ],
+          "cycle_median_ns_per_sample": 323444.1
+        },
+        "indexed-rust": {
+          "n": 30,
+          "median_ns": 50706.0,
+          "p95_ns": 128683,
+          "p99_ns": 148873,
+          "min_ns": 44747,
+          "max_ns": 148873,
+          "cycle_ns_per_sample": [
+            51825.8,
+            52806.3,
+            76117.1
+          ],
+          "cycle_median_ns_per_sample": 52806.3
+        }
+      },
+      "stress": {
+        "direct-ts": {
+          "n": 30,
+          "median_ns": 1104482587.5,
+          "p95_ns": 6719429425,
+          "p99_ns": 7769395530,
+          "min_ns": 1039069003,
+          "max_ns": 7769395530,
+          "cycle_ns_per_sample": [
+            1659897019.1,
+            1659517002.3,
+            2385802549.2
+          ],
+          "cycle_median_ns_per_sample": 1659897019.1
+        },
+        "indexed-ts": {
+          "n": 30,
+          "median_ns": 29165243.5,
+          "p95_ns": 56164059,
+          "p99_ns": 58478578,
+          "min_ns": 21134108,
+          "max_ns": 58478578,
+          "cycle_ns_per_sample": [
+            30666717.9,
+            32361008.4,
+            31340410.7
+          ],
+          "cycle_median_ns_per_sample": 31340410.7
+        },
+        "indexed-rust": {
+          "n": 30,
+          "median_ns": 6496879.0,
+          "p95_ns": 7261712,
+          "p99_ns": 7791366,
+          "min_ns": 6394611,
+          "max_ns": 7791366,
+          "cycle_ns_per_sample": [
+            7050378.5,
+            6956588.8,
+            7135732.5
+          ],
+          "cycle_median_ns_per_sample": 7050378.5
+        }
+      }
+    },
+    "fixtures": {
+      "empty": {
+        "counts": {
+          "answers": 0,
+          "comments": 0,
+          "votes": 0,
+          "upvotes": 0,
+          "people": 0,
+          "scores": 0
+        },
+        "input_bytes": 12,
+        "input_sha256": "84623a99f930d354d2a0363d0b0976b710996d9c4b35d6cbf9e8db06ee9601bd",
+        "expected_bytes": 2,
+        "expected_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "serialize_input_ns": 9614,
+        "reference_ns": 7802
+      },
+      "adversarial": {
+        "counts": {
+          "answers": 6,
+          "comments": 5,
+          "votes": 3,
+          "upvotes": 6,
+          "people": 4,
+          "scores": 6
+        },
+        "input_bytes": 247,
+        "input_sha256": "9f316f41c9af595ddfc1fe630ac75dcfceb4e4ade8047a00b6c04fc406c69bfd",
+        "expected_bytes": 95,
+        "expected_sha256": "a1a90cb1d9cb7e80045a15c3ecbdb1f60ad7e8b432586dd593e288fb0b72f3b1",
+        "serialize_input_ns": 44677,
+        "reference_ns": 57296
+      },
+      "ordinary": {
+        "counts": {
+          "answers": 100,
+          "comments": 500,
+          "votes": 87,
+          "upvotes": 200,
+          "people": 200,
+          "scores": 88
+        },
+        "input_bytes": 26479,
+        "input_sha256": "def03f899c7f38b9d4970fb88bdeb950ea49bd526489c0c0a38c3073e2d72401",
+        "expected_bytes": 9201,
+        "expected_sha256": "cd5043e98cf9e04769eb18802e7588fd670c5789e87f9cffc1d1e705876fa7a1",
+        "serialize_input_ns": 521552,
+        "reference_ns": 2645989
+      },
+      "stress": {
+        "counts": {
+          "answers": 10000,
+          "comments": 50000,
+          "votes": 8573,
+          "upvotes": 20000,
+          "people": 200,
+          "scores": 8888
+        },
+        "input_bytes": 2456724,
+        "input_sha256": "4c044e0db2bd7689c92b8a84df8e51b776dd68e120393a76c13cffff17e7dec4",
+        "expected_bytes": 891536,
+        "expected_sha256": "ad7b90369c13998594ae0141cdf077b9b71b0021a0c72d727557153e7ee33086",
+        "serialize_input_ns": 46773324,
+        "reference_ns": 20809709012
+      }
+    },
+    "controls": [
+      {
+        "control": "order",
+        "arm": "direct-ts",
+        "failed": false,
+        "launch_pid": 2211695,
+        "subprocess_ns": 65772320,
+        "output_bytes": 95,
+        "output_sha256": "6f41b73c2f7858039ae4ee951317cb9438f7c7121b22405013f8aa095d225bc7",
+        "full_output_equal": false,
+        "cycle_ns_per_sample": 178297.0,
+        "pid": 2211695,
+        "decode_ns": 250716,
+        "serialize_ns": 50165,
+        "samples_ns": [
+          173150
+        ],
+        "cycle_ns": 178297,
+        "observed": 5
+      },
+      {
+        "control": "visibility",
+        "arm": "direct-ts",
+        "failed": false,
+        "launch_pid": 2211707,
+        "subprocess_ns": 65716126,
+        "output_bytes": 121,
+        "output_sha256": "f062f187c120b4dd502f7802ab9a25596caf96ed7f85b339b5c06db1194ed2d9",
+        "full_output_equal": false,
+        "cycle_ns_per_sample": 191026.0,
+        "pid": 2211707,
+        "decode_ns": 223495,
+        "serialize_ns": 53640,
+        "samples_ns": [
+          186710
+        ],
+        "cycle_ns": 191026,
+        "observed": 9
+      }
+    ],
+    "failures": [],
+    "samples": [
+      {
+        "fixture": "empty",
+        "phase": "cold-subprocess",
+        "batch": null,
+        "arm": "direct-ts",
+        "failed": false,
+        "launch_pid": 2211734,
+        "subprocess_ns": 63805731,
+        "output_bytes": 2,
+        "output_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 47071.0,
+        "pid": 2211734,
+        "decode_ns": 133721,
+        "serialize_ns": 13530,
+        "samples_ns": [
+          42664
+        ],
+        "cycle_ns": 47071,
+        "observed": 0
+      },
+      {
+        "fixture": "empty",
+        "phase": "cold-subprocess",
+        "batch": null,
+        "arm": "indexed-ts",
+        "failed": false,
+        "launch_pid": 2211751,
+        "subprocess_ns": 66248725,
+        "output_bytes": 2,
+        "output_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 79950.0,
+        "pid": 2211751,
+        "decode_ns": 124346,
+        "serialize_ns": 14482,
+        "samples_ns": [
+          78628
+        ],
+        "cycle_ns": 79950,
+        "observed": 0
+      },
+      {
+        "fixture": "empty",
+        "phase": "cold-subprocess",
+        "batch": null,
+        "arm": "indexed-rust",
+        "failed": false,
+        "launch_pid": 2211783,
+        "subprocess_ns": 1237587,
+        "output_bytes": 2,
+        "output_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 2584.0,
+        "pid": 2211783,
+        "decode_ns": 500,
+        "serialize_ns": 1592,
+        "samples_ns": [
+          2173
+        ],
+        "cycle_ns": 2584,
+        "observed": 0
+      },
+      {
+        "fixture": "empty",
+        "phase": "warm-kernel",
+        "batch": 0,
+        "position": 0,
+        "arm": "direct-ts",
+        "failed": false,
+        "launch_pid": 2211784,
+        "subprocess_ns": 65064619,
+        "output_bytes": 2,
+        "output_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 3203.7,
+        "pid": 2211784,
+        "decode_ns": 124677,
+        "serialize_ns": 14101,
+        "samples_ns": [
+          991,
+          861,
+          3856,
+          2944,
+          822,
+          6439,
+          4267,
+          3615,
+          571,
+          531
+        ],
+        "cycle_ns": 32037,
+        "observed": 0
+      },
+      {
+        "fixture": "empty",
+        "phase": "warm-kernel",
+        "batch": 0,
+        "position": 1,
+        "arm": "indexed-ts",
+        "failed": false,
+        "launch_pid": 2211794,
+        "subprocess_ns": 64605550,
+        "output_bytes": 2,
+        "output_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 4682.0,
+        "pid": 2211794,
+        "decode_ns": 122454,
+        "serialize_ns": 16755,
+        "samples_ns": [
+          1763,
+          5028,
+          1773,
+          5729,
+          1522,
+          6320,
+          8323,
+          3906,
+          3545,
+          1191
+        ],
+        "cycle_ns": 46820,
+        "observed": 0
+      },
+      {
+        "fixture": "empty",
+        "phase": "warm-kernel",
+        "batch": 0,
+        "position": 2,
+        "arm": "indexed-rust",
+        "failed": false,
+        "launch_pid": 2211808,
+        "subprocess_ns": 1113029,
+        "output_bytes": 2,
+        "output_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 316.5,
+        "pid": 2211808,
+        "decode_ns": 511,
+        "serialize_ns": 1672,
+        "samples_ns": [
+          60,
+          60,
+          60,
+          60,
+          60,
+          60,
+          50,
+          60,
+          61,
+          81
+        ],
+        "cycle_ns": 3165,
+        "observed": 0
+      },
+      {
+        "fixture": "empty",
+        "phase": "warm-kernel",
+        "batch": 1,
+        "position": 0,
+        "arm": "indexed-rust",
+        "failed": false,
+        "launch_pid": 2211809,
+        "subprocess_ns": 1506349,
+        "output_bytes": 2,
+        "output_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 611.9,
+        "pid": 2211809,
+        "decode_ns": 721,
+        "serialize_ns": 1012,
+        "samples_ns": [
+          130,
+          140,
+          110,
+          120,
+          121,
+          120,
+          111,
+          120,
+          120,
+          120
+        ],
+        "cycle_ns": 6119,
+        "observed": 0
+      },
+      {
+        "fixture": "empty",
+        "phase": "warm-kernel",
+        "batch": 1,
+        "position": 1,
+        "arm": "indexed-ts",
+        "failed": false,
+        "launch_pid": 2211810,
+        "subprocess_ns": 63947504,
+        "output_bytes": 2,
+        "output_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 5153.8,
+        "pid": 2211810,
+        "decode_ns": 124176,
+        "serialize_ns": 17326,
+        "samples_ns": [
+          2133,
+          4127,
+          1603,
+          6170,
+          1673,
+          10146,
+          8302,
+          4737,
+          3645,
+          1101
+        ],
+        "cycle_ns": 51538,
+        "observed": 0
+      },
+      {
+        "fixture": "empty",
+        "phase": "warm-kernel",
+        "batch": 1,
+        "position": 2,
+        "arm": "direct-ts",
+        "failed": false,
+        "launch_pid": 2211818,
+        "subprocess_ns": 64216177,
+        "output_bytes": 2,
+        "output_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 2755.1,
+        "pid": 2211818,
+        "decode_ns": 124497,
+        "serialize_ns": 13390,
+        "samples_ns": [
+          1052,
+          742,
+          3155,
+          2634,
+          851,
+          3004,
+          4256,
+          3195,
+          601,
+          530
+        ],
+        "cycle_ns": 27551,
+        "observed": 0
+      },
+      {
+        "fixture": "empty",
+        "phase": "warm-kernel",
+        "batch": 2,
+        "position": 0,
+        "arm": "direct-ts",
+        "failed": false,
+        "launch_pid": 2211837,
+        "subprocess_ns": 64821914,
+        "output_bytes": 2,
+        "output_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 3222.8,
+        "pid": 2211837,
+        "decode_ns": 126670,
+        "serialize_ns": 13661,
+        "samples_ns": [
+          932,
+          811,
+          3195,
+          2694,
+          801,
+          7101,
+          4256,
+          3295,
+          701,
+          591
+        ],
+        "cycle_ns": 32228,
+        "observed": 0
+      },
+      {
+        "fixture": "empty",
+        "phase": "warm-kernel",
+        "batch": 2,
+        "position": 1,
+        "arm": "indexed-ts",
+        "failed": false,
+        "launch_pid": 2211857,
+        "subprocess_ns": 69544498,
+        "output_bytes": 2,
+        "output_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 4968.5,
+        "pid": 2211857,
+        "decode_ns": 125839,
+        "serialize_ns": 18908,
+        "samples_ns": [
+          2053,
+          4226,
+          1593,
+          5609,
+          1522,
+          10266,
+          8032,
+          4276,
+          3555,
+          981
+        ],
+        "cycle_ns": 49685,
+        "observed": 0
+      },
+      {
+        "fixture": "empty",
+        "phase": "warm-kernel",
+        "batch": 2,
+        "position": 2,
+        "arm": "indexed-rust",
+        "failed": false,
+        "launch_pid": 2211866,
+        "subprocess_ns": 2076424,
+        "output_bytes": 2,
+        "output_sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 750.1,
+        "pid": 2211866,
+        "decode_ns": 1002,
+        "serialize_ns": 2334,
+        "samples_ns": [
+          150,
+          170,
+          150,
+          151,
+          140,
+          171,
+          150,
+          150,
+          151,
+          150
+        ],
+        "cycle_ns": 7501,
+        "observed": 0
+      },
+      {
+        "fixture": "adversarial",
+        "phase": "cold-subprocess",
+        "batch": null,
+        "arm": "indexed-rust",
+        "failed": false,
+        "launch_pid": 2211867,
+        "subprocess_ns": 1636565,
+        "output_bytes": 95,
+        "output_sha256": "a1a90cb1d9cb7e80045a15c3ecbdb1f60ad7e8b432586dd593e288fb0b72f3b1",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 6771.0,
+        "pid": 2211867,
+        "decode_ns": 2103,
+        "serialize_ns": 10786,
+        "samples_ns": [
+          6559
+        ],
+        "cycle_ns": 6771,
+        "observed": 8
+      },
+      {
+        "fixture": "adversarial",
+        "phase": "cold-subprocess",
+        "batch": null,
+        "arm": "indexed-ts",
+        "failed": false,
+        "launch_pid": 2211869,
+        "subprocess_ns": 69243156,
+        "output_bytes": 95,
+        "output_sha256": "a1a90cb1d9cb7e80045a15c3ecbdb1f60ad7e8b432586dd593e288fb0b72f3b1",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 187181.0,
+        "pid": 2211869,
+        "decode_ns": 219028,
+        "serialize_ns": 46129,
+        "samples_ns": [
+          175273
+        ],
+        "cycle_ns": 187181,
+        "observed": 8
+      },
+      {
+        "fixture": "adversarial",
+        "phase": "cold-subprocess",
+        "batch": null,
+        "arm": "direct-ts",
+        "failed": false,
+        "launch_pid": 2211881,
+        "subprocess_ns": 63965711,
+        "output_bytes": 95,
+        "output_sha256": "a1a90cb1d9cb7e80045a15c3ecbdb1f60ad7e8b432586dd593e288fb0b72f3b1",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 183285.0,
+        "pid": 2211881,
+        "decode_ns": 228803,
+        "serialize_ns": 51157,
+        "samples_ns": [
+          179018
+        ],
+        "cycle_ns": 183285,
+        "observed": 8
+      },
+      {
+        "fixture": "adversarial",
+        "phase": "warm-kernel",
+        "batch": 0,
+        "position": 0,
+        "arm": "indexed-rust",
+        "failed": false,
+        "launch_pid": 2211901,
+        "subprocess_ns": 1940891,
+        "output_bytes": 95,
+        "output_sha256": "a1a90cb1d9cb7e80045a15c3ecbdb1f60ad7e8b432586dd593e288fb0b72f3b1",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 1083.6,
+        "pid": 2211901,
+        "decode_ns": 2494,
+        "serialize_ns": 3866,
+        "samples_ns": [
+          1001,
+          1131,
+          1032,
+          962,
+          1102,
+          1072,
+          902,
+          882,
+          891,
+          942
+        ],
+        "cycle_ns": 10836,
+        "observed": 80
+      },
+      {
+        "fixture": "adversarial",
+        "phase": "warm-kernel",
+        "batch": 0,
+        "position": 1,
+        "arm": "indexed-ts",
+        "failed": false,
+        "launch_pid": 2211903,
+        "subprocess_ns": 63196577,
+        "output_bytes": 95,
+        "output_sha256": "a1a90cb1d9cb7e80045a15c3ecbdb1f60ad7e8b432586dd593e288fb0b72f3b1",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 16886.3,
+        "pid": 2211903,
+        "decode_ns": 225358,
+        "serialize_ns": 63856,
+        "samples_ns": [
+          33600,
+          17036,
+          19409,
+          16315,
+          15704,
+          12239,
+          11468,
+          11267,
+          9343,
+          15934
+        ],
+        "cycle_ns": 168863,
+        "observed": 80
+      },
+      {
+        "fixture": "adversarial",
+        "phase": "warm-kernel",
+        "batch": 0,
+        "position": 2,
+        "arm": "direct-ts",
+        "failed": false,
+        "launch_pid": 2211931,
+        "subprocess_ns": 63354553,
+        "output_bytes": 95,
+        "output_sha256": "a1a90cb1d9cb7e80045a15c3ecbdb1f60ad7e8b432586dd593e288fb0b72f3b1",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 17598.4,
+        "pid": 2211931,
+        "decode_ns": 224797,
+        "serialize_ns": 53581,
+        "samples_ns": [
+          16425,
+          14001,
+          14161,
+          16875,
+          15013,
+          14622,
+          23615,
+          16535,
+          15604,
+          12108
+        ],
+        "cycle_ns": 175984,
+        "observed": 80
+      },
+      {
+        "fixture": "adversarial",
+        "phase": "warm-kernel",
+        "batch": 1,
+        "position": 0,
+        "arm": "direct-ts",
+        "failed": false,
+        "launch_pid": 2211954,
+        "subprocess_ns": 69095685,
+        "output_bytes": 95,
+        "output_sha256": "a1a90cb1d9cb7e80045a15c3ecbdb1f60ad7e8b432586dd593e288fb0b72f3b1",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 19050.6,
+        "pid": 2211954,
+        "decode_ns": 222934,
+        "serialize_ns": 69334,
+        "samples_ns": [
+          17005,
+          14432,
+          26190,
+          20651,
+          16515,
+          15182,
+          19068,
+          15083,
+          15664,
+          14682
+        ],
+        "cycle_ns": 190506,
+        "observed": 80
+      },
+      {
+        "fixture": "adversarial",
+        "phase": "warm-kernel",
+        "batch": 1,
+        "position": 1,
+        "arm": "indexed-ts",
+        "failed": false,
+        "launch_pid": 2211970,
+        "subprocess_ns": 67382765,
+        "output_bytes": 95,
+        "output_sha256": "a1a90cb1d9cb7e80045a15c3ecbdb1f60ad7e8b432586dd593e288fb0b72f3b1",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 16542.8,
+        "pid": 2211970,
+        "decode_ns": 232359,
+        "serialize_ns": 54161,
+        "samples_ns": [
+          32900,
+          16184,
+          13890,
+          14541,
+          16364,
+          14742,
+          13260,
+          12519,
+          10306,
+          14051
+        ],
+        "cycle_ns": 165428,
+        "observed": 80
+      },
+      {
+        "fixture": "adversarial",
+        "phase": "warm-kernel",
+        "batch": 1,
+        "position": 2,
+        "arm": "indexed-rust",
+        "failed": false,
+        "launch_pid": 2211994,
+        "subprocess_ns": 1576885,
+        "output_bytes": 95,
+        "output_sha256": "a1a90cb1d9cb7e80045a15c3ecbdb1f60ad7e8b432586dd593e288fb0b72f3b1",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 2013.0,
+        "pid": 2211994,
+        "decode_ns": 3916,
+        "serialize_ns": 13421,
+        "samples_ns": [
+          1963,
+          2123,
+          1803,
+          1732,
+          1802,
+          1812,
+          1752,
+          1823,
+          1813,
+          1783
+        ],
+        "cycle_ns": 20130,
+        "observed": 80
+      },
+      {
+        "fixture": "adversarial",
+        "phase": "warm-kernel",
+        "batch": 2,
+        "position": 0,
+        "arm": "indexed-rust",
+        "failed": false,
+        "launch_pid": 2212001,
+        "subprocess_ns": 1754231,
+        "output_bytes": 95,
+        "output_sha256": "a1a90cb1d9cb7e80045a15c3ecbdb1f60ad7e8b432586dd593e288fb0b72f3b1",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 2163.3,
+        "pid": 2212001,
+        "decode_ns": 3905,
+        "serialize_ns": 5628,
+        "samples_ns": [
+          1853,
+          2124,
+          2193,
+          2204,
+          2003,
+          2064,
+          1952,
+          1943,
+          1812,
+          1782
+        ],
+        "cycle_ns": 21633,
+        "observed": 80
+      },
+      {
+        "fixture": "adversarial",
+        "phase": "warm-kernel",
+        "batch": 2,
+        "position": 1,
+        "arm": "indexed-ts",
+        "failed": false,
+        "launch_pid": 2212002,
+        "subprocess_ns": 61896597,
+        "output_bytes": 95,
+        "output_sha256": "a1a90cb1d9cb7e80045a15c3ecbdb1f60ad7e8b432586dd593e288fb0b72f3b1",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 16929.4,
+        "pid": 2212002,
+        "decode_ns": 220480,
+        "serialize_ns": 55223,
+        "samples_ns": [
+          32569,
+          16985,
+          14171,
+          14832,
+          17005,
+          14311,
+          13710,
+          13520,
+          11087,
+          14872
+        ],
+        "cycle_ns": 169294,
+        "observed": 80
+      },
+      {
+        "fixture": "adversarial",
+        "phase": "warm-kernel",
+        "batch": 2,
+        "position": 2,
+        "arm": "direct-ts",
+        "failed": false,
+        "launch_pid": 2212012,
+        "subprocess_ns": 66254864,
+        "output_bytes": 95,
+        "output_sha256": "a1a90cb1d9cb7e80045a15c3ecbdb1f60ad7e8b432586dd593e288fb0b72f3b1",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 17010.6,
+        "pid": 2212012,
+        "decode_ns": 218127,
+        "serialize_ns": 61032,
+        "samples_ns": [
+          17166,
+          15723,
+          14201,
+          19108,
+          13551,
+          14902,
+          18658,
+          14913,
+          16004,
+          13861
+        ],
+        "cycle_ns": 170106,
+        "observed": 80
+      },
+      {
+        "fixture": "ordinary",
+        "phase": "cold-subprocess",
+        "batch": null,
+        "arm": "direct-ts",
+        "failed": false,
+        "launch_pid": 2212036,
+        "subprocess_ns": 69742425,
+        "output_bytes": 9201,
+        "output_sha256": "cd5043e98cf9e04769eb18802e7588fd670c5789e87f9cffc1d1e705876fa7a1",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 1696885.0,
+        "pid": 2212036,
+        "decode_ns": 1676745,
+        "serialize_ns": 313541,
+        "samples_ns": [
+          1694482
+        ],
+        "cycle_ns": 1696885,
+        "observed": 86
+      },
+      {
+        "fixture": "ordinary",
+        "phase": "cold-subprocess",
+        "batch": null,
+        "arm": "indexed-ts",
+        "failed": false,
+        "launch_pid": 2212066,
+        "subprocess_ns": 68003366,
+        "output_bytes": 9201,
+        "output_sha256": "cd5043e98cf9e04769eb18802e7588fd670c5789e87f9cffc1d1e705876fa7a1",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 1270295.0,
+        "pid": 2212066,
+        "decode_ns": 1637296,
+        "serialize_ns": 292579,
+        "samples_ns": [
+          1268152
+        ],
+        "cycle_ns": 1270295,
+        "observed": 86
+      },
+      {
+        "fixture": "ordinary",
+        "phase": "cold-subprocess",
+        "batch": null,
+        "arm": "indexed-rust",
+        "failed": false,
+        "launch_pid": 2212082,
+        "subprocess_ns": 1228303,
+        "output_bytes": 9201,
+        "output_sha256": "cd5043e98cf9e04769eb18802e7588fd670c5789e87f9cffc1d1e705876fa7a1",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 84156.0,
+        "pid": 2212082,
+        "decode_ns": 58318,
+        "serialize_ns": 38668,
+        "samples_ns": [
+          83966
+        ],
+        "cycle_ns": 84156,
+        "observed": 86
+      },
+      {
+        "fixture": "ordinary",
+        "phase": "warm-kernel",
+        "batch": 0,
+        "position": 0,
+        "arm": "direct-ts",
+        "failed": false,
+        "launch_pid": 2212083,
+        "subprocess_ns": 76253461,
+        "output_bytes": 9201,
+        "output_sha256": "cd5043e98cf9e04769eb18802e7588fd670c5789e87f9cffc1d1e705876fa7a1",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 703977.9,
+        "pid": 2212083,
+        "decode_ns": 2384556,
+        "serialize_ns": 259088,
+        "samples_ns": [
+          740551,
+          701773,
+          1156765,
+          593740,
+          554872,
+          517065,
+          659770,
+          649915,
+          655072,
+          790896
+        ],
+        "cycle_ns": 7039779,
+        "observed": 860
+      },
+      {
+        "fixture": "ordinary",
+        "phase": "warm-kernel",
+        "batch": 0,
+        "position": 1,
+        "arm": "indexed-ts",
+        "failed": false,
+        "launch_pid": 2212094,
+        "subprocess_ns": 69428854,
+        "output_bytes": 9201,
+        "output_sha256": "cd5043e98cf9e04769eb18802e7588fd670c5789e87f9cffc1d1e705876fa7a1",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 277353.0,
+        "pid": 2212094,
+        "decode_ns": 1535082,
+        "serialize_ns": 258698,
+        "samples_ns": [
+          330225,
+          342424,
+          480471,
+          216735,
+          152489,
+          298037,
+          305628,
+          260680,
+          279079,
+          95303
+        ],
+        "cycle_ns": 2773530,
+        "observed": 860
+      },
+      {
+        "fixture": "ordinary",
+        "phase": "warm-kernel",
+        "batch": 0,
+        "position": 2,
+        "arm": "indexed-rust",
+        "failed": false,
+        "launch_pid": 2212128,
+        "subprocess_ns": 2216114,
+        "output_bytes": 9201,
+        "output_sha256": "cd5043e98cf9e04769eb18802e7588fd670c5789e87f9cffc1d1e705876fa7a1",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 51825.8,
+        "pid": 2212128,
+        "decode_ns": 59049,
+        "serialize_ns": 38237,
+        "samples_ns": [
+          51658,
+          59489,
+          54622,
+          52709,
+          48072,
+          46210,
+          49575,
+          47101,
+          44747,
+          47532
+        ],
+        "cycle_ns": 518258,
+        "observed": 860
+      },
+      {
+        "fixture": "ordinary",
+        "phase": "warm-kernel",
+        "batch": 1,
+        "position": 0,
+        "arm": "indexed-rust",
+        "failed": false,
+        "launch_pid": 2212129,
+        "subprocess_ns": 1758959,
+        "output_bytes": 9201,
+        "output_sha256": "cd5043e98cf9e04769eb18802e7588fd670c5789e87f9cffc1d1e705876fa7a1",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 52806.3,
+        "pid": 2212129,
+        "decode_ns": 58657,
+        "serialize_ns": 31538,
+        "samples_ns": [
+          50015,
+          59559,
+          54652,
+          51848,
+          50215,
+          47041,
+          51427,
+          47361,
+          47722,
+          53420
+        ],
+        "cycle_ns": 528063,
+        "observed": 860
+      },
+      {
+        "fixture": "ordinary",
+        "phase": "warm-kernel",
+        "batch": 1,
+        "position": 1,
+        "arm": "indexed-ts",
+        "failed": false,
+        "launch_pid": 2212130,
+        "subprocess_ns": 67079270,
+        "output_bytes": 9201,
+        "output_sha256": "cd5043e98cf9e04769eb18802e7588fd670c5789e87f9cffc1d1e705876fa7a1",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 323444.1,
+        "pid": 2212130,
+        "decode_ns": 1674582,
+        "serialize_ns": 257336,
+        "samples_ns": [
+          337877,
+          338438,
+          700551,
+          236866,
+          184006,
+          307391,
+          298387,
+          301963,
+          370656,
+          145157
+        ],
+        "cycle_ns": 3234441,
+        "observed": 860
+      },
+      {
+        "fixture": "ordinary",
+        "phase": "warm-kernel",
+        "batch": 1,
+        "position": 2,
+        "arm": "direct-ts",
+        "failed": false,
+        "launch_pid": 2212139,
+        "subprocess_ns": 80102434,
+        "output_bytes": 9201,
+        "output_sha256": "cd5043e98cf9e04769eb18802e7588fd670c5789e87f9cffc1d1e705876fa7a1",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 708819.2,
+        "pid": 2212139,
+        "decode_ns": 1654462,
+        "serialize_ns": 494401,
+        "samples_ns": [
+          726970,
+          679770,
+          776214,
+          1113400,
+          557726,
+          581573,
+          637186,
+          677126,
+          678317,
+          648633
+        ],
+        "cycle_ns": 7088192,
+        "observed": 860
+      },
+      {
+        "fixture": "ordinary",
+        "phase": "warm-kernel",
+        "batch": 2,
+        "position": 0,
+        "arm": "direct-ts",
+        "failed": false,
+        "launch_pid": 2212157,
+        "subprocess_ns": 76948513,
+        "output_bytes": 9201,
+        "output_sha256": "cd5043e98cf9e04769eb18802e7588fd670c5789e87f9cffc1d1e705876fa7a1",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 688418.6,
+        "pid": 2212157,
+        "decode_ns": 1484547,
+        "serialize_ns": 290746,
+        "samples_ns": [
+          734872,
+          704096,
+          931787,
+          601342,
+          541032,
+          538758,
+          679419,
+          688622,
+          669575,
+          777947
+        ],
+        "cycle_ns": 6884186,
+        "observed": 860
+      },
+      {
+        "fixture": "ordinary",
+        "phase": "warm-kernel",
+        "batch": 2,
+        "position": 1,
+        "arm": "indexed-ts",
+        "failed": false,
+        "launch_pid": 2212182,
+        "subprocess_ns": 70558519,
+        "output_bytes": 9201,
+        "output_sha256": "cd5043e98cf9e04769eb18802e7588fd670c5789e87f9cffc1d1e705876fa7a1",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 339070.5,
+        "pid": 2212182,
+        "decode_ns": 1728833,
+        "serialize_ns": 256636,
+        "samples_ns": [
+          433421,
+          425468,
+          506760,
+          234001,
+          424937,
+          362894,
+          364787,
+          363506,
+          139048,
+          124056
+        ],
+        "cycle_ns": 3390705,
+        "observed": 860
+      },
+      {
+        "fixture": "ordinary",
+        "phase": "warm-kernel",
+        "batch": 2,
+        "position": 2,
+        "arm": "indexed-rust",
+        "failed": false,
+        "launch_pid": 2212189,
+        "subprocess_ns": 3479709,
+        "output_bytes": 9201,
+        "output_sha256": "cd5043e98cf9e04769eb18802e7588fd670c5789e87f9cffc1d1e705876fa7a1",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 76117.1,
+        "pid": 2212189,
+        "decode_ns": 145338,
+        "serialize_ns": 45929,
+        "samples_ns": [
+          128683,
+          148873,
+          118217,
+          51197,
+          49264,
+          51267,
+          53239,
+          47381,
+          46710,
+          49064
+        ],
+        "cycle_ns": 761171,
+        "observed": 860
+      },
+      {
+        "fixture": "stress",
+        "phase": "cold-subprocess",
+        "batch": null,
+        "arm": "indexed-rust",
+        "failed": false,
+        "launch_pid": 2214662,
+        "subprocess_ns": 23195300,
+        "output_bytes": 891536,
+        "output_sha256": "ad7b90369c13998594ae0141cdf077b9b71b0021a0c72d727557153e7ee33086",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 8945938.0,
+        "pid": 2214662,
+        "decode_ns": 5454221,
+        "serialize_ns": 3513961,
+        "samples_ns": [
+          8945597
+        ],
+        "cycle_ns": 8945938,
+        "observed": 8159
+      },
+      {
+        "fixture": "stress",
+        "phase": "cold-subprocess",
+        "batch": null,
+        "arm": "indexed-ts",
+        "failed": false,
+        "launch_pid": 2214665,
+        "subprocess_ns": 230394391,
+        "output_bytes": 891536,
+        "output_sha256": "ad7b90369c13998594ae0141cdf077b9b71b0021a0c72d727557153e7ee33086",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 42843419.0,
+        "pid": 2214665,
+        "decode_ns": 74930706,
+        "serialize_ns": 21972346,
+        "samples_ns": [
+          42832043
+        ],
+        "cycle_ns": 42843419,
+        "observed": 8159
+      },
+      {
+        "fixture": "stress",
+        "phase": "cold-subprocess",
+        "batch": null,
+        "arm": "direct-ts",
+        "failed": false,
+        "launch_pid": 2214787,
+        "subprocess_ns": 4430455584,
+        "output_bytes": 891536,
+        "output_sha256": "ad7b90369c13998594ae0141cdf077b9b71b0021a0c72d727557153e7ee33086",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 4228604344.0,
+        "pid": 2214787,
+        "decode_ns": 87693929,
+        "serialize_ns": 22299026,
+        "samples_ns": [
+          4228587008
+        ],
+        "cycle_ns": 4228604344,
+        "observed": 8159
+      },
+      {
+        "fixture": "stress",
+        "phase": "warm-kernel",
+        "batch": 0,
+        "position": 0,
+        "arm": "indexed-rust",
+        "failed": false,
+        "launch_pid": 2215312,
+        "subprocess_ns": 112774407,
+        "output_bytes": 891536,
+        "output_sha256": "ad7b90369c13998594ae0141cdf077b9b71b0021a0c72d727557153e7ee33086",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 7050378.5,
+        "pid": 2215312,
+        "decode_ns": 5112037,
+        "serialize_ns": 3307440,
+        "samples_ns": [
+          7098797,
+          7255703,
+          6864045,
+          6453890,
+          6489974,
+          6481982,
+          6520189,
+          6948591,
+          6512478,
+          6503784
+        ],
+        "cycle_ns": 70503785,
+        "observed": 81590
+      },
+      {
+        "fixture": "stress",
+        "phase": "warm-kernel",
+        "batch": 0,
+        "position": 1,
+        "arm": "indexed-ts",
+        "failed": false,
+        "launch_pid": 2215322,
+        "subprocess_ns": 617839706,
+        "output_bytes": 891536,
+        "output_sha256": "ad7b90369c13998594ae0141cdf077b9b71b0021a0c72d727557153e7ee33086",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 30666717.9,
+        "pid": 2215322,
+        "decode_ns": 86711936,
+        "serialize_ns": 14102392,
+        "samples_ns": [
+          56164059,
+          21134108,
+          26750953,
+          35324051,
+          22449781,
+          32927787,
+          37187977,
+          21952336,
+          22398505,
+          30315489
+        ],
+        "cycle_ns": 306667179,
+        "observed": 81590
+      },
+      {
+        "fixture": "stress",
+        "phase": "warm-kernel",
+        "batch": 0,
+        "position": 2,
+        "arm": "direct-ts",
+        "failed": false,
+        "launch_pid": 2215363,
+        "subprocess_ns": 29496022923,
+        "output_bytes": 891536,
+        "output_sha256": "ad7b90369c13998594ae0141cdf077b9b71b0021a0c72d727557153e7ee33086",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 1659897019.1,
+        "pid": 2215363,
+        "decode_ns": 83520029,
+        "serialize_ns": 13263954,
+        "samples_ns": [
+          4202067286,
+          3681820455,
+          1080533765,
+          1080905582,
+          1086131781,
+          1074387005,
+          1093591759,
+          1103526118,
+          1101815763,
+          1094109845
+        ],
+        "cycle_ns": 16598970191,
+        "observed": 81590
+      },
+      {
+        "fixture": "stress",
+        "phase": "warm-kernel",
+        "batch": 1,
+        "position": 0,
+        "arm": "direct-ts",
+        "failed": false,
+        "launch_pid": 2218493,
+        "subprocess_ns": 29526781180,
+        "output_bytes": 891536,
+        "output_sha256": "ad7b90369c13998594ae0141cdf077b9b71b0021a0c72d727557153e7ee33086",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 1659517002.3,
+        "pid": 2218493,
+        "decode_ns": 82301109,
+        "serialize_ns": 13093468,
+        "samples_ns": [
+          4217796967,
+          3701264913,
+          1089601766,
+          1085752041,
+          1075486333,
+          1099199690,
+          1039069003,
+          1097909244,
+          1105439057,
+          1083575434
+        ],
+        "cycle_ns": 16595170023,
+        "observed": 81590
+      },
+      {
+        "fixture": "stress",
+        "phase": "warm-kernel",
+        "batch": 1,
+        "position": 1,
+        "arm": "indexed-ts",
+        "failed": false,
+        "launch_pid": 2222095,
+        "subprocess_ns": 645607811,
+        "output_bytes": 891536,
+        "output_sha256": "ad7b90369c13998594ae0141cdf077b9b71b0021a0c72d727557153e7ee33086",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 32361008.4,
+        "pid": 2222095,
+        "decode_ns": 91022299,
+        "serialize_ns": 14321450,
+        "samples_ns": [
+          58478578,
+          23010893,
+          27905374,
+          41392192,
+          23243561,
+          33826415,
+          35468457,
+          23583661,
+          33258072,
+          23392255
+        ],
+        "cycle_ns": 323610084,
+        "observed": 81590
+      },
+      {
+        "fixture": "stress",
+        "phase": "warm-kernel",
+        "batch": 1,
+        "position": 2,
+        "arm": "indexed-rust",
+        "failed": false,
+        "launch_pid": 2222123,
+        "subprocess_ns": 111076056,
+        "output_bytes": 891536,
+        "output_sha256": "ad7b90369c13998594ae0141cdf077b9b71b0021a0c72d727557153e7ee33086",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 6956588.8,
+        "pid": 2222123,
+        "decode_ns": 5216003,
+        "serialize_ns": 3413409,
+        "samples_ns": [
+          7255863,
+          7142963,
+          6739218,
+          6467581,
+          6434200,
+          6421972,
+          6445407,
+          6448972,
+          6442112,
+          6458918
+        ],
+        "cycle_ns": 69565888,
+        "observed": 81590
+      },
+      {
+        "fixture": "stress",
+        "phase": "warm-kernel",
+        "batch": 2,
+        "position": 0,
+        "arm": "indexed-rust",
+        "failed": false,
+        "launch_pid": 2222124,
+        "subprocess_ns": 113271590,
+        "output_bytes": 891536,
+        "output_sha256": "ad7b90369c13998594ae0141cdf077b9b71b0021a0c72d727557153e7ee33086",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 7135732.5,
+        "pid": 2222124,
+        "decode_ns": 5143044,
+        "serialize_ns": 3331767,
+        "samples_ns": [
+          7261712,
+          7222442,
+          6771196,
+          6394611,
+          7791366,
+          6429162,
+          6440900,
+          6775041,
+          6418256,
+          6477956
+        ],
+        "cycle_ns": 71357325,
+        "observed": 81590
+      },
+      {
+        "fixture": "stress",
+        "phase": "warm-kernel",
+        "batch": 2,
+        "position": 1,
+        "arm": "indexed-ts",
+        "failed": false,
+        "launch_pid": 2222127,
+        "subprocess_ns": 616253985,
+        "output_bytes": 891536,
+        "output_sha256": "ad7b90369c13998594ae0141cdf077b9b71b0021a0c72d727557153e7ee33086",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 31340410.7,
+        "pid": 2222127,
+        "decode_ns": 76893978,
+        "serialize_ns": 14356623,
+        "samples_ns": [
+          53696085,
+          21308689,
+          28014998,
+          35454306,
+          23195980,
+          36296149,
+          39126504,
+          22016822,
+          22813436,
+          31427546
+        ],
+        "cycle_ns": 313404107,
+        "observed": 81590
+      },
+      {
+        "fixture": "stress",
+        "phase": "warm-kernel",
+        "batch": 2,
+        "position": 2,
+        "arm": "direct-ts",
+        "failed": false,
+        "launch_pid": 2222202,
+        "subprocess_ns": 36898179628,
+        "output_bytes": 891536,
+        "output_sha256": "ad7b90369c13998594ae0141cdf077b9b71b0021a0c72d727557153e7ee33086",
+        "full_output_equal": true,
+        "cycle_ns_per_sample": 2385802549.2,
+        "pid": 2222202,
+        "decode_ns": 89518875,
+        "serialize_ns": 13436493,
+        "samples_ns": [
+          7769395530,
+          6719429425,
+          1378509597,
+          1139792200,
+          1139486220,
+          1151620700,
+          1126814405,
+          1133703657,
+          1149185437,
+          1149999257
+        ],
+        "cycle_ns": 23858025492,
+        "observed": 81590
+      }
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+--- measured data/contracts.ts
++++ reviewed data/contracts.ts
+@@ -1,4 +1,4 @@
+-// @ref LLP 0001.011#proposed-experiments — bounded host-language boundary probe.
++// @ref LLP 0001.011#33-one-source-of-truth-with-explicit-views-for-each-boundary — bounded host-language boundary probe.
+ export type Edited = { state: 'untouched' } | { state: 'editing'; text: string };
+ export type Form = { name: Edited; nickname: Edited };
+ export type Failure = { ok: false; error: 'decode' | 'unknown' | 'forbidden' | 'invalid' };

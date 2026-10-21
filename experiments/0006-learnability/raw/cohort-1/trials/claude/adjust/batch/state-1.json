@@ -1,0 +1,71 @@
+{
+  "analysis": {
+    "holes": [],
+    "nodes": 5,
+    "resource_exit": "unavailable",
+    "status": "checked"
+  },
+  "checked": {
+    "expr": {
+      "left": {
+        "left": {
+          "op": "lit",
+          "value": 2
+        },
+        "op": "mul",
+        "right": {
+          "name": "x",
+          "op": "var"
+        }
+      },
+      "op": "add",
+      "right": {
+        "op": "lit",
+        "value": 1
+      }
+    },
+    "revision": "89df1de96473285f319c00efaacbca8d96bcb1671cf384f55959d840d1e26154"
+  },
+  "contract": 0,
+  "evidence": [],
+  "expr": {
+    "left": {
+      "left": {
+        "op": "lit",
+        "value": 2
+      },
+      "op": "mul",
+      "right": {
+        "name": "x",
+        "op": "var"
+      }
+    },
+    "op": "add",
+    "right": {
+      "op": "lit",
+      "value": 1
+    }
+  },
+  "generation": 1,
+  "history": [
+    {
+      "expr": {
+        "left": {
+          "name": "x",
+          "op": "var"
+        },
+        "op": "add",
+        "right": {
+          "op": "lit",
+          "value": 1
+        }
+      },
+      "revision": "02ed3789f2daddfde56c3319d12013701580517d144b2cd6aae6d78e2420f43e"
+    }
+  ],
+  "input_type": "Int",
+  "output_type": "Int",
+  "resource": false,
+  "revision": "89df1de96473285f319c00efaacbca8d96bcb1671cf384f55959d840d1e26154",
+  "task": "adjust"
+}

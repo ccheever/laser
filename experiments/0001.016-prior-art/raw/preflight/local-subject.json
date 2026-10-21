@@ -1,0 +1,116 @@
+{
+  "codex_version": "codex-cli 0.157.0",
+  "failed_authoring_start": {
+    "pid": 44295,
+    "argv": [
+      "codex",
+      "exec",
+      "-m",
+      "gpt-6.1-sol",
+      "-c",
+      "model_reasoning_effort=\"xhigh\"",
+      "-c",
+      "approval_policy=\"never\"",
+      "--sandbox",
+      "workspace-write",
+      "--ephemeral",
+      "--json",
+      "--output-last-message",
+      "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-016-author-agent-wpsk0g__/final.md",
+      "-"
+    ],
+    "started": "2026-10-21T05:39:30.110541+00:00",
+    "temp": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-016-author-agent-wpsk0g__",
+    "exit": 1,
+    "finished": "2026-10-21T05:39:34.682221+00:00"
+  },
+  "unavailable_model_events": [
+    {
+      "type": "error",
+      "message": "{\"type\":\"error\",\"status\":400,\"error\":{\"type\":\"invalid_request_error\",\"message\":\"The 'gpt-6.1-sol' model is not supported when using Codex with a ChatGPT account.\"}}"
+    },
+    {
+      "type": "turn.failed",
+      "error": {
+        "message": "{\"type\":\"error\",\"status\":400,\"error\":{\"type\":\"invalid_request_error\",\"message\":\"The 'gpt-6.1-sol' model is not supported when using Codex with a ChatGPT account.\"}}"
+      }
+    }
+  ],
+  "subject_preflight": {
+    "model": "gpt-6-astra",
+    "effort": "high",
+    "pid": 71869,
+    "prompt": "Reply only OK. Do not use tools.",
+    "events": [
+      {
+        "type": "item.completed",
+        "item": {
+          "id": "item_0",
+          "type": "agent_message",
+          "text": "OK"
+        }
+      },
+      {
+        "type": "turn.completed",
+        "usage": {
+          "input_tokens": 17407,
+          "cached_input_tokens": 8064,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 5,
+          "reasoning_output_tokens": 0
+        }
+      }
+    ]
+  },
+  "benchmark_trials_run": 0,
+  "exact_trial_configuration_preflight": {
+    "pid": 25807,
+    "argv": [
+      "codex",
+      "exec",
+      "--ignore-user-config",
+      "--skip-git-repo-check",
+      "--json",
+      "--ephemeral",
+      "--sandbox",
+      "workspace-write",
+      "-m",
+      "gpt-6-astra",
+      "-c",
+      "model_reasoning_effort=\"high\"",
+      "-c",
+      "approval_policy=\"never\"",
+      "-c",
+      "project_doc_max_bytes=0",
+      "-C",
+      "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-016-subject-exact-preflight-4qngk7xe/workspace",
+      "--output-last-message",
+      "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-016-subject-exact-preflight-4qngk7xe/final.md",
+      "-"
+    ],
+    "started_epoch": 1792562524.34818,
+    "exit": 0,
+    "prompt": "Reply only OK. Do not use tools.",
+    "events": [
+      {
+        "type": "item.completed",
+        "item": {
+          "id": "item_0",
+          "type": "agent_message",
+          "text": "OK"
+        }
+      },
+      {
+        "type": "turn.completed",
+        "usage": {
+          "input_tokens": 16236,
+          "cached_input_tokens": 12160,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 5,
+          "reasoning_output_tokens": 0
+        }
+      }
+    ],
+    "fixture_trials_run": 0
+  }
+}

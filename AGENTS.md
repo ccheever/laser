@@ -1,4 +1,6 @@
-# Working on Fire
+<a id="working-on-fire"></a>
+
+# Working on Laser
 
 <!-- BEGIN CDCSTACK MANAGED BLOCK -->
 Read [the rules](rules/RULES.md) and [the scope fence](rules/NOT-DOING.md)
@@ -7,7 +9,7 @@ before making substantial changes. This repo uses
 the initial rules, checks, skills, and LLP scaffold. Future additions of process
 apparatus need explicit human authorization under the rules.
 
-Fire is in the design phase. The compiler and named toolchain components are
+Laser is in the design phase. The compiler and named toolchain components are
 proposals, not implemented software. Do not invent build commands or treat
 unimplemented design as a merge requirement.
 

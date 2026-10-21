@@ -1,0 +1,33 @@
+{
+  "authoring_failures": [
+    {
+      "correction": "Use copied([1], depth=0)[0] to inspect the child at the declared depth boundary; run projection predicates independently and record any exception as a failed check.",
+      "error": "depth_unknown_explicit assertion indexed a still-nested list and called .get: 'list' object has no attribute 'get'",
+      "error_type": "AttributeError",
+      "exit_status": 1,
+      "outputs": [
+        "/tmp/fire-agent-deterministic-smoke-20261021T0720Z.json",
+        "/tmp/fire-agent-deterministic-smoke-20261021T0730Z.json"
+      ],
+      "pid_note": "These failed smoke runners did not persist their PID before the projection assertion aborted; unavailable, not inferred. Successful later runners record PIDs.",
+      "runner_pids": null,
+      "tool_session_ids": [
+        89709,
+        27265
+      ]
+    },
+    {
+      "correction": "Record group signal errors, probe exclusive group membership, and fall back only to proven numeric owned PIDs; retain locked stopping flag.",
+      "error": "os.killpg during first late-add shutdown check: [Errno 1] Operation not permitted",
+      "error_type": "PermissionError",
+      "exit_status": 1,
+      "final_supervisor_check": "/tmp/fire-agent-harness-check-20261021T0810Z.json",
+      "later_preflight": "/tmp/fire-agent-signal-preflight-20261021T0750Z.json",
+      "output": null,
+      "pid_note": "The first ephemeral supervisor-check child PID was not persisted before the exception; pipe closure on check exit ends its stdin-read fixture. Subsequent recorded launch PID 56933 and final shutdown test PID 70023 complete successfully.",
+      "runner_pids": null
+    }
+  ],
+  "final_deterministic_result": "/tmp/fire-agent-deterministic-smoke-20261021T0810Z.json",
+  "model_trials_run": 0
+}

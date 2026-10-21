@@ -1,0 +1,97 @@
+{
+  "arm": "batch",
+  "elapsed_seconds": 4.191738874999999,
+  "finished_at": "2026-10-21T06:57:02.936851+00:00",
+  "first_accepted_edit_seconds": 4.190524874999994,
+  "grade": {
+    "details": {
+      "checked": true,
+      "failures": [],
+      "oracle": "ca0f671e334136d67c0f69ce51373bb41302922418b3c53a8c5718e611d9e4cb",
+      "revision": "bcb3bbf6bb37ea256a70e0a519b3c1e20e72b9e4f28ec3a2963b9cf844ee6697",
+      "scope": "finite fixtures only; no general correctness claim",
+      "status": "tested",
+      "tests_run": 24
+    },
+    "passed": true
+  },
+  "id": "branch/batch",
+  "passed": true,
+  "prompt_bytes": 3529,
+  "prompt_sha256": "c1102c902fce41b1afa0db844ea1396b52a46a29d14fee693f4473d301cc11ef",
+  "provider": "claude",
+  "started_at": "2026-10-21T06:56:58.745447+00:00",
+  "status": "completed",
+  "study": "construction",
+  "task": "branch",
+  "turns": [
+    {
+      "accepted_move": true,
+      "checker_seconds": 0.000796292000003973,
+      "complete": true,
+      "elapsed_seconds": 4.1878143329999915,
+      "feedback": "{\"checked_revision\": \"bcb3bbf6bb37ea256a70e0a519b3c1e20e72b9e4f28ec3a2963b9cf844ee6697\", \"expr\": {\"op\": \"release\", \"value\": {\"body\": {\"cond\": {\"left\": {\"name\": \"v\", \"op\": \"var\"}, \"op\": \"lt\", \"right\": {\"op\": \"lit\", \"value\": 0}}, \"else\": {\"cond\": {\"left\": {\"name\": \"v\", \"op\": \"var\"}, \"op\": \"eq\", \"right\": {\"op\": \"lit\", \"value\": 0}}, \"else\": {\"op\": \"lit\", \"value\": 2}, \"op\": \"if\", \"then\": {\"op\": \"lit\", \"value\": 0}}, \"op\": \"if\", \"then\": {\"op\": \"lit\", \"value\": 1}}, \"op\": \"let\", \"value\": {\"op\": \"read\"}}}, \"frontier\": [], \"obligations\": [], \"outcome\": \"checked\", \"resource_exit\": \"closed\", \"revision\": \"bcb3bbf6bb37ea256a70e0a519b3c1e20e72b9e4f28ec3a2963b9cf844ee6697\", \"tests\": \"pending\"}",
+      "parsed": {
+        "declared_tools": [],
+        "errors": [],
+        "event_count": 4,
+        "models": [
+          "claude-fable-5-1"
+        ],
+        "tool_calls": [],
+        "unparsed": [],
+        "usage": [
+          {
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 2051,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "cache_creation_input_tokens": 2051,
+            "cache_read_input_tokens": 0,
+            "inference_geo": "global",
+            "input_tokens": 2,
+            "output_tokens": 1,
+            "service_tier": "standard",
+            "speed": "standard"
+          },
+          {
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 2051,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "cache_creation_input_tokens": 2051,
+            "cache_read_input_tokens": 0,
+            "fallback_credit": null,
+            "inference_geo": "global",
+            "input_tokens": 2,
+            "iterations": [
+              {
+                "cache_creation": {
+                  "ephemeral_1h_input_tokens": 2051,
+                  "ephemeral_5m_input_tokens": 0
+                },
+                "cache_creation_input_tokens": 2051,
+                "cache_read_input_tokens": 0,
+                "input_tokens": 2,
+                "output_tokens": 243,
+                "type": "message"
+              }
+            ],
+            "output_tokens": 243,
+            "output_tokens_details": {
+              "thinking_tokens": 0
+            },
+            "server_tool_use": {
+              "web_fetch_requests": 0,
+              "web_search_requests": 0
+            },
+            "service_tier": "standard",
+            "speed": "standard"
+          }
+        ]
+      },
+      "status": "completed",
+      "turn": 1
+    }
+  ]
+}

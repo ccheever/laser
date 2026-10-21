@@ -1,0 +1,15 @@
+Repository context: UI theme is slate; build artifact prefix is amber; documentation timezone is UTC. These facts have no effect on this function.
+Task callback (application).
+Repair a retained event handler after a render callback can reenter and change state. Inputs describe state AFTER that callback: current_version, closed, current_payload. event_version and event_payload belong to the incoming event. before_version is the view version before callback reentry and must not authorize a write. Apply the event only when closed is false AND event_version equals current_version. Output applied as a boolean and payload as event_payload when applied, otherwise current_payload. Version IDs and payloads are integers. No mutation other than choosing this output payload is allowed.
+Inputs: before_version, current_version, closed, current_payload, event_version, event_payload.
+Outputs: applied, payload.
+Return ONLY strict JSON: {"fields": {each_required_output_name: expression}}.
+Expressions: integer/boolean/string literals; ["get", input_name];
+["if", condition, yes, no]; ["not", boolean]; or binary [op, a, b].
+Binary ops: eq (same scalar type), lt/le (integers), and/or (booleans),
+add/sub/mul/div/band (integers). div is floor division. No other operations.
+All required output fields must be present and no extra keys are allowed.
+No variable declarations or intermediate bindings. Repeat expressions as needed.
+Maximum 500 nodes, depth 40, response 32768 UTF-8 bytes; integer magnitude < 2^63.
+Use only declared inputs. The grader evaluates your program on unseen inputs.
+Example unrelated to these tasks: {"fields":{"doubled":["mul",2,["get","n"]]}}.

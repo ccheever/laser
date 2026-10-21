@@ -1,0 +1,2 @@
+{"event": "public_test_child", "pid": 3084, "returncode": 0, "timed_out": false, "stdout": "[[\"start\", 1], [\"start\", 2], [\"end\", 2], [\"end\", 1]]\n", "stderr": "", "observation": [["start", 1], ["start", 2], ["end", 2], ["end", 1]]}
+{"event": "public_test_child", "pid": 6042, "returncode": 0, "timed_out": false, "stdout": "public tests passed\n", "stderr": ""}

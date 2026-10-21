@@ -1,0 +1,81 @@
+{
+  "argv": [
+    "codex",
+    "exec",
+    "--ignore-user-config",
+    "--skip-git-repo-check",
+    "--json",
+    "--ephemeral",
+    "--sandbox",
+    "workspace-write",
+    "-m",
+    "gpt-6-astra",
+    "-c",
+    "model_reasoning_effort=\"high\"",
+    "-c",
+    "approval_policy=\"never\"",
+    "-c",
+    "project_doc_max_bytes=0",
+    "-C",
+    "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-trial-resource_close-candidate-cveausfs",
+    "--output-last-message",
+    "/Users/ccheever/projects/fire/experiments/0001.016-prior-art/raw/agent-trials-1/resource_close-candidate/final.md",
+    "-"
+  ],
+  "arm": "candidate",
+  "effort": "high",
+  "error": null,
+  "initial_files": {
+    ".helper-events.jsonl": {
+      "bytes": 151,
+      "sha256": "88eb9e8fd28dd44882224929ee6edf7db7b60574028d9372f617dc83f3ed2d58"
+    },
+    "arm.json": {
+      "bytes": 20,
+      "sha256": "a9b18e540fe0f7b559501143cb13b865034ea838fe5615d5c3391516f680e816"
+    },
+    "prepared.txt": {
+      "bytes": 1161,
+      "sha256": "873b1922948b26bbfa1150fb02db22d0110ab02c20a6136e413a41736ada15ca"
+    },
+    "semantic.py": {
+      "bytes": 5323,
+      "sha256": "901e219e05e270d4d133f43a5e73ca77fec306250c96c139eccba8615cb28b9f"
+    },
+    "target.py": {
+      "bytes": 917,
+      "sha256": "00e6bb3859645882fa10b090d7566e656fc7c1631f539a449058d1ebcdd2d462"
+    },
+    "test_public.py": {
+      "bytes": 494,
+      "sha256": "91d03f39f87f579dcf970f02681b47f890122d27c5ab46c757711cbaf465d265"
+    },
+    "tools.py": {
+      "bytes": 3618,
+      "sha256": "d6dafb1e664f627766ec2124fa0c7d12d5ab811709d8e126245633c0ae82e995"
+    }
+  },
+  "limit_seconds": 180,
+  "model": "gpt-6-astra",
+  "original_source_sha256": "00e6bb3859645882fa10b090d7566e656fc7c1631f539a449058d1ebcdd2d462",
+  "owned_process_group": 13269,
+  "pair_order": [
+    "baseline",
+    "candidate"
+  ],
+  "pid": 13269,
+  "preparation_child": {
+    "pid": 13268,
+    "returncode": 0,
+    "timed_out": false
+  },
+  "prepared_context_bytes": 1160,
+  "prompt_bytes": 2538,
+  "prompt_sha256": "29eaf915db0cfe498820d9ba2f940a7b2678ee00b3a4b5e6e9bc2ae3854fffff",
+  "setup_ms": 17.153292,
+  "started_utc": "2026-10-21T06:13:39.441991+00:00",
+  "status": "running",
+  "task": "resource_close",
+  "timed_out": false,
+  "workspace": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-trial-resource_close-candidate-cveausfs"
+}

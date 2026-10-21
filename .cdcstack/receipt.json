@@ -14,12 +14,12 @@
     ".claude/skills/orchestrate/SKILL.md": "131625d60c7cea7318d9f3d996e76c99a75078d620f7c1a0912d5147990ccb85",
     ".claude/skills/panel/SKILL.md": "f2f16c1f5c112ad4ae78543a33670f8f1f088dbaead6246961d8bd402c35e043",
     ".claude/skills/style/SKILL.md": "bd211f74ca193fdbfa2d5e8b4715133aebbfc5f7e1e38d4af5e63f98c19a47cb",
-    "scripts/caps.mjs": "a41e72c357fc85d86f21fefbb7354c161f4b1c77f0b78055740d9e7ef8cd5fcd",
-    "scripts/caps.test.mjs": "f547fabe8841f78f6288b65dfad29d32a3986baec72b90533a13c3bbe843cb12",
+    "scripts/caps.mjs": "1ae7c92db2e4599a16518b5eac26a68da3134fe9d9e6cedbdac2b08c7a4c156d",
+    "scripts/caps.test.mjs": "8191d97891ac455fc852acb69cdaa6a9c8b3bd0981954e8892562f775fb39bc2",
     "scripts/issue.mjs": "679ee7de032595c5fceb571619d8d871db58fbec2e055db8efaf1a9f81f4cd3a",
     "docs/issues.md": "2413c780f33c350973731142a4b99737e3e06a4cf6c24808ecbadaa1a5cde9ad",
-    "rules/RULES.md": "07a30c061183c2e9e5aa2f61f729ec1f2258a42518f59ece4cbf810d0cf10e30",
-    "rules/NOT-DOING.md": "6a44524c48b9713436749ceff714d8a3338d6d0d2160cfb1d61f2b02ec6b12bc"
+    "rules/RULES.md": "9fef2f4e4e8457bb7c148ac344b50b4f5b70f1586578863d6ce879f6af4c4642",
+    "rules/NOT-DOING.md": "31dc771181b0e79888d9147528f520d0e5303e9500f894d6c7659f8606a56e22"
   },
   "source_paths": {
     ".agents/skills/orchestrate/SKILL.md": "skills/orchestrate/SKILL.md",
@@ -38,19 +38,19 @@
   "local_adaptations": {
     "scripts/caps.mjs": {
       "upstream_sha256": "ce084fd46a2ac602ff8f88d6f775c34e5b9e4b9682206aad3eb60d4f250b5c3c",
-      "reason": "Count project-local skills in both runtimes and recognize .fire source files."
+      "reason": "Count project-local skills in both runtimes and recognize .lsr source files."
     },
     "scripts/caps.test.mjs": {
       "upstream_sha256": "5f9b1292a9cf925841b18dcffe8fc349d9592eedd0b5181c440c6671a554c5ce",
-      "reason": "Regression cases for project-local skill paths and .fire source."
+      "reason": "Regression cases for project-local skill paths and .lsr source."
     },
     "rules/RULES.md": {
       "upstream_sha256": "3a939e0fbccaf962b701d6472ba56c34ea9dcd1af26cdb795f37309631055dd6",
-      "reason": "Fill project budgets, declare the actual gate, and retain Pilot/comptime as intentional language features."
+      "reason": "Fill project budgets, declare the actual gate, retain Pilot/comptime as intentional language features, and use Laser naming."
     },
     "rules/NOT-DOING.md": {
       "upstream_sha256": "a1dd86df3bfa74c0eb14a8e9d86e1c051e2c78c31558bf41b9b6777e7dd0682f",
-      "reason": "Fill the scope fence for the design phase and this adoption."
+      "reason": "Fill the scope fence for the design phase and this adoption; use Laser, Sunfish, and Chandler naming."
     }
   },
   "project_owned": [

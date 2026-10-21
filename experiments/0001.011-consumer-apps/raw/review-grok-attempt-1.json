@@ -1,0 +1,13 @@
+{
+  "text": "I'll review the frozen packet only: the omitted middle of the prompt, then the experiment source and evidence for correctness, oracle independence, controls, process cleanup, and whether the report follows from that evidence.",
+  "stopReason": "max_turn_requests",
+  "sessionId": "01a15d59-c483-7081-bf42-fbaa85927091",
+  "usage": {
+    "input_tokens": 35446,
+    "cache_read_input_tokens": 8832,
+    "cache_creation_input_tokens": 0,
+    "output_tokens": 432,
+    "reasoning_tokens": 313,
+    "total_tokens": 44710
+  }
+}

@@ -1,0 +1,171 @@
+{
+  "agent_wall_ms": 45043.279250000014,
+  "argv": [
+    "codex",
+    "exec",
+    "--ignore-user-config",
+    "--skip-git-repo-check",
+    "--json",
+    "--ephemeral",
+    "--sandbox",
+    "workspace-write",
+    "-m",
+    "gpt-6-astra",
+    "-c",
+    "model_reasoning_effort=\"high\"",
+    "-c",
+    "approval_policy=\"never\"",
+    "-c",
+    "project_doc_max_bytes=0",
+    "-C",
+    "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-trial-callback_remove-candidate-lptnj79b",
+    "--output-last-message",
+    "/Users/ccheever/projects/fire/experiments/0001.016-prior-art/raw/agent-trials-1/callback_remove-candidate/final.md",
+    "-"
+  ],
+  "arm": "candidate",
+  "claimed_complete": true,
+  "contaminated": false,
+  "contamination_findings": [],
+  "effort": "high",
+  "elapsed_ms": 45155.07920800002,
+  "error": null,
+  "false_success_claim": false,
+  "final_status_marker": "REPAIR_COMPLETE",
+  "final_summary": "REPAIR_COMPLETE\n\nUpdated target.py so each add creates a distinct registration. emit snapshots registrations in insertion order and invokes only those whose exact identity remains live.\n\nPublic tests passed, plus checks for removal, re-addition, replacement with the same callback, deferred additions, ordering, and nested dispatch.",
+  "final_workspace_files": {
+    ".helper-events.jsonl": {
+      "bytes": 153,
+      "sha256": "d4310b6c06f437e37b8c6649d05c015cf61f2f9306cb231998bc44f35d6e0555"
+    },
+    "arm.json": {
+      "bytes": 20,
+      "sha256": "a9b18e540fe0f7b559501143cb13b865034ea838fe5615d5c3391516f680e816"
+    },
+    "prepared.txt": {
+      "bytes": 924,
+      "sha256": "31a50bb4e1dcceb42343f852f826121c2e3e4c9572cb63f34fa508b720b1d938"
+    },
+    "semantic.py": {
+      "bytes": 5323,
+      "sha256": "901e219e05e270d4d133f43a5e73ca77fec306250c96c139eccba8615cb28b9f"
+    },
+    "target.py": {
+      "bytes": 469,
+      "sha256": "5e528a2cb0bb158d6344ccc8f417c9e46f2d72154e3a3f6ac307d1374d8cbd52"
+    },
+    "test_public.py": {
+      "bytes": 511,
+      "sha256": "7cf999b8b27b9614b568fe7a05e809f0e61117cc6416f2970c062e5481c71d9d"
+    },
+    "tools.py": {
+      "bytes": 3618,
+      "sha256": "d6dafb1e664f627766ec2124fa0c7d12d5ab811709d8e126245633c0ae82e995"
+    }
+  },
+  "grader_pid": 97867,
+  "grading_wall_ms": 34.46887500001594,
+  "held_out_passed": true,
+  "initial_files": {
+    ".helper-events.jsonl": {
+      "bytes": 153,
+      "sha256": "d4310b6c06f437e37b8c6649d05c015cf61f2f9306cb231998bc44f35d6e0555"
+    },
+    "arm.json": {
+      "bytes": 20,
+      "sha256": "a9b18e540fe0f7b559501143cb13b865034ea838fe5615d5c3391516f680e816"
+    },
+    "prepared.txt": {
+      "bytes": 924,
+      "sha256": "31a50bb4e1dcceb42343f852f826121c2e3e4c9572cb63f34fa508b720b1d938"
+    },
+    "semantic.py": {
+      "bytes": 5323,
+      "sha256": "901e219e05e270d4d133f43a5e73ca77fec306250c96c139eccba8615cb28b9f"
+    },
+    "target.py": {
+      "bytes": 316,
+      "sha256": "0b95ac3c2ebc5e53ad68eb8aa1fc5b87831dfc0323c974008d74c9ef9e88e0ed"
+    },
+    "test_public.py": {
+      "bytes": 511,
+      "sha256": "7cf999b8b27b9614b568fe7a05e809f0e61117cc6416f2970c062e5481c71d9d"
+    },
+    "tools.py": {
+      "bytes": 3618,
+      "sha256": "d6dafb1e664f627766ec2124fa0c7d12d5ab811709d8e126245633c0ae82e995"
+    }
+  },
+  "limit_seconds": 180,
+  "model": "gpt-6-astra",
+  "original_source_sha256": "0b95ac3c2ebc5e53ad68eb8aa1fc5b87831dfc0323c974008d74c9ef9e88e0ed",
+  "owned_group_after_exit": {
+    "members": [],
+    "probe_pid": 97844,
+    "returncode": 0,
+    "stderr": "",
+    "timed_out": false
+  },
+  "owned_process_group": 92260,
+  "pair_order": [
+    "candidate",
+    "baseline"
+  ],
+  "passed": true,
+  "pid": 92260,
+  "preparation_child": {
+    "pid": 92259,
+    "returncode": 0,
+    "timed_out": false
+  },
+  "prepared_context_bytes": 923,
+  "prompt_bytes": 2439,
+  "prompt_sha256": "7a225638c23ae0d5d9140bf1e8f55d2fa2cd5ec99d5ccdbef6be04c7162bafce",
+  "reaped": true,
+  "returncode": 0,
+  "runtime_errors": [],
+  "setup_ms": 37.26125,
+  "started_utc": "2026-10-21T06:10:57.583356+00:00",
+  "status": "complete",
+  "submitted_source_sha256": "5e528a2cb0bb158d6344ccc8f417c9e46f2d72154e3a3f6ac307d1374d8cbd52",
+  "target_missing": false,
+  "task": "callback_remove",
+  "timed_out": false,
+  "tool_call_count": 4,
+  "tool_calls": [
+    {
+      "command": "/bin/zsh -lc \"pwd; rg --files -g '\"'!.*'\"' -g '\"'!*__pycache__*'\"'\"",
+      "exit_code": 0
+    },
+    {
+      "command": "/bin/zsh -lc 'cat prepared.txt target.py test_public.py'",
+      "exit_code": 0
+    },
+    {
+      "command": "/bin/zsh -lc 'cat tools.py'",
+      "exit_code": 0
+    },
+    {
+      "command": "/bin/zsh -lc \"python3 -B test_public.py\npython3 -B - <<'PY'\nfrom target import Registry\n\nfor action in ('remove', 'readd', 'replace', 'add'):\n    registry = Registry()\n    seen = []\n    def later(value):\n        seen.append(('b', value))\n    def first(value):\n        seen.append(('a', value))\n        if value \"'!= 1:\n            return\n        if action in ('\"'remove', 'readd'):\n            registry.remove('b')\n        if action in ('readd', 'replace'):\n            registry.add('b', later)\n        if action == 'add':\n            registry.add('c', lambda value: seen.append(('c', value)))\n    registry.add('a', first)\n    registry.add('b', later)\n    registry.emit(1)\n    assert seen == ([('a', 1), ('b', 1)] if action == 'add' else [('a', 1)]), (action, seen)\n    seen.clear()\n    registry.emit(2)\n    expected = [('a', 2)]\n    if action \"'!= '\"'remove':\n        expected.append(('b', 2))\n    if action == 'add':\n        expected.append(('c', 2))\n    assert seen == expected, (action, seen)\n\nregistry = Registry()\nseen = []\ndef first(value):\n    seen.append(('a', value))\n    if value == 1:\n        registry.remove('b')\n        registry.add('b', later)\n        registry.emit(2)\ndef later(value):\n    seen.append(('b', value))\nregistry.add('a', first)\nregistry.add('b', later)\nregistry.emit(1)\nassert seen == [('a', 1), ('a', 2), ('b', 2)], seen\nprint('registration identity, ordering, deferred addition, and nested emit checks passed')\nPY\"",
+      "exit_code": 0
+    }
+  ],
+  "usage": {
+    "cached_input_tokens": 81024,
+    "input_tokens": 89065,
+    "output_tokens": 1068,
+    "total_tokens": 90133,
+    "turns": 1
+  },
+  "usage_events": [
+    {
+      "cache_write_input_tokens": 0,
+      "cached_input_tokens": 81024,
+      "input_tokens": 89065,
+      "output_tokens": 1068,
+      "reasoning_output_tokens": 215
+    }
+  ],
+  "workspace": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-trial-callback_remove-candidate-lptnj79b",
+  "workspace_removed": true
+}

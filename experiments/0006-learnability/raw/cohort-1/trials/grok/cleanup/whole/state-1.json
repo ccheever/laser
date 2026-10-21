@@ -1,0 +1,45 @@
+{
+  "analysis": {
+    "holes": [],
+    "nodes": 3,
+    "resource_exit": "closed",
+    "status": "checked"
+  },
+  "checked": {
+    "expr": {
+      "op": "release",
+      "value": {
+        "op": "abs",
+        "value": {
+          "op": "read"
+        }
+      }
+    },
+    "revision": "d804fe7b089ee7d532f0c241e53623bff210c904e182cf26150c944cdb6e3f0d"
+  },
+  "contract": 0,
+  "evidence": [],
+  "expr": {
+    "op": "release",
+    "value": {
+      "op": "abs",
+      "value": {
+        "op": "read"
+      }
+    }
+  },
+  "generation": 1,
+  "history": [
+    {
+      "expr": {
+        "op": "hole"
+      },
+      "revision": "967e10e321b7de1c49a95ce098f95710d2f6e6709c4f787a69daa8eb7b436b18"
+    }
+  ],
+  "input_type": "Int",
+  "output_type": "Int",
+  "resource": true,
+  "revision": "d804fe7b089ee7d532f0c241e53623bff210c904e182cf26150c944cdb6e3f0d",
+  "task": "cleanup"
+}

@@ -1,0 +1,99 @@
+{
+  "arm": "baseline",
+  "elapsed_seconds": 7.343566167,
+  "finished_at": "2026-10-21T06:56:03.105999+00:00",
+  "first_accepted_edit_seconds": null,
+  "grade": {
+    "actual": {
+      "out": [
+        [
+          [
+            true,
+            false
+          ],
+          [
+            [
+              "reader",
+              false
+            ]
+          ],
+          [
+            "open:reader",
+            "use:reader",
+            "close:reader",
+            "denied:reader",
+            "double-close:reader"
+          ]
+        ]
+      ]
+    },
+    "expected": {
+      "out": [
+        [
+          [
+            true,
+            false
+          ],
+          [
+            [
+              "reader",
+              false
+            ]
+          ],
+          [
+            "open:reader",
+            "use:reader",
+            "close:reader",
+            "denied:reader",
+            "double-close:reader"
+          ]
+        ]
+      ]
+    },
+    "passed": true,
+    "reason": "correct"
+  },
+  "id": "semantics/lifecycle/baseline",
+  "passed": true,
+  "prompt_bytes": 2778,
+  "prompt_sha256": "a2d019c0a206399dc5f9d869f8abc6e1953573612ab0473e24571aefbd6acc5e",
+  "provider": "grok",
+  "started_at": "2026-10-21T06:55:55.762393+00:00",
+  "status": "completed",
+  "study": "semantics",
+  "task": "lifecycle",
+  "turns": [
+    {
+      "elapsed_seconds": 7.325627416,
+      "parsed": {
+        "declared_tools": [],
+        "errors": [],
+        "event_count": 3,
+        "models": [
+          "grok-4.7"
+        ],
+        "tool_calls": [],
+        "unparsed": [],
+        "usage": [
+          {
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 1152,
+            "input_tokens": 6688,
+            "output_tokens": 621
+          },
+          {
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 1152,
+            "input_tokens": 6688,
+            "output_tokens": 621,
+            "server_tool_use": {
+              "web_search_requests": 0
+            }
+          }
+        ]
+      },
+      "status": "completed",
+      "turn": 1
+    }
+  ]
+}

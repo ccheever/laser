@@ -1,0 +1,86 @@
+{
+  "arm": "context_last",
+  "elapsed_seconds": 3.6511352079999995,
+  "finished_at": "2026-10-21T06:57:44.751536+00:00",
+  "first_accepted_edit_seconds": null,
+  "grade": {
+    "detail": "Expecting value: line 1 column 1 (char 0)",
+    "passed": false,
+    "reason": "invalid_json"
+  },
+  "id": "semantics/revision/context_last",
+  "passed": false,
+  "prompt_bytes": 2810,
+  "prompt_sha256": "b8035fcd83f916712517d1c7f65d71f0154f6ed99cafa1bb10a76ebf9bfaf30f",
+  "provider": "claude",
+  "started_at": "2026-10-21T06:57:41.100385+00:00",
+  "status": "completed",
+  "study": "semantics",
+  "task": "revision",
+  "turns": [
+    {
+      "elapsed_seconds": 3.638485333999995,
+      "parsed": {
+        "declared_tools": [],
+        "errors": [],
+        "event_count": 4,
+        "models": [
+          "claude-fable-5-1"
+        ],
+        "tool_calls": [],
+        "unparsed": [],
+        "usage": [
+          {
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 1673,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "cache_creation_input_tokens": 1673,
+            "cache_read_input_tokens": 0,
+            "inference_geo": "global",
+            "input_tokens": 2,
+            "output_tokens": 8,
+            "service_tier": "standard",
+            "speed": "standard"
+          },
+          {
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 1673,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "cache_creation_input_tokens": 1673,
+            "cache_read_input_tokens": 0,
+            "fallback_credit": null,
+            "inference_geo": "global",
+            "input_tokens": 2,
+            "iterations": [
+              {
+                "cache_creation": {
+                  "ephemeral_1h_input_tokens": 1673,
+                  "ephemeral_5m_input_tokens": 0
+                },
+                "cache_creation_input_tokens": 1673,
+                "cache_read_input_tokens": 0,
+                "input_tokens": 2,
+                "output_tokens": 114,
+                "type": "message"
+              }
+            ],
+            "output_tokens": 114,
+            "output_tokens_details": {
+              "thinking_tokens": 0
+            },
+            "server_tool_use": {
+              "web_fetch_requests": 0,
+              "web_search_requests": 0
+            },
+            "service_tier": "standard",
+            "speed": "standard"
+          }
+        ]
+      },
+      "status": "completed",
+      "turn": 1
+    }
+  ]
+}

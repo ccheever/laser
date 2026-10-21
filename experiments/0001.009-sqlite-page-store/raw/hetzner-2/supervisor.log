@@ -1,0 +1,55 @@
+{"started": "uname", "pid": 2386624}
+{"finished": "uname", "exit": 0, "seconds": 0.004044336033985019}
+{"started": "memory", "pid": 2386625}
+{"finished": "memory", "exit": 0, "seconds": 0.003744435030966997}
+{"started": "compiler", "pid": 2386626}
+{"finished": "compiler", "exit": 0, "seconds": 0.031725288135930896}
+{"started": "filesystem", "pid": 2386627}
+{"finished": "filesystem", "exit": 0, "seconds": 0.0037818218115717173}
+{"started": "compile-optimized", "pid": 2386628}
+{"finished": "compile-optimized", "exit": 0, "seconds": 0.5646939550060779}
+{"started": "compile-sanitized", "pid": 2386669}
+{"finished": "compile-sanitized", "exit": 0, "seconds": 1.266532618086785}
+{"started": "compile-c-host", "pid": 2386764}
+{"finished": "compile-c-host", "exit": 0, "seconds": 0.06418468803167343}
+{"started": "link-c-host", "pid": 2386767}
+{"finished": "link-c-host", "exit": 0, "seconds": 1.0163225559517741}
+{"started": "sanitizer-init", "pid": 2386872}
+{"finished": "sanitizer-init", "exit": 0, "seconds": 0.06405044719576836}
+{"started": "c-host", "pid": 2386874}
+{"finished": "c-host", "exit": 0, "seconds": 0.01686667511239648}
+{"started": "sanitizer-selftest", "pid": 2386877}
+{"finished": "sanitizer-selftest", "exit": 0, "seconds": 0.03188746189698577}
+{"started": "campaign", "pid": 2386879}
+{"finished": "campaign", "exit": 0, "seconds": 8.678690745029598}
+{"started": "bench-0-direct", "pid": 2390573}
+{"finished": "bench-0-direct", "exit": 0, "seconds": 0.032131667947396636}
+{"started": "bench-0-callback", "pid": 2390574}
+{"finished": "bench-0-callback", "exit": 0, "seconds": 0.032285528955981135}
+{"started": "bench-0-scoped", "pid": 2390577}
+{"finished": "bench-0-scoped", "exit": 0, "seconds": 0.032270876923576}
+{"started": "bench-1-callback", "pid": 2390578}
+{"finished": "bench-1-callback", "exit": 0, "seconds": 0.03230722201988101}
+{"started": "bench-1-scoped", "pid": 2390581}
+{"finished": "bench-1-scoped", "exit": 0, "seconds": 0.032128112157806754}
+{"started": "bench-1-direct", "pid": 2390582}
+{"finished": "bench-1-direct", "exit": 0, "seconds": 0.032198717817664146}
+{"started": "bench-2-scoped", "pid": 2390583}
+{"finished": "bench-2-scoped", "exit": 0, "seconds": 0.032352859852835536}
+{"started": "bench-2-direct", "pid": 2390584}
+{"finished": "bench-2-direct", "exit": 0, "seconds": 0.0323589479085058}
+{"started": "bench-2-callback", "pid": 2390585}
+{"finished": "bench-2-callback", "exit": 0, "seconds": 0.03236192301847041}
+{"started": "bench-3-direct", "pid": 2390586}
+{"finished": "bench-3-direct", "exit": 0, "seconds": 0.032264298060908914}
+{"started": "bench-3-callback", "pid": 2390587}
+{"finished": "bench-3-callback", "exit": 0, "seconds": 0.03242186410352588}
+{"started": "bench-3-scoped", "pid": 2390588}
+{"finished": "bench-3-scoped", "exit": 0, "seconds": 0.032424648059532046}
+{"started": "bench-4-callback", "pid": 2390591}
+{"finished": "bench-4-callback", "exit": 0, "seconds": 0.032262813998386264}
+{"started": "bench-4-scoped", "pid": 2390592}
+{"finished": "bench-4-scoped", "exit": 0, "seconds": 0.03234339505434036}
+{"started": "bench-4-direct", "pid": 2390593}
+{"finished": "bench-4-direct", "exit": 0, "seconds": 0.03235311107710004}
+{"finished": "page-store", "pass": true}

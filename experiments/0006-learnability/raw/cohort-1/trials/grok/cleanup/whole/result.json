@@ -1,0 +1,65 @@
+{
+  "arm": "whole",
+  "elapsed_seconds": 3.497636916999994,
+  "finished_at": "2026-10-21T06:58:58.990636+00:00",
+  "first_accepted_edit_seconds": 3.496934459000016,
+  "grade": {
+    "details": {
+      "checked": true,
+      "failures": [],
+      "oracle": "ca0f671e334136d67c0f69ce51373bb41302922418b3c53a8c5718e611d9e4cb",
+      "revision": "d804fe7b089ee7d532f0c241e53623bff210c904e182cf26150c944cdb6e3f0d",
+      "scope": "finite fixtures only; no general correctness claim",
+      "status": "tested",
+      "tests_run": 24
+    },
+    "passed": true
+  },
+  "id": "cleanup/whole",
+  "passed": true,
+  "prompt_bytes": 3139,
+  "prompt_sha256": "17b35ff0fc5e99dc2eb83e3d1fb3ac71b59af63fe88ad36796e22f1398f5b14f",
+  "provider": "grok",
+  "started_at": "2026-10-21T06:58:55.493180+00:00",
+  "status": "completed",
+  "study": "construction",
+  "task": "cleanup",
+  "turns": [
+    {
+      "accepted_move": true,
+      "checker_seconds": 0.000563707999987173,
+      "complete": true,
+      "elapsed_seconds": 3.4952845420000074,
+      "feedback": "{\"checked_revision\": \"d804fe7b089ee7d532f0c241e53623bff210c904e182cf26150c944cdb6e3f0d\", \"expr\": {\"op\": \"release\", \"value\": {\"op\": \"abs\", \"value\": {\"op\": \"read\"}}}, \"frontier\": [], \"obligations\": [], \"outcome\": \"checked\", \"resource_exit\": \"closed\", \"revision\": \"d804fe7b089ee7d532f0c241e53623bff210c904e182cf26150c944cdb6e3f0d\", \"tests\": \"pending\"}",
+      "parsed": {
+        "declared_tools": [],
+        "errors": [],
+        "event_count": 3,
+        "models": [
+          "grok-4.7"
+        ],
+        "tool_calls": [],
+        "unparsed": [],
+        "usage": [
+          {
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 1152,
+            "input_tokens": 6878,
+            "output_tokens": 165
+          },
+          {
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 1152,
+            "input_tokens": 6878,
+            "output_tokens": 165,
+            "server_tool_use": {
+              "web_search_requests": 0
+            }
+          }
+        ]
+      },
+      "status": "completed",
+      "turn": 1
+    }
+  ]
+}

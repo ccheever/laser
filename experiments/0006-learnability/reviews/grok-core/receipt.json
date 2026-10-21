@@ -1,0 +1,51 @@
+{
+  "argv": [
+    "grok",
+    "--prompt-file",
+    "/Users/ccheever/projects/fire/experiments/0006-learnability/reviews/grok-core/prompt.txt",
+    "--model",
+    "grok-4.7",
+    "--reasoning-effort",
+    "low",
+    "--tools",
+    "",
+    "--no-subagents",
+    "--disallowed-tools",
+    "run_terminal_command,read_file,search_replace,list_dir,grep,kill_command_or_subagent,todo_write,get_command_or_subagent_output,scheduler_create,scheduler_delete,scheduler_list,monitor,search_tool,use_tool,workflow,enter_plan_mode,exit_plan_mode,ask_user_question,send_feedback,image_gen,image_edit,image_to_video,reference_to_video,write",
+    "--disable-web-search",
+    "--max-turns",
+    "1",
+    "--permission-mode",
+    "dontAsk",
+    "--cwd",
+    "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-learnability-h47oc835",
+    "--system-prompt-override",
+    "You are one independent code reviewer. No tools/subagents/changes. Review the supplied frozen core. Return <=700 words of concrete defects or no blocking findings; do not restate the implementation. Markdown output.",
+    "--verbatim",
+    "--output-format",
+    "streaming-messages-json"
+  ],
+  "cwd": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-learnability-h47oc835",
+  "effort": "low",
+  "elapsed_seconds": 301.086803417,
+  "exit_code": 143,
+  "finished_at": "2026-10-21T07:19:31.945707+00:00",
+  "parsed": {
+    "declared_tools": [],
+    "errors": [],
+    "event_count": 1,
+    "models": [
+      "grok-4.7"
+    ],
+    "tool_calls": [],
+    "unparsed": [],
+    "usage": []
+  },
+  "pgid": 64514,
+  "pid": 64514,
+  "provider": "grok",
+  "started_at": "2026-10-21T07:14:30.856992+00:00",
+  "status": "timeout",
+  "system_prompt": "You are one independent code reviewer. No tools/subagents/changes. Review the supplied frozen core. Return <=700 words of concrete defects or no blocking findings; do not restate the implementation. Markdown output.",
+  "timeout_seconds": 300
+}

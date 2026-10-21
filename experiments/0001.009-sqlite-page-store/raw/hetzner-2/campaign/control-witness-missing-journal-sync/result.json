@@ -1,0 +1,84 @@
+{
+  "errors": [
+    "native operation did not succeed"
+  ],
+  "example": {
+    "prefix": 21,
+    "schedule": "only-1",
+    "ack": false
+  },
+  "image": "a2d90bf43b4fcaef90072c10be6163fa9f9800305872ef87a99e17bcf25ce2d5",
+  "result": {
+    "id": 1675,
+    "pid": 2389442,
+    "exit": 1,
+    "timeout": false,
+    "killed": false,
+    "seconds": 0.0016763140447437763,
+    "stdout": "{\"ok\":false,\"error\":\"FORMAT\",\"cleanup_error\":\"OK\",\"operation\":\"recover\",\"style\":\"callback\",\"seed\":1927,\"tx_state\":0,\"elapsed_ns\":176365,\"digest\":0,\"rows\":[],\"max_rss\":24576,\"max_rss_unit\":\"KiB\",\"selftest\":{\"passed\":0,\"failed\":0},\"cleanup_retry_error\":\"OK\",\"initial_resources\":{\"live_allocations\":0,\"live_bytes\":0,\"owned_fds\":0,\"retained_owner\":false},\"metrics\":{\"allocations\":2,\"allocation_bytes\":18104,\"live_allocations\":0,\"live_bytes\":0,\"peak_bytes\":18104,\"owned_fds\":0,\"reads\":9,\"writes\":0,\"read_bytes\":4160,\"write_bytes\":0,\"syncs\":1,\"truncates\":1,\"page_lookups\":0,\"cache_hits\":0,\"evictions\":0,\"reservations\":0,\"validations\":7,\"splits\":0,\"access_payload_copies\":0,\"algorithm_record_copy_bytes\":0,\"journal_copy_bytes\":0,\"recovery_copy_bytes\":0},\"fault\":{\"kind\":\"\",\"at\":0,\"persistent\":false,\"count\":0,\"triggered\":0,\"site\":\"\"},\"resources\":{\"live_allocations\":0,\"live_bytes\":0,\"owned_fds\":0,\"retained_owner\":false}}\n",
+    "stderr": "",
+    "report": {
+      "ok": false,
+      "error": "FORMAT",
+      "cleanup_error": "OK",
+      "operation": "recover",
+      "style": "callback",
+      "seed": 1927,
+      "tx_state": 0,
+      "elapsed_ns": 176365,
+      "digest": 0,
+      "rows": [],
+      "max_rss": 24576,
+      "max_rss_unit": "KiB",
+      "selftest": {
+        "passed": 0,
+        "failed": 0
+      },
+      "cleanup_retry_error": "OK",
+      "initial_resources": {
+        "live_allocations": 0,
+        "live_bytes": 0,
+        "owned_fds": 0,
+        "retained_owner": false
+      },
+      "metrics": {
+        "allocations": 2,
+        "allocation_bytes": 18104,
+        "live_allocations": 0,
+        "live_bytes": 0,
+        "peak_bytes": 18104,
+        "owned_fds": 0,
+        "reads": 9,
+        "writes": 0,
+        "read_bytes": 4160,
+        "write_bytes": 0,
+        "syncs": 1,
+        "truncates": 1,
+        "page_lookups": 0,
+        "cache_hits": 0,
+        "evictions": 0,
+        "reservations": 0,
+        "validations": 7,
+        "splits": 0,
+        "access_payload_copies": 0,
+        "algorithm_record_copy_bytes": 0,
+        "journal_copy_bytes": 0,
+        "recovery_copy_bytes": 0
+      },
+      "fault": {
+        "kind": "",
+        "at": 0,
+        "persistent": false,
+        "count": 0,
+        "triggered": 0,
+        "site": ""
+      },
+      "resources": {
+        "live_allocations": 0,
+        "live_bytes": 0,
+        "owned_fds": 0,
+        "retained_owner": false
+      }
+    }
+  }
+}

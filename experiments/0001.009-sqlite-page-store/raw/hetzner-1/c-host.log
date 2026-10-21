@@ -1,0 +1,1 @@
+{"ok":true,"rows":96,"reentry_rejected":true,"close_retains_owner":true,"uncertain_commit":true,"uncertain_rollback_refused":true,"uncertain_close":true,"uncertain_reopen":true,"live_allocations":0,"owned_fds":0}

@@ -1,0 +1,42 @@
+SURROGATE-V1, an experimental tiny language, not Fire. Only this reference defines semantics.
+Values: unbounded integers, booleans, strings, lists. 0 and empty lists/strings are false; others use ordinary truthiness. Operators + - * % == != < <= > >= have ordinary integer/comparison meaning; % is nonnegative for the positive divisors here. Expressions/arguments evaluate left to right. Assignment binds a value; lists alias (no implicit copy). Indexing is zero based; assigning x[i] mutates that list. Lists nest and alias. for evaluates its list once and iterates a shallow snapshot of its elements in order. if runs exactly one branch. No implicit concurrency, retries, exceptions, overflow, or hidden cleanup. emit captures a deep copy immediately. All given programs stay within valid index and arithmetic bounds.
+APIs (identical in every encoding): len(list); copy_list(list) makes a shallow independent list; append(list,value) mutates in place. acquire(label) creates one live handle identified by that string, logs 'open:LABEL', and returns the label (labels are never reacquired). use(handle) logs 'use:LABEL' and returns true if live, otherwise logs 'denied:LABEL' and returns false. close(handle) returns whether it was live, logs 'close:LABEL' if live else 'double-close:LABEL', and sets live=false. Assigning a handle string creates an alias, not a second handle. resource_state() returns [[label,live],...] sorted by label. events() returns a copied event log. emit(value) appends the value to output; other mutation APIs return no useful value. Each run starts with empty output/resources/log and only its supplied input bindings. The final JSON key out is the complete list of emitted values; final bindings are not added automatically.
+Encoding: Python-shaped subset. Indentation defines blocks. Lists use []; True/False are booleans; calls use name(args); # comments are not used. No imports, methods, functions, or any other Python syntax is supported.
+
+RESPONSE CONTRACT: Predict exact complete output. Reply ONLY with JSON object {"out":[...]} and no reasoning, fences, or other keys. Use JSON booleans.
+TEACHING EXAMPLES (different programs from the task):
+Program:
+score = 1
+for item in data:
+    if (item > 2):
+        score = (score + item)
+emit(score)
+Input: {"data": [1, 4, 2]}
+Output: {"out": [5]}
+Worked transitions: score starts 1. item=1: >2 false, score=1. item=4: true, score=5. item=2: false, score=5. emit captures 5.
+Program:
+token = acquire('demo')
+ok = use(token)
+close(token)
+emit([ok, resource_state()])
+Input: {}
+Output: {"out": [[true, [["demo", false]]]]}
+Worked transitions: acquire demo: live=true, event open:demo, token='demo'. use demo: ok=true, event use:demo. close demo: live=false, event close:demo. emit captures [true, [['demo', false]]].
+
+TASK program:
+pending = []
+frames = []
+bad = 0
+for byte in bytes:
+    if (byte < 0):
+        pending = []
+        bad = (bad + 1)
+    else:
+        if (byte == 0):
+            append(frames, copy_list(pending))
+            pending = []
+        else:
+            append(pending, byte)
+emit([frames, pending, bad])
+Input: {"bytes": [2, 5, 0, 7, -1, 3, 4, 0, 0, 9]}
+Predict its complete output.

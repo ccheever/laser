@@ -1,0 +1,27 @@
+{"case": "guarded_valid", "passed": true, "violations": 0}
+{"case": "guarded_wrong_order", "passed": true, "violations": 0}
+{"case": "guarded_duplicate", "passed": true, "violations": 0}
+{"case": "guarded_late_close", "passed": true, "violations": 0}
+{"case": "guarded_close_refusal", "passed": true, "violations": 0}
+{"case": "guarded_revocation", "passed": true, "violations": 0}
+{"case": "guarded_stale_generation", "passed": true, "violations": 0}
+{"case": "guarded_premature_reuse", "passed": true, "violations": 0}
+{"case": "guarded_disconnect", "passed": true, "violations": 0}
+{"case": "owned_valid", "passed": true, "violations": 0}
+{"case": "owned_wrong_order", "passed": true, "violations": 0}
+{"case": "owned_duplicate", "passed": true, "violations": 0}
+{"case": "owned_late_close", "passed": true, "violations": 0}
+{"case": "owned_close_refusal", "passed": true, "violations": 0}
+{"case": "owned_revocation", "passed": true, "violations": 0}
+{"case": "owned_stale_generation", "passed": true, "violations": 0}
+{"case": "owned_premature_reuse", "passed": true, "violations": 0}
+{"case": "owned_disconnect", "passed": true, "violations": 0}
+{"case": "control_ignore_order", "passed": true, "violations": 1}
+{"case": "control_duplicate_delivery", "passed": true, "violations": 2}
+{"case": "control_late_delivery", "passed": true, "violations": 2}
+{"case": "control_drop_refused_owner", "passed": true, "violations": 4}
+{"case": "control_ignore_revocation", "passed": true, "violations": 2}
+{"case": "control_ignore_generation", "passed": true, "violations": 3}
+{"case": "control_release_on_close", "passed": true, "violations": 4}
+{"case": "control_blind_retry", "passed": true, "violations": 3}
+{"candidate_cases": 19, "cases": 28, "failed_cases": [], "launched_children": 35, "passed_cases": 28, "reaped_children": 35, "unsafe_controls": 9, "wall_ms": 1421.187424}

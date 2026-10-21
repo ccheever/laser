@@ -1,0 +1,2193 @@
+{
+  "captured_runner_stdout": [
+    "{\"provider\": \"claude\", \"id\": \"offline/parse\", \"status\": \"harness_error\", \"passed\": false, \"elapsed_seconds\": 0.000809416999999979}",
+    "{\"provider\": \"claude\", \"id\": \"offline/missing\", \"status\": \"harness_error\", \"passed\": false, \"elapsed_seconds\": 0.0015940829999999961}",
+    "{\"provider\": \"claude\", \"id\": \"offline/call\", \"status\": \"harness_error\", \"passed\": false, \"elapsed_seconds\": 0.0007124589999999986}",
+    "{\"provider\": \"grok\", \"id\": \"offline/parse\", \"status\": \"harness_error\", \"passed\": false, \"elapsed_seconds\": 0.0010908340000000127}",
+    "{\"provider\": \"grok\", \"id\": \"offline/missing\", \"status\": \"harness_error\", \"passed\": false, \"elapsed_seconds\": 0.0016069170000000133}",
+    "{\"provider\": \"claude\", \"id\": \"offline/grade\", \"status\": \"harness_error\", \"passed\": false, \"elapsed_seconds\": 0.0008314590000000066}",
+    "{\"provider\": \"claude\", \"id\": \"offline/success\", \"status\": \"completed\", \"passed\": true, \"elapsed_seconds\": 0.0013945000000000207}",
+    "{\"provider\": \"grok\", \"id\": \"offline/call\", \"status\": \"harness_error\", \"passed\": false, \"elapsed_seconds\": 0.001523249999999976}",
+    "{\"provider\": \"grok\", \"id\": \"offline/grade\", \"status\": \"harness_error\", \"passed\": false, \"elapsed_seconds\": 0.0015249999999999986}",
+    "{\"provider\": \"claude\", \"id\": \"offline/wrong\", \"status\": \"completed\", \"passed\": false, \"elapsed_seconds\": 0.0011733329999999986}",
+    "{\"provider\": \"grok\", \"id\": \"offline/success\", \"status\": \"completed\", \"passed\": true, \"elapsed_seconds\": 0.000545624999999994}",
+    "{\"provider\": \"grok\", \"id\": \"offline/wrong\", \"status\": \"completed\", \"passed\": false, \"elapsed_seconds\": 0.0004199159999999924}",
+    "claude semantics    baseline      1/4 median=0.00s timed=3/4 calls=2",
+    "claude semantics    traces        0/4 median=0.00s timed=3/4 calls=3",
+    "grok   semantics    baseline      1/4 median=0.00s timed=3/4 calls=2",
+    "grok   semantics    traces        0/4 median=0.00s timed=3/4 calls=3",
+    "claude semantics    baseline      0/1 median=unavailable timed=0/1 calls=0",
+    "claude semantics    traces        0/1 median=unavailable timed=0/1 calls=0",
+    "grok   semantics    baseline      0/1 median=unavailable timed=0/1 calls=0",
+    "grok   semantics    traces        0/1 median=unavailable timed=0/1 calls=0",
+    "{\"provider\": \"grok\", \"id\": \"offline/success\", \"status\": \"completed\", \"passed\": true, \"elapsed_seconds\": 0.0006623749999999928}",
+    "{\"provider\": \"claude\", \"id\": \"offline/success\", \"status\": \"completed\", \"passed\": true, \"elapsed_seconds\": 0.0009017500000000067}",
+    "COHORT ERROR: invalid_cohort_integrity; see summary.json cohort_errors before interpreting outcomes.",
+    "claude semantics    baseline      1/1 median=0.00s timed=1/1 calls=1",
+    "grok   semantics    baseline      1/1 median=0.00s timed=1/1 calls=1"
+  ],
+  "checks": [
+    {
+      "check": "missing_executable/receipt_finalized",
+      "passed": true
+    },
+    {
+      "check": "missing_executable/provenance",
+      "passed": true
+    },
+    {
+      "check": "missing_executable/classified",
+      "passed": true
+    },
+    {
+      "check": "malformed_event/receipt_finalized",
+      "passed": true
+    },
+    {
+      "check": "malformed_event/provenance",
+      "passed": true
+    },
+    {
+      "check": "malformed_event/classified",
+      "passed": true
+    },
+    {
+      "check": "malformed_usage/receipt_finalized",
+      "passed": true
+    },
+    {
+      "check": "malformed_usage/provenance",
+      "passed": true
+    },
+    {
+      "check": "malformed_usage/call_classified",
+      "passed": true
+    },
+    {
+      "check": "malformed_usage/parser/7",
+      "passed": true
+    },
+    {
+      "check": "malformed_usage/parser/false",
+      "passed": true
+    },
+    {
+      "check": "malformed_usage/parser/[]",
+      "passed": true
+    },
+    {
+      "check": "malformed_usage/parser/{\"output_tokens\": true}",
+      "passed": true
+    },
+    {
+      "check": "malformed_usage/parser/{\"output_tokens\": -1}",
+      "passed": true
+    },
+    {
+      "check": "malformed_usage/parser/{\"input_tokens\": \"3\"}",
+      "passed": true
+    },
+    {
+      "check": "malformed_usage/parser/{\"cache_read_input_tokens\": 1.5}",
+      "passed": true
+    },
+    {
+      "check": "malformed_usage/parser/{\"cache_creation_input_tokens\": null}",
+      "passed": true
+    },
+    {
+      "check": "usage/valid_zero_allowed",
+      "passed": true
+    },
+    {
+      "check": "malformed_usage/top_level_not_ignored",
+      "passed": true
+    },
+    {
+      "check": "usage/summary_preserves_measured_zero",
+      "passed": true
+    },
+    {
+      "check": "malformed_usage/summary_unknown_not_zero",
+      "passed": true
+    },
+    {
+      "check": "non_json_stream/receipt_finalized",
+      "passed": true
+    },
+    {
+      "check": "non_json_stream/provenance",
+      "passed": true
+    },
+    {
+      "check": "non_json_stream/preserved",
+      "passed": true
+    },
+    {
+      "check": "communication_exception/receipt_finalized",
+      "passed": true
+    },
+    {
+      "check": "communication_exception/provenance",
+      "passed": true
+    },
+    {
+      "check": "communication_exception/owned_child_reaped",
+      "passed": true
+    },
+    {
+      "check": "communication_exception/classified",
+      "passed": true
+    },
+    {
+      "check": "term_ignoring_descendant/receipt_finalized",
+      "passed": true
+    },
+    {
+      "check": "term_ignoring_descendant/provenance",
+      "passed": true
+    },
+    {
+      "check": "cleanup/term_ignoring_descendant_gone",
+      "descendant_pid": 32371,
+      "passed": true,
+      "recorded_group": 32370
+    },
+    {
+      "check": "cleanup/refuses_unrecorded_process",
+      "passed": true
+    },
+    {
+      "check": "aggregate/all_scheduled_cells",
+      "passed": true
+    },
+    {
+      "check": "aggregate/failed_denominator",
+      "passed": true
+    },
+    {
+      "check": "aggregate/missing/traceback",
+      "passed": true
+    },
+    {
+      "check": "aggregate/parse/traceback",
+      "passed": true
+    },
+    {
+      "check": "aggregate/call/traceback",
+      "passed": true
+    },
+    {
+      "check": "aggregate/grade/traceback",
+      "passed": true
+    },
+    {
+      "check": "aggregate/future/traceback",
+      "passed": true
+    },
+    {
+      "check": "aggregate/submit/traceback",
+      "passed": true
+    },
+    {
+      "check": "aggregate/ordinary_wrong_answer",
+      "passed": true
+    },
+    {
+      "check": "aggregate/fallback_null_timing_contract",
+      "passed": true
+    },
+    {
+      "check": "summary/failed_denominator_preserved",
+      "passed": true
+    },
+    {
+      "check": "summary/timed_trial_counts",
+      "passed": true
+    },
+    {
+      "check": "summary/timed_pair_counts",
+      "passed": true
+    },
+    {
+      "check": "summary/malformed_usage_stays_unknown",
+      "passed": true
+    },
+    {
+      "check": "summary/unavailable_latency_stays_null",
+      "passed": true
+    },
+    {
+      "check": "aggregate/post_run_integrity_failure_retained",
+      "passed": true
+    },
+    {
+      "check": "summary/post_run_integrity_failure_flagged",
+      "passed": true
+    }
+  ],
+  "fake_cohort": {
+    "descriptive_summary": {
+      "arms": [
+        {
+          "arm": "baseline",
+          "median_first_accepted_edit_seconds": null,
+          "median_prompt_bytes": 6.5,
+          "median_seconds": 0.0013945000000000207,
+          "missing_timing_trials": 1,
+          "n": 4,
+          "p95_seconds": 0.0015741246999999986,
+          "passed": 1,
+          "provider": "claude",
+          "statuses": {
+            "completed": 1,
+            "harness_error": 3
+          },
+          "study": "semantics",
+          "timed_first_accepted_edits": 0,
+          "timed_trials": 3,
+          "total_calls": 2,
+          "total_output_tokens": null,
+          "trials_with_prompt_bytes": 4,
+          "usage": {
+            "cache_creation_input_tokens": null,
+            "cache_read_input_tokens": null,
+            "calls_with_invalid_usage": 0,
+            "calls_with_usage": 0,
+            "calls_without_usage": 2,
+            "output_tokens": null,
+            "reported_input_tokens": null
+          }
+        },
+        {
+          "arm": "traces",
+          "median_first_accepted_edit_seconds": null,
+          "median_prompt_bytes": 5.0,
+          "median_seconds": 0.0008314590000000066,
+          "missing_timing_trials": 1,
+          "n": 4,
+          "p95_seconds": 0.0011391455999999994,
+          "passed": 0,
+          "provider": "claude",
+          "statuses": {
+            "completed": 1,
+            "harness_error": 3
+          },
+          "study": "semantics",
+          "timed_first_accepted_edits": 0,
+          "timed_trials": 3,
+          "total_calls": 3,
+          "total_output_tokens": null,
+          "trials_with_prompt_bytes": 4,
+          "usage": {
+            "cache_creation_input_tokens": null,
+            "cache_read_input_tokens": null,
+            "calls_with_invalid_usage": 0,
+            "calls_with_usage": 0,
+            "calls_without_usage": 3,
+            "output_tokens": null,
+            "reported_input_tokens": null
+          }
+        },
+        {
+          "arm": "baseline",
+          "median_first_accepted_edit_seconds": null,
+          "median_prompt_bytes": 6.5,
+          "median_seconds": 0.001523249999999976,
+          "missing_timing_trials": 1,
+          "n": 4,
+          "p95_seconds": 0.0015985503000000094,
+          "passed": 1,
+          "provider": "grok",
+          "statuses": {
+            "completed": 1,
+            "harness_error": 3
+          },
+          "study": "semantics",
+          "timed_first_accepted_edits": 0,
+          "timed_trials": 3,
+          "total_calls": 2,
+          "total_output_tokens": null,
+          "trials_with_prompt_bytes": 4,
+          "usage": {
+            "cache_creation_input_tokens": null,
+            "cache_read_input_tokens": null,
+            "calls_with_invalid_usage": 0,
+            "calls_with_usage": 0,
+            "calls_without_usage": 2,
+            "output_tokens": null,
+            "reported_input_tokens": null
+          }
+        },
+        {
+          "arm": "traces",
+          "median_first_accepted_edit_seconds": null,
+          "median_prompt_bytes": 5.0,
+          "median_seconds": 0.0010908340000000127,
+          "missing_timing_trials": 1,
+          "n": 4,
+          "p95_seconds": 0.0014815834,
+          "passed": 0,
+          "provider": "grok",
+          "statuses": {
+            "completed": 1,
+            "harness_error": 3
+          },
+          "study": "semantics",
+          "timed_first_accepted_edits": 0,
+          "timed_trials": 3,
+          "total_calls": 3,
+          "total_output_tokens": null,
+          "trials_with_prompt_bytes": 4,
+          "usage": {
+            "cache_creation_input_tokens": null,
+            "cache_read_input_tokens": null,
+            "calls_with_invalid_usage": 0,
+            "calls_with_usage": 0,
+            "calls_without_usage": 3,
+            "output_tokens": null,
+            "reported_input_tokens": null
+          }
+        }
+      ],
+      "cohort_errors": [],
+      "cohort_status": "harness_error",
+      "evidence_status": "retained_harness_failures",
+      "failed_trials": [
+        {
+          "grade": {
+            "details": {
+              "reason": "harness_error"
+            },
+            "passed": false
+          },
+          "id": "offline/call",
+          "provider": "claude",
+          "status": "harness_error"
+        },
+        {
+          "grade": {
+            "details": {
+              "reason": "harness_error"
+            },
+            "passed": false
+          },
+          "id": "offline/future",
+          "provider": "claude",
+          "status": "harness_error"
+        },
+        {
+          "grade": {
+            "details": {
+              "reason": "harness_error"
+            },
+            "passed": false
+          },
+          "id": "offline/grade",
+          "provider": "claude",
+          "status": "harness_error"
+        },
+        {
+          "grade": {
+            "details": {
+              "reason": "harness_error"
+            },
+            "passed": false
+          },
+          "id": "offline/missing",
+          "provider": "claude",
+          "status": "harness_error"
+        },
+        {
+          "grade": {
+            "details": {
+              "reason": "harness_error"
+            },
+            "passed": false
+          },
+          "id": "offline/parse",
+          "provider": "claude",
+          "status": "harness_error"
+        },
+        {
+          "grade": {
+            "details": {
+              "reason": "harness_error"
+            },
+            "passed": false
+          },
+          "id": "offline/submit",
+          "provider": "claude",
+          "status": "harness_error"
+        },
+        {
+          "grade": {
+            "details": {
+              "offline": true
+            },
+            "passed": false
+          },
+          "id": "offline/wrong",
+          "provider": "claude",
+          "status": "completed"
+        },
+        {
+          "grade": {
+            "details": {
+              "reason": "harness_error"
+            },
+            "passed": false
+          },
+          "id": "offline/call",
+          "provider": "grok",
+          "status": "harness_error"
+        },
+        {
+          "grade": {
+            "details": {
+              "reason": "harness_error"
+            },
+            "passed": false
+          },
+          "id": "offline/future",
+          "provider": "grok",
+          "status": "harness_error"
+        },
+        {
+          "grade": {
+            "details": {
+              "reason": "harness_error"
+            },
+            "passed": false
+          },
+          "id": "offline/grade",
+          "provider": "grok",
+          "status": "harness_error"
+        },
+        {
+          "grade": {
+            "details": {
+              "reason": "harness_error"
+            },
+            "passed": false
+          },
+          "id": "offline/missing",
+          "provider": "grok",
+          "status": "harness_error"
+        },
+        {
+          "grade": {
+            "details": {
+              "reason": "harness_error"
+            },
+            "passed": false
+          },
+          "id": "offline/parse",
+          "provider": "grok",
+          "status": "harness_error"
+        },
+        {
+          "grade": {
+            "details": {
+              "reason": "harness_error"
+            },
+            "passed": false
+          },
+          "id": "offline/submit",
+          "provider": "grok",
+          "status": "harness_error"
+        },
+        {
+          "grade": {
+            "details": {
+              "offline": true
+            },
+            "passed": false
+          },
+          "id": "offline/wrong",
+          "provider": "grok",
+          "status": "completed"
+        }
+      ],
+      "intended_trials": 16,
+      "limits": "Exploratory fixed tasks, one sample per cell; paired task counts, not population estimates. Missing timings remain null and are excluded only from latency statistics, never from outcome counts. Token totals are null when usage is missing or malformed; usage counters show coverage. Cohort-level integrity errors invalidate ordinary evidence interpretation.",
+      "missing_timing_trials": 4,
+      "n": 16,
+      "paired_comparisons": [
+        {
+          "arm": "traces",
+          "baseline": "baseline",
+          "losses": 1,
+          "missing_timing_pairs": 1,
+          "n": 4,
+          "paired_median_elapsed_delta_seconds": -0.0002211670000000221,
+          "provider": "claude",
+          "study": "semantics",
+          "ties": 3,
+          "timed_pairs": 3,
+          "unpaired_trials": 0,
+          "wins": 0
+        },
+        {
+          "arm": "traces",
+          "baseline": "baseline",
+          "losses": 1,
+          "missing_timing_pairs": 1,
+          "n": 4,
+          "paired_median_elapsed_delta_seconds": -0.00012570900000000162,
+          "provider": "grok",
+          "study": "semantics",
+          "ties": 3,
+          "timed_pairs": 3,
+          "unpaired_trials": 0,
+          "wins": 0
+        }
+      ],
+      "timed_trials": 12
+    },
+    "intended_cells": 16,
+    "results": [
+      {
+        "arm": "baseline",
+        "elapsed_seconds": 0.0007124589999999986,
+        "finished_at": "2026-10-21T07:21:14.463474+00:00",
+        "first_accepted_edit_seconds": null,
+        "grade": {
+          "details": {
+            "reason": "harness_error"
+          },
+          "passed": false
+        },
+        "harness_errors": [
+          {
+            "message": "injected call failure",
+            "stage": "provider_call",
+            "traceback": "Traceback (most recent call last):\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/run.py\", line 111, in trial\n    response = call(provider, history, directory / (\"turn-\" + str(turn + 1)), remaining)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1093, in __call__\n    return self._mock_call(*args, **kwargs)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1097, in _mock_call\n    return self._execute_mock_call(*args, **kwargs)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1158, in _execute_mock_call\n    result = effect(*args, **kwargs)\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/analysis/harness_controls.py\", line 186, in fake_call\n    raise RuntimeError(\"injected call failure\")\nRuntimeError: injected call failure\n",
+            "type": "RuntimeError"
+          }
+        ],
+        "id": "offline/call",
+        "passed": false,
+        "prompt_bytes": 4,
+        "prompt_sha256": "7edb360f06acaef2cc80dba16cf563f199d347db4443da04da0c8173e3f9e4ed",
+        "provider": "claude",
+        "started_at": "2026-10-21T07:21:14.462762+00:00",
+        "status": "harness_error",
+        "study": "semantics",
+        "task": "grader",
+        "turns": []
+      },
+      {
+        "arm": "baseline",
+        "elapsed_seconds": null,
+        "finished_at": "2026-10-21T07:21:14.466345+00:00",
+        "first_accepted_edit_seconds": null,
+        "grade": {
+          "details": {
+            "reason": "harness_error"
+          },
+          "passed": false
+        },
+        "harness_errors": [
+          {
+            "message": "injected unexpected future failure",
+            "stage": "future_result",
+            "traceback": "Traceback (most recent call last):\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/run.py\", line 184, in collect\n    result = future.result()\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/concurrent/futures/_base.py\", line 438, in result\n    return self.__get_result()\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/concurrent/futures/_base.py\", line 390, in __get_result\n    raise self._exception\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/concurrent/futures/thread.py\", line 52, in run\n    result = self.fn(*self.args, **self.kwargs)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1093, in __call__\n    return self._mock_call(*args, **kwargs)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1097, in _mock_call\n    return self._execute_mock_call(*args, **kwargs)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1158, in _execute_mock_call\n    result = effect(*args, **kwargs)\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/analysis/harness_controls.py\", line 197, in injected_trial\n    raise LookupError(\"injected unexpected future failure\")\nLookupError: injected unexpected future failure\n",
+            "type": "LookupError"
+          }
+        ],
+        "id": "offline/future",
+        "passed": false,
+        "prompt_bytes": 6,
+        "prompt_sha256": "ebb3de8a3d9a40366132eb5deb5af44e4c96c11696f8fc34ea2c1d8bd8399171",
+        "provider": "claude",
+        "status": "harness_error",
+        "study": "semantics",
+        "task": "lost",
+        "turns": []
+      },
+      {
+        "arm": "traces",
+        "elapsed_seconds": 0.0008314590000000066,
+        "finished_at": "2026-10-21T07:21:14.463950+00:00",
+        "first_accepted_edit_seconds": null,
+        "grade": {
+          "details": {
+            "reason": "harness_error"
+          },
+          "passed": false
+        },
+        "harness_errors": [
+          {
+            "message": "injected grader failure",
+            "stage": "suite_grade",
+            "traceback": "Traceback (most recent call last):\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/run.py\", line 121, in trial\n    result[\"grade\"] = suite.grade(case[\"id\"], response[\"answer\"])\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/analysis/harness_controls.py\", line 181, in grade\n    raise ArithmeticError(\"injected grader failure\")\nArithmeticError: injected grader failure\n",
+            "type": "ArithmeticError"
+          }
+        ],
+        "id": "offline/grade",
+        "passed": false,
+        "prompt_bytes": 5,
+        "prompt_sha256": "ffe97bba510b9f5cf1bb187bebb59cefa42a3f1654d2c993654382cd10468c2e",
+        "provider": "claude",
+        "started_at": "2026-10-21T07:21:14.463118+00:00",
+        "status": "harness_error",
+        "study": "semantics",
+        "task": "grader",
+        "turns": [
+          {
+            "elapsed_seconds": 0,
+            "parsed": {
+              "answer": "",
+              "declared_tools": [],
+              "errors": [],
+              "event_count": 0,
+              "models": [],
+              "tool_calls": [],
+              "unparsed": [],
+              "usage": []
+            },
+            "status": "completed",
+            "turn": 1
+          }
+        ]
+      },
+      {
+        "arm": "baseline",
+        "elapsed_seconds": 0.0015940829999999961,
+        "finished_at": "2026-10-21T07:21:14.462404+00:00",
+        "first_accepted_edit_seconds": null,
+        "grade": {
+          "details": {
+            "reason": "harness_error"
+          },
+          "passed": false
+        },
+        "harness_errors": [
+          {
+            "message": "[Errno 2] No such file or directory: '/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-harness-controls-u4wjqq9s/deliberately-absent-executable'",
+            "stage": "process_launch",
+            "traceback": "Traceback (most recent call last):\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/providers.py\", line 179, in call\n    proc = subprocess.Popen(argv, cwd=workspace, stdin=subprocess.PIPE,\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py\", line 951, in __init__\n    self._execute_child(args, executable, preexec_fn, close_fds,\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py\", line 1821, in _execute_child\n    raise child_exception_type(errno_num, err_msg, err_filename)\nFileNotFoundError: [Errno 2] No such file or directory: '/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-harness-controls-u4wjqq9s/deliberately-absent-executable'\n",
+            "type": "FileNotFoundError"
+          }
+        ],
+        "id": "offline/missing",
+        "passed": false,
+        "prompt_bytes": 7,
+        "prompt_sha256": "ffa63583dfa6706b87d284b86b0d693a161e4840aad2c5cf6b5d27c3b9621f7d",
+        "provider": "claude",
+        "started_at": "2026-10-21T07:21:14.460811+00:00",
+        "status": "harness_error",
+        "study": "semantics",
+        "task": "decoder",
+        "turns": [
+          {
+            "elapsed_seconds": 0.0029251250000000006,
+            "parsed": {
+              "declared_tools": [],
+              "errors": [],
+              "event_count": 0,
+              "models": [],
+              "tool_calls": [],
+              "unparsed": [],
+              "usage": []
+            },
+            "status": "harness_error",
+            "turn": 1
+          }
+        ]
+      },
+      {
+        "arm": "traces",
+        "elapsed_seconds": 0.000809416999999979,
+        "finished_at": "2026-10-21T07:21:14.461807+00:00",
+        "first_accepted_edit_seconds": null,
+        "grade": {
+          "details": {
+            "reason": "harness_error"
+          },
+          "passed": false
+        },
+        "harness_errors": [
+          {
+            "message": "usage must be an object or null",
+            "stage": "event_parse",
+            "traceback": "Traceback (most recent call last):\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/providers.py\", line 199, in call\n    parsed = parse_events((destination / \"events.jsonl\").read_text())\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/providers.py\", line 90, in parse_events\n    raise ValueError(\"usage must be an object or null\")\nValueError: usage must be an object or null\n",
+            "type": "ValueError"
+          }
+        ],
+        "id": "offline/parse",
+        "passed": false,
+        "prompt_bytes": 5,
+        "prompt_sha256": "30c471f6aafbca7085640653eeef555e85eb0df1602c98a662814c27767d1188",
+        "provider": "claude",
+        "started_at": "2026-10-21T07:21:14.461000+00:00",
+        "status": "harness_error",
+        "study": "semantics",
+        "task": "decoder",
+        "turns": [
+          {
+            "elapsed_seconds": 0.022057790999999993,
+            "parsed": {
+              "declared_tools": [],
+              "errors": [],
+              "event_count": 0,
+              "models": [],
+              "tool_calls": [],
+              "unparsed": [],
+              "usage": []
+            },
+            "status": "harness_error",
+            "turn": 1
+          }
+        ]
+      },
+      {
+        "arm": "traces",
+        "elapsed_seconds": null,
+        "finished_at": "2026-10-21T07:21:14.462040+00:00",
+        "first_accepted_edit_seconds": null,
+        "grade": {
+          "details": {
+            "reason": "harness_error"
+          },
+          "passed": false
+        },
+        "harness_errors": [
+          {
+            "message": "injected queue submission failure",
+            "stage": "trial_submit",
+            "traceback": "Traceback (most recent call last):\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/run.py\", line 197, in run\n    future = pools[provider].submit(trial, root, cohort, case, provider,\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/analysis/harness_controls.py\", line 202, in injected_submit\n    raise RuntimeError(\"injected queue submission failure\")\nRuntimeError: injected queue submission failure\n",
+            "type": "RuntimeError"
+          }
+        ],
+        "id": "offline/submit",
+        "passed": false,
+        "prompt_bytes": 6,
+        "prompt_sha256": "75490bd7b93e6fa7d18cfdea90cc6bcb983d5f3ea326249d2709ca6c94bc07ba",
+        "provider": "claude",
+        "status": "harness_error",
+        "study": "semantics",
+        "task": "lost",
+        "turns": []
+      },
+      {
+        "arm": "baseline",
+        "elapsed_seconds": 0.0013945000000000207,
+        "finished_at": "2026-10-21T07:21:14.465516+00:00",
+        "first_accepted_edit_seconds": null,
+        "grade": {
+          "details": {
+            "offline": true
+          },
+          "passed": true
+        },
+        "harness_errors": [],
+        "id": "offline/success",
+        "passed": true,
+        "prompt_bytes": 7,
+        "prompt_sha256": "aee408847d35e44e99430f0979c3357b85fe8dbb4535a494301198adbee85f27",
+        "provider": "claude",
+        "started_at": "2026-10-21T07:21:14.464123+00:00",
+        "status": "completed",
+        "study": "semantics",
+        "task": "answers",
+        "turns": [
+          {
+            "elapsed_seconds": 0,
+            "parsed": {
+              "answer": "",
+              "declared_tools": [],
+              "errors": [],
+              "event_count": 0,
+              "models": [],
+              "tool_calls": [],
+              "unparsed": [],
+              "usage": []
+            },
+            "status": "completed",
+            "turn": 1
+          }
+        ]
+      },
+      {
+        "arm": "traces",
+        "elapsed_seconds": 0.0011733329999999986,
+        "finished_at": "2026-10-21T07:21:14.466099+00:00",
+        "first_accepted_edit_seconds": null,
+        "grade": {
+          "details": {
+            "offline": true
+          },
+          "passed": false
+        },
+        "harness_errors": [],
+        "id": "offline/wrong",
+        "passed": false,
+        "prompt_bytes": 5,
+        "prompt_sha256": "8810ad581e59f2bc3928b261707a71308f7e139eb04820366dc4d5c18d980225",
+        "provider": "claude",
+        "started_at": "2026-10-21T07:21:14.464928+00:00",
+        "status": "completed",
+        "study": "semantics",
+        "task": "answers",
+        "turns": [
+          {
+            "elapsed_seconds": 0,
+            "parsed": {
+              "answer": "",
+              "declared_tools": [],
+              "errors": [],
+              "event_count": 0,
+              "models": [],
+              "tool_calls": [],
+              "unparsed": [],
+              "usage": []
+            },
+            "status": "completed",
+            "turn": 1
+          }
+        ]
+      },
+      {
+        "arm": "baseline",
+        "elapsed_seconds": 0.001523249999999976,
+        "finished_at": "2026-10-21T07:21:14.465731+00:00",
+        "first_accepted_edit_seconds": null,
+        "grade": {
+          "details": {
+            "reason": "harness_error"
+          },
+          "passed": false
+        },
+        "harness_errors": [
+          {
+            "message": "injected call failure",
+            "stage": "provider_call",
+            "traceback": "Traceback (most recent call last):\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/run.py\", line 111, in trial\n    response = call(provider, history, directory / (\"turn-\" + str(turn + 1)), remaining)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1093, in __call__\n    return self._mock_call(*args, **kwargs)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1097, in _mock_call\n    return self._execute_mock_call(*args, **kwargs)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1158, in _execute_mock_call\n    result = effect(*args, **kwargs)\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/analysis/harness_controls.py\", line 186, in fake_call\n    raise RuntimeError(\"injected call failure\")\nRuntimeError: injected call failure\n",
+            "type": "RuntimeError"
+          }
+        ],
+        "id": "offline/call",
+        "passed": false,
+        "prompt_bytes": 4,
+        "prompt_sha256": "7edb360f06acaef2cc80dba16cf563f199d347db4443da04da0c8173e3f9e4ed",
+        "provider": "grok",
+        "started_at": "2026-10-21T07:21:14.464210+00:00",
+        "status": "harness_error",
+        "study": "semantics",
+        "task": "grader",
+        "turns": []
+      },
+      {
+        "arm": "baseline",
+        "elapsed_seconds": null,
+        "finished_at": "2026-10-21T07:21:14.466675+00:00",
+        "first_accepted_edit_seconds": null,
+        "grade": {
+          "details": {
+            "reason": "harness_error"
+          },
+          "passed": false
+        },
+        "harness_errors": [
+          {
+            "message": "injected unexpected future failure",
+            "stage": "future_result",
+            "traceback": "Traceback (most recent call last):\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/run.py\", line 184, in collect\n    result = future.result()\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/concurrent/futures/_base.py\", line 438, in result\n    return self.__get_result()\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/concurrent/futures/_base.py\", line 390, in __get_result\n    raise self._exception\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/concurrent/futures/thread.py\", line 52, in run\n    result = self.fn(*self.args, **self.kwargs)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1093, in __call__\n    return self._mock_call(*args, **kwargs)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1097, in _mock_call\n    return self._execute_mock_call(*args, **kwargs)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1158, in _execute_mock_call\n    result = effect(*args, **kwargs)\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/analysis/harness_controls.py\", line 197, in injected_trial\n    raise LookupError(\"injected unexpected future failure\")\nLookupError: injected unexpected future failure\n",
+            "type": "LookupError"
+          }
+        ],
+        "id": "offline/future",
+        "passed": false,
+        "prompt_bytes": 6,
+        "prompt_sha256": "ebb3de8a3d9a40366132eb5deb5af44e4c96c11696f8fc34ea2c1d8bd8399171",
+        "provider": "grok",
+        "status": "harness_error",
+        "study": "semantics",
+        "task": "lost",
+        "turns": []
+      },
+      {
+        "arm": "traces",
+        "elapsed_seconds": 0.0015249999999999986,
+        "finished_at": "2026-10-21T07:21:14.465821+00:00",
+        "first_accepted_edit_seconds": null,
+        "grade": {
+          "details": {
+            "reason": "harness_error"
+          },
+          "passed": false
+        },
+        "harness_errors": [
+          {
+            "message": "injected grader failure",
+            "stage": "suite_grade",
+            "traceback": "Traceback (most recent call last):\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/run.py\", line 121, in trial\n    result[\"grade\"] = suite.grade(case[\"id\"], response[\"answer\"])\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/analysis/harness_controls.py\", line 181, in grade\n    raise ArithmeticError(\"injected grader failure\")\nArithmeticError: injected grader failure\n",
+            "type": "ArithmeticError"
+          }
+        ],
+        "id": "offline/grade",
+        "passed": false,
+        "prompt_bytes": 5,
+        "prompt_sha256": "ffe97bba510b9f5cf1bb187bebb59cefa42a3f1654d2c993654382cd10468c2e",
+        "provider": "grok",
+        "started_at": "2026-10-21T07:21:14.464305+00:00",
+        "status": "harness_error",
+        "study": "semantics",
+        "task": "grader",
+        "turns": [
+          {
+            "elapsed_seconds": 0,
+            "parsed": {
+              "answer": "",
+              "declared_tools": [],
+              "errors": [],
+              "event_count": 0,
+              "models": [],
+              "tool_calls": [],
+              "unparsed": [],
+              "usage": []
+            },
+            "status": "completed",
+            "turn": 1
+          }
+        ]
+      },
+      {
+        "arm": "baseline",
+        "elapsed_seconds": 0.0016069170000000133,
+        "finished_at": "2026-10-21T07:21:14.463739+00:00",
+        "first_accepted_edit_seconds": null,
+        "grade": {
+          "details": {
+            "reason": "harness_error"
+          },
+          "passed": false
+        },
+        "harness_errors": [
+          {
+            "message": "[Errno 2] No such file or directory: '/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-harness-controls-u4wjqq9s/deliberately-absent-executable'",
+            "stage": "process_launch",
+            "traceback": "Traceback (most recent call last):\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/providers.py\", line 179, in call\n    proc = subprocess.Popen(argv, cwd=workspace, stdin=subprocess.PIPE,\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py\", line 951, in __init__\n    self._execute_child(args, executable, preexec_fn, close_fds,\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py\", line 1821, in _execute_child\n    raise child_exception_type(errno_num, err_msg, err_filename)\nFileNotFoundError: [Errno 2] No such file or directory: '/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-harness-controls-u4wjqq9s/deliberately-absent-executable'\n",
+            "type": "FileNotFoundError"
+          }
+        ],
+        "id": "offline/missing",
+        "passed": false,
+        "prompt_bytes": 7,
+        "prompt_sha256": "ffa63583dfa6706b87d284b86b0d693a161e4840aad2c5cf6b5d27c3b9621f7d",
+        "provider": "grok",
+        "started_at": "2026-10-21T07:21:14.462133+00:00",
+        "status": "harness_error",
+        "study": "semantics",
+        "task": "decoder",
+        "turns": [
+          {
+            "elapsed_seconds": 0.0029251250000000006,
+            "parsed": {
+              "declared_tools": [],
+              "errors": [],
+              "event_count": 0,
+              "models": [],
+              "tool_calls": [],
+              "unparsed": [],
+              "usage": []
+            },
+            "status": "harness_error",
+            "turn": 1
+          }
+        ]
+      },
+      {
+        "arm": "traces",
+        "elapsed_seconds": 0.0010908340000000127,
+        "finished_at": "2026-10-21T07:21:14.463613+00:00",
+        "first_accepted_edit_seconds": null,
+        "grade": {
+          "details": {
+            "reason": "harness_error"
+          },
+          "passed": false
+        },
+        "harness_errors": [
+          {
+            "message": "usage must be an object or null",
+            "stage": "event_parse",
+            "traceback": "Traceback (most recent call last):\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/providers.py\", line 199, in call\n    parsed = parse_events((destination / \"events.jsonl\").read_text())\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/providers.py\", line 90, in parse_events\n    raise ValueError(\"usage must be an object or null\")\nValueError: usage must be an object or null\n",
+            "type": "ValueError"
+          }
+        ],
+        "id": "offline/parse",
+        "passed": false,
+        "prompt_bytes": 5,
+        "prompt_sha256": "30c471f6aafbca7085640653eeef555e85eb0df1602c98a662814c27767d1188",
+        "provider": "grok",
+        "started_at": "2026-10-21T07:21:14.462523+00:00",
+        "status": "harness_error",
+        "study": "semantics",
+        "task": "decoder",
+        "turns": [
+          {
+            "elapsed_seconds": 0.022057790999999993,
+            "parsed": {
+              "declared_tools": [],
+              "errors": [],
+              "event_count": 0,
+              "models": [],
+              "tool_calls": [],
+              "unparsed": [],
+              "usage": []
+            },
+            "status": "harness_error",
+            "turn": 1
+          }
+        ]
+      },
+      {
+        "arm": "traces",
+        "elapsed_seconds": null,
+        "finished_at": "2026-10-21T07:21:14.462670+00:00",
+        "first_accepted_edit_seconds": null,
+        "grade": {
+          "details": {
+            "reason": "harness_error"
+          },
+          "passed": false
+        },
+        "harness_errors": [
+          {
+            "message": "injected queue submission failure",
+            "stage": "trial_submit",
+            "traceback": "Traceback (most recent call last):\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/run.py\", line 197, in run\n    future = pools[provider].submit(trial, root, cohort, case, provider,\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/analysis/harness_controls.py\", line 202, in injected_submit\n    raise RuntimeError(\"injected queue submission failure\")\nRuntimeError: injected queue submission failure\n",
+            "type": "RuntimeError"
+          }
+        ],
+        "id": "offline/submit",
+        "passed": false,
+        "prompt_bytes": 6,
+        "prompt_sha256": "75490bd7b93e6fa7d18cfdea90cc6bcb983d5f3ea326249d2709ca6c94bc07ba",
+        "provider": "grok",
+        "status": "harness_error",
+        "study": "semantics",
+        "task": "lost",
+        "turns": []
+      },
+      {
+        "arm": "baseline",
+        "elapsed_seconds": 0.000545624999999994,
+        "finished_at": "2026-10-21T07:21:14.466792+00:00",
+        "first_accepted_edit_seconds": null,
+        "grade": {
+          "details": {
+            "offline": true
+          },
+          "passed": true
+        },
+        "harness_errors": [],
+        "id": "offline/success",
+        "passed": true,
+        "prompt_bytes": 7,
+        "prompt_sha256": "aee408847d35e44e99430f0979c3357b85fe8dbb4535a494301198adbee85f27",
+        "provider": "grok",
+        "started_at": "2026-10-21T07:21:14.466248+00:00",
+        "status": "completed",
+        "study": "semantics",
+        "task": "answers",
+        "turns": [
+          {
+            "elapsed_seconds": 0,
+            "parsed": {
+              "answer": "",
+              "declared_tools": [],
+              "errors": [],
+              "event_count": 0,
+              "models": [],
+              "tool_calls": [],
+              "unparsed": [],
+              "usage": []
+            },
+            "status": "completed",
+            "turn": 1
+          }
+        ]
+      },
+      {
+        "arm": "traces",
+        "elapsed_seconds": 0.0004199159999999924,
+        "finished_at": "2026-10-21T07:21:14.466943+00:00",
+        "first_accepted_edit_seconds": null,
+        "grade": {
+          "details": {
+            "offline": true
+          },
+          "passed": false
+        },
+        "harness_errors": [],
+        "id": "offline/wrong",
+        "passed": false,
+        "prompt_bytes": 5,
+        "prompt_sha256": "8810ad581e59f2bc3928b261707a71308f7e139eb04820366dc4d5c18d980225",
+        "provider": "grok",
+        "started_at": "2026-10-21T07:21:14.466524+00:00",
+        "status": "completed",
+        "study": "semantics",
+        "task": "answers",
+        "turns": [
+          {
+            "elapsed_seconds": 0,
+            "parsed": {
+              "answer": "",
+              "declared_tools": [],
+              "errors": [],
+              "event_count": 0,
+              "models": [],
+              "tool_calls": [],
+              "unparsed": [],
+              "usage": []
+            },
+            "status": "completed",
+            "turn": 1
+          }
+        ]
+      }
+    ],
+    "summary": {
+      "finished_at": "2026-10-21T07:21:14.467773+00:00",
+      "harness_error_trials": 12,
+      "harness_errors": [],
+      "intended_trials": 16,
+      "passed_trials": 2,
+      "pid": 32352,
+      "recorded_trials": 16,
+      "started_at": "2026-10-21T07:21:14.460544+00:00",
+      "status": "harness_error"
+    }
+  },
+  "kind": "offline_post_cohort_harness_controls",
+  "limits": [
+    "Offline sixteen-cell fake cohort; not a rerun of the original 124 subject cells.",
+    "No guarantee of artifact persistence when the output filesystem itself is unwritable.",
+    "Interpreter/process termination or machine failure still requires external recovery."
+  ],
+  "original_task_reruns": 0,
+  "passed": true,
+  "post_run_integrity_control": {
+    "descriptive_summary": {
+      "arms": [
+        {
+          "arm": "baseline",
+          "median_first_accepted_edit_seconds": null,
+          "median_prompt_bytes": 7,
+          "median_seconds": 0.0009017500000000067,
+          "missing_timing_trials": 0,
+          "n": 1,
+          "p95_seconds": 0.0009017500000000067,
+          "passed": 1,
+          "provider": "claude",
+          "statuses": {
+            "completed": 1
+          },
+          "study": "semantics",
+          "timed_first_accepted_edits": 0,
+          "timed_trials": 1,
+          "total_calls": 1,
+          "total_output_tokens": null,
+          "trials_with_prompt_bytes": 1,
+          "usage": {
+            "cache_creation_input_tokens": null,
+            "cache_read_input_tokens": null,
+            "calls_with_invalid_usage": 0,
+            "calls_with_usage": 0,
+            "calls_without_usage": 1,
+            "output_tokens": null,
+            "reported_input_tokens": null
+          }
+        },
+        {
+          "arm": "baseline",
+          "median_first_accepted_edit_seconds": null,
+          "median_prompt_bytes": 7,
+          "median_seconds": 0.0006623749999999928,
+          "missing_timing_trials": 0,
+          "n": 1,
+          "p95_seconds": 0.0006623749999999928,
+          "passed": 1,
+          "provider": "grok",
+          "statuses": {
+            "completed": 1
+          },
+          "study": "semantics",
+          "timed_first_accepted_edits": 0,
+          "timed_trials": 1,
+          "total_calls": 1,
+          "total_output_tokens": null,
+          "trials_with_prompt_bytes": 1,
+          "usage": {
+            "cache_creation_input_tokens": null,
+            "cache_read_input_tokens": null,
+            "calls_with_invalid_usage": 0,
+            "calls_with_usage": 0,
+            "calls_without_usage": 1,
+            "output_tokens": null,
+            "reported_input_tokens": null
+          }
+        }
+      ],
+      "cohort_errors": [
+        {
+          "message": "injected post-run integrity failure",
+          "stage": "post_run_verify",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/run.py\", line 214, in run\n    verify(root, cohort)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1093, in __call__\n    return self._mock_call(*args, **kwargs)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1097, in _mock_call\n    return self._execute_mock_call(*args, **kwargs)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1156, in _execute_mock_call\n    raise result\nValueError: injected post-run integrity failure\n",
+          "type": "ValueError"
+        }
+      ],
+      "cohort_status": "harness_error",
+      "evidence_status": "invalid_cohort_integrity",
+      "failed_trials": [],
+      "intended_trials": 2,
+      "limits": "Exploratory fixed tasks, one sample per cell; paired task counts, not population estimates. Missing timings remain null and are excluded only from latency statistics, never from outcome counts. Token totals are null when usage is missing or malformed; usage counters show coverage. Cohort-level integrity errors invalidate ordinary evidence interpretation.",
+      "missing_timing_trials": 0,
+      "n": 2,
+      "paired_comparisons": [],
+      "timed_trials": 2
+    },
+    "results": [
+      {
+        "arm": "baseline",
+        "elapsed_seconds": 0.0009017500000000067,
+        "finished_at": "2026-10-21T07:21:14.471355+00:00",
+        "first_accepted_edit_seconds": null,
+        "grade": {
+          "details": {
+            "offline": true
+          },
+          "passed": true
+        },
+        "harness_errors": [],
+        "id": "offline/success",
+        "passed": true,
+        "prompt_bytes": 7,
+        "prompt_sha256": "aee408847d35e44e99430f0979c3357b85fe8dbb4535a494301198adbee85f27",
+        "provider": "claude",
+        "started_at": "2026-10-21T07:21:14.470455+00:00",
+        "status": "completed",
+        "study": "semantics",
+        "task": "answers",
+        "turns": [
+          {
+            "elapsed_seconds": 0,
+            "parsed": {
+              "answer": "",
+              "declared_tools": [],
+              "errors": [],
+              "event_count": 0,
+              "models": [],
+              "tool_calls": [],
+              "unparsed": [],
+              "usage": []
+            },
+            "status": "completed",
+            "turn": 1
+          }
+        ]
+      },
+      {
+        "arm": "baseline",
+        "elapsed_seconds": 0.0006623749999999928,
+        "finished_at": "2026-10-21T07:21:14.471224+00:00",
+        "first_accepted_edit_seconds": null,
+        "grade": {
+          "details": {
+            "offline": true
+          },
+          "passed": true
+        },
+        "harness_errors": [],
+        "id": "offline/success",
+        "passed": true,
+        "prompt_bytes": 7,
+        "prompt_sha256": "aee408847d35e44e99430f0979c3357b85fe8dbb4535a494301198adbee85f27",
+        "provider": "grok",
+        "started_at": "2026-10-21T07:21:14.470562+00:00",
+        "status": "completed",
+        "study": "semantics",
+        "task": "answers",
+        "turns": [
+          {
+            "elapsed_seconds": 0,
+            "parsed": {
+              "answer": "",
+              "declared_tools": [],
+              "errors": [],
+              "event_count": 0,
+              "models": [],
+              "tool_calls": [],
+              "unparsed": [],
+              "usage": []
+            },
+            "status": "completed",
+            "turn": 1
+          }
+        ]
+      }
+    ],
+    "summary": {
+      "finished_at": "2026-10-21T07:21:14.472052+00:00",
+      "harness_error_trials": 0,
+      "harness_errors": [
+        {
+          "message": "injected post-run integrity failure",
+          "stage": "post_run_verify",
+          "traceback": "Traceback (most recent call last):\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/run.py\", line 214, in run\n    verify(root, cohort)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1093, in __call__\n    return self._mock_call(*args, **kwargs)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1097, in _mock_call\n    return self._execute_mock_call(*args, **kwargs)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1156, in _execute_mock_call\n    raise result\nValueError: injected post-run integrity failure\n",
+          "type": "ValueError"
+        }
+      ],
+      "intended_trials": 2,
+      "passed_trials": 2,
+      "pid": 32352,
+      "recorded_trials": 2,
+      "started_at": "2026-10-21T07:21:14.470218+00:00",
+      "status": "harness_error"
+    }
+  },
+  "provider_receipts": {
+    "communication_exception": {
+      "returned": {
+        "answer": "",
+        "argv": [
+          "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+          "-c",
+          "import time; time.sleep(30)"
+        ],
+        "cleanup_leader_exit_code": -15,
+        "cleanup_signals": [
+          {
+            "outcome": "sent",
+            "pgid": 32369,
+            "pid": 32369,
+            "signal": 15
+          },
+          {
+            "outcome": "group_not_found",
+            "pgid": 32369,
+            "pid": 32369,
+            "signal": 9
+          }
+        ],
+        "cwd": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-learnability-pdc0prdg",
+        "effort": "low",
+        "elapsed_seconds": 0.005192499999999989,
+        "exit_code": -15,
+        "finished_at": "2026-10-21T07:21:14.430067+00:00",
+        "harness_errors": [
+          {
+            "message": "injected communication failure after launch",
+            "stage": "process_communicate",
+            "traceback": "Traceback (most recent call last):\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/providers.py\", line 187, in call\n    proc.communicate(prompt if provider == \"claude\" else \"\", timeout=timeout)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1093, in __call__\n    return self._mock_call(*args, **kwargs)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1097, in _mock_call\n    return self._execute_mock_call(*args, **kwargs)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1158, in _execute_mock_call\n    result = effect(*args, **kwargs)\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/analysis/harness_controls.py\", line 54, in fail_communication\n    raise RuntimeError(\"injected communication failure after launch\")\nRuntimeError: injected communication failure after launch\n",
+            "type": "RuntimeError"
+          }
+        ],
+        "parsed": {
+          "declared_tools": [],
+          "errors": [],
+          "event_count": 0,
+          "models": [],
+          "tool_calls": [],
+          "unparsed": [],
+          "usage": []
+        },
+        "pgid": 32369,
+        "pid": 32369,
+        "provider": "control",
+        "started_at": "2026-10-21T07:21:14.424870+00:00",
+        "status": "harness_error",
+        "system_prompt": "Solve the supplied task using only the supplied information. Do not use tools. Return only the requested JSON, without markdown fences.",
+        "timeout_seconds": 5
+      },
+      "stderr": "",
+      "stdout": "",
+      "stored": {
+        "argv": [
+          "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+          "-c",
+          "import time; time.sleep(30)"
+        ],
+        "cleanup_leader_exit_code": -15,
+        "cleanup_signals": [
+          {
+            "outcome": "sent",
+            "pgid": 32369,
+            "pid": 32369,
+            "signal": 15
+          },
+          {
+            "outcome": "group_not_found",
+            "pgid": 32369,
+            "pid": 32369,
+            "signal": 9
+          }
+        ],
+        "cwd": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-learnability-pdc0prdg",
+        "effort": "low",
+        "elapsed_seconds": 0.005192499999999989,
+        "exit_code": -15,
+        "finished_at": "2026-10-21T07:21:14.430067+00:00",
+        "harness_errors": [
+          {
+            "message": "injected communication failure after launch",
+            "stage": "process_communicate",
+            "traceback": "Traceback (most recent call last):\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/providers.py\", line 187, in call\n    proc.communicate(prompt if provider == \"claude\" else \"\", timeout=timeout)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1093, in __call__\n    return self._mock_call(*args, **kwargs)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1097, in _mock_call\n    return self._execute_mock_call(*args, **kwargs)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1158, in _execute_mock_call\n    result = effect(*args, **kwargs)\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/analysis/harness_controls.py\", line 54, in fail_communication\n    raise RuntimeError(\"injected communication failure after launch\")\nRuntimeError: injected communication failure after launch\n",
+            "type": "RuntimeError"
+          }
+        ],
+        "parsed": {
+          "declared_tools": [],
+          "errors": [],
+          "event_count": 0,
+          "models": [],
+          "tool_calls": [],
+          "unparsed": [],
+          "usage": []
+        },
+        "pgid": 32369,
+        "pid": 32369,
+        "provider": "control",
+        "started_at": "2026-10-21T07:21:14.424870+00:00",
+        "status": "harness_error",
+        "system_prompt": "Solve the supplied task using only the supplied information. Do not use tools. Return only the requested JSON, without markdown fences.",
+        "timeout_seconds": 5
+      }
+    },
+    "malformed_event": {
+      "returned": {
+        "answer": "",
+        "argv": [
+          "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+          "-c",
+          "print('{\"type\":\"assistant\",\"message\":{\"content\":[17]}}')"
+        ],
+        "cwd": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-learnability-1ga54aua",
+        "effort": "low",
+        "elapsed_seconds": 0.020889500000000005,
+        "exit_code": 0,
+        "finished_at": "2026-10-21T07:21:14.360350+00:00",
+        "harness_errors": [
+          {
+            "message": "assistant content block must be an object",
+            "stage": "event_parse",
+            "traceback": "Traceback (most recent call last):\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/providers.py\", line 199, in call\n    parsed = parse_events((destination / \"events.jsonl\").read_text())\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/providers.py\", line 107, in parse_events\n    raise ValueError(\"assistant content block must be an object\")\nValueError: assistant content block must be an object\n",
+            "type": "ValueError"
+          }
+        ],
+        "parsed": {
+          "declared_tools": [],
+          "errors": [],
+          "event_count": 0,
+          "models": [],
+          "tool_calls": [],
+          "unparsed": [],
+          "usage": []
+        },
+        "pgid": 32354,
+        "pid": 32354,
+        "provider": "control",
+        "started_at": "2026-10-21T07:21:14.339454+00:00",
+        "status": "harness_error",
+        "system_prompt": "Solve the supplied task using only the supplied information. Do not use tools. Return only the requested JSON, without markdown fences.",
+        "timeout_seconds": 5
+      },
+      "stderr": "",
+      "stdout": "{\"type\":\"assistant\",\"message\":{\"content\":[17]}}\n",
+      "stored": {
+        "argv": [
+          "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+          "-c",
+          "print('{\"type\":\"assistant\",\"message\":{\"content\":[17]}}')"
+        ],
+        "cwd": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-learnability-1ga54aua",
+        "effort": "low",
+        "elapsed_seconds": 0.020889500000000005,
+        "exit_code": 0,
+        "finished_at": "2026-10-21T07:21:14.360350+00:00",
+        "harness_errors": [
+          {
+            "message": "assistant content block must be an object",
+            "stage": "event_parse",
+            "traceback": "Traceback (most recent call last):\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/providers.py\", line 199, in call\n    parsed = parse_events((destination / \"events.jsonl\").read_text())\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/providers.py\", line 107, in parse_events\n    raise ValueError(\"assistant content block must be an object\")\nValueError: assistant content block must be an object\n",
+            "type": "ValueError"
+          }
+        ],
+        "parsed": {
+          "declared_tools": [],
+          "errors": [],
+          "event_count": 0,
+          "models": [],
+          "tool_calls": [],
+          "unparsed": [],
+          "usage": []
+        },
+        "pgid": 32354,
+        "pid": 32354,
+        "provider": "control",
+        "started_at": "2026-10-21T07:21:14.339454+00:00",
+        "status": "harness_error",
+        "system_prompt": "Solve the supplied task using only the supplied information. Do not use tools. Return only the requested JSON, without markdown fences.",
+        "timeout_seconds": 5
+      }
+    },
+    "malformed_usage": {
+      "returned": {
+        "answer": "",
+        "argv": [
+          "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+          "-c",
+          "print('{\"type\":\"assistant\",\"message\":{\"usage\":7,\"content\":[]}}')"
+        ],
+        "cwd": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-learnability-sb5nn0_k",
+        "effort": "low",
+        "elapsed_seconds": 0.022057790999999993,
+        "exit_code": 0,
+        "finished_at": "2026-10-21T07:21:14.382979+00:00",
+        "harness_errors": [
+          {
+            "message": "usage must be an object or null",
+            "stage": "event_parse",
+            "traceback": "Traceback (most recent call last):\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/providers.py\", line 199, in call\n    parsed = parse_events((destination / \"events.jsonl\").read_text())\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/providers.py\", line 90, in parse_events\n    raise ValueError(\"usage must be an object or null\")\nValueError: usage must be an object or null\n",
+            "type": "ValueError"
+          }
+        ],
+        "parsed": {
+          "declared_tools": [],
+          "errors": [],
+          "event_count": 0,
+          "models": [],
+          "tool_calls": [],
+          "unparsed": [],
+          "usage": []
+        },
+        "pgid": 32355,
+        "pid": 32355,
+        "provider": "control",
+        "started_at": "2026-10-21T07:21:14.360916+00:00",
+        "status": "harness_error",
+        "system_prompt": "Solve the supplied task using only the supplied information. Do not use tools. Return only the requested JSON, without markdown fences.",
+        "timeout_seconds": 5
+      },
+      "stderr": "",
+      "stdout": "{\"type\":\"assistant\",\"message\":{\"usage\":7,\"content\":[]}}\n",
+      "stored": {
+        "argv": [
+          "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+          "-c",
+          "print('{\"type\":\"assistant\",\"message\":{\"usage\":7,\"content\":[]}}')"
+        ],
+        "cwd": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-learnability-sb5nn0_k",
+        "effort": "low",
+        "elapsed_seconds": 0.022057790999999993,
+        "exit_code": 0,
+        "finished_at": "2026-10-21T07:21:14.382979+00:00",
+        "harness_errors": [
+          {
+            "message": "usage must be an object or null",
+            "stage": "event_parse",
+            "traceback": "Traceback (most recent call last):\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/providers.py\", line 199, in call\n    parsed = parse_events((destination / \"events.jsonl\").read_text())\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/providers.py\", line 90, in parse_events\n    raise ValueError(\"usage must be an object or null\")\nValueError: usage must be an object or null\n",
+            "type": "ValueError"
+          }
+        ],
+        "parsed": {
+          "declared_tools": [],
+          "errors": [],
+          "event_count": 0,
+          "models": [],
+          "tool_calls": [],
+          "unparsed": [],
+          "usage": []
+        },
+        "pgid": 32355,
+        "pid": 32355,
+        "provider": "control",
+        "started_at": "2026-10-21T07:21:14.360916+00:00",
+        "status": "harness_error",
+        "system_prompt": "Solve the supplied task using only the supplied information. Do not use tools. Return only the requested JSON, without markdown fences.",
+        "timeout_seconds": 5
+      }
+    },
+    "missing_executable": {
+      "returned": {
+        "answer": "",
+        "argv": [
+          "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-harness-controls-u4wjqq9s/deliberately-absent-executable"
+        ],
+        "cwd": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-learnability-jswujddc",
+        "effort": "low",
+        "elapsed_seconds": 0.0029251250000000006,
+        "exit_code": null,
+        "finished_at": "2026-10-21T07:21:14.338991+00:00",
+        "harness_errors": [
+          {
+            "message": "[Errno 2] No such file or directory: '/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-harness-controls-u4wjqq9s/deliberately-absent-executable'",
+            "stage": "process_launch",
+            "traceback": "Traceback (most recent call last):\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/providers.py\", line 179, in call\n    proc = subprocess.Popen(argv, cwd=workspace, stdin=subprocess.PIPE,\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py\", line 951, in __init__\n    self._execute_child(args, executable, preexec_fn, close_fds,\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py\", line 1821, in _execute_child\n    raise child_exception_type(errno_num, err_msg, err_filename)\nFileNotFoundError: [Errno 2] No such file or directory: '/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-harness-controls-u4wjqq9s/deliberately-absent-executable'\n",
+            "type": "FileNotFoundError"
+          }
+        ],
+        "parsed": {
+          "declared_tools": [],
+          "errors": [],
+          "event_count": 0,
+          "models": [],
+          "tool_calls": [],
+          "unparsed": [],
+          "usage": []
+        },
+        "provider": "control",
+        "started_at": "2026-10-21T07:21:14.336065+00:00",
+        "status": "harness_error",
+        "system_prompt": "Solve the supplied task using only the supplied information. Do not use tools. Return only the requested JSON, without markdown fences.",
+        "timeout_seconds": 5
+      },
+      "stderr": "",
+      "stdout": "",
+      "stored": {
+        "argv": [
+          "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-harness-controls-u4wjqq9s/deliberately-absent-executable"
+        ],
+        "cwd": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-learnability-jswujddc",
+        "effort": "low",
+        "elapsed_seconds": 0.0029251250000000006,
+        "exit_code": null,
+        "finished_at": "2026-10-21T07:21:14.338991+00:00",
+        "harness_errors": [
+          {
+            "message": "[Errno 2] No such file or directory: '/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-harness-controls-u4wjqq9s/deliberately-absent-executable'",
+            "stage": "process_launch",
+            "traceback": "Traceback (most recent call last):\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/providers.py\", line 179, in call\n    proc = subprocess.Popen(argv, cwd=workspace, stdin=subprocess.PIPE,\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py\", line 951, in __init__\n    self._execute_child(args, executable, preexec_fn, close_fds,\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/subprocess.py\", line 1821, in _execute_child\n    raise child_exception_type(errno_num, err_msg, err_filename)\nFileNotFoundError: [Errno 2] No such file or directory: '/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-harness-controls-u4wjqq9s/deliberately-absent-executable'\n",
+            "type": "FileNotFoundError"
+          }
+        ],
+        "parsed": {
+          "declared_tools": [],
+          "errors": [],
+          "event_count": 0,
+          "models": [],
+          "tool_calls": [],
+          "unparsed": [],
+          "usage": []
+        },
+        "provider": "control",
+        "started_at": "2026-10-21T07:21:14.336065+00:00",
+        "status": "harness_error",
+        "system_prompt": "Solve the supplied task using only the supplied information. Do not use tools. Return only the requested JSON, without markdown fences.",
+        "timeout_seconds": 5
+      }
+    },
+    "non_json_stream": {
+      "returned": {
+        "answer": "",
+        "argv": [
+          "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+          "-c",
+          "print('not a JSON event')"
+        ],
+        "cwd": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-learnability-cemz1ri3",
+        "effort": "low",
+        "elapsed_seconds": 0.04041033299999999,
+        "exit_code": 0,
+        "finished_at": "2026-10-21T07:21:14.424179+00:00",
+        "harness_errors": [
+          {
+            "message": "provider stdout contains non-JSON stream lines",
+            "stage": "event_parse",
+            "traceback": "Traceback (most recent call last):\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/providers.py\", line 201, in call\n    raise ValueError(\"provider stdout contains non-JSON stream lines\")\nValueError: provider stdout contains non-JSON stream lines\n",
+            "type": "ValueError"
+          }
+        ],
+        "parsed": {
+          "declared_tools": [],
+          "errors": [],
+          "event_count": 0,
+          "models": [],
+          "tool_calls": [],
+          "unparsed": [
+            "not a JSON event"
+          ],
+          "usage": []
+        },
+        "pgid": 32361,
+        "pid": 32361,
+        "provider": "control",
+        "started_at": "2026-10-21T07:21:14.383764+00:00",
+        "status": "harness_error",
+        "system_prompt": "Solve the supplied task using only the supplied information. Do not use tools. Return only the requested JSON, without markdown fences.",
+        "timeout_seconds": 5
+      },
+      "stderr": "",
+      "stdout": "not a JSON event\n",
+      "stored": {
+        "argv": [
+          "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+          "-c",
+          "print('not a JSON event')"
+        ],
+        "cwd": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-learnability-cemz1ri3",
+        "effort": "low",
+        "elapsed_seconds": 0.04041033299999999,
+        "exit_code": 0,
+        "finished_at": "2026-10-21T07:21:14.424179+00:00",
+        "harness_errors": [
+          {
+            "message": "provider stdout contains non-JSON stream lines",
+            "stage": "event_parse",
+            "traceback": "Traceback (most recent call last):\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/providers.py\", line 201, in call\n    raise ValueError(\"provider stdout contains non-JSON stream lines\")\nValueError: provider stdout contains non-JSON stream lines\n",
+            "type": "ValueError"
+          }
+        ],
+        "parsed": {
+          "declared_tools": [],
+          "errors": [],
+          "event_count": 0,
+          "models": [],
+          "tool_calls": [],
+          "unparsed": [
+            "not a JSON event"
+          ],
+          "usage": []
+        },
+        "pgid": 32361,
+        "pid": 32361,
+        "provider": "control",
+        "started_at": "2026-10-21T07:21:14.383764+00:00",
+        "status": "harness_error",
+        "system_prompt": "Solve the supplied task using only the supplied information. Do not use tools. Return only the requested JSON, without markdown fences.",
+        "timeout_seconds": 5
+      }
+    },
+    "term_ignoring_descendant": {
+      "returned": {
+        "answer": "",
+        "argv": [
+          "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+          "-c",
+          "import os,signal,time\nchild=os.fork()\nif child == 0:\n    signal.signal(signal.SIGTERM, signal.SIG_IGN)\n    with open('/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-harness-controls-u4wjqq9s/descendant-ready.pid', 'w') as ready:\n        ready.write(str(os.getpid()))\n    time.sleep(30)\nelse:\n    time.sleep(30)\n"
+        ],
+        "cleanup_leader_exit_code": -15,
+        "cleanup_signals": [
+          {
+            "outcome": "sent",
+            "pgid": 32370,
+            "pid": 32370,
+            "signal": 15
+          },
+          {
+            "outcome": "sent",
+            "pgid": 32370,
+            "pid": 32370,
+            "signal": 9
+          }
+        ],
+        "cwd": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-learnability-hoppw6vz",
+        "effort": "low",
+        "elapsed_seconds": 0.028052750000000015,
+        "exit_code": -15,
+        "finished_at": "2026-10-21T07:21:14.458957+00:00",
+        "harness_errors": [
+          {
+            "message": "injected communication failure after launch",
+            "stage": "process_communicate",
+            "traceback": "Traceback (most recent call last):\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/providers.py\", line 187, in call\n    proc.communicate(prompt if provider == \"claude\" else \"\", timeout=timeout)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1093, in __call__\n    return self._mock_call(*args, **kwargs)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1097, in _mock_call\n    return self._execute_mock_call(*args, **kwargs)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1158, in _execute_mock_call\n    result = effect(*args, **kwargs)\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/analysis/harness_controls.py\", line 54, in fail_communication\n    raise RuntimeError(\"injected communication failure after launch\")\nRuntimeError: injected communication failure after launch\n",
+            "type": "RuntimeError"
+          }
+        ],
+        "parsed": {
+          "declared_tools": [],
+          "errors": [],
+          "event_count": 0,
+          "models": [],
+          "tool_calls": [],
+          "unparsed": [],
+          "usage": []
+        },
+        "pgid": 32370,
+        "pid": 32370,
+        "provider": "control",
+        "started_at": "2026-10-21T07:21:14.430898+00:00",
+        "status": "harness_error",
+        "system_prompt": "Solve the supplied task using only the supplied information. Do not use tools. Return only the requested JSON, without markdown fences.",
+        "timeout_seconds": 5
+      },
+      "stderr": "",
+      "stdout": "",
+      "stored": {
+        "argv": [
+          "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+          "-c",
+          "import os,signal,time\nchild=os.fork()\nif child == 0:\n    signal.signal(signal.SIGTERM, signal.SIG_IGN)\n    with open('/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-harness-controls-u4wjqq9s/descendant-ready.pid', 'w') as ready:\n        ready.write(str(os.getpid()))\n    time.sleep(30)\nelse:\n    time.sleep(30)\n"
+        ],
+        "cleanup_leader_exit_code": -15,
+        "cleanup_signals": [
+          {
+            "outcome": "sent",
+            "pgid": 32370,
+            "pid": 32370,
+            "signal": 15
+          },
+          {
+            "outcome": "sent",
+            "pgid": 32370,
+            "pid": 32370,
+            "signal": 9
+          }
+        ],
+        "cwd": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-learnability-hoppw6vz",
+        "effort": "low",
+        "elapsed_seconds": 0.028052750000000015,
+        "exit_code": -15,
+        "finished_at": "2026-10-21T07:21:14.458957+00:00",
+        "harness_errors": [
+          {
+            "message": "injected communication failure after launch",
+            "stage": "process_communicate",
+            "traceback": "Traceback (most recent call last):\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/providers.py\", line 187, in call\n    proc.communicate(prompt if provider == \"claude\" else \"\", timeout=timeout)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1093, in __call__\n    return self._mock_call(*args, **kwargs)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1097, in _mock_call\n    return self._execute_mock_call(*args, **kwargs)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1158, in _execute_mock_call\n    result = effect(*args, **kwargs)\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/analysis/harness_controls.py\", line 54, in fail_communication\n    raise RuntimeError(\"injected communication failure after launch\")\nRuntimeError: injected communication failure after launch\n",
+            "type": "RuntimeError"
+          }
+        ],
+        "parsed": {
+          "declared_tools": [],
+          "errors": [],
+          "event_count": 0,
+          "models": [],
+          "tool_calls": [],
+          "unparsed": [],
+          "usage": []
+        },
+        "pgid": 32370,
+        "pid": 32370,
+        "provider": "control",
+        "started_at": "2026-10-21T07:21:14.430898+00:00",
+        "status": "harness_error",
+        "system_prompt": "Solve the supplied task using only the supplied information. Do not use tools. Return only the requested JSON, without markdown fences.",
+        "timeout_seconds": 5
+      }
+    }
+  },
+  "source_sha256": {
+    "analysis/harness_controls.py": "4e40b4804943cdcbb25f51e3c032956216a10c4a4cdeb532d6bf1b3ae94bc146",
+    "providers.py": "39531fa311ac81f50b8ade76864eeff9b3a289afbdc6a8abd21315acbf913307",
+    "run.py": "236b582bc539777d7c12462e19925590a99b033ed7cf396aa1c1f96cfc22f0be",
+    "summarize.py": "08e09ac223964b76e79d8ab70b2c0d75015132f17c08dbe91ca13e6fc38f9cd5"
+  },
+  "subject_calls": 0,
+  "untimed_only_control": {
+    "results": [
+      {
+        "arm": "baseline",
+        "finished_at": "2026-10-21T07:21:14.466345+00:00",
+        "grade": {
+          "details": {
+            "reason": "harness_error"
+          },
+          "passed": false
+        },
+        "harness_errors": [
+          {
+            "message": "injected unexpected future failure",
+            "stage": "future_result",
+            "traceback": "Traceback (most recent call last):\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/run.py\", line 184, in collect\n    result = future.result()\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/concurrent/futures/_base.py\", line 438, in result\n    return self.__get_result()\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/concurrent/futures/_base.py\", line 390, in __get_result\n    raise self._exception\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/concurrent/futures/thread.py\", line 52, in run\n    result = self.fn(*self.args, **self.kwargs)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1093, in __call__\n    return self._mock_call(*args, **kwargs)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1097, in _mock_call\n    return self._execute_mock_call(*args, **kwargs)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1158, in _execute_mock_call\n    result = effect(*args, **kwargs)\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/analysis/harness_controls.py\", line 197, in injected_trial\n    raise LookupError(\"injected unexpected future failure\")\nLookupError: injected unexpected future failure\n",
+            "type": "LookupError"
+          }
+        ],
+        "id": "offline/future",
+        "passed": false,
+        "prompt_sha256": "ebb3de8a3d9a40366132eb5deb5af44e4c96c11696f8fc34ea2c1d8bd8399171",
+        "provider": "claude",
+        "status": "harness_error",
+        "study": "semantics",
+        "task": "lost",
+        "turns": []
+      },
+      {
+        "arm": "traces",
+        "finished_at": "2026-10-21T07:21:14.462040+00:00",
+        "grade": {
+          "details": {
+            "reason": "harness_error"
+          },
+          "passed": false
+        },
+        "harness_errors": [
+          {
+            "message": "injected queue submission failure",
+            "stage": "trial_submit",
+            "traceback": "Traceback (most recent call last):\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/run.py\", line 197, in run\n    future = pools[provider].submit(trial, root, cohort, case, provider,\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/analysis/harness_controls.py\", line 202, in injected_submit\n    raise RuntimeError(\"injected queue submission failure\")\nRuntimeError: injected queue submission failure\n",
+            "type": "RuntimeError"
+          }
+        ],
+        "id": "offline/submit",
+        "passed": false,
+        "prompt_sha256": "75490bd7b93e6fa7d18cfdea90cc6bcb983d5f3ea326249d2709ca6c94bc07ba",
+        "provider": "claude",
+        "status": "harness_error",
+        "study": "semantics",
+        "task": "lost",
+        "turns": []
+      },
+      {
+        "arm": "baseline",
+        "finished_at": "2026-10-21T07:21:14.466675+00:00",
+        "grade": {
+          "details": {
+            "reason": "harness_error"
+          },
+          "passed": false
+        },
+        "harness_errors": [
+          {
+            "message": "injected unexpected future failure",
+            "stage": "future_result",
+            "traceback": "Traceback (most recent call last):\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/run.py\", line 184, in collect\n    result = future.result()\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/concurrent/futures/_base.py\", line 438, in result\n    return self.__get_result()\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/concurrent/futures/_base.py\", line 390, in __get_result\n    raise self._exception\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/concurrent/futures/thread.py\", line 52, in run\n    result = self.fn(*self.args, **self.kwargs)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1093, in __call__\n    return self._mock_call(*args, **kwargs)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1097, in _mock_call\n    return self._execute_mock_call(*args, **kwargs)\n  File \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/unittest/mock.py\", line 1158, in _execute_mock_call\n    result = effect(*args, **kwargs)\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/analysis/harness_controls.py\", line 197, in injected_trial\n    raise LookupError(\"injected unexpected future failure\")\nLookupError: injected unexpected future failure\n",
+            "type": "LookupError"
+          }
+        ],
+        "id": "offline/future",
+        "passed": false,
+        "prompt_sha256": "ebb3de8a3d9a40366132eb5deb5af44e4c96c11696f8fc34ea2c1d8bd8399171",
+        "provider": "grok",
+        "status": "harness_error",
+        "study": "semantics",
+        "task": "lost",
+        "turns": []
+      },
+      {
+        "arm": "traces",
+        "finished_at": "2026-10-21T07:21:14.462670+00:00",
+        "grade": {
+          "details": {
+            "reason": "harness_error"
+          },
+          "passed": false
+        },
+        "harness_errors": [
+          {
+            "message": "injected queue submission failure",
+            "stage": "trial_submit",
+            "traceback": "Traceback (most recent call last):\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/run.py\", line 197, in run\n    future = pools[provider].submit(trial, root, cohort, case, provider,\n  File \"/Users/ccheever/projects/fire/experiments/0006-learnability/analysis/harness_controls.py\", line 202, in injected_submit\n    raise RuntimeError(\"injected queue submission failure\")\nRuntimeError: injected queue submission failure\n",
+            "type": "RuntimeError"
+          }
+        ],
+        "id": "offline/submit",
+        "passed": false,
+        "prompt_sha256": "75490bd7b93e6fa7d18cfdea90cc6bcb983d5f3ea326249d2709ca6c94bc07ba",
+        "provider": "grok",
+        "status": "harness_error",
+        "study": "semantics",
+        "task": "lost",
+        "turns": []
+      }
+    ],
+    "summary": {
+      "arms": [
+        {
+          "arm": "baseline",
+          "median_first_accepted_edit_seconds": null,
+          "median_prompt_bytes": null,
+          "median_seconds": null,
+          "missing_timing_trials": 1,
+          "n": 1,
+          "p95_seconds": null,
+          "passed": 0,
+          "provider": "claude",
+          "statuses": {
+            "harness_error": 1
+          },
+          "study": "semantics",
+          "timed_first_accepted_edits": 0,
+          "timed_trials": 0,
+          "total_calls": 0,
+          "total_output_tokens": null,
+          "trials_with_prompt_bytes": 0,
+          "usage": {
+            "cache_creation_input_tokens": null,
+            "cache_read_input_tokens": null,
+            "calls_with_invalid_usage": 0,
+            "calls_with_usage": 0,
+            "calls_without_usage": 0,
+            "output_tokens": null,
+            "reported_input_tokens": null
+          }
+        },
+        {
+          "arm": "traces",
+          "median_first_accepted_edit_seconds": null,
+          "median_prompt_bytes": null,
+          "median_seconds": null,
+          "missing_timing_trials": 1,
+          "n": 1,
+          "p95_seconds": null,
+          "passed": 0,
+          "provider": "claude",
+          "statuses": {
+            "harness_error": 1
+          },
+          "study": "semantics",
+          "timed_first_accepted_edits": 0,
+          "timed_trials": 0,
+          "total_calls": 0,
+          "total_output_tokens": null,
+          "trials_with_prompt_bytes": 0,
+          "usage": {
+            "cache_creation_input_tokens": null,
+            "cache_read_input_tokens": null,
+            "calls_with_invalid_usage": 0,
+            "calls_with_usage": 0,
+            "calls_without_usage": 0,
+            "output_tokens": null,
+            "reported_input_tokens": null
+          }
+        },
+        {
+          "arm": "baseline",
+          "median_first_accepted_edit_seconds": null,
+          "median_prompt_bytes": null,
+          "median_seconds": null,
+          "missing_timing_trials": 1,
+          "n": 1,
+          "p95_seconds": null,
+          "passed": 0,
+          "provider": "grok",
+          "statuses": {
+            "harness_error": 1
+          },
+          "study": "semantics",
+          "timed_first_accepted_edits": 0,
+          "timed_trials": 0,
+          "total_calls": 0,
+          "total_output_tokens": null,
+          "trials_with_prompt_bytes": 0,
+          "usage": {
+            "cache_creation_input_tokens": null,
+            "cache_read_input_tokens": null,
+            "calls_with_invalid_usage": 0,
+            "calls_with_usage": 0,
+            "calls_without_usage": 0,
+            "output_tokens": null,
+            "reported_input_tokens": null
+          }
+        },
+        {
+          "arm": "traces",
+          "median_first_accepted_edit_seconds": null,
+          "median_prompt_bytes": null,
+          "median_seconds": null,
+          "missing_timing_trials": 1,
+          "n": 1,
+          "p95_seconds": null,
+          "passed": 0,
+          "provider": "grok",
+          "statuses": {
+            "harness_error": 1
+          },
+          "study": "semantics",
+          "timed_first_accepted_edits": 0,
+          "timed_trials": 0,
+          "total_calls": 0,
+          "total_output_tokens": null,
+          "trials_with_prompt_bytes": 0,
+          "usage": {
+            "cache_creation_input_tokens": null,
+            "cache_read_input_tokens": null,
+            "calls_with_invalid_usage": 0,
+            "calls_with_usage": 0,
+            "calls_without_usage": 0,
+            "output_tokens": null,
+            "reported_input_tokens": null
+          }
+        }
+      ],
+      "cohort_errors": [],
+      "cohort_status": "harness_error",
+      "evidence_status": "retained_harness_failures",
+      "failed_trials": [
+        {
+          "grade": {
+            "details": {
+              "reason": "harness_error"
+            },
+            "passed": false
+          },
+          "id": "offline/future",
+          "provider": "claude",
+          "status": "harness_error"
+        },
+        {
+          "grade": {
+            "details": {
+              "reason": "harness_error"
+            },
+            "passed": false
+          },
+          "id": "offline/submit",
+          "provider": "claude",
+          "status": "harness_error"
+        },
+        {
+          "grade": {
+            "details": {
+              "reason": "harness_error"
+            },
+            "passed": false
+          },
+          "id": "offline/future",
+          "provider": "grok",
+          "status": "harness_error"
+        },
+        {
+          "grade": {
+            "details": {
+              "reason": "harness_error"
+            },
+            "passed": false
+          },
+          "id": "offline/submit",
+          "provider": "grok",
+          "status": "harness_error"
+        }
+      ],
+      "intended_trials": 4,
+      "limits": "Exploratory fixed tasks, one sample per cell; paired task counts, not population estimates. Missing timings remain null and are excluded only from latency statistics, never from outcome counts. Token totals are null when usage is missing or malformed; usage counters show coverage. Cohort-level integrity errors invalidate ordinary evidence interpretation.",
+      "missing_timing_trials": 4,
+      "n": 4,
+      "paired_comparisons": [
+        {
+          "arm": "traces",
+          "baseline": "baseline",
+          "losses": 0,
+          "missing_timing_pairs": 1,
+          "n": 1,
+          "paired_median_elapsed_delta_seconds": null,
+          "provider": "claude",
+          "study": "semantics",
+          "ties": 1,
+          "timed_pairs": 0,
+          "unpaired_trials": 0,
+          "wins": 0
+        },
+        {
+          "arm": "traces",
+          "baseline": "baseline",
+          "losses": 0,
+          "missing_timing_pairs": 1,
+          "n": 1,
+          "paired_median_elapsed_delta_seconds": null,
+          "provider": "grok",
+          "study": "semantics",
+          "ties": 1,
+          "timed_pairs": 0,
+          "unpaired_trials": 0,
+          "wins": 0
+        }
+      ],
+      "timed_trials": 0
+    }
+  }
+}

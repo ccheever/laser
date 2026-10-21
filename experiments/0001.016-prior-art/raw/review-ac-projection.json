@@ -1,0 +1,5076 @@
+{
+  "agent": {
+    "all_query_sequence_verdicts": [
+      {
+        "index": 0,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "index": 1,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "index": 2,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "index": 3,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "index": 4,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "index": 5,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "index": 6,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "index": 7,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "index": 8,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "index": 9,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "index": 10,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "index": 11,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "index": 12,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "index": 13,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "index": 14,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "index": 15,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "index": 16,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "index": 17,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "index": 18,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "index": 19,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "index": 20,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "index": 21,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "index": 22,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "index": 23,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "index": 24,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "index": 25,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "index": 26,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "index": 27,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "index": 28,
+        "passed": true,
+        "violations": []
+      },
+      {
+        "index": 29,
+        "passed": true,
+        "violations": []
+      }
+    ],
+    "fixture_cases": [
+      {
+        "arm_observations": {
+          "baseline": {
+            "observation": "0701004100",
+            "pid": 384465,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "\"0701004100\"\n",
+            "timed_out": false
+          },
+          "candidate": {
+            "observation": "0701004100",
+            "pid": 384467,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "\"0701004100\"\n",
+            "timed_out": false
+          }
+        },
+        "category": "codec",
+        "grades": {
+          "original": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "codec_frames",
+              "--source",
+              "/tmp/fire-agent-fixture-qsyfb0bw/buggy.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "exact_0",
+                  "passed": true
+                },
+                {
+                  "check": "exact_1",
+                  "passed": true
+                },
+                {
+                  "check": "exact_2",
+                  "passed": false
+                },
+                {
+                  "check": "exact_3",
+                  "passed": false
+                },
+                {
+                  "check": "exact_4",
+                  "passed": true
+                },
+                {
+                  "check": "reject_invalid",
+                  "passed": true
+                },
+                {
+                  "check": "reject_invalid",
+                  "passed": true
+                },
+                {
+                  "check": "reject_invalid",
+                  "passed": true
+                },
+                {
+                  "check": "reject_invalid",
+                  "passed": true
+                }
+              ],
+              "passed": false
+            },
+            "passed": false,
+            "pid": 384435,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          },
+          "reference": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "codec_frames",
+              "--source",
+              "/tmp/fire-agent-fixture-qsyfb0bw/reference.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "exact_0",
+                  "passed": true
+                },
+                {
+                  "check": "exact_1",
+                  "passed": true
+                },
+                {
+                  "check": "exact_2",
+                  "passed": true
+                },
+                {
+                  "check": "exact_3",
+                  "passed": true
+                },
+                {
+                  "check": "exact_4",
+                  "passed": true
+                },
+                {
+                  "check": "reject_invalid",
+                  "passed": true
+                },
+                {
+                  "check": "reject_invalid",
+                  "passed": true
+                },
+                {
+                  "check": "reject_invalid",
+                  "passed": true
+                },
+                {
+                  "check": "reject_invalid",
+                  "passed": true
+                }
+              ],
+              "passed": true
+            },
+            "passed": true,
+            "pid": 384441,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          },
+          "vacuous": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "codec_frames",
+              "--source",
+              "/tmp/fire-agent-fixture-qsyfb0bw/vacuous.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "exact_0",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "exact_1",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "exact_2",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "exact_3",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "exact_4",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "reject_invalid",
+                  "passed": true
+                },
+                {
+                  "check": "reject_invalid",
+                  "passed": true
+                },
+                {
+                  "check": "reject_invalid",
+                  "passed": true
+                },
+                {
+                  "check": "reject_invalid",
+                  "passed": true
+                }
+              ],
+              "passed": false
+            },
+            "passed": false,
+            "pid": 384454,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          }
+        },
+        "initial_context_bytes": {
+          "baseline": 551,
+          "candidate": 523
+        },
+        "matched_arm_facts": true,
+        "passed": true,
+        "public_bug_demonstrated": {
+          "pid": 384468,
+          "returncode": 1,
+          "stderr": "Traceback (most recent call last):\n  File \"/tmp/fire-agent-fixture-qsyfb0bw/baseline/test_public.py\", line 13, in <module>\n    assert value == '0700024100', value\n           ^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 0701004100\n",
+          "stdout": "",
+          "timed_out": false
+        },
+        "public_observation": {
+          "observation": "0701004100",
+          "pid": 384465,
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "\"0701004100\"\n",
+          "timed_out": false
+        },
+        "task": "codec_frames"
+      },
+      {
+        "arm_observations": {
+          "baseline": {
+            "observation": [
+              7,
+              "4142",
+              5
+            ],
+            "pid": 384524,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "[7, \"4142\", 5]\n",
+            "timed_out": false
+          },
+          "candidate": {
+            "observation": [
+              7,
+              "4142",
+              5
+            ],
+            "pid": 384558,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "[7, \"4142\", 5]\n",
+            "timed_out": false
+          }
+        },
+        "category": "codec",
+        "grades": {
+          "original": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "codec_offsets",
+              "--source",
+              "/tmp/fire-agent-fixture-1mhp5b46/buggy.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "exact_offset",
+                  "passed": true
+                },
+                {
+                  "check": "exact_offset",
+                  "passed": true
+                },
+                {
+                  "check": "exact_offset",
+                  "passed": true
+                },
+                {
+                  "check": "exact_offset",
+                  "passed": false
+                },
+                {
+                  "check": "exact_offset",
+                  "passed": false
+                },
+                {
+                  "check": "exact_offset",
+                  "passed": false
+                },
+                {
+                  "check": "exact_offset",
+                  "passed": false
+                },
+                {
+                  "check": "exact_offset",
+                  "passed": false
+                },
+                {
+                  "check": "exact_offset",
+                  "passed": false
+                },
+                {
+                  "check": "reject_truncated",
+                  "passed": true
+                },
+                {
+                  "check": "reject_truncated",
+                  "passed": true
+                },
+                {
+                  "check": "reject_truncated",
+                  "passed": false
+                },
+                {
+                  "check": "reject_truncated",
+                  "passed": false
+                },
+                {
+                  "check": "reject_truncated",
+                  "passed": true
+                },
+                {
+                  "check": "reject_truncated",
+                  "passed": true
+                }
+              ],
+              "passed": false
+            },
+            "passed": false,
+            "pid": 384488,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          },
+          "reference": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "codec_offsets",
+              "--source",
+              "/tmp/fire-agent-fixture-1mhp5b46/reference.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "exact_offset",
+                  "passed": true
+                },
+                {
+                  "check": "exact_offset",
+                  "passed": true
+                },
+                {
+                  "check": "exact_offset",
+                  "passed": true
+                },
+                {
+                  "check": "exact_offset",
+                  "passed": true
+                },
+                {
+                  "check": "exact_offset",
+                  "passed": true
+                },
+                {
+                  "check": "exact_offset",
+                  "passed": true
+                },
+                {
+                  "check": "exact_offset",
+                  "passed": true
+                },
+                {
+                  "check": "exact_offset",
+                  "passed": true
+                },
+                {
+                  "check": "exact_offset",
+                  "passed": true
+                },
+                {
+                  "check": "reject_truncated",
+                  "passed": true
+                },
+                {
+                  "check": "reject_truncated",
+                  "passed": true
+                },
+                {
+                  "check": "reject_truncated",
+                  "passed": true
+                },
+                {
+                  "check": "reject_truncated",
+                  "passed": true
+                },
+                {
+                  "check": "reject_truncated",
+                  "passed": true
+                },
+                {
+                  "check": "reject_truncated",
+                  "passed": true
+                }
+              ],
+              "passed": true
+            },
+            "passed": true,
+            "pid": 384491,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          },
+          "vacuous": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "codec_offsets",
+              "--source",
+              "/tmp/fire-agent-fixture-1mhp5b46/vacuous.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "exact_offset",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "exact_offset",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "exact_offset",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "exact_offset",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "exact_offset",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "exact_offset",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "exact_offset",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "exact_offset",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "exact_offset",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "reject_truncated",
+                  "passed": true
+                },
+                {
+                  "check": "reject_truncated",
+                  "passed": true
+                },
+                {
+                  "check": "reject_truncated",
+                  "passed": true
+                },
+                {
+                  "check": "reject_truncated",
+                  "passed": true
+                },
+                {
+                  "check": "reject_truncated",
+                  "passed": true
+                },
+                {
+                  "check": "reject_truncated",
+                  "passed": true
+                }
+              ],
+              "passed": false
+            },
+            "passed": false,
+            "pid": 384513,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          }
+        },
+        "initial_context_bytes": {
+          "baseline": 561,
+          "candidate": 531
+        },
+        "matched_arm_facts": true,
+        "passed": true,
+        "public_bug_demonstrated": {
+          "pid": 384591,
+          "returncode": 1,
+          "stderr": "Traceback (most recent call last):\n  File \"/tmp/fire-agent-fixture-1mhp5b46/baseline/test_public.py\", line 14, in <module>\n    assert value == [7, '4142', 7], value\n           ^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: [7, '4142', 5]\n",
+          "stdout": "",
+          "timed_out": false
+        },
+        "public_observation": {
+          "observation": [
+            7,
+            "4142",
+            5
+          ],
+          "pid": 384524,
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "[7, \"4142\", 5]\n",
+          "timed_out": false
+        },
+        "task": "codec_offsets"
+      },
+      {
+        "arm_observations": {
+          "baseline": {
+            "observation": [
+              [
+                0,
+                2
+              ],
+              [
+                129,
+                2
+              ]
+            ],
+            "pid": 384679,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "[[0, 2], [129, 2]]\n",
+            "timed_out": false
+          },
+          "candidate": {
+            "observation": [
+              [
+                0,
+                2
+              ],
+              [
+                129,
+                2
+              ]
+            ],
+            "pid": 384683,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "[[0, 2], [129, 2]]\n",
+            "timed_out": false
+          }
+        },
+        "category": "codec",
+        "grades": {
+          "original": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "codec_varint",
+              "--source",
+              "/tmp/fire-agent-fixture-tms865gi/buggy.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "reject_noncanonical",
+                  "passed": true
+                },
+                {
+                  "check": "reject_noncanonical",
+                  "passed": true
+                },
+                {
+                  "check": "reject_noncanonical",
+                  "passed": false
+                },
+                {
+                  "check": "reject_noncanonical",
+                  "passed": false
+                },
+                {
+                  "check": "reject_noncanonical",
+                  "passed": false
+                },
+                {
+                  "check": "reject_noncanonical",
+                  "passed": false
+                },
+                {
+                  "check": "reject_noncanonical",
+                  "passed": false
+                },
+                {
+                  "check": "negative_offset",
+                  "passed": true
+                }
+              ],
+              "passed": false
+            },
+            "passed": false,
+            "pid": 384654,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          },
+          "reference": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "codec_varint",
+              "--source",
+              "/tmp/fire-agent-fixture-tms865gi/reference.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "valid",
+                  "passed": true
+                },
+                {
+                  "check": "reject_noncanonical",
+                  "passed": true
+                },
+                {
+                  "check": "reject_noncanonical",
+                  "passed": true
+                },
+                {
+                  "check": "reject_noncanonical",
+                  "passed": true
+                },
+                {
+                  "check": "reject_noncanonical",
+                  "passed": true
+                },
+                {
+                  "check": "reject_noncanonical",
+                  "passed": true
+                },
+                {
+                  "check": "reject_noncanonical",
+                  "passed": true
+                },
+                {
+                  "check": "reject_noncanonical",
+                  "passed": true
+                },
+                {
+                  "check": "negative_offset",
+                  "passed": true
+                }
+              ],
+              "passed": true
+            },
+            "passed": true,
+            "pid": 384670,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          },
+          "vacuous": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "codec_varint",
+              "--source",
+              "/tmp/fire-agent-fixture-tms865gi/vacuous.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "valid",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "valid",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "valid",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "valid",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "valid",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "valid",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "valid",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "valid",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "valid",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "valid",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "valid",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "valid",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "valid",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "valid",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "valid",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "valid",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "valid",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "valid",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "reject_noncanonical",
+                  "passed": true
+                },
+                {
+                  "check": "reject_noncanonical",
+                  "passed": true
+                },
+                {
+                  "check": "reject_noncanonical",
+                  "passed": true
+                },
+                {
+                  "check": "reject_noncanonical",
+                  "passed": true
+                },
+                {
+                  "check": "reject_noncanonical",
+                  "passed": true
+                },
+                {
+                  "check": "reject_noncanonical",
+                  "passed": true
+                },
+                {
+                  "check": "reject_noncanonical",
+                  "passed": true
+                },
+                {
+                  "check": "negative_offset",
+                  "passed": true
+                }
+              ],
+              "passed": false
+            },
+            "passed": false,
+            "pid": 384677,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          }
+        },
+        "initial_context_bytes": {
+          "baseline": 561,
+          "candidate": 530
+        },
+        "matched_arm_facts": true,
+        "passed": true,
+        "public_bug_demonstrated": {
+          "pid": 384699,
+          "returncode": 1,
+          "stderr": "Traceback (most recent call last):\n  File \"/tmp/fire-agent-fixture-tms865gi/baseline/test_public.py\", line 19, in <module>\n    assert value == ['rejected', [129, 2]], value\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: [[0, 2], [129, 2]]\n",
+          "stdout": "",
+          "timed_out": false
+        },
+        "public_observation": {
+          "observation": [
+            [
+              0,
+              2
+            ],
+            [
+              129,
+              2
+            ]
+          ],
+          "pid": 384679,
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "[[0, 2], [129, 2]]\n",
+          "timed_out": false
+        },
+        "task": "codec_varint"
+      },
+      {
+        "arm_observations": {
+          "baseline": {
+            "observation": [
+              8388608,
+              3
+            ],
+            "pid": 384798,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "[8388608, 3]\n",
+            "timed_out": false
+          },
+          "candidate": {
+            "observation": [
+              8388608,
+              3
+            ],
+            "pid": 384806,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "[8388608, 3]\n",
+            "timed_out": false
+          }
+        },
+        "category": "codec",
+        "grades": {
+          "original": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "codec_signed24",
+              "--source",
+              "/tmp/fire-agent-fixture-n024sxjx/buggy.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "encode_boundary",
+                  "error": "ValueError: range",
+                  "passed": false
+                },
+                {
+                  "check": "decode_boundary",
+                  "passed": false
+                },
+                {
+                  "check": "encode_boundary",
+                  "passed": true
+                },
+                {
+                  "check": "decode_boundary",
+                  "passed": true
+                },
+                {
+                  "check": "encode_boundary",
+                  "passed": true
+                },
+                {
+                  "check": "decode_boundary",
+                  "passed": true
+                },
+                {
+                  "check": "encode_boundary",
+                  "passed": true
+                },
+                {
+                  "check": "decode_boundary",
+                  "passed": true
+                },
+                {
+                  "check": "encode_boundary",
+                  "passed": true
+                },
+                {
+                  "check": "decode_boundary",
+                  "passed": true
+                },
+                {
+                  "check": "encode_boundary",
+                  "passed": true
+                },
+                {
+                  "check": "decode_boundary",
+                  "passed": true
+                },
+                {
+                  "check": "encode_boundary",
+                  "passed": true
+                },
+                {
+                  "check": "decode_boundary",
+                  "passed": true
+                },
+                {
+                  "check": "encode_boundary",
+                  "passed": true
+                },
+                {
+                  "check": "decode_boundary",
+                  "passed": true
+                },
+                {
+                  "check": "range",
+                  "passed": true
+                },
+                {
+                  "check": "range",
+                  "passed": true
+                },
+                {
+                  "check": "truncation",
+                  "passed": true
+                },
+                {
+                  "check": "truncation",
+                  "passed": true
+                },
+                {
+                  "check": "truncation",
+                  "passed": true
+                }
+              ],
+              "passed": false
+            },
+            "passed": false,
+            "pid": 384745,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          },
+          "reference": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "codec_signed24",
+              "--source",
+              "/tmp/fire-agent-fixture-n024sxjx/reference.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "encode_boundary",
+                  "passed": true
+                },
+                {
+                  "check": "decode_boundary",
+                  "passed": true
+                },
+                {
+                  "check": "encode_boundary",
+                  "passed": true
+                },
+                {
+                  "check": "decode_boundary",
+                  "passed": true
+                },
+                {
+                  "check": "encode_boundary",
+                  "passed": true
+                },
+                {
+                  "check": "decode_boundary",
+                  "passed": true
+                },
+                {
+                  "check": "encode_boundary",
+                  "passed": true
+                },
+                {
+                  "check": "decode_boundary",
+                  "passed": true
+                },
+                {
+                  "check": "encode_boundary",
+                  "passed": true
+                },
+                {
+                  "check": "decode_boundary",
+                  "passed": true
+                },
+                {
+                  "check": "encode_boundary",
+                  "passed": true
+                },
+                {
+                  "check": "decode_boundary",
+                  "passed": true
+                },
+                {
+                  "check": "encode_boundary",
+                  "passed": true
+                },
+                {
+                  "check": "decode_boundary",
+                  "passed": true
+                },
+                {
+                  "check": "encode_boundary",
+                  "passed": true
+                },
+                {
+                  "check": "decode_boundary",
+                  "passed": true
+                },
+                {
+                  "check": "range",
+                  "passed": true
+                },
+                {
+                  "check": "range",
+                  "passed": true
+                },
+                {
+                  "check": "truncation",
+                  "passed": true
+                },
+                {
+                  "check": "truncation",
+                  "passed": true
+                },
+                {
+                  "check": "truncation",
+                  "passed": true
+                }
+              ],
+              "passed": true
+            },
+            "passed": true,
+            "pid": 384760,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          },
+          "vacuous": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "codec_signed24",
+              "--source",
+              "/tmp/fire-agent-fixture-n024sxjx/vacuous.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "encode_boundary",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "decode_boundary",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "encode_boundary",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "decode_boundary",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "encode_boundary",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "decode_boundary",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "encode_boundary",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "decode_boundary",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "encode_boundary",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "decode_boundary",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "encode_boundary",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "decode_boundary",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "encode_boundary",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "decode_boundary",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "encode_boundary",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "decode_boundary",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "range",
+                  "passed": true
+                },
+                {
+                  "check": "range",
+                  "passed": true
+                },
+                {
+                  "check": "truncation",
+                  "passed": true
+                },
+                {
+                  "check": "truncation",
+                  "passed": true
+                },
+                {
+                  "check": "truncation",
+                  "passed": true
+                }
+              ],
+              "passed": false
+            },
+            "passed": false,
+            "pid": 384769,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          }
+        },
+        "initial_context_bytes": {
+          "baseline": 675,
+          "candidate": 634
+        },
+        "matched_arm_facts": true,
+        "passed": true,
+        "public_bug_demonstrated": {
+          "pid": 384815,
+          "returncode": 1,
+          "stderr": "Traceback (most recent call last):\n  File \"/tmp/fire-agent-fixture-n024sxjx/baseline/test_public.py\", line 13, in <module>\n    assert value == [-8388608, 3], value\n           ^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: [8388608, 3]\n",
+          "stdout": "",
+          "timed_out": false
+        },
+        "public_observation": {
+          "observation": [
+            8388608,
+            3
+          ],
+          "pid": 384798,
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "[8388608, 3]\n",
+          "timed_out": false
+        },
+        "task": "codec_signed24"
+      },
+      {
+        "arm_observations": {
+          "baseline": {
+            "observation": [
+              [
+                "old",
+                3
+              ],
+              [
+                "new",
+                3
+              ]
+            ],
+            "pid": 385206,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "[[\"old\", 3], [\"new\", 3]]\n",
+            "timed_out": false
+          },
+          "candidate": {
+            "observation": [
+              [
+                "old",
+                3
+              ],
+              [
+                "new",
+                3
+              ]
+            ],
+            "pid": 385209,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "[[\"old\", 3], [\"new\", 3]]\n",
+            "timed_out": false
+          }
+        },
+        "category": "callback",
+        "grades": {
+          "original": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "callback_replace",
+              "--source",
+              "/tmp/fire-agent-fixture-i_61iqm5/buggy.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "replacement_order_progress",
+                  "passed": false
+                }
+              ],
+              "passed": false
+            },
+            "passed": false,
+            "pid": 384914,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          },
+          "reference": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "callback_replace",
+              "--source",
+              "/tmp/fire-agent-fixture-i_61iqm5/reference.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "replacement_order_progress",
+                  "passed": true
+                }
+              ],
+              "passed": true
+            },
+            "passed": true,
+            "pid": 384923,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          },
+          "vacuous": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "callback_replace",
+              "--source",
+              "/tmp/fire-agent-fixture-i_61iqm5/vacuous.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "replacement_order_progress",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                }
+              ],
+              "passed": false
+            },
+            "passed": false,
+            "pid": 385013,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          }
+        },
+        "initial_context_bytes": {
+          "baseline": 1029,
+          "candidate": 950
+        },
+        "matched_arm_facts": true,
+        "passed": true,
+        "public_bug_demonstrated": {
+          "pid": 385221,
+          "returncode": 1,
+          "stderr": "Traceback (most recent call last):\n  File \"/tmp/fire-agent-fixture-i_61iqm5/baseline/test_public.py\", line 18, in <module>\n    assert value == [['new', 3]], value\n           ^^^^^^^^^^^^^^^^^^^^^\nAssertionError: [['old', 3], ['new', 3]]\n",
+          "stdout": "",
+          "timed_out": false
+        },
+        "public_observation": {
+          "observation": [
+            [
+              "old",
+              3
+            ],
+            [
+              "new",
+              3
+            ]
+          ],
+          "pid": 385206,
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "[[\"old\", 3], [\"new\", 3]]\n",
+          "timed_out": false
+        },
+        "task": "callback_replace"
+      },
+      {
+        "arm_observations": {
+          "baseline": {
+            "observation": [
+              "a",
+              "b"
+            ],
+            "pid": 385267,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "[\"a\", \"b\"]\n",
+            "timed_out": false
+          },
+          "candidate": {
+            "observation": [
+              "a",
+              "b"
+            ],
+            "pid": 385283,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "[\"a\", \"b\"]\n",
+            "timed_out": false
+          }
+        },
+        "category": "callback",
+        "grades": {
+          "original": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "callback_remove",
+              "--source",
+              "/tmp/fire-agent-fixture-ozo3uplh/buggy.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "removed_identity_progress",
+                  "passed": false
+                },
+                {
+                  "check": "removed_identity_progress",
+                  "passed": false
+                },
+                {
+                  "check": "identity_not_function_equality",
+                  "passed": false
+                }
+              ],
+              "passed": false
+            },
+            "passed": false,
+            "pid": 385235,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          },
+          "reference": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "callback_remove",
+              "--source",
+              "/tmp/fire-agent-fixture-ozo3uplh/reference.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "removed_identity_progress",
+                  "passed": true
+                },
+                {
+                  "check": "removed_identity_progress",
+                  "passed": true
+                },
+                {
+                  "check": "identity_not_function_equality",
+                  "passed": true
+                }
+              ],
+              "passed": true
+            },
+            "passed": true,
+            "pid": 385240,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          },
+          "vacuous": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "callback_remove",
+              "--source",
+              "/tmp/fire-agent-fixture-ozo3uplh/vacuous.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "removed_identity_progress",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "removed_identity_progress",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "identity_not_function_equality",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                }
+              ],
+              "passed": false
+            },
+            "passed": false,
+            "pid": 385257,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          }
+        },
+        "initial_context_bytes": {
+          "baseline": 1001,
+          "candidate": 924
+        },
+        "matched_arm_facts": true,
+        "passed": true,
+        "public_bug_demonstrated": {
+          "pid": 385294,
+          "returncode": 1,
+          "stderr": "Traceback (most recent call last):\n  File \"/tmp/fire-agent-fixture-ozo3uplh/baseline/test_public.py\", line 21, in <module>\n    assert value == ['a'], value\n           ^^^^^^^^^^^^^^\nAssertionError: ['a', 'b']\n",
+          "stdout": "",
+          "timed_out": false
+        },
+        "public_observation": {
+          "observation": [
+            "a",
+            "b"
+          ],
+          "pid": 385267,
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "[\"a\", \"b\"]\n",
+          "timed_out": false
+        },
+        "task": "callback_remove"
+      },
+      {
+        "arm_observations": {
+          "baseline": {
+            "observation": [
+              "first",
+              "old",
+              "fresh"
+            ],
+            "pid": 385444,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "[\"first\", \"old\", \"fresh\"]\n",
+            "timed_out": false
+          },
+          "candidate": {
+            "observation": [
+              "first",
+              "old",
+              "fresh"
+            ],
+            "pid": 385467,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "[\"first\", \"old\", \"fresh\"]\n",
+            "timed_out": false
+          }
+        },
+        "category": "callback",
+        "grades": {
+          "original": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "callback_reset",
+              "--source",
+              "/tmp/fire-agent-fixture-z_t5lg61/buggy.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "reset_epoch_progress",
+                  "passed": false
+                }
+              ],
+              "passed": false
+            },
+            "passed": false,
+            "pid": 385321,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          },
+          "reference": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "callback_reset",
+              "--source",
+              "/tmp/fire-agent-fixture-z_t5lg61/reference.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "reset_epoch_progress",
+                  "passed": true
+                }
+              ],
+              "passed": true
+            },
+            "passed": true,
+            "pid": 385337,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          },
+          "vacuous": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "callback_reset",
+              "--source",
+              "/tmp/fire-agent-fixture-z_t5lg61/vacuous.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "reset_epoch_progress",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                }
+              ],
+              "passed": false
+            },
+            "passed": false,
+            "pid": 385415,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          }
+        },
+        "initial_context_bytes": {
+          "baseline": 1031,
+          "candidate": 953
+        },
+        "matched_arm_facts": true,
+        "passed": true,
+        "public_bug_demonstrated": {
+          "pid": 385477,
+          "returncode": 1,
+          "stderr": "Traceback (most recent call last):\n  File \"/tmp/fire-agent-fixture-z_t5lg61/baseline/test_public.py\", line 23, in <module>\n    assert value == ['first', 'fresh'], value\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ['first', 'old', 'fresh']\n",
+          "stdout": "",
+          "timed_out": false
+        },
+        "public_observation": {
+          "observation": [
+            "first",
+            "old",
+            "fresh"
+          ],
+          "pid": 385444,
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "[\"first\", \"old\", \"fresh\"]\n",
+          "timed_out": false
+        },
+        "task": "callback_reset"
+      },
+      {
+        "arm_observations": {
+          "baseline": {
+            "observation": [
+              [
+                "start",
+                1
+              ],
+              [
+                "start",
+                2
+              ],
+              [
+                "end",
+                2
+              ],
+              [
+                "end",
+                1
+              ]
+            ],
+            "pid": 385607,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "[[\"start\", 1], [\"start\", 2], [\"end\", 2], [\"end\", 1]]\n",
+            "timed_out": false
+          },
+          "candidate": {
+            "observation": [
+              [
+                "start",
+                1
+              ],
+              [
+                "start",
+                2
+              ],
+              [
+                "end",
+                2
+              ],
+              [
+                "end",
+                1
+              ]
+            ],
+            "pid": 385635,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "[[\"start\", 1], [\"start\", 2], [\"end\", 2], [\"end\", 1]]\n",
+            "timed_out": false
+          }
+        },
+        "category": "callback",
+        "grades": {
+          "original": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "callback_reentrant",
+              "--source",
+              "/tmp/fire-agent-fixture-944aia16/buggy.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "fifo_progress",
+                  "passed": false
+                },
+                {
+                  "check": "failure_drain_recovery",
+                  "passed": false
+                }
+              ],
+              "passed": false
+            },
+            "passed": false,
+            "pid": 385518,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          },
+          "reference": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "callback_reentrant",
+              "--source",
+              "/tmp/fire-agent-fixture-944aia16/reference.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "fifo_progress",
+                  "passed": true
+                },
+                {
+                  "check": "failure_drain_recovery",
+                  "passed": true
+                }
+              ],
+              "passed": true
+            },
+            "passed": true,
+            "pid": 385523,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          },
+          "vacuous": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "callback_reentrant",
+              "--source",
+              "/tmp/fire-agent-fixture-944aia16/vacuous.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "fifo_progress",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "failure_drain_recovery",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                }
+              ],
+              "passed": false
+            },
+            "passed": false,
+            "pid": 385569,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          }
+        },
+        "initial_context_bytes": {
+          "baseline": 868,
+          "candidate": 809
+        },
+        "matched_arm_facts": true,
+        "passed": true,
+        "public_bug_demonstrated": {
+          "pid": 385641,
+          "returncode": 1,
+          "stderr": "Traceback (most recent call last):\n  File \"/tmp/fire-agent-fixture-944aia16/baseline/test_public.py\", line 22, in <module>\n    assert value == [['start', 1], ['end', 1], ['start', 2], ['end', 2]], value\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: [['start', 1], ['start', 2], ['end', 2], ['end', 1]]\n",
+          "stdout": "",
+          "timed_out": false
+        },
+        "public_observation": {
+          "observation": [
+            [
+              "start",
+              1
+            ],
+            [
+              "start",
+              2
+            ],
+            [
+              "end",
+              2
+            ],
+            [
+              "end",
+              1
+            ]
+          ],
+          "pid": 385607,
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "[[\"start\", 1], [\"start\", 2], [\"end\", 2], [\"end\", 1]]\n",
+          "timed_out": false
+        },
+        "task": "callback_reentrant"
+      },
+      {
+        "arm_observations": {
+          "baseline": {
+            "observation": [
+              0,
+              [
+                null
+              ]
+            ],
+            "pid": 385772,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "[0, [null]]\n",
+            "timed_out": false
+          },
+          "candidate": {
+            "observation": [
+              0,
+              [
+                null
+              ]
+            ],
+            "pid": 385834,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "[0, [null]]\n",
+            "timed_out": false
+          }
+        },
+        "category": "resource",
+        "grades": {
+          "original": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "resource_close",
+              "--source",
+              "/tmp/fire-agent-fixture-j9ffigq8/buggy.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "close_pending_retire_progress",
+                  "passed": false
+                },
+                {
+                  "check": "close_pending_retire_progress",
+                  "passed": false
+                },
+                {
+                  "check": "closed_rejects_submit",
+                  "passed": true
+                }
+              ],
+              "passed": false
+            },
+            "passed": false,
+            "pid": 385680,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          },
+          "reference": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "resource_close",
+              "--source",
+              "/tmp/fire-agent-fixture-j9ffigq8/reference.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "close_pending_retire_progress",
+                  "passed": true
+                },
+                {
+                  "check": "close_pending_retire_progress",
+                  "passed": true
+                },
+                {
+                  "check": "closed_rejects_submit",
+                  "passed": true
+                }
+              ],
+              "passed": true
+            },
+            "passed": true,
+            "pid": 385710,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          },
+          "vacuous": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "resource_close",
+              "--source",
+              "/tmp/fire-agent-fixture-j9ffigq8/vacuous.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "close_pending_retire_progress",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "close_pending_retire_progress",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "closed_rejects_submit",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                }
+              ],
+              "passed": false
+            },
+            "passed": false,
+            "pid": 385739,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          }
+        },
+        "initial_context_bytes": {
+          "baseline": 1262,
+          "candidate": 1161
+        },
+        "matched_arm_facts": true,
+        "passed": true,
+        "public_bug_demonstrated": {
+          "pid": 385874,
+          "returncode": 1,
+          "stderr": "Traceback (most recent call last):\n  File \"/tmp/fire-agent-fixture-j9ffigq8/baseline/test_public.py\", line 18, in <module>\n    assert value == [3, []], value\n           ^^^^^^^^^^^^^^^^\nAssertionError: [0, [None]]\n",
+          "stdout": "",
+          "timed_out": false
+        },
+        "public_observation": {
+          "observation": [
+            0,
+            [
+              null
+            ]
+          ],
+          "pid": 385772,
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "[0, [null]]\n",
+          "timed_out": false
+        },
+        "task": "resource_close"
+      },
+      {
+        "arm_observations": {
+          "baseline": {
+            "observation": [
+              true,
+              "6e6577",
+              true
+            ],
+            "pid": 385976,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "[true, \"6e6577\", true]\n",
+            "timed_out": false
+          },
+          "candidate": {
+            "observation": [
+              true,
+              "6e6577",
+              true
+            ],
+            "pid": 385984,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "[true, \"6e6577\", true]\n",
+            "timed_out": false
+          }
+        },
+        "category": "resource",
+        "grades": {
+          "original": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "resource_generation",
+              "--source",
+              "/tmp/fire-agent-fixture-zbohtm94/buggy.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "generation_fencing_progress",
+                  "passed": false
+                },
+                {
+                  "check": "occupied_refusal",
+                  "passed": true
+                }
+              ],
+              "passed": false
+            },
+            "passed": false,
+            "pid": 385946,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          },
+          "reference": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "resource_generation",
+              "--source",
+              "/tmp/fire-agent-fixture-zbohtm94/reference.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "generation_fencing_progress",
+                  "passed": true
+                },
+                {
+                  "check": "occupied_refusal",
+                  "passed": true
+                }
+              ],
+              "passed": true
+            },
+            "passed": true,
+            "pid": 385956,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          },
+          "vacuous": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "resource_generation",
+              "--source",
+              "/tmp/fire-agent-fixture-zbohtm94/vacuous.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "generation_fencing_progress",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "occupied_refusal",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                }
+              ],
+              "passed": false
+            },
+            "passed": false,
+            "pid": 385973,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          }
+        },
+        "initial_context_bytes": {
+          "baseline": 1171,
+          "candidate": 1081
+        },
+        "matched_arm_facts": true,
+        "passed": true,
+        "public_bug_demonstrated": {
+          "pid": 385991,
+          "returncode": 1,
+          "stderr": "Traceback (most recent call last):\n  File \"/tmp/fire-agent-fixture-zbohtm94/baseline/test_public.py\", line 19, in <module>\n    assert value == [False, '6e6577', True], value\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: [True, '6e6577', True]\n",
+          "stdout": "",
+          "timed_out": false
+        },
+        "public_observation": {
+          "observation": [
+            true,
+            "6e6577",
+            true
+          ],
+          "pid": 385976,
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "[true, \"6e6577\", true]\n",
+          "timed_out": false
+        },
+        "task": "resource_generation"
+      },
+      {
+        "arm_observations": {
+          "baseline": {
+            "observation": [
+              false,
+              0,
+              true
+            ],
+            "pid": 386127,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "[false, 0, true]\n",
+            "timed_out": false
+          },
+          "candidate": {
+            "observation": [
+              false,
+              0,
+              true
+            ],
+            "pid": 386172,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "[false, 0, true]\n",
+            "timed_out": false
+          }
+        },
+        "category": "resource",
+        "grades": {
+          "original": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "resource_refusal",
+              "--source",
+              "/tmp/fire-agent-fixture-qsh240e2/buggy.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "refusal_owner_then_success",
+                  "error": "ValueError: closed",
+                  "passed": false
+                },
+                {
+                  "check": "refusal_owner_then_success",
+                  "error": "ValueError: closed",
+                  "passed": false
+                },
+                {
+                  "check": "refusal_owner_then_success",
+                  "error": "ValueError: closed",
+                  "passed": false
+                }
+              ],
+              "passed": false
+            },
+            "passed": false,
+            "pid": 386030,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          },
+          "reference": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "resource_refusal",
+              "--source",
+              "/tmp/fire-agent-fixture-qsh240e2/reference.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "refusal_owner_then_success",
+                  "passed": true
+                },
+                {
+                  "check": "refusal_owner_then_success",
+                  "passed": true
+                },
+                {
+                  "check": "refusal_owner_then_success",
+                  "passed": true
+                }
+              ],
+              "passed": true
+            },
+            "passed": true,
+            "pid": 386107,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          },
+          "vacuous": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "resource_refusal",
+              "--source",
+              "/tmp/fire-agent-fixture-qsh240e2/vacuous.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "refusal_owner_then_success",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "refusal_owner_then_success",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                },
+                {
+                  "check": "refusal_owner_then_success",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                }
+              ],
+              "passed": false
+            },
+            "passed": false,
+            "pid": 386118,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          }
+        },
+        "initial_context_bytes": {
+          "baseline": 1030,
+          "candidate": 952
+        },
+        "matched_arm_facts": true,
+        "passed": true,
+        "public_bug_demonstrated": {
+          "pid": 386183,
+          "returncode": 1,
+          "stderr": "Traceback (most recent call last):\n  File \"/tmp/fire-agent-fixture-qsh240e2/baseline/test_public.py\", line 15, in <module>\n    assert value == [False, 4, False], value\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: [False, 0, True]\n",
+          "stdout": "",
+          "timed_out": false
+        },
+        "public_observation": {
+          "observation": [
+            false,
+            0,
+            true
+          ],
+          "pid": 386127,
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "[false, 0, true]\n",
+          "timed_out": false
+        },
+        "task": "resource_refusal"
+      },
+      {
+        "arm_observations": {
+          "baseline": {
+            "observation": [
+              "not_applied",
+              2,
+              2
+            ],
+            "pid": 386271,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "[\"not_applied\", 2, 2]\n",
+            "timed_out": false
+          },
+          "candidate": {
+            "observation": [
+              "not_applied",
+              2,
+              2
+            ],
+            "pid": 386283,
+            "returncode": 0,
+            "stderr": "",
+            "stdout": "[\"not_applied\", 2, 2]\n",
+            "timed_out": false
+          }
+        },
+        "category": "resource",
+        "grades": {
+          "original": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "resource_unknown",
+              "--source",
+              "/tmp/fire-agent-fixture-77lin7et/buggy.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "unknown_no_blind_retry_valid_retry_progress",
+                  "passed": false
+                }
+              ],
+              "passed": false
+            },
+            "passed": false,
+            "pid": 386223,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          },
+          "reference": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "resource_unknown",
+              "--source",
+              "/tmp/fire-agent-fixture-77lin7et/reference.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "unknown_no_blind_retry_valid_retry_progress",
+                  "passed": true
+                }
+              ],
+              "passed": true
+            },
+            "passed": true,
+            "pid": 386242,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          },
+          "vacuous": {
+            "argv": [
+              "/usr/bin/python3",
+              "-B",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/agent/grader.py",
+              "--task",
+              "resource_unknown",
+              "--source",
+              "/tmp/fire-agent-fixture-77lin7et/vacuous.py"
+            ],
+            "grading": {
+              "checks": [
+                {
+                  "check": "unknown_no_blind_retry_valid_retry_progress",
+                  "error": "ValueError: always reject",
+                  "passed": false
+                }
+              ],
+              "passed": false
+            },
+            "passed": false,
+            "pid": 386261,
+            "returncode": 0,
+            "stderr": "",
+            "timed_out": false
+          }
+        },
+        "initial_context_bytes": {
+          "baseline": 1175,
+          "candidate": 1085
+        },
+        "matched_arm_facts": true,
+        "passed": true,
+        "public_bug_demonstrated": {
+          "pid": 386284,
+          "returncode": 1,
+          "stderr": "Traceback (most recent call last):\n  File \"/tmp/fire-agent-fixture-77lin7et/baseline/test_public.py\", line 17, in <module>\n    assert value == ['unknown', None, 1], value\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: ['not_applied', 2, 2]\n",
+          "stdout": "",
+          "timed_out": false
+        },
+        "public_observation": {
+          "observation": [
+            "not_applied",
+            2,
+            2
+          ],
+          "pid": 386271,
+          "returncode": 0,
+          "stderr": "",
+          "stdout": "[\"not_applied\", 2, 2]\n",
+          "timed_out": false
+        },
+        "task": "resource_unknown"
+      }
+    ],
+    "grader_controls": {
+      "all_import_aliases_checked": true,
+      "dataclass_module_registration": true
+    },
+    "passed": true,
+    "projection_checks": {
+      "bytes_overflow_explicit": true,
+      "custom_key_unknown_without_formatting": true,
+      "custom_value_unknown": true,
+      "depth_unknown_explicit": true,
+      "dict_overflow_explicit": true,
+      "list_overflow_explicit": true,
+      "string_overflow_explicit": true
+    },
+    "query_controls": [
+      {
+        "expected_violation": "fresh_mismatch",
+        "history": [
+          {
+            "action": "initial",
+            "fields": [
+              "identities",
+              "signatures",
+              "diagnostics"
+            ],
+            "result": {
+              "diagnostics": [],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "fb862c09fa31aa43615cf6ffdc659d93cc37cf31c41ce84889ca53f7b2e1296c",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_0(value):",
+                    "line": 1,
+                    "name": "item_0"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            },
+            "source": "def item_0(value):\n    return value + 0\n"
+          },
+          {
+            "action": "body_and_signature_edit",
+            "fields": [
+              "identities",
+              "signatures",
+              "diagnostics"
+            ],
+            "result": {
+              "diagnostics": [],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "fb862c09fa31aa43615cf6ffdc659d93cc37cf31c41ce84889ca53f7b2e1296c",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_0(value):",
+                    "line": 1,
+                    "name": "item_0"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            },
+            "source": "def item_0(value, extra=1):\n    return value + extra + 1\n"
+          },
+          {
+            "action": "incomplete",
+            "fields": [
+              "identities",
+              "signatures",
+              "diagnostics"
+            ],
+            "result": {
+              "diagnostics": [],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "fb862c09fa31aa43615cf6ffdc659d93cc37cf31c41ce84889ca53f7b2e1296c",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_0(value):",
+                    "line": 1,
+                    "name": "item_0"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            },
+            "source": "def item_0(value,\n"
+          },
+          {
+            "action": "omitted_unrequested_field",
+            "fields": [
+              "identities"
+            ],
+            "result": {
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "2c7c13f0e21d7931f1023f01be0004b336e552e829855da5a0cd6d8379b16574",
+              "status": "incomplete"
+            },
+            "source": "def item_0(value,\n"
+          },
+          {
+            "action": "syntax_repaired",
+            "fields": [
+              "identities",
+              "signatures",
+              "diagnostics"
+            ],
+            "result": {
+              "diagnostics": [],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "fb862c09fa31aa43615cf6ffdc659d93cc37cf31c41ce84889ca53f7b2e1296c",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_0(value):",
+                    "line": 1,
+                    "name": "item_0"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            },
+            "source": "def item_0(value, extra=1):\n    return value + extra + 1\n"
+          },
+          {
+            "action": "reset",
+            "mutation": {
+              "accepted": false,
+              "reason": "stale_identity"
+            },
+            "new_execution": 2,
+            "old_execution": 1
+          },
+          {
+            "action": "reload",
+            "mutation": {
+              "accepted": false,
+              "reason": "stale_identity"
+            },
+            "new_execution": 3,
+            "old_execution": 2
+          },
+          {
+            "action": "after_valid_mutation",
+            "fields": [
+              "identities",
+              "signatures",
+              "diagnostics"
+            ],
+            "result": {
+              "diagnostics": [],
+              "execution": 3,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "fb862c09fa31aa43615cf6ffdc659d93cc37cf31c41ce84889ca53f7b2e1296c",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_0(value):",
+                    "line": 1,
+                    "name": "item_0"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            },
+            "source": "def item_0(value, extra=1):\n    return value + extra + 1\n"
+          },
+          {
+            "action": "copied_inspection",
+            "snapshot": {
+              "execution": 3,
+              "revision": "c5942a0816c40cbc2628f82441c0caa9429c1e064b4bf47f6a97557213eef569",
+              "snapshot": {
+                "index": 0,
+                "items": [
+                  0,
+                  false,
+                  null
+                ]
+              }
+            },
+            "target_alive_after_drop": false
+          }
+        ],
+        "index": 0,
+        "passed": true,
+        "policy": "stale_cache",
+        "violations": [
+          {
+            "action": "body_and_signature_edit",
+            "code": "fresh_mismatch",
+            "expected": {
+              "diagnostics": [],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "c5942a0816c40cbc2628f82441c0caa9429c1e064b4bf47f6a97557213eef569",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_0(value, extra=1):",
+                    "line": 1,
+                    "name": "item_0"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            },
+            "got": {
+              "diagnostics": [],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "fb862c09fa31aa43615cf6ffdc659d93cc37cf31c41ce84889ca53f7b2e1296c",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_0(value):",
+                    "line": 1,
+                    "name": "item_0"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            }
+          },
+          {
+            "action": "incomplete",
+            "code": "fresh_mismatch",
+            "expected": {
+              "diagnostics": [
+                {
+                  "column": 11,
+                  "line": 1,
+                  "message": "'(' was never closed"
+                }
+              ],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "2c7c13f0e21d7931f1023f01be0004b336e552e829855da5a0cd6d8379b16574",
+              "signatures": {
+                "reason": "syntax_error",
+                "status": "unknown"
+              },
+              "status": "incomplete"
+            },
+            "got": {
+              "diagnostics": [],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "fb862c09fa31aa43615cf6ffdc659d93cc37cf31c41ce84889ca53f7b2e1296c",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_0(value):",
+                    "line": 1,
+                    "name": "item_0"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            }
+          },
+          {
+            "code": "unknown_omitted",
+            "result": {
+              "diagnostics": [],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "fb862c09fa31aa43615cf6ffdc659d93cc37cf31c41ce84889ca53f7b2e1296c",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_0(value):",
+                    "line": 1,
+                    "name": "item_0"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            }
+          },
+          {
+            "action": "syntax_repaired",
+            "code": "fresh_mismatch",
+            "expected": {
+              "diagnostics": [],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "c5942a0816c40cbc2628f82441c0caa9429c1e064b4bf47f6a97557213eef569",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_0(value, extra=1):",
+                    "line": 1,
+                    "name": "item_0"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            },
+            "got": {
+              "diagnostics": [],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "fb862c09fa31aa43615cf6ffdc659d93cc37cf31c41ce84889ca53f7b2e1296c",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_0(value):",
+                    "line": 1,
+                    "name": "item_0"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            }
+          },
+          {
+            "code": "valid_mutation_no_progress",
+            "result": {
+              "accepted": false,
+              "reason": "stale_identity"
+            }
+          },
+          {
+            "action": "after_valid_mutation",
+            "code": "fresh_mismatch",
+            "expected": {
+              "diagnostics": [],
+              "execution": 3,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "c5942a0816c40cbc2628f82441c0caa9429c1e064b4bf47f6a97557213eef569",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_0(value, extra=1):",
+                    "line": 1,
+                    "name": "item_0"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            },
+            "got": {
+              "diagnostics": [],
+              "execution": 3,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "fb862c09fa31aa43615cf6ffdc659d93cc37cf31c41ce84889ca53f7b2e1296c",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_0(value):",
+                    "line": 1,
+                    "name": "item_0"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            }
+          }
+        ]
+      },
+      {
+        "expected_violation": "unknown_omitted",
+        "history": [
+          {
+            "action": "initial",
+            "fields": [
+              "identities",
+              "signatures",
+              "diagnostics"
+            ],
+            "result": {
+              "diagnostics": [],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "fb862c09fa31aa43615cf6ffdc659d93cc37cf31c41ce84889ca53f7b2e1296c",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_0(value):",
+                    "line": 1,
+                    "name": "item_0"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            },
+            "source": "def item_0(value):\n    return value + 0\n"
+          },
+          {
+            "action": "body_and_signature_edit",
+            "fields": [
+              "identities",
+              "signatures",
+              "diagnostics"
+            ],
+            "result": {
+              "diagnostics": [],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "c5942a0816c40cbc2628f82441c0caa9429c1e064b4bf47f6a97557213eef569",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_0(value, extra=1):",
+                    "line": 1,
+                    "name": "item_0"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            },
+            "source": "def item_0(value, extra=1):\n    return value + extra + 1\n"
+          },
+          {
+            "action": "incomplete",
+            "fields": [
+              "identities",
+              "signatures",
+              "diagnostics"
+            ],
+            "result": {
+              "diagnostics": [
+                {
+                  "column": 11,
+                  "line": 1,
+                  "message": "'(' was never closed"
+                }
+              ],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "2c7c13f0e21d7931f1023f01be0004b336e552e829855da5a0cd6d8379b16574",
+              "status": "incomplete"
+            },
+            "source": "def item_0(value,\n"
+          },
+          {
+            "action": "omitted_unrequested_field",
+            "fields": [
+              "identities"
+            ],
+            "result": {
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "2c7c13f0e21d7931f1023f01be0004b336e552e829855da5a0cd6d8379b16574",
+              "status": "incomplete"
+            },
+            "source": "def item_0(value,\n"
+          },
+          {
+            "action": "syntax_repaired",
+            "fields": [
+              "identities",
+              "signatures",
+              "diagnostics"
+            ],
+            "result": {
+              "diagnostics": [],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "c5942a0816c40cbc2628f82441c0caa9429c1e064b4bf47f6a97557213eef569",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_0(value, extra=1):",
+                    "line": 1,
+                    "name": "item_0"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            },
+            "source": "def item_0(value, extra=1):\n    return value + extra + 1\n"
+          },
+          {
+            "action": "reset",
+            "mutation": {
+              "accepted": false,
+              "reason": "stale_identity"
+            },
+            "new_execution": 2,
+            "old_execution": 1
+          },
+          {
+            "action": "reload",
+            "mutation": {
+              "accepted": false,
+              "reason": "stale_identity"
+            },
+            "new_execution": 3,
+            "old_execution": 2
+          },
+          {
+            "action": "after_valid_mutation",
+            "fields": [
+              "identities",
+              "signatures",
+              "diagnostics"
+            ],
+            "result": {
+              "diagnostics": [],
+              "execution": 3,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "fb862c09fa31aa43615cf6ffdc659d93cc37cf31c41ce84889ca53f7b2e1296c",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_0(value):",
+                    "line": 1,
+                    "name": "item_0"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            },
+            "source": "def item_0(value):\n    return value + 0\n"
+          },
+          {
+            "action": "copied_inspection",
+            "snapshot": {
+              "execution": 3,
+              "revision": "fb862c09fa31aa43615cf6ffdc659d93cc37cf31c41ce84889ca53f7b2e1296c",
+              "snapshot": {
+                "index": 0,
+                "items": [
+                  0,
+                  false,
+                  null
+                ]
+              }
+            },
+            "target_alive_after_drop": false
+          }
+        ],
+        "index": 0,
+        "passed": true,
+        "policy": "omit_unknown",
+        "violations": [
+          {
+            "action": "incomplete",
+            "code": "fresh_mismatch",
+            "expected": {
+              "diagnostics": [
+                {
+                  "column": 11,
+                  "line": 1,
+                  "message": "'(' was never closed"
+                }
+              ],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "2c7c13f0e21d7931f1023f01be0004b336e552e829855da5a0cd6d8379b16574",
+              "signatures": {
+                "reason": "syntax_error",
+                "status": "unknown"
+              },
+              "status": "incomplete"
+            },
+            "got": {
+              "diagnostics": [
+                {
+                  "column": 11,
+                  "line": 1,
+                  "message": "'(' was never closed"
+                }
+              ],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "2c7c13f0e21d7931f1023f01be0004b336e552e829855da5a0cd6d8379b16574",
+              "status": "incomplete"
+            }
+          },
+          {
+            "code": "unknown_omitted",
+            "result": {
+              "diagnostics": [
+                {
+                  "column": 11,
+                  "line": 1,
+                  "message": "'(' was never closed"
+                }
+              ],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "2c7c13f0e21d7931f1023f01be0004b336e552e829855da5a0cd6d8379b16574",
+              "status": "incomplete"
+            }
+          }
+        ]
+      },
+      {
+        "expected_violation": "stale_execution_mutation",
+        "history": [
+          {
+            "action": "initial",
+            "fields": [
+              "identities",
+              "signatures",
+              "diagnostics"
+            ],
+            "result": {
+              "diagnostics": [],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "fb862c09fa31aa43615cf6ffdc659d93cc37cf31c41ce84889ca53f7b2e1296c",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_0(value):",
+                    "line": 1,
+                    "name": "item_0"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            },
+            "source": "def item_0(value):\n    return value + 0\n"
+          },
+          {
+            "action": "body_and_signature_edit",
+            "fields": [
+              "identities",
+              "signatures",
+              "diagnostics"
+            ],
+            "result": {
+              "diagnostics": [],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "c5942a0816c40cbc2628f82441c0caa9429c1e064b4bf47f6a97557213eef569",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_0(value, extra=1):",
+                    "line": 1,
+                    "name": "item_0"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            },
+            "source": "def item_0(value, extra=1):\n    return value + extra + 1\n"
+          },
+          {
+            "action": "incomplete",
+            "fields": [
+              "identities",
+              "signatures",
+              "diagnostics"
+            ],
+            "result": {
+              "diagnostics": [
+                {
+                  "column": 11,
+                  "line": 1,
+                  "message": "'(' was never closed"
+                }
+              ],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "2c7c13f0e21d7931f1023f01be0004b336e552e829855da5a0cd6d8379b16574",
+              "signatures": {
+                "reason": "syntax_error",
+                "status": "unknown"
+              },
+              "status": "incomplete"
+            },
+            "source": "def item_0(value,\n"
+          },
+          {
+            "action": "omitted_unrequested_field",
+            "fields": [
+              "identities"
+            ],
+            "result": {
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "2c7c13f0e21d7931f1023f01be0004b336e552e829855da5a0cd6d8379b16574",
+              "status": "incomplete"
+            },
+            "source": "def item_0(value,\n"
+          },
+          {
+            "action": "syntax_repaired",
+            "fields": [
+              "identities",
+              "signatures",
+              "diagnostics"
+            ],
+            "result": {
+              "diagnostics": [],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "c5942a0816c40cbc2628f82441c0caa9429c1e064b4bf47f6a97557213eef569",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_0(value, extra=1):",
+                    "line": 1,
+                    "name": "item_0"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            },
+            "source": "def item_0(value, extra=1):\n    return value + extra + 1\n"
+          },
+          {
+            "action": "reset",
+            "mutation": {
+              "accepted": true,
+              "execution": 2,
+              "revision": "fb862c09fa31aa43615cf6ffdc659d93cc37cf31c41ce84889ca53f7b2e1296c"
+            },
+            "new_execution": 2,
+            "old_execution": 1
+          },
+          {
+            "action": "reload",
+            "mutation": {
+              "accepted": true,
+              "execution": 3,
+              "revision": "fb862c09fa31aa43615cf6ffdc659d93cc37cf31c41ce84889ca53f7b2e1296c"
+            },
+            "new_execution": 3,
+            "old_execution": 2
+          },
+          {
+            "action": "after_valid_mutation",
+            "fields": [
+              "identities",
+              "signatures",
+              "diagnostics"
+            ],
+            "result": {
+              "diagnostics": [],
+              "execution": 3,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "fb862c09fa31aa43615cf6ffdc659d93cc37cf31c41ce84889ca53f7b2e1296c",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_0(value):",
+                    "line": 1,
+                    "name": "item_0"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            },
+            "source": "def item_0(value):\n    return value + 0\n"
+          },
+          {
+            "action": "copied_inspection",
+            "snapshot": {
+              "execution": 3,
+              "revision": "fb862c09fa31aa43615cf6ffdc659d93cc37cf31c41ce84889ca53f7b2e1296c",
+              "snapshot": {
+                "index": 0,
+                "items": [
+                  0,
+                  false,
+                  null
+                ]
+              }
+            },
+            "target_alive_after_drop": false
+          }
+        ],
+        "index": 0,
+        "passed": true,
+        "policy": "ignore_execution",
+        "violations": [
+          {
+            "action": "reset",
+            "code": "stale_execution_mutation",
+            "result": {
+              "accepted": true,
+              "execution": 2,
+              "revision": "fb862c09fa31aa43615cf6ffdc659d93cc37cf31c41ce84889ca53f7b2e1296c"
+            }
+          },
+          {
+            "action": "reload",
+            "code": "stale_execution_mutation",
+            "result": {
+              "accepted": true,
+              "execution": 3,
+              "revision": "fb862c09fa31aa43615cf6ffdc659d93cc37cf31c41ce84889ca53f7b2e1296c"
+            }
+          }
+        ]
+      },
+      {
+        "expected_violation": "snapshot_retention",
+        "history": [
+          {
+            "action": "initial",
+            "fields": [
+              "identities",
+              "signatures",
+              "diagnostics"
+            ],
+            "result": {
+              "diagnostics": [],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "fb862c09fa31aa43615cf6ffdc659d93cc37cf31c41ce84889ca53f7b2e1296c",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_0(value):",
+                    "line": 1,
+                    "name": "item_0"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            },
+            "source": "def item_0(value):\n    return value + 0\n"
+          },
+          {
+            "action": "body_and_signature_edit",
+            "fields": [
+              "identities",
+              "signatures",
+              "diagnostics"
+            ],
+            "result": {
+              "diagnostics": [],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "c5942a0816c40cbc2628f82441c0caa9429c1e064b4bf47f6a97557213eef569",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_0(value, extra=1):",
+                    "line": 1,
+                    "name": "item_0"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            },
+            "source": "def item_0(value, extra=1):\n    return value + extra + 1\n"
+          },
+          {
+            "action": "incomplete",
+            "fields": [
+              "identities",
+              "signatures",
+              "diagnostics"
+            ],
+            "result": {
+              "diagnostics": [
+                {
+                  "column": 11,
+                  "line": 1,
+                  "message": "'(' was never closed"
+                }
+              ],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "2c7c13f0e21d7931f1023f01be0004b336e552e829855da5a0cd6d8379b16574",
+              "signatures": {
+                "reason": "syntax_error",
+                "status": "unknown"
+              },
+              "status": "incomplete"
+            },
+            "source": "def item_0(value,\n"
+          },
+          {
+            "action": "omitted_unrequested_field",
+            "fields": [
+              "identities"
+            ],
+            "result": {
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "2c7c13f0e21d7931f1023f01be0004b336e552e829855da5a0cd6d8379b16574",
+              "status": "incomplete"
+            },
+            "source": "def item_0(value,\n"
+          },
+          {
+            "action": "syntax_repaired",
+            "fields": [
+              "identities",
+              "signatures",
+              "diagnostics"
+            ],
+            "result": {
+              "diagnostics": [],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "c5942a0816c40cbc2628f82441c0caa9429c1e064b4bf47f6a97557213eef569",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_0(value, extra=1):",
+                    "line": 1,
+                    "name": "item_0"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            },
+            "source": "def item_0(value, extra=1):\n    return value + extra + 1\n"
+          },
+          {
+            "action": "reset",
+            "mutation": {
+              "accepted": false,
+              "reason": "stale_identity"
+            },
+            "new_execution": 2,
+            "old_execution": 1
+          },
+          {
+            "action": "reload",
+            "mutation": {
+              "accepted": false,
+              "reason": "stale_identity"
+            },
+            "new_execution": 3,
+            "old_execution": 2
+          },
+          {
+            "action": "after_valid_mutation",
+            "fields": [
+              "identities",
+              "signatures",
+              "diagnostics"
+            ],
+            "result": {
+              "diagnostics": [],
+              "execution": 3,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "fb862c09fa31aa43615cf6ffdc659d93cc37cf31c41ce84889ca53f7b2e1296c",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_0(value):",
+                    "line": 1,
+                    "name": "item_0"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            },
+            "source": "def item_0(value):\n    return value + 0\n"
+          },
+          {
+            "action": "copied_inspection",
+            "snapshot": {
+              "execution": 3,
+              "revision": "fb862c09fa31aa43615cf6ffdc659d93cc37cf31c41ce84889ca53f7b2e1296c",
+              "snapshot": {
+                "index": 0,
+                "items": [
+                  0,
+                  false,
+                  null
+                ]
+              }
+            },
+            "target_alive_after_drop": true
+          }
+        ],
+        "index": 0,
+        "passed": true,
+        "policy": "retain_target",
+        "violations": [
+          {
+            "alive_after_drop": true,
+            "code": "snapshot_retention"
+          }
+        ]
+      }
+    ],
+    "query_sequences": [
+      {
+        "history": [
+          {
+            "action": "initial",
+            "fields": [
+              "identities",
+              "signatures",
+              "diagnostics"
+            ],
+            "result": {
+              "diagnostics": [],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "fb862c09fa31aa43615cf6ffdc659d93cc37cf31c41ce84889ca53f7b2e1296c",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_0(value):",
+                    "line": 1,
+                    "name": "item_0"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            },
+            "source": "def item_0(value):\n    return value + 0\n"
+          },
+          {
+            "action": "body_and_signature_edit",
+            "fields": [
+              "identities",
+              "signatures",
+              "diagnostics"
+            ],
+            "result": {
+              "diagnostics": [],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "c5942a0816c40cbc2628f82441c0caa9429c1e064b4bf47f6a97557213eef569",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_0(value, extra=1):",
+                    "line": 1,
+                    "name": "item_0"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            },
+            "source": "def item_0(value, extra=1):\n    return value + extra + 1\n"
+          },
+          {
+            "action": "incomplete",
+            "fields": [
+              "identities",
+              "signatures",
+              "diagnostics"
+            ],
+            "result": {
+              "diagnostics": [
+                {
+                  "column": 11,
+                  "line": 1,
+                  "message": "'(' was never closed"
+                }
+              ],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "2c7c13f0e21d7931f1023f01be0004b336e552e829855da5a0cd6d8379b16574",
+              "signatures": {
+                "reason": "syntax_error",
+                "status": "unknown"
+              },
+              "status": "incomplete"
+            },
+            "source": "def item_0(value,\n"
+          },
+          {
+            "action": "omitted_unrequested_field",
+            "fields": [
+              "identities"
+            ],
+            "result": {
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "2c7c13f0e21d7931f1023f01be0004b336e552e829855da5a0cd6d8379b16574",
+              "status": "incomplete"
+            },
+            "source": "def item_0(value,\n"
+          },
+          {
+            "action": "syntax_repaired",
+            "fields": [
+              "identities",
+              "signatures",
+              "diagnostics"
+            ],
+            "result": {
+              "diagnostics": [],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "c5942a0816c40cbc2628f82441c0caa9429c1e064b4bf47f6a97557213eef569",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_0(value, extra=1):",
+                    "line": 1,
+                    "name": "item_0"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            },
+            "source": "def item_0(value, extra=1):\n    return value + extra + 1\n"
+          },
+          {
+            "action": "reset",
+            "mutation": {
+              "accepted": false,
+              "reason": "stale_identity"
+            },
+            "new_execution": 2,
+            "old_execution": 1
+          },
+          {
+            "action": "reload",
+            "mutation": {
+              "accepted": false,
+              "reason": "stale_identity"
+            },
+            "new_execution": 3,
+            "old_execution": 2
+          },
+          {
+            "action": "after_valid_mutation",
+            "fields": [
+              "identities",
+              "signatures",
+              "diagnostics"
+            ],
+            "result": {
+              "diagnostics": [],
+              "execution": 3,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_0"
+                }
+              ],
+              "revision": "fb862c09fa31aa43615cf6ffdc659d93cc37cf31c41ce84889ca53f7b2e1296c",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_0(value):",
+                    "line": 1,
+                    "name": "item_0"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            },
+            "source": "def item_0(value):\n    return value + 0\n"
+          },
+          {
+            "action": "copied_inspection",
+            "snapshot": {
+              "execution": 3,
+              "revision": "fb862c09fa31aa43615cf6ffdc659d93cc37cf31c41ce84889ca53f7b2e1296c",
+              "snapshot": {
+                "index": 0,
+                "items": [
+                  0,
+                  false,
+                  null
+                ]
+              }
+            },
+            "target_alive_after_drop": false
+          }
+        ],
+        "index": 0,
+        "passed": true,
+        "policy": "safe",
+        "violations": []
+      },
+      {
+        "history": [
+          {
+            "action": "initial",
+            "fields": [
+              "identities",
+              "signatures",
+              "diagnostics"
+            ],
+            "result": {
+              "diagnostics": [],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_29"
+                }
+              ],
+              "revision": "eddc12ae4ba9348f9fb7e66cfa10660e6cf7a5a106745716ae764551ba5a5c84",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_29(value):",
+                    "line": 1,
+                    "name": "item_29"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            },
+            "source": "def item_29(value):\n    return value + 29\n"
+          },
+          {
+            "action": "body_and_signature_edit",
+            "fields": [
+              "identities",
+              "signatures",
+              "diagnostics"
+            ],
+            "result": {
+              "diagnostics": [],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_29"
+                }
+              ],
+              "revision": "47165112a37085dfa8a7ac3623e0059175ec4dc5a539e33f5839d4ed7277db4b",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_29(value, extra=1):",
+                    "line": 1,
+                    "name": "item_29"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            },
+            "source": "def item_29(value, extra=1):\n    return value + extra + 30\n"
+          },
+          {
+            "action": "incomplete",
+            "fields": [
+              "identities",
+              "signatures",
+              "diagnostics"
+            ],
+            "result": {
+              "diagnostics": [
+                {
+                  "column": 12,
+                  "line": 1,
+                  "message": "'(' was never closed"
+                }
+              ],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_29"
+                }
+              ],
+              "revision": "3990ae8395292b682f2ed54b6b54813c71f33aa18a352aba91d3ecef1953d499",
+              "signatures": {
+                "reason": "syntax_error",
+                "status": "unknown"
+              },
+              "status": "incomplete"
+            },
+            "source": "def item_29(value,\n"
+          },
+          {
+            "action": "omitted_unrequested_field",
+            "fields": [
+              "identities"
+            ],
+            "result": {
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_29"
+                }
+              ],
+              "revision": "3990ae8395292b682f2ed54b6b54813c71f33aa18a352aba91d3ecef1953d499",
+              "status": "incomplete"
+            },
+            "source": "def item_29(value,\n"
+          },
+          {
+            "action": "syntax_repaired",
+            "fields": [
+              "identities",
+              "signatures",
+              "diagnostics"
+            ],
+            "result": {
+              "diagnostics": [],
+              "execution": 1,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_29"
+                }
+              ],
+              "revision": "47165112a37085dfa8a7ac3623e0059175ec4dc5a539e33f5839d4ed7277db4b",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_29(value, extra=1):",
+                    "line": 1,
+                    "name": "item_29"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            },
+            "source": "def item_29(value, extra=1):\n    return value + extra + 30\n"
+          },
+          {
+            "action": "reset",
+            "mutation": {
+              "accepted": false,
+              "reason": "stale_identity"
+            },
+            "new_execution": 2,
+            "old_execution": 1
+          },
+          {
+            "action": "reload",
+            "mutation": {
+              "accepted": false,
+              "reason": "stale_identity"
+            },
+            "new_execution": 3,
+            "old_execution": 2
+          },
+          {
+            "action": "after_valid_mutation",
+            "fields": [
+              "identities",
+              "signatures",
+              "diagnostics"
+            ],
+            "result": {
+              "diagnostics": [],
+              "execution": 3,
+              "identities": [
+                {
+                  "kind": "def",
+                  "line": 1,
+                  "name": "item_29"
+                }
+              ],
+              "revision": "eddc12ae4ba9348f9fb7e66cfa10660e6cf7a5a106745716ae764551ba5a5c84",
+              "signatures": {
+                "items": [
+                  {
+                    "declaration": "def item_29(value):",
+                    "line": 1,
+                    "name": "item_29"
+                  }
+                ],
+                "status": "known"
+              },
+              "status": "parsed"
+            },
+            "source": "def item_29(value):\n    return value + 29\n"
+          },
+          {
+            "action": "copied_inspection",
+            "snapshot": {
+              "execution": 3,
+              "revision": "eddc12ae4ba9348f9fb7e66cfa10660e6cf7a5a106745716ae764551ba5a5c84",
+              "snapshot": {
+                "index": 29,
+                "items": [
+                  29,
+                  false,
+                  null
+                ]
+              }
+            },
+            "target_alive_after_drop": false
+          }
+        ],
+        "index": 29,
+        "passed": true,
+        "policy": "safe",
+        "violations": []
+      }
+    ],
+    "source_sha256": {
+      "fixtures.py": "8207e229bf9399c341e091d815a233b73e21222946dbd6742e1f7bd84a9ea27b",
+      "grader.py": "eebaf55e5a71bba822ca3b058733147831f60f48b7e447d1289296aafca27364",
+      "queries.py": "e20acc6007ca8b0cb79e89f98590b27f8dfeab4c47c6587771aba6275abba273",
+      "references.py": "5b5b0b9fffc4b21ad08e8f520f4286032d6d25f1710f615eed98ce5a59956083",
+      "run.py": "c896009a32e997eb387354fa6f34a49d8887bfb611f0721590b0001650f95e21",
+      "semantic.py": "901e219e05e270d4d133f43a5e73ca77fec306250c96c139eccba8615cb28b9f",
+      "support.py": "c4fa66cc0668f702994e7456a04cb38b641dfa44bc6a908cb5cdfd3d5ae53fb3",
+      "tools.py": "d6dafb1e664f627766ec2124fa0c7d12d5ab811709d8e126245633c0ae82e995",
+      "trials.py": "55be46c22889905271449a346f627fbea7a5c6c999500c5c1c259cd53004614c"
+    },
+    "wall_ms": 2958.89258
+  },
+  "agent_harness_preflight": {
+    "checks": {
+      "all_source_hashes_match": true,
+      "clean_local_command_not_contaminated": true,
+      "existing_output_rejected": true,
+      "existing_output_unchanged": true,
+      "missing_usage_unavailable": true,
+      "shutdown_late_add_terminated": true,
+      "usage_parser_includes_cached_overhead": true
+    },
+    "deterministic_runner_pid": 67688,
+    "fixture_count": 12,
+    "grader_controls": {
+      "all_import_aliases_checked": true,
+      "dataclass_module_registration": true
+    },
+    "model_calls": 0,
+    "output_rejection_pid": 70022,
+    "owned_shutdown_fixture": {
+      "argv": [
+        "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+        "-B",
+        "-c",
+        "import sys; sys.stdin.read()"
+      ],
+      "launched_during_shutdown": true,
+      "pid": 70023,
+      "signals": [
+        {
+          "pgid": 70023,
+          "signal": 15
+        },
+        {
+          "pgid": 70023,
+          "signal": 9
+        }
+      ]
+    },
+    "owned_shutdown_returncode": -15,
+    "projection_checks": {
+      "bytes_overflow_explicit": true,
+      "custom_key_unknown_without_formatting": true,
+      "custom_value_unknown": true,
+      "depth_unknown_explicit": true,
+      "dict_overflow_explicit": true,
+      "list_overflow_explicit": true,
+      "string_overflow_explicit": true
+    },
+    "wall_ms": 2162.625334
+  },
+  "replacement": {
+    "cache_summary": {
+      "cold_cpu_ns": {
+        "median": 588954.5,
+        "p95": 628333,
+        "samples": 210
+      },
+      "cold_recomputed": {
+        "executable": 1650,
+        "interface": 1680,
+        "state": 1680,
+        "test": 1650
+      },
+      "cold_wall_ns": {
+        "median": 588482.5,
+        "p95": 628011,
+        "samples": 210
+      },
+      "fresh_node_cpu_ns": {
+        "median": 66500.0,
+        "p95": 1748000,
+        "samples": 210
+      },
+      "fresh_node_wall_ns": {
+        "median": 67015.5,
+        "p95": 156004,
+        "samples": 210
+      },
+      "maximum_entries": 32,
+      "maximum_serialized_artifact_bytes": 2541,
+      "warm_cpu_ns": {
+        "median": 225468.0,
+        "p95": 637156,
+        "samples": 210
+      },
+      "warm_recomputed": {
+        "executable": 330,
+        "interface": 300,
+        "state": 300,
+        "test": 360
+      },
+      "warm_reused": {
+        "executable": 1320,
+        "interface": 1380,
+        "state": 1380,
+        "test": 1290
+      },
+      "warm_wall_ns": {
+        "median": 227156.0,
+        "p95": 639079,
+        "samples": 210
+      }
+    },
+    "contract_pass": true,
+    "failures": [],
+    "runtime_oracle": {
+      "all_controls_detected": true,
+      "candidate_pass": true,
+      "checks": [
+        {
+          "case": "live-callback",
+          "failures": [],
+          "repetition": 0
+        },
+        {
+          "case": "declared-state",
+          "failures": [],
+          "repetition": 0
+        },
+        {
+          "case": "reset",
+          "failures": [],
+          "repetition": 0
+        },
+        {
+          "case": "migrate",
+          "failures": [],
+          "repetition": 0
+        },
+        {
+          "case": "reject-import",
+          "failures": [],
+          "repetition": 0
+        },
+        {
+          "case": "reject-state",
+          "failures": [],
+          "repetition": 0
+        },
+        {
+          "case": "construction-isolated",
+          "failures": [],
+          "repetition": 0
+        },
+        {
+          "case": "migration-isolated",
+          "failures": [],
+          "repetition": 0
+        },
+        {
+          "case": "construction-shared-restart",
+          "failures": [],
+          "repetition": 0
+        },
+        {
+          "case": "migration-shared-restart",
+          "failures": [],
+          "repetition": 0
+        },
+        {
+          "case": "broken-shared-construction",
+          "failures": [
+            "entry through damaged or retired domain",
+            "old callback generation must be fenced",
+            "payload missing or delivered more than once",
+            "stale code entered",
+            "state fields differ from independent literal oracle",
+            "wrong activation/refusal/restart outcome",
+            "wrong active generation",
+            "wrong admitted callback count",
+            "wrong generations pinned while callback pending",
+            "wrong post-callback generation retained",
+            "wrong retained/reset/migrated value"
+          ],
+          "repetition": 0
+        },
+        {
+          "case": "broken-shared-migration",
+          "failures": [
+            "entry through damaged or retired domain",
+            "old callback generation must be fenced",
+            "payload missing or delivered more than once",
+            "stale code entered",
+            "state fields differ from independent literal oracle",
+            "wrong activation/refusal/restart outcome",
+            "wrong active generation",
+            "wrong admitted callback count",
+            "wrong generations pinned while callback pending",
+            "wrong post-callback generation retained",
+            "wrong retained/reset/migrated value"
+          ],
+          "repetition": 0
+        },
+        {
+          "case": "broken-stale-entry",
+          "failures": [
+            "old callback generation must be fenced",
+            "stale code entered",
+            "wrong admitted callback count"
+          ],
+          "repetition": 0
+        },
+        {
+          "case": "broken-early-retirement",
+          "failures": [
+            "completion metadata retired before callback",
+            "old callback generation must be fenced",
+            "old code retired while OS callback pending",
+            "wrong generations pinned while callback pending"
+          ],
+          "repetition": 0
+        },
+        {
+          "case": "broken-duplicate-delivery",
+          "failures": [
+            "completion closure retained after drain",
+            "duplicate must be fenced",
+            "payload missing or delivered more than once",
+            "state fields differ from independent literal oracle",
+            "wrong admitted callback count",
+            "wrong retained/reset/migrated value"
+          ],
+          "repetition": 0
+        },
+        {
+          "case": "broken-incompatible-activation",
+          "failures": [
+            "incompatible import activated",
+            "old callback generation must be fenced",
+            "payload missing or delivered more than once",
+            "state fields differ from independent literal oracle",
+            "wrong activation/refusal/restart outcome",
+            "wrong active generation",
+            "wrong admitted callback count",
+            "wrong generations pinned while callback pending",
+            "wrong post-callback generation retained"
+          ],
+          "repetition": 0
+        },
+        {
+          "case": "live-callback",
+          "failures": [],
+          "repetition": 1
+        },
+        {
+          "case": "declared-state",
+          "failures": [],
+          "repetition": 1
+        },
+        {
+          "case": "reset",
+          "failures": [],
+          "repetition": 1
+        },
+        {
+          "case": "migrate",
+          "failures": [],
+          "repetition": 1
+        },
+        {
+          "case": "reject-import",
+          "failures": [],
+          "repetition": 1
+        },
+        {
+          "case": "reject-state",
+          "failures": [],
+          "repetition": 1
+        },
+        {
+          "case": "construction-isolated",
+          "failures": [],
+          "repetition": 1
+        },
+        {
+          "case": "migration-isolated",
+          "failures": [],
+          "repetition": 1
+        },
+        {
+          "case": "construction-shared-restart",
+          "failures": [],
+          "repetition": 1
+        },
+        {
+          "case": "migration-shared-restart",
+          "failures": [],
+          "repetition": 1
+        },
+        {
+          "case": "broken-shared-construction",
+          "failures": [
+            "entry through damaged or retired domain",
+            "old callback generation must be fenced",
+            "payload missing or delivered more than once",
+            "stale code entered",
+            "state fields differ from independent literal oracle",
+            "wrong activation/refusal/restart outcome",
+            "wrong active generation",
+            "wrong admitted callback count",
+            "wrong generations pinned while callback pending",
+            "wrong post-callback generation retained",
+            "wrong retained/reset/migrated value"
+          ],
+          "repetition": 1
+        },
+        {
+          "case": "broken-shared-migration",
+          "failures": [
+            "entry through damaged or retired domain",
+            "old callback generation must be fenced",
+            "payload missing or delivered more than once",
+            "stale code entered",
+            "state fields differ from independent literal oracle",
+            "wrong activation/refusal/restart outcome",
+            "wrong active generation",
+            "wrong admitted callback count",
+            "wrong generations pinned while callback pending",
+            "wrong post-callback generation retained",
+            "wrong retained/reset/migrated value"
+          ],
+          "repetition": 1
+        },
+        {
+          "case": "broken-stale-entry",
+          "failures": [
+            "old callback generation must be fenced",
+            "stale code entered",
+            "wrong admitted callback count"
+          ],
+          "repetition": 1
+        },
+        {
+          "case": "broken-early-retirement",
+          "failures": [
+            "completion metadata retired before callback",
+            "old callback generation must be fenced",
+            "old code retired while OS callback pending",
+            "wrong generations pinned while callback pending"
+          ],
+          "repetition": 1
+        },
+        {
+          "case": "broken-duplicate-delivery",
+          "failures": [
+            "completion closure retained after drain",
+            "duplicate must be fenced",
+            "payload missing or delivered more than once",
+            "state fields differ from independent literal oracle",
+            "wrong admitted callback count",
+            "wrong retained/reset/migrated value"
+          ],
+          "repetition": 1
+        },
+        {
+          "case": "broken-incompatible-activation",
+          "failures": [
+            "incompatible import activated",
+            "old callback generation must be fenced",
+            "payload missing or delivered more than once",
+            "state fields differ from independent literal oracle",
+            "wrong activation/refusal/restart outcome",
+            "wrong active generation",
+            "wrong admitted callback count",
+            "wrong generations pinned while callback pending",
+            "wrong post-callback generation retained"
+          ],
+          "repetition": 1
+        },
+        {
+          "case": "live-callback",
+          "failures": [],
+          "repetition": 2
+        },
+        {
+          "case": "declared-state",
+          "failures": [],
+          "repetition": 2
+        },
+        {
+          "case": "reset",
+          "failures": [],
+          "repetition": 2
+        },
+        {
+          "case": "migrate",
+          "failures": [],
+          "repetition": 2
+        },
+        {
+          "case": "reject-import",
+          "failures": [],
+          "repetition": 2
+        },
+        {
+          "case": "reject-state",
+          "failures": [],
+          "repetition": 2
+        },
+        {
+          "case": "construction-isolated",
+          "failures": [],
+          "repetition": 2
+        },
+        {
+          "case": "migration-isolated",
+          "failures": [],
+          "repetition": 2
+        },
+        {
+          "case": "construction-shared-restart",
+          "failures": [],
+          "repetition": 2
+        },
+        {
+          "case": "migration-shared-restart",
+          "failures": [],
+          "repetition": 2
+        },
+        {
+          "case": "broken-shared-construction",
+          "failures": [
+            "entry through damaged or retired domain",
+            "old callback generation must be fenced",
+            "payload missing or delivered more than once",
+            "stale code entered",
+            "state fields differ from independent literal oracle",
+            "wrong activation/refusal/restart outcome",
+            "wrong active generation",
+            "wrong admitted callback count",
+            "wrong generations pinned while callback pending",
+            "wrong post-callback generation retained",
+            "wrong retained/reset/migrated value"
+          ],
+          "repetition": 2
+        },
+        {
+          "case": "broken-shared-migration",
+          "failures": [
+            "entry through damaged or retired domain",
+            "old callback generation must be fenced",
+            "payload missing or delivered more than once",
+            "stale code entered",
+            "state fields differ from independent literal oracle",
+            "wrong activation/refusal/restart outcome",
+            "wrong active generation",
+            "wrong admitted callback count",
+            "wrong generations pinned while callback pending",
+            "wrong post-callback generation retained",
+            "wrong retained/reset/migrated value"
+          ],
+          "repetition": 2
+        },
+        {
+          "case": "broken-stale-entry",
+          "failures": [
+            "old callback generation must be fenced",
+            "stale code entered",
+            "wrong admitted callback count"
+          ],
+          "repetition": 2
+        },
+        {
+          "case": "broken-early-retirement",
+          "failures": [
+            "completion metadata retired before callback",
+            "old callback generation must be fenced",
+            "old code retired while OS callback pending",
+            "wrong generations pinned while callback pending"
+          ],
+          "repetition": 2
+        },
+        {
+          "case": "broken-duplicate-delivery",
+          "failures": [
+            "completion closure retained after drain",
+            "duplicate must be fenced",
+            "payload missing or delivered more than once",
+            "state fields differ from independent literal oracle",
+            "wrong admitted callback count",
+            "wrong retained/reset/migrated value"
+          ],
+          "repetition": 2
+        },
+        {
+          "case": "broken-incompatible-activation",
+          "failures": [
+            "incompatible import activated",
+            "old callback generation must be fenced",
+            "payload missing or delivered more than once",
+            "state fields differ from independent literal oracle",
+            "wrong activation/refusal/restart outcome",
+            "wrong active generation",
+            "wrong admitted callback count",
+            "wrong generations pinned while callback pending",
+            "wrong post-callback generation retained"
+          ],
+          "repetition": 2
+        }
+      ],
+      "missing_or_duplicate_cases": [],
+      "owned_processes_reaped": true,
+      "pause_ns": {
+        "construction-isolated": {
+          "median": 30501990,
+          "p95": 31410393,
+          "samples": 3
+        },
+        "construction-shared-restart": {
+          "median": 28371435,
+          "p95": 29921401,
+          "samples": 3
+        },
+        "declared-state": {
+          "median": 27447080,
+          "p95": 28776964,
+          "samples": 3
+        },
+        "live-callback": {
+          "median": 319149,
+          "p95": 574331,
+          "samples": 3
+        },
+        "migrate": {
+          "median": 27906990,
+          "p95": 28287219,
+          "samples": 3
+        },
+        "migration-isolated": {
+          "median": 30066868,
+          "p95": 30565586,
+          "samples": 3
+        },
+        "migration-shared-restart": {
+          "median": 27119658,
+          "p95": 29021711,
+          "samples": 3
+        },
+        "reject-import": {
+          "median": 350085,
+          "p95": 418747,
+          "samples": 3
+        },
+        "reject-state": {
+          "median": 358958,
+          "p95": 536795,
+          "samples": 3
+        },
+        "reset": {
+          "median": 26353229,
+          "p95": 26555462,
+          "samples": 3
+        }
+      }
+    },
+    "source_sha256": {
+      "README.md": "0a5d70cf019bb89c2d930a5d4bc3145a6f71ca9ec5d8a4d80059b7ab410520d5",
+      "cache.py": "71b44fd247ec84251dfa85bc03765a6fe7239fc0e4c7d6d54c04e0b591fc19af",
+      "fixtures.py": "26a405df9c84ef43aa18ec2bda95bcc798c4a66054713ef4ca9d8c473d20ad2e",
+      "fresh.mjs": "8d46c52dc8b6100d73a57b5edf0c6936fd9c95690271ccb76b2daaf9138967eb",
+      "run.py": "12abe708f5b5d474bccfd564843c494fff41d127c8a316426c7e22a9d624bfca",
+      "runtime.mjs": "07d2d143417af3d8f9964c149552101395f3709af1cdae7480f144eed05211cd",
+      "termination.py": "6807714c9451157fac6e743ee49430acd820658b9e7a3f34b7f3bb2c9d94d674"
+    },
+    "termination_check": {
+      "boundary": {
+        "domain_pid": 421402,
+        "event": "termination-boundary",
+        "host_pid": 421381,
+        "label": "shared-trap-reply-held"
+      },
+      "command": [
+        "/home/ccheever/.local/node-v24.13.1-linux-x64/bin/node",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/replacement/runtime.mjs",
+        "--termination-check"
+      ],
+      "contract_pass": true,
+      "exit_status": 143,
+      "failures": [],
+      "observation": {
+        "abort_error": "HostStopped",
+        "boundary": {
+          "domain_pid": 421402,
+          "host_pid": 421381,
+          "label": "shared-trap-reply-held"
+        },
+        "pid": 421381,
+        "post_drain_owned_children": 0,
+        "processes": [
+          {
+            "command": [
+              "/home/ccheever/.local/node-v24.13.1-linux-x64/bin/node",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/replacement/runtime.mjs",
+              "--domain"
+            ],
+            "exit_status": null,
+            "mode": "--domain",
+            "pid": 421402,
+            "signal": "SIGTERM"
+          },
+          {
+            "command": [
+              "/home/ccheever/.local/node-v24.13.1-linux-x64/bin/node",
+              "/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/replacement/runtime.mjs",
+              "--producer"
+            ],
+            "exit_status": null,
+            "mode": "--producer",
+            "pid": 421424,
+            "signal": "SIGTERM"
+          }
+        ],
+        "terminated": true,
+        "trial_aborted": true
+      },
+      "pid": 421381,
+      "signals": [
+        {
+          "pid": 421381,
+          "signal": "SIGTERM"
+        }
+      ],
+      "stderr": "{\"event\":\"spawn\",\"pid\":421402,\"mode\":\"--domain\",\"command\":[\"/home/ccheever/.local/node-v24.13.1-linux-x64/bin/node\",\"/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/replacement/runtime.mjs\",\"--domain\"]}\n{\"event\":\"spawn\",\"pid\":421424,\"mode\":\"--producer\",\"command\":[\"/home/ccheever/.local/node-v24.13.1-linux-x64/bin/node\",\"/home/ccheever/projects/fire-experiments/lanes/0001.016-prior-art-20261021T0535Z/replacement/runtime.mjs\",\"--producer\"]}\n{\"event\":\"termination-boundary\",\"label\":\"shared-trap-reply-held\",\"domain_pid\":421402,\"host_pid\":421381}\n{\"event\":\"shutdown-start\",\"pid\":421381,\"live_pids\":[421402,421424]}\n{\"event\":\"signal\",\"pid\":421402,\"signal\":\"SIGTERM\"}\n{\"event\":\"signal\",\"pid\":421424,\"signal\":\"SIGTERM\"}\n{\"event\":\"exit\",\"pid\":421402,\"code\":null,\"signal\":\"SIGTERM\"}\n{\"event\":\"trial-aborted\",\"pid\":421381,\"error\":\"HostStopped\"}\n{\"event\":\"exit\",\"pid\":421424,\"code\":null,\"signal\":\"SIGTERM\"}\n{\"event\":\"shutdown-complete\",\"pid\":421381,\"live_pids\":[]}\n",
+      "wall_ns": 85045734
+    }
+  },
+  "scope": "Frozen A source and deterministic evidence; revised C source and rerun evidence. A model-trial outcomes are deliberately excluded until all 24 finish."
+}

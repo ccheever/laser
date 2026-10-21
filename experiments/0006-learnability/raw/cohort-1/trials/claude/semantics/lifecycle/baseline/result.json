@@ -1,0 +1,131 @@
+{
+  "arm": "baseline",
+  "elapsed_seconds": 2.9073452919999996,
+  "finished_at": "2026-10-21T06:55:58.017196+00:00",
+  "first_accepted_edit_seconds": null,
+  "grade": {
+    "actual": {
+      "out": [
+        [
+          [
+            true,
+            false
+          ],
+          [
+            [
+              "reader",
+              false
+            ]
+          ],
+          [
+            "open:reader",
+            "use:reader",
+            "close:reader",
+            "denied:reader",
+            "double-close:reader"
+          ]
+        ]
+      ]
+    },
+    "expected": {
+      "out": [
+        [
+          [
+            true,
+            false
+          ],
+          [
+            [
+              "reader",
+              false
+            ]
+          ],
+          [
+            "open:reader",
+            "use:reader",
+            "close:reader",
+            "denied:reader",
+            "double-close:reader"
+          ]
+        ]
+      ]
+    },
+    "passed": true,
+    "reason": "correct"
+  },
+  "id": "semantics/lifecycle/baseline",
+  "passed": true,
+  "prompt_bytes": 2778,
+  "prompt_sha256": "a2d019c0a206399dc5f9d869f8abc6e1953573612ab0473e24571aefbd6acc5e",
+  "provider": "claude",
+  "started_at": "2026-10-21T06:55:55.109841+00:00",
+  "status": "completed",
+  "study": "semantics",
+  "task": "lifecycle",
+  "turns": [
+    {
+      "elapsed_seconds": 2.9005695830000002,
+      "parsed": {
+        "declared_tools": [],
+        "errors": [],
+        "event_count": 4,
+        "models": [
+          "claude-fable-5-1"
+        ],
+        "tool_calls": [],
+        "unparsed": [],
+        "usage": [
+          {
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 1638,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "cache_creation_input_tokens": 1638,
+            "cache_read_input_tokens": 0,
+            "inference_geo": "global",
+            "input_tokens": 2,
+            "output_tokens": 7,
+            "service_tier": "standard",
+            "speed": "standard"
+          },
+          {
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 1638,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "cache_creation_input_tokens": 1638,
+            "cache_read_input_tokens": 0,
+            "fallback_credit": null,
+            "inference_geo": "global",
+            "input_tokens": 2,
+            "iterations": [
+              {
+                "cache_creation": {
+                  "ephemeral_1h_input_tokens": 1638,
+                  "ephemeral_5m_input_tokens": 0
+                },
+                "cache_creation_input_tokens": 1638,
+                "cache_read_input_tokens": 0,
+                "input_tokens": 2,
+                "output_tokens": 54,
+                "type": "message"
+              }
+            ],
+            "output_tokens": 54,
+            "output_tokens_details": {
+              "thinking_tokens": 0
+            },
+            "server_tool_use": {
+              "web_fetch_requests": 0,
+              "web_search_requests": 0
+            },
+            "service_tier": "standard",
+            "speed": "standard"
+          }
+        ]
+      },
+      "status": "completed",
+      "turn": 1
+    }
+  ]
+}

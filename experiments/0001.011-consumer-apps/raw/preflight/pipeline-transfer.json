@@ -1,0 +1,19 @@
+{
+  "command": [
+    "ssh",
+    "-o",
+    "BatchMode=yes",
+    "expo-build-1000",
+    "tar xzf - -C /home/ccheever/projects/fire-experiments/lanes/0001.011-consumer-apps-20261021T0702Z"
+  ],
+  "pid": 38290,
+  "exit": 0,
+  "output": "",
+  "files": {
+    "pipeline/run.py": "e517290948be7b67be326f746323dca41dbb881c393d23af9ef4daa1332a6495",
+    "pipeline/kernel.rs": "b0bdec294391547bc563fe7913d15d3ef4ca9b4a30e9280abdcf36364c099f3d",
+    "pipeline/source-pin.json": "0a61e10fab007161c102cc9b6feccf68778eccfc591bfaae6ec3bd52a0e03c05",
+    "pipeline/kernel.ts": "7f90eac6ccdab6ae943f6c879dd363984855434cc1c31760350f6bbdc5606783",
+    "pipeline/NOTES.md": "260ec0e846bdb52ce5bcb412e1698b5b394f6df6524c2c6cb6633db2bd7ff3d4"
+  }
+}

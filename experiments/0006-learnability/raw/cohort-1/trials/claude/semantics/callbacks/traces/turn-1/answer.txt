@@ -1,0 +1,8 @@
+generation=2, value=0.
+[2,5]: match, value=5, seen=[5], not >10.
+[2,8]: match, value=13, seen=[5,13], >10 → generation=3.
+[3,-1]: match, <0 → generation=4.
+[3,4]: no.
+[4,7]: match, value=20, seen=[5,13,20], >10 → generation=5.
+
+{"out":[[5,20,[5,13,20]]]}

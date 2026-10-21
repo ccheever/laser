@@ -1,0 +1,101 @@
+{
+  "schema": "fire-workload-followup-run-v1",
+  "lane": "capture_release",
+  "started_utc": "2026-10-21T07:04:12.005056+00:00",
+  "supervisor_pid": 1585328,
+  "host": "expose-builder-nothing",
+  "platform": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
+  "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+  "cores": 12,
+  "load_before": [
+    0.201171875,
+    0.40234375,
+    0.45703125
+  ],
+  "disk_before": {
+    "total": 468042989568,
+    "used": 397392662528,
+    "free": 46799822848
+  },
+  "source_sha256": {
+    "FOLLOWUP-PLAN.md": "b62ee25c9c0f9e633f6024a70a2baa3ffa2c650779105f605a8a3e8760753910",
+    "capture_release/.gitignore": "309ef3d2c15a0c40b562f59bfc054db87342c55d6c926cc639112c5d8c12303f",
+    "capture_release/README.md": "faebafa115c492286bbc43dec7db3aae8df3059fc45aca9ac35563f36b64a8a6",
+    "capture_release/oracle.py": "36d8e40cc8bd934adf86422ebed2d99c50c3b1dc86afd387b8b1d60d050b9940",
+    "capture_release/probe.cpp": "7cdd831f18f148dd8f3f2de21566e4b6e26c096be3fe09068158bb19f1cfc6e7",
+    "capture_release/run.py": "1dace77777f4d5269bcb70b8a9bf390c69da562cb2527ed63427fe1d3db889c6",
+    "run_followups.py": "aa574c6101f98be8de7756a684ece44d08f7d5bf896eead84cdf1e735d0816fb"
+  },
+  "environment": [
+    {
+      "argv": [
+        "uname",
+        "-a"
+      ],
+      "exit": 0,
+      "stdout": "Linux expose-builder-nothing 6.8.0-100-generic #100-Ubuntu SMP PREEMPT_DYNAMIC Tue Jan 13 16:40:06 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "free",
+        "-b"
+      ],
+      "exit": 0,
+      "stdout": "               total        used        free      shared  buff/cache   available\nMem:     134966550528  4415266816 12901896192   570773504 119506325504 130551283712\nSwap:    34359734272   223608832 34136125440\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "clang++",
+        "--version"
+      ],
+      "exit": 0,
+      "stdout": "Ubuntu clang version 18.1.3 (1ubuntu1)\nTarget: x86_64-pc-linux-gnu\nThread model: posix\nInstalledDir: /usr/bin\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "findmnt",
+        "-T",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z",
+        "-o",
+        "SOURCE,FSTYPE,OPTIONS",
+        "-n"
+      ],
+      "exit": 0,
+      "stdout": "/dev/nvme1n1p3 ext4   rw,relatime\n",
+      "stderr": ""
+    }
+  ],
+  "child": {
+    "argv": [
+      "/usr/bin/python3",
+      "/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/capture_release/run.py",
+      "--output",
+      "/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/raw/capture-release-450a-1/observations.json"
+    ],
+    "pid": 1585339,
+    "exit": 0
+  },
+  "elapsed_seconds": 4.171462407335639,
+  "source_sha256_after": {
+    "FOLLOWUP-PLAN.md": "b62ee25c9c0f9e633f6024a70a2baa3ffa2c650779105f605a8a3e8760753910",
+    "capture_release/.gitignore": "309ef3d2c15a0c40b562f59bfc054db87342c55d6c926cc639112c5d8c12303f",
+    "capture_release/README.md": "faebafa115c492286bbc43dec7db3aae8df3059fc45aca9ac35563f36b64a8a6",
+    "capture_release/oracle.py": "36d8e40cc8bd934adf86422ebed2d99c50c3b1dc86afd387b8b1d60d050b9940",
+    "capture_release/probe.cpp": "7cdd831f18f148dd8f3f2de21566e4b6e26c096be3fe09068158bb19f1cfc6e7",
+    "capture_release/run.py": "1dace77777f4d5269bcb70b8a9bf390c69da562cb2527ed63427fe1d3db889c6",
+    "run_followups.py": "aa574c6101f98be8de7756a684ece44d08f7d5bf896eead84cdf1e735d0816fb"
+  },
+  "sources_unchanged": true,
+  "load_after": [
+    0.265625,
+    0.41259765625,
+    0.4599609375
+  ],
+  "finished_utc": "2026-10-21T07:04:16.205033+00:00",
+  "candidate_pass": true,
+  "all_controls_detected": true,
+  "pass": true
+}

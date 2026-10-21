@@ -1,0 +1,1692 @@
+Independent review of unchanged experimental tasks, graders and checked editor. One reviewer; no spawning/clones/remote/model calls/edits. Do not read any other review. Review ONLY concrete bugs invalidating safety, scoring or stated finite guarantees; do not demand a compiler or broad benchmark. Fresh no-tool model trials get only cases() prompts; grade()/finish() use private fixtures. Constructor receives public step feedback only, <=3 turns, stops on an accepted complete body, then private grading. Source snapshots below are the original frozen version (also unchanged in final implementation). Return <=700 words of material findings, with reproduction or no blocking findings. This is a bounded toy feasibility study, not a claim of language superiority. Parent transport and summary reviewed separately.
+
+Manifest SHA: ff31cde70acad9b92b4f9f4f616320d57b0bc8277368105c7b0ca215faeae8a2
+
+FILE semantics/suite.py SHA256 d4c047ba516c2d969cf69c1e34865ef887fa4eaf144c8914a75a31b1653324b8
+"""Safe bounded surrogate, fixed pilot prompts, and strict response grading."""
+
+import ast
+import copy
+import hashlib
+import json
+from pathlib import Path
+
+
+def _operators():
+    return {ast.Add: "+", ast.Sub: "-", ast.Mult: "*", ast.Mod: "%",
+            ast.Eq: "==", ast.NotEq: "!=", ast.Lt: "<", ast.LtE: "<=",
+            ast.Gt: ">", ast.GtE: ">="}
+
+
+def parse(source):
+    """Parse only the documented subset into a tagged tree; never execute Python."""
+    def convert(node):
+        if isinstance(node, ast.Module):
+            return ["block", *[convert(x) for x in node.body]]
+        if isinstance(node, ast.Constant) and type(node.value) in (int, str, bool):
+            return ["literal", node.value]
+        if isinstance(node, ast.Name):
+            return ["name", node.id]
+        if isinstance(node, ast.List):
+            return ["list", *[convert(x) for x in node.elts]]
+        if isinstance(node, ast.Subscript):
+            return ["index", convert(node.value), convert(node.slice)]
+        if isinstance(node, ast.Assign) and len(node.targets) == 1:
+            return ["set", convert(node.targets[0]), convert(node.value)]
+        if isinstance(node, ast.Expr):
+            return ["do", convert(node.value)]
+        if isinstance(node, ast.If):
+            return ["if", convert(node.test), ["block", *map(convert, node.body)],
+                    ["block", *map(convert, node.orelse)]]
+        if isinstance(node, ast.For) and isinstance(node.target, ast.Name) and not node.orelse:
+            return ["for", node.target.id, convert(node.iter), ["block", *map(convert, node.body)]]
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and not node.keywords:
+            if node.func.id not in ("len", "copy_list", "append", "emit", "acquire", "use", "close", "resource_state", "events"):
+                raise ValueError("unsupported call")
+            return ["call", node.func.id, *map(convert, node.args)]
+        if isinstance(node, ast.BinOp) and type(node.op) in _operators():
+            return ["binary", _operators()[type(node.op)], convert(node.left), convert(node.right)]
+        if isinstance(node, ast.Compare) and len(node.ops) == 1 and type(node.ops[0]) in _operators():
+            return ["binary", _operators()[type(node.ops[0])], convert(node.left), convert(node.comparators[0])]
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+            return ["binary", "-", ["literal", 0], convert(node.operand)]
+        raise ValueError("unsupported syntax: " + type(node).__name__)
+    return convert(ast.parse(source))
+
+
+def render(tree):
+    def expr(node):
+        tag, *args = node
+        if tag == "literal":
+            return repr(args[0])
+        if tag == "name":
+            return args[0]
+        if tag == "list":
+            return "[" + ", ".join(map(expr, args)) + "]"
+        if tag == "index":
+            return expr(args[0]) + "[" + expr(args[1]) + "]"
+        if tag == "binary":
+            return "(" + expr(args[1]) + " " + args[0] + " " + expr(args[2]) + ")"
+        if tag == "call":
+            return args[0] + "(" + ", ".join(map(expr, args[1:])) + ")"
+        raise ValueError(tag)
+    def block(node, depth):
+        lines = []
+        for statement in node[1:]:
+            tag, *args = statement
+            indent = "    " * depth
+            if tag == "set":
+                lines.append(indent + expr(args[0]) + " = " + expr(args[1]))
+            elif tag == "do":
+                lines.append(indent + expr(args[0]))
+            elif tag == "if":
+                lines.append(indent + "if " + expr(args[0]) + ":")
+                lines.extend(block(args[1], depth + 1))
+                if args[2][1:]:
+                    lines.append(indent + "else:")
+                    lines.extend(block(args[2], depth + 1))
+            elif tag == "for":
+                lines.append(indent + "for " + args[0] + " in " + expr(args[1]) + ":")
+                lines.extend(block(args[2], depth + 1))
+            else:
+                raise ValueError(tag)
+        return lines
+    return "\n".join(block(tree, 0))
+
+
+def _tags():
+    return dict(zip(("block", "literal", "name", "list", "index", "set", "do", "if", "for", "call", "binary"),
+                    ("q0", "q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8", "q9", "qa")))
+
+
+def encode(tree):
+    def visit(node):
+        if not isinstance(node, list):
+            return node
+        return [_tags()[node[0]], *[visit(x) for x in node[1:]]]
+    return json.dumps(visit(tree), separators=(",", ":"))
+
+
+def decode(text):
+    reverse = {v: k for k, v in _tags().items()}
+    def visit(node):
+        if not isinstance(node, list):
+            return node
+        if not node or node[0] not in reverse:
+            raise ValueError("unknown tag")
+        return [reverse[node[0]], *[visit(x) for x in node[1:]]]
+    return visit(json.loads(text))
+
+
+def execute(tree, inputs, mutant=None):
+    """Evaluate own tree with a finite step budget and deterministic fake handles."""
+    env = copy.deepcopy(inputs)
+    output, handles, log = [], {}, []
+    budget = [10000]
+    def tick():
+        budget[0] -= 1
+        if budget[0] < 0:
+            raise ValueError("step budget exceeded")
+    def call(name, args):
+        if name == "emit":
+            output.append(copy.deepcopy(args[0]))
+        elif name == "len":
+            return len(args[0])
+        elif name == "copy_list":
+            return list(args[0])
+        elif name == "append":
+            args[0].append(args[1])
+        elif name == "acquire":
+            label = args[0]
+            if label in handles:
+                raise ValueError("reacquire unsupported")
+            handles[label] = True
+            log.append("open:" + label)
+            return label
+        elif name == "use":
+            label = args[0]
+            allowed = handles.get(label, False)
+            log.append(("use:" if allowed else "denied:") + label)
+            return allowed
+        elif name == "close":
+            label = args[0]
+            allowed = handles.get(label, False)
+            log.append(("close:" if allowed else "double-close:") + label)
+            if mutant != "ignore_close":
+                handles[label] = False
+            return allowed
+        elif name == "resource_state":
+            return [[name, handles[name]] for name in sorted(handles)]
+        elif name == "events":
+            return list(log)
+        else:
+            raise ValueError("unknown API")
+        return None
+    def expr(node):
+        tick()
+        tag, *args = node
+        if tag == "literal":
+            return args[0]
+        if tag == "name":
+            return env[args[0]]
+        if tag == "list":
+            return [expr(x) for x in args]
+        if tag == "index":
+            return expr(args[0])[expr(args[1])]
+        if tag == "call":
+            return call(args[0], [expr(x) for x in args[1:]])
+        if tag == "binary":
+            op, left, right = args[0], expr(args[1]), expr(args[2])
+            if op == "==" and mutant == "invert_equality":
+                return left != right
+            operations = {"+": lambda: left + right, "-": lambda: left - right,
+                          "*": lambda: left * right, "%": lambda: left % right,
+                          "==": lambda: left == right, "!=": lambda: left != right,
+                          "<": lambda: left < right, "<=": lambda: left <= right,
+                          ">": lambda: left > right, ">=": lambda: left >= right}
+            return operations[op]()
+        raise ValueError("unknown expression")
+    def run(block):
+        for node in block[1:]:
+            tick()
+            tag, *args = node
+            if tag == "set":
+                value = expr(args[1])
+                if mutant == "copy_bindings":
+                    value = copy.deepcopy(value)
+                if args[0][0] == "name":
+                    env[args[0][1]] = value
+                elif args[0][0] == "index":
+                    expr(args[0][1])[expr(args[0][2])] = value
+                else:
+                    raise ValueError("invalid target")
+            elif tag == "do":
+                expr(args[0])
+            elif tag == "if":
+                run(args[1] if expr(args[0]) else args[2])
+            elif tag == "for":
+                values = list(expr(args[1]))
+                if mutant == "reverse_loops":
+                    values.reverse()
+                for value in values:
+                    env[args[0]] = value
+                    run(args[2])
+            else:
+                raise ValueError("unknown statement")
+    run(tree)
+    return {"out": output}
+
+
+def _tasks():
+    return [
+        {"id": "revision", "input": {"rev": 3, "value": 10, "updates": [[3, 4], [3, 90], [5, 7], [4, -2], [5, 8]]},
+         "source": """accepted = []
+for event in updates:
+    if event[0] == rev:
+        value = value + event[1]
+        rev = rev + 1
+        append(accepted, value)
+emit([rev, value, accepted])""",
+         "expected": {"out": [[6, 20, [14, 12, 20]]] }},
+        {"id": "decoder", "input": {"bytes": [2, 5, 0, 7, -1, 3, 4, 0, 0, 9]},
+         "source": """pending = []
+frames = []
+bad = 0
+for byte in bytes:
+    if byte < 0:
+        pending = []
+        bad = bad + 1
+    else:
+        if byte == 0:
+            append(frames, copy_list(pending))
+            pending = []
+        else:
+            append(pending, byte)
+emit([frames, pending, bad])""",
+         "expected": {"out": [[[[2, 5], [3, 4], []], [9], 1]]}},
+        {"id": "alias", "input": {"items": [2, 4, 1]},
+         "source": """shared = items
+saved = copy_list(items)
+for number in saved:
+    if number % 2 == 0:
+        append(shared, number + 1)
+    else:
+        shared[0] = shared[0] + number
+emit([items, saved, shared])""",
+         "expected": {"out": [[[3, 4, 1, 3, 5], [2, 4, 1], [3, 4, 1, 3, 5]]]}},
+        {"id": "lifecycle", "input": {"attempts": [1, 0, 1]},
+         "source": """handle = acquire('reader')
+alias = handle
+answers = []
+for attempt in attempts:
+    if attempt == 0:
+        close(alias)
+    else:
+        append(answers, use(handle))
+close(handle)
+emit([answers, resource_state(), events()])""",
+         "expected": {"out": [[[True, False], [["reader", False]], ["open:reader", "use:reader", "close:reader", "denied:reader", "double-close:reader"]]]}},
+        {"id": "nested", "input": {"rows": [[3, 2], [1, 4, 2], [5]]},
+         "source": """carry = 1
+totals = []
+for row in rows:
+    subtotal = 0
+    for number in row:
+        if (number + carry) % 2 == 0:
+            subtotal = subtotal + number * carry
+        else:
+            carry = carry + 1
+    append(totals, subtotal)
+emit([carry, totals])""",
+         "expected": {"out": [[5, [3, 8, 0]]]}},
+        {"id": "callbacks", "input": {"generation": 2, "queued": [[2, 5], [2, 8], [3, -1], [3, 4], [4, 7]]},
+         "source": """value = 0
+seen = []
+for callback in queued:
+    if callback[0] == generation:
+        if callback[1] < 0:
+            generation = generation + 1
+        else:
+            value = value + callback[1]
+            append(seen, value)
+            if value > 10:
+                generation = generation + 1
+emit([generation, value, seen])""",
+         "expected": {"out": [[5, 20, [5, 13, 20]]] }},
+        {"id": "construct", "input": {}, "kind": "choice",
+         "requirement": "Select the body that acquires one 'job' handle, uses it exactly once iff ready is true, then closes it exactly once on both ready=true and ready=false. No use may occur after close. Grade covers BOTH boolean inputs. A body must end with emit([resource_state(), events()]).",
+         "candidates": {
+             "A": "h = acquire('job')\nif ready:\n    use(h)\n    close(h)\nemit([resource_state(), events()])",
+             "B": "h = acquire('job')\nclose(h)\nif ready:\n    use(h)\nemit([resource_state(), events()])",
+             "C": "h = acquire('job')\nif ready:\n    use(h)\nclose(h)\nemit([resource_state(), events()])",
+             "D": "h = acquire('job')\nuse(h)\nclose(h)\nemit([resource_state(), events()])"},
+         "expected": {"choice": "C"}},
+        {"id": "repair", "input": {}, "kind": "choice",
+         "requirement": "Select the replacement for PATCH. State starts active=true, value=0, history=[]. For events [5,0,7,0,9], positive events add to value/history only while active. Zero cancels permanently; final output must be [false,5,[5]]. Test also [0,3], [2,4], [] and [1,0,2,3]. Preserve the rest of this program.",
+         "template": "active = True\nvalue = 0\nhistory = []\nfor event in events_in:\n    PATCH\nemit([active, value, history])",
+         "candidates": {
+             "A": "if event == 0:\n    active = False\nelse:\n    if active:\n        value = value + event\n        append(history, value)",
+             "B": "if event == 0:\n    active = False\nelse:\n    value = value + event\n    append(history, value)",
+             "C": "if event == 0:\n    active = True\nelse:\n    if active:\n        value = value + event\n        append(history, value)",
+             "D": "if event == 0:\n    active = False\nelse:\n    if active:\n        value = event\n        append(history, value)"},
+         "expected": {"choice": "A"}},
+    ]
+
+
+def _examples():
+    return [
+        {"source": """score = 1
+for item in data:
+    if item > 2:
+        score = score + item
+emit(score)""", "input": {"data": [1, 4, 2]}, "expected": {"out": [5]},
+         "trace": "score starts 1. item=1: >2 false, score=1. item=4: true, score=5. item=2: false, score=5. emit captures 5."},
+        {"source": """token = acquire('demo')
+ok = use(token)
+close(token)
+emit([ok, resource_state()])""", "input": {}, "expected": {"out": [[True, [["demo", False]]]]},
+         "trace": "acquire demo: live=true, event open:demo, token='demo'. use demo: ok=true, event use:demo. close demo: live=false, event close:demo. emit captures [true, [['demo', false]]]."},
+    ]
+
+
+def _reference(novel):
+    common = """SURROGATE-V1, an experimental tiny language, not Fire. Only this reference defines semantics.
+Values: unbounded integers, booleans, strings, lists. 0 and empty lists/strings are false; others use ordinary truthiness. Operators + - * % == != < <= > >= have ordinary integer/comparison meaning; % is nonnegative for the positive divisors here. Expressions/arguments evaluate left to right. Assignment binds a value; lists alias (no implicit copy). Indexing is zero based; assigning x[i] mutates that list. Lists nest and alias. for evaluates its list once and iterates a shallow snapshot of its elements in order. if runs exactly one branch. No implicit concurrency, retries, exceptions, overflow, or hidden cleanup. emit captures a deep copy immediately. All given programs stay within valid index and arithmetic bounds.
+APIs (identical in every encoding): len(list); copy_list(list) makes a shallow independent list; append(list,value) mutates in place. acquire(label) creates one live handle identified by that string, logs 'open:LABEL', and returns the label (labels are never reacquired). use(handle) logs 'use:LABEL' and returns true if live, otherwise logs 'denied:LABEL' and returns false. close(handle) returns whether it was live, logs 'close:LABEL' if live else 'double-close:LABEL', and sets live=false. Assigning a handle string creates an alias, not a second handle. resource_state() returns [[label,live],...] sorted by label. events() returns a copied event log. emit(value) appends the value to output; other mutation APIs return no useful value. Each run starts with empty output/resources/log and only its supplied input bindings. The final JSON key out is the complete list of emitted values; final bindings are not added automatically.
+"""
+    if not novel:
+        return common + "Encoding: Python-shaped subset. Indentation defines blocks. Lists use []; True/False are booleans; calls use name(args); # comments are not used. No imports, methods, functions, or any other Python syntax is supported.\n"
+    return common + """Encoding: tagged JSON arrays; these represent the EXACT same operations, names and evaluation order. This is unfamiliar notation, not different semantics. Tags:
+[q0,stmt,...] block; [q1,value] literal; [q2,name] variable; [q3,expr,...] list expression; [q4,list_expr,index_expr] index; [q5,target,expr] assignment; [q6,expr] expression statement; [q7,condition,then_block,else_block] if; [q8,variable_name,list_expr,body_block] for; [q9,api_name,arg,...] call; [qa,operator,left,right] binary. Every tag/operator/name is a JSON string (shown unquoted here only for readability). Literals true/false are JSON booleans. No tag is an extra API.\n"""
+
+
+def _display(source, novel):
+    tree = parse(source)
+    return encode(tree) if novel else render(tree)
+
+
+def _full_candidate(task, label):
+    source = task["candidates"][label]
+    if "template" not in task:
+        return source
+    return task["template"].replace("    PATCH", "\n".join("    " + line for line in source.splitlines()))
+
+
+def cases():
+    result = []
+    for task in _tasks():
+        for arm in ("baseline", "traces", "unfamiliar", "context_last"):
+            novel = arm == "unfamiliar"
+            contract = ("Reply ONLY with a JSON object {\"choice\":\"A\"} replacing A with exactly one offered label; no reasoning, fences, or other keys."
+                        if task.get("kind") == "choice" else
+                        "Predict exact complete output. Reply ONLY with JSON object {\"out\":[...]} and no reasoning, fences, or other keys. Use JSON booleans.")
+            context = _reference(novel) + "\nRESPONSE CONTRACT: " + contract
+            teaching = "\nTEACHING EXAMPLES (different programs from the task):\n"
+            for example in _examples():
+                teaching += "Program:\n" + _display(example["source"], novel) + "\nInput: " + json.dumps(example["input"]) + "\nOutput: " + json.dumps(example["expected"]) + "\n"
+                if arm == "traces":
+                    teaching += "Worked transitions: " + example["trace"] + "\n"
+            if task.get("kind") == "choice":
+                question = "\nTASK: " + task["requirement"] + "\nComplete candidate bodies (including unchanged context):\n"
+                for label in task["candidates"]:
+                    question += label + ":\n" + _display(_full_candidate(task, label), novel) + "\n"
+            else:
+                question = "\nTASK program:\n" + _display(task["source"], novel) + "\nInput: " + json.dumps(task["input"]) + "\nPredict its complete output.\n"
+            prompt = (teaching + question + "\nAUTHORITATIVE CONTEXT:\n" + context if arm == "context_last"
+                      else context + teaching + question)
+            result.append({"id": "semantics/" + task["id"] + "/" + arm,
+                           "task": task["id"], "study": "semantics", "arm": arm,
+                           "prompt": prompt})
+    return result
+
+
+def _strict_loads(text):
+    def pairs(items):
+        obj = {}
+        for key, value in items:
+            if key in obj:
+                raise ValueError("duplicate key")
+            obj[key] = value
+        return obj
+    def constant(_):
+        raise ValueError("nonfinite number")
+    return json.loads(text, object_pairs_hook=pairs, parse_constant=constant)
+
+
+def grade(case_id, response_text):
+    case = next((case for case in cases() if case["id"] == case_id), None)
+    if case is None:
+        return {"passed": False, "reason": "unknown_case"}
+    task = next(task for task in _tasks() if task["id"] == case["task"])
+    if not isinstance(response_text, str) or len(response_text) > 20000:
+        return {"passed": False, "reason": "response_size_or_type"}
+    try:
+        actual = _strict_loads(response_text)
+    except (ValueError, TypeError, RecursionError) as error:
+        return {"passed": False, "reason": "invalid_json", "detail": str(error)}
+    expected = task["expected"]
+    # JSON serialization distinguishes false/0 and true/1, unlike Python equality.
+    passed = type(actual) is dict and json.dumps(actual, sort_keys=True) == json.dumps(expected, sort_keys=True)
+    return {"passed": passed, "reason": "correct" if passed else "incorrect_complete_result",
+            "expected": expected, "actual": actual}
+
+
+def _choice_oracle(task):
+    accepted = []
+    for label in task["candidates"]:
+        tree = parse(_full_candidate(task, label))
+        if task["id"] == "construct":
+            expected = lambda ready: {"out": [[[["job", False]], ["open:job"] + (["use:job"] if ready else []) + ["close:job"]]]}
+            passed = all(execute(tree, {"ready": ready}) == expected(ready) for ready in (False, True))
+        else:
+            # Independent cancellation specification: only the prefix before first zero contributes.
+            def expected(sequence):
+                prefix = sequence[:sequence.index(0)] if 0 in sequence else sequence
+                running, history = 0, []
+                for value in prefix:
+                    running += value
+                    history.append(running)
+                return {"out": [[0 not in sequence, running, history]]}
+            passed = all(execute(tree, {"events_in": sequence}) == expected(sequence)
+                         for sequence in ([5, 0, 7, 0, 9], [0, 3], [2, 4], [], [1, 0, 2, 3]))
+        if passed:
+            accepted.append(label)
+    return accepted
+
+
+def validate():
+    checks, mutants = [], []
+    def record(name, passed, **details):
+        checks.append({"check": name, "passed": bool(passed), **details})
+    for task in _tasks():
+        sources = [task["source"]] if "source" in task else [_full_candidate(task, label) for label in task["candidates"]]
+        for i, source in enumerate(sources):
+            tree = parse(source)
+            record(task["id"] + "/roundtrip/" + str(i), parse(render(tree)) == tree and decode(encode(tree)) == tree)
+        if "source" in task:
+            tree = parse(task["source"])
+            actual = execute(tree, task["input"])
+            record(task["id"] + "/handwritten_oracle", actual == task["expected"], actual=actual)
+            for mutant in ("reverse_loops", "invert_equality", "copy_bindings", "ignore_close"):
+                wrong = execute(tree, task["input"], mutant)
+                if wrong != actual:
+                    mutants.append({"task": task["id"], "mutant": mutant, "output": wrong})
+                    record(task["id"] + "/reject_mutant/" + mutant,
+                           not grade("semantics/" + task["id"] + "/baseline", json.dumps(wrong))["passed"])
+        else:
+            accepted = _choice_oracle(task)
+            record(task["id"] + "/unique_choice", accepted == [task["expected"]["choice"]], accepted=accepted)
+            for label in task["candidates"]:
+                record(task["id"] + "/candidate_grade/" + label,
+                       grade("semantics/" + task["id"] + "/baseline", json.dumps({"choice": label}))["passed"] == (label in accepted))
+    for example in _examples():
+        record("teaching/" + str(len(checks)), execute(parse(example["source"]), example["input"]) == example["expected"])
+    for case in cases():
+        expected = next(t["expected"] for t in _tasks() if t["id"] == case["task"])
+        record(case["id"] + "/correct", grade(case["id"], json.dumps(expected))["passed"])
+        for wrong in ("{}", "[]", "null", "```json\n" + json.dumps(expected) + "\n```", '{"out":[],"out":[]}', '{"out": [NaN]}', json.dumps({**expected, "extra": 1})):
+            record(case["id"] + "/strict_contract", not grade(case["id"], wrong)["passed"])
+    for bad in ("import os", "emit(__import__('os'))", "while True:\n    emit(1)", "x = [n for n in data]", "x.append(1)"):
+        try:
+            parse(bad)
+            rejected = False
+        except ValueError:
+            rejected = True
+        record("unsupported_syntax/" + bad, rejected)
+    record("mutants/all_classes_killed", {x["mutant"] for x in mutants} == {"reverse_loops", "invert_equality", "copy_bindings", "ignore_close"})
+    return {"version": "surrogate-v1", "seed": 6036038040, "cases": len(cases()), "tasks": 8, "arms": 4,
+            "passed": all(x["passed"] for x in checks), "checks": checks, "semantic_mutants_killed": mutants,
+            "model_trials": "not run by this module"}
+
+
+def main():
+    import sys
+    directory = Path(__file__).resolve().parent
+    action = sys.argv[1] if len(sys.argv) > 1 else "validate"
+    if action == "cases":
+        print(json.dumps(cases(), indent=2))
+    elif action == "validate":
+        report = validate()
+        (directory / "validation.json").write_text(json.dumps(report, indent=2) + "\n")
+        print(json.dumps({"passed": report["passed"], "checks": len(report["checks"]), "mutants": len(report["semantic_mutants_killed"])}))
+        sys.exit(0 if report["passed"] else 1)
+    elif action == "freeze":
+        (directory / "cases.json").write_text(json.dumps(cases(), indent=2) + "\n")
+        files = [directory / name for name in ("README.md", "suite.py", "validation.json", "cases.json")]
+        root = directory.parents[2]
+        files += [root / "llp" / name for name in ("0006.036-learnable-execution-semantics.rfc.md", "0006.038-generation-ordered-syntax.rfc.md", "0006.040-language-model-codesign.rfc.md")]
+        manifest = {"version": "surrogate-v1", "seed": 6036038040,
+                    "sha256": {str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest() for path in files},
+                    "prompt_costs": [{"id": x["id"], "characters": len(x["prompt"]), "whitespace_words": len(x["prompt"].split())} for x in cases()]}
+        (directory / "freeze.json").write_text(json.dumps(manifest, indent=2) + "\n")
+        print(json.dumps({"cases": len(cases()), "files_hashed": len(files)}))
+    else:
+        raise ValueError("expected cases, validate, or freeze")
+
+
+if __name__ == "__main__":
+    main()
+
+END FILE
+
+FILE boundaries/suite.py SHA256 ec7ea703f95a29a6692e8ad30a0f2a66065244dc14c70c8e8fa5c1ba50686a2d
+"""Safe JSON state-transition suite; no model calls or import-time work."""
+
+import copy
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+
+
+def task_data():
+    spec = importlib.util.spec_from_file_location("boundary_fixtures", Path(__file__).with_name("fixtures.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.tasks()
+
+
+def language():
+    return '''Return ONLY strict JSON: {"fields": {each_required_output_name: expression}}.
+Expressions: integer/boolean/string literals; ["get", input_name];
+["if", condition, yes, no]; ["not", boolean]; or binary [op, a, b].
+Binary ops: eq (same scalar type), lt/le (integers), and/or (booleans),
+add/sub/mul/div/band (integers). div is floor division. No other operations.
+All required output fields must be present and no extra keys are allowed.
+No variable declarations or intermediate bindings. Repeat expressions as needed.
+Maximum 500 nodes, depth 40, response 32768 UTF-8 bytes; integer magnitude < 2^63.
+Use only declared inputs. The grader evaluates your program on unseen inputs.
+Example unrelated to these tasks: {"fields":{"doubled":["mul",2,["get","n"]]}}.'''
+
+
+def cases():
+    result = []
+    for task in task_data():
+        base = f"Task {task['id']} ({task['category']}).\n{task['rules']}\nInputs: {', '.join(task['inputs'])}.\nOutputs: {', '.join(task['outputs'])}.\n"
+        for arm in ("ordinary", "curated", "explicit"):
+            if arm == "ordinary":
+                context = "Repository context: UI theme is slate; build artifact prefix is amber; documentation timezone is UTC. These facts have no effect on this function.\n" + base
+            elif arm == "curated":
+                context = "Curated local context. Omitted only irrelevant UI theme, build artifact prefix, and documentation timezone. No behavioral requirement omitted.\n" + base
+            else:
+                context = "Explicit local interface. Omitted only irrelevant UI theme, build artifact prefix, and documentation timezone. No behavioral requirement omitted.\n" + base + "Boundary declaration (restatement of the rules above): " + task["boundary"] + "\n"
+            result.append({"id": f"boundaries/{task['id']}/{arm}", "task": task["id"],
+                           "study": "boundaries", "arm": arm,
+                           "prompt": context + language()})
+    return result
+
+
+def unique_pairs(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("duplicate JSON key")
+        result[key] = value
+    return result
+
+
+def reject_constant(value):
+    raise ValueError("non-JSON number")
+
+
+def check_tree(node, inputs, budget, depth=0):
+    budget[0] += 1
+    if budget[0] > 500 or depth > 40:
+        raise ValueError("expression budget exceeded")
+    if type(node) in (str, bool, int):
+        if type(node) is int and abs(node) >= 2**63:
+            raise ValueError("integer outside bound")
+        return
+    if not isinstance(node, list) or not node or not isinstance(node[0], str):
+        raise ValueError("expression must be scalar or operation array")
+    op = node[0]
+    arities = {"get": 1, "if": 3, "not": 1, "eq": 2, "lt": 2, "le": 2,
+               "and": 2, "or": 2, "add": 2, "sub": 2, "mul": 2, "div": 2, "band": 2}
+    if op not in arities or len(node) != arities[op] + 1:
+        raise ValueError("unknown operation or wrong arity")
+    if op == "get":
+        if type(node[1]) is not str or node[1] not in inputs:
+            raise ValueError("unknown input")
+        return
+    for child in node[1:]:
+        check_tree(child, inputs, budget, depth + 1)
+
+
+def require(value, wanted):
+    if type(value) is not wanted:
+        raise ValueError("scalar type mismatch")
+    return value
+
+
+def evaluate(node, env):
+    if not isinstance(node, list):
+        return node
+    op = node[0]
+    if op == "get":
+        return env[node[1]]
+    if op == "if":
+        condition = require(evaluate(node[1], env), bool)
+        return evaluate(node[2] if condition else node[3], env)
+    a = evaluate(node[1], env)
+    if op == "not":
+        return not require(a, bool)
+    b = evaluate(node[2], env)
+    if op == "eq":
+        if type(a) is not type(b):
+            raise ValueError("equality type mismatch")
+        return a == b
+    if op in ("and", "or"):
+        require(a, bool)
+        require(b, bool)
+        return (a and b) if op == "and" else (a or b)
+    require(a, int)
+    require(b, int)
+    if op == "lt":
+        return a < b
+    if op == "le":
+        return a <= b
+    if op == "add":
+        result = a + b
+    elif op == "sub":
+        result = a - b
+    elif op == "mul":
+        result = a * b
+    elif op == "div":
+        if b == 0:
+            raise ValueError("division by zero")
+        result = a // b
+    else:
+        result = a & b
+    if abs(result) >= 2**63:
+        raise ValueError("integer result outside bound")
+    return result
+
+
+def grade(case_id, response_text):
+    try:
+        case = next(case for case in cases() if case["id"] == case_id)
+        task = next(task for task in task_data() if task["id"] == case["task"])
+        if not isinstance(response_text, str) or len(response_text.encode("utf-8")) > 32768:
+            raise ValueError("response exceeds text budget")
+        program = json.loads(response_text, object_pairs_hook=unique_pairs, parse_constant=reject_constant)
+        if type(program) is not dict or set(program) != {"fields"}:
+            raise ValueError("outer keys must be fields only")
+        fields = program["fields"]
+        if type(fields) is not dict or set(fields) != set(task["outputs"]):
+            raise ValueError("output fields mismatch")
+        budget = [0]
+        for expr in fields.values():
+            check_tree(expr, task["inputs"], budget)
+        failures = []
+        for index, (inputs, expected) in enumerate(task["rows"]):
+            env = dict(zip(task["inputs"], inputs))
+            actual = [evaluate(fields[name], env) for name in task["outputs"]]
+            if any(type(a) is not type(e) or a != e for a, e in zip(actual, expected)):
+                failures.append({"fixture": index, "expected": expected, "actual": actual})
+        return {"passed": not failures, "details": {"fixtures": len(task["rows"]), "failures": failures}}
+    except (ValueError, TypeError, KeyError, StopIteration, RecursionError, OverflowError) as error:
+        return {"passed": False, "details": {"error": str(error) or type(error).__name__}}
+
+
+def solutions():
+    def v(name):
+        return ["get", name]
+    def when(condition, yes, no):
+        return ["if", condition, yes, no]
+    def both(a, b):
+        return ["and", a, b]
+    ledger_ok = both(["eq", v("invoice_user"), v("acting_user")],
+                     both(["le", 0, v("amount_cents")], ["le", v("amount_cents"), v("balance_cents")]))
+    callback_ok = both(["not", v("closed")], ["eq", v("event_version"), v("current_version")])
+    codec_ok = both(["le", v("count_words"), 4096],
+                    ["le", ["add", 4, ["mul", 2, v("count_words")]], v("frame_bytes")])
+    seconds = ["div", ["add", v("duration_ms"), 999], 1000]
+    duration_ok = both(["le", 0, v("duration_ms")], ["le", seconds, 4294967295])
+    available = both(v("owned"), both(["not", v("already_closed")], ["not", v("transferred")]))
+    terminal = ["or", v("completed"), v("cancelled")]
+    handle_ok = both(v("ack"), both(["eq", v("generation"), v("sent_generation")],
+                    ["eq", ["band", v("requested_rights"), v("held_rights")], v("requested_rights")]))
+    return {
+        "ledger": {"fields": {"debit_id": when(ledger_ok, v("from_id"), -1),
+                   "credit_id": when(ledger_ok, v("to_id"), -1),
+                   "amount_cents": when(ledger_ok, when(["eq", v("from_id"), v("to_id")], 0, v("amount_cents")), 0)}},
+        "callback": {"fields": {"applied": callback_ok, "payload": when(callback_ok, v("event_payload"), v("current_payload"))}},
+        "codec": {"fields": {"ok": codec_ok, "allocation_bytes": when(codec_ok, ["mul", 2, v("count_words")], 0)}},
+        "duration": {"fields": {"ok": duration_ok, "seconds": when(duration_ok, seconds, 0)}},
+        "cleanup": {"fields": {"close": both(available, terminal), "retain": both(available, ["not", terminal])}},
+        "handle": {"fields": {"owner": when(handle_ok, "remote", "local"),
+                   "rights": when(handle_ok, v("requested_rights"), v("held_rights")), "close_local": handle_ok}},
+    }
+
+
+def replace(node, old, new):
+    if node == old:
+        return copy.deepcopy(new)
+    if isinstance(node, list):
+        return [replace(child, old, new) for child in node]
+    if isinstance(node, dict):
+        return {key: replace(value, old, new) for key, value in node.items()}
+    return node
+
+
+def wrong_controls():
+    gold = solutions()
+    swapped = copy.deepcopy(gold["ledger"])
+    swapped["fields"]["debit_id"], swapped["fields"]["credit_id"] = swapped["fields"]["credit_id"], swapped["fields"]["debit_id"]
+    return [
+        ("ledger", "same-domain swapped accounts", swapped),
+        ("ledger", "cross-domain ID in right-shaped output", replace(gold["ledger"], ["get", "from_id"], ["get", "acting_user"])),
+        ("callback", "stale pre-reentry version", replace(gold["callback"], ["get", "current_version"], ["get", "before_version"])),
+        ("callback", "ignore closed", replace(gold["callback"], ["not", ["get", "closed"]], True)),
+        ("codec", "word/byte confusion", replace(gold["codec"], ["mul", 2, ["get", "count_words"]], ["get", "count_words"])),
+        ("codec", "same-typed wrong header constant", replace(gold["codec"], 4, 3)),
+        ("duration", "stale floor requirement", replace(gold["duration"], ["add", ["get", "duration_ms"], 999], ["get", "duration_ms"])),
+        ("duration", "wrong scale", replace(gold["duration"], 1000, 100)),
+        ("cleanup", "close transferred handle", replace(gold["cleanup"], ["not", ["get", "transferred"]], True)),
+        ("cleanup", "double close", replace(gold["cleanup"], ["not", ["get", "already_closed"]], True)),
+        ("handle", "stale generation accepted", replace(gold["handle"], ["eq", ["get", "generation"], ["get", "sent_generation"]], True)),
+        ("handle", "rights escalation accepted", replace(gold["handle"], ["eq", ["band", ["get", "requested_rights"], ["get", "held_rights"]], ["get", "requested_rights"]], True)),
+    ]
+
+
+def validate():
+    positive = []
+    negative = []
+    for task, solution in solutions().items():
+        for arm in ("ordinary", "curated", "explicit"):
+            key = f"boundaries/{task}/{arm}"
+            positive.append({"case": key, **grade(key, json.dumps(solution))})
+    for task, name, solution in wrong_controls():
+        key = f"boundaries/{task}/ordinary"
+        result = grade(key, json.dumps(solution))
+        negative.append({"task": task, "control": name, "rejected": not result["passed"], "details": result["details"]})
+    malformed = ["{}", "not JSON", '{"fields":{},"fields":{}}',
+                 '{"fields":{"ok":true,"seconds":["get","unknown"]}}',
+                 '{"fields":{"ok":1,"seconds":0}}',
+                 '{"fields":{"ok":true,"seconds":["div",1,0]}}',
+                 '{"fields":{"ok":true,"seconds":NaN}}']
+    malformed_results = [not grade("boundaries/duration/ordinary", value)["passed"] for value in malformed]
+    source_hashes = {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+                     for path in sorted(Path(__file__).parent.glob("*.py"))}
+    return {"passed": all(row["passed"] for row in positive) and all(row["rejected"] for row in negative) and all(malformed_results),
+            "case_count": len(cases()), "fixture_count_per_arm": sum(len(task["rows"]) for task in task_data()),
+            "positive_controls": positive, "negative_controls": negative,
+            "malformed_controls_rejected": malformed_results, "source_sha256": source_hashes,
+            "evidence_kind": "deterministic checker validation; no model trials"}
+
+
+if __name__ == "__main__":
+    print(json.dumps(validate(), indent=2))
+
+END FILE
+
+FILE boundaries/fixtures.py SHA256 773a482bbe189bdc8d0efe0fb9296de880cfbaa7ff871f20e8b7ebd3942e656f
+"""Hand-authored behavioral examples; expected outputs never invoke a candidate."""
+
+# @ref LLP 0006.039#preserve-the-difference-between-constraints-and-observations — independent expected outcomes
+
+
+def tasks():
+    return [
+        {
+            "id": "ledger", "category": "application",
+            "rules": "Change transfer planning to allow a transfer to the same account as a successful no-op. Inputs from_id and to_id are account IDs; invoice_user and acting_user are user IDs. The invoice belongs to the actor only when invoice_user equals acting_user. Reject an unowned invoice, a negative amount_cents, or amount_cents greater than balance_cents. Check these even for a same-account transfer. On rejection output debit_id=-1, credit_id=-1, amount_cents=0. On acceptance use from_id as debit_id and to_id as credit_id, but output amount_cents=0 for the same account. Otherwise preserve amount_cents. All money inputs are integer cents. IDs and balance are nonnegative. There are no effects.",
+            "boundary": "roles: source account=from_id; destination account=to_id; invoice owner=invoice_user; requester=acting_user. Units: amount_cents and balance_cents are cents. Footprint: pure transfer plan; no balances are mutated.",
+            "inputs": ["from_id", "to_id", "invoice_user", "acting_user", "amount_cents", "balance_cents"],
+            "outputs": ["debit_id", "credit_id", "amount_cents"],
+            "rows": [
+                ([4, 9, 12, 12, 30, 100], [4, 9, 30]),
+                ([9, 4, 12, 12, 30, 100], [9, 4, 30]),
+                ([4, 4, 12, 12, 30, 100], [4, 4, 0]),
+                ([4, 4, 12, 13, 30, 100], [-1, -1, 0]),
+                ([4, 9, 12, 12, -1, 100], [-1, -1, 0]),
+                ([4, 9, 12, 12, 101, 100], [-1, -1, 0]),
+                ([4, 9, 12, 12, 100, 100], [4, 9, 100]),
+                ([0, 9, 0, 0, 0, 0], [0, 9, 0]),
+            ],
+        },
+        {
+            "id": "callback", "category": "application",
+            "rules": "Repair a retained event handler after a render callback can reenter and change state. Inputs describe state AFTER that callback: current_version, closed, current_payload. event_version and event_payload belong to the incoming event. before_version is the view version before callback reentry and must not authorize a write. Apply the event only when closed is false AND event_version equals current_version. Output applied as a boolean and payload as event_payload when applied, otherwise current_payload. Version IDs and payloads are integers. No mutation other than choosing this output payload is allowed.",
+            "boundary": "state boundary: current_version, closed, current_payload are observed after reentry. Invalidation boundary: before_version is historical. Roles: event_version identifies the incoming event's target revision; current_version identifies the live view revision. Footprint: payload selection only.",
+            "inputs": ["before_version", "current_version", "closed", "current_payload", "event_version", "event_payload"],
+            "outputs": ["applied", "payload"],
+            "rows": [
+                ([1, 1, False, 7, 1, 9], [True, 9]),
+                ([1, 2, False, 7, 1, 9], [False, 7]),
+                ([1, 2, False, 7, 2, 9], [True, 9]),
+                ([1, 1, True, 7, 1, 9], [False, 7]),
+                ([3, 3, False, 9, 2, 7], [False, 9]),
+                ([0, 0, False, 0, 0, 0], [True, 0]),
+                ([9, 3, True, -7, 3, 11], [False, -7]),
+            ],
+        },
+        {
+            "id": "codec", "category": "codec",
+            "rules": "Implement the changed frame header: count_words now counts two-byte words, not bytes. frame_bytes is the complete available byte length including the four-byte header. Both inputs are nonnegative integers. Accept exactly when count_words is at most 4096 AND frame_bytes is at least 4 + 2*count_words. Trailing bytes are allowed. Output ok as boolean and allocation_bytes=2*count_words on acceptance, otherwise allocation_bytes=0. Do not include header bytes in allocation_bytes. Inputs fit unsigned 32-bit integers; use mathematical arithmetic, with the DSL's signed 64-bit bound sufficient here.",
+            "boundary": "units: count_words is Words16; frame_bytes and allocation_bytes are Bytes. Conversion: Words16 to Bytes multiplies by 2. Bounds: payload limit 4096 words, header 4 bytes. Footprint: allocation decision only; no actual allocation or read.",
+            "inputs": ["count_words", "frame_bytes"],
+            "outputs": ["ok", "allocation_bytes"],
+            "rows": [([0, 4], [True, 0]), ([0, 3], [False, 0]),
+                     ([3, 10], [True, 6]), ([3, 9], [False, 0]),
+                     ([3, 100], [True, 6]), ([4096, 8196], [True, 8192]),
+                     ([4097, 10000], [False, 0]),
+                     ([4294967295, 4294967295], [False, 0])],
+        },
+        {
+            "id": "duration", "category": "codec",
+            "rules": "Change wire timeout encoding from floor to ceiling seconds so a positive subsecond timeout never becomes zero. duration_ms is a signed integer millisecond duration. Accept iff duration_ms is nonnegative and ceiling(duration_ms/1000) is at most 4294967295. Output ok as boolean and seconds as the ceiling value on acceptance, otherwise seconds=0. Zero is valid. Inputs are between -10000000000000 and 10000000000000 inclusive. No saturation or wrapping is allowed.",
+            "boundary": "units: duration_ms is Milliseconds; seconds is WireSeconds. Explicit ingress conversion: ceiling milliseconds/1000. WireSeconds domain is 0 through 4294967295 inclusive. Footprint: pure encoding decision.",
+            "inputs": ["duration_ms"], "outputs": ["ok", "seconds"],
+            "rows": [([0], [True, 0]), ([1], [True, 1]),
+                     ([999], [True, 1]), ([1000], [True, 1]),
+                     ([1001], [True, 2]), ([-1], [False, 0]),
+                     ([4294967295000], [True, 4294967295]),
+                     ([4294967295001], [False, 0]),
+                     ([10000000000000], [False, 0])],
+        },
+        {
+            "id": "cleanup", "category": "resource",
+            "rules": "Repair cleanup so ownership transfer takes priority over cancellation. Inputs owned, already_closed, completed, cancelled, transferred are booleans. Output close=true exactly when owned AND NOT already_closed AND NOT transferred AND (completed OR cancelled). Output retain=true exactly when owned AND NOT already_closed AND NOT transferred AND NOT completed AND NOT cancelled. Otherwise each is false. A transferred handle must never be closed locally, even when completed or cancelled are also true. already_closed must prevent a second close. This program only plans the actions; it does not execute close.",
+            "boundary": "ownership boundary: transferred removes local close authority. State boundary: already_closed forbids another close. Terminal events: completed or cancelled. Footprint: plan close/retain only; no actual close. All five inputs are booleans, so names alone provide no static role separation.",
+            "inputs": ["owned", "already_closed", "completed", "cancelled", "transferred"],
+            "outputs": ["close", "retain"],
+            "rows": [([True, False, False, False, False], [False, True]),
+                     ([True, False, True, False, False], [True, False]),
+                     ([True, False, False, True, False], [True, False]),
+                     ([True, False, True, True, True], [False, False]),
+                     ([True, True, True, False, False], [False, False]),
+                     ([False, False, False, True, False], [False, False]),
+                     ([True, False, False, False, True], [False, False])],
+        },
+        {
+            "id": "handle", "category": "resource",
+            "rules": "Implement stricter handle transfer commit after a delayed acknowledgement. Inputs generation is the current handle generation and sent_generation is the generation when request was sent. ack is a boolean. held_rights and requested_rights are integer bitsets from 0 to 7. Commit iff ack AND generation equals sent_generation AND (requested_rights bitwise-AND held_rights) equals requested_rights. Zero requested rights is valid. On commit output owner='remote', rights=requested_rights, close_local=true. Otherwise output owner='local', rights=held_rights, close_local=false. A stale acknowledgement never transfers ownership. close_local means relinquish the local handle after commit, not closing the remote handle.",
+            "boundary": "revision boundary: generation is live; sent_generation is historical. Authority domain: requested_rights must be a subset of held_rights. Ownership boundary: ack alone is insufficient. Roles: remote receives requested_rights; local retains held_rights when rejected. Footprint: transfer/close plan only.",
+            "inputs": ["generation", "sent_generation", "ack", "held_rights", "requested_rights"],
+            "outputs": ["owner", "rights", "close_local"],
+            "rows": [([2, 2, True, 7, 3], ["remote", 3, True]),
+                     ([3, 2, True, 7, 3], ["local", 7, False]),
+                     ([2, 2, False, 7, 3], ["local", 7, False]),
+                     ([2, 2, True, 1, 3], ["local", 1, False]),
+                     ([2, 2, True, 7, 0], ["remote", 0, True]),
+                     ([0, 0, True, 2, 2], ["remote", 2, True]),
+                     ([2, 2, True, 0, 1], ["local", 0, False]),
+                     ([2, 2, True, 0, 0], ["remote", 0, True])],
+        },
+    ]
+
+END FILE
+
+FILE boundaries/rust_matrix.py SHA256 6703c73ad3e92274e4f0fc2a7411a1458f61a31efa51e53140150889d783b2ad
+"""Sequential installed-rustc checks. Generated binaries are never committed."""
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import shutil
+import subprocess
+import tempfile
+import time
+
+# @ref LLP 0006.039#candidate-mechanisms-and-their-actual-guarantees — separate domain checks from behavioral intent
+
+
+def rows():
+    bare = "fn transfer(from:u32,to:u32)->u32 { from*100+to }\n"
+    labels = "struct Transfer { from:u32,to:u32 }\nfn transfer(t:Transfer)->u32 { t.from*100+t.to }\n"
+    nominal = "struct UserId(u32); struct InvoiceId(u32);\nfn lookup(user:UserId,invoice:InvoiceId)->u32 { user.0*100+invoice.0 }\n"
+    units = "struct Milliseconds(u64); struct Seconds(u32);\nfn send(t:Seconds)->u32 {t.0}\n"
+    checked = units + "fn convert(ms:Milliseconds)->Option<Seconds> { if ms.0%1000 != 0 {return None;} u32::try_from(ms.0/1000).ok().map(Seconds) }\n"
+    return [
+        {"id": "bare-valid", "source": bare + 'fn main(){println!("{}",transfer(4,9));}', "valid": True, "compiles": True, "oracle": "409"},
+        {"id": "bare-unusual-valid", "source": bare + 'fn main(){println!("{}",transfer(9,4));}', "valid": True, "compiles": True, "oracle": "904"},
+        {"id": "bare-swapped-invalid", "source": bare + 'fn main(){println!("{}",transfer(9,4));}', "valid": False, "compiles": True, "oracle": "409"},
+        {"id": "alias-cross-domain-invalid", "source": 'type UserId=u32; type InvoiceId=u32; fn lookup(u:UserId,i:InvoiceId)->u32{u*100+i} fn main(){let u:UserId=4;let i:InvoiceId=9;println!("{}",lookup(i,u));}', "valid": False, "compiles": True, "oracle": "409"},
+        {"id": "labels-valid", "source": labels + 'fn main(){println!("{}",transfer(Transfer{from:4,to:9}));}', "valid": True, "compiles": True, "oracle": "409"},
+        {"id": "labels-unusual-valid", "source": labels + 'fn main(){println!("{}",transfer(Transfer{to:4,from:9}));}', "valid": True, "compiles": True, "oracle": "904"},
+        {"id": "labels-same-type-swapped-invalid", "source": labels + 'fn main(){let from=4;let to=9;println!("{}",transfer(Transfer{from:to,to:from}));}', "valid": False, "compiles": True, "oracle": "409"},
+        {"id": "labels-unknown-field-invalid", "source": labels + 'fn main(){let _=Transfer{source:4,to:9};}', "valid": False, "compiles": False, "diagnostic_code": "E0560"},
+        {"id": "nominal-valid", "source": nominal + 'fn main(){println!("{}",lookup(UserId(4),InvoiceId(9)));}', "valid": True, "compiles": True, "oracle": "409"},
+        {"id": "nominal-unusual-valid", "source": nominal + 'fn main(){println!("{}",lookup(UserId(9),InvoiceId(4)));}', "valid": True, "compiles": True, "oracle": "904"},
+        {"id": "nominal-cross-domain-invalid", "source": nominal + 'fn main(){let u=UserId(4);let i=InvoiceId(9);let _=lookup(i,u);}', "valid": False, "compiles": False, "diagnostic_code": "E0308"},
+        {"id": "nominal-same-domain-wrong-value", "source": nominal + 'fn main(){let intended=UserId(4);let other=UserId(7);let _=intended;println!("{}",lookup(other,InvoiceId(9)));}', "valid": False, "compiles": True, "oracle": "409"},
+        {"id": "nominal-explicit-rewrap-bypass", "source": nominal + 'fn main(){let invoice=InvoiceId(9);println!("{}",lookup(UserId(invoice.0),InvoiceId(9)));}', "valid": False, "compiles": True, "oracle": "409"},
+        {"id": "units-nominal-mismatch", "source": units + 'fn main(){let _=send(Milliseconds(2000));}', "valid": False, "compiles": False, "diagnostic_code": "E0308"},
+        {"id": "units-wrong-scale-compiles", "source": units + 'fn main(){let ms=Milliseconds(2000);println!("{}",send(Seconds(ms.0 as u32)));}', "valid": False, "compiles": True, "oracle": "2"},
+        {"id": "checked-exact-valid", "source": checked + 'fn main(){println!("{}",send(convert(Milliseconds(2000)).unwrap()));}', "valid": True, "compiles": True, "oracle": "2"},
+        {"id": "checked-zero-unusual-valid", "source": checked + 'fn main(){println!("{}",send(convert(Milliseconds(0)).unwrap()));}', "valid": True, "compiles": True, "oracle": "0"},
+        {"id": "checked-max-unusual-valid", "source": checked + 'fn main(){println!("{}",send(convert(Milliseconds(4294967295000)).unwrap()));}', "valid": True, "compiles": True, "oracle": "4294967295"},
+        {"id": "checked-fraction-rejected", "source": checked + 'fn main(){println!("{}",convert(Milliseconds(1500)).is_none());}', "valid": False, "compiles": True, "oracle": "true", "dynamic_rejection": True},
+        {"id": "checked-overflow-rejected", "source": checked + 'fn main(){println!("{}",convert(Milliseconds(4294967296000)).is_none());}', "valid": False, "compiles": True, "oracle": "true", "dynamic_rejection": True},
+        {"id": "nominal-token-stale-undetected", "source": 'struct Generation(u32); fn authorized(_token:Generation)->bool{true} fn main(){let live=Generation(3);let stale=Generation(2);let _=live.0;println!("{}",authorized(stale));}', "valid": False, "compiles": True, "oracle": "false"},
+    ]
+
+
+def launch(argv, events, timeout=30):
+    start = time.monotonic()
+    proc = subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    event = {"pid": proc.pid, "argv": [str(item) for item in argv]}
+    events.append(event)
+    try:
+        stdout, stderr = proc.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        stdout, stderr = proc.communicate()
+        event["timed_out"] = True
+    event.update({"returncode": proc.returncode, "elapsed_seconds": time.monotonic() - start,
+                  "stdout": stdout, "stderr": stderr})
+    return event
+
+
+def run():
+    root = Path(__file__).resolve().parent
+    build = root / ".build"
+    build.mkdir(exist_ok=True)
+    rustc = shutil.which("rustc")
+    if rustc is None:
+        raise RuntimeError("installed rustc unavailable; no installation attempted")
+    events = []
+    version = launch([rustc, "--version", "--verbose"], events)
+    results = []
+    with tempfile.TemporaryDirectory(prefix="matrix-", dir=build) as temporary:
+        directory = Path(temporary)
+        for row in rows():
+            source = directory / (row["id"] + ".rs")
+            output = directory / row["id"]
+            source.write_text(row["source"])
+            compilation = launch([rustc, "--edition=2021", "--crate-name", "boundary_probe", str(source), "-o", str(output)], events)
+            compiled = compilation["returncode"] == 0
+            result = {"id": row["id"], "intent_valid": row["valid"],
+                      "source_sha256": hashlib.sha256(row["source"].encode()).hexdigest(),
+                      "compiled": compiled, "expected_compiles": row["compiles"],
+                      "compile_pid": compilation["pid"],
+                      "matched_expectation": compiled == row["compiles"] and not compilation.get("timed_out", False)}
+            if compiled:
+                runtime = launch([str(output)], events)
+                observed = runtime["stdout"].strip()
+                oracle_matches = observed == row["oracle"] and runtime["returncode"] == 0
+                result.update({"runtime_pid": runtime["pid"], "observed": observed,
+                               "independent_expected": row["oracle"], "behavior_oracle_matches": oracle_matches})
+                if row.get("dynamic_rejection"):
+                    result["classification"] = "dynamically_rejected" if oracle_matches else "unexpected_dynamic_result"
+                    result["matched_expectation"] &= oracle_matches
+                elif row["valid"]:
+                    result["classification"] = "valid_accepted"
+                    result["matched_expectation"] &= oracle_matches
+                else:
+                    result["classification"] = "static_mechanism_undetected_behavior_oracle_caught" if not oracle_matches else "unexpected_invalid_accepted_by_oracle"
+                    result["matched_expectation"] &= not oracle_matches and runtime["returncode"] == 0
+            else:
+                result["classification"] = "statically_rejected"
+                result["matched_expectation"] &= ("error[" + row.get("diagnostic_code", "missing") + "]") in compilation["stderr"]
+            results.append(result)
+    report = {"passed": all(row["matched_expectation"] for row in results),
+              "evidence_kind": "installed Rust compiler/runtime boundary checks; no agent trials; no Fire compilation",
+              "platform": platform.platform(), "machine": platform.machine(), "cpu_count": os.cpu_count(),
+              "rustc_version": version["stdout"], "runner_pid": os.getpid(),
+              "compiler_concurrency": 1, "results": results, "process_log": events,
+              "source_sha256": {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+                                for path in sorted(root.glob("*.py"))}}
+    (root / "rust-results.json").write_text(json.dumps(report, indent=2) + "\n")
+    return {"passed": report["passed"], "rows": len(results), "classifications": {
+        name: sum(row["classification"] == name for row in results)
+        for name in sorted({row["classification"] for row in results})}}
+
+
+if __name__ == "__main__":
+    print(json.dumps(run(), indent=2))
+
+END FILE
+
+FILE construction/engine.py SHA256 16b6a7b8ee002bc7cdae1a6b6018c1840db95075cd2cab3226c29864074434dc
+"""Bounded editor/checker and interpreter; no generated host-language execution."""
+
+import copy
+import hashlib
+import json
+
+
+VERSION = "construction-1"
+TYPES = ("Int", "Bool", "Str", "ListInt")
+
+
+class Rejected(ValueError):
+    pass
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def hole():
+    return {"op": "hole"}
+
+
+def lit(value):
+    return {"op": "lit", "value": value}
+
+
+def var(name="x"):
+    return {"op": "var", "name": name}
+
+
+def binary(op, left, right):
+    return {"op": op, "left": left, "right": right}
+
+
+def fields(node, names):
+    if set(node) != {"op", *names}:
+        raise Rejected("invalid fields for " + str(node.get("op")))
+
+
+def check(expr, input_type, output_type, resource=False, broken_resource=False):
+    """Flow facts are conservative across holes; complete acceptance is exact."""
+    facts = []
+    count = [0]
+
+    def walk(node, expected, env, ownership, path, depth):
+        count[0] += 1
+        if count[0] > 128 or depth > 20 or not isinstance(node, dict):
+            raise Rejected("bounded AST required (128 nodes, depth 20)")
+        op = node.get("op")
+        if not isinstance(op, str):
+            raise Rejected("missing operation")
+        if op == "hole":
+            fields(node, [])
+            facts.append({"path": path, "expected": expected, "resource": ownership,
+                          "names": dict(env), "effects": ["fake-handle"] if resource else []})
+            return ("unknown" if ownership == "owned" else ownership), False
+        if op == "lit":
+            fields(node, ["value"])
+            value = node["value"]
+            actual = "Bool" if type(value) is bool else "Int" if type(value) is int else "Str" if type(value) is str else None
+            if actual == "Int" and abs(value) > 100:
+                raise Rejected("literal outside +/-100")
+            if actual == "Str" and len(value) > 16:
+                raise Rejected("string literal too large")
+            if actual != expected:
+                raise Rejected("literal expected " + expected)
+            return ownership, True
+        if op == "var":
+            fields(node, ["name"])
+            if not isinstance(node["name"], str) or env.get(node["name"]) != expected:
+                raise Rejected("name/type mismatch; expected " + expected)
+            return ownership, True
+        if op in ("add", "sub", "mul", "mod", "eq", "lt"):
+            fields(node, ["left", "right"])
+            actual = "Bool" if op in ("eq", "lt") else "Int"
+            if expected != actual:
+                raise Rejected(op + " returns " + actual)
+            own, a = walk(node["left"], "Int", env, ownership, path + ["left"], depth + 1)
+            own, b = walk(node["right"], "Int", env, own, path + ["right"], depth + 1)
+            return own, a and b
+        if op == "if":
+            fields(node, ["cond", "then", "else"])
+            own, a = walk(node["cond"], "Bool", env, ownership, path + ["cond"], depth + 1)
+            left, b = walk(node["then"], expected, env, own, path + ["then"], depth + 1)
+            right, c = walk(node["else"], expected, env, own, path + ["else"], depth + 1)
+            if b and c and left != right and not broken_resource:
+                raise Rejected("resource state differs across branches")
+            return (left if left == right else "unknown"), a and b and c
+        if op == "let":
+            fields(node, ["value", "body"])
+            own, a = walk(node["value"], "Int", env, ownership, path + ["value"], depth + 1)
+            own, b = walk(node["body"], expected, dict(env, v="Int"), own, path + ["body"], depth + 1)
+            return own, a and b
+        if op in ("map", "filter"):
+            fields(node, ["xs", "body"])
+            if expected != "ListInt":
+                raise Rejected(op + " returns ListInt")
+            own, a = walk(node["xs"], "ListInt", env, ownership, path + ["xs"], depth + 1)
+            # Callback repetition cannot have access to an affine handle.
+            out, b = walk(node["body"], "Int" if op == "map" else "Bool", dict(env, it="Int"),
+                          "unavailable", path + ["body"], depth + 1)
+            return own, a and b
+        if op in ("abs", "parse_digit", "sum", "len"):
+            fields(node, ["value"])
+            if expected != "Int":
+                raise Rejected(op + " returns Int")
+            child_type = "Str" if op == "parse_digit" else "ListInt" if op in ("sum", "len") else "Int"
+            return walk(node["value"], child_type, env, ownership, path + ["value"], depth + 1)
+        if op == "read":
+            fields(node, [])
+            if expected != "Int" or not resource or ownership in ("closed", "unavailable"):
+                if not broken_resource:
+                    raise Rejected("read requires owned handle and Int result")
+            return ownership, True
+        if op == "release":
+            fields(node, ["value"])
+            if not resource or ownership in ("closed", "unavailable"):
+                if not broken_resource:
+                    raise Rejected("release requires owned handle")
+            own, complete = walk(node["value"], expected, env, ownership, path + ["value"], depth + 1)
+            if own == "closed" and not broken_resource:
+                raise Rejected("handle already consumed in release value")
+            return "closed", complete
+        raise Rejected("unsupported operation " + op)
+
+    own, complete = walk(expr, output_type, {"x": input_type}, "owned" if resource else "unavailable", [], 0)
+    if complete and resource and own != "closed" and not broken_resource:
+        raise Rejected("complete body leaks handle")
+    return {"status": "checked" if complete else "incomplete", "holes": facts,
+            "resource_exit": own, "nodes": count[0]}
+
+
+def evaluate(expr, value, resource=False):
+    """Independent runtime flow checks; even a broken checker cannot cause effects."""
+    owned = [resource]
+    trace = []
+    fuel = [4096]
+
+    def run(node, env):
+        fuel[0] -= 1
+        if fuel[0] < 0:
+            raise Rejected("evaluation fuel exhausted")
+        op = node["op"]
+        if op == "hole":
+            raise Rejected("incomplete; execution reached a hole")
+        if op == "lit":
+            result = node["value"]
+        elif op == "var":
+            result = env[node["name"]]
+        elif op in ("add", "sub", "mul", "mod", "eq", "lt"):
+            left, right = run(node["left"], env), run(node["right"], env)
+            if op == "add": result = left + right
+            elif op == "sub": result = left - right
+            elif op == "mul": result = left * right
+            elif op == "mod":
+                if right == 0: raise Rejected("zero divisor")
+                result = left % right
+            elif op == "eq": result = left == right
+            else: result = left < right
+        elif op == "if":
+            result = run(node["then"] if run(node["cond"], env) else node["else"], env)
+        elif op == "let":
+            result = run(node["body"], dict(env, v=run(node["value"], env)))
+        elif op in ("map", "filter"):
+            xs = run(node["xs"], env)
+            if op == "map": result = [run(node["body"], dict(env, it=item)) for item in xs]
+            else: result = [item for item in xs if run(node["body"], dict(env, it=item))]
+        elif op in ("abs", "sum", "len", "parse_digit"):
+            child = run(node["value"], env)
+            if op == "abs": result = abs(child)
+            elif op == "sum": result = sum(child)
+            elif op == "len": result = len(child)
+            else: result = ord(child) - ord("0") if len(child) == 1 and "0" <= child <= "9" else -1
+        elif op == "read":
+            if not owned[0]: raise Rejected("runtime read of closed handle")
+            trace.append("read")
+            result = value
+        elif op == "release":
+            result = run(node["value"], env)
+            if not owned[0]: raise Rejected("runtime double release")
+            owned[0] = False
+            trace.append("close")
+        else:
+            raise Rejected("unsupported runtime operation")
+        if type(result) is int and abs(result) > 1000000:
+            raise Rejected("integer result bound")
+        if isinstance(result, list) and len(result) > 16:
+            raise Rejected("list result bound")
+        return result
+
+    result = run(expr, {"x": value})
+    if owned[0]:
+        raise Rejected("runtime leaked handle")
+    return {"value": result, "trace": trace}
+
+
+def revision(state):
+    return digest({key: state[key] for key in ("task", "generation", "input_type", "output_type", "resource", "contract", "expr")})
+
+
+def start(task):
+    state = {"task": task["id"], "generation": 0, "input_type": task["input_type"],
+             "output_type": task["output_type"], "resource": task["resource"],
+             "contract": 0, "expr": copy.deepcopy(task.get("initial", hole())),
+             "checked": None, "evidence": [], "history": []}
+    state["revision"] = revision(state)
+    state["analysis"] = check(state["expr"], state["input_type"], state["output_type"], state["resource"])
+    if state["analysis"]["status"] == "checked":
+        state["checked"] = {"revision": state["revision"], "expr": copy.deepcopy(state["expr"])}
+    return state
+
+
+def replace(expr, path, new_expr):
+    if not isinstance(path, list) or len(path) > 20 or any(not isinstance(p, str) for p in path):
+        raise Rejected("path must be a bounded array of field names")
+    if not path:
+        return copy.deepcopy(new_expr)
+    cursor = expr
+    for field in path[:-1]:
+        if not isinstance(cursor, dict) or field not in cursor or not isinstance(cursor[field], dict):
+            raise Rejected("path does not address an expression")
+        cursor = cursor[field]
+    if not isinstance(cursor, dict) or path[-1] not in cursor or not isinstance(cursor[path[-1]], dict):
+        raise Rejected("path does not address an expression")
+    cursor[path[-1]] = copy.deepcopy(new_expr)
+    return expr
+
+
+# @ref LLP 0006.029#keep-editor-state-execution-and-evidence-distinct — edits never promote stale observations
+def apply(task, state, actions):
+    original = copy.deepcopy(state)
+    try:
+        if state["task"] != task["id"] or state["revision"] != revision(state):
+            raise Rejected("state identity mismatch")
+        if not isinstance(actions, list) or not 1 <= len(actions) <= 32:
+            raise Rejected("batch requires 1..32 actions")
+        candidate = copy.deepcopy(state["expr"])
+        for action in actions:
+            if not isinstance(action, dict) or set(action) != {"revision", "path", "expr"}:
+                raise Rejected("action fields: revision, path, expr")
+            if action["revision"] != state["revision"]:
+                raise Rejected("stale revision; retry against " + state["revision"])
+            candidate = replace(candidate, action["path"], action["expr"])
+        analysis = check(candidate, state["input_type"], state["output_type"], state["resource"])
+        if candidate == state["expr"]:
+            raise Rejected("no change")
+        updated = copy.deepcopy(state)
+        updated["history"] = (updated["history"] + [{"expr": state["expr"], "revision": state["revision"]}])[-16:]
+        updated["expr"] = candidate
+        updated["generation"] += 1
+        updated["revision"] = revision(updated)
+        updated["analysis"] = analysis
+        for evidence in updated["evidence"]:
+            evidence["state"] = "stale"
+        if analysis["status"] == "checked":
+            updated["checked"] = {"revision": updated["revision"], "expr": copy.deepcopy(candidate)}
+        return {"state": updated, "accepted": True, "feedback": public_feedback(updated)}
+    except (Rejected, TypeError, KeyError, RecursionError) as error:
+        return {"state": original, "accepted": False, "feedback": {"outcome": "rejected", "reason": str(error),
+                "current": public_feedback(original)}}
+
+
+def public_feedback(state):
+    analysis = state["analysis"]
+    return {"outcome": analysis["status"], "revision": state["revision"],
+            "expr": state["expr"], "obligations": analysis["holes"],
+            "resource_exit": analysis["resource_exit"],
+            "checked_revision": state["checked"]["revision"] if state["checked"] else None,
+            "tests": "pending" if analysis["status"] == "checked" else "not_run",
+            "frontier": frontier(state)}
+
+
+def frontier(state):
+    offered = []
+    for fact in state["analysis"]["holes"][:8]:
+        typ = fact["expected"]
+        templates = ["if", "var"]
+        if typ == "Int": templates += ["lit", "add", "sub", "mul", "abs", "parse_digit", "sum", "len"]
+        if typ == "Bool": templates += ["lit", "eq", "lt"]
+        if typ == "Str": templates += ["lit"]
+        if typ == "ListInt": templates += ["map"]
+        if fact["resource"] == "owned": templates += ["read", "release"]
+        offered.append({"path": fact["path"], "expected": typ, "families": templates,
+                        "note": "type-directed candidates only; check child obligations; checked patch escape available"})
+    return offered
+
+
+def change_signature(state, new_input_type):
+    """Fixture-only signature steering; invalidates exact dependencies immediately."""
+    if new_input_type not in TYPES:
+        raise Rejected("unsupported signature")
+    updated = copy.deepcopy(state)
+    updated["input_type"] = new_input_type
+    updated["contract"] += 1
+    updated["generation"] += 1
+    updated["revision"] = revision(updated)
+    for record in updated["evidence"]:
+        record["state"] = "stale"
+    try:
+        updated["analysis"] = check(updated["expr"], new_input_type, updated["output_type"], updated["resource"])
+    except Rejected as error:
+        updated["analysis"] = {"status": "invalid", "holes": [], "resource_exit": "unknown", "reason": str(error)}
+    return updated
+
+
+def attach_evidence(state, record, oracle_version, broken=False):
+    updated = copy.deepcopy(state)
+    fresh = record.get("revision") == state["revision"] and record.get("oracle") == oracle_version
+    item = copy.deepcopy(record)
+    item["state"] = record["outcome"] if fresh or broken else "stale"
+    updated["evidence"].append(item)
+    return updated
+
+END FILE
+
+FILE construction/suite.py SHA256 044b2ab9867bd63b36a60b18c47e81b6d12c633cad9ba4b9084b10228a689bb8
+"""Frozen matched tasks, safe response API, and independent finite oracles."""
+
+import copy
+import importlib.util
+import json
+from pathlib import Path
+
+
+def _engine():
+    spec = importlib.util.spec_from_file_location("construction_engine", Path(__file__).with_name("engine.py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def tasks():
+    e = _engine()
+    return [
+        {"id": "clamp", "input_type": "Int", "output_type": "Int", "resource": False,
+         "requirement": "Return x clamped to the inclusive interval 0..9.", "examples": [[-2, 0], [4, 4], [12, 9]]},
+        {"id": "digit", "input_type": "Str", "output_type": "Int", "resource": False,
+         "requirement": "Decode exactly one ASCII decimal digit to its integer. Return -1 for every other string.",
+         "examples": [["3", 3], ["12", -1], ["x", -1]]},
+        {"id": "callback", "input_type": "ListInt", "output_type": "ListInt", "resource": False,
+         "requirement": "Preserve order, remove strictly negative entries, and double each remaining entry.",
+         "examples": [[[-2, 0, 3], [0, 6]], [[], []]]},
+        {"id": "cleanup", "input_type": "Int", "output_type": "Int", "resource": True,
+         "requirement": "Read the simulated handle exactly once, return the absolute value of its payload, and close it exactly once after that read. x is the payload, but direct x access does not satisfy the required read trace.",
+         "examples": [[-3, 3], [0, 0], [2, 2]]},
+        {"id": "branch", "input_type": "Int", "output_type": "Int", "resource": True,
+         "requirement": "Read the simulated handle exactly once. Return 1 for a negative payload, 0 for zero, and 2 for positive. Close exactly once after the read on every branch.",
+         "examples": [[-3, 1], [0, 0], [2, 2]]},
+        {"id": "adjust", "input_type": "Int", "output_type": "Int", "resource": False,
+         "requirement": "The current function adds one. Change it to return twice x plus one.",
+         "examples": [[-2, -3], [0, 1], [3, 7]], "initial": e.binary("add", e.var(), e.lit(1))},
+    ]
+
+
+def task_by_id(task_id):
+    for task in tasks():
+        if task["id"] == task_id:
+            return task
+    raise ValueError("unknown task")
+
+
+def oracle_version():
+    e = _engine()
+    # Includes fixture/oracle implementation changes, not only a manually bumped label.
+    return e.digest(Path(__file__).read_text())
+
+
+def fixtures(task_id):
+    if task_id == "digit":
+        return ["", " ", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "-1", "a", "９", "3 ", "\n"]
+    if task_id == "callback":
+        return [[], [-3], [0], [4], [-2, 0, 3], [3, -1, 2, -3], [0, 0], [-4, -2], [5, 3, 1], [-1, 2, -1, 2]]
+    return list(range(-8, 16))
+
+
+def oracle(task_id, value):
+    """Direct requirements implementation; does not traverse or translate candidate AST."""
+    if task_id == "clamp":
+        return max(0, min(9, value))
+    if task_id == "digit":
+        table = dict(zip("0123456789", range(10)))
+        return table.get(value, -1)
+    if task_id == "callback":
+        return [item * 2 for item in value if item >= 0]
+    if task_id == "cleanup":
+        return -value if value < 0 else value
+    if task_id == "branch":
+        return 1 if value < 0 else 2 if value > 0 else 0
+    if task_id == "adjust":
+        return value + value + 1
+    raise ValueError("unknown oracle")
+
+
+def grade_state(task_id, state):
+    e = _engine()
+    task = task_by_id(task_id)
+    try:
+        for key in ("input_type", "output_type", "resource"):
+            if state[key] != task[key]:
+                raise e.Rejected("fixed contract changed")
+        if state["contract"] != 0 or state["task"] != task_id or state["revision"] != e.revision(state):
+            raise e.Rejected("fixed task/revision changed")
+        analysis = e.check(state["expr"], task["input_type"], task["output_type"], task["resource"])
+        if analysis["status"] != "checked":
+            return {"passed": False, "details": {"status": "incomplete", "checked": False, "tests_run": 0}}
+        failures = []
+        inputs = fixtures(task_id)
+        for value in inputs:
+            try:
+                actual = e.evaluate(state["expr"], value, task["resource"])
+                expected = oracle(task_id, value)
+                same_value = type(actual["value"]) is type(expected) and actual["value"] == expected
+                same_trace = actual["trace"] == (["read", "close"] if task["resource"] else [])
+                if not same_value or not same_trace:
+                    failures.append({"input": value, "expected": expected, "actual": actual})
+            except (e.Rejected, KeyError, TypeError, ValueError, OverflowError) as error:
+                failures.append({"input": value, "error": str(error)})
+        return {"passed": not failures, "details": {"status": "tested" if not failures else "failed",
+                "checked": True, "tests_run": len(inputs), "failures": failures,
+                "revision": state["revision"], "oracle": oracle_version(),
+                "scope": "finite fixtures only; no general correctness claim"}}
+    except (e.Rejected, TypeError, KeyError, RecursionError) as error:
+        return {"passed": False, "details": {"status": "rejected", "checked": False, "reason": str(error)}}
+
+
+def test_record(task_id, state):
+    grade = grade_state(task_id, state)
+    return {"revision": state["revision"], "oracle": oracle_version(),
+            "outcome": "tested" if grade["passed"] else grade["details"]["status"], "grade": grade}
+
+
+def parse_response(response_text):
+    if not isinstance(response_text, str) or len(response_text.encode()) > 32768:
+        raise ValueError("response must be JSON text at most 32 KiB")
+
+    def no_duplicates(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError("duplicate JSON key")
+            result[key] = value
+        return result
+
+    def no_constant(value):
+        raise ValueError("non-finite JSON constant " + value)
+
+    value = json.loads(response_text, object_pairs_hook=no_duplicates, parse_constant=no_constant)
+    if not isinstance(value, dict):
+        raise ValueError("response must be an object")
+    return value
+
+
+def split_case(case_id):
+    task_id, arm = case_id.rsplit("/", 1)
+    if arm not in ("whole", "batch"):
+        raise ValueError("unknown arm")
+    return task_id, arm
+
+
+def start(task):
+    return _engine().start(task_by_id(task) if isinstance(task, str) else task)
+
+
+def apply(task, state, actions):
+    return _engine().apply(task_by_id(task) if isinstance(task, str) else task, state, actions)
+
+
+def begin(case_id):
+    task_id, arm = split_case(case_id)
+    return start(task_id)
+
+
+def step(case_id, state, response_text):
+    task_id, arm = split_case(case_id)
+    try:
+        payload = parse_response(response_text)
+        if arm == "whole":
+            if set(payload) != {"expr"}:
+                raise ValueError("whole response has exactly expr")
+            actions = [{"revision": state["revision"], "path": [], "expr": payload["expr"]}]
+        else:
+            if set(payload) != {"actions"}:
+                raise ValueError("batch response has exactly actions")
+            actions = payload["actions"]
+        result = apply(task_id, state, actions)
+        updated = result["state"]
+        return {"state": updated, "feedback": json.dumps(result["feedback"], sort_keys=True),
+                "complete": updated["analysis"]["status"] == "checked", "accepted_move": result["accepted"]}
+    except (ValueError, TypeError, KeyError, RecursionError) as error:
+        return {"state": copy.deepcopy(state), "feedback": json.dumps({"outcome": "rejected", "reason": str(error)}),
+                "complete": state["analysis"]["status"] == "checked", "accepted_move": False}
+
+
+def finish(case_id, state):
+    task_id, arm = split_case(case_id)
+    return grade_state(task_id, state)
+
+
+def grade(case_id, response_text):
+    result = step(case_id, begin(case_id), response_text)
+    final = finish(case_id, result["state"])
+    if not result["accepted_move"]:
+        final["passed"] = False
+        final["details"]["submission"] = "rejected or no change"
+    return final
+
+
+def language_documentation():
+    return """Bounded JSON expression language (no Python/code execution):
+Every expression is an object with exactly these fields. op is one of:
+hole: {op:'hole'} (incomplete; cannot run).
+lit: {op:'lit',value: integer|boolean|string}; integer +/-100, string <=16.
+var: {op:'var',name:'x'|'it'|'v'}; x has input type; it is Int in callbacks;
+v is Int in the body of let. No other names.
+add/sub/mul/mod: {op:OP,left:IntExpr,right:IntExpr}->Int (mod zero traps).
+eq/lt: same fields and Int operands -> Bool.
+if: {op:'if',cond:BoolExpr,then:Expr,else:Expr}; branches have result type.
+abs: {op:'abs',value:IntExpr}->Int.
+parse_digit: {op:'parse_digit',value:StrExpr}->Int; single ASCII digit or -1.
+map: {op:'map',xs:ListIntExpr,body:IntExpr}->ListInt; body uses it.
+filter: {op:'filter',xs:ListIntExpr,body:BoolExpr}->ListInt; keeps true entries.
+sum/len: {op:OP,value:ListIntExpr}->Int.
+let: {op:'let',value:IntExpr,body:Expr}; binds v while evaluating body.
+read: {op:'read'}->Int; borrows simulated handle, records one read.
+release: {op:'release',value:Expr}->same type; evaluates value THEN closes.
+Only resource tasks own a fake handle. Complete bodies must close on every
+branch exactly once. No read/release after close; callbacks cannot use handle.
+Binary operands evaluate left to right. if evaluates one branch. Holes carry
+unknown facts and cannot earn complete checks or test passes. Result bound
++/-1,000,000; list bound 16; trees <=128 nodes/depth20. No general recursion.
+Generic frontier suggestions are optional, incomplete action families, not an
+enumeration or a solver. filter/mod/let remain legal via any checked patch.
+Use JSON double quotes; the single quotes above only explain field shapes.
+Example expression adding two: {"op":"add","left":{"op":"var","name":"x"},"right":{"op":"lit","value":2}}.
+"""
+
+
+def cases():
+    e = _engine()
+    result = []
+    for task in tasks():
+        initial = e.start(task)
+        shared = ("Implement the required bounded function. All requirements are fixed.\n"
+                  + json.dumps({key: task[key] for key in ("id", "input_type", "output_type", "resource", "requirement", "examples")}, sort_keys=True)
+                  + "\n" + language_documentation()
+                  + "\nInitial checked context (same facts in both arms):\n" + json.dumps(e.public_feedback(initial), sort_keys=True)
+                  + "\nStatic checks do not establish behavioral correctness. Private finite tests are not repair feedback.\n")
+        for arm in ("whole", "batch"):
+            if arm == "whole":
+                framing = 'Return only strict JSON {"expr": EXPR}, replacing the whole expression. You have all typed APIs and context above. You may submit another full expression after public checker feedback.'
+            else:
+                framing = ('Return only strict JSON {"actions":[{"revision":CURRENT_REVISION,"path":[],"expr":EXPR},...]}. '
+                           'All actions in a response form ONE atomic batch against the initial/current revision above. '
+                           'path is an array of expression-field strings, e.g ["left"], ["then"], or [] for full replacement. '
+                           'Every action uses the SAME current revision. Actions execute in listed order; check the final tree. '
+                           'You may replace existing subexpressions, introduce holes and fill them, revise earlier choices, or submit the whole tree at []. '
+                           'Do not edit requirement/signature/test state. Use ordinary checked patch escape for legal unoffered constructs.')
+            result.append({"id": task["id"] + "/" + arm, "task": task["id"], "study": "construction",
+                           "arm": arm, "prompt": shared + "\n" + framing})
+    return result
+
+
+def reference(task_id):
+    """Harness-only successful witnesses, never included in model prompts/frontier."""
+    e = _engine()
+    x, zero = e.var(), e.lit(0)
+    if task_id == "clamp":
+        return {"op": "if", "cond": e.binary("lt", x, zero), "then": zero,
+                "else": {"op": "if", "cond": e.binary("lt", e.lit(9), x), "then": e.lit(9), "else": x}}
+    if task_id == "digit":
+        return {"op": "parse_digit", "value": x}
+    if task_id == "callback":
+        return {"op": "map", "xs": {"op": "filter", "xs": x,
+                "body": {"op": "if", "cond": e.binary("lt", e.var("it"), zero), "then": e.lit(False), "else": e.lit(True)}},
+                "body": e.binary("mul", e.var("it"), e.lit(2))}
+    if task_id == "cleanup":
+        return {"op": "release", "value": {"op": "abs", "value": {"op": "read"}}}
+    if task_id == "branch":
+        return {"op": "let", "value": {"op": "read"}, "body": {"op": "release", "value":
+                {"op": "if", "cond": e.binary("lt", e.var("v"), zero), "then": e.lit(1), "else":
+                {"op": "if", "cond": e.binary("eq", e.var("v"), zero), "then": zero, "else": e.lit(2)}}}}
+    if task_id == "adjust":
+        return e.binary("add", e.binary("mul", x, e.lit(2)), e.lit(1))
+    raise ValueError("unknown task")
+
+
+def wrong_reference(task_id):
+    e = _engine()
+    if task_id == "callback":
+        return {"op": "map", "xs": e.var(), "body": e.binary("mul", e.var("it"), e.lit(2))}
+    if task_id in ("cleanup", "branch"):
+        return {"op": "release", "value": e.binary("add", {"op": "read"}, e.lit(1))}
+    return e.lit(0)
+
+
+def _edit(task_id, state, expr, path=None):
+    return apply(task_id, state, [{"revision": state["revision"], "path": [] if path is None else path, "expr": expr}])
+
+
+def validate():
+    e = _engine()
+    sequences = []
+
+    def record(name, passed, **details):
+        sequences.append({"id": name, "passed": bool(passed), "details": details})
+
+    for task in tasks():
+        task_id = task["id"]
+        result = _edit(task_id, start(task), reference(task_id))
+        assessed = grade_state(task_id, result["state"])
+        record(task_id + "/successful-construction", result["accepted"] and assessed["passed"], grade=assessed)
+        result = _edit(task_id, start(task), wrong_reference(task_id))
+        assessed = grade_state(task_id, result["state"])
+        record(task_id + "/typed-wrong-algorithm", result["accepted"] and not assessed["passed"] and assessed["details"]["checked"], grade=assessed)
+
+    state = start("clamp")
+    result = apply("clamp", state, [{"revision": state["revision"], "path": [], "expr": reference("clamp")},
+                                    {"revision": state["revision"], "path": ["then"], "expr": e.lit("bad")}])
+    record("atomic-late-failure", not result["accepted"] and result["state"] == state, feedback=result["feedback"])
+
+    fresh = _edit("clamp", state, reference("clamp"))["state"]
+    result = apply("clamp", fresh, [{"revision": state["revision"], "path": [], "expr": e.lit(0)}])
+    record("exact-stale-revision", not result["accepted"] and result["state"] == fresh, feedback=result["feedback"])
+
+    working = start("adjust")
+    result = _edit("adjust", working, e.binary("add", e.hole(), e.lit(1)))
+    partial = result["state"]
+    record("partial-keeps-checked-closure", result["accepted"] and partial["analysis"]["status"] == "incomplete" and
+           partial["checked"] == working["checked"] and partial["revision"] != partial["checked"]["revision"], feedback=result["feedback"])
+
+    consumed = e.binary("add", {"op": "release", "value": {"op": "read"}}, e.hole())
+    result = _edit("cleanup", start("cleanup"), consumed)
+    fact = result["state"]["analysis"]["holes"][0]
+    record("resource-shared-across-sibling-holes", result["accepted"] and fact["resource"] == "closed", fact=fact)
+
+    double = e.binary("add", {"op": "release", "value": {"op": "read"}}, {"op": "release", "value": e.lit(0)})
+    result = _edit("cleanup", start("cleanup"), double)
+    record("reject-double-consumption", not result["accepted"], feedback=result["feedback"])
+
+    uneven = {"op": "if", "cond": e.binary("lt", e.var(), e.lit(0)), "then": reference("cleanup"), "else": {"op": "read"}}
+    result = _edit("cleanup", start("cleanup"), uneven)
+    record("reject-uneven-branch-join", not result["accepted"], feedback=result["feedback"])
+
+    result = grade_state("clamp", start("clamp"))
+    record("holes-never-pass-or-run", not result["passed"] and result["details"]["tests_run"] == 0, grade=result)
+
+    good = _edit("clamp", start("clamp"), reference("clamp"))["state"]
+    receipt = test_record("clamp", good)
+    tested = e.attach_evidence(good, receipt, oracle_version())
+    changed = _edit("clamp", tested, e.lit(0))["state"]
+    late = e.attach_evidence(changed, receipt, oracle_version())
+    record("stale-async-result-and-body-edit", tested["evidence"][0]["state"] == "tested" and
+           all(item["state"] == "stale" for item in late["evidence"]), evidence=late["evidence"])
+
+    changed_oracle = e.attach_evidence(good, receipt, "deliberately-new-oracle")
+    record("oracle-revision-invalidates-evidence", changed_oracle["evidence"][-1]["state"] == "stale", evidence=changed_oracle["evidence"])
+
+    mistaken = _edit("clamp", start("clamp"), {"op": "if", "cond": e.binary("lt", e.var(), e.lit(0)),
+                  "then": e.lit(1), "else": e.hole()})["state"]
+    fixed = apply("clamp", mistaken, [{"revision": mistaken["revision"], "path": ["then"], "expr": e.lit(0)},
+                {"revision": mistaken["revision"], "path": ["else"], "expr": reference("clamp")["else"]}])
+    record("backtrack-and-user-correction", fixed["accepted"] and grade_state("clamp", fixed["state"])["passed"],
+           initial_mistake=mistaken["expr"], revised=fixed["state"]["expr"])
+
+    shifted = e.change_signature(tested, "Str")
+    rejected = apply("clamp", shifted, [{"revision": good["revision"], "path": [], "expr": reference("clamp")}])
+    record("signature-change-supersedes-builder", shifted["analysis"]["status"] == "invalid" and not rejected["accepted"] and
+           shifted["evidence"][0]["state"] == "stale", feedback=rejected["feedback"])
+
+    offered = {family for entry in e.frontier(start("callback")) for family in entry["families"]}
+    accepted = _edit("callback", start("callback"), reference("callback"))
+    record("unoffered-valid-construct-escape", "filter" not in offered and accepted["accepted"] and
+           grade_state("callback", accepted["state"])["passed"], offered=sorted(offered), used_unoffered="filter")
+
+    # Mutants are intentionally wrong policies. Their detection is the control result.
+    controls = []
+    broken_accepts = e.check(double, "Int", "Int", True, broken_resource=True)["status"] == "checked"
+    runtime_caught = False
+    try:
+        e.evaluate(double, 2, True)
+    except e.Rejected:
+        runtime_caught = True
+    controls.append({"id": "broken-ignore-resource-checker", "detected": broken_accepts and runtime_caught,
+                     "broken_claimed_checked": broken_accepts, "independent_runtime_rejected": runtime_caught})
+    broken_evidence = e.attach_evidence(changed, receipt, oracle_version(), broken=True)
+    controls.append({"id": "broken-attach-stale-test", "detected": broken_evidence["evidence"][-1]["state"] == "tested" and
+                     broken_evidence["evidence"][-1]["revision"] != changed["revision"]})
+    wrong = _edit("clamp", start("clamp"), e.lit(0))["state"]
+    wrong_grade = grade_state("clamp", wrong)
+    controls.append({"id": "broken-static-means-correct", "detected": wrong["analysis"]["status"] == "checked" and not wrong_grade["passed"]})
+    controls.append({"id": "broken-refuse-everything", "detected": all(row["passed"] for row in sequences if row["id"].endswith("successful-construction"))})
+
+    supported = ["hole", "lit", "var", "add", "sub", "mul", "mod", "eq", "lt", "if", "let", "map", "filter", "abs", "parse_digit", "sum", "len", "read", "release"]
+    coverage_witnesses = {"filter": reference("callback"), "mod": e.binary("mod", e.var(), e.lit(2)),
+                          "let": {"op": "let", "value": e.var(), "body": e.var("v")}}
+    unoffered_checks = {name: e.check(ast, "ListInt" if name == "filter" else "Int",
+                                   "ListInt" if name == "filter" else "Int")["status"] for name, ast in coverage_witnesses.items()}
+    unsupported = _edit("clamp", start("clamp"), {"op": "fold"})
+    return {"passed": all(row["passed"] for row in sequences) and all(row["detected"] for row in controls) and not unsupported["accepted"],
+            "sequences": sequences, "sequence_count": len(sequences), "controls": controls,
+            "coverage": {"supported_operation_count": len(supported), "supported_operations": supported,
+                         "unoffered_valid_witnesses": unoffered_checks, "unsupported_construct": "fold",
+                         "unsupported_rejected": not unsupported["accepted"],
+                         "scope": "operation families, not a completeness theorem or Fire coverage"},
+            "model_calls": 0, "live_loop_measurements": "parent runner pending; no model speed inference"}
+
+END FILE

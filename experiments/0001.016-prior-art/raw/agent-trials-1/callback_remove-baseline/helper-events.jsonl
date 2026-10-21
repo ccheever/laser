@@ -1,0 +1,1 @@
+{"event": "public_test_child", "pid": 97906, "returncode": 0, "timed_out": false, "stdout": "[\"a\", \"b\"]\n", "stderr": "", "observation": ["a", "b"]}

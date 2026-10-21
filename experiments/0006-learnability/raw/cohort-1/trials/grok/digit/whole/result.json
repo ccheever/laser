@@ -1,0 +1,65 @@
+{
+  "arm": "whole",
+  "elapsed_seconds": 4.331455583000007,
+  "finished_at": "2026-10-21T06:59:45.265075+00:00",
+  "first_accepted_edit_seconds": 4.330786708000005,
+  "grade": {
+    "details": {
+      "checked": true,
+      "failures": [],
+      "oracle": "ca0f671e334136d67c0f69ce51373bb41302922418b3c53a8c5718e611d9e4cb",
+      "revision": "2122c7dcbafa3c2b909bf4fc572dceaf264af75071e3d74798ce900c19b263a2",
+      "scope": "finite fixtures only; no general correctness claim",
+      "status": "tested",
+      "tests_run": 18
+    },
+    "passed": true
+  },
+  "id": "digit/whole",
+  "passed": true,
+  "prompt_bytes": 3008,
+  "prompt_sha256": "de6a9a5772c1e9ec0c570d257d6ec5c1832fe0fa59bfe309e984e713d47cfb5e",
+  "provider": "grok",
+  "started_at": "2026-10-21T06:59:40.933914+00:00",
+  "status": "completed",
+  "study": "construction",
+  "task": "digit",
+  "turns": [
+    {
+      "accepted_move": true,
+      "checker_seconds": 0.0007546250000132204,
+      "complete": true,
+      "elapsed_seconds": 4.32639391699999,
+      "feedback": "{\"checked_revision\": \"2122c7dcbafa3c2b909bf4fc572dceaf264af75071e3d74798ce900c19b263a2\", \"expr\": {\"op\": \"parse_digit\", \"value\": {\"name\": \"x\", \"op\": \"var\"}}, \"frontier\": [], \"obligations\": [], \"outcome\": \"checked\", \"resource_exit\": \"unavailable\", \"revision\": \"2122c7dcbafa3c2b909bf4fc572dceaf264af75071e3d74798ce900c19b263a2\", \"tests\": \"pending\"}",
+      "parsed": {
+        "declared_tools": [],
+        "errors": [],
+        "event_count": 3,
+        "models": [
+          "grok-4.7"
+        ],
+        "tool_calls": [],
+        "unparsed": [],
+        "usage": [
+          {
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 2304,
+            "input_tokens": 5696,
+            "output_tokens": 219
+          },
+          {
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 2304,
+            "input_tokens": 5696,
+            "output_tokens": 219,
+            "server_tool_use": {
+              "web_search_requests": 0
+            }
+          }
+        ]
+      },
+      "status": "completed",
+      "turn": 1
+    }
+  ]
+}

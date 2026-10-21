@@ -1,0 +1,59 @@
+{
+  "arm": "unfamiliar",
+  "elapsed_seconds": 8.439280582999999,
+  "finished_at": "2026-10-21T06:59:36.321798+00:00",
+  "first_accepted_edit_seconds": null,
+  "grade": {
+    "actual": {
+      "choice": "A"
+    },
+    "expected": {
+      "choice": "A"
+    },
+    "passed": true,
+    "reason": "correct"
+  },
+  "id": "semantics/repair/unfamiliar",
+  "passed": true,
+  "prompt_bytes": 5340,
+  "prompt_sha256": "da98457b92bacb540e61ad797960dc74d416ce04229d2e96be30cd7b3b1cb647",
+  "provider": "grok",
+  "started_at": "2026-10-21T06:59:27.882477+00:00",
+  "status": "completed",
+  "study": "semantics",
+  "task": "repair",
+  "turns": [
+    {
+      "elapsed_seconds": 8.43291095799998,
+      "parsed": {
+        "declared_tools": [],
+        "errors": [],
+        "event_count": 3,
+        "models": [
+          "grok-4.7"
+        ],
+        "tool_calls": [],
+        "unparsed": [],
+        "usage": [
+          {
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 2304,
+            "input_tokens": 6687,
+            "output_tokens": 648
+          },
+          {
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 2304,
+            "input_tokens": 6687,
+            "output_tokens": 648,
+            "server_tool_use": {
+              "web_search_requests": 0
+            }
+          }
+        ]
+      },
+      "status": "completed",
+      "turn": 1
+    }
+  ]
+}

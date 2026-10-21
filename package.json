@@ -1,7 +1,7 @@
 {
-  "name": "fire-repository",
+  "name": "laser-repository",
   "private": true,
-  "description": "Repository checks for the Fire language design; not the Fire compiler",
+  "description": "Repository checks for the Laser language design; not the Laser compiler",
   "engines": {
     "node": ">=24"
   },

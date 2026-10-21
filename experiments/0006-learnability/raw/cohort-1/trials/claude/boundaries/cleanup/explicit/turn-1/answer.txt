@@ -1,0 +1,1 @@
+{"fields":{"close":["and",["and",["get","owned"],["and",["not",["get","already_closed"]],["not",["get","transferred"]]]],["or",["get","completed"],["get","cancelled"]]],"retain":["and",["and",["get","owned"],["and",["not",["get","already_closed"]],["not",["get","transferred"]]]],["and",["not",["get","completed"]],["not",["get","cancelled"]]]]}}

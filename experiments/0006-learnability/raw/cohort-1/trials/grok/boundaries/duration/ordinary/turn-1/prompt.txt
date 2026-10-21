@@ -1,0 +1,15 @@
+Repository context: UI theme is slate; build artifact prefix is amber; documentation timezone is UTC. These facts have no effect on this function.
+Task duration (codec).
+Change wire timeout encoding from floor to ceiling seconds so a positive subsecond timeout never becomes zero. duration_ms is a signed integer millisecond duration. Accept iff duration_ms is nonnegative and ceiling(duration_ms/1000) is at most 4294967295. Output ok as boolean and seconds as the ceiling value on acceptance, otherwise seconds=0. Zero is valid. Inputs are between -10000000000000 and 10000000000000 inclusive. No saturation or wrapping is allowed.
+Inputs: duration_ms.
+Outputs: ok, seconds.
+Return ONLY strict JSON: {"fields": {each_required_output_name: expression}}.
+Expressions: integer/boolean/string literals; ["get", input_name];
+["if", condition, yes, no]; ["not", boolean]; or binary [op, a, b].
+Binary ops: eq (same scalar type), lt/le (integers), and/or (booleans),
+add/sub/mul/div/band (integers). div is floor division. No other operations.
+All required output fields must be present and no extra keys are allowed.
+No variable declarations or intermediate bindings. Repeat expressions as needed.
+Maximum 500 nodes, depth 40, response 32768 UTF-8 bytes; integer magnitude < 2^63.
+Use only declared inputs. The grader evaluates your program on unseen inputs.
+Example unrelated to these tasks: {"fields":{"doubled":["mul",2,["get","n"]]}}.

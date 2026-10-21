@@ -1,0 +1,25 @@
+{"started": "uname", "pid": 2368491}
+{"finished": "uname", "exit": 0, "seconds": 0.003809502813965082}
+{"started": "memory", "pid": 2368492}
+{"finished": "memory", "exit": 0, "seconds": 0.003541161073371768}
+{"started": "compiler", "pid": 2368493}
+{"finished": "compiler", "exit": 0, "seconds": 0.03177823801524937}
+{"started": "filesystem", "pid": 2368496}
+{"finished": "filesystem", "exit": 0, "seconds": 0.003601771779358387}
+{"started": "compile-optimized", "pid": 2368497}
+{"finished": "compile-optimized", "exit": 0, "seconds": 0.5651285010389984}
+{"started": "compile-sanitized", "pid": 2368537}
+{"finished": "compile-sanitized", "exit": 0, "seconds": 1.2672462570481002}
+{"started": "compile-c-host", "pid": 2368599}
+{"finished": "compile-c-host", "exit": 0, "seconds": 0.06474318588152528}
+{"started": "link-c-host", "pid": 2368604}
+{"finished": "link-c-host", "exit": 0, "seconds": 1.0668793830554932}
+{"started": "sanitizer-init", "pid": 2368669}
+{"finished": "sanitizer-init", "exit": 0, "seconds": 0.06463474314659834}
+{"started": "c-host", "pid": 2368673}
+{"finished": "c-host", "exit": 0, "seconds": 0.016468928894028068}
+{"started": "sanitizer-selftest", "pid": 2368675}
+{"finished": "sanitizer-selftest", "exit": 0, "seconds": 0.015949419932439923}
+{"started": "campaign", "pid": 2368677}
+{"finished": "campaign", "exit": 1, "seconds": 6.875311017036438}
+{"finished": "page-store", "pass": false}

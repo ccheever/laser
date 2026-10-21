@@ -1,0 +1,1633 @@
+{
+  "version": "surrogate-v1",
+  "seed": 6036038040,
+  "cases": 32,
+  "tasks": 8,
+  "arms": 4,
+  "passed": true,
+  "checks": [
+    {
+      "check": "revision/roundtrip/0",
+      "passed": true
+    },
+    {
+      "check": "revision/handwritten_oracle",
+      "passed": true,
+      "actual": {
+        "out": [
+          [
+            6,
+            20,
+            [
+              14,
+              12,
+              20
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "check": "revision/reject_mutant/reverse_loops",
+      "passed": true
+    },
+    {
+      "check": "revision/reject_mutant/invert_equality",
+      "passed": true
+    },
+    {
+      "check": "decoder/roundtrip/0",
+      "passed": true
+    },
+    {
+      "check": "decoder/handwritten_oracle",
+      "passed": true,
+      "actual": {
+        "out": [
+          [
+            [
+              [
+                2,
+                5
+              ],
+              [
+                3,
+                4
+              ],
+              []
+            ],
+            [
+              9
+            ],
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "check": "decoder/reject_mutant/reverse_loops",
+      "passed": true
+    },
+    {
+      "check": "decoder/reject_mutant/invert_equality",
+      "passed": true
+    },
+    {
+      "check": "alias/roundtrip/0",
+      "passed": true
+    },
+    {
+      "check": "alias/handwritten_oracle",
+      "passed": true,
+      "actual": {
+        "out": [
+          [
+            [
+              3,
+              4,
+              1,
+              3,
+              5
+            ],
+            [
+              2,
+              4,
+              1
+            ],
+            [
+              3,
+              4,
+              1,
+              3,
+              5
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "check": "alias/reject_mutant/reverse_loops",
+      "passed": true
+    },
+    {
+      "check": "alias/reject_mutant/invert_equality",
+      "passed": true
+    },
+    {
+      "check": "alias/reject_mutant/copy_bindings",
+      "passed": true
+    },
+    {
+      "check": "lifecycle/roundtrip/0",
+      "passed": true
+    },
+    {
+      "check": "lifecycle/handwritten_oracle",
+      "passed": true,
+      "actual": {
+        "out": [
+          [
+            [
+              true,
+              false
+            ],
+            [
+              [
+                "reader",
+                false
+              ]
+            ],
+            [
+              "open:reader",
+              "use:reader",
+              "close:reader",
+              "denied:reader",
+              "double-close:reader"
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "check": "lifecycle/reject_mutant/invert_equality",
+      "passed": true
+    },
+    {
+      "check": "lifecycle/reject_mutant/ignore_close",
+      "passed": true
+    },
+    {
+      "check": "nested/roundtrip/0",
+      "passed": true
+    },
+    {
+      "check": "nested/handwritten_oracle",
+      "passed": true,
+      "actual": {
+        "out": [
+          [
+            5,
+            [
+              3,
+              8,
+              0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "check": "nested/reject_mutant/reverse_loops",
+      "passed": true
+    },
+    {
+      "check": "nested/reject_mutant/invert_equality",
+      "passed": true
+    },
+    {
+      "check": "callbacks/roundtrip/0",
+      "passed": true
+    },
+    {
+      "check": "callbacks/handwritten_oracle",
+      "passed": true,
+      "actual": {
+        "out": [
+          [
+            5,
+            20,
+            [
+              5,
+              13,
+              20
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "check": "callbacks/reject_mutant/reverse_loops",
+      "passed": true
+    },
+    {
+      "check": "callbacks/reject_mutant/invert_equality",
+      "passed": true
+    },
+    {
+      "check": "construct/roundtrip/0",
+      "passed": true
+    },
+    {
+      "check": "construct/roundtrip/1",
+      "passed": true
+    },
+    {
+      "check": "construct/roundtrip/2",
+      "passed": true
+    },
+    {
+      "check": "construct/roundtrip/3",
+      "passed": true
+    },
+    {
+      "check": "construct/unique_choice",
+      "passed": true,
+      "accepted": [
+        "C"
+      ]
+    },
+    {
+      "check": "construct/candidate_grade/A",
+      "passed": true
+    },
+    {
+      "check": "construct/candidate_grade/B",
+      "passed": true
+    },
+    {
+      "check": "construct/candidate_grade/C",
+      "passed": true
+    },
+    {
+      "check": "construct/candidate_grade/D",
+      "passed": true
+    },
+    {
+      "check": "repair/roundtrip/0",
+      "passed": true
+    },
+    {
+      "check": "repair/roundtrip/1",
+      "passed": true
+    },
+    {
+      "check": "repair/roundtrip/2",
+      "passed": true
+    },
+    {
+      "check": "repair/roundtrip/3",
+      "passed": true
+    },
+    {
+      "check": "repair/unique_choice",
+      "passed": true,
+      "accepted": [
+        "A"
+      ]
+    },
+    {
+      "check": "repair/candidate_grade/A",
+      "passed": true
+    },
+    {
+      "check": "repair/candidate_grade/B",
+      "passed": true
+    },
+    {
+      "check": "repair/candidate_grade/C",
+      "passed": true
+    },
+    {
+      "check": "repair/candidate_grade/D",
+      "passed": true
+    },
+    {
+      "check": "teaching/43",
+      "passed": true
+    },
+    {
+      "check": "teaching/44",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/baseline/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/traces/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/unfamiliar/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/context_last/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/revision/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/baseline/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/traces/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/unfamiliar/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/context_last/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/decoder/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/baseline/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/traces/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/unfamiliar/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/context_last/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/alias/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/baseline/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/traces/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/unfamiliar/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/context_last/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/lifecycle/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/baseline/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/traces/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/unfamiliar/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/context_last/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/nested/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/baseline/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/traces/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/unfamiliar/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/context_last/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/callbacks/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/baseline/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/traces/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/unfamiliar/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/context_last/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/construct/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/baseline/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/baseline/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/traces/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/traces/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/unfamiliar/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/unfamiliar/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/context_last/correct",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "semantics/repair/context_last/strict_contract",
+      "passed": true
+    },
+    {
+      "check": "unsupported_syntax/import os",
+      "passed": true
+    },
+    {
+      "check": "unsupported_syntax/emit(__import__('os'))",
+      "passed": true
+    },
+    {
+      "check": "unsupported_syntax/while True:\n    emit(1)",
+      "passed": true
+    },
+    {
+      "check": "unsupported_syntax/x = [n for n in data]",
+      "passed": true
+    },
+    {
+      "check": "unsupported_syntax/x.append(1)",
+      "passed": true
+    },
+    {
+      "check": "mutants/all_classes_killed",
+      "passed": true
+    }
+  ],
+  "semantic_mutants_killed": [
+    {
+      "task": "revision",
+      "mutant": "reverse_loops",
+      "output": {
+        "out": [
+          [
+            4,
+            100,
+            [
+              100
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "task": "revision",
+      "mutant": "invert_equality",
+      "output": {
+        "out": [
+          [
+            5,
+            25,
+            [
+              17,
+              25
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "task": "decoder",
+      "mutant": "reverse_loops",
+      "output": {
+        "out": [
+          [
+            [
+              [
+                9
+              ],
+              [],
+              [
+                7
+              ]
+            ],
+            [
+              5,
+              2
+            ],
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "task": "decoder",
+      "mutant": "invert_equality",
+      "output": {
+        "out": [
+          [
+            [
+              [],
+              [],
+              [
+                0
+              ],
+              [],
+              [],
+              [
+                0,
+                0
+              ]
+            ],
+            [],
+            1
+          ]
+        ]
+      }
+    },
+    {
+      "task": "alias",
+      "mutant": "reverse_loops",
+      "output": {
+        "out": [
+          [
+            [
+              3,
+              4,
+              1,
+              5,
+              3
+            ],
+            [
+              2,
+              4,
+              1
+            ],
+            [
+              3,
+              4,
+              1,
+              5,
+              3
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "task": "alias",
+      "mutant": "invert_equality",
+      "output": {
+        "out": [
+          [
+            [
+              8,
+              4,
+              1,
+              2
+            ],
+            [
+              2,
+              4,
+              1
+            ],
+            [
+              8,
+              4,
+              1,
+              2
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "task": "alias",
+      "mutant": "copy_bindings",
+      "output": {
+        "out": [
+          [
+            [
+              2,
+              4,
+              1
+            ],
+            [
+              2,
+              4,
+              1
+            ],
+            [
+              3,
+              4,
+              1,
+              3,
+              5
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "task": "lifecycle",
+      "mutant": "invert_equality",
+      "output": {
+        "out": [
+          [
+            [
+              false
+            ],
+            [
+              [
+                "reader",
+                false
+              ]
+            ],
+            [
+              "open:reader",
+              "close:reader",
+              "denied:reader",
+              "double-close:reader",
+              "double-close:reader"
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "task": "lifecycle",
+      "mutant": "ignore_close",
+      "output": {
+        "out": [
+          [
+            [
+              true,
+              true
+            ],
+            [
+              [
+                "reader",
+                true
+              ]
+            ],
+            [
+              "open:reader",
+              "use:reader",
+              "close:reader",
+              "use:reader",
+              "close:reader"
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "task": "nested",
+      "mutant": "reverse_loops",
+      "output": {
+        "out": [
+          [
+            5,
+            [
+              5,
+              8,
+              0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "task": "nested",
+      "mutant": "invert_equality",
+      "output": {
+        "out": [
+          [
+            6,
+            [
+              0,
+              10,
+              0
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "task": "callbacks",
+      "mutant": "reverse_loops",
+      "output": {
+        "out": [
+          [
+            3,
+            13,
+            [
+              8,
+              13
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "task": "callbacks",
+      "mutant": "invert_equality",
+      "output": {
+        "out": [
+          [
+            3,
+            7,
+            [
+              7
+            ]
+          ]
+        ]
+      }
+    }
+  ],
+  "model_trials": "not run by this module"
+}

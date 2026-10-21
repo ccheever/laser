@@ -1,0 +1,125 @@
+{
+  "analysis": {
+    "holes": [],
+    "nodes": 14,
+    "resource_exit": "closed",
+    "status": "checked"
+  },
+  "checked": {
+    "expr": {
+      "body": {
+        "op": "release",
+        "value": {
+          "cond": {
+            "left": {
+              "name": "v",
+              "op": "var"
+            },
+            "op": "lt",
+            "right": {
+              "op": "lit",
+              "value": 0
+            }
+          },
+          "else": {
+            "cond": {
+              "left": {
+                "name": "v",
+                "op": "var"
+              },
+              "op": "eq",
+              "right": {
+                "op": "lit",
+                "value": 0
+              }
+            },
+            "else": {
+              "op": "lit",
+              "value": 2
+            },
+            "op": "if",
+            "then": {
+              "op": "lit",
+              "value": 0
+            }
+          },
+          "op": "if",
+          "then": {
+            "op": "lit",
+            "value": 1
+          }
+        }
+      },
+      "op": "let",
+      "value": {
+        "op": "read"
+      }
+    },
+    "revision": "cf746b384f9cdefef3d15ea72bea4ac89d1e697d21c0e001b6cc9ec89adea6e9"
+  },
+  "contract": 0,
+  "evidence": [],
+  "expr": {
+    "body": {
+      "op": "release",
+      "value": {
+        "cond": {
+          "left": {
+            "name": "v",
+            "op": "var"
+          },
+          "op": "lt",
+          "right": {
+            "op": "lit",
+            "value": 0
+          }
+        },
+        "else": {
+          "cond": {
+            "left": {
+              "name": "v",
+              "op": "var"
+            },
+            "op": "eq",
+            "right": {
+              "op": "lit",
+              "value": 0
+            }
+          },
+          "else": {
+            "op": "lit",
+            "value": 2
+          },
+          "op": "if",
+          "then": {
+            "op": "lit",
+            "value": 0
+          }
+        },
+        "op": "if",
+        "then": {
+          "op": "lit",
+          "value": 1
+        }
+      }
+    },
+    "op": "let",
+    "value": {
+      "op": "read"
+    }
+  },
+  "generation": 1,
+  "history": [
+    {
+      "expr": {
+        "op": "hole"
+      },
+      "revision": "84819765f81c63aaffa23f236a9578117cdac4df937ed820a372b036d1c02cd9"
+    }
+  ],
+  "input_type": "Int",
+  "output_type": "Int",
+  "resource": true,
+  "revision": "cf746b384f9cdefef3d15ea72bea4ac89d1e697d21c0e001b6cc9ec89adea6e9",
+  "task": "branch"
+}

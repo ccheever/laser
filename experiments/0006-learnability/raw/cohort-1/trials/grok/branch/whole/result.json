@@ -1,0 +1,65 @@
+{
+  "arm": "whole",
+  "elapsed_seconds": 13.238019792000017,
+  "finished_at": "2026-10-21T06:59:32.733612+00:00",
+  "first_accepted_edit_seconds": 13.236812500000013,
+  "grade": {
+    "details": {
+      "checked": true,
+      "failures": [],
+      "oracle": "ca0f671e334136d67c0f69ce51373bb41302922418b3c53a8c5718e611d9e4cb",
+      "revision": "bcb3bbf6bb37ea256a70e0a519b3c1e20e72b9e4f28ec3a2963b9cf844ee6697",
+      "scope": "finite fixtures only; no general correctness claim",
+      "status": "tested",
+      "tests_run": 24
+    },
+    "passed": true
+  },
+  "id": "branch/whole",
+  "passed": true,
+  "prompt_bytes": 3089,
+  "prompt_sha256": "78539d85ede99d7602a3163abab903a6b469de9c22f6aceba5bf4c4d4cf0d6c3",
+  "provider": "grok",
+  "started_at": "2026-10-21T06:59:19.495681+00:00",
+  "status": "completed",
+  "study": "construction",
+  "task": "branch",
+  "turns": [
+    {
+      "accepted_move": true,
+      "checker_seconds": 0.0024562499999944976,
+      "complete": true,
+      "elapsed_seconds": 13.233079042000014,
+      "feedback": "{\"checked_revision\": \"bcb3bbf6bb37ea256a70e0a519b3c1e20e72b9e4f28ec3a2963b9cf844ee6697\", \"expr\": {\"op\": \"release\", \"value\": {\"body\": {\"cond\": {\"left\": {\"name\": \"v\", \"op\": \"var\"}, \"op\": \"lt\", \"right\": {\"op\": \"lit\", \"value\": 0}}, \"else\": {\"cond\": {\"left\": {\"name\": \"v\", \"op\": \"var\"}, \"op\": \"eq\", \"right\": {\"op\": \"lit\", \"value\": 0}}, \"else\": {\"op\": \"lit\", \"value\": 2}, \"op\": \"if\", \"then\": {\"op\": \"lit\", \"value\": 0}}, \"op\": \"if\", \"then\": {\"op\": \"lit\", \"value\": 1}}, \"op\": \"let\", \"value\": {\"op\": \"read\"}}}, \"frontier\": [], \"obligations\": [], \"outcome\": \"checked\", \"resource_exit\": \"closed\", \"revision\": \"bcb3bbf6bb37ea256a70e0a519b3c1e20e72b9e4f28ec3a2963b9cf844ee6697\", \"tests\": \"pending\"}",
+      "parsed": {
+        "declared_tools": [],
+        "errors": [],
+        "event_count": 3,
+        "models": [
+          "grok-4.7"
+        ],
+        "tool_calls": [],
+        "unparsed": [],
+        "usage": [
+          {
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 1152,
+            "input_tokens": 6866,
+            "output_tokens": 1136
+          },
+          {
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 1152,
+            "input_tokens": 6866,
+            "output_tokens": 1136,
+            "server_tool_use": {
+              "web_search_requests": 0
+            }
+          }
+        ]
+      },
+      "status": "completed",
+      "turn": 1
+    }
+  ]
+}

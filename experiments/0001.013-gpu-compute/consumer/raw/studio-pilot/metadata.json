@@ -1,0 +1,419 @@
+{
+  "started_utc": "2026-10-21T07:54:41.678360+00:00",
+  "supervisor_pid": 68591,
+  "consumer": {
+    "revision": "814f12e7250af76f86d828c44b5c208cdd4ba292",
+    "source_sha256": {
+      "host/apple/Sources/ExactKit/SvgFilterGPU.swift": "9820d79d8abc0c782c816999aaf035bd91064ffbf3ef326a789bcc7aaca44124",
+      "host/apple/Sources/ExactKit/SvgFilterLive.swift": "a18dc6652544c71baea9c50271c663ec8991e632113bdcdcb519c8f991968c32",
+      "host/apple/Sources/ExactKit/SvgFilterMetal.swift": "094e37fea196092371d128d6ec07e8ac774282611a17f83c1f42cb14b7605406",
+      "host/apple/metal/SvgFilter.metal": "114f91afad1e05c19841196c3c8564c645e9f98f32bf2781981d499011beebb1",
+      "host/apple/tests/ExactKitTests/SvgFilterMetalTests.swift": "e243723475fd31af58d55104eea63fd18111b1fef1b32b385ec30f3f5d2286b6",
+      "host/svg-raster/src/abi.rs": "916b2748c76173755bb26b999ee619a1fde9d108d7862ef017c5fb84a8292256",
+      "host/svg-raster/src/filter.rs": "e4c8c136f4ddc3e53a26ab0a2b8adecf4f8e88a1b4238e00242dda278d6a4d66",
+      "host/svg-raster/src/filter/blend.rs": "7fc99ceadc89fff417bc0f556bc605ce1668b3b6af5a00af3d60e05835eaa295",
+      "host/svg-raster/src/filter/light.rs": "5bd6813ce799309642b4463105d66da3720d4e47c3d71f96e71d640d623c4775",
+      "host/svg-raster/src/filter/noise.rs": "71ae8cac1d869d1fa0bedd25afc69ea1a513946fada3986f065c6383f5496747",
+      "host/svg-raster/src/lib.rs": "8a39c7e16a31b1536dac13416c30e56c019416e3ec745593b5c478a1566939e7",
+      "svg-filter/src/lib.rs": "30d622e4104bf997379a1abc75a397b6bec300816845883830548e76ee9d44a1"
+    },
+    "commands": [
+      {
+        "argv": [
+          "rustc",
+          "--edition=2021",
+          "--crate-name",
+          "exact_svg_filter",
+          "--crate-type",
+          "rlib",
+          "-O",
+          "-C",
+          "target-cpu=apple-m1",
+          "build/consumer/svg-filter/src/lib.rs",
+          "-o",
+          "build/libexact_svg_filter.rlib"
+        ],
+        "pid": 13302,
+        "log": "rust-filter.log",
+        "returncode": 0,
+        "seconds": 0.550478458
+      },
+      {
+        "argv": [
+          "rustc",
+          "--edition=2021",
+          "--crate-name",
+          "exact_svg_raster",
+          "--crate-type",
+          "staticlib",
+          "-O",
+          "-C",
+          "target-cpu=apple-m1",
+          "--extern",
+          "exact_svg_filter=build/libexact_svg_filter.rlib",
+          "build/consumer/host/svg-raster/src/lib.rs",
+          "-o",
+          "build/libexact_svg_raster.a"
+        ],
+        "pid": 13407,
+        "log": "rust-raster.log",
+        "returncode": 0,
+        "seconds": 0.587655209
+      },
+      {
+        "argv": [
+          "xcrun",
+          "-sdk",
+          "macosx",
+          "metal",
+          "-c",
+          "build/consumer/host/apple/metal/SvgFilter.metal",
+          "-o",
+          "build/filter.air"
+        ],
+        "pid": 13465,
+        "log": "metal.log",
+        "returncode": 0,
+        "seconds": 2.5886971659999998
+      },
+      {
+        "argv": [
+          "xcrun",
+          "-sdk",
+          "macosx",
+          "metallib",
+          "build/filter.air",
+          "-o",
+          "build/ExactSvgFilter.metallib"
+        ],
+        "pid": 13804,
+        "log": "metallib.log",
+        "returncode": 0,
+        "seconds": 0.3643694590000006
+      },
+      {
+        "argv": [
+          "xcrun",
+          "swiftc",
+          "-O",
+          "-swift-version",
+          "5",
+          "-import-objc-header",
+          "bridge.h",
+          "build/consumer/host/apple/Sources/ExactKit/SvgFilterGPU.swift",
+          "build/consumer/host/apple/Sources/ExactKit/SvgFilterMetal.swift",
+          "harness.swift",
+          "-L",
+          "build",
+          "-lexact_svg_raster",
+          "-framework",
+          "Metal",
+          "-framework",
+          "MetalPerformanceShaders",
+          "-framework",
+          "CoreImage",
+          "-framework",
+          "CoreGraphics",
+          "-framework",
+          "IOSurface",
+          "-o",
+          "build/consumer-bench"
+        ],
+        "pid": 13824,
+        "log": "swift.log",
+        "returncode": 1,
+        "seconds": 2.5296857499999996
+      }
+    ],
+    "preparer_pid": 13269,
+    "rustc_version": "rustc 1.94.0 (4a4ef493e 2026-03-02)\nbinary: rustc\ncommit-hash: 4a4ef493e3a1488c6e321570238084b38948f6db\ncommit-date: 2026-03-02\nhost: aarch64-apple-darwin\nrelease: 1.94.0\nLLVM version: 21.1.8\n",
+    "rust_library_sha256": "89f4158bbf394ea0edd493ef727dedb320723a03f2f87d2abcabefc262f53522",
+    "remote_commands": [
+      {
+        "argv": [
+          "xcrun",
+          "-sdk",
+          "macosx",
+          "metal",
+          "-c",
+          "build/consumer/host/apple/metal/SvgFilter.metal",
+          "-o",
+          "build/filter.air"
+        ],
+        "pid": 68594,
+        "log": "metal.log",
+        "returncode": 0,
+        "seconds": 0.178437792
+      },
+      {
+        "argv": [
+          "xcrun",
+          "-sdk",
+          "macosx",
+          "metallib",
+          "build/filter.air",
+          "-o",
+          "build/ExactSvgFilter.metallib"
+        ],
+        "pid": 68603,
+        "log": "metallib.log",
+        "returncode": 0,
+        "seconds": 0.015386666999999993
+      },
+      {
+        "argv": [
+          "xcrun",
+          "swiftc",
+          "-O",
+          "-swift-version",
+          "5",
+          "-import-objc-header",
+          "bridge.h",
+          "build/consumer/host/apple/Sources/ExactKit/SvgFilterGPU.swift",
+          "build/consumer/host/apple/Sources/ExactKit/SvgFilterMetal.swift",
+          "harness.swift",
+          "-L",
+          "build",
+          "-lexact_svg_raster",
+          "-framework",
+          "Metal",
+          "-framework",
+          "MetalPerformanceShaders",
+          "-framework",
+          "CoreImage",
+          "-framework",
+          "CoreGraphics",
+          "-framework",
+          "IOSurface",
+          "-o",
+          "build/consumer-bench"
+        ],
+        "pid": 68604,
+        "log": "swift.log",
+        "returncode": 0,
+        "seconds": 2.719372583
+      }
+    ],
+    "executable_sha256": "10d66a366be115d5a4fe50558ba94577775636133621aed96f78d35eab1ca1ec",
+    "metallib_sha256": "5da6dfc15c8af35f2405ba006201c08577b60884e184d01d1353c0a8b1654a4c",
+    "harness_sha256": {
+      "harness.swift": "f414a93c81b623c783cd7b28ef9417d1996651b154261b039d08d625453b798f",
+      "bridge.h": "63bcd180fdfc5f7a2b3e31ca83a6489b904fb4b014b4274d89a7bcce24832330",
+      "prepare.py": "e55902002ead4597a6936ce8bf0fae378421adf04cf15eabbaef3ff7574f9c3b",
+      "PLAN.md": "83e01b260c3febed66d85eaec773562b4536ad4dd31899050156d6ed10a6672e"
+    }
+  },
+  "mode": "pilot",
+  "seed": 13021,
+  "commands": [
+    {
+      "argv": [
+        "/Users/ccheever/projects/fire-experiments/lanes/0001.013-gpu-20261021/consumer/build/consumer-bench",
+        "bench",
+        "metal",
+        "240",
+        "180",
+        "2",
+        "0.3",
+        "0",
+        "0"
+      ],
+      "index": 0,
+      "raw": "case-000.jsonl.gz",
+      "stderr": "case-000.stderr.log",
+      "pid": 68646,
+      "returncode": 0,
+      "wall_seconds": 0.372326,
+      "sha256": "1b4097ce037e1d7bc991917ec201454b0137bff0617ae1daf05d33de2d9cb44d",
+      "complete": true
+    },
+    {
+      "argv": [
+        "/Users/ccheever/projects/fire-experiments/lanes/0001.013-gpu-20261021/consumer/build/consumer-bench",
+        "bench",
+        "cpu",
+        "240",
+        "180",
+        "2",
+        "0.3",
+        "0",
+        "0"
+      ],
+      "index": 1,
+      "raw": "case-001.jsonl.gz",
+      "stderr": "case-001.stderr.log",
+      "pid": 68657,
+      "returncode": 0,
+      "wall_seconds": 0.363824708,
+      "sha256": "6c8c47940f049cdabda61a669ed21e5d5b3cfbc8a05c6df44ef99f1311fff90e",
+      "complete": true
+    },
+    {
+      "argv": [
+        "/Users/ccheever/projects/fire-experiments/lanes/0001.013-gpu-20261021/consumer/build/consumer-bench",
+        "bench",
+        "resident",
+        "240",
+        "180",
+        "2",
+        "0.3",
+        "0",
+        "0"
+      ],
+      "index": 2,
+      "raw": "case-002.jsonl.gz",
+      "stderr": "case-002.stderr.log",
+      "pid": 68661,
+      "returncode": 0,
+      "wall_seconds": 0.376433083,
+      "sha256": "23104cb8e447bf7b71cc3808a72b94aa485b5973b909726d54f1ef7950c0be56",
+      "complete": true
+    },
+    {
+      "argv": [
+        "/Users/ccheever/projects/fire-experiments/lanes/0001.013-gpu-20261021/consumer/build/consumer-bench",
+        "bench",
+        "software_ci",
+        "240",
+        "180",
+        "2",
+        "0.3",
+        "0",
+        "0"
+      ],
+      "index": 3,
+      "raw": "case-003.jsonl.gz",
+      "stderr": "case-003.stderr.log",
+      "pid": 68662,
+      "returncode": 0,
+      "wall_seconds": 0.3559036659999999,
+      "sha256": "42c912e2b780352a6ee3d410ee7a20ddfd35f4c32b632bbefe2bffa524d78243",
+      "complete": true
+    },
+    {
+      "argv": [
+        "/Users/ccheever/projects/fire-experiments/lanes/0001.013-gpu-20261021/consumer/build/consumer-bench",
+        "bench",
+        "ci",
+        "240",
+        "180",
+        "2",
+        "0.3",
+        "0",
+        "0"
+      ],
+      "index": 4,
+      "raw": "case-004.jsonl.gz",
+      "stderr": "case-004.stderr.log",
+      "pid": 68667,
+      "returncode": 0,
+      "wall_seconds": 0.3562054590000001,
+      "sha256": "6f8d837ba77650af967c00284f1ae6c78e3f681847f2bc72c3b0e2ac6037bd50",
+      "complete": true
+    }
+  ],
+  "source_sha256": {
+    "harness.swift": "f414a93c81b623c783cd7b28ef9417d1996651b154261b039d08d625453b798f",
+    "bridge.h": "63bcd180fdfc5f7a2b3e31ca83a6489b904fb4b014b4274d89a7bcce24832330",
+    "prepare.py": "e55902002ead4597a6936ce8bf0fae378421adf04cf15eabbaef3ff7574f9c3b",
+    "run.py": "b46c8fa4531ec54fbdcfc9d601d7c3bfe465280d2f307c1f97b0e4bd9e209dea",
+    "PLAN.md": "83e01b260c3febed66d85eaec773562b4536ad4dd31899050156d6ed10a6672e"
+  },
+  "environment": [
+    {
+      "argv": [
+        "uname",
+        "-smr"
+      ],
+      "returncode": 0,
+      "stdout": "Darwin 27.0.0 arm64\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "sysctl",
+        "hw.model",
+        "hw.memsize",
+        "hw.ncpu",
+        "vm.loadavg"
+      ],
+      "returncode": 0,
+      "stdout": "hw.model: Mac17,15\nhw.memsize: 274877906944\nhw.ncpu: 36\nvm.loadavg: { 6.50 5.59 7.15 }\n",
+      "stderr": ""
+    },
+    {
+      "argv": [
+        "xcrun",
+        "swiftc",
+        "--version"
+      ],
+      "returncode": 0,
+      "stdout": "Apple Swift version 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)\nTarget: arm64-apple-macosx27.0.0\n",
+      "stderr": "swift-driver version: 1.168.6 "
+    },
+    {
+      "argv": [
+        "xcrun",
+        "--show-sdk-version"
+      ],
+      "returncode": 0,
+      "stdout": "27.0\n",
+      "stderr": ""
+    }
+  ],
+  "schedule": [
+    [
+      "bench",
+      "metal",
+      "240",
+      "180",
+      "2",
+      "0.3",
+      "0",
+      "0"
+    ],
+    [
+      "bench",
+      "cpu",
+      "240",
+      "180",
+      "2",
+      "0.3",
+      "0",
+      "0"
+    ],
+    [
+      "bench",
+      "resident",
+      "240",
+      "180",
+      "2",
+      "0.3",
+      "0",
+      "0"
+    ],
+    [
+      "bench",
+      "software_ci",
+      "240",
+      "180",
+      "2",
+      "0.3",
+      "0",
+      "0"
+    ],
+    [
+      "bench",
+      "ci",
+      "240",
+      "180",
+      "2",
+      "0.3",
+      "0",
+      "0"
+    ]
+  ],
+  "passed": true,
+  "finished_utc": "2026-10-21T07:54:43.607259+00:00",
+  "load_after": "vm.loadavg: { 6.50 5.59 7.15 }"
+}

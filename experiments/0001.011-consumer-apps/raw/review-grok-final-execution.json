@@ -1,0 +1,26 @@
+{
+  "command": [
+    "grok",
+    "--model",
+    "grok-4.7",
+    "--reasoning-effort",
+    "high",
+    "--no-subagents",
+    "--disable-web-search",
+    "--tools",
+    "",
+    "--max-turns",
+    "1",
+    "--output-format",
+    "json",
+    "--prompt-file",
+    "/Users/ccheever/projects/fire/llp/reviews/0001.011-consumer-apps.final-input.md"
+  ],
+  "pid": 70391,
+  "started_utc": "2026-10-21T07:42:59.517596+00:00",
+  "packet_sha256": "96a7d12b90eae8deef6efe70b54fef8b2817f3ec3fa53e9b375b4d0e2d78d9f8",
+  "raw_temporary_path": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-consumer-grok-delta-ao5endcw",
+  "scope": "bounded three-correction review only",
+  "exit": 0,
+  "finished_utc": "2026-10-21T07:44:00.081079+00:00"
+}

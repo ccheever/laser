@@ -1,394 +1,387 @@
-# LLP 0002: Lean for verifying Fire and Fire programs
+<a id="llp-0002-lean-for-verifying-fire-and-fire-programs"></a>
+
+# LLP 0002: Lean for verifying Laser and Laser programs
 
 **Type:** RFC
 **Status:** Draft
-**Systems:** Language, Compiler, Kiln, Pilot, Forge
-**Author:** Claude (Fable 5.1), requested by ccheever
+**Systems:** Language, Compiler, Sunfish, Pilot, Chandler
+**Author:** Claude (Fable 5.1), requested by ccheever; Codex (replacement review)
 **Date:** 2026-10-20
-**Related:** LLP 0000, LLP 0000.000, LLP 0001
+**Related:** LLP 0000, LLP 0000.000, LLP 0001, LLP 0001.001, LLP 0001.002, LLP 0001.003, LLP 0003.012, LLP 0003.019, LLP 0003.047, LLP 0006.009, LLP 0006.010, LLP 0006.020
 
 ## Summary
 
-[confirmed] ccheever, 2026-10-20: explore whether using Lean to verify Fire
-would help, with the general goal of enhancing correctness and verifiability.
-Two uses are in scope: using Lean to verify the language itself, and using Lean
-as a tool for verifying a user program's correctness.
+[confirmed] ccheever, 2026-10-20: explore Lean for verifying the language and
+user programs, to improve correctness and verifiability.
 
-[inferred] Short answer: yes to both, at different costs, and the two uses pay
-for each other. The proposal in one paragraph:
+[inferred] Keep Lean as a candidate semantic and proof foundation. The first
+payoff is a small executable model and differential tests for the behavior the
+first product slice actually uses. Deeper proofs apply to supported subsets;
+they do not determine which ordinary applications Laser may express. A proof
+of a model, an extraction correctness argument, and a compiled program's
+correctness are separate claims.
 
-1. **Language.** Write a small executable Lean model of Fire's core (types,
-   effects, capabilities, second-class references, contracts). Use it as the
-   oracle for differential testing of Pilot and the compiler, and prove effect
-   and capability soundness for that core. Do not attempt a fully verified
-   compiler; validate individual translations where the payoff is clear.
-2. **Programs.** Make that model the shared meaning behind the graded ladder in
-   [LLP 0001 §3.2](0001-fire-language-design.rfc.md#32-graded-verification-assert--property-test--model-check--proof).
-   A function that opts into the proof tier is extracted to a pure Lean
-   definition, its contract becomes the theorem statement, automation runs
-   first, agents write what remains, and the Lean kernel is the only checker
-   anyone has to trust. Proofs are an asynchronous, cached tier in Kiln and
-   never sit on the blocking gate.
-3. **Next step.** A design-phase experiment that needs no compiler: formalize
-   the effect calculus and the `transfer` example from LLP 0001 §3.2 in Lean,
-   and record what the formalization forces LLP 0001 to pin down.
+[inferred] The replacement goal and selectable memory policies in
+[LLP 0001 §3.6](0001-fire-language-design.rfc.md#36-simpler-ownership-than-rust)
+change the scope: owned values may support simple functional extraction;
+managed identity, mutable graphs, region transitions, async cancellation, and
+foreign callbacks need explicit state and lifetime semantics. Second-class
+references alone do not prove that every function is pure or memory-safe.
 
-[observed] This document allocates no implementation project and changes
-nothing in [NOT-DOING](../rules/NOT-DOING.md). Under the
-[rules](../rules/RULES.md), unassigned exploration stays a Draft RFC.
+[observed] This remains a Draft. No Lean files, solver integration, checker,
+new CI gate, or assigned implementation project is added by this revision.
 
 ## Motivation
 
-[observed] LLP 0001 already makes verification claims that have no definition
-precise enough to prove: "the compiler proves it" for capability isolation
-([§3.1](0001-fire-language-design.rfc.md#31-effects-and-capabilities-in-the-type-system)),
-a proof tier discharged by SMT solvers (§3.2), modular and cached verification
-([§5.3](0001-fire-language-design.rfc.md#53-the-design), item 8), and the
-argument that a checkable language is an ideal RL environment
-([Part 7](0001-fire-language-design.rfc.md#part-7-the-training-data-problem-the-main-risk)).
-Every tool named for the proof tier (Verus, Dafny, SPARK, Liquid Haskell)
-trusts a solver and says nothing about Fire's own metatheory.
+[inferred] Verification should shorten the route to trustworthy changes in
+exact2 and snapback4. Model the visible values, errors, effects, callback and
+resource events needed to compare with their existing implementations. A
+smaller independently executable model can expose mistakes even before a
+soundness theorem is finished. Tests of that model remain tests.
 
-[inferred] Against the goals in [LLP 0000.000](0000.000-fire-goals.principles.md):
+[inferred] Contracts help only when they state the intended requirement. A
+function that always returns failure may satisfy a success-only postcondition.
+Review success, failure, mutation, progress, and termination claims separately.
+Keep examples and independently chosen tests alongside formal statements.
 
-- **Agent native.** The agent loop is generate, check, fix. A proof checker is
-  the strictest checker available, and agents prove things when a checker
-  gives feedback. Lean also moves human review from proofs to contracts, which
-  are shorter and closer to intent.
-- **Performance ceiling.** A proved bound removes a runtime check. Refinement
-  types and `noalloc`/`nopanic` are only worth what their checker is worth.
-- **Fast compilation.** Proofs are expensive, so they must be modular, cached by
-  hash, and off the critical path. Lean's per-module artifacts fit Kiln's
-  content-addressed design if extraction is done at function granularity.
-- **TypeScript boundary.** A proved postcondition holds only under its
-  precondition, which is exactly the guard
-  [§9.4](0001-fire-language-design.rfc.md#94-the-boundary-is-the-product)
-  already generates for untrusted callers.
+## Recommendation
+
+[confirmed] ccheever, 2026-10-20: asked whether either or both uses are worth
+pursuing, with Lean or other methods, and whether to use Aristotle.
+
+[inferred] The author's assessment, offered for ccheever to accept, reject, or
+take to the panel. Pursue both uses, each in a bounded form, in this order.
+
+1. **Verifying the language: yes, as an executable model now; theorems once
+   the core stops moving; no verified compiler.** The M0 slice's observable
+   semantics (callback registration, completion, cancellation, unsubscribe,
+   resource release, one bounded codec) should exist as an independently
+   executable model used as the oracle for differential tests against Pilot and
+   the compiled targets. Its value is not theorems; it is that writing the model
+   forces the semantics to be stated, which is M0's pressure test, and it gives
+   the lockstep and shadow comparisons in
+   [LLP 0006.020](0006.020-cross-target-lockstep.rfc.md) and
+   [LLP 0006.010](0006.010-shadow-oracles-and-the-evidence-ledger.rfc.md) a
+   reference that is not itself an implementation. Lean is the right host
+   because the same definitions can later be proved about and compile to a
+   fast runtime (Cedar's model runs faster than its Rust). State the effect,
+   memory-policy, and determinism theorems now as obligations; prove effect
+   and capability soundness for the core after M2, when the core has stopped
+   changing. Validate backend lowering rules (Crocus-style) at M4, when a
+   backend exists; do not pursue a fully verified compiler.
+
+2. **Verifying programs: yes, as the top rung of a ladder whose lower rungs
+   carry most of the value.** For exact2 and snapback4 application code, the
+   `tested`, `shadowed`, and `bounded` claims of
+   [LLP 0001.003 §4.4](0001.003-fire-toolchain.spec.md#44-the-evidence-record)
+   deliver nearly all of the benefit, and the exploit check in
+   [LLP 0006.009](0006.009-spec-strength-and-unobserved-surface.rfc.md) guards
+   the weak point every 2026 study reports, specification fidelity. The
+   `proved` claim pays for a small, stable, high-consequence subset: codecs
+   and parsers, authority attenuation, crash-safe durable state, and scheduler
+   invariants, which are Exposé and snapback4 storage shapes. The first
+   deliverable is therefore not a prover but a formal meaning for `requires`,
+   `ensures`, and `old()` and an extraction of a named subset (pure value
+   functions and unique mutable inputs) to the model, as
+   [LLP 0001.002 §12](0001.002-fire-language.spec.md#12-tests-contracts-and-examples)
+   already anticipates. Lean is the right anchor for that rung: kernel-checked
+   certificates fit the evidence record, the prover market is converging on
+   Lean so the prover stays replaceable, and the model and the proof target are
+   one artifact. SMT-backed tools give better automation today at the cost of
+   instability and a solver in the trusted base; their place is inside the
+   bounded rung and as automation whose results are reconstructed or labelled
+   `trusted`.
+
+3. **Aristotle: use it, do not depend on it.** It is accessible now and good at
+   Lean, but proprietary, unpriced, and evaluated by its own vendor; Aleph is
+   built for code and not yet open; general coding agents with Lean tools close
+   many obligations. Put a stable interface (a Lean module with a `sorry`)
+   between Laser and every prover, and run one calibration experiment once a
+   dozen M1 obligations exist: the same goals to Aristotle, a general agent,
+   and an open-weight prover, recording proved, counterexample, unknown, and
+   cost ([LLP 0003.012](0003.012-harmonic-aristotle.research.md)).
+
+[inferred] Sequence and what would change the recommendation:
+
+| When | Work | Reason to revise |
+|---|---|---|
+| M0 | Executable model of the slice; contract semantics for the named subset | If the model needs separation logic or exceeds about two weeks of agent effort, keep differential testing in plain code and drop Lean for the application slice |
+| M1 | Prover calibration on a dozen real obligations | If automation closes under roughly a third at acceptable cost, the `proved` claim stays an experiment |
+| M3 to M4 | `proved` claim for the named subset; lowering-rule validation when a backend exists | If proof churn from language changes exceeds the subset's value, narrow the subset |
+| After M2 | Effect and capability soundness for the core | Only once the core calculus has stopped changing |
+
+[inferred] Not recommended: linking Lean into `laser` (drive it as a process),
+choosing the compiler's implementation language by implication (A.4), any
+product claim that contracts are proved before the evidence exists
+([NOT-DOING](../rules/NOT-DOING.md)), whole-language metatheory before M3, or
+a verified compiler.
 
 ## What Lean offers in 2026
 
-[observed] Facts with sources; the sources are listed at the end.
+[observed] Cedar documents an executable Lean model, separate Rust production
+code, and differential random testing between them
+([AWS account](https://aws.amazon.com/blogs/opensource/lean-into-verified-software-development/)).
+Aeneas is a verification toolchain for supported Rust programs
+([project](https://github.com/AeneasVerif/aeneas)). These are useful shapes,
+not evidence that arbitrary Laser code can already be extracted.
 
-| Area | State | Relevance to Fire |
-|---|---|---|
-| Automation | `grind` (E-matching, congruence closure, theory solvers), `bv_decide` (CaDiCaL with a kernel-checked certificate), `omega`, `simp`. Lean 4.34.0 (2026-09-14) runs `bv_decide` inside `grind`. The FRO roadmap for Sep 2026 to Feb 2027 lists `grind`/`bv_decide` integration, failing fast with an explanation, and agent-facing docs and errors. | Fixed-width integers and bounded loops (LLP 0001 §4.1) are what `bv_decide` decides. |
-| Program verification in Lean | `vcgen` (experimental): a verification-condition generator for monadic `do` code with `@[spec]` lemmas and loop invariants, discharged with `grind`. The roadmap continues the VC generator, a new `do` notation with intrinsic verification, and SymM. Lean-SMT replays cvc5 proofs in Lean (about 200 of 662 proof rules), kernel checked. | Infrastructure for a Dafny-style tier that still ends in a kernel-checked proof. |
-| Velvet (NUS VERSE Lab) | A Dafny-style verifier as a Lean library over a shallow monadic embedding (`Id`, `Option`, `StateT`, `ExceptT`), ghost state, nondeterminism, SMT-style automation with Lean tactics as fallback, and `#derive_tester_for`, which turns a contract into an executable tester. CAV 2026 distinguished paper; v0.1.0 on Lean 4.34.1; Apache 2.0. | The closest existing shape of Fire's graded ladder, with one spec serving test and proof. |
-| Aeneas / Charon | Rust to pure Lean models. SymCrypt work (Sept 2026): 16.7 KLOC of Rust verified with 237 KLOC of Lean, SHA-3 and ML-KEM, agents writing proofs. Ownership is what makes the model pure. A May 2026 experience report names toolchain drift, extraction limits, missing lemmas, and tactic gaps as the practical problems. | Evidence that ownership-disciplined systems code extracts to pure models and that agents can close proof obligations at scale. |
-| Cedar (AWS) | Executable Lean model, mechanized proofs, and differential random testing against the Rust implementation. Proofs found 4 validator bugs; DRT and property testing found 21 more. The compiled Lean model runs at about 5 µs per test case versus 7 µs for Rust. Releases are gated on model, proofs, and DRT being current. | The pattern for "verify the language": model in Lean, implement separately, test the two against each other. |
-| Lean-MLIR | SSA IR with regions formalized in Lean; peephole rewrites, DCE, and CSE proved; 54 of 93 modeled Alive rewrites proved automatically in the ITP 2024 paper. | Compiler-side verification is practical at the rewrite level, not the whole-compiler level. |
-| CSLib | A library "for computer science what Mathlib is for mathematics", authors including de Moura and Barrett (Feb 2026). Talos is a Wasm interpreter in Lean 4, still in development; the mature Wasm mechanizations are in Isabelle and Rocq. | PL semantics infrastructure is arriving but thin; a Wasm target semantics in Lean is not yet available. |
-| Agents | AI provers (Aristotle, Aleph, Seed-Prover, DeepSeek-Prover-V2, Goedel-Prover-V2, AlphaProof); `lean-beam` and `lean-lsp-mcp` expose Lean to agents, with speculative execution of tactics at a position. The Verus side reports repository-level proof synthesis on 849 tasks, with frontier models only, and the human-written spec staying in the trusted base. | The proof-writing half of Fire's loop inherits Lean's training data even though Fire is new. |
-| Trust | The kernel is several thousand lines of C++. Summer 2026 saw several soundness bugs, including an illicit disproof of Collatz, found by security researchers using frontier models and fixed. About 25 alternative checkers exist; Con-Leche is a verified kernel; Lean4Lean runs 20 to 50 percent slower than the C++ kernel. The roadmap adds `lake check --paranoid` (all shipped kernels) and ships the comparator for axiom audits. A `sorry` still compiles. | Release-grade claims should be checked by more than one kernel and audited for axioms and `sorry`. |
-| Embedding | Lean compiles to C; `@[extern]`/`@[export]` and `lean.h` exist but are documented as designed for internal use and unstable; structs cannot pass by value. Compiler performance work is deferred to 2027. | Drive Lean as a process with a file interface, not as a linked library. |
+[observed] The broader research on provers, tactics, throughput, and limitations
+is retained in [LLP 0003.012](0003.012-harmonic-aristotle.research.md) and
+[LLP 0003.019](0003.019-verification-and-effect-languages.research.md).
+[inferred] Choose pinned tools and supported constructs at experiment time.
+A vendor's proof benchmark, a development roadmap, or a tactic's existence
+cannot establish Laser's coverage or budget. Lean has a useful ecosystem;
+competitive automation also exists for Verus/Dafny and other systems.
+
+[observed] The second-pass survey, covering Lean's 2026 automation and trust
+state, ISA and Wasm semantics in Lean (Sail, LNSym, SpecTec), validated
+backends (Crocus, Pancake), harness automation (the Rust standard library
+contest, Flux), specification-fidelity studies, and cost ratios, is
+[LLP 0003.047](0003.047-verification-infrastructure.research.md).
 
 ## Use A: verifying the language itself
 
 ### A.1 An executable model
 
-[inferred] The highest value per unit of work is the Cedar pattern: define
-Fire's core in Lean as an executable definitional interpreter, keep the real
-toolchain separate, and run differential random testing between them. The
-model becomes the oracle for Pilot and for the compiler's debug backend, with
-inputs generated from types and preconditions as LLP 0001 §3.2 already
-proposes. Determinism by default
-([§3.3](0001-fire-language-design.rfc.md#33-determinism-by-default)) is what
-makes such testing meaningful: there is no nondeterminism to reconcile, and
-capabilities as values make I/O a monad in the model.
+[inferred] First model the selected application slice's value operations and
+observable state transitions: callback registration, completion, cancellation,
+unsubscribe, and owned resource release. Make the scheduler and host events
+explicit inputs. Separately model a bounded codec/key operation to check
+integer, string, and byte semantics. These need not constitute a complete
+formal semantics of the whole future language.
 
-[inferred] The model also answers a goal LLP 0001 Part 7 sets for the prose
-spec: one small, unambiguous definition that fits in context. Whether the Lean
-definition or the prose is normative is an open question below. Either way,
-the act of writing the model will force decisions LLP 0001 currently leaves
-informal: the effect lattice and its subtyping, closure capture under
-second-class references, integer overflow (trap or wrap), the pinned float
-semantics, the snapshot meaning of `old()`, panic versus `Result`, and the
-evaluation rules for comptime.
+[inferred] Write the model from the stated semantics and fixtures, not by
+copying the interpreter algorithm. Define the observation relation: results,
+errors, effect traces, state visible to the caller, and resource events.
+Allocator internals and physical garbage collection may be unobservable, while
+logical cleanup and invalid-handle behavior cannot silently differ by backend.
+When model and implementation disagree, neither is automatically right.
+Resolve the specification and keep a regression case.
 
 ### A.2 What to prove, in priority order
 
-[inferred] Each theorem below corresponds to a claim Fire already makes.
+[inferred] Candidate obligations for the implemented subset:
 
-1. **Effect and capability soundness.** A function whose signature lacks `io`
-   performs no I/O on any input, through any callee or closure. This is the
-   security product in §3.1 and the audit story in Part 10. Shape: an
-   instrumented operational semantics that records an effect trace; the
-   theorem says the trace is within the declared set. `noalloc` and `nopanic`
-   are instances.
-2. **Purification.** Every well-typed function under second-class references
-   ([§3.6](0001-fire-language-design.rfc.md#36-simpler-ownership-than-rust))
-   denotes a pure function from input values to output values, with `&mut`
-   parameters as explicit input and output state. This is the theorem that
-   licenses Use B: it is why a Fire function can be extracted to a Lean
-   definition without aliasing or liveness reasoning, the same property Aeneas
-   gets from Rust ownership. It also covers no use-after-free.
-3. **Determinism.** Same inputs and same capability behavior give the same
-   outputs and the same trace; seeds replay (§3.3).
-4. **Contracts.** A precise meaning for `requires`, `ensures`, and `old()`,
-   including what a failed precondition means at the TypeScript boundary.
-5. **Comptime.** Evaluation in the same semantics with no capabilities
-   ([§3.5](0001-fire-language-design.rfc.md#35-remove-opaque-metaprogramming)).
+1. Type and memory-policy safety: valid access, exclusive mutation where
+   required, no escaping region borrow, and sound inter-policy transitions.
+2. Effect/capability soundness relative to trusted primitive and foreign
+   contracts. An annotation on arbitrary FFI code is an assumption, not a
+   proof of containment.
+3. Determinism under a fixed schedule and fixed capability observations.
+   Production concurrency and distributed convergence are separate claims.
+4. Contract meaning, including error paths, `old()` snapshots, resource
+   ownership, and the difference between partial and total correctness.
+5. Extraction adequacy for a named subset, if user-program extraction is
+   implemented. Add comptime or optimization theorems only when those exist.
+
+[inferred] A purification theorem may cover alias-controlled, first-order
+code where state can be made explicit. It cannot be assumed for arbitrary
+managed graphs or callbacks. Heap models, separation reasoning, or a restricted
+proof subset may be necessary. Unsupported extraction is reported, not
+silently simplified into a different program.
 
 ### A.3 The compiler
 
-[inferred] A fully verified compiler in the CompCert style is a multi-year
-research project and is not recommended as a goal. Two cheaper forms fit
-LLP 0001's function-level design:
+[inferred] Distinguish four links:
 
-- **Translation validation per function.** Because compilation units are
-  functions with explicit signatures (§5.3), the compiler can emit, alongside
-  each artifact, a Lean obligation that the artifact refines the model of the
-  source function. Where automation closes it, the artifact carries a
-  certificate; where it does not, nothing is lost but the certificate.
-- **Verified rewrites.** Lean-MLIR shows IR rewrites with regions can be stated
-  and proved in Lean, and `bv_decide` decides the bitvector cases. Fire's
-  data-oriented IR could carry a Lean semantics for the subset of rewrites the
-  optimizer uses.
+```
+user requirement → contract/model → checked Laser semantics → target artifact
+```
 
-[inferred] Validating the IR-to-Wasm step needs a Wasm semantics in Lean. None
-is mature, so this is the part of Use A to defer or to pursue jointly with
-the Talos or CSLib efforts.
+[inferred] Kernel checking validates a theorem in its formal setting. It does
+not validate the first arrow, a buggy Laser-to-Lean translator, missing FFI
+assumptions, or an unverified code generator. Report which links have evidence
+and which remain trusted. Differential testing is valuable evidence for a
+translation but not a general proof of it.
+
+[inferred] Later, translation validation can certify a selected rewrite or
+lowering under a pinned target semantics. An unsupported instruction, memory
+operation, or foreign call leaves that obligation unknown. A verified
+arithmetic rewrite does not verify the surrounding program. A fully verified
+compiler is not a prerequisite for Laser adoption.
 
 ### A.4 Lean as the compiler's implementation language
 
-[observed] NOT-DOING excludes choosing an implementation language by
-implication from tooling, and this document does not choose one.
-
-[inferred] The trade is recorded for later: writing the compiler in Lean would
-collapse model and implementation into one artifact, as Cedar's model and
-AMO-Lean's generated code suggest, but LLP 0001 §5 wants a data-oriented
-compiler with tight control of layout and allocation, the Lean FRO has deferred
-code-generator performance work to 2027, and the FFI is documented as unstable.
-The Cedar split, model in Lean and implementation elsewhere with differential
-testing between them, keeps both options open and is the default assumption
-here.
+[inferred] No choice is made here. Model in Lean and implementation elsewhere
+preserves an independent oracle. Writing both in one language may ease reuse
+but can also reproduce the same mistake. Choose the compiler implementation
+language and backend on the first slice's engineering and feedback costs;
+this document's verification preference does not choose them indirectly.
 
 ## Use B: verifying user programs
 
-### B.1 Mapping Fire to Lean
+<a id="b1-mapping-fire-to-lean"></a>
 
-[inferred] The mapping is simple because of Fire's design choices, not in
-spite of them.
+### B.1 Mapping Laser to Lean
 
-| Fire construct | Lean counterpart | Note |
+[inferred] Each mapping has an obligation:
+
+| Laser construct | Candidate model | Required scope |
 |---|---|---|
-| Function with `&mut` and second-class references | Pure function; `&mut` becomes input and output state | Licensed by the purification theorem in A.2 |
-| Effects `io`, `alloc`, `panic`, `nondet` | Monad stack over capability interfaces (`StateT`, `ExceptT`, or a Fire monad) | The shallow embedding Velvet uses |
-| `Result` / `Option` | `Except` / `Option` | Direct |
-| Fixed-width integers | `UInt64`, `BitVec n` | `bv_decide` territory |
-| Refinement `u32 where < buf.len` | `Fin`, `Subtype`, or a hypothesis | Proves the absence of a bounds check |
-| `requires` | Hypothesis of the theorem | |
-| `ensures` with `old()` | Conclusion relating output state to input state | |
-| Bounded loops `bound 1024` | Structural recursion or `for` with a fuel bound | Termination is free |
-| Linear resources | Consumed values in the state | |
-| Capabilities | Explicit interface records | No ambient effects to model |
+| Pure value function | Lean function | Match arithmetic, evaluation order, failure, and termination |
+| Unique mutable input | Input/output state | Prove supported alias/ownership translation |
+| Managed graph or arena | Explicit heap, identity, and validity state | Model sharing, mutation, cycles, reset, and policy transitions |
+| Async task / callback | State machine and observable events | Model capture, cancellation, reentry, and resource release |
+| Foreign call | Abstract operation with assumptions | Record the trusted binding contract |
+| Fixed-width arithmetic | Bitvectors or checked integer operations | No substitution of unbounded math for machine overflow |
+| Bounded loop | Fuel or finite iteration | Define exhaustion and prove any claimed bound |
+| Contract | Proposition over the stated executions | Include assumptions, failure behavior, and termination if claimed |
 
 ### B.2 Pipeline options
 
-[inferred] Three shapes were considered.
+[inferred] Start with an independent executable model and differential tests.
+For supported program proofs, compare extraction to Lean with verifier-generated
+conditions and solver automation. If a solver result cannot be reconstructed
+or otherwise independently checked, report the solver as trusted. Do not call
+it kernel-checked. A solver-backed tool may be the better engineering choice
+for a particular obligation; the research does not justify banning it.
 
-1. **Extract, then prove in Lean.** `fire` emits one Lean module per function
-   opted into the proof tier: the model, the contract as a theorem statement,
-   and a proof slot. Automation runs first; a human or agent fills what
-   remains. This is the Aeneas shape.
-2. **VCs in `fire`, SMT first, Lean for the residue.** `fire` generates
-   verification conditions itself and discharges them with an SMT solver, as
-   LLP 0001 §3.2 proposes; what the solver cannot close goes to Lean, and
-   solver answers are replayed as Lean proofs where reconstruction exists.
-   This is the Velvet shape.
-3. **Lean only.** No separate solver; every obligation is a Lean goal with
-   Lean's own automation. Smallest trusted base, weakest automation today.
-
-[inferred] Recommendation: option 1 as the semantic anchor with option 2's
-layering of automation on top. The extracted model is what makes assert,
-test, bounded check, and proof agree about what a contract means. Lean-SMT
-and `bv_decide` already give solver-strength automation with a kernel-checked
-result, so option 2's solver can be reached from inside option 1 rather than
-by building a second verification engine in `fire`. Option 3 is the fallback
-if the solver reconstruction gap stays wide.
+[inferred] The proof format should remain inspectable and idiomatic. Pin
+libraries and measure whether using Mathlib or a smaller library improves
+proof maintenance and checking; neither an unconditional ban nor a mandatory
+large dependency follows from the agent training-data argument.
 
 ### B.3 The graded ladder with one meaning
 
-[inferred] LLP 0001 §3.2 lets each function pick a level. With a Lean model
-the levels share one statement:
+| Level | What the result establishes |
+|---|---|
+| assert | The predicate held on this execution; record checks enabled |
+| test | Selected executions met expectations under the supplied model/host |
+| bounded check | All states/inputs in the explicitly encoded finite domain satisfy the stated property, if the checker completed soundly |
+| proof | The formal theorem holds under the recorded axioms and model assumptions |
 
-| Level | Mechanism | What it establishes |
-|---|---|---|
-| assert | Runtime check in debug builds | This run |
-| test | Inputs generated from types and preconditions, run against the compiled function and the model | Sampled inputs, and that the model and the implementation agree |
-| check | `bv_decide` or `grind` over the extracted model with fixed widths and bounds | All inputs of bounded size |
-| proof | A Lean proof of the extracted statement, kernel checked | All inputs |
+[inferred] Return `proved`, `counterexample`, `unknown`, or `unsupported`
+where appropriate. Timeouts and resource limits are unknown results, not
+proof failures showing a defect. Report the bound and abstraction; bounded
+search proves unbounded correctness only with a separate completeness argument.
+Finite bitvectors and bounded loops can still produce infeasible state spaces.
+SAT/SMT or tactic automation is not guaranteed to finish cheaply.
 
-[inferred] Tiger-style constraints (fixed-size types, bounded loops, static
-allocation, LLP 0001 §4.1) make the "check" level unusually strong for Fire:
-the programs are finite enough that a SAT-backed decision procedure often is
-the proof.
+### B.4 Agents write proofs; statements are reviewed independently
 
-### B.4 Agents and the trusted base
+[inferred] Proof generation can be delegated to an agent while the statement
+and trusted assumptions remain independently reviewed, by a different agent
+family or by a human reading the specification rather than the Laser source
+([confirmed] ccheever, 2026-10-20, recorded in
+[LLP 0000.000 §1](0000.000-fire-goals.principles.md#1-extremely-agent-native)). A `sorry`, admitted
+assumption, or changed theorem cannot count as closing the original obligation.
+A proof containing an admission is an incomplete/assumption-dependent proof,
+not automatically a test result. Report all axioms and the permitted logical
+baseline rather than silently accepting any declaration with a proof-shaped
+name. Lean's reference distinguishes proofs and axioms
+([reference](https://lean-lang.org/doc/reference/latest/Axioms/)).
 
-[inferred] The evidence from Verus and from the Aeneas cryptography work is
-consistent: frontier agents can write proofs against a fixed specification at
-repository scale, and the specification stays in the trusted base. For Fire
-the specification is the contract in the signature. Human review therefore
-concentrates on contracts and on the fidelity of extraction, not on proofs.
-Three operational rules follow:
+[inferred] Additional independent kernels can reduce checker implementation
+risk when available and compatible. They do not repair a wrong model or a
+missing source-to-model argument. Record actual checkers used; do not impose
+multi-kernel infrastructure as a prerequisite for the first useful slice.
 
-- A proof containing `sorry` or a non-standard axiom is a test, not a proof,
-  and Forge must say so. The standard axioms are `propext`, `Quot.sound`, and
-  `Classical.choice`; the comparator tool audits the rest.
-- Release-grade certificates should be checked by more than one kernel, as the
-  summer 2026 soundness bugs showed is prudent.
-- The agent interface is Lean's own (`lean-beam`, LSP), not a Fire wrapper,
-  so proof-writing agents keep their existing priors and tools.
+[inferred] Keep the prover replaceable. The obligation format is a Lean module
+with the statement and a `sorry`; any prover may fill it, and the certificate
+records which one did and at what cost
+([LLP 0003.012](0003.012-harmonic-aristotle.research.md#peers-and-access-october-2026)).
+Statement review stays independent of whichever prover wrote the proof.
 
 ### B.5 Budgets and operations
 
-[observed] The rules say nothing blocks on verification slower than 60
-seconds, and NOT-DOING excludes SMT solver integration from the current
-adoption.
+[inferred] Expensive proof search stays outside the repository's 60-second
+blocking gate and Pilot's interactive path. A claimed release guarantee must
+still have completed evidence for the exact artifact; asynchronous execution
+does not waive that obligation. Ordinary code can ship with clearly stated
+static checks and tests rather than pretending to be proved.
 
-[inferred] Consequences:
+[inferred] Cache by model, statement, source/IR, relevant callee contracts and
+implementation obligations, target, memory policy, compiler/extractor, solver,
+kernel, library versions, options, and admitted assumptions. A body edit may
+invalidate callers through extraction, inlining, or shared model definitions.
+Separate reusable caller reasoning from the obligation that the new callee
+still meets its contract. Do not promise exactly one function rechecked.
 
-- Proofs are an asynchronous tier. Automation gets a bounded attempt inside
-  the test budget; everything else runs in Kiln, attributed to the commit,
-  with results cached by the hash of model, statement, proof, callee
-  contracts, and toolchain. A body edit re-proves one function; an interface
-  edit re-proves its callers, exactly as §5.3 item 8 intends.
-- One Lean module per function keeps checking parallel and cache-friendly at
-  the same grain as compilation.
-- Pin one Lean toolchain per Fire edition and do not depend on Mathlib in
-  generated code (Velvet's root build makes the same choice). Toolchain drift
-  is the top practical complaint in the 2026 experience reports.
-- Drive Lean as a subprocess over files; do not link against its runtime.
+[inferred] Use simple files/process interfaces initially. One module per
+function, dedicated certificate services, or remote proof farms require
+measurements showing their benefit. Cost overruns become explicit unknown
+results and observations for tuning the proof tier, not a new repository gate.
 
 ## Design sketch
 
-[inferred] Illustrative only; neither syntax is a parser spec. The Fire side
-adds a per-function level to the contract block of LLP 0001 §3.2:
+[inferred] For a transfer operation, the contract should say what succeeds
+and what failure preserves, for example:
 
 ```
-fn transfer(l: &mut Ledger, from: AccountId, to: AccountId, amt: u64) -> Result<(), TxError>
-    requires from != to
-    ensures  l.total() == old(l.total())
-    verify   proof              // assert | test | check | proof
+success: the requested debit/credit occurs, checked balances stay in range,
+         unrelated accounts are unchanged, and total is conserved
+failure: the specified error is returned and the ledger is unchanged
+termination: claimed separately, if supported
 ```
 
-The extracted Lean module, generated by `fire`, edited only through the
-source or a proof block:
+[inferred] A proof artifact would identify the precise statement, semantic
+model, source revision, memory policy, domain bounds, assumptions, tool versions,
+actual checkers, and compilation relation. A model proof without validated
+lowering is labelled “model proved; lowering trusted.” No illustrative JSON
+record substitutes for an implemented checker.
 
-```lean
--- generated from ledger.fire :: transfer
-def transfer (l : Ledger) (src dst : AccountId) (amt : UInt64) :
-    Except TxError Ledger := ...   -- `&mut Ledger` becomes input and output state;
-                                   -- `from` is renamed because it is a Lean keyword
-
-theorem transfer.ensures (l : Ledger) (src dst : AccountId) (amt : UInt64)
-    (h_req : src ≠ dst) :
-    ∀ l', transfer l src dst amt = .ok l' → l'.total = l.total := by
-  grind [transfer]                 -- or an agent-written proof when automation stops
-```
-
-The certificate Kiln stores and Forge displays:
-
-```jsonc
-{
-  "definition": "sha256:…",          // content-addressed ID, LLP 0001 §3.4
-  "contract": "sha256:…",
-  "callee_contracts": ["sha256:…"],  // interfaces only, LLP 0001 §5.3 item 8
-  "model": "sha256:…", "proof": "sha256:…",
-  "toolchain": "lean-4.34.1",
-  "checkers": ["lean", "nanoda"],
-  "axioms": ["propext", "Quot.sound", "Classical.choice"],
-  "sorry": false
-}
-```
-
-[inferred] Phasing, aligned with
-[LLP 0001 Part 8](0001-fire-language-design.rfc.md#part-8-a-pragmatic-path).
-Each phase needs an implementer and a date before it binds anything.
-
-| Phase | Lean work | Depends on |
-|---|---|---|
-| 0 (design, now) | Core calculus as an executable Lean model; soundness theorems stated; the `transfer` example proved by hand; a list of decisions the model forced | Nothing runnable |
-| 1 (front end) | Extraction of the pure subset; differential testing of Pilot against the model; effect soundness proved for the core | A parser and type checker |
-| 2 (backend, cache) | Automation layering, Kiln certificates, Forge status, translation validation of selected rewrites and of IR to Wasm for a core | Kiln, a backend, a Wasm semantics in Lean |
+| Language milestone | Verification work to consider |
+|---|---|
+| M0 | Define observations and tiny state/resource models for the policy comparison |
+| M1–M2 | Differential tests of Pilot and the first compiled target; support and refusal fixtures |
+| M3–M4 | Cross-target codec and lifetime conformance; selected proof/extraction experiment if it removes real risk |
+| M5 | Extend conformance and selected verification to remaining product migrations; add automation, caching or translation validation only where measured risk or cost justifies it |
 
 ## Alternatives considered
 
-[inferred]
+[inferred] Lean, Rocq, Isabelle, SMT-backed tools, and executable models each
+have relevant strengths. Existing tool support and the target semantics matter
+more than prover branding. Reuse mature verification at retained dependency
+boundaries. Keep the first Laser prototype useful without making a novel
+whole-language proof pipeline its critical path.
 
-- **Rocq (Coq).** The strongest PL-metatheory and verified-compiler track
-  record (CompCert, Iris, WasmCert). Lean is preferred because the AI prover
-  ecosystem, the agent tooling, and the FRO's verification roadmap are
-  concentrated there, and because Lean is a credible programming language for
-  the executable model.
-- **Isabelle.** Mature Wasm mechanization and strong Sledgehammer automation;
-  same ecosystem argument against.
-- **SMT-only (Verus, Dafny, Why3).** Best automation and latency, proven at
-  scale at Microsoft and AWS. No proof terms, a solver in the trusted base,
-  and no path to Fire's own metatheory. Kept as the automation layer inside
-  the Lean design rather than as the foundation.
-- **F\*.** Strong SMT automation and an Aeneas backend; a smaller community
-  and no comparable agent ecosystem.
-- **K framework.** Executable semantics with derived tools; not a proof
-  assistant with a small checkable kernel.
-- **No formal tier.** Keeps LLP 0001's claims as claims. Rejected by the
-  stated goal of this exploration.
+[inferred] Why Lean is the anchor rather than a peer, as of October 2026
+([LLP 0003.012](0003.012-harmonic-aristotle.research.md#peers-and-access-october-2026),
+[LLP 0003.019](0003.019-verification-and-effect-languages.research.md),
+[LLP 0003.047](0003.047-verification-infrastructure.research.md)):
+
+| Candidate | Strength | Why not the spine |
+|---|---|---|
+| Rocq | Strongest record for metatheory and verified compilers (CompCert, Iris, WasmCert); agent tools exist (Rango, AutoRocq) | Prover ecosystem, agent tooling, and the FRO verification roadmap concentrate on Lean; Lean also runs the executable model fast |
+| Isabelle | Sledgehammer automation; a Wasm mechanization | No comparable 2026 AI prover activity found |
+| Dafny, Verus, Why3 | Best automation and latency today; proven at Microsoft and AWS; agents close far more goals | Solver in the trusted base, measured instability, no small kernel, no path to Laser's own metatheory; Verus is Rust-specific. Kept as the automation layer, not the foundation |
+| F* | SMT plus dependent types; an Aeneas backend | Smaller community, no prover ecosystem |
+| K framework | Executable semantics with derived tools | Not a proof assistant with a small checkable kernel |
+| Imandra | Commercial neurosymbolic reasoning over Python, Java, COBOL | Proprietary engine, no small kernel, no community corpus |
+| No formal tier | Nothing to maintain | Leaves LLP 0001's claims as claims |
 
 ## Risks and costs
 
-[inferred]
+[inferred] Primary risks are specification fidelity, unsupported extraction,
+FFI assumptions, memory-policy composition, proof churn, solver instability,
+and maintaining independent semantics. Pin versions, expose evidence scope,
+and concentrate verification on the chosen product behavior. No benchmark from
+another prover or language fixes Laser's proof-to-code ratio or success rate.
 
-- **Two semantics to keep in sync** (model and implementation). Mitigated by
-  differential testing and by modeling only the core; this is the Cedar
-  cost, and Cedar found it worth paying.
-- **Proof churn before 1.0.** The language is unstable and "delete; don't
-  deprecate" means proofs break. Agents regenerating proofs is the intended
-  answer, and it costs compute that Kiln should meter.
-- **Latency.** Lean elaboration runs seconds to minutes; it must never reach
-  the 60-second gate or the 100 ms Pilot target.
-- **Toolchain drift.** Monthly Lean releases and fast-moving libraries; pin
-  per edition, avoid Mathlib in generated code.
-- **Specification fidelity.** The contract is the trusted base. Bad contracts
-  prove the wrong thing; review budget moves there.
-- **Kernel soundness.** Real bugs occurred in 2026; multi-kernel checking for
-  release claims, and no single-kernel claims in Forge.
-- **Novel extraction shapes.** AI provers know Lean, not Fire's generated
-  Lean. Keep the extraction idiomatic and small.
-- **Scope.** NOT-DOING fences SMT integration and the compiler. This RFC
-  proposes, and Phase 0 needs only a Lean toolchain and a directory of
-  definitions, but even that addition needs explicit authorization.
+[inferred] Gaps with no mature Lean answer in October 2026
+([LLP 0003.047](0003.047-verification-infrastructure.research.md)):
+
+| Need | State | Consequence for Laser |
+|---|---|---|
+| Concurrency proofs | Iris-Lean lacks atomic triples and total weakest preconditions | Async and data-race claims stay on the test, bounded, and shadow rungs |
+| Floating point | FloatSpec's Flocq port is incomplete; `Float` is opaque to the kernel | Pinned-float claims need a model before any proof |
+| Wasm semantics | SpecTec's Lean backend is begun, Talos is early | First translation validation targets the C lowering or LNSym's Arm semantics |
 
 ## Open questions
 
-- Which is normative, the prose spec or the Lean model? One must be, and the
-  other derived or tested against it.
-- Is the extracted model a shallow embedding (Velvet style) or an instance of
-  the deep core semantics with an adequacy proof? The former is practical
-  now; the latter is what makes A.2 item 2 apply to real programs.
-- Where do proofs live: a sibling `.lean` file, an inline proof block in
-  `.fire`, or only in Kiln? Agents edit them, humans review contracts.
-- What is the bounded automation budget per function, and what does a
-  partial result look like in the compiler's query API (§3.4)?
-- Does the proof tier get a toolchain name alongside `fire`, `kiln`, `pilot`,
-  and `forge`, or is it a mode of `fire`?
-- Should the Wasm backend wait for a Lean Wasm semantics, or should the first
-  translation validation target the C backend of Phase 1?
-- Who implements Phase 0, and by when? Until answered, this RFC binds nothing.
+[inferred] Which slice semantics are normative once implemented; which
+memory-policy transitions are supported; whether program extraction is worth
+its maintenance cost; and which obligations need proofs rather than tests.
+These are experiments within LLP 0001 Part 8, with no implementer or date yet.
 
 ## Sources
 
-- Lean release notes: [4.34.0](https://lean-lang.org/doc/reference/latest/releases/v4.34.0/), [4.33.0](https://lean-lang.org/doc/reference/latest/releases/v4.33.0/), [4.30.0](https://lean-lang.org/doc/reference/latest/releases/v4.30.0/)
-- [Lean FRO Year 4 Part 1 roadmap](https://lean-lang.org/fro/roadmap/y4-1/)
-- [The `grind` tactic](https://lean-lang.org/doc/reference/latest/The--grind--tactic/) and [the `vcgen` tactic](https://lean-lang.org/doc/reference/4.36.0-rc1/The--vcgen--tactic/)
-- [Lean FFI reference](https://lean-lang.org/doc/reference/latest/Run-Time-Code/Foreign-Function-Interface/)
-- [Lean-SMT](https://arxiv.org/abs/2505.15796)
-- [Velvet on Reservoir](https://reservoir.lean-lang.org/@verse-lab/Velvet), [CAV 2026 award note](https://www.comp.nus.edu.sg/bytes/associate-professor-ilya-sergey-and-team-win-distinguished-paper-award-at-cav-2026/)
-- [Aeneas](https://github.com/AeneasVerif/aeneas), [Scaling Verification of Cryptographic Software with Aeneas, Rust, and Lean](https://arxiv.org/abs/2609.15648), [A Rust-to-Lean Verification Pipeline with AI Provers](https://arxiv.org/abs/2605.30106)
-- [How We Built Cedar: A Verification-Guided Approach](https://arxiv.org/abs/2407.01688), [AWS: Lean into verified software development](https://aws.amazon.com/blogs/opensource/lean-into-verified-software-development/)
-- [Verifying Peephole Rewriting in SSA Compiler IRs](https://arxiv.org/abs/2407.03685)
-- [CSLib](https://arxiv.org/abs/2602.04846), [Talos](https://github.com/ashm1tr/talos), [Two Mechanisations of WebAssembly 1.0](https://hal.archives-ouvertes.fr/hal-03353748)
-- [Lean4Lean](https://arxiv.org/abs/2403.14064)
-- [What mathematicians should know about the Lean Theorem Prover](https://terrytao.wordpress.com/2026/10/09/what-mathematicians-should-know-about-the-lean-theorem-proverquestions-of-reliability-and-ai/) (guest post by Thomas Hales, October 2026)
-- [PAgE 2026 keynote: Can Coding Agents Write Verifiably Correct Software?](https://wal.sh/events/pldi-2026/page-2026/keynote-shan-lu/), [Verus](https://github.com/verus-lang/verus)
-- [lean-beam on Reservoir](https://reservoir.lean-lang.org/@leanprover/beam), [lean-lsp-mcp talk](https://researchseminars.org/talk/LT2026/32/)
+- [AWS: Lean into verified software development](https://aws.amazon.com/blogs/opensource/lean-into-verified-software-development/)
+- [Aeneas](https://github.com/AeneasVerif/aeneas)
+- [Lean reference](https://lean-lang.org/doc/reference/latest/), [axioms](https://lean-lang.org/doc/reference/latest/Axioms/)
+- [Lean-SMT](https://arxiv.org/abs/2505.15796), [Lean-MLIR](https://arxiv.org/abs/2407.03685)
+- [Verus](https://github.com/verus-lang/verus)
+
+[observed] The replacement review re-read the AWS and Aeneas primary accounts
+and the Lean reference. Detailed historical prover studies stay in the research
+children; their measurements have not been reproduced for Laser.

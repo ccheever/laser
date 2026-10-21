@@ -1,0 +1,15 @@
+{
+  "command": [
+    "ssh",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "ConnectTimeout=10",
+    "expo-build-1000",
+    "mkdir -p /home/ccheever/projects/fire-experiments/lanes/0001.011-consumer-apps-20261021T0702Z/.tooling && tar xzf - -C /home/ccheever/projects/fire-experiments/lanes/0001.011-consumer-apps-20261021T0702Z/.tooling"
+  ],
+  "pid": 81046,
+  "exit": 0,
+  "archive_sha256": "51fb58e12ce605a589961db5ed290dc9e48d41d37feb109679888c5505d80f67",
+  "stdout": ""
+}

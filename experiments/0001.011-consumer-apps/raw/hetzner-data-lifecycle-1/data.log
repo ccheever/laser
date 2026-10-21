@@ -1,0 +1,89 @@
+(node:2123898) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{
+  "baselineCases": 50,
+  "baselinePassed": 50,
+  "typechecks": 7,
+  "typechecksPassed": 0,
+  "controls": [
+    {
+      "arm": "manual",
+      "mode": "omit-null",
+      "witness": "clear-nullable",
+      "rejected": [
+        "clear-nullable",
+        "form-blank-clear"
+      ],
+      "pass": true
+    },
+    {
+      "arm": "descriptor",
+      "mode": "omit-null",
+      "witness": "clear-nullable",
+      "rejected": [
+        "clear-nullable",
+        "form-blank-clear"
+      ],
+      "pass": true
+    },
+    {
+      "arm": "manual",
+      "mode": "leak-private",
+      "witness": "omit-preserves",
+      "rejected": [
+        "upgrade-old-storage",
+        "omit-preserves",
+        "set-nullable",
+        "clear-nullable",
+        "old-writer-preserves",
+        "rejection-after-success",
+        "form-untouched",
+        "form-raw-set",
+        "form-blank-clear",
+        "old-reader-public-evolution"
+      ],
+      "pass": true
+    },
+    {
+      "arm": "descriptor",
+      "mode": "leak-private",
+      "witness": "omit-preserves",
+      "rejected": [
+        "upgrade-old-storage",
+        "omit-preserves",
+        "set-nullable",
+        "clear-nullable",
+        "old-writer-preserves",
+        "rejection-after-success",
+        "form-untouched",
+        "form-raw-set",
+        "form-blank-clear",
+        "old-reader-public-evolution"
+      ],
+      "pass": true
+    },
+    {
+      "arm": "manual",
+      "mode": "accept-invalid",
+      "witness": "wrong-nullable-type",
+      "rejected": [
+        "wrong-nullable-type",
+        "atomic-rejection",
+        "rejection-after-success"
+      ],
+      "pass": true
+    },
+    {
+      "arm": "descriptor",
+      "mode": "accept-invalid",
+      "witness": "wrong-nullable-type",
+      "rejected": [
+        "wrong-nullable-type",
+        "atomic-rejection",
+        "rejection-after-success"
+      ],
+      "pass": true
+    }
+  ],
+  "pass": false
+}

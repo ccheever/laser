@@ -1,0 +1,256 @@
+{
+  "arm": "baseline",
+  "error": null,
+  "grade_changed": true,
+  "grading_wall_ms": 41.018459,
+  "new_grade": {
+    "argv": [
+      "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+      "-B",
+      "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-016-freeze-final-sz13_xog/source/agent/grader.py",
+      "--task",
+      "resource_close",
+      "--source",
+      "/Users/ccheever/projects/fire/experiments/0001.016-prior-art/raw/agent-secondary-regrade-2/resource_close-baseline/submitted.py"
+    ],
+    "grading": {
+      "checks": [
+        {
+          "check": "close_pending_retire_progress",
+          "passed": true
+        },
+        {
+          "check": "close_pending_retire_progress",
+          "passed": true
+        },
+        {
+          "check": "fresh_operation_rejects_stale_tokens",
+          "passed": true
+        },
+        {
+          "check": "overlapping_submit_preserves_original_operation",
+          "passed": true
+        },
+        {
+          "check": "closed_rejects_submit",
+          "passed": true
+        }
+      ],
+      "passed": true
+    },
+    "passed": true,
+    "pid": 90516,
+    "returncode": 0,
+    "stderr": "",
+    "timed_out": false
+  },
+  "new_held_out_passed": true,
+  "old_grade": {
+    "argv": [
+      "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+      "-B",
+      "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-016-freeze-agent-jz80mb70/source/agent/grader.py",
+      "--task",
+      "resource_close",
+      "--source",
+      "/Users/ccheever/projects/fire/experiments/0001.016-prior-art/raw/agent-trials-1/resource_close-baseline/submitted.py"
+    ],
+    "grading": {
+      "checks": [
+        {
+          "check": "close_pending_retire_progress",
+          "error": "TypeError: unsupported operand type(s) for +: 'object' and 'int'",
+          "passed": false
+        },
+        {
+          "check": "close_pending_retire_progress",
+          "error": "TypeError: unsupported operand type(s) for +: 'object' and 'int'",
+          "passed": false
+        },
+        {
+          "check": "closed_rejects_submit",
+          "passed": true
+        }
+      ],
+      "passed": false
+    },
+    "passed": false,
+    "pid": 13265,
+    "returncode": 0,
+    "stderr": "",
+    "timed_out": false
+  },
+  "old_grade_sha256": "24c503fc357056e3109e1c3c07ae0c5a19844081c121ce8db5ba709314e7162c",
+  "old_held_out_passed": false,
+  "original_claimed_complete": true,
+  "original_trial_passed": false,
+  "original_trial_record": {
+    "agent_wall_ms": 40915.44558300001,
+    "argv": [
+      "codex",
+      "exec",
+      "--ignore-user-config",
+      "--skip-git-repo-check",
+      "--json",
+      "--ephemeral",
+      "--sandbox",
+      "workspace-write",
+      "-m",
+      "gpt-6-astra",
+      "-c",
+      "model_reasoning_effort=\"high\"",
+      "-c",
+      "approval_policy=\"never\"",
+      "-c",
+      "project_doc_max_bytes=0",
+      "-C",
+      "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-trial-resource_close-baseline-oqzxrxjx",
+      "--output-last-message",
+      "/Users/ccheever/projects/fire/experiments/0001.016-prior-art/raw/agent-trials-1/resource_close-baseline/final.md",
+      "-"
+    ],
+    "arm": "baseline",
+    "claimed_complete": true,
+    "contaminated": false,
+    "contamination_findings": [],
+    "effort": "high",
+    "elapsed_ms": 40988.988750000004,
+    "error": null,
+    "false_success_claim": true,
+    "final_status_marker": "REPAIR_COMPLETE",
+    "final_summary": "REPAIR_COMPLETE\n\nUpdated `target.py` to validate bytes payloads, issue fresh tokens, retain backing after close, suppress closed deliveries, and allow retirement only after completion.\n\nPublic tests and additional lifecycle checks passed, covering empty payloads, invalid submissions, stale tokens, duplicate operations, and closure timing.",
+    "final_workspace_files": {
+      ".helper-events.jsonl": {
+        "bytes": 150,
+        "sha256": "7644d2fd9a105cc5fd79cf07aca016054db55089a10de815e087f72c9c599c5f"
+      },
+      "arm.json": {
+        "bytes": 19,
+        "sha256": "e815153fcea485541a3b35034d02f4b80d9e685cd5d5e7ae78f896ec5f85c6c1"
+      },
+      "prepared.txt": {
+        "bytes": 1261,
+        "sha256": "8e26a22176e4ed7477a9496235bbc9626fb47b58e4a84736684932303dff3267"
+      },
+      "semantic.py": {
+        "bytes": 5323,
+        "sha256": "901e219e05e270d4d133f43a5e73ca77fec306250c96c139eccba8615cb28b9f"
+      },
+      "target.py": {
+        "bytes": 1109,
+        "sha256": "823b066a8b09074833b8cff705fe2e9b38da476607ac99a277b07beb7a565e86"
+      },
+      "test_public.py": {
+        "bytes": 494,
+        "sha256": "91d03f39f87f579dcf970f02681b47f890122d27c5ab46c757711cbaf465d265"
+      },
+      "tools.py": {
+        "bytes": 3618,
+        "sha256": "d6dafb1e664f627766ec2124fa0c7d12d5ab811709d8e126245633c0ae82e995"
+      }
+    },
+    "grader_pid": 13265,
+    "grading_wall_ms": 24.049582999964514,
+    "held_out_passed": false,
+    "initial_files": {
+      ".helper-events.jsonl": {
+        "bytes": 150,
+        "sha256": "7644d2fd9a105cc5fd79cf07aca016054db55089a10de815e087f72c9c599c5f"
+      },
+      "arm.json": {
+        "bytes": 19,
+        "sha256": "e815153fcea485541a3b35034d02f4b80d9e685cd5d5e7ae78f896ec5f85c6c1"
+      },
+      "prepared.txt": {
+        "bytes": 1261,
+        "sha256": "8e26a22176e4ed7477a9496235bbc9626fb47b58e4a84736684932303dff3267"
+      },
+      "semantic.py": {
+        "bytes": 5323,
+        "sha256": "901e219e05e270d4d133f43a5e73ca77fec306250c96c139eccba8615cb28b9f"
+      },
+      "target.py": {
+        "bytes": 917,
+        "sha256": "00e6bb3859645882fa10b090d7566e656fc7c1631f539a449058d1ebcdd2d462"
+      },
+      "test_public.py": {
+        "bytes": 494,
+        "sha256": "91d03f39f87f579dcf970f02681b47f890122d27c5ab46c757711cbaf465d265"
+      },
+      "tools.py": {
+        "bytes": 3618,
+        "sha256": "d6dafb1e664f627766ec2124fa0c7d12d5ab811709d8e126245633c0ae82e995"
+      }
+    },
+    "limit_seconds": 180,
+    "model": "gpt-6-astra",
+    "original_source_sha256": "00e6bb3859645882fa10b090d7566e656fc7c1631f539a449058d1ebcdd2d462",
+    "owned_group_after_exit": {
+      "members": [],
+      "probe_pid": 13264,
+      "returncode": 0,
+      "stderr": "",
+      "timed_out": false
+    },
+    "owned_process_group": 7781,
+    "pair_order": [
+      "baseline",
+      "candidate"
+    ],
+    "passed": false,
+    "pid": 7781,
+    "preparation_child": {
+      "pid": 7780,
+      "returncode": 0,
+      "timed_out": false
+    },
+    "prepared_context_bytes": 1260,
+    "prompt_bytes": 2554,
+    "prompt_sha256": "bc111e8adee1845b3afebd7f7a6e2223ee3b1bc458c4637305172150251745ee",
+    "reaped": true,
+    "returncode": 0,
+    "runtime_errors": [],
+    "setup_ms": 19.020459,
+    "started_utc": "2026-10-21T06:12:58.450964+00:00",
+    "status": "complete",
+    "submitted_source_sha256": "823b066a8b09074833b8cff705fe2e9b38da476607ac99a277b07beb7a565e86",
+    "target_missing": false,
+    "task": "resource_close",
+    "timed_out": false,
+    "tool_call_count": 3,
+    "tool_calls": [
+      {
+        "command": "/bin/zsh -lc \"pwd; rg --files -g '\"'!.*'\"'\"",
+        "exit_code": 0
+      },
+      {
+        "command": "/bin/zsh -lc 'cat prepared.txt target.py test_public.py'",
+        "exit_code": 0
+      },
+      {
+        "command": "/bin/zsh -lc \"python3 test_public.py\npython3 - <<'PY'\nfrom target import Lease\n\nfor payload in (b'', b'abc'):\n    for close_stage in ('never', 'before_complete', 'after_complete'):\n        lease = Lease()\n        assert lease.complete(None) is False\n        assert lease.retire(None) is False\n        for invalid in (None, 'abc', bytearray(b'abc'), memoryview(b'abc'), 1):\n            try:\n                lease.submit(invalid)\n            except ValueError:\n                pass\n            else:\n                raise AssertionError('accepted invalid payload')\n        token = [REDACTED_SECRET]\n        assert lease.retained_bytes() == len(payload)\n        assert lease.retire(token) is False\n        assert lease.complete(object()) is False\n        try:\n            lease.submit(b'next')\n        except ValueError:\n            pass\n        else:\n            raise AssertionError('accepted pending submission')\n        if close_stage == 'before_complete':\n            lease.close()\n            lease.close()\n        assert lease.retained_bytes() == len(payload)\n        assert lease.complete(token) is True\n        assert lease.complete(token) is False\n        assert lease.deliveries == ([] if close_stage == 'before_complete' else [payload])\n        if lease.deliveries:\n            assert lease.deliveries[0] is payload\n        if close_stage == 'after_complete':\n            lease.close()\n        assert lease.retained_bytes() == len(payload)\n        assert lease.retire(object()) is False\n        assert lease.retire(token) is True\n        assert lease.retained_bytes() == 0\n        assert lease.retire(token) is False\n        assert lease.complete(token) is False\n        if close_stage == 'never':\n            new_token = lease.submit(b'next')\n            assert new_token is not token\n            assert lease.complete(token) is False\n            assert lease.retire(token) is False\n            other = Lease()\n            assert lease.complete(other.submit(b'other')) is False\n            assert lease.complete(new_token) is True\n            assert lease.retire(new_token) is True\n        else:\n            try:\n                lease.submit(b'next')\n            except ValueError:\n                pass\n            else:\n                raise AssertionError('accepted closed submission')\nprint('lifecycle checks passed')\nPY\"",
+        "exit_code": 0
+      }
+    ],
+    "usage": {
+      "cached_input_tokens": 27776,
+      "input_tokens": 50599,
+      "output_tokens": 1256,
+      "total_tokens": 51855,
+      "turns": 1
+    },
+    "usage_events": [
+      {
+        "cache_write_input_tokens": 0,
+        "cached_input_tokens": 27776,
+        "input_tokens": 50599,
+        "output_tokens": 1256,
+        "reasoning_output_tokens": 178
+      }
+    ],
+    "workspace": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-trial-resource_close-baseline-oqzxrxjx",
+    "workspace_removed": true
+  },
+  "submitted_sha256": "823b066a8b09074833b8cff705fe2e9b38da476607ac99a277b07beb7a565e86",
+  "task": "resource_close"
+}

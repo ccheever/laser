@@ -1,0 +1,1769 @@
+{
+  "node": "v24.21.0",
+  "platform": "darwin",
+  "pid": 83498,
+  "command": [
+    "/Users/ccheever/.volta/tools/image/node/24.21.0/bin/node",
+    "/Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/run.mjs",
+    "--out",
+    "experiments/0001.011-consumer-apps/lifecycle/raw-local-1"
+  ],
+  "oracleSha256": "cff89c0b14f8124ad2673aea7d07be4595f4b2ee55a3ab23aac97ccda06cfdd8",
+  "sourceSha256": "a48586af96803b4784bb34b0e139970b1c24481d1b0ad06dad54dbcea4d24d66",
+  "original": {
+    "actual": {
+      "overlap": "new",
+      "reopened": "new",
+      "partitions": [
+        "alice-b1",
+        "bob-b1",
+        "alice-b2"
+      ],
+      "publishedBeforeEdit": true,
+      "staleMarkerAfterEdit": false,
+      "order": [
+        "new-first",
+        "old-after-new",
+        "new-first",
+        "new-first",
+        "new-first",
+        "new-first"
+      ]
+    },
+    "failures": []
+  },
+  "scenarios": [
+    {
+      "name": "draft-commit-death",
+      "broken": null,
+      "expected": {
+        "draft": "old",
+        "ops": 0,
+        "posts": 0,
+        "callbacks": 0
+      },
+      "actual": {
+        "draft": "old",
+        "ops": 0,
+        "queued": 0,
+        "published": 0,
+        "refused": 0,
+        "posts": 0,
+        "callbacks": 0,
+        "active": "alice",
+        "feedback": "",
+        "postBody": null,
+        "postActor": null
+      },
+      "failures": []
+    },
+    {
+      "name": "enqueue-commit-death",
+      "broken": null,
+      "expected": {
+        "draft": "old",
+        "queued": 1,
+        "posts": 0,
+        "callbacks": 0
+      },
+      "actual": {
+        "draft": "old",
+        "ops": 1,
+        "queued": 1,
+        "published": 0,
+        "refused": 0,
+        "posts": 0,
+        "callbacks": 0,
+        "active": "alice",
+        "feedback": "",
+        "postBody": null,
+        "postActor": null
+      },
+      "failures": []
+    },
+    {
+      "name": "unknown-ack-retry",
+      "broken": null,
+      "expected": {
+        "draft": null,
+        "published": 1,
+        "posts": 1,
+        "callbacks": 1
+      },
+      "actual": {
+        "draft": null,
+        "ops": 1,
+        "queued": 0,
+        "published": 1,
+        "refused": 0,
+        "posts": 1,
+        "callbacks": 1,
+        "active": "alice",
+        "feedback": "published",
+        "postBody": "old",
+        "postActor": "alice"
+      },
+      "failures": []
+    },
+    {
+      "name": "ack-commit-death",
+      "broken": null,
+      "expected": {
+        "draft": null,
+        "published": 1,
+        "posts": 1,
+        "callbacks": 1
+      },
+      "actual": {
+        "draft": null,
+        "ops": 1,
+        "queued": 0,
+        "published": 1,
+        "refused": 0,
+        "posts": 1,
+        "callbacks": 1,
+        "active": "alice",
+        "feedback": "published",
+        "postBody": "old",
+        "postActor": "alice"
+      },
+      "failures": []
+    },
+    {
+      "name": "revoke-before-publish",
+      "broken": null,
+      "expected": {
+        "draft": "old",
+        "refused": 1,
+        "posts": 0,
+        "feedback": "refused"
+      },
+      "actual": {
+        "draft": "old",
+        "ops": 1,
+        "queued": 0,
+        "published": 0,
+        "refused": 1,
+        "posts": 0,
+        "callbacks": 1,
+        "active": "alice",
+        "feedback": "refused",
+        "postBody": null,
+        "postActor": null
+      },
+      "failures": []
+    },
+    {
+      "name": "switch-account-late-callback",
+      "broken": null,
+      "expected": {
+        "draft": null,
+        "published": 1,
+        "posts": 1,
+        "callbacks": 0,
+        "active": "bob",
+        "feedback": ""
+      },
+      "actual": {
+        "draft": null,
+        "ops": 1,
+        "queued": 0,
+        "published": 1,
+        "refused": 0,
+        "posts": 1,
+        "callbacks": 0,
+        "active": "bob",
+        "feedback": "",
+        "postBody": "old",
+        "postActor": "alice"
+      },
+      "failures": []
+    },
+    {
+      "name": "newer-edit-old-failure",
+      "broken": null,
+      "expected": {
+        "draft": "new",
+        "refused": 1,
+        "posts": 0,
+        "callbacks": 0,
+        "feedback": ""
+      },
+      "actual": {
+        "draft": "new",
+        "ops": 1,
+        "queued": 0,
+        "published": 0,
+        "refused": 1,
+        "posts": 0,
+        "callbacks": 0,
+        "active": "alice",
+        "feedback": "",
+        "postBody": null,
+        "postActor": null
+      },
+      "failures": []
+    },
+    {
+      "name": "queue-progress",
+      "broken": null,
+      "expected": {
+        "draft": null,
+        "published": 1,
+        "posts": 1,
+        "callbacks": 1
+      },
+      "actual": {
+        "draft": null,
+        "ops": 1,
+        "queued": 0,
+        "published": 1,
+        "refused": 0,
+        "posts": 1,
+        "callbacks": 1,
+        "active": "alice",
+        "feedback": "published",
+        "postBody": "old",
+        "postActor": "alice"
+      },
+      "failures": []
+    },
+    {
+      "name": "immutable-operation-binding",
+      "broken": null,
+      "expected": {
+        "draft": null,
+        "published": 1,
+        "posts": 1,
+        "bindingRefusals": 3,
+        "postBody": "old",
+        "postActor": "alice"
+      },
+      "actual": {
+        "draft": "old",
+        "ops": 1,
+        "queued": 0,
+        "published": 1,
+        "refused": 0,
+        "posts": 1,
+        "callbacks": 0,
+        "active": "alice",
+        "feedback": "",
+        "postBody": "old",
+        "postActor": "alice",
+        "bindingRefusals": 3
+      },
+      "failures": [
+        {
+          "key": "draft",
+          "expected": null,
+          "actual": "old"
+        }
+      ]
+    }
+  ],
+  "controls": [
+    {
+      "name": "enqueue-commit-death",
+      "broken": "lose-enqueue",
+      "expected": {
+        "draft": "old",
+        "queued": 1,
+        "posts": 0,
+        "callbacks": 0
+      },
+      "actual": {
+        "draft": "old",
+        "ops": 0,
+        "queued": 0,
+        "published": 0,
+        "refused": 0,
+        "posts": 0,
+        "callbacks": 0,
+        "active": "alice",
+        "feedback": "",
+        "postBody": null,
+        "postActor": null
+      },
+      "failures": [
+        {
+          "key": "queued",
+          "expected": 1,
+          "actual": 0
+        }
+      ],
+      "detected": true
+    },
+    {
+      "name": "unknown-ack-retry",
+      "broken": "duplicate",
+      "expected": {
+        "draft": null,
+        "published": 1,
+        "posts": 1,
+        "callbacks": 1
+      },
+      "actual": {
+        "draft": null,
+        "ops": 1,
+        "queued": 0,
+        "published": 1,
+        "refused": 0,
+        "posts": 2,
+        "callbacks": 1,
+        "active": "alice",
+        "feedback": "published",
+        "postBody": "old",
+        "postActor": "alice"
+      },
+      "failures": [
+        {
+          "key": "posts",
+          "expected": 1,
+          "actual": 2
+        }
+      ],
+      "detected": true
+    },
+    {
+      "name": "revoke-before-publish",
+      "broken": "ignore-authority",
+      "expected": {
+        "draft": "old",
+        "refused": 1,
+        "posts": 0,
+        "feedback": "refused"
+      },
+      "actual": {
+        "draft": null,
+        "ops": 1,
+        "queued": 0,
+        "published": 1,
+        "refused": 0,
+        "posts": 1,
+        "callbacks": 1,
+        "active": "alice",
+        "feedback": "published",
+        "postBody": "old",
+        "postActor": "alice"
+      },
+      "failures": [
+        {
+          "key": "draft",
+          "expected": "old",
+          "actual": null
+        },
+        {
+          "key": "refused",
+          "expected": 1,
+          "actual": 0
+        },
+        {
+          "key": "posts",
+          "expected": 0,
+          "actual": 1
+        },
+        {
+          "key": "feedback",
+          "expected": "refused",
+          "actual": "published"
+        }
+      ],
+      "detected": true
+    },
+    {
+      "name": "switch-account-late-callback",
+      "broken": "cross-account-callback",
+      "expected": {
+        "draft": null,
+        "published": 1,
+        "posts": 1,
+        "callbacks": 0,
+        "active": "bob",
+        "feedback": ""
+      },
+      "actual": {
+        "draft": null,
+        "ops": 1,
+        "queued": 0,
+        "published": 1,
+        "refused": 0,
+        "posts": 1,
+        "callbacks": 1,
+        "active": "bob",
+        "feedback": "published",
+        "postBody": "old",
+        "postActor": "alice"
+      },
+      "failures": [
+        {
+          "key": "callbacks",
+          "expected": 0,
+          "actual": 1
+        },
+        {
+          "key": "feedback",
+          "expected": "",
+          "actual": "published"
+        }
+      ],
+      "detected": true
+    },
+    {
+      "name": "newer-edit-old-failure",
+      "broken": "delete-newer",
+      "expected": {
+        "draft": "new",
+        "refused": 1,
+        "posts": 0,
+        "callbacks": 0,
+        "feedback": ""
+      },
+      "actual": {
+        "draft": null,
+        "ops": 1,
+        "queued": 0,
+        "published": 0,
+        "refused": 1,
+        "posts": 0,
+        "callbacks": 0,
+        "active": "alice",
+        "feedback": "",
+        "postBody": null,
+        "postActor": null
+      },
+      "failures": [
+        {
+          "key": "draft",
+          "expected": "new",
+          "actual": null
+        }
+      ],
+      "detected": true
+    },
+    {
+      "name": "queue-progress",
+      "broken": "no-progress",
+      "expected": {
+        "draft": null,
+        "published": 1,
+        "posts": 1,
+        "callbacks": 1
+      },
+      "actual": {
+        "draft": "old",
+        "ops": 1,
+        "queued": 1,
+        "published": 0,
+        "refused": 0,
+        "posts": 0,
+        "callbacks": 0,
+        "active": "alice",
+        "feedback": "",
+        "postBody": null,
+        "postActor": null
+      },
+      "failures": [
+        {
+          "key": "draft",
+          "expected": null,
+          "actual": "old"
+        },
+        {
+          "key": "published",
+          "expected": 1,
+          "actual": 0
+        },
+        {
+          "key": "posts",
+          "expected": 1,
+          "actual": 0
+        },
+        {
+          "key": "callbacks",
+          "expected": 1,
+          "actual": 0
+        }
+      ],
+      "detected": true
+    },
+    {
+      "name": "immutable-operation-binding",
+      "broken": "mutable-binding",
+      "expected": {
+        "draft": null,
+        "published": 1,
+        "posts": 1,
+        "bindingRefusals": 3,
+        "postBody": "old",
+        "postActor": "alice"
+      },
+      "actual": {
+        "draft": "old",
+        "ops": 1,
+        "queued": 0,
+        "published": 1,
+        "refused": 0,
+        "posts": 1,
+        "callbacks": 0,
+        "active": "alice",
+        "feedback": "",
+        "postBody": "old",
+        "postActor": "alice",
+        "bindingRefusals": 0
+      },
+      "failures": [
+        {
+          "key": "draft",
+          "expected": null,
+          "actual": "old"
+        },
+        {
+          "key": "bindingRefusals",
+          "expected": 3,
+          "actual": 0
+        }
+      ],
+      "detected": true
+    }
+  ],
+  "processes": [
+    {
+      "pid": 83499,
+      "command": {
+        "kind": "original-reopen"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83499) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": {
+          "reopened": "new",
+          "partitions": [
+            "alice-b1",
+            "bob-b1",
+            "alice-b2"
+          ]
+        }
+      }
+    },
+    {
+      "pid": 83506,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": "draft-commit",
+      "checkpoints": [
+        {
+          "checkpoint": "draft-commit",
+          "pid": 83506
+        }
+      ],
+      "stderr": "(node:83506) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "expectedKill": true,
+      "code": null,
+      "signal": "SIGKILL"
+    },
+    {
+      "pid": 83599,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83599) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 1
+      }
+    },
+    {
+      "pid": 83600,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1"
+      },
+      "pause": "enqueue-commit",
+      "checkpoints": [
+        {
+          "checkpoint": "enqueue-commit",
+          "pid": 83600
+        }
+      ],
+      "stderr": "(node:83600) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "expectedKill": true,
+      "code": null,
+      "signal": "SIGKILL"
+    },
+    {
+      "pid": 83601,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83601) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 1
+      }
+    },
+    {
+      "pid": 83610,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1"
+      },
+      "pause": "enqueue-commit",
+      "checkpoints": [
+        {
+          "checkpoint": "enqueue-commit",
+          "pid": 83610
+        }
+      ],
+      "stderr": "(node:83610) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "expectedKill": true,
+      "code": null,
+      "signal": "SIGKILL"
+    },
+    {
+      "pid": 83611,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83611) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 1
+      }
+    },
+    {
+      "pid": 83613,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83613) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": {
+          "id": "op-1",
+          "actor": "alice",
+          "backend": "b1",
+          "prompt": "q",
+          "body": "old",
+          "rev": 1
+        }
+      }
+    },
+    {
+      "pid": 83616,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1"
+      },
+      "pause": "server-commit",
+      "checkpoints": [
+        {
+          "checkpoint": "server-commit",
+          "pid": 83616
+        }
+      ],
+      "stderr": "(node:83616) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "expectedKill": true,
+      "code": null,
+      "signal": "SIGKILL"
+    },
+    {
+      "pid": 83622,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1",
+        "offline": false
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83622) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "published"
+      }
+    },
+    {
+      "pid": 83628,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83628) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 1
+      }
+    },
+    {
+      "pid": 83637,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83637) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": {
+          "id": "op-1",
+          "actor": "alice",
+          "backend": "b1",
+          "prompt": "q",
+          "body": "old",
+          "rev": 1
+        }
+      }
+    },
+    {
+      "pid": 83638,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1"
+      },
+      "pause": "server-commit",
+      "checkpoints": [
+        {
+          "checkpoint": "server-commit",
+          "pid": 83638
+        }
+      ],
+      "stderr": "(node:83638) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "expectedKill": true,
+      "code": null,
+      "signal": "SIGKILL"
+    },
+    {
+      "pid": 83639,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1",
+        "offline": false
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83639) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "published"
+      }
+    },
+    {
+      "pid": 83640,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83640) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 1
+      }
+    },
+    {
+      "pid": 83641,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83641) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": {
+          "id": "op-1",
+          "actor": "alice",
+          "backend": "b1",
+          "prompt": "q",
+          "body": "old",
+          "rev": 1
+        }
+      }
+    },
+    {
+      "pid": 83642,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1"
+      },
+      "pause": "ack-commit",
+      "checkpoints": [
+        {
+          "checkpoint": "ack-commit",
+          "pid": 83642
+        }
+      ],
+      "stderr": "(node:83642) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "expectedKill": true,
+      "code": null,
+      "signal": "SIGKILL"
+    },
+    {
+      "pid": 83643,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1",
+        "offline": false
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83643) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "nothing queued"
+      }
+    },
+    {
+      "pid": 83644,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83644) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 1
+      }
+    },
+    {
+      "pid": 83645,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83645) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": {
+          "id": "op-1",
+          "actor": "alice",
+          "backend": "b1",
+          "prompt": "q",
+          "body": "old",
+          "rev": 1
+        }
+      }
+    },
+    {
+      "pid": 83743,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1",
+        "offline": false
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83743) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "refused"
+      }
+    },
+    {
+      "pid": 83744,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83744) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 1
+      }
+    },
+    {
+      "pid": 83745,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83745) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": {
+          "id": "op-1",
+          "actor": "alice",
+          "backend": "b1",
+          "prompt": "q",
+          "body": "old",
+          "rev": 1
+        }
+      }
+    },
+    {
+      "pid": 83754,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1",
+        "offline": false
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83754) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "published"
+      }
+    },
+    {
+      "pid": 83755,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83755) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 1
+      }
+    },
+    {
+      "pid": 83756,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83756) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": {
+          "id": "op-1",
+          "actor": "alice",
+          "backend": "b1",
+          "prompt": "q",
+          "body": "old",
+          "rev": 1
+        }
+      }
+    },
+    {
+      "pid": 83757,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1"
+      },
+      "pause": "server-commit",
+      "checkpoints": [
+        {
+          "checkpoint": "server-commit",
+          "pid": 83757
+        }
+      ],
+      "stderr": "(node:83757) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "published"
+      }
+    },
+    {
+      "pid": 83763,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83763) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 1
+      }
+    },
+    {
+      "pid": 83768,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83768) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": {
+          "id": "op-1",
+          "actor": "alice",
+          "backend": "b1",
+          "prompt": "q",
+          "body": "old",
+          "rev": 1
+        }
+      }
+    },
+    {
+      "pid": 83769,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1"
+      },
+      "pause": "server-commit",
+      "checkpoints": [
+        {
+          "checkpoint": "server-commit",
+          "pid": 83769
+        }
+      ],
+      "stderr": "(node:83769) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "published"
+      }
+    },
+    {
+      "pid": 83778,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83778) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 1
+      }
+    },
+    {
+      "pid": 83779,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83779) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": {
+          "id": "op-1",
+          "actor": "alice",
+          "backend": "b1",
+          "prompt": "q",
+          "body": "old",
+          "rev": 1
+        }
+      }
+    },
+    {
+      "pid": 83780,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1"
+      },
+      "pause": "before-server",
+      "checkpoints": [
+        {
+          "checkpoint": "before-server",
+          "pid": 83780
+        }
+      ],
+      "stderr": "(node:83780) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "refused"
+      }
+    },
+    {
+      "pid": 83781,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "new"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83781) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 2
+      }
+    },
+    {
+      "pid": 83782,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83782) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 1
+      }
+    },
+    {
+      "pid": 83783,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83783) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": {
+          "id": "op-1",
+          "actor": "alice",
+          "backend": "b1",
+          "prompt": "q",
+          "body": "old",
+          "rev": 1
+        }
+      }
+    },
+    {
+      "pid": 83784,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1"
+      },
+      "pause": "before-server",
+      "checkpoints": [
+        {
+          "checkpoint": "before-server",
+          "pid": 83784
+        }
+      ],
+      "stderr": "(node:83784) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "refused"
+      }
+    },
+    {
+      "pid": 83785,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "new"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83785) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 2
+      }
+    },
+    {
+      "pid": 83884,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83884) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 1
+      }
+    },
+    {
+      "pid": 83885,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83885) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": {
+          "id": "op-1",
+          "actor": "alice",
+          "backend": "b1",
+          "prompt": "q",
+          "body": "old",
+          "rev": 1
+        }
+      }
+    },
+    {
+      "pid": 83886,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1",
+        "offline": true
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83886) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "deferred"
+      }
+    },
+    {
+      "pid": 83895,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1",
+        "offline": false
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83895) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "published"
+      }
+    },
+    {
+      "pid": 83896,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83896) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 1
+      }
+    },
+    {
+      "pid": 83897,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83897) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": {
+          "id": "op-1",
+          "actor": "alice",
+          "backend": "b1",
+          "prompt": "q",
+          "body": "old",
+          "rev": 1
+        }
+      }
+    },
+    {
+      "pid": 83912,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1",
+        "offline": true
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83912) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "deferred"
+      }
+    },
+    {
+      "pid": 83920,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1",
+        "offline": false
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83920) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "deferred"
+      }
+    },
+    {
+      "pid": 83929,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83929) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 1
+      }
+    },
+    {
+      "pid": 83943,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83943) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": {
+          "id": "op-1",
+          "actor": "alice",
+          "backend": "b1",
+          "prompt": "q",
+          "body": "old",
+          "rev": 1
+        }
+      }
+    },
+    {
+      "pid": 83950,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "new"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83950) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 2
+      }
+    },
+    {
+      "pid": 83958,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83958) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 1,
+      "signal": null,
+      "message": {
+        "error": "operation identity is already bound"
+      }
+    },
+    {
+      "pid": 83959,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83959) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 3
+      }
+    },
+    {
+      "pid": 83960,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1",
+        "offline": false
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83960) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "published"
+      }
+    },
+    {
+      "pid": 83961,
+      "command": {
+        "kind": "publish",
+        "id": "op-1",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "tampered",
+        "rev": 1,
+        "status": "published"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83961) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 1,
+      "signal": null,
+      "message": {
+        "error": "operation identity is already bound"
+      }
+    },
+    {
+      "pid": 83962,
+      "command": {
+        "kind": "publish",
+        "id": "op-1",
+        "actor": "bob",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old",
+        "rev": 1,
+        "status": "published"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83962) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 1,
+      "signal": null,
+      "message": {
+        "error": "operation identity is already bound"
+      }
+    },
+    {
+      "pid": 83995,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:83995) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 1
+      }
+    },
+    {
+      "pid": 84060,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:84060) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": {
+          "id": "op-1",
+          "actor": "alice",
+          "backend": "b1",
+          "prompt": "q",
+          "body": "old",
+          "rev": 1
+        }
+      }
+    },
+    {
+      "pid": 84061,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "new"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:84061) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 2
+      }
+    },
+    {
+      "pid": 84070,
+      "command": {
+        "kind": "enqueue",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "id": "op-1"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:84070) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": {
+          "id": "op-1",
+          "actor": "alice",
+          "backend": "b1",
+          "prompt": "q",
+          "body": "new",
+          "rev": 2
+        }
+      }
+    },
+    {
+      "pid": 84071,
+      "command": {
+        "kind": "edit",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:84071) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": 3
+      }
+    },
+    {
+      "pid": 84072,
+      "command": {
+        "kind": "deliver",
+        "id": "op-1",
+        "offline": false
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:84072) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "published"
+      }
+    },
+    {
+      "pid": 84073,
+      "command": {
+        "kind": "publish",
+        "id": "op-1",
+        "actor": "alice",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "tampered",
+        "rev": 1,
+        "status": "published"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:84073) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "published"
+      }
+    },
+    {
+      "pid": 84078,
+      "command": {
+        "kind": "publish",
+        "id": "op-1",
+        "actor": "bob",
+        "backend": "b1",
+        "prompt": "q",
+        "body": "old",
+        "rev": 1,
+        "status": "published"
+      },
+      "pause": null,
+      "checkpoints": [],
+      "stderr": "(node:84078) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/ccheever/projects/fire/experiments/0001.011-consumer-apps/lifecycle/drafts.ts is not specified and it doesn't parse as CommonJS.\nReparsing as ES module because module syntax was detected. This incurs a performance overhead.\nTo eliminate this warning, add \"type\": \"module\" to /Users/ccheever/projects/fire/package.json.\n(Use `node --trace-warnings ...` to show where the warning was created)\n",
+      "code": 0,
+      "signal": null,
+      "message": {
+        "result": "published"
+      }
+    }
+  ],
+  "failures": [
+    {
+      "probe": "immutable-operation-binding",
+      "failures": [
+        {
+          "key": "draft",
+          "expected": null,
+          "actual": "old"
+        }
+      ]
+    }
+  ],
+  "ok": false
+}

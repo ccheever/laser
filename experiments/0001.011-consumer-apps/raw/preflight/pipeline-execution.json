@@ -1,0 +1,12 @@
+{
+  "command": [
+    "ssh",
+    "-o",
+    "BatchMode=yes",
+    "expo-build-1000",
+    "cd /home/ccheever/projects/fire-experiments/lanes/0001.011-consumer-apps-20261021T0702Z && python3 run.py --only pipeline --out raw/hetzner-pipeline-1 --rustc /home/ccheever/.cargo/bin/rustc"
+  ],
+  "pid": 38753,
+  "exit": 0,
+  "output": "{\"lane\": \"pipeline\", \"exit\": 0, \"seconds\": 126.00092378305271}\n"
+}

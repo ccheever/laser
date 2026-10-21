@@ -1,0 +1,13 @@
+{
+  "text": "The first pass stopped before the evidence. I'll read the rest of the frozen packet and check the claims against the source.",
+  "stopReason": "cancelled",
+  "sessionId": "01a15d59-c483-7081-bf42-fbaa85927091",
+  "usage": {
+    "input_tokens": 13873,
+    "cache_read_input_tokens": 44160,
+    "cache_creation_input_tokens": 0,
+    "output_tokens": 27528,
+    "reasoning_tokens": 27330,
+    "total_tokens": 85561
+  }
+}

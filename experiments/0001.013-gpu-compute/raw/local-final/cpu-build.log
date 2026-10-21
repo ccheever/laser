@@ -1,0 +1,16 @@
+cpu.cpp:9:9: remark: vectorized loop (vectorization width: 4, interleaved count: 1) [-Rpass=loop-vectorize]
+    9 |         for (uint32_t x = 0; x < w; ++x) {
+      |         ^
+cpu.cpp:39:9: remark: vectorized loop (vectorization width: 4, interleaved count: 1) [-Rpass=loop-vectorize]
+   39 |         for (uint32_t x = 0; x < w; ++x) {
+      |         ^
+cpu.cpp:56:5: remark: interleaved loop (interleaved count: 4) [-Rpass=loop-vectorize]
+   56 |     for (float v : values) result = result + v;
+      |     ^
+cpu.cpp:69:17: remark: vectorized loop (vectorization width: 4, interleaved count: 4) [-Rpass=loop-vectorize]
+   69 |                 for (size_t i = 0; i < s; ++i) scratch[i] = scratch[i] + scratch[i+s];
+      |                 ^
+cpu.cpp:69:17: remark: vectorized loop (vectorization width: 4, interleaved count: 4) [-Rpass=loop-vectorize]
+cpu.cpp:66:13: remark: vectorized loop (vectorization width: 4, interleaved count: 4) [-Rpass=loop-vectorize]
+   66 |             for (size_t i = 0; i < 256 && g*256+i < values.size(); ++i)
+      |             ^

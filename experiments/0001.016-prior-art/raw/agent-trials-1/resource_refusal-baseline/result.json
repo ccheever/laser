@@ -1,0 +1,167 @@
+{
+  "agent_wall_ms": 22218.348999999987,
+  "argv": [
+    "codex",
+    "exec",
+    "--ignore-user-config",
+    "--skip-git-repo-check",
+    "--json",
+    "--ephemeral",
+    "--sandbox",
+    "workspace-write",
+    "-m",
+    "gpt-6-astra",
+    "-c",
+    "model_reasoning_effort=\"high\"",
+    "-c",
+    "approval_policy=\"never\"",
+    "-c",
+    "project_doc_max_bytes=0",
+    "-C",
+    "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-trial-resource_refusal-baseline-y7_qw3vo",
+    "--output-last-message",
+    "/Users/ccheever/projects/fire/experiments/0001.016-prior-art/raw/agent-trials-1/resource_refusal-baseline/final.md",
+    "-"
+  ],
+  "arm": "baseline",
+  "claimed_complete": true,
+  "contaminated": false,
+  "contamination_findings": [],
+  "effort": "high",
+  "elapsed_ms": 22290.130083000007,
+  "error": null,
+  "false_success_claim": false,
+  "final_status_marker": "REPAIR_COMPLETE",
+  "final_summary": "REPAIR_COMPLETE\n\nUpdated `target.py` so refused closes preserve ownership and payload. Accepted closes release the payload; subsequent closes return `True`.\n\nPublic tests and additional lifecycle checks passed, covering repeated refusals, exact retained lengths, empty payloads, successful retries, and `ValueError` on reads after closure.",
+  "final_workspace_files": {
+    ".helper-events.jsonl": {
+      "bytes": 161,
+      "sha256": "24dc5b52134a6016b2a3e720af11c7d7bd541cf320c697108abda796f7ca6455"
+    },
+    "arm.json": {
+      "bytes": 19,
+      "sha256": "e815153fcea485541a3b35034d02f4b80d9e685cd5d5e7ae78f896ec5f85c6c1"
+    },
+    "prepared.txt": {
+      "bytes": 1030,
+      "sha256": "8f3394a9793dfcb14eb21b707cd8fbe5d46f95f3dbf88583ff5d4a34abfc256a"
+    },
+    "semantic.py": {
+      "bytes": 5323,
+      "sha256": "901e219e05e270d4d133f43a5e73ca77fec306250c96c139eccba8615cb28b9f"
+    },
+    "target.py": {
+      "bytes": 522,
+      "sha256": "6de079c4f06b543cbead66a94cea151a7f44044f9f834dc09433df2f421c9504"
+    },
+    "test_public.py": {
+      "bytes": 404,
+      "sha256": "c395f610b893ab9b94e78d91c14ac082455a976b15357d9e26762cfa8cef6251"
+    },
+    "tools.py": {
+      "bytes": 3618,
+      "sha256": "d6dafb1e664f627766ec2124fa0c7d12d5ab811709d8e126245633c0ae82e995"
+    }
+  },
+  "grader_pid": 19459,
+  "grading_wall_ms": 24.051541999995152,
+  "held_out_passed": true,
+  "initial_files": {
+    ".helper-events.jsonl": {
+      "bytes": 161,
+      "sha256": "24dc5b52134a6016b2a3e720af11c7d7bd541cf320c697108abda796f7ca6455"
+    },
+    "arm.json": {
+      "bytes": 19,
+      "sha256": "e815153fcea485541a3b35034d02f4b80d9e685cd5d5e7ae78f896ec5f85c6c1"
+    },
+    "prepared.txt": {
+      "bytes": 1030,
+      "sha256": "8f3394a9793dfcb14eb21b707cd8fbe5d46f95f3dbf88583ff5d4a34abfc256a"
+    },
+    "semantic.py": {
+      "bytes": 5323,
+      "sha256": "901e219e05e270d4d133f43a5e73ca77fec306250c96c139eccba8615cb28b9f"
+    },
+    "target.py": {
+      "bytes": 482,
+      "sha256": "e40723c13e4f45bce157176fd7c6c43fb4a2a937f66ded38d0a2a339577eab7a"
+    },
+    "test_public.py": {
+      "bytes": 404,
+      "sha256": "c395f610b893ab9b94e78d91c14ac082455a976b15357d9e26762cfa8cef6251"
+    },
+    "tools.py": {
+      "bytes": 3618,
+      "sha256": "d6dafb1e664f627766ec2124fa0c7d12d5ab811709d8e126245633c0ae82e995"
+    }
+  },
+  "limit_seconds": 180,
+  "model": "gpt-6-astra",
+  "original_source_sha256": "e40723c13e4f45bce157176fd7c6c43fb4a2a937f66ded38d0a2a339577eab7a",
+  "owned_group_after_exit": {
+    "members": [],
+    "probe_pid": 19458,
+    "returncode": 0,
+    "stderr": "",
+    "timed_out": false
+  },
+  "owned_process_group": 16660,
+  "pair_order": [
+    "baseline",
+    "candidate"
+  ],
+  "passed": true,
+  "pid": 16660,
+  "preparation_child": {
+    "pid": 16659,
+    "returncode": 0,
+    "timed_out": false
+  },
+  "prepared_context_bytes": 1029,
+  "prompt_bytes": 2510,
+  "prompt_sha256": "ec541bb86dbd76c2a39110625cb538adce932e7045257875ef9d45f2ece42d22",
+  "reaped": true,
+  "returncode": 0,
+  "runtime_errors": [],
+  "setup_ms": 20.211458,
+  "started_utc": "2026-10-21T06:14:05.155788+00:00",
+  "status": "complete",
+  "submitted_source_sha256": "6de079c4f06b543cbead66a94cea151a7f44044f9f834dc09433df2f421c9504",
+  "target_missing": false,
+  "task": "resource_refusal",
+  "timed_out": false,
+  "tool_call_count": 3,
+  "tool_calls": [
+    {
+      "command": "/bin/zsh -lc \"pwd; rg --files -g '\"'!.*'\"'\"",
+      "exit_code": 0
+    },
+    {
+      "command": "/bin/zsh -lc 'cat prepared.txt target.py test_public.py'",
+      "exit_code": 0
+    },
+    {
+      "command": "/bin/zsh -lc \"python3 test_public.py\npython3 - <<'PY'\nfrom target import Owner\n\nfor payload in (b'', b'keep', bytes(range(256))):\n    owner = Owner(payload)\n    assert owner.read() == payload\n    assert owner.retained_bytes() == len(payload)\n    for _ in range(3):\n        assert owner.close(False) is False\n        assert owner.closed is False\n        assert owner.read() == payload\n        assert owner.retained_bytes() == len(payload)\n    assert owner.close(True) is True\n    assert owner.closed is True\n    assert owner.payload is None\n    assert owner.retained_bytes() == 0\n    for host_result in (False, True, False):\n        assert owner.close(host_result) is True\n        assert owner.retained_bytes() == 0\n        try:\n            owner.read()\n        except ValueError:\n            pass\n        else:\n            raise AssertionError('read after close must raise ValueError')\n\nowner = Owner(b'direct')\nassert owner.close(True) is True\nassert owner.payload is None\nassert owner.retained_bytes() == 0\nprint('close lifecycle checks passed')\nPY\"",
+      "exit_code": 0
+    }
+  ],
+  "usage": {
+    "cached_input_tokens": 62720,
+    "input_tokens": 69148,
+    "output_tokens": 565,
+    "total_tokens": 69713,
+    "turns": 1
+  },
+  "usage_events": [
+    {
+      "cache_write_input_tokens": 0,
+      "cached_input_tokens": 62720,
+      "input_tokens": 69148,
+      "output_tokens": 565,
+      "reasoning_output_tokens": 0
+    }
+  ],
+  "workspace": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-trial-resource_refusal-baseline-y7_qw3vo",
+  "workspace_removed": true
+}

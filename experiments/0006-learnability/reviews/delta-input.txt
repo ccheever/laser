@@ -1,0 +1,1570 @@
+Independently review this final experiment-harness delta. One reviewer, no spawning/clones/remote commands/model calls/edits. Do not read another reviewer or its findings. Original task cohort is complete and preserved; these changes harden future failure handling and add offline analyses. Review only concrete correctness/isolation/measurement problems, not new benchmark scope. Verify failed trials retain denominators, unknown timings are null not zero, cleanup targets owned processes, and post-hoc extraction never changes primary scores. Return <=800 words, concrete severity and location/reproduction or no blocking findings. The final source SHA256 manifest is below. Original protocol and all primary data are unchanged.
+{
+  "providers.py": "0ecb8c3d737735cb10e44b2c2bbb9ad9e6da469959bf8b529a1c09522719a64e",
+  "run.py": "236b582bc539777d7c12462e19925590a99b033ed7cf396aa1c1f96cfc22f0be",
+  "summarize.py": "3b6532a9616041d34ab25eb3db40661c6aa1ca5a5d6cb4f44b20f3c78298775b",
+  "construction/run.py": "3864ffd3113ea4c732054eba2f4d4887f957ce179d190f5b0eba248caca329b5",
+  "analysis/harness_controls.py": "8ea4d0f50ce429870c3553c493ce665d696282f0963c2aa237de1977f54baa17",
+  "analysis/format_sensitivity.py": "7549ea9c996dd3f4dd3dfb3ea5dd8b7888aaa7db08a20e9b389e452cfecb8856",
+  "analysis/evidence_audit.py": "d0637f6085b800938411e408bbedbff456c04f8efb07d1b26a61e63a0bdce523"
+}
+FILE providers.py
+"""Text-only, fresh-process model calls with preserved receipts.
+
+@ref LLP 0006.040#first-study-and-success-conditions — unchanged-model pilot.
+"""
+
+import json
+import os
+from pathlib import Path
+import signal
+import subprocess
+import tempfile
+import time
+import traceback
+from datetime import datetime, timezone
+
+
+def stamp():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def write_json(path, value):
+    Path(path).write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
+
+
+def error_details(stage, error):
+    return {"stage": stage, "type": type(error).__name__, "message": str(error),
+            "traceback": "".join(traceback.format_exception(type(error), error, error.__traceback__))}
+
+
+def empty_events():
+    return {"answer": "", "models": [], "usage": [], "tool_calls": [],
+            "declared_tools": [], "errors": [], "unparsed": [], "event_count": 0}
+
+
+def command(provider, prompt_path, workspace, effort, system):
+    if provider == "claude":
+        return ["claude", "-p", "--model", "claude-fable-5-1", "--effort", effort,
+                "--tools", "", "--safe-mode", "--setting-sources", "",
+                "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
+                "--disable-slash-commands", "--no-chrome", "--no-session-persistence",
+                "--permission-mode", "dontAsk", "--system-prompt", system,
+                "--output-format", "stream-json", "--verbose"]
+    if provider == "grok":
+        # The installed CLI treats --tools "" as its default set, not no tools.
+        # The readiness receipt must confirm this explicit deny list empties it.
+        disabled = ("run_terminal_command,read_file,search_replace,list_dir,grep,"
+                    "kill_command_or_subagent,todo_write,get_command_or_subagent_output,"
+                    "scheduler_create,scheduler_delete,scheduler_list,monitor,search_tool,"
+                    "use_tool,workflow,enter_plan_mode,exit_plan_mode,ask_user_question,"
+                    "send_feedback,image_gen,image_edit,image_to_video,reference_to_video,write")
+        return ["grok", "--prompt-file", str(prompt_path), "--model", "grok-4.7",
+                "--reasoning-effort", effort, "--tools", "", "--no-subagents",
+                "--disallowed-tools", disabled,
+                "--disable-web-search", "--max-turns", "1", "--permission-mode",
+                "dontAsk", "--cwd", workspace, "--system-prompt-override", system,
+                "--verbatim", "--output-format", "streaming-messages-json"]
+    raise ValueError("unknown provider: " + provider)
+
+
+def parse_events(raw):
+    events = []
+    unparsed = []
+    for line in raw.splitlines():
+        try:
+            events.append(json.loads(line))
+        except ValueError:
+            unparsed.append(line)
+    answer = ""
+    texts = []
+    tools = []
+    models = []
+    usage = []
+    errors = []
+    declared_tools = []
+    for event in events:
+        if not isinstance(event, dict):
+            raise ValueError("stream event must be an object")
+        kind = event.get("type")
+        if kind == "system" and event.get("subtype") == "init":
+            offered = event.get("tools", [])
+            if not isinstance(offered, list):
+                raise ValueError("init tools must be a list")
+            declared_tools.extend(offered)
+        message = event.get("message", event)
+        if not isinstance(message, dict):
+            continue
+        if message.get("model"):
+            if not isinstance(message["model"], str):
+                raise ValueError("model must be a string")
+            models.append(message["model"])
+        if message.get("usage"):
+            usage.append(message["usage"])
+        if kind == "assistant" or message.get("role") == "assistant":
+            content = message.get("content", [])
+            if not isinstance(content, list):
+                raise ValueError("assistant content must be a list")
+            for block in content:
+                if not isinstance(block, dict):
+                    raise ValueError("assistant content block must be an object")
+                if block.get("type") == "text":
+                    if not isinstance(block.get("text", ""), str):
+                        raise ValueError("assistant text must be a string")
+                    texts.append(block.get("text", ""))
+                elif block.get("type") in ("tool_use", "server_tool_use"):
+                    tools.append(block)
+        if kind == "result":
+            if isinstance(event.get("result"), str):
+                answer = event["result"]
+            if event.get("is_error"):
+                errors.append(event)
+        if kind == "error":
+            errors.append(event)
+    return {"answer": answer or "".join(texts), "models": sorted(set(models)),
+            "usage": usage, "tool_calls": tools, "declared_tools": declared_tools,
+            "errors": errors, "unparsed": unparsed, "event_count": len(events)}
+
+
+def stop_owned(proc, receipt):
+    # Popen(start_new_session=True) makes this recorded child its group leader.
+    # Never infer a group from a name, a process search, or a later getpgid race.
+    if receipt.get("pid") != proc.pid or receipt.get("pgid") != proc.pid:
+        raise ValueError("refusing cleanup without the recorded owned process group")
+    def send(sig):
+        receipt.setdefault("cleanup_signals", []).append({"pid": proc.pid, "pgid": proc.pid,
+                                                          "signal": int(sig)})
+        try:
+            os.killpg(receipt["pgid"], sig)
+        except ProcessLookupError:
+            pass
+    send(signal.SIGTERM)
+    try:
+        proc.wait(timeout=3)
+    except subprocess.TimeoutExpired:
+        send(signal.SIGKILL)
+        proc.wait(timeout=3)
+
+
+def call(provider, prompt, destination, timeout=180, effort="low", system=None):
+    destination = Path(destination).resolve()
+    system = system or ("Solve the supplied task using only the supplied information. "
+                        "Do not use tools. Return only the requested JSON, without markdown fences.")
+    started = time.monotonic()
+    receipt = {"provider": provider, "effort": effort, "started_at": stamp(),
+               "timeout_seconds": timeout, "system_prompt": system, "status": "starting",
+               "harness_errors": []}
+    parsed, proc, created = empty_events(), None, False
+    stage = "destination_setup"
+    try:
+        destination.mkdir(parents=True, exist_ok=False)
+        created = True
+        prompt_path = destination / "prompt.txt"
+        prompt_path.write_text(prompt)
+        with tempfile.TemporaryDirectory(prefix="fire-learnability-") as workspace:
+            stage = "command_setup"
+            argv = command(provider, prompt_path, workspace, effort, system)
+            receipt.update(argv=argv, cwd=workspace)
+            write_json(destination / "receipt.json", receipt)
+            with (destination / "events.jsonl").open("w") as out, (destination / "stderr.log").open("w") as err:
+                stage = "process_launch"
+                try:
+                    proc = subprocess.Popen(argv, cwd=workspace, stdin=subprocess.PIPE,
+                                            stdout=out, stderr=err, text=True,
+                                            start_new_session=True)
+                    receipt.update(pid=proc.pid, pgid=proc.pid, status="running")
+                    stage = "process_receipt"
+                    write_json(destination / "receipt.json", receipt)
+                    stage = "process_communicate"
+                    try:
+                        proc.communicate(prompt if provider == "claude" else "", timeout=timeout)
+                        receipt["status"] = "completed" if proc.returncode == 0 else "provider_error"
+                    except subprocess.TimeoutExpired:
+                        receipt["status"] = "timeout"
+                finally:
+                    if proc is not None and (proc.poll() is None or receipt["status"] not in ("completed", "provider_error")):
+                        try:
+                            stop_owned(proc, receipt)
+                        except Exception as error:
+                            receipt["harness_errors"].append(error_details("process_cleanup", error))
+                            receipt["status"] = "harness_error"
+        stage = "event_parse"
+        parsed = parse_events((destination / "events.jsonl").read_text())
+        if parsed["unparsed"]:
+            raise ValueError("provider stdout contains non-JSON stream lines")
+        if parsed["errors"] and receipt["status"] == "completed":
+            receipt["status"] = "provider_error"
+        if parsed["tool_calls"] or parsed["declared_tools"]:
+            receipt["status"] = "protocol_violation"
+        stage = "answer_write"
+        (destination / "answer.txt").write_text(parsed["answer"])
+    except Exception as error:
+        receipt["harness_errors"].append(error_details(stage, error))
+        receipt["status"] = "harness_error"
+    finally:
+        if receipt["harness_errors"]:
+            receipt["status"] = "harness_error"
+        receipt.update(elapsed_seconds=time.monotonic() - started, finished_at=stamp(),
+                       exit_code=proc.returncode if proc is not None else None,
+                       parsed={key: value for key, value in parsed.items() if key != "answer"})
+        if created:
+            try:
+                write_json(destination / "receipt.json", receipt)
+            except Exception as error:
+                receipt["harness_errors"].append(error_details("receipt_finalize", error))
+                receipt["status"] = "harness_error"
+    return dict(receipt, answer=parsed["answer"])
+
+
+def preflight(root):
+    from concurrent.futures import ThreadPoolExecutor
+    root = Path(root)
+    prompt = 'Reply with exactly this JSON: {"ready":true}'
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        jobs = {name: pool.submit(call, name, prompt, root / name, 90)
+                for name in ("claude", "grok")}
+        for name, job in jobs.items():
+            result = job.result()
+            print(json.dumps({"provider": name, "status": result["status"],
+                              "elapsed": result["elapsed_seconds"], "answer": result["answer"],
+                              "parsed": result["parsed"]}), flush=True)
+
+
+if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("preflight_directory", type=Path)
+    preflight(parser.parse_args().preflight_directory)
+
+END FILE
+
+FILE run.py
+"""Freeze and run the bounded learnability cohort; no import-time calls."""
+
+import argparse
+from contextlib import ExitStack
+from concurrent.futures import ThreadPoolExecutor, as_completed
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import platform
+import random
+import subprocess
+import time
+
+from providers import call, error_details, stamp, write_json
+
+
+def load_suite(root, name):
+    spec = importlib.util.spec_from_file_location(name + "_suite", root / name / "suite.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def sources(root):
+    paths = list(root.glob("*.py")) + [root / "PLAN.md"]
+    for name in ("semantics", "boundaries", "construction"):
+        paths.extend((root / name).glob("*.py"))
+        paths.append(root / name / "README.md")
+    return {str(path.relative_to(root)): digest(path) for path in sorted(paths)}
+
+
+def prepare(root, cohort):
+    if cohort.exists():
+        raise ValueError("cohort already exists; preserve prior evidence")
+    suites = {name: load_suite(root, name) for name in ("semantics", "boundaries", "construction")}
+    controls = {name: suite.validate() for name, suite in suites.items()}
+    if not all(report.get("passed") is True for report in controls.values()):
+        print(json.dumps(controls, indent=2))
+        raise ValueError("instrument validation failed")
+    cases = [case for suite in suites.values() for case in suite.cases()]
+    if len(cases) != 62 or len({case["id"] for case in cases}) != 62:
+        raise ValueError("unexpected or duplicate cases")
+    random.Random(20261020).shuffle(cases)
+    cohort.mkdir(parents=True)
+    write_json(cohort / "controls.json", controls)
+    write_json(cohort / "cases.json", cases)
+    versions = {name: subprocess.check_output([name, "--version"], text=True).strip()
+                for name in ("claude", "grok")}
+    manifest = {"frozen_at": stamp(), "source_sha256": sources(root),
+                "cases_sha256": digest(cohort / "cases.json"), "seed": 20261020,
+                "cases_per_provider": len(cases), "providers": ["claude", "grok"],
+                "cli_versions": versions, "python": platform.python_version(),
+                "platform": platform.platform(), "cpu_count": os.cpu_count(),
+                "max_calls_per_family": 2, "trial_timeout_seconds": 180,
+                "construction_max_turns": 3}
+    write_json(cohort / "manifest.json", manifest)
+    print(json.dumps({"prepared": str(cohort), "cases": len(cases), "controls": "passed"}))
+
+
+def verify(root, cohort):
+    manifest = json.loads((cohort / "manifest.json").read_text())
+    if sources(root) != manifest["source_sha256"]:
+        raise ValueError("source changed since freeze; do not silently mix revisions")
+    if digest(cohort / "cases.json") != manifest["cases_sha256"]:
+        raise ValueError("frozen cases changed")
+    return manifest
+
+
+def failed_trial(case, provider, stage, error):
+    return {"provider": provider, **{key: case[key] for key in ("id", "task", "study", "arm")},
+            "status": "harness_error", "passed": False, "turns": [],
+            "elapsed_seconds": None, "first_accepted_edit_seconds": None,
+            "prompt_bytes": len(case["prompt"].encode()),
+            "prompt_sha256": hashlib.sha256(case["prompt"].encode()).hexdigest(),
+            "grade": {"passed": False, "details": {"reason": "harness_error"}},
+            "harness_errors": [error_details(stage, error)], "finished_at": stamp()}
+
+
+def trial(root, cohort, case, provider, timeout, max_turns):
+    started = time.monotonic()
+    prompt = case["prompt"]
+    result = {"provider": provider, **{key: case[key] for key in ("id", "task", "study", "arm")},
+              "started_at": stamp(), "prompt_bytes": len(prompt.encode()),
+              "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
+              "turns": [], "first_accepted_edit_seconds": None, "status": "running",
+              "harness_errors": []}
+    directory = cohort / "trials" / provider / case["id"]
+    stage, created = "trial_directory", False
+    try:
+        directory.mkdir(parents=True, exist_ok=False)
+        created = True
+        write_json(directory / "result.json", result)
+        stage = "suite_load"
+        suite = load_suite(root, case["study"])
+        interactive = case["study"] == "construction"
+        stage = "suite_begin"
+        state = suite.begin(case["id"]) if interactive else None
+        history = prompt
+        for turn in range(max_turns if interactive else 1):
+            remaining = timeout - (time.monotonic() - started)
+            if remaining < 1:
+                result["status"] = "timeout"
+                break
+            stage = "provider_call"
+            response = call(provider, history, directory / ("turn-" + str(turn + 1)), remaining)
+            entry = {"turn": turn + 1, "status": response["status"],
+                     "elapsed_seconds": response["elapsed_seconds"], "parsed": response["parsed"]}
+            result["turns"].append(entry)
+            result["harness_errors"].extend(response.get("harness_errors", []))
+            if response["status"] != "completed":
+                result["status"] = response["status"]
+                break
+            if not interactive:
+                stage = "suite_grade"
+                result["grade"] = suite.grade(case["id"], response["answer"])
+                result["status"] = "completed"
+                break
+            stage = "suite_step"
+            checked_at = time.monotonic()
+            update = suite.step(case["id"], state, response["answer"])
+            entry["checker_seconds"] = time.monotonic() - checked_at
+            state = update["state"]
+            entry.update({key: update[key] for key in ("feedback", "complete", "accepted_move")})
+            if update["accepted_move"] and result["first_accepted_edit_seconds"] is None:
+                result["first_accepted_edit_seconds"] = time.monotonic() - started
+            stage = "state_write"
+            write_json(directory / ("state-" + str(turn + 1) + ".json"), state)
+            if update["complete"] and update["accepted_move"]:
+                result["status"] = "completed"
+                break
+            history += ("\n\nYOUR PREVIOUS RESPONSE:\n" + response["answer"] +
+                        "\n\nPUBLIC CHECKER FEEDBACK:\n" + update["feedback"] +
+                        "\nReturn the next JSON response for your assigned arm. "
+                        "No hidden behavioral grading has been supplied.")
+        if interactive:
+            stage = "suite_finish"
+            result["grade"] = suite.finish(case["id"], state)
+            if result["status"] == "running":
+                result["status"] = "turn_budget_exhausted"
+        stage = "grade_contract"
+        if "grade" in result and (not isinstance(result["grade"], dict) or type(result["grade"].get("passed")) is not bool):
+            raise ValueError("grader must return an object with boolean passed")
+    except Exception as error:
+        result["status"] = "harness_error"
+        result["harness_errors"].append(error_details(stage, error))
+    if "grade" not in result:
+        result["grade"] = {"passed": False, "details": {"reason": result["status"]}}
+    # Harness faults cannot become passes even if a partial/earlier grade was true.
+    if result["harness_errors"]:
+        result["status"] = "harness_error"
+    result["passed"] = result["status"] == "completed" and isinstance(result["grade"], dict) and result["grade"].get("passed") is True
+    result.update(elapsed_seconds=time.monotonic() - started, finished_at=stamp())
+    if created:
+        try:
+            write_json(directory / "result.json", result)
+        except Exception as error:
+            result["status"], result["passed"] = "harness_error", False
+            result["harness_errors"].append(error_details("trial_result_finalize", error))
+    print(json.dumps({key: result[key] for key in ("provider", "id", "status", "passed", "elapsed_seconds")}), flush=True)
+    return result
+
+
+def run(root, cohort):
+    manifest = verify(root, cohort)
+    if (cohort / "run.json").exists():
+        raise ValueError("run already launched; retain it rather than retrying outcomes")
+    cases = json.loads((cohort / "cases.json").read_text())
+    providers = manifest["providers"]
+    scheduled = [(provider, case) for provider in providers for case in cases]
+    intended = len(scheduled)
+    started_at = stamp()
+    write_json(cohort / "run.json", {"pid": os.getpid(), "started_at": stamp(),
+                                   "status": "running", "intended_trials": intended})
+    # Each family has its own two-worker queue; no family can consume the other's capacity.
+    results, futures, run_errors = {}, {}, []
+    def collect(future, provider, case):
+        try:
+            result = future.result()
+            if (not isinstance(result, dict) or result.get("provider") != provider or
+                    result.get("id") != case["id"] or type(result.get("passed")) is not bool or
+                    not isinstance(result.get("status"), str)):
+                raise ValueError("trial returned an invalid or mismatched result record")
+        except Exception as error:
+            result = failed_trial(case, provider, "future_result", error)
+        results[(provider, case["id"])] = result
+    try:
+        with ExitStack() as stack:
+            pools = {provider: stack.enter_context(ThreadPoolExecutor(max_workers=2)) for provider in providers}
+            for provider, case in scheduled:
+                try:
+                    future = pools[provider].submit(trial, root, cohort, case, provider,
+                                                    manifest["trial_timeout_seconds"], manifest["construction_max_turns"])
+                    futures[future] = (provider, case)
+                except Exception as error:
+                    results[(provider, case["id"])] = failed_trial(case, provider, "trial_submit", error)
+            for future in as_completed(futures):
+                collect(future, *futures[future])
+    except Exception as error:
+        run_errors.append(error_details("cohort_dispatch", error))
+        # ExitStack has drained any owned queues; recover their outcomes too.
+        for future, (provider, case) in futures.items():
+            if (provider, case["id"]) not in results:
+                collect(future, provider, case)
+        for provider, case in scheduled:
+            if (provider, case["id"]) not in results:
+                results[(provider, case["id"])] = failed_trial(case, provider, "cohort_dispatch", error)
+    try:
+        verify(root, cohort)
+    except Exception as error:
+        run_errors.append(error_details("post_run_verify", error))
+    rows = sorted(results.values(), key=lambda row: (row["provider"], row["id"]))
+    write_json(cohort / "results.json", rows)
+    harness_errors = sum(row["status"] == "harness_error" for row in rows)
+    write_json(cohort / "run.json", {"pid": os.getpid(), "started_at": started_at, "finished_at": stamp(),
+                                   "status": "harness_error" if harness_errors or run_errors else "completed",
+                                   "intended_trials": intended, "recorded_trials": len(rows),
+                                   "passed_trials": sum(row["passed"] for row in rows),
+                                   "harness_error_trials": harness_errors, "harness_errors": run_errors})
+    return rows
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("prepare", "run"))
+    parser.add_argument("cohort", type=Path)
+    args = parser.parse_args()
+    root = Path(__file__).resolve().parent
+    if args.action == "prepare":
+        prepare(root, args.cohort.resolve())
+    else:
+        run(root, args.cohort.resolve())
+
+END FILE
+
+FILE summarize.py
+"""Descriptive paired counts and timing; no significance or training claim."""
+
+import argparse
+import json
+import math
+from pathlib import Path
+import statistics
+
+
+def percentile(values, fraction):
+    values = sorted(values)
+    if not values:
+        return None
+    offset = (len(values) - 1) * fraction
+    lower = int(offset)
+    upper = min(lower + 1, len(values) - 1)
+    return values[lower] + (values[upper] - values[lower]) * (offset - lower)
+
+
+def tokens(row):
+    counts = []
+    for turn in row["turns"]:
+        usages = turn["parsed"].get("usage", [])
+        if usages:
+            counts.append(usages[-1])
+    return {"output_tokens": sum(item.get("output_tokens", 0) for item in counts),
+            "reported_input_tokens": sum(item.get("input_tokens", 0) for item in counts),
+            "cache_read_input_tokens": sum(item.get("cache_read_input_tokens", 0) for item in counts),
+            "cache_creation_input_tokens": sum(item.get("cache_creation_input_tokens", 0) for item in counts),
+            "calls_with_usage": len(counts)}
+
+
+def measured(value):
+    return type(value) in (int, float) and math.isfinite(value) and value >= 0
+
+
+def median(values):
+    return statistics.median(values) if values else None
+
+
+def summarize(cohort):
+    rows = json.loads((cohort / "results.json").read_text())
+    run_path = cohort / "run.json"
+    run = json.loads(run_path.read_text()) if run_path.exists() else {}
+    cohort_errors = run.get("harness_errors", [])
+    if any(error.get("stage") == "post_run_verify" for error in cohort_errors):
+        evidence_status = "invalid_cohort_integrity"
+    elif cohort_errors:
+        evidence_status = "cohort_harness_error"
+    elif any(row["status"] == "harness_error" for row in rows):
+        evidence_status = "retained_harness_failures"
+    else:
+        evidence_status = "descriptive_only"
+    arms = []
+    pairs = []
+    baselines = {"semantics": "baseline", "boundaries": "ordinary", "construction": "whole"}
+    for provider in sorted({row["provider"] for row in rows}):
+        for study in baselines:
+            selected = [row for row in rows if row["provider"] == provider and row["study"] == study]
+            baseline = {row["task"]: row for row in selected if row["arm"] == baselines[study]}
+            for arm in sorted({row["arm"] for row in selected}):
+                group = [row for row in selected if row["arm"] == arm]
+                elapsed = [row["elapsed_seconds"] for row in group if measured(row.get("elapsed_seconds"))]
+                first_edits = [row["first_accepted_edit_seconds"] for row in group
+                               if measured(row.get("first_accepted_edit_seconds"))]
+                prompt_bytes = [row["prompt_bytes"] for row in group if measured(row.get("prompt_bytes"))]
+                usage = [tokens(row) for row in group]
+                arms.append({"provider": provider, "study": study, "arm": arm,
+                             "n": len(group), "passed": sum(row["passed"] for row in group),
+                             "statuses": {status: sum(row["status"] == status for row in group)
+                                          for status in sorted({row["status"] for row in group})},
+                             "timed_trials": len(elapsed), "missing_timing_trials": len(group) - len(elapsed),
+                             "median_seconds": median(elapsed),
+                             "p95_seconds": percentile(elapsed, .95),
+                             "total_calls": sum(len(row["turns"]) for row in group),
+                             "timed_first_accepted_edits": len(first_edits),
+                             "median_first_accepted_edit_seconds": median(first_edits),
+                             "trials_with_prompt_bytes": len(prompt_bytes),
+                             "median_prompt_bytes": median(prompt_bytes),
+                             "total_output_tokens": sum(item["output_tokens"] for item in usage),
+                             "usage": {key: sum(item[key] for item in usage) for key in usage[0]}})
+                if arm != baselines[study]:
+                    paired = [(row, baseline[row["task"]]) for row in group if row["task"] in baseline]
+                    wins = sum(row["passed"] and not base["passed"] for row, base in paired)
+                    losses = sum(not row["passed"] and base["passed"] for row, base in paired)
+                    deltas = [row["elapsed_seconds"] - base["elapsed_seconds"] for row, base in paired
+                              if measured(row.get("elapsed_seconds")) and measured(base.get("elapsed_seconds"))]
+                    pairs.append({"provider": provider, "study": study, "arm": arm,
+                                  "baseline": baselines[study], "wins": wins, "losses": losses,
+                                  "n": len(paired), "unpaired_trials": len(group) - len(paired),
+                                  "ties": len(paired) - wins - losses, "timed_pairs": len(deltas),
+                                  "missing_timing_pairs": len(paired) - len(deltas),
+                                  "paired_median_elapsed_delta_seconds": median(deltas)})
+    summary = {"n": len(rows), "arms": arms, "paired_comparisons": pairs,
+               "timed_trials": sum(measured(row.get("elapsed_seconds")) for row in rows),
+               "missing_timing_trials": sum(not measured(row.get("elapsed_seconds")) for row in rows),
+               "evidence_status": evidence_status, "cohort_status": run.get("status"),
+               "intended_trials": run.get("intended_trials"), "cohort_errors": cohort_errors,
+               "failed_trials": [{key: row[key] for key in ("provider", "id", "status", "grade")}
+                                 for row in rows if not row["passed"]],
+               "limits": "Exploratory fixed tasks, one sample per cell; paired task counts, not population estimates. Missing timings remain null and are excluded only from latency statistics, never from outcome counts. Cohort-level integrity errors invalidate ordinary evidence interpretation."}
+    (cohort / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    if cohort_errors:
+        print("COHORT ERROR: " + evidence_status + "; see summary.json cohort_errors before interpreting outcomes.")
+    for row in arms:
+        timing = "unavailable" if row["median_seconds"] is None else f"{row['median_seconds']:.2f}s"
+        print(f"{row['provider']:6} {row['study']:12} {row['arm']:13} {row['passed']}/{row['n']} median={timing} timed={row['timed_trials']}/{row['n']} calls={row['total_calls']}")
+    return summary
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("cohort", type=Path)
+    summarize(parser.parse_args().cohort)
+
+END FILE
+
+FILE construction/run.py
+"""Local deterministic validation and descriptive checker-only timings."""
+
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import platform
+import resource
+import subprocess
+import sys
+import time
+
+import suite
+
+
+def percentile(values, quantile):
+    ordered = sorted(values)
+    return ordered[max(0, math.ceil(quantile * len(ordered)) - 1)]
+
+
+def summary(samples):
+    return {"count": len(samples), "p50_ms": percentile(samples, .50) / 1000000,
+            "p95_ms": percentile(samples, .95) / 1000000, "p99_ms": percentile(samples, .99) / 1000000,
+            "min_ms": min(samples) / 1000000, "max_ms": max(samples) / 1000000,
+            "method": "nearest-rank descriptive percentiles; nanosecond raw samples"}
+
+
+def metadata(root):
+    try:
+        commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        commit = None
+    try:
+        memory = int(subprocess.run(["sysctl", "-n", "hw.memsize"], capture_output=True, text=True, check=True).stdout)
+    except (OSError, ValueError, subprocess.CalledProcessError):
+        memory = None
+    return {"python": sys.version, "platform": platform.platform(), "machine": platform.machine(),
+            "processor": platform.processor(), "cpu_count": os.cpu_count(), "memory_bytes": memory,
+            "load_average": os.getloadavg(), "git_commit": commit, "queue_depth": 1,
+            "source_sha256": {name: hashlib.sha256((root / name).read_bytes()).hexdigest()
+                              for name in ("engine.py", "suite.py", "run.py", "README.md")}}
+
+
+def benchmark(repetitions):
+    e = suite._engine()
+    scenarios = []
+    for task in suite.tasks():
+        initial = e.start(task)
+        good = suite.reference(task["id"])
+        checked = suite._edit(task["id"], initial, good)["state"]
+        partial = e.binary("add", e.hole(), e.lit(0)) if task["output_type"] == "Int" else {"op": "map", "xs": e.var(), "body": e.hole()}
+        for kind, state, candidate, expected in (
+            ("complete", initial, good, True),
+            ("incomplete", checked, partial, True),
+            ("bad-type", initial, e.lit("wrong") if task["output_type"] == "Int" else e.lit(2), False),
+            ("changed-body", checked, suite.wrong_reference(task["id"]), True),
+        ):
+            scenarios.append({"id": task["id"] + "/" + kind, "task": task, "state": state,
+                              "expr": candidate, "expected_accepted": expected})
+    # First invocation is reported, not called cold process startup.
+    first_expr = suite.reference("clamp")
+    first_start = time.perf_counter_ns()
+    e.check(first_expr, "Int", "Int")
+    first_ns = time.perf_counter_ns() - first_start
+    for scenario in scenarios:
+        try:
+            e.check(scenario["expr"], scenario["task"]["input_type"], scenario["task"]["output_type"], scenario["task"]["resource"])
+        except e.Rejected:
+            pass
+    rows = []
+    for repeat in range(repetitions):
+        # Rotate fixed order; no sleep, random timer expectation, subprocess/model work.
+        order = scenarios[repeat % len(scenarios):] + scenarios[:repeat % len(scenarios)]
+        for scenario in order:
+            task = scenario["task"]
+            cpu_start = time.process_time_ns()
+            wall_start = time.perf_counter_ns()
+            try:
+                outcome = e.check(scenario["expr"], task["input_type"], task["output_type"], task["resource"])["status"]
+            except e.Rejected:
+                outcome = "rejected"
+            checker_ns = time.perf_counter_ns() - wall_start
+            checker_cpu_ns = time.process_time_ns() - cpu_start
+            state = scenario["state"]
+            actions = [{"revision": state["revision"], "path": [], "expr": scenario["expr"]}]
+            feedback_start = time.perf_counter_ns()
+            result = e.apply(task, state, actions)
+            serialized_feedback = json.dumps(result["feedback"], sort_keys=True)
+            feedback_ns = time.perf_counter_ns() - feedback_start
+            if result["accepted"] != scenario["expected_accepted"]:
+                raise AssertionError("benchmark semantic failure: " + scenario["id"] + ": " + serialized_feedback)
+            rows.append({"repeat": repeat, "scenario": scenario["id"], "checker_wall_ns": checker_ns,
+                         "checker_cpu_ns": checker_cpu_ns, "editor_feedback_wall_ns": feedback_ns,
+                         "outcome": outcome, "accepted": result["accepted"], "batch_size": len(actions)})
+    return {"scenario_count": len(scenarios), "repetitions": repetitions,
+            "check_ns_after_scenario_setup": first_ns, "cold_process_startup": "not measured",
+            "checker_wall": summary([row["checker_wall_ns"] for row in rows]),
+            "checker_cpu": summary([row["checker_cpu_ns"] for row in rows]),
+            "editor_feedback_wall": summary([row["editor_feedback_wall_ns"] for row in rows]),
+            "samples": rows,
+            "scope": "bounded checker and local editor response only; no model, transport, programming, or test-speed claim"}
+
+
+def response_controls():
+    e = suite._engine()
+    malformed = ["not json", '```json\n{}\n```', '{"expr":NaN}', '{"expr":{},"expr":{}}', '[]', '{"expr":null}',
+                 '{"expr":{"op":"lit","value":true}}', '{"expr":{"op":"__import__"}}',
+                 json.dumps({"expr": {"op": "lit", "value": "x" * 40000}})]
+    rejected = []
+    for text in malformed:
+        result = suite.step("clamp/whole", suite.begin("clamp/whole"), text)
+        rejected.append(not result["accepted_move"])
+    for task in suite.tasks():
+        for arm in ("whole", "batch"):
+            case_id = task["id"] + "/" + arm
+            state = suite.begin(case_id)
+            candidate = suite.reference(task["id"])
+            payload = {"expr": candidate} if arm == "whole" else {"actions": [{"revision": state["revision"], "path": [], "expr": candidate}]}
+            if not suite.grade(case_id, json.dumps(payload))["passed"]:
+                raise AssertionError("reference response failed " + case_id)
+    # Both interfaces receive real public rejection feedback and can repair.
+    repair_rows = []
+    for arm in ("whole", "batch"):
+        case_id = "clamp/" + arm
+        state = suite.begin(case_id)
+        payload = {"expr": e.lit("bad")} if arm == "whole" else {"actions": [{"revision": state["revision"], "path": [], "expr": e.lit("bad")}]}
+        bad = suite.step(case_id, state, json.dumps(payload))
+        payload = {"expr": suite.reference("clamp")} if arm == "whole" else {"actions": [{"revision": bad["state"]["revision"], "path": [], "expr": suite.reference("clamp")}]}
+        repaired = suite.step(case_id, bad["state"], json.dumps(payload))
+        passed = not bad["accepted_move"] and repaired["accepted_move"] and repaired["complete"] and suite.finish(case_id, repaired["state"])["passed"]
+        repair_rows.append({"arm": arm, "passed": passed, "first_feedback": bad["feedback"], "calls": 2,
+                            "scope": "scripted protocol check, not subject-model repair evidence"})
+    return {"passed": all(rejected) and all(row["passed"] for row in repair_rows),
+            "malformed_response_count": len(malformed), "rejected_count": sum(rejected),
+            "successful_reference_response_count": 12, "scripted_repairs": repair_rows}
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", default="raw/validation.json")
+    parser.add_argument("--repetitions", type=int, default=30)
+    args = parser.parse_args()
+    if not 1 <= args.repetitions <= 200:
+        parser.error("repetitions must be 1..200")
+    root = Path(__file__).resolve().parent
+    started = time.perf_counter_ns()
+    validation = suite.validate()
+    responses = response_controls()
+    validation_wall_ns = time.perf_counter_ns() - started
+    report = {"version": suite._engine().VERSION, "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+              "metadata": metadata(root), "validation": validation, "response_controls": responses,
+              "validation_wall_ns": validation_wall_ns, "timings": benchmark(args.repetitions),
+              "max_rss_native_units": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+              "passed": validation["passed"] and responses["passed"],
+              "model_measurements": "none in this file; parent records actual subject trials separately"}
+    output = root / args.output
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+    print(json.dumps({"passed": report["passed"], "output": str(output), "sequences": validation["sequence_count"],
+                      "controls": len(validation["controls"]), "checker_wall": report["timings"]["checker_wall"],
+                      "editor_feedback_wall": report["timings"]["editor_feedback_wall"]}, indent=2))
+    return 0 if report["passed"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+
+END FILE
+
+FILE analysis/harness_controls.py
+"""Offline fault injection for the post-cohort harness hardening.
+
+No subject CLI, original suite, original case, or model call is run. Only local
+Python children and a sixteen-cell fake cohort exercise the harness. Imports
+define functions only; all filesystem/process activity starts in run_controls.
+"""
+
+import contextlib
+import copy
+import hashlib
+import importlib.util
+import io
+import json
+import os
+from pathlib import Path
+import sys
+import tempfile
+from types import SimpleNamespace
+from unittest import mock
+
+
+def load_module(path, name):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def run_controls():
+    root = Path(__file__).resolve().parents[1]
+    providers = load_module(root / "providers.py", "control_providers")
+    # run.py's existing local import must resolve to this isolated module.
+    with mock.patch.dict(sys.modules, {"providers": providers}):
+        runner = load_module(root / "run.py", "control_runner")
+    summarizer = load_module(root / "summarize.py", "control_summarizer")
+    checks, receipts = [], {}
+
+    def check(name, passed, **details):
+        checks.append({"check": name, "passed": bool(passed), **details})
+
+    def probe(temp, name, argv, timeout=5, communication_error=False):
+        destination = temp / name
+        with mock.patch.object(providers, "command", return_value=argv):
+            if communication_error:
+                with mock.patch.object(providers.subprocess.Popen, "communicate",
+                                       side_effect=RuntimeError("injected communication failure after launch")):
+                    response = providers.call("control", "offline control only", destination, timeout)
+            else:
+                response = providers.call("control", "offline control only", destination, timeout)
+        stored = json.loads((destination / "receipt.json").read_text())
+        receipts[name] = {"returned": response, "stored": stored,
+                          "stdout": (destination / "events.jsonl").read_text(),
+                          "stderr": (destination / "stderr.log").read_text()}
+        check(name + "/receipt_finalized", bool(stored.get("finished_at")) and stored["status"] == response["status"])
+        check(name + "/provenance", bool(response.get("harness_errors")) and
+              all(error.get("traceback") and error.get("stage") and error.get("type")
+                  for error in response["harness_errors"]))
+        return response
+
+    with tempfile.TemporaryDirectory(prefix="fire-harness-controls-") as temporary:
+        temp = Path(temporary)
+        missing = probe(temp, "missing_executable", [str(temp / "deliberately-absent-executable")])
+        check("missing_executable/classified", missing["status"] == "harness_error" and
+              missing["harness_errors"][0]["stage"] == "process_launch" and "pid" not in missing)
+        malformed = probe(temp, "malformed_event", [sys.executable, "-c",
+                          'print(\'{"type":"assistant","message":{"content":[17]}}\')'])
+        check("malformed_event/classified", malformed["status"] == "harness_error" and
+              malformed["harness_errors"][0]["stage"] == "event_parse")
+        unparsed = probe(temp, "non_json_stream", [sys.executable, "-c", "print('not a JSON event')"])
+        check("non_json_stream/preserved", unparsed["status"] == "harness_error" and
+              unparsed["parsed"]["unparsed"] == ["not a JSON event"])
+        interrupted = probe(temp, "communication_exception", [sys.executable, "-c", "import time; time.sleep(30)"],
+                            communication_error=True)
+        try:
+            os.kill(interrupted["pid"], 0)
+            reaped = False
+        except ProcessLookupError:
+            reaped = True
+        check("communication_exception/owned_child_reaped", reaped and interrupted["exit_code"] is not None and
+              interrupted.get("cleanup_signals") and all(item["pid"] == interrupted["pid"] == item["pgid"]
+                                                         for item in interrupted["cleanup_signals"]))
+        check("communication_exception/classified", interrupted["status"] == "harness_error" and
+              interrupted["harness_errors"][0]["stage"] == "process_communicate")
+        with mock.patch.object(providers.os, "killpg") as killpg:
+            try:
+                providers.stop_owned(SimpleNamespace(pid=123456), {"pid": 987654, "pgid": 987654})
+                refused = False
+            except ValueError:
+                refused = True
+            check("cleanup/refuses_unrecorded_process", refused and killpg.call_count == 0)
+
+        tasks = ("missing", "parse", "call", "grade", "future", "submit", "success", "wrong")
+        cases = [{"id": "offline/" + task, "task": ("decoder", "grader", "lost", "answers")[index // 2],
+                  "study": "semantics", "arm": "baseline" if index % 2 == 0 else "traces", "prompt": task}
+                 for index, task in enumerate(tasks)]
+        cohort = temp / "fake-cohort"
+        cohort.mkdir()
+        providers.write_json(cohort / "cases.json", cases)
+        manifest = {"providers": ["claude", "grok"], "trial_timeout_seconds": 5, "construction_max_turns": 1}
+
+        def grade(case_id, answer):
+            if case_id.endswith("/grade"):
+                raise ArithmeticError("injected grader failure")
+            return {"passed": answer == "correct", "details": {"offline": True}}
+
+        def fake_call(provider, prompt, destination, timeout):
+            if prompt == "call":
+                raise RuntimeError("injected call failure")
+            if prompt in ("missing", "parse"):
+                return copy.deepcopy(missing if prompt == "missing" else malformed)
+            return {"status": "completed", "elapsed_seconds": 0, "parsed": providers.empty_events(),
+                    "answer": "wrong" if prompt == "wrong" else "correct", "harness_errors": []}
+
+        real_trial = runner.trial
+        real_submit = runner.ThreadPoolExecutor.submit
+
+        def injected_trial(root, cohort, case, provider, timeout, max_turns):
+            if case["prompt"] == "future":
+                raise LookupError("injected unexpected future failure")
+            return real_trial(root, cohort, case, provider, timeout, max_turns)
+
+        def injected_submit(pool, function, *args, **kwargs):
+            if args[2]["prompt"] == "submit":
+                raise RuntimeError("injected queue submission failure")
+            return real_submit(pool, function, *args, **kwargs)
+
+        output = io.StringIO()
+        with mock.patch.object(runner, "verify", return_value=manifest), \
+                mock.patch.object(runner, "load_suite", return_value=SimpleNamespace(grade=grade)), \
+                mock.patch.object(runner, "call", side_effect=fake_call), \
+                mock.patch.object(runner, "trial", side_effect=injected_trial), \
+                mock.patch.object(runner.ThreadPoolExecutor, "submit", new=injected_submit), \
+                contextlib.redirect_stdout(output):
+            rows = runner.run(root, cohort)
+        stored_rows = json.loads((cohort / "results.json").read_text())
+        summary = json.loads((cohort / "run.json").read_text())
+        expected_cells = {(provider, case["id"]) for provider in manifest["providers"] for case in cases}
+        check("aggregate/all_scheduled_cells", len(stored_rows) == 16 and
+              {(row["provider"], row["id"]) for row in stored_rows} == expected_cells and
+              len(rows) == summary["recorded_trials"] == summary["intended_trials"] == 16)
+        check("aggregate/failed_denominator", summary["harness_error_trials"] == 12 and
+              summary["passed_trials"] == 2 and sum(not row["passed"] for row in rows) == 14 and
+              summary["status"] == "harness_error")
+        stages = {"missing": "process_launch", "parse": "event_parse", "call": "provider_call",
+                  "grade": "suite_grade", "future": "future_result", "submit": "trial_submit"}
+        for task, stage in stages.items():
+            faulty = [row for row in rows if row["id"].endswith("/" + task)]
+            check("aggregate/" + task + "/traceback", len(faulty) == 2 and all(
+                row["status"] == "harness_error" and row["passed"] is False and
+                any(error["stage"] == stage and error["traceback"] for error in row["harness_errors"])
+                for row in faulty))
+        check("aggregate/ordinary_wrong_answer", all(row["status"] == "completed" and not row["passed"]
+                                                     for row in rows if row["id"].endswith("/wrong")))
+        fallback_rows = [row for row in rows if row["task"] == "lost"]
+        check("aggregate/fallback_null_timing_contract", len(fallback_rows) == 4 and all(
+            row["elapsed_seconds"] is None and row["first_accepted_edit_seconds"] is None and
+            row["prompt_bytes"] == len(row["id"].split("/")[-1].encode()) for row in fallback_rows))
+        with contextlib.redirect_stdout(output):
+            descriptive = summarizer.summarize(cohort)
+        check("summary/failed_denominator_preserved", descriptive["n"] == descriptive["intended_trials"] == 16 and
+              len(descriptive["failed_trials"]) == 14 and sum(arm["n"] for arm in descriptive["arms"]) == 16 and
+              sum(arm["passed"] for arm in descriptive["arms"]) == 2 and
+              descriptive["evidence_status"] == "retained_harness_failures")
+        check("summary/timed_trial_counts", descriptive["timed_trials"] == 12 and
+              descriptive["missing_timing_trials"] == 4 and all(
+                  arm["timed_trials"] == 3 and arm["missing_timing_trials"] == 1
+                  for arm in descriptive["arms"]))
+        check("summary/timed_pair_counts", len(descriptive["paired_comparisons"]) == 2 and all(
+            pair["n"] == 4 and pair["timed_pairs"] == 3 and pair["missing_timing_pairs"] == 1 and
+            pair["wins"] + pair["losses"] + pair["ties"] == 4 for pair in descriptive["paired_comparisons"]))
+
+        # Exercise legacy absent fields as well as the new explicit null fallback.
+        untimed = temp / "fake-untimed-only-cohort"
+        untimed.mkdir()
+        legacy_rows = copy.deepcopy(fallback_rows)
+        for row in legacy_rows:
+            for field in ("elapsed_seconds", "first_accepted_edit_seconds", "prompt_bytes"):
+                row.pop(field)
+        providers.write_json(untimed / "results.json", legacy_rows)
+        providers.write_json(untimed / "run.json", {"status": "harness_error", "intended_trials": 4})
+        with contextlib.redirect_stdout(output):
+            untimed_summary = summarizer.summarize(untimed)
+        check("summary/unavailable_latency_stays_null", untimed_summary["n"] == 4 and
+              untimed_summary["timed_trials"] == 0 and len(untimed_summary["failed_trials"]) == 4 and all(
+                  arm["median_seconds"] is None and arm["p95_seconds"] is None and
+                  arm["median_first_accepted_edit_seconds"] is None and arm["median_prompt_bytes"] is None and
+                  arm["timed_trials"] == 0 for arm in untimed_summary["arms"]) and all(
+                      pair["timed_pairs"] == 0 and pair["paired_median_elapsed_delta_seconds"] is None
+                      for pair in untimed_summary["paired_comparisons"]))
+
+        # A post-run integrity failure must not prevent the results artifact.
+        integrity = temp / "fake-integrity-cohort"
+        integrity.mkdir()
+        providers.write_json(integrity / "cases.json", [cases[6]])
+        with mock.patch.object(runner, "verify", side_effect=[manifest, ValueError("injected post-run integrity failure")]), \
+                mock.patch.object(runner, "load_suite", return_value=SimpleNamespace(grade=grade)), \
+                mock.patch.object(runner, "call", side_effect=fake_call), contextlib.redirect_stdout(output):
+            runner.run(root, integrity)
+        integrity_summary = json.loads((integrity / "run.json").read_text())
+        integrity_rows = json.loads((integrity / "results.json").read_text())
+        check("aggregate/post_run_integrity_failure_retained", len(integrity_rows) == 2 and
+              integrity_summary["recorded_trials"] == integrity_summary["intended_trials"] == 2 and
+              integrity_summary["status"] == "harness_error" and
+              integrity_summary["harness_errors"][0]["stage"] == "post_run_verify")
+        with contextlib.redirect_stdout(output):
+            integrity_description = summarizer.summarize(integrity)
+        check("summary/post_run_integrity_failure_flagged", integrity_description["n"] == 2 and
+              integrity_description["evidence_status"] == "invalid_cohort_integrity" and
+              integrity_description["cohort_errors"][0]["stage"] == "post_run_verify" and
+              "COHORT ERROR: invalid_cohort_integrity" in output.getvalue())
+
+    paths = [root / "providers.py", root / "run.py", root / "summarize.py", Path(__file__).resolve()]
+    return {"kind": "offline_post_cohort_harness_controls", "passed": all(item["passed"] for item in checks),
+            "subject_calls": 0, "original_task_reruns": 0,
+            "source_sha256": {str(path.relative_to(root)): hashlib.sha256(path.read_bytes()).hexdigest() for path in paths},
+            "checks": checks, "provider_receipts": receipts,
+            "fake_cohort": {"intended_cells": 16, "summary": summary, "descriptive_summary": descriptive, "results": stored_rows},
+            "untimed_only_control": {"summary": untimed_summary, "results": legacy_rows},
+            "post_run_integrity_control": {"summary": integrity_summary, "descriptive_summary": integrity_description,
+                                           "results": integrity_rows},
+            "captured_runner_stdout": output.getvalue().splitlines(),
+            "limits": ["Offline sixteen-cell fake cohort; not a rerun of the original 124 subject cells.",
+                       "No guarantee of artifact persistence when the output filesystem itself is unwritable.",
+                       "Interpreter/process termination or machine failure still requires external recovery."]}
+
+
+def main():
+    report = run_controls()
+    destination = Path(__file__).with_suffix(".raw.json")
+    destination.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+    print(json.dumps({"passed": report["passed"], "checks": len(report["checks"]),
+                      "fake_cells": report["fake_cohort"]["intended_cells"], "subject_calls": 0}))
+    return 0 if report["passed"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+
+END FILE
+
+FILE analysis/format_sensitivity.py
+"""Post-hoc terminal-JSON sensitivity; never changes primary trial scores.
+
+This diagnostic was chosen after seeing early format failures in cohort-1.
+It tests one deterministic extraction on every one-shot cell, not retries.
+"""
+
+import argparse
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+
+
+def terminal_json(text):
+    """Take the first object only if it is the sole terminal JSON object.
+
+    Allows preceding prose and a trailing Markdown closing fence. Does not
+    change any JSON value, choose among alternative objects, or repair syntax.
+    """
+    start = text.find("{")
+    if start < 0:
+        return None
+    try:
+        value, end = json.JSONDecoder().raw_decode(text[start:])
+    except (ValueError, RecursionError):
+        return None
+    if type(value) is not dict or text[start + end:].strip() not in ("", "```"):
+        return None
+    return text[start:start + end]
+
+
+def load_suite(root, study):
+    spec = importlib.util.spec_from_file_location(study + "_sensitivity", root / study / "suite.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def analyze(cohort):
+    root = cohort / "frozen-source"
+    rows = json.loads((cohort / "results.json").read_text())
+    controls = [
+        (terminal_json('explanation\n{"out":[1]}') == '{"out":[1]}'),
+        (terminal_json('```json\n{"out":[1]}\n```') == '{"out":[1]}'),
+        (terminal_json('{"out":[1]} {"out":[2]}') is None),
+        (terminal_json('{"out":[1]} trailing prose') is None),
+        (terminal_json('{bad json}') is None),
+    ]
+    if not all(controls):
+        raise ValueError("extraction controls failed")
+    analyzed = []
+    for row in rows:
+        if row["study"] == "construction":
+            continue
+        answer = (cohort / "trials" / row["provider"] / row["id"] / "turn-1" / "answer.txt").read_text()
+        try:
+            json.loads(answer)
+            strict_json = True
+        except (ValueError, RecursionError):
+            strict_json = False
+        extracted = terminal_json(answer)
+        grade = load_suite(root, row["study"]).grade(row["id"], extracted if extracted is not None else answer)
+        analyzed.append({key: row[key] for key in ("provider", "id", "study", "arm", "task", "passed")})
+        analyzed[-1].update(strict_json=strict_json, extracted=extracted is not None and extracted != answer,
+                            sensitivity_passed=row["status"] == "completed" and grade["passed"],
+                            sensitivity_grade=grade)
+    groups = []
+    for provider, study, arm in sorted({(row["provider"], row["study"], row["arm"]) for row in analyzed}):
+        group = [row for row in analyzed if (row["provider"], row["study"], row["arm"]) == (provider, study, arm)]
+        groups.append({"provider": provider, "study": study, "arm": arm, "n": len(group),
+                       "primary_passed": sum(row["passed"] for row in group),
+                       "invalid_json": sum(not row["strict_json"] for row in group),
+                       "sensitivity_passed": sum(row["sensitivity_passed"] for row in group)})
+    result = {"analysis": "post-hoc deterministic terminal JSON extraction; primary scores unchanged",
+              "source_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+              "results_sha256": hashlib.sha256((cohort / "results.json").read_bytes()).hexdigest(),
+              "controls_passed": all(controls), "groups": groups, "rows": analyzed}
+    (cohort / "format-sensitivity.json").write_text(json.dumps(result, indent=2) + "\n")
+    for group in groups:
+        print(json.dumps(group))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("cohort", type=Path)
+    analyze(parser.parse_args().cohort.resolve())
+
+END FILE
+
+FILE analysis/evidence_audit.py
+"""Offline replay of the original cohort against its preserved frozen sources."""
+
+import argparse
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+
+
+def load(path, name):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def audit(cohort):
+    manifest = json.loads((cohort / "manifest.json").read_text())
+    frozen = cohort / "frozen-source"
+    checks = []
+
+    def record(label, passed):
+        checks.append({"check": label, "passed": bool(passed)})
+
+    for name, expected in manifest["source_sha256"].items():
+        record("frozen-source/" + name, sha(frozen / name) == expected)
+    record("cases-hash", sha(cohort / "cases.json") == manifest["cases_sha256"])
+    cases = {case["id"]: case for case in json.loads((cohort / "cases.json").read_text())}
+    suites = {name: load(frozen / name / "suite.py", name + "_audit")
+              for name in ("semantics", "boundaries", "construction")}
+    provider = load(frozen / "providers.py", "frozen_provider_audit")
+    rows = json.loads((cohort / "results.json").read_text())
+    keys = [(row["provider"], row["id"]) for row in rows]
+    intended = {(name, case) for name in manifest["providers"] for case in cases}
+    record("complete-unique-denominator", len(keys) == len(set(keys)) == len(intended) and set(keys) == intended)
+    calls = 0
+    for row in rows:
+        case = cases[row["id"]]
+        suite = suites[row["study"]]
+        base = cohort / "trials" / row["provider"] / row["id"]
+        prefix = row["provider"] + "/" + row["id"]
+        record(prefix + "/case-metadata", all(row[key] == case[key] for key in ("id", "task", "study", "arm")))
+        record(prefix + "/prompt-hash", row["prompt_sha256"] == hashlib.sha256(case["prompt"].encode()).hexdigest())
+        interactive = row["study"] == "construction"
+        state = suite.begin(row["id"]) if interactive else None
+        history = case["prompt"]
+        for index, turn in enumerate(row["turns"], 1):
+            calls += 1
+            directory = base / ("turn-" + str(index))
+            receipt = json.loads((directory / "receipt.json").read_text())
+            parsed = provider.parse_events((directory / "events.jsonl").read_text())
+            answer = (directory / "answer.txt").read_text()
+            record(prefix + f"/turn-{index}/raw-answer", answer == parsed["answer"])
+            record(prefix + f"/turn-{index}/prompt-history", (directory / "prompt.txt").read_text() == history)
+            expected_model = "claude-fable-5-1" if row["provider"] == "claude" else "grok-4.7"
+            record(prefix + f"/turn-{index}/protocol", not parsed["tool_calls"] and not parsed["declared_tools"] and
+                   not parsed["errors"] and parsed["models"] == [expected_model] and receipt["effort"] == "low" and
+                   receipt["status"] == turn["status"] == "completed")
+            if interactive:
+                update = suite.step(row["id"], state, answer)
+                state = update["state"]
+                record(prefix + f"/turn-{index}/state-replay", state == json.loads((base / ("state-" + str(index) + ".json")).read_text()))
+                record(prefix + f"/turn-{index}/public-feedback", all(turn[key] == update[key] for key in ("feedback", "complete", "accepted_move")))
+                history += ("\n\nYOUR PREVIOUS RESPONSE:\n" + answer +
+                            "\n\nPUBLIC CHECKER FEEDBACK:\n" + update["feedback"] +
+                            "\nReturn the next JSON response for your assigned arm. "
+                            "No hidden behavioral grading has been supplied.")
+            else:
+                grade = suite.grade(row["id"], answer)
+        if interactive:
+            grade = suite.finish(row["id"], state)
+        record(prefix + "/grade-replay", grade == row["grade"])
+        record(prefix + "/acceptance", row["passed"] == (row["status"] == "completed" and grade["passed"]))
+    result = {"passed": all(check["passed"] for check in checks), "checks": checks,
+              "trial_count": len(rows), "model_cli_invocations": calls,
+              "passed_trials": sum(row["passed"] for row in rows),
+              "source_sha256": sha(Path(__file__)), "results_sha256": sha(cohort / "results.json"),
+              "scope": "offline frozen-source replay; no new model calls, no score changes"}
+    (cohort / "evidence-audit.json").write_text(json.dumps(result, indent=2) + "\n")
+    print(json.dumps({key: value for key, value in result.items() if key != "checks"}))
+    print(json.dumps({"checks": len(checks), "failures": [check for check in checks if not check["passed"]]}))
+    if not result["passed"]:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("cohort", type=Path)
+    audit(parser.parse_args().cohort.resolve())
+
+END FILE
+
+OFFLINE FAULT CONTROL SUMMARY
+{
+  "passed": true,
+  "source_sha256": {
+    "analysis/harness_controls.py": "8ea4d0f50ce429870c3553c493ce665d696282f0963c2aa237de1977f54baa17",
+    "providers.py": "0ecb8c3d737735cb10e44b2c2bbb9ad9e6da469959bf8b529a1c09522719a64e",
+    "run.py": "236b582bc539777d7c12462e19925590a99b033ed7cf396aa1c1f96cfc22f0be",
+    "summarize.py": "3b6532a9616041d34ab25eb3db40661c6aa1ca5a5d6cb4f44b20f3c78298775b"
+  },
+  "subject_calls": 0,
+  "original_task_reruns": 0,
+  "limits": [
+    "Offline sixteen-cell fake cohort; not a rerun of the original 124 subject cells.",
+    "No guarantee of artifact persistence when the output filesystem itself is unwritable.",
+    "Interpreter/process termination or machine failure still requires external recovery."
+  ],
+  "checks": [
+    {
+      "check": "missing_executable/receipt_finalized",
+      "passed": true
+    },
+    {
+      "check": "missing_executable/provenance",
+      "passed": true
+    },
+    {
+      "check": "missing_executable/classified",
+      "passed": true
+    },
+    {
+      "check": "malformed_event/receipt_finalized",
+      "passed": true
+    },
+    {
+      "check": "malformed_event/provenance",
+      "passed": true
+    },
+    {
+      "check": "malformed_event/classified",
+      "passed": true
+    },
+    {
+      "check": "non_json_stream/receipt_finalized",
+      "passed": true
+    },
+    {
+      "check": "non_json_stream/provenance",
+      "passed": true
+    },
+    {
+      "check": "non_json_stream/preserved",
+      "passed": true
+    },
+    {
+      "check": "communication_exception/receipt_finalized",
+      "passed": true
+    },
+    {
+      "check": "communication_exception/provenance",
+      "passed": true
+    },
+    {
+      "check": "communication_exception/owned_child_reaped",
+      "passed": true
+    },
+    {
+      "check": "communication_exception/classified",
+      "passed": true
+    },
+    {
+      "check": "cleanup/refuses_unrecorded_process",
+      "passed": true
+    },
+    {
+      "check": "aggregate/all_scheduled_cells",
+      "passed": true
+    },
+    {
+      "check": "aggregate/failed_denominator",
+      "passed": true
+    },
+    {
+      "check": "aggregate/missing/traceback",
+      "passed": true
+    },
+    {
+      "check": "aggregate/parse/traceback",
+      "passed": true
+    },
+    {
+      "check": "aggregate/call/traceback",
+      "passed": true
+    },
+    {
+      "check": "aggregate/grade/traceback",
+      "passed": true
+    },
+    {
+      "check": "aggregate/future/traceback",
+      "passed": true
+    },
+    {
+      "check": "aggregate/submit/traceback",
+      "passed": true
+    },
+    {
+      "check": "aggregate/ordinary_wrong_answer",
+      "passed": true
+    },
+    {
+      "check": "aggregate/fallback_null_timing_contract",
+      "passed": true
+    },
+    {
+      "check": "summary/failed_denominator_preserved",
+      "passed": true
+    },
+    {
+      "check": "summary/timed_trial_counts",
+      "passed": true
+    },
+    {
+      "check": "summary/timed_pair_counts",
+      "passed": true
+    },
+    {
+      "check": "summary/unavailable_latency_stays_null",
+      "passed": true
+    },
+    {
+      "check": "aggregate/post_run_integrity_failure_retained",
+      "passed": true
+    },
+    {
+      "check": "summary/post_run_integrity_failure_flagged",
+      "passed": true
+    }
+  ]
+}
+COHORT AUDIT SUMMARY
+{
+  "passed": true,
+  "trial_count": 124,
+  "model_cli_invocations": 126,
+  "passed_trials": 102,
+  "source_sha256": "d0637f6085b800938411e408bbedbff456c04f8efb07d1b26a61e63a0bdce523",
+  "results_sha256": "3dd92847337521f2fb1f2150b8878f58c9d18e57aeb8bcf88f0fcfaa6ae50417",
+  "scope": "offline frozen-source replay; no new model calls, no score changes"
+}
+RESULTS REPORT SNAPSHOT
+# Language learnability pilot results
+
+Run: 2026-10-20–21, America/Los_Angeles. All six proposals remain Draft.
+
+[observed] The first round completed **124 matched task/arm trials across two
+model families**, using 126 model CLI invocations. It also ran 21 actual Rust
+compile/runtime boundary checks and 24 deterministic construction sequences.
+The model trials show a ceiling on these small tasks once output formatting is
+separated from answer content. They do **not** select a language syntax,
+establish a training benefit, or demonstrate faster continuous programming.
+
+[inferred] The clearest useful result is the distinction between semantic
+constraints and presentation. Nominal types enforce specified domain
+distinctions; labels and compact context alone do not supply that guarantee.
+The checked editor protocol works on the bounded examples, but these models
+mostly submitted a complete expression at once. A live construction advantage
+needs a harder interaction experiment.
+
+## Protocol and evidence
+
+[observed] The [plan](PLAN.md), [task/source manifest](raw/cohort-1/manifest.json),
+and all 62 [first prompts](raw/cohort-1/cases.json) were frozen before task calls.
+The subjects reported `claude-fable-5-1` and `grok-4.7`, both requested at low
+reasoning effort. Those effort settings are not assumed equivalent. Each trial
+used a fresh conversation, tools disabled, a fixed 180-second deadline, and
+the same behavioral obligations within its matched task. Construction allowed
+up to three turns in either arm; private grading was never repair feedback.
+
+[observed] All 124 trials reached a terminal record. No timeout, provider error,
+or reported tool use occurred. Primary strict acceptance was 40/62 for Claude
+and 62/62 for Grok. These totals combine different task kinds and are an audit
+of the cohort, not a useful model ranking. The calls reported 52,337 output
+tokens in aggregate; per-arm fresh/cache/output accounting is in the
+[summary](raw/cohort-1/summary.json). CLI/system overhead differs by provider.
+
+[observed] The [full results](raw/cohort-1/results.json) link by provider and case
+ID to raw prompts, responses, CLI events, receipts, elapsed times, and grades
+under `raw/cohort-1/trials/`. The
+[original source snapshot](raw/cohort-1/frozen-source/PLAN.md) preserves the
+exact instrument revision. Initial readiness probes are separate from trials.
+The first Grok probe exposed that this CLI treats an empty allow-list as its
+default tools; an explicit deny-list produced an empty declared tool set before
+any task call. Every task receipt was audited for tools and model IDs.
+The [offline evidence audit](raw/cohort-1/evidence-audit.json) replayed all
+126 responses through the frozen parsers, public feedback and graders: all
+942 consistency checks passed, with the same 124 outcomes.
+
+## 1. Learnable execution semantics — LLP 0006.036
+
+[observed] Eight matched tasks consisted of six exact output/state predictions
+and two finite candidate selections. Every arm had a semantic reference and
+two unrelated input/output teaching examples. The trace arm added worked
+transitions for those teaching examples. It did not supply task solutions.
+
+| Arm | Claude strict | Grok strict | Claude median seconds | Grok median seconds |
+|---|---:|---:|---:|---:|
+| Familiar baseline | 4/8 | 8/8 | 3.13 | 7.49 |
+| Additional worked traces | 4/8 | 8/8 | 4.41 | 7.85 |
+| Same constraints placed last | 4/8 | 8/8 | 3.73 | 7.26 |
+| Unfamiliar tagged-tree encoding | 3/8 | 8/8 | 3.63 | 9.18 |
+
+[observed] Twenty-one of the 22 failed one-shot trials contained a correct
+terminal JSON object with preceding prose. A **post-hoc** deterministic
+[format sensitivity analysis](raw/cohort-1/format-sensitivity.json), chosen
+after noticing early format failures, extracted only a single terminal JSON
+object without editing any values or choosing among alternatives. The primary
+scores remain unchanged. Under this analysis, Claude's semantics counts become
+7/8 baseline and 8/8 in each other arm. Grok's counts stay 8/8 throughout.
+The remaining baseline error was a wrong final accumulator despite a correct
+history. This is one task observation, not a reproducible teaching effect.
+
+[inferred] These tasks are too easy to compare semantic learning once the
+response protocol is handled. The next useful test should use unseen, harder
+compositions and repeated paired trials, with output structure controlled
+equally across arms. Weight updates, sample efficiency, and transfer to real
+implementation remain unmeasured. The 307 grader controls and 13 rejected
+semantic mutations validate the instrument; they are not model successes.
+
+## 2. Local reasoning boundaries — LLP 0006.037
+
+[observed] Six generation/requirements-edit tasks compared ordinary complete
+context, curated local context, and explicit role/footprint statements.
+All arms contained every relevant behavioral fact. The ordinary packet added
+only three explicitly irrelevant facts; the explicit packet repeated existing
+rules as a boundary declaration. This is a small presentation screen, not a
+test of compiler-derived retrieval or large repository context.
+
+| Arm | Claude strict | Grok strict | Claude median seconds | Grok median seconds |
+|---|---:|---:|---:|---:|
+| Ordinary context | 4/6 | 6/6 | 5.25 | 6.70 |
+| Curated context | 5/6 | 6/6 | 5.48 | 7.18 |
+| Explicit roles/boundary | 4/6 | 6/6 | 3.85 | 6.53 |
+
+[observed] All five Claude failures here were prose around otherwise correct
+JSON programs. The post-hoc extraction yields 6/6 in every arm for both models.
+No private fixture failure remains in this particular suite after extraction.
+
+[inferred] Neither local retrieval nor semantic interface locality is validated
+by this ceiling. The follow-up needs substantial irrelevant context, missing
+facts requiring expansion, stale packets, and actual distinct interfaces;
+manual packet-preparation time must be counted. Do not interpret these timing
+differences as a scalable retrieval result.
+
+## 3. Generation-ordered syntax — LLP 0006.038
+
+[observed] Moving the identical constraint block from first to last changed no
+primary correctness outcomes in either model. The construction below also gave
+both arms the same types and requirements before generation. Neither experiment
+changed source evaluation order or exercised fill-in-the-middle inference.
+
+[inferred] This supports keeping prompt order, typed context, and stored grammar
+as separate experimental variables. There is no evidence here for changing
+Fire's syntax. Source-order and infilling comparisons still need an equivalent
+round-tripping representation and realistic open-ended generation tasks.
+
+## 4. Checked construction and Jev — LLP 0006.029
+
+[observed] Both whole-expression and checked-batch arms passed all six tasks in
+both models. Claude needed a second call on the callback task in each arm after
+emitting two candidate objects plus correction prose; Grok needed no repair.
+Thus there were 7 calls per Claude arm and 6 per Grok arm. No behavioral oracle
+was exposed in either repair; the feedback only rejected malformed JSON.
+
+| Subject | Whole-expression median | Checked-batch median | Median paired batch-minus-whole |
+|---|---:|---:|---:|
+| Claude | 3.41 s | 3.72 s | +0.51 s |
+| Grok | 4.93 s | 6.17 s | +1.26 s |
+
+[observed] Eleven of twelve accepted batch submissions replaced the whole tree;
+one replaced a subtree in the working-expression edit. Every accepted edit was
+already complete. No model-produced incomplete progression or mid-build user
+steering occurred. First accepted edit therefore nearly coincided with task
+completion. These data measure interface feasibility and round-trip cost,
+not a real-time construction benefit or a specialist/planner comparison.
+
+[observed] Separately, 24 deterministic edit sequences passed, including atomic
+rollback, stale revisions, branch/resource obligations, incomplete closures,
+and stale test evidence. Four deliberately broken policies were detected.
+The tiny checker’s 720 warm samples had p50/p95/p99 of approximately
+0.0024/0.0090/0.0102 ms; editor processing plus JSON feedback had
+0.0705/0.1363/0.1623 ms. See [raw timing and controls](construction/raw/validation.json).
+The recorded first-check field was mislabeled: setup had already called the
+checker. A [label correction](construction/raw/timing-label-correction.json)
+preserves the original measurements and identifies it as warm.
+
+[inferred] A fast checker can coexist with seconds of model latency. The useful
+follow-up is harder multi-step changes with a scheduled requirement correction,
+measuring accepted behavior and completion while allowing either arm to choose
+batch size. The current experiment does not justify a per-token model call or
+prove that Jev can program continuously at human-interaction speed.
+
+## 5. Error-detecting redundancy — LLP 0006.039
+
+[observed] The [Rust matrix](boundaries/rust-results.json) produced all 21
+expected outcomes using the installed Rust 1.94.0 compiler:
+
+| Outcome | Cases | Meaning |
+|---|---:|---|
+| Valid accepted | 9 | Includes unusual valid directions, zero and maximum input |
+| Static rejection | 3 | Unknown field, cross-domain nominal ID, nominal unit mismatch |
+| Checked conversion rejection | 2 | Fractional seconds and wire-range overflow |
+| Compiles; independent behavioral oracle detects error | 7 | Swaps, alias interchange, wrong same-domain value, rewrap, scale, stale token |
+
+[observed] Record labels accept same-typed arguments in the wrong roles.
+Nominal ID types reject a cross-domain exchange but accept the wrong value of
+the right domain. A nominal generation token alone does not establish freshness.
+The Rust conversion's exact-seconds contract differs intentionally from the
+model task's ceiling-seconds contract; their outcomes are not pooled.
+
+[inferred] Targeted domain distinctions have a demonstrated rejection boundary.
+There is no evidence here that they improve agent authoring speed: the model
+arms changed presentation, not the type system. Real authoring/repair with
+nominal types, conversion maintenance, and runtime/ABI cost remains to test.
+
+## 6. Language/model co-design — LLP 0006.040
+
+[observed] The familiar and unfamiliar forms round-trip the same bounded trees.
+The unfamiliar form did not improve primary correctness; its Claude difference
+disappeared in the post-hoc format analysis. For Grok, its median paired latency
+increase over familiar notation was 2.41 seconds. The small sample and remote
+service noise do not establish a stable performance penalty.
+
+[inferred] Current model familiarity, serialized tree shape, tokenization and
+context cost remain confounded. This is an unchanged-model representation
+comparison, not language/model co-training or an encoding search winner.
+No base checkpoint was trained, no tokenizer was changed, and no local
+specialist was served. Advance to matched-compute training only after a larger,
+untouched task set identifies a candidate worth that investment.
+
+## Validity, reviews and reproduction
+
+[observed] Sources, exact prompts and raw responses were retained rather than
+rerunning failed answers. The independent code reviews use the same frozen
+packet; see [Codex review](reviews/sol-code.md) and the review disposition beside
+the other artifacts. A discovered error-path bug could abort aggregation on a
+launch/parser exception; none occurred in this cohort. The live harness is
+hardened separately, with fault-injection evidence and the original source
+preserved. No trial score is repaired or removed because of that change.
+
+[inferred] Limits: one sample per cell; small handwritten tasks and finite
+oracles; no independent experiment-author team; a large ceiling; post-hoc
+format extraction; manually prepared context; no production source editing,
+training, or Fire compiler. Latencies include CLI startup and remote service
+time, with two simultaneous subject calls per family and an independent Grok
+review running concurrently. They are descriptive observations, not isolated
+inference benchmarks. Task token/timing counts exclude authoring, validation,
+readiness probes and reviews; their setup cost is not an amortized speed claim.
+No statistical or universal language-design win is claimed.
+
+Recompute the original summaries without model calls:
+
+```sh
+python3 experiments/0006-learnability/raw/cohort-1/frozen-source/summarize.py experiments/0006-learnability/raw/cohort-1
+python3 experiments/0006-learnability/analysis/format_sensitivity.py experiments/0006-learnability/raw/cohort-1
+```
+
+For a new cohort, freeze a new destination with `run.py prepare NEW_DIRECTORY`,
+then use `run.py run NEW_DIRECTORY`. This launches paid/authenticated model
+calls; it never overwrites a completed cohort. The experiment is not added to
+the repository gate. `npm run check` remains the structural handoff check.

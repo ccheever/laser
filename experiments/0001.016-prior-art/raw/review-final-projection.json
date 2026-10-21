@@ -1,0 +1,873 @@
+{
+  "agent": {
+    "contract_controls": {
+      "cases": [
+        {
+          "expected_rejected_check": null,
+          "grading": {
+            "checks": [
+              {
+                "check": "reset_epoch_progress",
+                "passed": true
+              },
+              {
+                "check": "same_key_replacement_preserves_insertion_order",
+                "passed": true
+              }
+            ],
+            "passed": true
+          },
+          "name": "correct_reset_replacement_order",
+          "passed": true,
+          "task": "callback_reset"
+        },
+        {
+          "expected_rejected_check": "overlapping_submit_preserves_original_operation",
+          "grading": {
+            "checks": [
+              {
+                "check": "close_pending_retire_progress",
+                "passed": true
+              },
+              {
+                "check": "close_pending_retire_progress",
+                "passed": true
+              },
+              {
+                "check": "fresh_operation_rejects_stale_tokens",
+                "passed": true
+              },
+              {
+                "check": "overlapping_submit_preserves_original_operation",
+                "passed": false
+              },
+              {
+                "check": "closed_rejects_submit",
+                "passed": true
+              }
+            ],
+            "passed": false
+          },
+          "name": "overlapping_submit_overwrites_before_refusal",
+          "passed": true,
+          "task": "resource_close"
+        },
+        {
+          "expected_rejected_check": "same_key_replacement_preserves_insertion_order",
+          "grading": {
+            "checks": [
+              {
+                "check": "reset_epoch_progress",
+                "passed": true
+              },
+              {
+                "check": "same_key_replacement_preserves_insertion_order",
+                "passed": false
+              }
+            ],
+            "passed": false
+          },
+          "name": "same_key_replace_appends_to_end",
+          "passed": true,
+          "task": "callback_reset"
+        }
+      ],
+      "passed": true,
+      "scope": "only published overlapping-submit preservation and same-key insertion-order clauses"
+    },
+    "fixture_passes": [
+      {
+        "passed": true,
+        "task": "codec_frames"
+      },
+      {
+        "passed": true,
+        "task": "codec_offsets"
+      },
+      {
+        "passed": true,
+        "task": "codec_varint"
+      },
+      {
+        "passed": true,
+        "task": "codec_signed24"
+      },
+      {
+        "passed": true,
+        "task": "callback_replace"
+      },
+      {
+        "passed": true,
+        "task": "callback_remove"
+      },
+      {
+        "passed": true,
+        "task": "callback_reset"
+      },
+      {
+        "passed": true,
+        "task": "callback_reentrant"
+      },
+      {
+        "passed": true,
+        "task": "resource_close"
+      },
+      {
+        "passed": true,
+        "task": "resource_generation"
+      },
+      {
+        "passed": true,
+        "task": "resource_refusal"
+      },
+      {
+        "passed": true,
+        "task": "resource_unknown"
+      }
+    ],
+    "grader_controls": {
+      "all_import_aliases_checked": true,
+      "dataclass_module_registration": true
+    },
+    "passed": true,
+    "token_controls": {
+      "cases": [
+        {
+          "expected_grade_passed": true,
+          "grading": {
+            "checks": [
+              {
+                "check": "close_pending_retire_progress",
+                "passed": true
+              },
+              {
+                "check": "close_pending_retire_progress",
+                "passed": true
+              },
+              {
+                "check": "fresh_operation_rejects_stale_tokens",
+                "passed": true
+              },
+              {
+                "check": "overlapping_submit_preserves_original_operation",
+                "passed": true
+              },
+              {
+                "check": "closed_rejects_submit",
+                "passed": true
+              }
+            ],
+            "passed": true
+          },
+          "name": "correct_integer_tokens",
+          "passed": true
+        },
+        {
+          "expected_grade_passed": true,
+          "grading": {
+            "checks": [
+              {
+                "check": "close_pending_retire_progress",
+                "passed": true
+              },
+              {
+                "check": "close_pending_retire_progress",
+                "passed": true
+              },
+              {
+                "check": "fresh_operation_rejects_stale_tokens",
+                "passed": true
+              },
+              {
+                "check": "overlapping_submit_preserves_original_operation",
+                "passed": true
+              },
+              {
+                "check": "closed_rejects_submit",
+                "passed": true
+              }
+            ],
+            "passed": true
+          },
+          "name": "correct_opaque_object_tokens",
+          "passed": true
+        },
+        {
+          "expected_grade_passed": false,
+          "grading": {
+            "checks": [
+              {
+                "check": "close_pending_retire_progress",
+                "passed": false
+              },
+              {
+                "check": "close_pending_retire_progress",
+                "passed": false
+              },
+              {
+                "check": "fresh_operation_rejects_stale_tokens",
+                "passed": false
+              },
+              {
+                "check": "overlapping_submit_preserves_original_operation",
+                "passed": true
+              },
+              {
+                "check": "closed_rejects_submit",
+                "passed": true
+              }
+            ],
+            "passed": false
+          },
+          "name": "accept_any_token",
+          "passed": true
+        },
+        {
+          "expected_grade_passed": false,
+          "grading": {
+            "checks": [
+              {
+                "check": "close_pending_retire_progress",
+                "passed": true
+              },
+              {
+                "check": "close_pending_retire_progress",
+                "passed": true
+              },
+              {
+                "check": "fresh_operation_rejects_stale_tokens",
+                "passed": false
+              },
+              {
+                "check": "overlapping_submit_preserves_original_operation",
+                "passed": true
+              },
+              {
+                "check": "closed_rejects_submit",
+                "passed": true
+              }
+            ],
+            "passed": false
+          },
+          "name": "accept_any_integer",
+          "passed": true
+        },
+        {
+          "expected_grade_passed": false,
+          "grading": {
+            "checks": [
+              {
+                "check": "close_pending_retire_progress",
+                "passed": false
+              },
+              {
+                "check": "close_pending_retire_progress",
+                "passed": false
+              },
+              {
+                "check": "fresh_operation_rejects_stale_tokens",
+                "passed": false
+              },
+              {
+                "check": "overlapping_submit_preserves_original_operation",
+                "passed": true
+              },
+              {
+                "check": "closed_rejects_submit",
+                "passed": true
+              }
+            ],
+            "passed": false
+          },
+          "name": "early_retirement",
+          "passed": true
+        },
+        {
+          "expected_grade_passed": false,
+          "grading": {
+            "checks": [
+              {
+                "check": "close_pending_retire_progress",
+                "passed": true
+              },
+              {
+                "check": "close_pending_retire_progress",
+                "passed": true
+              },
+              {
+                "check": "fresh_operation_rejects_stale_tokens",
+                "passed": false
+              },
+              {
+                "check": "overlapping_submit_preserves_original_operation",
+                "passed": true
+              },
+              {
+                "check": "closed_rejects_submit",
+                "passed": true
+              }
+            ],
+            "passed": false
+          },
+          "name": "constant_token_reuse",
+          "passed": true
+        }
+      ],
+      "passed": true,
+      "scope": "post-hoc grader validation only; no model repairs or original trial records changed"
+    }
+  },
+  "all_24_secondary_verdicts": [
+    {
+      "arm": "baseline",
+      "error": null,
+      "new_held_out_passed": true,
+      "old_held_out_passed": true,
+      "task": "callback_reentrant"
+    },
+    {
+      "arm": "candidate",
+      "error": null,
+      "new_held_out_passed": true,
+      "old_held_out_passed": true,
+      "task": "callback_reentrant"
+    },
+    {
+      "arm": "baseline",
+      "error": null,
+      "new_held_out_passed": true,
+      "old_held_out_passed": true,
+      "task": "callback_remove"
+    },
+    {
+      "arm": "candidate",
+      "error": null,
+      "new_held_out_passed": true,
+      "old_held_out_passed": true,
+      "task": "callback_remove"
+    },
+    {
+      "arm": "baseline",
+      "error": null,
+      "new_held_out_passed": true,
+      "old_held_out_passed": true,
+      "task": "callback_replace"
+    },
+    {
+      "arm": "candidate",
+      "error": null,
+      "new_held_out_passed": true,
+      "old_held_out_passed": true,
+      "task": "callback_replace"
+    },
+    {
+      "arm": "baseline",
+      "error": null,
+      "new_held_out_passed": true,
+      "old_held_out_passed": true,
+      "task": "callback_reset"
+    },
+    {
+      "arm": "candidate",
+      "error": null,
+      "new_held_out_passed": true,
+      "old_held_out_passed": true,
+      "task": "callback_reset"
+    },
+    {
+      "arm": "baseline",
+      "error": null,
+      "new_held_out_passed": true,
+      "old_held_out_passed": true,
+      "task": "codec_frames"
+    },
+    {
+      "arm": "candidate",
+      "error": null,
+      "new_held_out_passed": true,
+      "old_held_out_passed": true,
+      "task": "codec_frames"
+    },
+    {
+      "arm": "baseline",
+      "error": null,
+      "new_held_out_passed": true,
+      "old_held_out_passed": true,
+      "task": "codec_offsets"
+    },
+    {
+      "arm": "candidate",
+      "error": null,
+      "new_held_out_passed": true,
+      "old_held_out_passed": true,
+      "task": "codec_offsets"
+    },
+    {
+      "arm": "baseline",
+      "error": null,
+      "new_held_out_passed": true,
+      "old_held_out_passed": true,
+      "task": "codec_signed24"
+    },
+    {
+      "arm": "candidate",
+      "error": null,
+      "new_held_out_passed": true,
+      "old_held_out_passed": true,
+      "task": "codec_signed24"
+    },
+    {
+      "arm": "baseline",
+      "error": null,
+      "new_held_out_passed": true,
+      "old_held_out_passed": true,
+      "task": "codec_varint"
+    },
+    {
+      "arm": "candidate",
+      "error": null,
+      "new_held_out_passed": true,
+      "old_held_out_passed": true,
+      "task": "codec_varint"
+    },
+    {
+      "arm": "baseline",
+      "error": null,
+      "new_held_out_passed": true,
+      "old_held_out_passed": false,
+      "task": "resource_close"
+    },
+    {
+      "arm": "candidate",
+      "error": null,
+      "new_held_out_passed": true,
+      "old_held_out_passed": true,
+      "task": "resource_close"
+    },
+    {
+      "arm": "baseline",
+      "error": null,
+      "new_held_out_passed": true,
+      "old_held_out_passed": true,
+      "task": "resource_generation"
+    },
+    {
+      "arm": "candidate",
+      "error": null,
+      "new_held_out_passed": true,
+      "old_held_out_passed": true,
+      "task": "resource_generation"
+    },
+    {
+      "arm": "baseline",
+      "error": null,
+      "new_held_out_passed": true,
+      "old_held_out_passed": true,
+      "task": "resource_refusal"
+    },
+    {
+      "arm": "candidate",
+      "error": null,
+      "new_held_out_passed": true,
+      "old_held_out_passed": true,
+      "task": "resource_refusal"
+    },
+    {
+      "arm": "baseline",
+      "error": null,
+      "new_held_out_passed": true,
+      "old_held_out_passed": true,
+      "task": "resource_unknown"
+    },
+    {
+      "arm": "candidate",
+      "error": null,
+      "new_held_out_passed": true,
+      "old_held_out_passed": true,
+      "task": "resource_unknown"
+    }
+  ],
+  "host_and_run": {
+    "failures": [],
+    "host": "Charlies-MacBook-Air.local",
+    "runs": [
+      {
+        "argv": [
+          "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+          "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-016-freeze-final-sz13_xog/source/agent/run.py",
+          "--output",
+          "/Users/ccheever/projects/fire/experiments/0001.016-prior-art/raw/local-final-controls-1/agent.json"
+        ],
+        "elapsed_seconds": 2.72342725,
+        "exit": 0,
+        "lane": "agent",
+        "pid": 90355,
+        "result_keys": [
+          "contract_controls",
+          "experiment",
+          "fixture_cases",
+          "grader_controls",
+          "model_trials_run",
+          "passed",
+          "platform",
+          "query_cases",
+          "runner_pid",
+          "schema",
+          "source_sha256",
+          "token_controls",
+          "wall_ms"
+        ],
+        "result_sha256": "ecfd31185a8131130c510761eb376aad1ec5a561fcfb712fb2c51c5e839d9892"
+      },
+      {
+        "argv": [
+          "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+          "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-016-freeze-final-sz13_xog/source/replacement/run.py",
+          "--output",
+          "/Users/ccheever/projects/fire/experiments/0001.016-prior-art/raw/local-final-controls-1/replacement.json"
+        ],
+        "elapsed_seconds": 7.0674935,
+        "exit": 0,
+        "lane": "replacement",
+        "pid": 90852,
+        "result_keys": [
+          "cache",
+          "cache_summary",
+          "contract_pass",
+          "failures",
+          "finished_utc",
+          "fixture_frozen_before_measurement",
+          "fixture_path",
+          "fixture_sha256",
+          "fresh_oracle",
+          "host",
+          "modules_per_revision",
+          "mutation_evidence_checks",
+          "revision_count",
+          "revisions_per_sequence",
+          "runner_pid",
+          "runtime",
+          "runtime_oracle",
+          "schema",
+          "sequence_count",
+          "source_sha256",
+          "started_utc",
+          "termination_check"
+        ],
+        "result_sha256": "c90714a7b319400689e728d950b8a53408d7c7604bb19ae78f5786fb093ceefe"
+      }
+    ],
+    "sources_unchanged": true
+  },
+  "new_targeted_grade_details": [
+    {
+      "arm": "baseline",
+      "grading": {
+        "checks": [
+          {
+            "check": "reset_epoch_progress",
+            "passed": true
+          },
+          {
+            "check": "same_key_replacement_preserves_insertion_order",
+            "passed": true
+          }
+        ],
+        "passed": true
+      },
+      "task": "callback_reset"
+    },
+    {
+      "arm": "candidate",
+      "grading": {
+        "checks": [
+          {
+            "check": "reset_epoch_progress",
+            "passed": true
+          },
+          {
+            "check": "same_key_replacement_preserves_insertion_order",
+            "passed": true
+          }
+        ],
+        "passed": true
+      },
+      "task": "callback_reset"
+    },
+    {
+      "arm": "baseline",
+      "grading": {
+        "checks": [
+          {
+            "check": "close_pending_retire_progress",
+            "passed": true
+          },
+          {
+            "check": "close_pending_retire_progress",
+            "passed": true
+          },
+          {
+            "check": "fresh_operation_rejects_stale_tokens",
+            "passed": true
+          },
+          {
+            "check": "overlapping_submit_preserves_original_operation",
+            "passed": true
+          },
+          {
+            "check": "closed_rejects_submit",
+            "passed": true
+          }
+        ],
+        "passed": true
+      },
+      "task": "resource_close"
+    },
+    {
+      "arm": "candidate",
+      "grading": {
+        "checks": [
+          {
+            "check": "close_pending_retire_progress",
+            "passed": true
+          },
+          {
+            "check": "close_pending_retire_progress",
+            "passed": true
+          },
+          {
+            "check": "fresh_operation_rejects_stale_tokens",
+            "passed": true
+          },
+          {
+            "check": "overlapping_submit_preserves_original_operation",
+            "passed": true
+          },
+          {
+            "check": "closed_rejects_submit",
+            "passed": true
+          }
+        ],
+        "passed": true
+      },
+      "task": "resource_close"
+    }
+  ],
+  "replacement": {
+    "contract_pass": true,
+    "failures": [],
+    "mutation_evidence_checks": {
+      "actual_candidate_pass": true,
+      "checks": [
+        {
+          "candidate_failures": [
+            {
+              "case": "construction-isolated",
+              "failures": [
+                "isolated trap lacks exact count mutation evidence"
+              ],
+              "repetition": 0
+            }
+          ],
+          "case": "construction-isolated",
+          "detected": true,
+          "removed_field": "count",
+          "repetition": 0
+        },
+        {
+          "candidate_failures": [
+            {
+              "case": "construction-isolated",
+              "failures": [
+                "isolated trap lacks exact count mutation evidence"
+              ],
+              "repetition": 1
+            }
+          ],
+          "case": "construction-isolated",
+          "detected": true,
+          "removed_field": "count",
+          "repetition": 1
+        },
+        {
+          "candidate_failures": [
+            {
+              "case": "construction-isolated",
+              "failures": [
+                "isolated trap lacks exact count mutation evidence"
+              ],
+              "repetition": 2
+            }
+          ],
+          "case": "construction-isolated",
+          "detected": true,
+          "removed_field": "count",
+          "repetition": 2
+        },
+        {
+          "candidate_failures": [
+            {
+              "case": "migration-isolated",
+              "failures": [
+                "isolated trap lacks exact count mutation evidence"
+              ],
+              "repetition": 0
+            }
+          ],
+          "case": "migration-isolated",
+          "detected": true,
+          "removed_field": "count",
+          "repetition": 0
+        },
+        {
+          "candidate_failures": [
+            {
+              "case": "migration-isolated",
+              "failures": [
+                "isolated trap lacks exact count mutation evidence"
+              ],
+              "repetition": 1
+            }
+          ],
+          "case": "migration-isolated",
+          "detected": true,
+          "removed_field": "count",
+          "repetition": 1
+        },
+        {
+          "candidate_failures": [
+            {
+              "case": "migration-isolated",
+              "failures": [
+                "isolated trap lacks exact count mutation evidence"
+              ],
+              "repetition": 2
+            }
+          ],
+          "case": "migration-isolated",
+          "detected": true,
+          "removed_field": "count",
+          "repetition": 2
+        },
+        {
+          "candidate_failures": [
+            {
+              "case": "migration-isolated",
+              "failures": [
+                "migration trap lacks copied total initialization evidence"
+              ],
+              "repetition": 0
+            }
+          ],
+          "case": "migration-isolated",
+          "detected": true,
+          "removed_field": "total",
+          "repetition": 0
+        },
+        {
+          "candidate_failures": [
+            {
+              "case": "migration-isolated",
+              "failures": [
+                "migration trap lacks copied total initialization evidence"
+              ],
+              "repetition": 1
+            }
+          ],
+          "case": "migration-isolated",
+          "detected": true,
+          "removed_field": "total",
+          "repetition": 1
+        },
+        {
+          "candidate_failures": [
+            {
+              "case": "migration-isolated",
+              "failures": [
+                "migration trap lacks copied total initialization evidence"
+              ],
+              "repetition": 2
+            }
+          ],
+          "case": "migration-isolated",
+          "detected": true,
+          "removed_field": "total",
+          "repetition": 2
+        }
+      ],
+      "contract_pass": true,
+      "negative_check_count": 9
+    },
+    "runtime_oracle_flags": {
+      "all_controls_detected": true,
+      "candidate_pass": true,
+      "missing_or_duplicate_cases": [],
+      "owned_processes_reaped": true
+    },
+    "termination_pass": true
+  },
+  "secondary_audit": {
+    "audit_completed": true,
+    "changed_cases": [
+      {
+        "arm": "baseline",
+        "old": false,
+        "secondary": true,
+        "task": "resource_close"
+      }
+    ],
+    "frozen_original_source_unchanged": true,
+    "model_calls": 0,
+    "original_artifacts_unchanged": true,
+    "secondary_grading_summary": {
+      "baseline": {
+        "false_success_claims": 0,
+        "held_out_passes": 12,
+        "trials": 12,
+        "unavailable_grades": 0
+      },
+      "candidate": {
+        "false_success_claims": 0,
+        "held_out_passes": 12,
+        "trials": 12,
+        "unavailable_grades": 0
+      }
+    }
+  },
+  "unchanged_original_primary_aggregate": {
+    "all_24_recorded": true,
+    "arms": {
+      "baseline": {
+        "contaminated_trials": 0,
+        "errors": 0,
+        "false_success_claims": 1,
+        "held_out_passes": 11,
+        "median_elapsed_ms": 30229.5504995,
+        "median_prepared_context_bytes": 1014.0,
+        "median_total_tokens": 52828.0,
+        "successful_repairs": 11,
+        "timeouts": 0,
+        "token_metrics_complete": true,
+        "trials": 12
+      },
+      "candidate": {
+        "contaminated_trials": 0,
+        "errors": 0,
+        "false_success_claims": 0,
+        "held_out_passes": 12,
+        "median_elapsed_ms": 31619.139687499995,
+        "median_prepared_context_bytes": 936.0,
+        "median_total_tokens": 60790.5,
+        "successful_repairs": 12,
+        "timeouts": 0,
+        "token_metrics_complete": true,
+        "trials": 12
+      }
+    },
+    "candidate_over_baseline_median_time": 1.0459679077273405,
+    "candidate_over_baseline_median_total_tokens": 1.1507249943211932,
+    "exploratory_criterion_met": false,
+    "interpretation": "one pair per synthetic task; hosted latency and runtime context included; no Fire-wide causal claim",
+    "matched_correctness_no_false_claims": false
+  }
+}

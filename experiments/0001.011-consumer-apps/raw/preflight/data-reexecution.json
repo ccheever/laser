@@ -1,0 +1,12 @@
+{
+  "command": [
+    "ssh",
+    "-o",
+    "BatchMode=yes",
+    "expo-build-1000",
+    "cd /home/ccheever/projects/fire-experiments/lanes/0001.011-consumer-apps-20261021T0702Z && python3 run.py --only data --out raw/hetzner-data-2 --tsc /home/ccheever/projects/exact2-pr243/node_modules/typescript/lib/tsc.js"
+  ],
+  "pid": 71724,
+  "exit": 0,
+  "output": "{\"lane\": \"data\", \"exit\": 0, \"seconds\": 2.334550480823964}\n"
+}

@@ -1,0 +1,3 @@
+rev=3,value=10. [3,4]: match, value=14, rev=4, accepted [14]. [3,90]: no. [5,7]: no. [4,-2]: value=12, rev=5, accepted [14,12]. [5,8]: value=20, rev=6, accepted [14,12,20].
+
+{"out":[[6,20,[14,12,20]]]}

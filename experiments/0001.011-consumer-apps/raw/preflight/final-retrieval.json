@@ -1,0 +1,13 @@
+{
+  "command": [
+    "ssh",
+    "-o",
+    "BatchMode=yes",
+    "expo-build-1000",
+    "cd /home/ccheever/projects/fire-experiments/lanes/0001.011-consumer-apps-20261021T0702Z && tar czf - --exclude=\"*.sqlite*\" --exclude=\"indexed-rust\" raw/hetzner-data-2 raw/hetzner-pipeline-1"
+  ],
+  "pid": 72324,
+  "exit": 0,
+  "bytes": 17348,
+  "omitted": "SQLite and Rust build binary retained on fleet"
+}

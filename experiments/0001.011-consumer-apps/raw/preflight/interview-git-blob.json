@@ -1,0 +1,14 @@
+{
+  "command": [
+    "git",
+    "-C",
+    "/Users/ccheever/projects/interview",
+    "show",
+    "845327fadcd7959425c578a84fd1c3d4df69103b:src/drafts.ts"
+  ],
+  "pid": 26654,
+  "exit": 0,
+  "git_blob_sha256": "a48586af96803b4784bb34b0e139970b1c24481d1b0ad06dad54dbcea4d24d66",
+  "copied_source_sha256": "a48586af96803b4784bb34b0e139970b1c24481d1b0ad06dad54dbcea4d24d66",
+  "bytes_equal": true
+}

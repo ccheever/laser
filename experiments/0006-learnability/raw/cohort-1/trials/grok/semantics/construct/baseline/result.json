@@ -1,0 +1,59 @@
+{
+  "arm": "baseline",
+  "elapsed_seconds": 5.277631249999999,
+  "finished_at": "2026-10-21T06:57:31.535457+00:00",
+  "first_accepted_edit_seconds": null,
+  "grade": {
+    "actual": {
+      "choice": "C"
+    },
+    "expected": {
+      "choice": "C"
+    },
+    "passed": true,
+    "reason": "correct"
+  },
+  "id": "semantics/construct/baseline",
+  "passed": true,
+  "prompt_bytes": 3142,
+  "prompt_sha256": "d00a8f8d0caab336b9a8dbfbeaee827a6a2929bb59eee8147ecf1f1a4dae1332",
+  "provider": "grok",
+  "started_at": "2026-10-21T06:57:26.257797+00:00",
+  "status": "completed",
+  "study": "semantics",
+  "task": "construct",
+  "turns": [
+    {
+      "elapsed_seconds": 5.2685066660000075,
+      "parsed": {
+        "declared_tools": [],
+        "errors": [],
+        "event_count": 3,
+        "models": [
+          "grok-4.7"
+        ],
+        "tool_calls": [],
+        "unparsed": [],
+        "usage": [
+          {
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 2304,
+            "input_tokens": 5638,
+            "output_tokens": 381
+          },
+          {
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 2304,
+            "input_tokens": 5638,
+            "output_tokens": 381,
+            "server_tool_use": {
+              "web_search_requests": 0
+            }
+          }
+        ]
+      },
+      "status": "completed",
+      "turn": 1
+    }
+  ]
+}

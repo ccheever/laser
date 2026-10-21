@@ -1,0 +1,15 @@
+Curated local context. Omitted only irrelevant UI theme, build artifact prefix, and documentation timezone. No behavioral requirement omitted.
+Task handle (resource).
+Implement stricter handle transfer commit after a delayed acknowledgement. Inputs generation is the current handle generation and sent_generation is the generation when request was sent. ack is a boolean. held_rights and requested_rights are integer bitsets from 0 to 7. Commit iff ack AND generation equals sent_generation AND (requested_rights bitwise-AND held_rights) equals requested_rights. Zero requested rights is valid. On commit output owner='remote', rights=requested_rights, close_local=true. Otherwise output owner='local', rights=held_rights, close_local=false. A stale acknowledgement never transfers ownership. close_local means relinquish the local handle after commit, not closing the remote handle.
+Inputs: generation, sent_generation, ack, held_rights, requested_rights.
+Outputs: owner, rights, close_local.
+Return ONLY strict JSON: {"fields": {each_required_output_name: expression}}.
+Expressions: integer/boolean/string literals; ["get", input_name];
+["if", condition, yes, no]; ["not", boolean]; or binary [op, a, b].
+Binary ops: eq (same scalar type), lt/le (integers), and/or (booleans),
+add/sub/mul/div/band (integers). div is floor division. No other operations.
+All required output fields must be present and no extra keys are allowed.
+No variable declarations or intermediate bindings. Repeat expressions as needed.
+Maximum 500 nodes, depth 40, response 32768 UTF-8 bytes; integer magnitude < 2^63.
+Use only declared inputs. The grader evaluates your program on unseen inputs.
+Example unrelated to these tasks: {"fields":{"doubled":["mul",2,["get","n"]]}}.

@@ -1,0 +1,20 @@
+{
+  "created_utc": "2026-10-21T07:10:10.282064+00:00",
+  "input_sha256": "d31ba9f88aa21a750d26e1d5633b1384e40277e1e79e74769dfeae2833e0e320",
+  "files": {
+    "experiments/0001.015-workload-contracts/FOLLOWUP-PLAN.md": "b62ee25c9c0f9e633f6024a70a2baa3ffa2c650779105f605a8a3e8760753910",
+    "experiments/0001.015-workload-contracts/FOLLOWUP-REPORT.md": "5de4d7dc1c4e58e992037047447c4935c498d68b7194f396d201cc0826425f16",
+    "experiments/0001.015-workload-contracts/run_followups.py": "aa574c6101f98be8de7756a684ece44d08f7d5bf896eead84cdf1e735d0816fb",
+    "experiments/0001.015-workload-contracts/capture_release/.gitignore": "309ef3d2c15a0c40b562f59bfc054db87342c55d6c926cc639112c5d8c12303f",
+    "experiments/0001.015-workload-contracts/capture_release/README.md": "faebafa115c492286bbc43dec7db3aae8df3059fc45aca9ac35563f36b64a8a6",
+    "experiments/0001.015-workload-contracts/capture_release/oracle.py": "36d8e40cc8bd934adf86422ebed2d99c50c3b1dc86afd387b8b1d60d050b9940",
+    "experiments/0001.015-workload-contracts/capture_release/probe.cpp": "7cdd831f18f148dd8f3f2de21566e4b6e26c096be3fe09068158bb19f1cfc6e7",
+    "experiments/0001.015-workload-contracts/capture_release/run.py": "1dace77777f4d5269bcb70b8a9bf390c69da562cb2527ed63427fe1d3db889c6",
+    "experiments/0001.015-workload-contracts/reentrant_publication/.gitignore": "181314065df2f2fdaf920b1a8b5311daa216a2d6489a06ada5b49cc514d89417",
+    "experiments/0001.015-workload-contracts/reentrant_publication/README.md": "d96c8022712159cda0ae70fed5dd7101c3ebab5eddac588861d4e5707622a2cc",
+    "experiments/0001.015-workload-contracts/reentrant_publication/publication.cpp": "2768543b343e63c32b607fbef9bee4eba4a5deb9bd2dceb42b937700946f3ce6",
+    "experiments/0001.015-workload-contracts/reentrant_publication/run.py": "a2960798329ad9622670eaf8506e4730e6e09fab30c0a616f709a150370feb3e",
+    "experiments/0001.015-workload-contracts/raw/reentrant-publication-1000-1/error-channel-correction.patch": "8a71e88ae1dfda9e952fbcf6fb6121829d7f1746b8d45e73291584de276c3dfd",
+    "experiments/0001.015-workload-contracts/raw/followup-review-summary.json": "a05caa77ba938a78dc2735701945b83b54209830ed16748c82c4cfd63df1818e"
+  }
+}

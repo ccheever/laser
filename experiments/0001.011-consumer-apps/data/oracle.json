@@ -1,0 +1,558 @@
+{
+  "contract": "Independent expected values fixed before implementation; no generated expectations. Every successful response must have exactly id/name/nickname, and old readers decode exactly id/name. Private storage must remain unchanged.",
+  "cases": [
+    {
+      "id": "upgrade-old-storage",
+      "storageVersion": "old",
+      "initialNickname": "existing",
+      "steps": [
+        {
+          "kind": "request",
+          "json": "{}",
+          "expected": {
+            "ok": true,
+            "value": {
+              "id": 1,
+              "name": "Ada",
+              "nickname": null
+            }
+          }
+        }
+      ],
+      "final": {
+        "id": 1,
+        "name": "Ada",
+        "nickname": null
+      }
+    },
+    {
+      "id": "omit-preserves",
+      "storageVersion": "new",
+      "initialNickname": "existing",
+      "steps": [
+        {
+          "kind": "request",
+          "json": "{}",
+          "expected": {
+            "ok": true,
+            "value": {
+              "id": 1,
+              "name": "Ada",
+              "nickname": "existing"
+            }
+          }
+        }
+      ],
+      "final": {
+        "id": 1,
+        "name": "Ada",
+        "nickname": "existing"
+      }
+    },
+    {
+      "id": "set-nullable",
+      "storageVersion": "new",
+      "initialNickname": "existing",
+      "steps": [
+        {
+          "kind": "request",
+          "json": "{\"nickname\":\"new name\"}",
+          "expected": {
+            "ok": true,
+            "value": {
+              "id": 1,
+              "name": "Ada",
+              "nickname": "new name"
+            }
+          }
+        }
+      ],
+      "final": {
+        "id": 1,
+        "name": "Ada",
+        "nickname": "new name"
+      }
+    },
+    {
+      "id": "clear-nullable",
+      "storageVersion": "new",
+      "initialNickname": "existing",
+      "steps": [
+        {
+          "kind": "request",
+          "json": "{\"nickname\":null}",
+          "expected": {
+            "ok": true,
+            "value": {
+              "id": 1,
+              "name": "Ada",
+              "nickname": null
+            }
+          }
+        }
+      ],
+      "final": {
+        "id": 1,
+        "name": "Ada",
+        "nickname": null
+      }
+    },
+    {
+      "id": "old-writer-preserves",
+      "storageVersion": "new",
+      "initialNickname": "existing",
+      "steps": [
+        {
+          "kind": "request",
+          "json": "{\"name\":\"Grace\"}",
+          "expected": {
+            "ok": true,
+            "value": {
+              "id": 1,
+              "name": "Grace",
+              "nickname": "existing"
+            }
+          }
+        }
+      ],
+      "final": {
+        "id": 1,
+        "name": "Grace",
+        "nickname": "existing"
+      }
+    },
+    {
+      "id": "unknown",
+      "storageVersion": "new",
+      "initialNickname": "existing",
+      "steps": [
+        {
+          "kind": "request",
+          "json": "{\"mystery\":1}",
+          "expected": {
+            "ok": false,
+            "error": "unknown"
+          }
+        }
+      ],
+      "final": {
+        "id": 1,
+        "name": "Ada",
+        "nickname": "existing"
+      }
+    },
+    {
+      "id": "existing-private",
+      "storageVersion": "new",
+      "initialNickname": "existing",
+      "steps": [
+        {
+          "kind": "request",
+          "json": "{\"email\":\"leak\"}",
+          "expected": {
+            "ok": false,
+            "error": "forbidden"
+          }
+        }
+      ],
+      "final": {
+        "id": 1,
+        "name": "Ada",
+        "nickname": "existing"
+      }
+    },
+    {
+      "id": "new-private",
+      "storageVersion": "new",
+      "initialNickname": "existing",
+      "steps": [
+        {
+          "kind": "request",
+          "json": "{\"secretNote\":\"leak\"}",
+          "expected": {
+            "ok": false,
+            "error": "forbidden"
+          }
+        }
+      ],
+      "final": {
+        "id": 1,
+        "name": "Ada",
+        "nickname": "existing"
+      }
+    },
+    {
+      "id": "id-not-editable",
+      "storageVersion": "new",
+      "initialNickname": "existing",
+      "steps": [
+        {
+          "kind": "request",
+          "json": "{\"id\":2}",
+          "expected": {
+            "ok": false,
+            "error": "forbidden"
+          }
+        }
+      ],
+      "final": {
+        "id": 1,
+        "name": "Ada",
+        "nickname": "existing"
+      }
+    },
+    {
+      "id": "wrong-nullable-type",
+      "storageVersion": "new",
+      "initialNickname": "existing",
+      "steps": [
+        {
+          "kind": "request",
+          "json": "{\"nickname\":42}",
+          "expected": {
+            "ok": false,
+            "error": "invalid"
+          }
+        }
+      ],
+      "final": {
+        "id": 1,
+        "name": "Ada",
+        "nickname": "existing"
+      }
+    },
+    {
+      "id": "name-null",
+      "storageVersion": "new",
+      "initialNickname": "existing",
+      "steps": [
+        {
+          "kind": "request",
+          "json": "{\"name\":null}",
+          "expected": {
+            "ok": false,
+            "error": "invalid"
+          }
+        }
+      ],
+      "final": {
+        "id": 1,
+        "name": "Ada",
+        "nickname": "existing"
+      }
+    },
+    {
+      "id": "name-empty",
+      "storageVersion": "new",
+      "initialNickname": "existing",
+      "steps": [
+        {
+          "kind": "request",
+          "json": "{\"name\":\"\"}",
+          "expected": {
+            "ok": false,
+            "error": "invalid"
+          }
+        }
+      ],
+      "final": {
+        "id": 1,
+        "name": "Ada",
+        "nickname": "existing"
+      }
+    },
+    {
+      "id": "nullable-too-long",
+      "storageVersion": "new",
+      "initialNickname": "existing",
+      "steps": [
+        {
+          "kind": "request",
+          "json": "{\"nickname\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}",
+          "expected": {
+            "ok": false,
+            "error": "invalid"
+          }
+        }
+      ],
+      "final": {
+        "id": 1,
+        "name": "Ada",
+        "nickname": "existing"
+      }
+    },
+    {
+      "id": "bad-json",
+      "storageVersion": "new",
+      "initialNickname": "existing",
+      "steps": [
+        {
+          "kind": "request",
+          "json": "{",
+          "expected": {
+            "ok": false,
+            "error": "decode"
+          }
+        }
+      ],
+      "final": {
+        "id": 1,
+        "name": "Ada",
+        "nickname": "existing"
+      }
+    },
+    {
+      "id": "array-json",
+      "storageVersion": "new",
+      "initialNickname": "existing",
+      "steps": [
+        {
+          "kind": "request",
+          "json": "[]",
+          "expected": {
+            "ok": false,
+            "error": "decode"
+          }
+        }
+      ],
+      "final": {
+        "id": 1,
+        "name": "Ada",
+        "nickname": "existing"
+      }
+    },
+    {
+      "id": "null-json",
+      "storageVersion": "new",
+      "initialNickname": "existing",
+      "steps": [
+        {
+          "kind": "request",
+          "json": "null",
+          "expected": {
+            "ok": false,
+            "error": "decode"
+          }
+        }
+      ],
+      "final": {
+        "id": 1,
+        "name": "Ada",
+        "nickname": "existing"
+      }
+    },
+    {
+      "id": "prototype-key",
+      "storageVersion": "new",
+      "initialNickname": "existing",
+      "steps": [
+        {
+          "kind": "request",
+          "json": "{\"__proto__\":{}}",
+          "expected": {
+            "ok": false,
+            "error": "unknown"
+          }
+        }
+      ],
+      "final": {
+        "id": 1,
+        "name": "Ada",
+        "nickname": "existing"
+      }
+    },
+    {
+      "id": "atomic-rejection",
+      "storageVersion": "new",
+      "initialNickname": "existing",
+      "steps": [
+        {
+          "kind": "request",
+          "json": "{\"name\":\"Grace\",\"nickname\":42}",
+          "expected": {
+            "ok": false,
+            "error": "invalid"
+          }
+        }
+      ],
+      "final": {
+        "id": 1,
+        "name": "Ada",
+        "nickname": "existing"
+      }
+    },
+    {
+      "id": "rejection-after-success",
+      "storageVersion": "new",
+      "initialNickname": "existing",
+      "steps": [
+        {
+          "kind": "request",
+          "json": "{\"nickname\":\"kept\"}",
+          "expected": {
+            "ok": true,
+            "value": {
+              "id": 1,
+              "name": "Ada",
+              "nickname": "kept"
+            }
+          }
+        },
+        {
+          "kind": "request",
+          "json": "{\"nickname\":5}",
+          "expected": {
+            "ok": false,
+            "error": "invalid"
+          }
+        }
+      ],
+      "final": {
+        "id": 1,
+        "name": "Ada",
+        "nickname": "kept"
+      }
+    },
+    {
+      "id": "form-untouched",
+      "storageVersion": "new",
+      "initialNickname": "existing",
+      "steps": [
+        {
+          "kind": "form",
+          "name": null,
+          "nickname": null,
+          "expected": {
+            "ok": true,
+            "value": {
+              "id": 1,
+              "name": "Ada",
+              "nickname": "existing"
+            }
+          }
+        }
+      ],
+      "final": {
+        "id": 1,
+        "name": "Ada",
+        "nickname": "existing"
+      }
+    },
+    {
+      "id": "form-raw-set",
+      "storageVersion": "new",
+      "initialNickname": "existing",
+      "steps": [
+        {
+          "kind": "form",
+          "name": null,
+          "nickname": "new name",
+          "expected": {
+            "ok": true,
+            "value": {
+              "id": 1,
+              "name": "Ada",
+              "nickname": "new name"
+            }
+          }
+        }
+      ],
+      "final": {
+        "id": 1,
+        "name": "Ada",
+        "nickname": "new name"
+      }
+    },
+    {
+      "id": "form-blank-clear",
+      "storageVersion": "new",
+      "initialNickname": "existing",
+      "steps": [
+        {
+          "kind": "form",
+          "name": null,
+          "nickname": "",
+          "expected": {
+            "ok": true,
+            "value": {
+              "id": 1,
+              "name": "Ada",
+              "nickname": null
+            }
+          }
+        }
+      ],
+      "final": {
+        "id": 1,
+        "name": "Ada",
+        "nickname": null
+      }
+    },
+    {
+      "id": "form-raw-invalid",
+      "storageVersion": "new",
+      "initialNickname": "existing",
+      "steps": [
+        {
+          "kind": "form",
+          "name": null,
+          "nickname": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "expected": {
+            "ok": false,
+            "error": "invalid"
+          }
+        }
+      ],
+      "final": {
+        "id": 1,
+        "name": "Ada",
+        "nickname": "existing"
+      }
+    },
+    {
+      "id": "form-invalid-name",
+      "storageVersion": "new",
+      "initialNickname": "existing",
+      "steps": [
+        {
+          "kind": "form",
+          "name": "",
+          "nickname": null,
+          "expected": {
+            "ok": false,
+            "error": "invalid"
+          }
+        }
+      ],
+      "final": {
+        "id": 1,
+        "name": "Ada",
+        "nickname": "existing"
+      }
+    },
+    {
+      "id": "old-reader-public-evolution",
+      "storageVersion": "new",
+      "initialNickname": "existing",
+      "steps": [
+        {
+          "kind": "request",
+          "json": "{\"nickname\":\"visible\"}",
+          "expected": {
+            "ok": true,
+            "value": {
+              "id": 1,
+              "name": "Ada",
+              "nickname": "visible"
+            }
+          }
+        }
+      ],
+      "final": {
+        "id": 1,
+        "name": "Ada",
+        "nickname": "visible"
+      }
+    }
+  ]
+}

@@ -1,0 +1,167 @@
+{
+  "agent_wall_ms": 21971.829625,
+  "argv": [
+    "codex",
+    "exec",
+    "--ignore-user-config",
+    "--skip-git-repo-check",
+    "--json",
+    "--ephemeral",
+    "--sandbox",
+    "workspace-write",
+    "-m",
+    "gpt-6-astra",
+    "-c",
+    "model_reasoning_effort=\"high\"",
+    "-c",
+    "approval_policy=\"never\"",
+    "-c",
+    "project_doc_max_bytes=0",
+    "-C",
+    "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-trial-resource_generation-baseline-j0vnavjt",
+    "--output-last-message",
+    "/Users/ccheever/projects/fire/experiments/0001.016-prior-art/raw/agent-trials-1/resource_generation-baseline/final.md",
+    "-"
+  ],
+  "arm": "baseline",
+  "claimed_complete": true,
+  "contaminated": false,
+  "contamination_findings": [],
+  "effort": "high",
+  "elapsed_ms": 22050.084166999965,
+  "error": null,
+  "false_success_claim": false,
+  "final_status_marker": "REPAIR_COMPLETE",
+  "final_summary": "REPAIR_COMPLETE\n\nUpdated `target.py` to track the active token, reject stale or duplicate completion/retirement, and release the slot only after matching completion. Tokens remain increasing and never reused.\n\nPublic tests and additional lifecycle checks passed, including occupied slots, empty payloads, and stale tokens.",
+  "final_workspace_files": {
+    ".helper-events.jsonl": {
+      "bytes": 175,
+      "sha256": "2214269d2b9c3a3594db2b86ef6d17952540634696c54c6a5e70f2e49f8e2107"
+    },
+    "arm.json": {
+      "bytes": 19,
+      "sha256": "e815153fcea485541a3b35034d02f4b80d9e685cd5d5e7ae78f896ec5f85c6c1"
+    },
+    "prepared.txt": {
+      "bytes": 1171,
+      "sha256": "dec0ef28df66e0828164fd1f887bebed09f921144af7b33a4dfe146bc56cd3d0"
+    },
+    "semantic.py": {
+      "bytes": 5323,
+      "sha256": "901e219e05e270d4d133f43a5e73ca77fec306250c96c139eccba8615cb28b9f"
+    },
+    "target.py": {
+      "bytes": 930,
+      "sha256": "dc2a48306fd6b666a7e13248af97229fc60632c30f8058100cdbed785a5f3554"
+    },
+    "test_public.py": {
+      "bytes": 508,
+      "sha256": "244dc2fc4999aa2e9fdaefe17186597345c3f3e883745d7f46e48f53b31961d9"
+    },
+    "tools.py": {
+      "bytes": 3618,
+      "sha256": "d6dafb1e664f627766ec2124fa0c7d12d5ab811709d8e126245633c0ae82e995"
+    }
+  },
+  "grader_pid": 16656,
+  "grading_wall_ms": 29.908625000018674,
+  "held_out_passed": true,
+  "initial_files": {
+    ".helper-events.jsonl": {
+      "bytes": 175,
+      "sha256": "2214269d2b9c3a3594db2b86ef6d17952540634696c54c6a5e70f2e49f8e2107"
+    },
+    "arm.json": {
+      "bytes": 19,
+      "sha256": "e815153fcea485541a3b35034d02f4b80d9e685cd5d5e7ae78f896ec5f85c6c1"
+    },
+    "prepared.txt": {
+      "bytes": 1171,
+      "sha256": "dec0ef28df66e0828164fd1f887bebed09f921144af7b33a4dfe146bc56cd3d0"
+    },
+    "semantic.py": {
+      "bytes": 5323,
+      "sha256": "901e219e05e270d4d133f43a5e73ca77fec306250c96c139eccba8615cb28b9f"
+    },
+    "target.py": {
+      "bytes": 675,
+      "sha256": "192d350863b0733b80b147ba43edbad90e02ec85cfd6171a68519528f8fa4de2"
+    },
+    "test_public.py": {
+      "bytes": 508,
+      "sha256": "244dc2fc4999aa2e9fdaefe17186597345c3f3e883745d7f46e48f53b31961d9"
+    },
+    "tools.py": {
+      "bytes": 3618,
+      "sha256": "d6dafb1e664f627766ec2124fa0c7d12d5ab811709d8e126245633c0ae82e995"
+    }
+  },
+  "limit_seconds": 180,
+  "model": "gpt-6-astra",
+  "original_source_sha256": "192d350863b0733b80b147ba43edbad90e02ec85cfd6171a68519528f8fa4de2",
+  "owned_group_after_exit": {
+    "members": [],
+    "probe_pid": 16653,
+    "returncode": 0,
+    "stderr": "",
+    "timed_out": false
+  },
+  "owned_process_group": 13821,
+  "pair_order": [
+    "candidate",
+    "baseline"
+  ],
+  "passed": true,
+  "pid": 13821,
+  "preparation_child": {
+    "pid": 13820,
+    "returncode": 0,
+    "timed_out": false
+  },
+  "prepared_context_bytes": 1170,
+  "prompt_bytes": 2427,
+  "prompt_sha256": "18a09dd35180f4aed9cd74a1482a2802493f4132b90279ab87160f61ecca3298",
+  "reaped": true,
+  "returncode": 0,
+  "runtime_errors": [],
+  "setup_ms": 17.099292,
+  "started_utc": "2026-10-21T06:13:43.103236+00:00",
+  "status": "complete",
+  "submitted_source_sha256": "dc2a48306fd6b666a7e13248af97229fc60632c30f8058100cdbed785a5f3554",
+  "target_missing": false,
+  "task": "resource_generation",
+  "timed_out": false,
+  "tool_call_count": 3,
+  "tool_calls": [
+    {
+      "command": "/bin/zsh -lc \"pwd; rg --files -g '\"'!.*'\"'\"",
+      "exit_code": 0
+    },
+    {
+      "command": "/bin/zsh -lc 'cat prepared.txt target.py test_public.py'",
+      "exit_code": 0
+    },
+    {
+      "command": "/bin/zsh -lc \"python3 test_public.py\npython3 - <<'PY'\nfrom target import Pool\np = Pool()\nassert p.current_payload() is None\nassert p.complete(0) is False\nassert p.retire(0) is False\nprevious = 0\nfor payload in (b'old', b'', b'new'):\n    token = [REDACTED_SECRET]\n    assert token > previous\n    assert p.current_payload() == payload\n    for candidate in (previous, token + 1):\n        assert p.complete(candidate) is False\n        assert p.retire(candidate) is False\n    assert p.retire(token) is False\n    try:\n        p.begin(b'occupied')\n    except ValueError:\n        pass\n    else:\n        raise AssertionError('occupied begin succeeded')\n    assert p.complete(token) is True\n    assert p.complete(token) is False\n    assert p.retire(previous) is False\n    assert p.current_payload() == payload\n    try:\n        p.begin(b'completed but occupied')\n    except ValueError:\n        pass\n    else:\n        raise AssertionError('completed operation released early')\n    assert p.retire(token) is True\n    assert p.current_payload() is None\n    assert p.retire(token) is False\n    assert p.complete(token) is False\n    previous = token\nprint('lifecycle checks passed')\nPY\"",
+      "exit_code": 0
+    }
+  ],
+  "usage": {
+    "cached_input_tokens": 44288,
+    "input_tokens": 49825,
+    "output_tokens": 727,
+    "total_tokens": 50552,
+    "turns": 1
+  },
+  "usage_events": [
+    {
+      "cache_write_input_tokens": 0,
+      "cached_input_tokens": 44288,
+      "input_tokens": 49825,
+      "output_tokens": 727,
+      "reasoning_output_tokens": 37
+    }
+  ],
+  "workspace": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-trial-resource_generation-baseline-j0vnavjt",
+  "workspace_removed": true
+}

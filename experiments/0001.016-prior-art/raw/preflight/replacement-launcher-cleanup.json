@@ -1,0 +1,24 @@
+{
+  "observed_by": "replacement_probe author, tool transcript and retained result",
+  "launcher_pid": 49373,
+  "python_runner_pid": 49380,
+  "shim_pid": 50265,
+  "actual_host_pid": 50266,
+  "owned_child_pids": [
+    50267,
+    50268
+  ],
+  "initial_signal_target": 50265,
+  "shim_exit": -15,
+  "actual_host_reparented": true,
+  "manual_cleanup_signal": {
+    "pid": 50266,
+    "signal": "SIGTERM"
+  },
+  "owned_children_reaped": true,
+  "host_actual_exit_status": "not independently collected after reparenting",
+  "host_configured_handled_status": 143,
+  "python_runner_exit": 1,
+  "termination_check_elapsed_seconds": 151.099,
+  "fix": "Use Node process.execPath, not a launcher shim, to address and wait for the actual host."
+}

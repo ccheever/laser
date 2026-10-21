@@ -1,0 +1,10 @@
+(node:2124079) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{
+  "ok": true,
+  "scenarios": 9,
+  "controls": 7,
+  "processes": 58,
+  "failures": [],
+  "result": "/home/ccheever/projects/fire-experiments/lanes/0001.011-consumer-apps-20261021T0702Z/raw/hetzner-data-lifecycle-1/lifecycle/result.json"
+}

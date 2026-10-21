@@ -1,0 +1,25 @@
+{
+  "command": [
+    "grok",
+    "--model",
+    "grok-4.7",
+    "--reasoning-effort",
+    "xhigh",
+    "--no-subagents",
+    "--disable-web-search",
+    "--tools",
+    "",
+    "--max-turns",
+    "1",
+    "--output-format",
+    "json",
+    "--prompt-file",
+    "/Users/ccheever/projects/fire/llp/reviews/0001.011-consumer-apps.input.md"
+  ],
+  "pid": 78582,
+  "started_utc": "2026-10-21T07:25:26.293862+00:00",
+  "packet_sha256": "0b16988903ba769aad365319447b71949f83aa7b447f228b71f2bc1e409779b9",
+  "raw_temporary_path": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-consumer-grok-4i_74ycl",
+  "exit": 1,
+  "finished_utc": "2026-10-21T07:25:33.747023+00:00"
+}

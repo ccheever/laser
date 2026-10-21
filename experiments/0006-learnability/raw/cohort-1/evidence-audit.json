@@ -1,0 +1,3779 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "check": "frozen-source/PLAN.md",
+      "passed": true
+    },
+    {
+      "check": "frozen-source/boundaries/README.md",
+      "passed": true
+    },
+    {
+      "check": "frozen-source/boundaries/fixtures.py",
+      "passed": true
+    },
+    {
+      "check": "frozen-source/boundaries/rust_matrix.py",
+      "passed": true
+    },
+    {
+      "check": "frozen-source/boundaries/suite.py",
+      "passed": true
+    },
+    {
+      "check": "frozen-source/construction/README.md",
+      "passed": true
+    },
+    {
+      "check": "frozen-source/construction/engine.py",
+      "passed": true
+    },
+    {
+      "check": "frozen-source/construction/run.py",
+      "passed": true
+    },
+    {
+      "check": "frozen-source/construction/suite.py",
+      "passed": true
+    },
+    {
+      "check": "frozen-source/providers.py",
+      "passed": true
+    },
+    {
+      "check": "frozen-source/run.py",
+      "passed": true
+    },
+    {
+      "check": "frozen-source/semantics/README.md",
+      "passed": true
+    },
+    {
+      "check": "frozen-source/semantics/suite.py",
+      "passed": true
+    },
+    {
+      "check": "frozen-source/summarize.py",
+      "passed": true
+    },
+    {
+      "check": "cases-hash",
+      "passed": true
+    },
+    {
+      "check": "complete-unique-denominator",
+      "passed": true
+    },
+    {
+      "check": "claude/adjust/batch/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/adjust/batch/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/adjust/batch/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/adjust/batch/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/adjust/batch/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/adjust/batch/turn-1/state-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/adjust/batch/turn-1/public-feedback",
+      "passed": true
+    },
+    {
+      "check": "claude/adjust/batch/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/adjust/batch/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/adjust/whole/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/adjust/whole/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/adjust/whole/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/adjust/whole/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/adjust/whole/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/adjust/whole/turn-1/state-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/adjust/whole/turn-1/public-feedback",
+      "passed": true
+    },
+    {
+      "check": "claude/adjust/whole/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/adjust/whole/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/callback/curated/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/callback/curated/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/callback/curated/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/callback/curated/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/callback/curated/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/callback/curated/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/callback/curated/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/callback/explicit/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/callback/explicit/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/callback/explicit/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/callback/explicit/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/callback/explicit/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/callback/explicit/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/callback/explicit/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/callback/ordinary/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/callback/ordinary/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/callback/ordinary/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/callback/ordinary/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/callback/ordinary/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/callback/ordinary/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/callback/ordinary/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/cleanup/curated/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/cleanup/curated/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/cleanup/curated/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/cleanup/curated/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/cleanup/curated/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/cleanup/curated/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/cleanup/curated/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/cleanup/explicit/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/cleanup/explicit/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/cleanup/explicit/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/cleanup/explicit/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/cleanup/explicit/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/cleanup/explicit/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/cleanup/explicit/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/cleanup/ordinary/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/cleanup/ordinary/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/cleanup/ordinary/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/cleanup/ordinary/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/cleanup/ordinary/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/cleanup/ordinary/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/cleanup/ordinary/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/codec/curated/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/codec/curated/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/codec/curated/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/codec/curated/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/codec/curated/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/codec/curated/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/codec/curated/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/codec/explicit/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/codec/explicit/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/codec/explicit/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/codec/explicit/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/codec/explicit/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/codec/explicit/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/codec/explicit/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/codec/ordinary/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/codec/ordinary/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/codec/ordinary/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/codec/ordinary/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/codec/ordinary/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/codec/ordinary/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/codec/ordinary/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/duration/curated/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/duration/curated/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/duration/curated/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/duration/curated/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/duration/curated/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/duration/curated/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/duration/curated/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/duration/explicit/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/duration/explicit/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/duration/explicit/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/duration/explicit/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/duration/explicit/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/duration/explicit/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/duration/explicit/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/duration/ordinary/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/duration/ordinary/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/duration/ordinary/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/duration/ordinary/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/duration/ordinary/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/duration/ordinary/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/duration/ordinary/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/handle/curated/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/handle/curated/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/handle/curated/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/handle/curated/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/handle/curated/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/handle/curated/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/handle/curated/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/handle/explicit/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/handle/explicit/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/handle/explicit/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/handle/explicit/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/handle/explicit/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/handle/explicit/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/handle/explicit/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/handle/ordinary/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/handle/ordinary/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/handle/ordinary/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/handle/ordinary/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/handle/ordinary/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/handle/ordinary/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/handle/ordinary/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/ledger/curated/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/ledger/curated/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/ledger/curated/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/ledger/curated/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/ledger/curated/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/ledger/curated/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/ledger/curated/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/ledger/explicit/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/ledger/explicit/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/ledger/explicit/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/ledger/explicit/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/ledger/explicit/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/ledger/explicit/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/ledger/explicit/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/ledger/ordinary/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/ledger/ordinary/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/ledger/ordinary/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/ledger/ordinary/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/ledger/ordinary/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/ledger/ordinary/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/boundaries/ledger/ordinary/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/branch/batch/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/branch/batch/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/branch/batch/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/branch/batch/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/branch/batch/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/branch/batch/turn-1/state-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/branch/batch/turn-1/public-feedback",
+      "passed": true
+    },
+    {
+      "check": "claude/branch/batch/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/branch/batch/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/branch/whole/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/branch/whole/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/branch/whole/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/branch/whole/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/branch/whole/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/branch/whole/turn-1/state-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/branch/whole/turn-1/public-feedback",
+      "passed": true
+    },
+    {
+      "check": "claude/branch/whole/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/branch/whole/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/callback/batch/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/callback/batch/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/callback/batch/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/callback/batch/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/callback/batch/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/callback/batch/turn-1/state-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/callback/batch/turn-1/public-feedback",
+      "passed": true
+    },
+    {
+      "check": "claude/callback/batch/turn-2/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/callback/batch/turn-2/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/callback/batch/turn-2/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/callback/batch/turn-2/state-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/callback/batch/turn-2/public-feedback",
+      "passed": true
+    },
+    {
+      "check": "claude/callback/batch/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/callback/batch/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/callback/whole/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/callback/whole/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/callback/whole/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/callback/whole/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/callback/whole/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/callback/whole/turn-1/state-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/callback/whole/turn-1/public-feedback",
+      "passed": true
+    },
+    {
+      "check": "claude/callback/whole/turn-2/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/callback/whole/turn-2/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/callback/whole/turn-2/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/callback/whole/turn-2/state-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/callback/whole/turn-2/public-feedback",
+      "passed": true
+    },
+    {
+      "check": "claude/callback/whole/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/callback/whole/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/clamp/batch/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/clamp/batch/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/clamp/batch/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/clamp/batch/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/clamp/batch/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/clamp/batch/turn-1/state-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/clamp/batch/turn-1/public-feedback",
+      "passed": true
+    },
+    {
+      "check": "claude/clamp/batch/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/clamp/batch/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/clamp/whole/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/clamp/whole/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/clamp/whole/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/clamp/whole/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/clamp/whole/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/clamp/whole/turn-1/state-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/clamp/whole/turn-1/public-feedback",
+      "passed": true
+    },
+    {
+      "check": "claude/clamp/whole/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/clamp/whole/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/cleanup/batch/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/cleanup/batch/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/cleanup/batch/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/cleanup/batch/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/cleanup/batch/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/cleanup/batch/turn-1/state-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/cleanup/batch/turn-1/public-feedback",
+      "passed": true
+    },
+    {
+      "check": "claude/cleanup/batch/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/cleanup/batch/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/cleanup/whole/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/cleanup/whole/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/cleanup/whole/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/cleanup/whole/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/cleanup/whole/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/cleanup/whole/turn-1/state-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/cleanup/whole/turn-1/public-feedback",
+      "passed": true
+    },
+    {
+      "check": "claude/cleanup/whole/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/cleanup/whole/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/digit/batch/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/digit/batch/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/digit/batch/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/digit/batch/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/digit/batch/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/digit/batch/turn-1/state-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/digit/batch/turn-1/public-feedback",
+      "passed": true
+    },
+    {
+      "check": "claude/digit/batch/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/digit/batch/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/digit/whole/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/digit/whole/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/digit/whole/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/digit/whole/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/digit/whole/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/digit/whole/turn-1/state-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/digit/whole/turn-1/public-feedback",
+      "passed": true
+    },
+    {
+      "check": "claude/digit/whole/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/digit/whole/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/alias/baseline/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/alias/baseline/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/alias/baseline/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/alias/baseline/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/alias/baseline/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/alias/baseline/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/alias/baseline/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/alias/context_last/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/alias/context_last/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/alias/context_last/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/alias/context_last/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/alias/context_last/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/alias/context_last/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/alias/context_last/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/alias/traces/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/alias/traces/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/alias/traces/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/alias/traces/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/alias/traces/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/alias/traces/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/alias/traces/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/alias/unfamiliar/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/alias/unfamiliar/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/alias/unfamiliar/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/alias/unfamiliar/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/alias/unfamiliar/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/alias/unfamiliar/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/alias/unfamiliar/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/callbacks/baseline/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/callbacks/baseline/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/callbacks/baseline/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/callbacks/baseline/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/callbacks/baseline/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/callbacks/baseline/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/callbacks/baseline/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/callbacks/context_last/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/callbacks/context_last/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/callbacks/context_last/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/callbacks/context_last/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/callbacks/context_last/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/callbacks/context_last/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/callbacks/context_last/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/callbacks/traces/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/callbacks/traces/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/callbacks/traces/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/callbacks/traces/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/callbacks/traces/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/callbacks/traces/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/callbacks/traces/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/callbacks/unfamiliar/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/callbacks/unfamiliar/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/callbacks/unfamiliar/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/callbacks/unfamiliar/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/callbacks/unfamiliar/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/callbacks/unfamiliar/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/callbacks/unfamiliar/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/construct/baseline/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/construct/baseline/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/construct/baseline/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/construct/baseline/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/construct/baseline/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/construct/baseline/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/construct/baseline/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/construct/context_last/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/construct/context_last/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/construct/context_last/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/construct/context_last/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/construct/context_last/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/construct/context_last/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/construct/context_last/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/construct/traces/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/construct/traces/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/construct/traces/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/construct/traces/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/construct/traces/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/construct/traces/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/construct/traces/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/construct/unfamiliar/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/construct/unfamiliar/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/construct/unfamiliar/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/construct/unfamiliar/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/construct/unfamiliar/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/construct/unfamiliar/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/construct/unfamiliar/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/decoder/baseline/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/decoder/baseline/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/decoder/baseline/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/decoder/baseline/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/decoder/baseline/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/decoder/baseline/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/decoder/baseline/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/decoder/context_last/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/decoder/context_last/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/decoder/context_last/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/decoder/context_last/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/decoder/context_last/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/decoder/context_last/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/decoder/context_last/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/decoder/traces/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/decoder/traces/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/decoder/traces/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/decoder/traces/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/decoder/traces/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/decoder/traces/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/decoder/traces/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/decoder/unfamiliar/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/decoder/unfamiliar/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/decoder/unfamiliar/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/decoder/unfamiliar/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/decoder/unfamiliar/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/decoder/unfamiliar/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/decoder/unfamiliar/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/lifecycle/baseline/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/lifecycle/baseline/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/lifecycle/baseline/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/lifecycle/baseline/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/lifecycle/baseline/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/lifecycle/baseline/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/lifecycle/baseline/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/lifecycle/context_last/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/lifecycle/context_last/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/lifecycle/context_last/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/lifecycle/context_last/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/lifecycle/context_last/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/lifecycle/context_last/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/lifecycle/context_last/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/lifecycle/traces/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/lifecycle/traces/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/lifecycle/traces/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/lifecycle/traces/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/lifecycle/traces/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/lifecycle/traces/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/lifecycle/traces/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/lifecycle/unfamiliar/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/lifecycle/unfamiliar/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/lifecycle/unfamiliar/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/lifecycle/unfamiliar/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/lifecycle/unfamiliar/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/lifecycle/unfamiliar/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/lifecycle/unfamiliar/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/nested/baseline/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/nested/baseline/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/nested/baseline/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/nested/baseline/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/nested/baseline/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/nested/baseline/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/nested/baseline/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/nested/context_last/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/nested/context_last/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/nested/context_last/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/nested/context_last/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/nested/context_last/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/nested/context_last/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/nested/context_last/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/nested/traces/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/nested/traces/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/nested/traces/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/nested/traces/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/nested/traces/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/nested/traces/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/nested/traces/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/nested/unfamiliar/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/nested/unfamiliar/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/nested/unfamiliar/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/nested/unfamiliar/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/nested/unfamiliar/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/nested/unfamiliar/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/nested/unfamiliar/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/repair/baseline/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/repair/baseline/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/repair/baseline/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/repair/baseline/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/repair/baseline/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/repair/baseline/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/repair/baseline/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/repair/context_last/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/repair/context_last/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/repair/context_last/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/repair/context_last/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/repair/context_last/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/repair/context_last/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/repair/context_last/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/repair/traces/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/repair/traces/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/repair/traces/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/repair/traces/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/repair/traces/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/repair/traces/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/repair/traces/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/repair/unfamiliar/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/repair/unfamiliar/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/repair/unfamiliar/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/repair/unfamiliar/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/repair/unfamiliar/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/repair/unfamiliar/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/repair/unfamiliar/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/revision/baseline/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/revision/baseline/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/revision/baseline/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/revision/baseline/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/revision/baseline/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/revision/baseline/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/revision/baseline/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/revision/context_last/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/revision/context_last/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/revision/context_last/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/revision/context_last/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/revision/context_last/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/revision/context_last/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/revision/context_last/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/revision/traces/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/revision/traces/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/revision/traces/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/revision/traces/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/revision/traces/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/revision/traces/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/revision/traces/acceptance",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/revision/unfamiliar/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/revision/unfamiliar/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/revision/unfamiliar/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/revision/unfamiliar/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/revision/unfamiliar/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/revision/unfamiliar/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "claude/semantics/revision/unfamiliar/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/adjust/batch/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/adjust/batch/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/adjust/batch/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/adjust/batch/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/adjust/batch/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/adjust/batch/turn-1/state-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/adjust/batch/turn-1/public-feedback",
+      "passed": true
+    },
+    {
+      "check": "grok/adjust/batch/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/adjust/batch/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/adjust/whole/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/adjust/whole/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/adjust/whole/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/adjust/whole/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/adjust/whole/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/adjust/whole/turn-1/state-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/adjust/whole/turn-1/public-feedback",
+      "passed": true
+    },
+    {
+      "check": "grok/adjust/whole/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/adjust/whole/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/callback/curated/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/callback/curated/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/callback/curated/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/callback/curated/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/callback/curated/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/callback/curated/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/callback/curated/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/callback/explicit/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/callback/explicit/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/callback/explicit/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/callback/explicit/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/callback/explicit/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/callback/explicit/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/callback/explicit/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/callback/ordinary/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/callback/ordinary/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/callback/ordinary/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/callback/ordinary/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/callback/ordinary/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/callback/ordinary/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/callback/ordinary/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/cleanup/curated/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/cleanup/curated/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/cleanup/curated/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/cleanup/curated/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/cleanup/curated/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/cleanup/curated/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/cleanup/curated/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/cleanup/explicit/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/cleanup/explicit/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/cleanup/explicit/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/cleanup/explicit/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/cleanup/explicit/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/cleanup/explicit/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/cleanup/explicit/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/cleanup/ordinary/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/cleanup/ordinary/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/cleanup/ordinary/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/cleanup/ordinary/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/cleanup/ordinary/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/cleanup/ordinary/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/cleanup/ordinary/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/codec/curated/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/codec/curated/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/codec/curated/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/codec/curated/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/codec/curated/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/codec/curated/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/codec/curated/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/codec/explicit/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/codec/explicit/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/codec/explicit/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/codec/explicit/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/codec/explicit/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/codec/explicit/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/codec/explicit/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/codec/ordinary/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/codec/ordinary/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/codec/ordinary/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/codec/ordinary/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/codec/ordinary/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/codec/ordinary/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/codec/ordinary/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/duration/curated/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/duration/curated/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/duration/curated/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/duration/curated/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/duration/curated/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/duration/curated/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/duration/curated/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/duration/explicit/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/duration/explicit/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/duration/explicit/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/duration/explicit/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/duration/explicit/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/duration/explicit/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/duration/explicit/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/duration/ordinary/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/duration/ordinary/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/duration/ordinary/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/duration/ordinary/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/duration/ordinary/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/duration/ordinary/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/duration/ordinary/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/handle/curated/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/handle/curated/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/handle/curated/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/handle/curated/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/handle/curated/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/handle/curated/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/handle/curated/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/handle/explicit/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/handle/explicit/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/handle/explicit/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/handle/explicit/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/handle/explicit/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/handle/explicit/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/handle/explicit/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/handle/ordinary/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/handle/ordinary/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/handle/ordinary/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/handle/ordinary/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/handle/ordinary/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/handle/ordinary/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/handle/ordinary/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/ledger/curated/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/ledger/curated/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/ledger/curated/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/ledger/curated/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/ledger/curated/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/ledger/curated/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/ledger/curated/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/ledger/explicit/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/ledger/explicit/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/ledger/explicit/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/ledger/explicit/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/ledger/explicit/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/ledger/explicit/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/ledger/explicit/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/ledger/ordinary/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/ledger/ordinary/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/ledger/ordinary/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/ledger/ordinary/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/ledger/ordinary/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/ledger/ordinary/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/boundaries/ledger/ordinary/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/branch/batch/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/branch/batch/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/branch/batch/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/branch/batch/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/branch/batch/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/branch/batch/turn-1/state-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/branch/batch/turn-1/public-feedback",
+      "passed": true
+    },
+    {
+      "check": "grok/branch/batch/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/branch/batch/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/branch/whole/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/branch/whole/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/branch/whole/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/branch/whole/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/branch/whole/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/branch/whole/turn-1/state-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/branch/whole/turn-1/public-feedback",
+      "passed": true
+    },
+    {
+      "check": "grok/branch/whole/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/branch/whole/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/callback/batch/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/callback/batch/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/callback/batch/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/callback/batch/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/callback/batch/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/callback/batch/turn-1/state-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/callback/batch/turn-1/public-feedback",
+      "passed": true
+    },
+    {
+      "check": "grok/callback/batch/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/callback/batch/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/callback/whole/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/callback/whole/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/callback/whole/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/callback/whole/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/callback/whole/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/callback/whole/turn-1/state-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/callback/whole/turn-1/public-feedback",
+      "passed": true
+    },
+    {
+      "check": "grok/callback/whole/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/callback/whole/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/clamp/batch/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/clamp/batch/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/clamp/batch/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/clamp/batch/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/clamp/batch/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/clamp/batch/turn-1/state-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/clamp/batch/turn-1/public-feedback",
+      "passed": true
+    },
+    {
+      "check": "grok/clamp/batch/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/clamp/batch/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/clamp/whole/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/clamp/whole/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/clamp/whole/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/clamp/whole/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/clamp/whole/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/clamp/whole/turn-1/state-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/clamp/whole/turn-1/public-feedback",
+      "passed": true
+    },
+    {
+      "check": "grok/clamp/whole/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/clamp/whole/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/cleanup/batch/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/cleanup/batch/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/cleanup/batch/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/cleanup/batch/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/cleanup/batch/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/cleanup/batch/turn-1/state-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/cleanup/batch/turn-1/public-feedback",
+      "passed": true
+    },
+    {
+      "check": "grok/cleanup/batch/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/cleanup/batch/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/cleanup/whole/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/cleanup/whole/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/cleanup/whole/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/cleanup/whole/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/cleanup/whole/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/cleanup/whole/turn-1/state-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/cleanup/whole/turn-1/public-feedback",
+      "passed": true
+    },
+    {
+      "check": "grok/cleanup/whole/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/cleanup/whole/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/digit/batch/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/digit/batch/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/digit/batch/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/digit/batch/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/digit/batch/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/digit/batch/turn-1/state-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/digit/batch/turn-1/public-feedback",
+      "passed": true
+    },
+    {
+      "check": "grok/digit/batch/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/digit/batch/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/digit/whole/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/digit/whole/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/digit/whole/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/digit/whole/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/digit/whole/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/digit/whole/turn-1/state-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/digit/whole/turn-1/public-feedback",
+      "passed": true
+    },
+    {
+      "check": "grok/digit/whole/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/digit/whole/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/alias/baseline/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/alias/baseline/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/alias/baseline/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/alias/baseline/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/alias/baseline/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/alias/baseline/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/alias/baseline/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/alias/context_last/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/alias/context_last/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/alias/context_last/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/alias/context_last/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/alias/context_last/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/alias/context_last/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/alias/context_last/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/alias/traces/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/alias/traces/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/alias/traces/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/alias/traces/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/alias/traces/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/alias/traces/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/alias/traces/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/alias/unfamiliar/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/alias/unfamiliar/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/alias/unfamiliar/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/alias/unfamiliar/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/alias/unfamiliar/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/alias/unfamiliar/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/alias/unfamiliar/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/callbacks/baseline/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/callbacks/baseline/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/callbacks/baseline/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/callbacks/baseline/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/callbacks/baseline/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/callbacks/baseline/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/callbacks/baseline/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/callbacks/context_last/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/callbacks/context_last/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/callbacks/context_last/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/callbacks/context_last/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/callbacks/context_last/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/callbacks/context_last/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/callbacks/context_last/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/callbacks/traces/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/callbacks/traces/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/callbacks/traces/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/callbacks/traces/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/callbacks/traces/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/callbacks/traces/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/callbacks/traces/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/callbacks/unfamiliar/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/callbacks/unfamiliar/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/callbacks/unfamiliar/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/callbacks/unfamiliar/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/callbacks/unfamiliar/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/callbacks/unfamiliar/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/callbacks/unfamiliar/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/construct/baseline/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/construct/baseline/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/construct/baseline/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/construct/baseline/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/construct/baseline/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/construct/baseline/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/construct/baseline/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/construct/context_last/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/construct/context_last/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/construct/context_last/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/construct/context_last/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/construct/context_last/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/construct/context_last/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/construct/context_last/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/construct/traces/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/construct/traces/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/construct/traces/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/construct/traces/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/construct/traces/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/construct/traces/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/construct/traces/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/construct/unfamiliar/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/construct/unfamiliar/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/construct/unfamiliar/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/construct/unfamiliar/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/construct/unfamiliar/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/construct/unfamiliar/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/construct/unfamiliar/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/decoder/baseline/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/decoder/baseline/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/decoder/baseline/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/decoder/baseline/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/decoder/baseline/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/decoder/baseline/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/decoder/baseline/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/decoder/context_last/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/decoder/context_last/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/decoder/context_last/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/decoder/context_last/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/decoder/context_last/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/decoder/context_last/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/decoder/context_last/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/decoder/traces/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/decoder/traces/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/decoder/traces/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/decoder/traces/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/decoder/traces/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/decoder/traces/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/decoder/traces/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/decoder/unfamiliar/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/decoder/unfamiliar/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/decoder/unfamiliar/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/decoder/unfamiliar/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/decoder/unfamiliar/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/decoder/unfamiliar/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/decoder/unfamiliar/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/lifecycle/baseline/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/lifecycle/baseline/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/lifecycle/baseline/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/lifecycle/baseline/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/lifecycle/baseline/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/lifecycle/baseline/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/lifecycle/baseline/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/lifecycle/context_last/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/lifecycle/context_last/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/lifecycle/context_last/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/lifecycle/context_last/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/lifecycle/context_last/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/lifecycle/context_last/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/lifecycle/context_last/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/lifecycle/traces/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/lifecycle/traces/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/lifecycle/traces/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/lifecycle/traces/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/lifecycle/traces/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/lifecycle/traces/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/lifecycle/traces/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/lifecycle/unfamiliar/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/lifecycle/unfamiliar/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/lifecycle/unfamiliar/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/lifecycle/unfamiliar/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/lifecycle/unfamiliar/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/lifecycle/unfamiliar/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/lifecycle/unfamiliar/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/nested/baseline/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/nested/baseline/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/nested/baseline/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/nested/baseline/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/nested/baseline/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/nested/baseline/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/nested/baseline/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/nested/context_last/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/nested/context_last/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/nested/context_last/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/nested/context_last/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/nested/context_last/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/nested/context_last/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/nested/context_last/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/nested/traces/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/nested/traces/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/nested/traces/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/nested/traces/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/nested/traces/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/nested/traces/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/nested/traces/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/nested/unfamiliar/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/nested/unfamiliar/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/nested/unfamiliar/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/nested/unfamiliar/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/nested/unfamiliar/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/nested/unfamiliar/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/nested/unfamiliar/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/repair/baseline/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/repair/baseline/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/repair/baseline/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/repair/baseline/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/repair/baseline/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/repair/baseline/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/repair/baseline/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/repair/context_last/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/repair/context_last/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/repair/context_last/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/repair/context_last/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/repair/context_last/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/repair/context_last/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/repair/context_last/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/repair/traces/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/repair/traces/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/repair/traces/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/repair/traces/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/repair/traces/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/repair/traces/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/repair/traces/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/repair/unfamiliar/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/repair/unfamiliar/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/repair/unfamiliar/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/repair/unfamiliar/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/repair/unfamiliar/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/repair/unfamiliar/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/repair/unfamiliar/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/revision/baseline/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/revision/baseline/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/revision/baseline/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/revision/baseline/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/revision/baseline/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/revision/baseline/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/revision/baseline/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/revision/context_last/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/revision/context_last/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/revision/context_last/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/revision/context_last/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/revision/context_last/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/revision/context_last/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/revision/context_last/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/revision/traces/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/revision/traces/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/revision/traces/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/revision/traces/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/revision/traces/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/revision/traces/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/revision/traces/acceptance",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/revision/unfamiliar/case-metadata",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/revision/unfamiliar/prompt-hash",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/revision/unfamiliar/turn-1/raw-answer",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/revision/unfamiliar/turn-1/prompt-history",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/revision/unfamiliar/turn-1/protocol",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/revision/unfamiliar/grade-replay",
+      "passed": true
+    },
+    {
+      "check": "grok/semantics/revision/unfamiliar/acceptance",
+      "passed": true
+    }
+  ],
+  "trial_count": 124,
+  "model_cli_invocations": 126,
+  "passed_trials": 102,
+  "source_sha256": "d0637f6085b800938411e408bbedbff456c04f8efb07d1b26a61e63a0bdce523",
+  "results_sha256": "3dd92847337521f2fb1f2150b8878f58c9d18e57aeb8bcf88f0fcfaa6ae50417",
+  "scope": "offline frozen-source replay; no new model calls, no score changes"
+}

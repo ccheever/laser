@@ -1,0 +1,16 @@
+Explicit local interface. Omitted only irrelevant UI theme, build artifact prefix, and documentation timezone. No behavioral requirement omitted.
+Task codec (codec).
+Implement the changed frame header: count_words now counts two-byte words, not bytes. frame_bytes is the complete available byte length including the four-byte header. Both inputs are nonnegative integers. Accept exactly when count_words is at most 4096 AND frame_bytes is at least 4 + 2*count_words. Trailing bytes are allowed. Output ok as boolean and allocation_bytes=2*count_words on acceptance, otherwise allocation_bytes=0. Do not include header bytes in allocation_bytes. Inputs fit unsigned 32-bit integers; use mathematical arithmetic, with the DSL's signed 64-bit bound sufficient here.
+Inputs: count_words, frame_bytes.
+Outputs: ok, allocation_bytes.
+Boundary declaration (restatement of the rules above): units: count_words is Words16; frame_bytes and allocation_bytes are Bytes. Conversion: Words16 to Bytes multiplies by 2. Bounds: payload limit 4096 words, header 4 bytes. Footprint: allocation decision only; no actual allocation or read.
+Return ONLY strict JSON: {"fields": {each_required_output_name: expression}}.
+Expressions: integer/boolean/string literals; ["get", input_name];
+["if", condition, yes, no]; ["not", boolean]; or binary [op, a, b].
+Binary ops: eq (same scalar type), lt/le (integers), and/or (booleans),
+add/sub/mul/div/band (integers). div is floor division. No other operations.
+All required output fields must be present and no extra keys are allowed.
+No variable declarations or intermediate bindings. Repeat expressions as needed.
+Maximum 500 nodes, depth 40, response 32768 UTF-8 bytes; integer magnitude < 2^63.
+Use only declared inputs. The grader evaluates your program on unseen inputs.
+Example unrelated to these tasks: {"fields":{"doubled":["mul",2,["get","n"]]}}.

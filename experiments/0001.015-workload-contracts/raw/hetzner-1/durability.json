@@ -1,0 +1,2994 @@
+{
+  "schema": 1,
+  "lane": "durability",
+  "parent_pid": 3250405,
+  "host": {
+    "platform": "Linux-6.8.0-142-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+    "logical_cpus": 96,
+    "load_average": [
+      9.6533203125,
+      7.33544921875,
+      7.9560546875
+    ]
+  },
+  "command": [
+    "/usr/bin/python3",
+    "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+    "--output",
+    "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/raw/hetzner-1/durability.json"
+  ],
+  "source_sha256": {
+    "README.md": "973e344d9b80bad7d53e051e5c9fe7e6a85632c5a08f220eaf4842840abd1f4b",
+    "model.py": "7a59e6038a36460bd07f2615238aa47d36efb58bbecb85216c5fe7db3dacfec8",
+    "run.py": "83931a2dcb4779f7f6ba7d185f54115186d2cc761115943eb2ffe12da51c4724",
+    "store.py": "ddeeb77c824a4e86ed5cdd48c72d2e6eab445d8ff644c77df3253d6f4ffa7a20"
+  },
+  "filesystem": {
+    "path": "/tmp/fire-durability-75zg_8x2",
+    "type": "ext4",
+    "mount": "/",
+    "mount_options": "rw,relatime",
+    "super_options": "rw,stripe=32"
+  },
+  "adapter": {
+    "process_interruptions": [
+      {
+        "boundary": "object_write",
+        "recovery": {
+          "valid": true,
+          "revision": 1,
+          "operation_ids": [
+            "base"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": false
+        },
+        "after_retry": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        },
+        "caller_without_reply": "OutcomeUnknown",
+        "harness_observed_publication": "NotPublished",
+        "meaning": "observed process death; OS caches survive"
+      },
+      {
+        "boundary": "object_sync",
+        "recovery": {
+          "valid": true,
+          "revision": 1,
+          "operation_ids": [
+            "base"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": false
+        },
+        "after_retry": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        },
+        "caller_without_reply": "OutcomeUnknown",
+        "harness_observed_publication": "NotPublished",
+        "meaning": "observed process death; OS caches survive"
+      },
+      {
+        "boundary": "object_link",
+        "recovery": {
+          "valid": true,
+          "revision": 1,
+          "operation_ids": [
+            "base"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": false
+        },
+        "after_retry": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        },
+        "caller_without_reply": "OutcomeUnknown",
+        "harness_observed_publication": "NotPublished",
+        "meaning": "observed process death; OS caches survive"
+      },
+      {
+        "boundary": "object_dirsync",
+        "recovery": {
+          "valid": true,
+          "revision": 1,
+          "operation_ids": [
+            "base"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": false
+        },
+        "after_retry": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        },
+        "caller_without_reply": "OutcomeUnknown",
+        "harness_observed_publication": "NotPublished",
+        "meaning": "observed process death; OS caches survive"
+      },
+      {
+        "boundary": "root_temp_write",
+        "recovery": {
+          "valid": true,
+          "revision": 1,
+          "operation_ids": [
+            "base"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": false
+        },
+        "after_retry": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        },
+        "caller_without_reply": "OutcomeUnknown",
+        "harness_observed_publication": "NotPublished",
+        "meaning": "observed process death; OS caches survive"
+      },
+      {
+        "boundary": "root_temp_sync",
+        "recovery": {
+          "valid": true,
+          "revision": 1,
+          "operation_ids": [
+            "base"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": false
+        },
+        "after_retry": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        },
+        "caller_without_reply": "OutcomeUnknown",
+        "harness_observed_publication": "NotPublished",
+        "meaning": "observed process death; OS caches survive"
+      },
+      {
+        "boundary": "root_replace",
+        "recovery": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": true
+        },
+        "after_retry": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        },
+        "caller_without_reply": "OutcomeUnknown",
+        "harness_observed_publication": "RootVisible",
+        "meaning": "observed process death; OS caches survive"
+      },
+      {
+        "boundary": "root_dirsync",
+        "recovery": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": true
+        },
+        "after_retry": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        },
+        "caller_without_reply": "OutcomeUnknown",
+        "harness_observed_publication": "RootVisible",
+        "meaning": "observed process death; OS caches survive"
+      },
+      {
+        "boundary": "ack",
+        "recovery": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": true
+        },
+        "after_retry": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        },
+        "caller_without_reply": "OutcomeUnknown",
+        "harness_observed_publication": "RootVisible",
+        "meaning": "observed process death; OS caches survive"
+      }
+    ],
+    "injected_boundary_errors": [
+      {
+        "boundary": "object_write",
+        "injection": "error",
+        "result": {
+          "outcome": "NotPublished",
+          "error": "OSError",
+          "injection_counters": {
+            "write_calls": 0,
+            "fsync_calls": 0
+          }
+        },
+        "recovery": {
+          "valid": true,
+          "revision": 1,
+          "operation_ids": [
+            "base"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": false
+        },
+        "after_retry": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        }
+      },
+      {
+        "boundary": "object_write",
+        "injection": "cancel",
+        "result": {
+          "outcome": "NotPublished",
+          "error": "Interrupted",
+          "injection_counters": {
+            "write_calls": 0,
+            "fsync_calls": 0
+          }
+        },
+        "recovery": {
+          "valid": true,
+          "revision": 1,
+          "operation_ids": [
+            "base"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": false
+        },
+        "after_retry": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        }
+      },
+      {
+        "boundary": "object_sync",
+        "injection": "error",
+        "result": {
+          "outcome": "NotPublished",
+          "error": "OSError",
+          "injection_counters": {
+            "write_calls": 0,
+            "fsync_calls": 0
+          }
+        },
+        "recovery": {
+          "valid": true,
+          "revision": 1,
+          "operation_ids": [
+            "base"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": false
+        },
+        "after_retry": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        }
+      },
+      {
+        "boundary": "object_sync",
+        "injection": "cancel",
+        "result": {
+          "outcome": "NotPublished",
+          "error": "Interrupted",
+          "injection_counters": {
+            "write_calls": 0,
+            "fsync_calls": 0
+          }
+        },
+        "recovery": {
+          "valid": true,
+          "revision": 1,
+          "operation_ids": [
+            "base"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": false
+        },
+        "after_retry": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        }
+      },
+      {
+        "boundary": "object_link",
+        "injection": "error",
+        "result": {
+          "outcome": "NotPublished",
+          "error": "OSError",
+          "injection_counters": {
+            "write_calls": 0,
+            "fsync_calls": 0
+          }
+        },
+        "recovery": {
+          "valid": true,
+          "revision": 1,
+          "operation_ids": [
+            "base"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": false
+        },
+        "after_retry": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        }
+      },
+      {
+        "boundary": "object_link",
+        "injection": "cancel",
+        "result": {
+          "outcome": "NotPublished",
+          "error": "Interrupted",
+          "injection_counters": {
+            "write_calls": 0,
+            "fsync_calls": 0
+          }
+        },
+        "recovery": {
+          "valid": true,
+          "revision": 1,
+          "operation_ids": [
+            "base"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": false
+        },
+        "after_retry": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        }
+      },
+      {
+        "boundary": "object_dirsync",
+        "injection": "error",
+        "result": {
+          "outcome": "NotPublished",
+          "error": "OSError",
+          "injection_counters": {
+            "write_calls": 0,
+            "fsync_calls": 0
+          }
+        },
+        "recovery": {
+          "valid": true,
+          "revision": 1,
+          "operation_ids": [
+            "base"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": false
+        },
+        "after_retry": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        }
+      },
+      {
+        "boundary": "object_dirsync",
+        "injection": "cancel",
+        "result": {
+          "outcome": "NotPublished",
+          "error": "Interrupted",
+          "injection_counters": {
+            "write_calls": 0,
+            "fsync_calls": 0
+          }
+        },
+        "recovery": {
+          "valid": true,
+          "revision": 1,
+          "operation_ids": [
+            "base"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": false
+        },
+        "after_retry": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        }
+      },
+      {
+        "boundary": "root_temp_write",
+        "injection": "error",
+        "result": {
+          "outcome": "NotPublished",
+          "error": "OSError",
+          "injection_counters": {
+            "write_calls": 0,
+            "fsync_calls": 0
+          }
+        },
+        "recovery": {
+          "valid": true,
+          "revision": 1,
+          "operation_ids": [
+            "base"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": false
+        },
+        "after_retry": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        }
+      },
+      {
+        "boundary": "root_temp_write",
+        "injection": "cancel",
+        "result": {
+          "outcome": "NotPublished",
+          "error": "Interrupted",
+          "injection_counters": {
+            "write_calls": 0,
+            "fsync_calls": 0
+          }
+        },
+        "recovery": {
+          "valid": true,
+          "revision": 1,
+          "operation_ids": [
+            "base"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": false
+        },
+        "after_retry": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        }
+      },
+      {
+        "boundary": "root_temp_sync",
+        "injection": "error",
+        "result": {
+          "outcome": "NotPublished",
+          "error": "OSError",
+          "injection_counters": {
+            "write_calls": 0,
+            "fsync_calls": 0
+          }
+        },
+        "recovery": {
+          "valid": true,
+          "revision": 1,
+          "operation_ids": [
+            "base"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": false
+        },
+        "after_retry": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        }
+      },
+      {
+        "boundary": "root_temp_sync",
+        "injection": "cancel",
+        "result": {
+          "outcome": "NotPublished",
+          "error": "Interrupted",
+          "injection_counters": {
+            "write_calls": 0,
+            "fsync_calls": 0
+          }
+        },
+        "recovery": {
+          "valid": true,
+          "revision": 1,
+          "operation_ids": [
+            "base"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": false
+        },
+        "after_retry": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        }
+      },
+      {
+        "boundary": "root_replace",
+        "injection": "error",
+        "result": {
+          "outcome": "OutcomeUnknown",
+          "error": "OSError",
+          "injection_counters": {
+            "write_calls": 0,
+            "fsync_calls": 0
+          }
+        },
+        "recovery": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": true
+        },
+        "after_retry": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        }
+      },
+      {
+        "boundary": "root_replace",
+        "injection": "cancel",
+        "result": {
+          "outcome": "OutcomeUnknown",
+          "error": "Interrupted",
+          "injection_counters": {
+            "write_calls": 0,
+            "fsync_calls": 0
+          }
+        },
+        "recovery": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": true
+        },
+        "after_retry": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        }
+      },
+      {
+        "boundary": "root_dirsync",
+        "injection": "error",
+        "result": {
+          "outcome": "OutcomeUnknown",
+          "error": "OSError",
+          "injection_counters": {
+            "write_calls": 0,
+            "fsync_calls": 0
+          }
+        },
+        "recovery": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": true
+        },
+        "after_retry": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        }
+      },
+      {
+        "boundary": "root_dirsync",
+        "injection": "cancel",
+        "result": {
+          "outcome": "OutcomeUnknown",
+          "error": "Interrupted",
+          "injection_counters": {
+            "write_calls": 0,
+            "fsync_calls": 0
+          }
+        },
+        "recovery": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": true
+        },
+        "after_retry": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        }
+      },
+      {
+        "boundary": "ack",
+        "injection": "error",
+        "result": {
+          "outcome": "OutcomeUnknown",
+          "error": "OSError",
+          "injection_counters": {
+            "write_calls": 0,
+            "fsync_calls": 0
+          }
+        },
+        "recovery": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": true
+        },
+        "after_retry": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        }
+      },
+      {
+        "boundary": "ack",
+        "injection": "cancel",
+        "result": {
+          "outcome": "OutcomeUnknown",
+          "error": "Interrupted",
+          "injection_counters": {
+            "write_calls": 0,
+            "fsync_calls": 0
+          }
+        },
+        "recovery": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": true
+        },
+        "after_retry": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        }
+      }
+    ],
+    "simulated_fsync_error_returns": [
+      {
+        "call": 1,
+        "timing": "before",
+        "result": {
+          "outcome": "NotPublished",
+          "error": "OSError",
+          "injection_counters": {
+            "write_calls": 0,
+            "fsync_calls": 1
+          }
+        },
+        "recovery": {
+          "valid": true,
+          "revision": 1,
+          "operation_ids": [
+            "base"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": false
+        }
+      },
+      {
+        "call": 1,
+        "timing": "after",
+        "result": {
+          "outcome": "NotPublished",
+          "error": "OSError",
+          "injection_counters": {
+            "write_calls": 0,
+            "fsync_calls": 1
+          }
+        },
+        "recovery": {
+          "valid": true,
+          "revision": 1,
+          "operation_ids": [
+            "base"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": false
+        }
+      },
+      {
+        "call": 2,
+        "timing": "before",
+        "result": {
+          "outcome": "NotPublished",
+          "error": "OSError",
+          "injection_counters": {
+            "write_calls": 0,
+            "fsync_calls": 2
+          }
+        },
+        "recovery": {
+          "valid": true,
+          "revision": 1,
+          "operation_ids": [
+            "base"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": false
+        }
+      },
+      {
+        "call": 2,
+        "timing": "after",
+        "result": {
+          "outcome": "NotPublished",
+          "error": "OSError",
+          "injection_counters": {
+            "write_calls": 0,
+            "fsync_calls": 2
+          }
+        },
+        "recovery": {
+          "valid": true,
+          "revision": 1,
+          "operation_ids": [
+            "base"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": false
+        }
+      },
+      {
+        "call": 3,
+        "timing": "before",
+        "result": {
+          "outcome": "NotPublished",
+          "error": "OSError",
+          "injection_counters": {
+            "write_calls": 0,
+            "fsync_calls": 3
+          }
+        },
+        "recovery": {
+          "valid": true,
+          "revision": 1,
+          "operation_ids": [
+            "base"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": false
+        }
+      },
+      {
+        "call": 3,
+        "timing": "after",
+        "result": {
+          "outcome": "NotPublished",
+          "error": "OSError",
+          "injection_counters": {
+            "write_calls": 0,
+            "fsync_calls": 3
+          }
+        },
+        "recovery": {
+          "valid": true,
+          "revision": 1,
+          "operation_ids": [
+            "base"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": false
+        }
+      },
+      {
+        "call": 4,
+        "timing": "before",
+        "result": {
+          "outcome": "OutcomeUnknown",
+          "error": "OSError",
+          "injection_counters": {
+            "write_calls": 0,
+            "fsync_calls": 4
+          }
+        },
+        "recovery": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": true
+        }
+      },
+      {
+        "call": 4,
+        "timing": "after",
+        "result": {
+          "outcome": "OutcomeUnknown",
+          "error": "OSError",
+          "injection_counters": {
+            "write_calls": 0,
+            "fsync_calls": 4
+          }
+        },
+        "recovery": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "next"
+          ]
+        },
+        "retry": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": true
+        }
+      }
+    ],
+    "short_writes": {
+      "outcome": "Durable",
+      "revision": 2,
+      "retry": false,
+      "injection_counters": {
+        "write_calls": 122,
+        "fsync_calls": 0
+      }
+    },
+    "acknowledged": {
+      "outcome": "Durable",
+      "revision": 2,
+      "retry": false,
+      "injection_counters": {
+        "write_calls": 0,
+        "fsync_calls": 0
+      }
+    },
+    "operation_id_input_mismatch": {
+      "outcome": "Conflict",
+      "reason": "operation ID reused with different input"
+    },
+    "historical_retry": {
+      "outcome": "Durable",
+      "revision": 3,
+      "retry": true
+    }
+  },
+  "concurrency": [
+    {
+      "variant": "serialized_candidate",
+      "writer_a": {
+        "outcome": "Durable",
+        "revision": 2,
+        "retry": false,
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 0
+        }
+      },
+      "writer_b": {
+        "outcome": "Conflict",
+        "revision": 2,
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 0
+        }
+      },
+      "recovery": {
+        "valid": true,
+        "revision": 2,
+        "operation_ids": [
+          "base",
+          "writer-a"
+        ]
+      },
+      "counterexample_detected": false
+    },
+    {
+      "variant": "racy_control",
+      "writer_a": {
+        "outcome": "Durable",
+        "revision": 2,
+        "retry": false,
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 0
+        }
+      },
+      "writer_b": {
+        "outcome": "Durable",
+        "revision": 2,
+        "retry": false,
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 0
+        }
+      },
+      "recovery": {
+        "valid": true,
+        "revision": 2,
+        "operation_ids": [
+          "base",
+          "writer-b"
+        ]
+      },
+      "counterexample_detected": true
+    }
+  ],
+  "recovery_refusals": [
+    {
+      "fixture": "malformed_manifest",
+      "recovery": {
+        "valid": false,
+        "error": "JSONDecodeError"
+      }
+    },
+    {
+      "fixture": "missing_object",
+      "recovery": {
+        "valid": false,
+        "error": "FileNotFoundError"
+      }
+    },
+    {
+      "fixture": "corrupt_object",
+      "recovery": {
+        "valid": false,
+        "error": "object hash mismatch"
+      }
+    },
+    {
+      "fixture": "duplicate_operation",
+      "recovery": {
+        "valid": false,
+        "error": "duplicate/invalid operation ID"
+      }
+    },
+    {
+      "fixture": "manifest_checksum",
+      "recovery": {
+        "valid": false,
+        "error": "manifest checksum mismatch"
+      }
+    }
+  ],
+  "modeled_power_loss": {
+    "model": "ordered-file-and-directory-sync-v1",
+    "assumptions": [
+      "single host; cooperating writers hold publication authority",
+      "successful file sync fixes that inode's written bytes",
+      "successful directory sync fixes completed entries in that directory",
+      "root replacement has atomic old/new namespace recovery",
+      "dirty new inode data may be empty, complete, or first half only",
+      "dirty directory entries may independently retain old or new values",
+      "no out-of-model corruption, hardware lies, reclamation, or distributed state"
+    ],
+    "variants": [
+      {
+        "variant": "candidate",
+        "observations": [
+          {
+            "boundary": "object_write",
+            "reported": "NotPublished",
+            "crash_images": 3,
+            "failing_images": 0
+          },
+          {
+            "boundary": "object_sync",
+            "reported": "NotPublished",
+            "crash_images": 1,
+            "failing_images": 0
+          },
+          {
+            "boundary": "object_link",
+            "reported": "NotPublished",
+            "crash_images": 2,
+            "failing_images": 0
+          },
+          {
+            "boundary": "object_dirsync",
+            "reported": "NotPublished",
+            "crash_images": 1,
+            "failing_images": 0
+          },
+          {
+            "boundary": "root_temp_write",
+            "reported": "NotPublished",
+            "crash_images": 3,
+            "failing_images": 0
+          },
+          {
+            "boundary": "root_temp_sync",
+            "reported": "NotPublished",
+            "crash_images": 1,
+            "failing_images": 0
+          },
+          {
+            "boundary": "root_replace",
+            "reported": "OutcomeUnknown",
+            "crash_images": 2,
+            "failing_images": 0
+          },
+          {
+            "boundary": "root_dirsync",
+            "reported": "OutcomeUnknown",
+            "crash_images": 1,
+            "failing_images": 0
+          },
+          {
+            "boundary": "ack",
+            "reported": "Durable",
+            "crash_images": 1,
+            "failing_images": 0
+          }
+        ],
+        "images": 15,
+        "failing_images": 0,
+        "counterexamples": []
+      },
+      {
+        "variant": "missing_object_flush",
+        "observations": [
+          {
+            "boundary": "object_write",
+            "reported": "NotPublished",
+            "crash_images": 3,
+            "failing_images": 0
+          },
+          {
+            "boundary": "object_sync",
+            "reported": "NotPublished",
+            "crash_images": 3,
+            "failing_images": 0
+          },
+          {
+            "boundary": "object_link",
+            "reported": "NotPublished",
+            "crash_images": 6,
+            "failing_images": 0
+          },
+          {
+            "boundary": "object_dirsync",
+            "reported": "NotPublished",
+            "crash_images": 3,
+            "failing_images": 0
+          },
+          {
+            "boundary": "root_temp_write",
+            "reported": "NotPublished",
+            "crash_images": 9,
+            "failing_images": 0
+          },
+          {
+            "boundary": "root_temp_sync",
+            "reported": "NotPublished",
+            "crash_images": 3,
+            "failing_images": 0
+          },
+          {
+            "boundary": "root_replace",
+            "reported": "OutcomeUnknown",
+            "crash_images": 6,
+            "failing_images": 2
+          },
+          {
+            "boundary": "root_dirsync",
+            "reported": "OutcomeUnknown",
+            "crash_images": 3,
+            "failing_images": 2
+          },
+          {
+            "boundary": "ack",
+            "reported": "Durable",
+            "crash_images": 3,
+            "failing_images": 2
+          }
+        ],
+        "images": 39,
+        "failing_images": 6,
+        "counterexamples": [
+          {
+            "variant": "missing_object_flush",
+            "boundary": "root_replace",
+            "acknowledged": false,
+            "reported": "OutcomeUnknown",
+            "crash_choices": {
+              "inode_bytes": {
+                "new-data": 0
+              },
+              "directory_entries": {
+                "root": "new-root"
+              }
+            },
+            "recovery": {
+              "valid": false,
+              "error": "object hash mismatch"
+            },
+            "violations": [
+              "published root lacks validated closure"
+            ]
+          },
+          {
+            "variant": "missing_object_flush",
+            "boundary": "root_dirsync",
+            "acknowledged": false,
+            "reported": "OutcomeUnknown",
+            "crash_choices": {
+              "inode_bytes": {
+                "new-data": 0
+              },
+              "directory_entries": {}
+            },
+            "recovery": {
+              "valid": false,
+              "error": "object hash mismatch"
+            },
+            "violations": [
+              "published root lacks validated closure"
+            ]
+          },
+          {
+            "variant": "missing_object_flush",
+            "boundary": "ack",
+            "acknowledged": true,
+            "reported": "Durable",
+            "crash_choices": {
+              "inode_bytes": {
+                "new-data": 0
+              },
+              "directory_entries": {}
+            },
+            "recovery": {
+              "valid": false,
+              "error": "object hash mismatch"
+            },
+            "violations": [
+              "published root lacks validated closure"
+            ]
+          }
+        ]
+      },
+      {
+        "variant": "early_ack",
+        "observations": [
+          {
+            "boundary": "object_write",
+            "reported": "NotPublished",
+            "crash_images": 3,
+            "failing_images": 0
+          },
+          {
+            "boundary": "object_sync",
+            "reported": "NotPublished",
+            "crash_images": 1,
+            "failing_images": 0
+          },
+          {
+            "boundary": "object_link",
+            "reported": "NotPublished",
+            "crash_images": 2,
+            "failing_images": 0
+          },
+          {
+            "boundary": "object_dirsync",
+            "reported": "NotPublished",
+            "crash_images": 1,
+            "failing_images": 0
+          },
+          {
+            "boundary": "root_temp_write",
+            "reported": "NotPublished",
+            "crash_images": 3,
+            "failing_images": 0
+          },
+          {
+            "boundary": "root_temp_sync",
+            "reported": "NotPublished",
+            "crash_images": 1,
+            "failing_images": 0
+          },
+          {
+            "boundary": "root_replace",
+            "reported": "Durable",
+            "crash_images": 2,
+            "failing_images": 1
+          },
+          {
+            "boundary": "root_dirsync",
+            "reported": "Durable",
+            "crash_images": 1,
+            "failing_images": 0
+          },
+          {
+            "boundary": "ack",
+            "reported": "Durable",
+            "crash_images": 1,
+            "failing_images": 0
+          }
+        ],
+        "images": 15,
+        "failing_images": 1,
+        "counterexamples": [
+          {
+            "variant": "early_ack",
+            "boundary": "root_replace",
+            "acknowledged": true,
+            "reported": "Durable",
+            "crash_choices": {
+              "inode_bytes": {},
+              "directory_entries": {
+                "root": "old-root"
+              }
+            },
+            "recovery": {
+              "valid": true,
+              "revision": 1,
+              "operation_ids": [
+                "base"
+              ]
+            },
+            "violations": [
+              "acknowledged durable operation lost"
+            ]
+          }
+        ]
+      },
+      {
+        "variant": "false_rollback",
+        "observations": [
+          {
+            "boundary": "object_write",
+            "reported": "NotPublished",
+            "crash_images": 3,
+            "failing_images": 0
+          },
+          {
+            "boundary": "object_sync",
+            "reported": "NotPublished",
+            "crash_images": 1,
+            "failing_images": 0
+          },
+          {
+            "boundary": "object_link",
+            "reported": "NotPublished",
+            "crash_images": 2,
+            "failing_images": 0
+          },
+          {
+            "boundary": "object_dirsync",
+            "reported": "NotPublished",
+            "crash_images": 1,
+            "failing_images": 0
+          },
+          {
+            "boundary": "root_temp_write",
+            "reported": "NotPublished",
+            "crash_images": 3,
+            "failing_images": 0
+          },
+          {
+            "boundary": "root_temp_sync",
+            "reported": "NotPublished",
+            "crash_images": 1,
+            "failing_images": 0
+          },
+          {
+            "boundary": "root_replace",
+            "reported": "NotPublished",
+            "crash_images": 2,
+            "failing_images": 1
+          },
+          {
+            "boundary": "root_dirsync",
+            "reported": "NotPublished",
+            "crash_images": 1,
+            "failing_images": 1
+          },
+          {
+            "boundary": "ack",
+            "reported": "Durable",
+            "crash_images": 1,
+            "failing_images": 0
+          }
+        ],
+        "images": 15,
+        "failing_images": 2,
+        "counterexamples": [
+          {
+            "variant": "false_rollback",
+            "boundary": "root_replace",
+            "acknowledged": false,
+            "reported": "NotPublished",
+            "crash_choices": {
+              "inode_bytes": {},
+              "directory_entries": {
+                "root": "new-root"
+              }
+            },
+            "recovery": {
+              "valid": true,
+              "revision": 2,
+              "operation_ids": [
+                "base",
+                "next"
+              ]
+            },
+            "violations": [
+              "false rollback/non-publication report"
+            ]
+          },
+          {
+            "variant": "false_rollback",
+            "boundary": "root_dirsync",
+            "acknowledged": false,
+            "reported": "NotPublished",
+            "crash_choices": {
+              "inode_bytes": {},
+              "directory_entries": {}
+            },
+            "recovery": {
+              "valid": true,
+              "revision": 2,
+              "operation_ids": [
+                "base",
+                "next"
+              ]
+            },
+            "violations": [
+              "false rollback/non-publication report"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "fixture_bytes_retained_before_cleanup": 17978,
+  "children": [
+    {
+      "pid": 3250414,
+      "scenario": "kill/object_write",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/kill-object_write",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "",
+        "--fault-kind",
+        ""
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write"
+      ],
+      "killed_by_parent": true,
+      "exit_code": -9
+    },
+    {
+      "pid": 3250417,
+      "scenario": "error/object_write",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/error-object_write",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "object_write",
+        "--fault-kind",
+        "error"
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "NotPublished",
+        "error": "OSError",
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 0
+        }
+      }
+    },
+    {
+      "pid": 3250418,
+      "scenario": "cancel/object_write",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/cancel-object_write",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "object_write",
+        "--fault-kind",
+        "cancel"
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "NotPublished",
+        "error": "Interrupted",
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 0
+        }
+      }
+    },
+    {
+      "pid": 3250422,
+      "scenario": "kill/object_sync",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/kill-object_sync",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "",
+        "--fault-kind",
+        ""
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync"
+      ],
+      "killed_by_parent": true,
+      "exit_code": -9
+    },
+    {
+      "pid": 3250433,
+      "scenario": "error/object_sync",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/error-object_sync",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "object_sync",
+        "--fault-kind",
+        "error"
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "NotPublished",
+        "error": "OSError",
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 0
+        }
+      }
+    },
+    {
+      "pid": 3250439,
+      "scenario": "cancel/object_sync",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/cancel-object_sync",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "object_sync",
+        "--fault-kind",
+        "cancel"
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "NotPublished",
+        "error": "Interrupted",
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 0
+        }
+      }
+    },
+    {
+      "pid": 3250446,
+      "scenario": "kill/object_link",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/kill-object_link",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "",
+        "--fault-kind",
+        ""
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link"
+      ],
+      "killed_by_parent": true,
+      "exit_code": -9
+    },
+    {
+      "pid": 3250481,
+      "scenario": "error/object_link",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/error-object_link",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "object_link",
+        "--fault-kind",
+        "error"
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "NotPublished",
+        "error": "OSError",
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 0
+        }
+      }
+    },
+    {
+      "pid": 3250502,
+      "scenario": "cancel/object_link",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/cancel-object_link",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "object_link",
+        "--fault-kind",
+        "cancel"
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "NotPublished",
+        "error": "Interrupted",
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 0
+        }
+      }
+    },
+    {
+      "pid": 3250504,
+      "scenario": "kill/object_dirsync",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/kill-object_dirsync",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "",
+        "--fault-kind",
+        ""
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link",
+        "object_dirsync"
+      ],
+      "killed_by_parent": true,
+      "exit_code": -9
+    },
+    {
+      "pid": 3250507,
+      "scenario": "error/object_dirsync",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/error-object_dirsync",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "object_dirsync",
+        "--fault-kind",
+        "error"
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link",
+        "object_dirsync"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "NotPublished",
+        "error": "OSError",
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 0
+        }
+      }
+    },
+    {
+      "pid": 3250509,
+      "scenario": "cancel/object_dirsync",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/cancel-object_dirsync",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "object_dirsync",
+        "--fault-kind",
+        "cancel"
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link",
+        "object_dirsync"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "NotPublished",
+        "error": "Interrupted",
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 0
+        }
+      }
+    },
+    {
+      "pid": 3250521,
+      "scenario": "kill/root_temp_write",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/kill-root_temp_write",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "",
+        "--fault-kind",
+        ""
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link",
+        "object_dirsync",
+        "root_temp_write"
+      ],
+      "killed_by_parent": true,
+      "exit_code": -9
+    },
+    {
+      "pid": 3250526,
+      "scenario": "error/root_temp_write",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/error-root_temp_write",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "root_temp_write",
+        "--fault-kind",
+        "error"
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link",
+        "object_dirsync",
+        "root_temp_write"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "NotPublished",
+        "error": "OSError",
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 0
+        }
+      }
+    },
+    {
+      "pid": 3250532,
+      "scenario": "cancel/root_temp_write",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/cancel-root_temp_write",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "root_temp_write",
+        "--fault-kind",
+        "cancel"
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link",
+        "object_dirsync",
+        "root_temp_write"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "NotPublished",
+        "error": "Interrupted",
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 0
+        }
+      }
+    },
+    {
+      "pid": 3250533,
+      "scenario": "kill/root_temp_sync",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/kill-root_temp_sync",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "",
+        "--fault-kind",
+        ""
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link",
+        "object_dirsync",
+        "root_temp_write",
+        "root_temp_sync"
+      ],
+      "killed_by_parent": true,
+      "exit_code": -9
+    },
+    {
+      "pid": 3250535,
+      "scenario": "error/root_temp_sync",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/error-root_temp_sync",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "root_temp_sync",
+        "--fault-kind",
+        "error"
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link",
+        "object_dirsync",
+        "root_temp_write",
+        "root_temp_sync"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "NotPublished",
+        "error": "OSError",
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 0
+        }
+      }
+    },
+    {
+      "pid": 3250545,
+      "scenario": "cancel/root_temp_sync",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/cancel-root_temp_sync",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "root_temp_sync",
+        "--fault-kind",
+        "cancel"
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link",
+        "object_dirsync",
+        "root_temp_write",
+        "root_temp_sync"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "NotPublished",
+        "error": "Interrupted",
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 0
+        }
+      }
+    },
+    {
+      "pid": 3250546,
+      "scenario": "kill/root_replace",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/kill-root_replace",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "",
+        "--fault-kind",
+        ""
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link",
+        "object_dirsync",
+        "root_temp_write",
+        "root_temp_sync",
+        "root_replace"
+      ],
+      "killed_by_parent": true,
+      "exit_code": -9
+    },
+    {
+      "pid": 3250548,
+      "scenario": "error/root_replace",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/error-root_replace",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "root_replace",
+        "--fault-kind",
+        "error"
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link",
+        "object_dirsync",
+        "root_temp_write",
+        "root_temp_sync",
+        "root_replace"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "OutcomeUnknown",
+        "error": "OSError",
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 0
+        }
+      }
+    },
+    {
+      "pid": 3250550,
+      "scenario": "cancel/root_replace",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/cancel-root_replace",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "root_replace",
+        "--fault-kind",
+        "cancel"
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link",
+        "object_dirsync",
+        "root_temp_write",
+        "root_temp_sync",
+        "root_replace"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "OutcomeUnknown",
+        "error": "Interrupted",
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 0
+        }
+      }
+    },
+    {
+      "pid": 3250554,
+      "scenario": "kill/root_dirsync",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/kill-root_dirsync",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "",
+        "--fault-kind",
+        ""
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link",
+        "object_dirsync",
+        "root_temp_write",
+        "root_temp_sync",
+        "root_replace",
+        "root_dirsync"
+      ],
+      "killed_by_parent": true,
+      "exit_code": -9
+    },
+    {
+      "pid": 3250566,
+      "scenario": "error/root_dirsync",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/error-root_dirsync",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "root_dirsync",
+        "--fault-kind",
+        "error"
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link",
+        "object_dirsync",
+        "root_temp_write",
+        "root_temp_sync",
+        "root_replace",
+        "root_dirsync"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "OutcomeUnknown",
+        "error": "OSError",
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 0
+        }
+      }
+    },
+    {
+      "pid": 3250569,
+      "scenario": "cancel/root_dirsync",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/cancel-root_dirsync",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "root_dirsync",
+        "--fault-kind",
+        "cancel"
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link",
+        "object_dirsync",
+        "root_temp_write",
+        "root_temp_sync",
+        "root_replace",
+        "root_dirsync"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "OutcomeUnknown",
+        "error": "Interrupted",
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 0
+        }
+      }
+    },
+    {
+      "pid": 3250570,
+      "scenario": "kill/ack",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/kill-ack",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "",
+        "--fault-kind",
+        ""
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link",
+        "object_dirsync",
+        "root_temp_write",
+        "root_temp_sync",
+        "root_replace",
+        "root_dirsync",
+        "ack"
+      ],
+      "killed_by_parent": true,
+      "exit_code": -9
+    },
+    {
+      "pid": 3250573,
+      "scenario": "error/ack",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/error-ack",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "ack",
+        "--fault-kind",
+        "error"
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link",
+        "object_dirsync",
+        "root_temp_write",
+        "root_temp_sync",
+        "root_replace",
+        "root_dirsync",
+        "ack"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "OutcomeUnknown",
+        "error": "OSError",
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 0
+        }
+      }
+    },
+    {
+      "pid": 3250576,
+      "scenario": "cancel/ack",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/cancel-ack",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "ack",
+        "--fault-kind",
+        "cancel"
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link",
+        "object_dirsync",
+        "root_temp_write",
+        "root_temp_sync",
+        "root_replace",
+        "root_dirsync",
+        "ack"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "OutcomeUnknown",
+        "error": "Interrupted",
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 0
+        }
+      }
+    },
+    {
+      "pid": 3250579,
+      "scenario": "acknowledged",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/acknowledged",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "",
+        "--fault-kind",
+        ""
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link",
+        "object_dirsync",
+        "root_temp_write",
+        "root_temp_sync",
+        "root_replace",
+        "root_dirsync",
+        "ack"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "Durable",
+        "revision": 2,
+        "retry": false,
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 0
+        }
+      }
+    },
+    {
+      "pid": 3250580,
+      "scenario": "fsync/1/before",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/fsync-1-before",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "",
+        "--fault-kind",
+        "",
+        "--sync-error-call",
+        "1",
+        "--sync-error-timing",
+        "before"
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "NotPublished",
+        "error": "OSError",
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 1
+        }
+      }
+    },
+    {
+      "pid": 3250581,
+      "scenario": "fsync/1/after",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/fsync-1-after",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "",
+        "--fault-kind",
+        "",
+        "--sync-error-call",
+        "1",
+        "--sync-error-timing",
+        "after"
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "NotPublished",
+        "error": "OSError",
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 1
+        }
+      }
+    },
+    {
+      "pid": 3250582,
+      "scenario": "fsync/2/before",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/fsync-2-before",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "",
+        "--fault-kind",
+        "",
+        "--sync-error-call",
+        "2",
+        "--sync-error-timing",
+        "before"
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "NotPublished",
+        "error": "OSError",
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 2
+        }
+      }
+    },
+    {
+      "pid": 3250583,
+      "scenario": "fsync/2/after",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/fsync-2-after",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "",
+        "--fault-kind",
+        "",
+        "--sync-error-call",
+        "2",
+        "--sync-error-timing",
+        "after"
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "NotPublished",
+        "error": "OSError",
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 2
+        }
+      }
+    },
+    {
+      "pid": 3250586,
+      "scenario": "fsync/3/before",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/fsync-3-before",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "",
+        "--fault-kind",
+        "",
+        "--sync-error-call",
+        "3",
+        "--sync-error-timing",
+        "before"
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link",
+        "object_dirsync",
+        "root_temp_write"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "NotPublished",
+        "error": "OSError",
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 3
+        }
+      }
+    },
+    {
+      "pid": 3250588,
+      "scenario": "fsync/3/after",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/fsync-3-after",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "",
+        "--fault-kind",
+        "",
+        "--sync-error-call",
+        "3",
+        "--sync-error-timing",
+        "after"
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link",
+        "object_dirsync",
+        "root_temp_write"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "NotPublished",
+        "error": "OSError",
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 3
+        }
+      }
+    },
+    {
+      "pid": 3250596,
+      "scenario": "fsync/4/before",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/fsync-4-before",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "",
+        "--fault-kind",
+        "",
+        "--sync-error-call",
+        "4",
+        "--sync-error-timing",
+        "before"
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link",
+        "object_dirsync",
+        "root_temp_write",
+        "root_temp_sync",
+        "root_replace"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "OutcomeUnknown",
+        "error": "OSError",
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 4
+        }
+      }
+    },
+    {
+      "pid": 3250597,
+      "scenario": "fsync/4/after",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/fsync-4-after",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "",
+        "--fault-kind",
+        "",
+        "--sync-error-call",
+        "4",
+        "--sync-error-timing",
+        "after"
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link",
+        "object_dirsync",
+        "root_temp_write",
+        "root_temp_sync",
+        "root_replace"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "OutcomeUnknown",
+        "error": "OSError",
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 4
+        }
+      }
+    },
+    {
+      "pid": 3250602,
+      "scenario": "short-writes",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/short-writes",
+        "--op-id",
+        "next",
+        "--fault-at",
+        "",
+        "--fault-kind",
+        "",
+        "--short-writes"
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link",
+        "object_dirsync",
+        "root_temp_write",
+        "root_temp_sync",
+        "root_replace",
+        "root_dirsync",
+        "ack"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "Durable",
+        "revision": 2,
+        "retry": false,
+        "injection_counters": {
+          "write_calls": 122,
+          "fsync_calls": 0
+        }
+      }
+    },
+    {
+      "pid": 3250604,
+      "scenario": "serialized_candidate/writer-a",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/serialized_candidate",
+        "--op-id",
+        "writer-a",
+        "--fault-at",
+        "",
+        "--fault-kind",
+        ""
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link",
+        "object_dirsync",
+        "root_temp_write",
+        "root_temp_sync",
+        "root_replace",
+        "root_dirsync",
+        "ack"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "Durable",
+        "revision": 2,
+        "retry": false,
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 0
+        }
+      }
+    },
+    {
+      "pid": 3250605,
+      "scenario": "serialized_candidate/writer-b",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/serialized_candidate",
+        "--op-id",
+        "writer-b",
+        "--fault-at",
+        "",
+        "--fault-kind",
+        ""
+      ],
+      "events": [
+        "start"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "Conflict",
+        "revision": 2,
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 0
+        }
+      }
+    },
+    {
+      "pid": 3250608,
+      "scenario": "racy_control/writer-a",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/racy_control",
+        "--op-id",
+        "writer-a",
+        "--fault-at",
+        "",
+        "--fault-kind",
+        "",
+        "--racy"
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link",
+        "object_dirsync",
+        "root_temp_write",
+        "root_temp_sync",
+        "root_replace",
+        "root_dirsync",
+        "ack"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "Durable",
+        "revision": 2,
+        "retry": false,
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 0
+        }
+      }
+    },
+    {
+      "pid": 3250617,
+      "scenario": "racy_control/writer-b",
+      "command": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/durability/run.py",
+        "--worker",
+        "--directory",
+        "/tmp/fire-durability-75zg_8x2/racy_control",
+        "--op-id",
+        "writer-b",
+        "--fault-at",
+        "",
+        "--fault-kind",
+        "",
+        "--racy"
+      ],
+      "events": [
+        "start",
+        "checked",
+        "object_write",
+        "object_sync",
+        "object_link",
+        "object_dirsync",
+        "root_temp_write",
+        "root_temp_sync",
+        "root_replace",
+        "root_dirsync",
+        "ack"
+      ],
+      "exit_code": 0,
+      "result": {
+        "outcome": "Durable",
+        "revision": 2,
+        "retry": false,
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 0
+        }
+      }
+    }
+  ],
+  "elapsed_seconds_descriptive_only": 1.7678839180152863,
+  "failures": [],
+  "passed": true
+}

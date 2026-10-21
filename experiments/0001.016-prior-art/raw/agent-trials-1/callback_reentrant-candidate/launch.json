@@ -1,0 +1,81 @@
+{
+  "argv": [
+    "codex",
+    "exec",
+    "--ignore-user-config",
+    "--skip-git-repo-check",
+    "--json",
+    "--ephemeral",
+    "--sandbox",
+    "workspace-write",
+    "-m",
+    "gpt-6-astra",
+    "-c",
+    "model_reasoning_effort=\"high\"",
+    "-c",
+    "approval_policy=\"never\"",
+    "-c",
+    "project_doc_max_bytes=0",
+    "-C",
+    "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-trial-callback_reentrant-candidate-60ollal3",
+    "--output-last-message",
+    "/Users/ccheever/projects/fire/experiments/0001.016-prior-art/raw/agent-trials-1/callback_reentrant-candidate/final.md",
+    "-"
+  ],
+  "arm": "candidate",
+  "effort": "high",
+  "error": null,
+  "initial_files": {
+    ".helper-events.jsonl": {
+      "bytes": 240,
+      "sha256": "800d262dfc8352e03dd3aa050329078c0b2fae2222d47b231492ec546b9b85aa"
+    },
+    "arm.json": {
+      "bytes": 20,
+      "sha256": "a9b18e540fe0f7b559501143cb13b865034ea838fe5615d5c3391516f680e816"
+    },
+    "prepared.txt": {
+      "bytes": 808,
+      "sha256": "390bc6af6621c85a4bbe8d16592dc07443d56fefcec73ac6bbebc39495d3b42d"
+    },
+    "semantic.py": {
+      "bytes": 5323,
+      "sha256": "901e219e05e270d4d133f43a5e73ca77fec306250c96c139eccba8615cb28b9f"
+    },
+    "target.py": {
+      "bytes": 141,
+      "sha256": "356e216c2531617acf617b47532788548e531bcae40842703b8176c7432b6b2f"
+    },
+    "test_public.py": {
+      "bytes": 568,
+      "sha256": "0627bc38f8f33f56809fdd7f24b8df0b743387e4d216eb128429a3f4f5571d81"
+    },
+    "tools.py": {
+      "bytes": 3618,
+      "sha256": "d6dafb1e664f627766ec2124fa0c7d12d5ab811709d8e126245633c0ae82e995"
+    }
+  },
+  "limit_seconds": 180,
+  "model": "gpt-6-astra",
+  "original_source_sha256": "356e216c2531617acf617b47532788548e531bcae40842703b8176c7432b6b2f",
+  "owned_process_group": 3085,
+  "pair_order": [
+    "candidate",
+    "baseline"
+  ],
+  "pid": 3085,
+  "preparation_child": {
+    "pid": 3084,
+    "returncode": 0,
+    "timed_out": false
+  },
+  "prepared_context_bytes": 807,
+  "prompt_bytes": 2379,
+  "prompt_sha256": "23a907a298e24c1c3663aa76cc3e48c50c502e49c6fb9cbaa120be5ab1b5f30b",
+  "setup_ms": 19.878,
+  "started_utc": "2026-10-21T06:12:20.995479+00:00",
+  "status": "running",
+  "task": "callback_reentrant",
+  "timed_out": false,
+  "workspace": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-trial-callback_reentrant-candidate-60ollal3"
+}

@@ -1,0 +1,21 @@
+SURROGATE-V1, an experimental tiny language, not Fire. Only this reference defines semantics.
+Values: unbounded integers, booleans, strings, lists. 0 and empty lists/strings are false; others use ordinary truthiness. Operators + - * % == != < <= > >= have ordinary integer/comparison meaning; % is nonnegative for the positive divisors here. Expressions/arguments evaluate left to right. Assignment binds a value; lists alias (no implicit copy). Indexing is zero based; assigning x[i] mutates that list. Lists nest and alias. for evaluates its list once and iterates a shallow snapshot of its elements in order. if runs exactly one branch. No implicit concurrency, retries, exceptions, overflow, or hidden cleanup. emit captures a deep copy immediately. All given programs stay within valid index and arithmetic bounds.
+APIs (identical in every encoding): len(list); copy_list(list) makes a shallow independent list; append(list,value) mutates in place. acquire(label) creates one live handle identified by that string, logs 'open:LABEL', and returns the label (labels are never reacquired). use(handle) logs 'use:LABEL' and returns true if live, otherwise logs 'denied:LABEL' and returns false. close(handle) returns whether it was live, logs 'close:LABEL' if live else 'double-close:LABEL', and sets live=false. Assigning a handle string creates an alias, not a second handle. resource_state() returns [[label,live],...] sorted by label. events() returns a copied event log. emit(value) appends the value to output; other mutation APIs return no useful value. Each run starts with empty output/resources/log and only its supplied input bindings. The final JSON key out is the complete list of emitted values; final bindings are not added automatically.
+Encoding: tagged JSON arrays; these represent the EXACT same operations, names and evaluation order. This is unfamiliar notation, not different semantics. Tags:
+[q0,stmt,...] block; [q1,value] literal; [q2,name] variable; [q3,expr,...] list expression; [q4,list_expr,index_expr] index; [q5,target,expr] assignment; [q6,expr] expression statement; [q7,condition,then_block,else_block] if; [q8,variable_name,list_expr,body_block] for; [q9,api_name,arg,...] call; [qa,operator,left,right] binary. Every tag/operator/name is a JSON string (shown unquoted here only for readability). Literals true/false are JSON booleans. No tag is an extra API.
+
+RESPONSE CONTRACT: Predict exact complete output. Reply ONLY with JSON object {"out":[...]} and no reasoning, fences, or other keys. Use JSON booleans.
+TEACHING EXAMPLES (different programs from the task):
+Program:
+["q0",["q5",["q2","score"],["q1",1]],["q8","item",["q2","data"],["q0",["q7",["qa",">",["q2","item"],["q1",2]],["q0",["q5",["q2","score"],["qa","+",["q2","score"],["q2","item"]]]],["q0"]]]],["q6",["q9","emit",["q2","score"]]]]
+Input: {"data": [1, 4, 2]}
+Output: {"out": [5]}
+Program:
+["q0",["q5",["q2","token"],["q9","acquire",["q1","demo"]]],["q5",["q2","ok"],["q9","use",["q2","token"]]],["q6",["q9","close",["q2","token"]]],["q6",["q9","emit",["q3",["q2","ok"],["q9","resource_state"]]]]]
+Input: {}
+Output: {"out": [[true, [["demo", false]]]]}
+
+TASK program:
+["q0",["q5",["q2","carry"],["q1",1]],["q5",["q2","totals"],["q3"]],["q8","row",["q2","rows"],["q0",["q5",["q2","subtotal"],["q1",0]],["q8","number",["q2","row"],["q0",["q7",["qa","==",["qa","%",["qa","+",["q2","number"],["q2","carry"]],["q1",2]],["q1",0]],["q0",["q5",["q2","subtotal"],["qa","+",["q2","subtotal"],["qa","*",["q2","number"],["q2","carry"]]]]],["q0",["q5",["q2","carry"],["qa","+",["q2","carry"],["q1",1]]]]]]],["q6",["q9","append",["q2","totals"],["q2","subtotal"]]]]],["q6",["q9","emit",["q3",["q2","carry"],["q2","totals"]]]]]
+Input: {"rows": [[3, 2], [1, 4, 2], [5]]}
+Predict its complete output.

@@ -1,0 +1,10 @@
+--- r1/native/store.cpp
++++ r2/native/store.cpp
+@@ -335,6 +335,7 @@
+     r=sync_file(env,s->dir,"dir","create-directory-sync"); if(r!=PS_OK) return r;
+   } else { r=recover(s); if(r!=PS_OK) return r; }
+   uint64_t size=0; r=file_size(env,s->db,"db",size); if(r!=PS_OK) return r;
++  if(size<PAGE*3 || size>PAGE*MAX_PAGES || size%PAGE) return PS_FORMAT;
+   unsigned char meta[PAGE]; r=read_file(env,s->db,"db",meta,PAGE,0,"metadata-read"); if(r!=PS_OK) return r;
+   r=parse_meta(s,meta,size); if(r!=PS_OK) return r;
+   r=verify_tree(s); if(r!=PS_OK) return r;

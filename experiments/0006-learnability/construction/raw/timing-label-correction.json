@@ -1,0 +1,8 @@
+{
+  "date": "2026-10-21",
+  "original_evidence": "validation.json",
+  "original_field": "timings.first_check_ns_after_import",
+  "corrected_label": "timings.check_ns_after_scenario_setup",
+  "reason": "Scenario setup had already invoked the checker before this sample. The original field does not measure the first checker call after import or cold startup.",
+  "scope": "Label correction in live run.py only; original validation.json and frozen source remain unchanged. No new timing data was collected."
+}

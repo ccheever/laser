@@ -1,0 +1,8 @@
+{
+  "init:alloc": 2,
+  "init:io": 40,
+  "transact:alloc": 2,
+  "transact:io": 47,
+  "recover:alloc": 2,
+  "recover:io": 30
+}

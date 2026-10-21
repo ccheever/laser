@@ -1,0 +1,1 @@
+negative/manual-private.ts(2,68): error TS2353: Object literal may only specify known properties, and 'secretNote' does not exist in type 'PublicProfile'.

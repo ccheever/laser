@@ -1,0 +1,23 @@
+{
+  "snapshot": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-016-freeze-agent2-mqlpo1qm/source",
+  "archive": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-016-freeze-agent2-mqlpo1qm/agent-source-2.tar",
+  "sha256": {
+    "run.py": "71c2ef91f5f55ea87aa408d03e3ac7557b3d308e327085a1868292fb1d6dae0c",
+    "PLAN.md": "e57ae8ad114e53e37c8c767db92b813dee1c2bf08f02d5fb46d3b47aad007704",
+    ".gitignore": "5e4b444abf21fe39b9a891cb93801b20f89ed22b50d344fc419a3316e3bcfa63",
+    "agent/README.md": "144c1074b3dc429f6c62c128d63cf59fdf9b8c8b0875d761d960f679996a5246",
+    "agent/fixtures.py": "8207e229bf9399c341e091d815a233b73e21222946dbd6742e1f7bd84a9ea27b",
+    "agent/grader.py": "ab5e7e726bf81bab844c92077c3e3a4d160ef8dadba48a84b76a5d11bd823ce3",
+    "agent/grading_controls.py": "e43c862857c4a686e8959e6d90cf2d002ebb1027302dfa14e363dae9d3623049",
+    "agent/queries.py": "e20acc6007ca8b0cb79e89f98590b27f8dfeab4c47c6587771aba6275abba273",
+    "agent/references.py": "5b5b0b9fffc4b21ad08e8f520f4286032d6d25f1710f615eed98ce5a59956083",
+    "agent/regrade.py": "11dd143c708b9b6b1afca79519067fe6c8d39d69008552396507397498db1b77",
+    "agent/run.py": "fea8cf6c6d8c84840774056cf6ef41ec236089503b14d6eeb31246a3451c3dd1",
+    "agent/semantic.py": "901e219e05e270d4d133f43a5e73ca77fec306250c96c139eccba8615cb28b9f",
+    "agent/support.py": "c4fa66cc0668f702994e7456a04cb38b641dfa44bc6a908cb5cdfd3d5ae53fb3",
+    "agent/tools.py": "d6dafb1e664f627766ec2124fa0c7d12d5ab811709d8e126245633c0ae82e995",
+    "agent/trials.py": "55be46c22889905271449a346f627fbea7a5c6c999500c5c1c259cd53004614c"
+  },
+  "frozen_utc": "2026-10-21T06:23:10.718047+00:00",
+  "scope": "Post-outcome representation-independent grader correction and extra token controls. No new model trials."
+}

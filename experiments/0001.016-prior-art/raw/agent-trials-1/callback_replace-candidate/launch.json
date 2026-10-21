@@ -1,0 +1,81 @@
+{
+  "argv": [
+    "codex",
+    "exec",
+    "--ignore-user-config",
+    "--skip-git-repo-check",
+    "--json",
+    "--ephemeral",
+    "--sandbox",
+    "workspace-write",
+    "-m",
+    "gpt-6-astra",
+    "-c",
+    "model_reasoning_effort=\"high\"",
+    "-c",
+    "approval_policy=\"never\"",
+    "-c",
+    "project_doc_max_bytes=0",
+    "-C",
+    "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-trial-callback_replace-candidate-jhy9egyy",
+    "--output-last-message",
+    "/Users/ccheever/projects/fire/experiments/0001.016-prior-art/raw/agent-trials-1/callback_replace-candidate/final.md",
+    "-"
+  ],
+  "arm": "candidate",
+  "effort": "high",
+  "error": null,
+  "initial_files": {
+    ".helper-events.jsonl": {
+      "bytes": 181,
+      "sha256": "52ac5897ec8c3b5f682e0c7f78757c3540d8e157f71030061787e231cb4f827d"
+    },
+    "arm.json": {
+      "bytes": 20,
+      "sha256": "a9b18e540fe0f7b559501143cb13b865034ea838fe5615d5c3391516f680e816"
+    },
+    "prepared.txt": {
+      "bytes": 950,
+      "sha256": "54ffde13cdc9a14dadad9841d3f45b9e23e01da40ed30fdfd0a6351d5a5b929b"
+    },
+    "semantic.py": {
+      "bytes": 5323,
+      "sha256": "901e219e05e270d4d133f43a5e73ca77fec306250c96c139eccba8615cb28b9f"
+    },
+    "target.py": {
+      "bytes": 352,
+      "sha256": "8751abf0d333c3ac6037b6d8d0b20efbbf50ca836bb355bbc992d8844b6af75e"
+    },
+    "test_public.py": {
+      "bytes": 489,
+      "sha256": "0c8201e3dcbe40b62ddcb2c85f31499f441ef21857c678de7c4c821415ff616f"
+    },
+    "tools.py": {
+      "bytes": 3618,
+      "sha256": "d6dafb1e664f627766ec2124fa0c7d12d5ab811709d8e126245633c0ae82e995"
+    }
+  },
+  "limit_seconds": 180,
+  "model": "gpt-6-astra",
+  "original_source_sha256": "8751abf0d333c3ac6037b6d8d0b20efbbf50ca836bb355bbc992d8844b6af75e",
+  "owned_process_group": 94576,
+  "pair_order": [
+    "baseline",
+    "candidate"
+  ],
+  "pid": 94576,
+  "preparation_child": {
+    "pid": 94569,
+    "returncode": 0,
+    "timed_out": false
+  },
+  "prepared_context_bytes": 949,
+  "prompt_bytes": 2327,
+  "prompt_sha256": "fdad87dc974217b90d42a707e923279a8178664e41c4aefba0cde734f92b3fca",
+  "setup_ms": 20.555,
+  "started_utc": "2026-10-21T06:11:16.395113+00:00",
+  "status": "running",
+  "task": "callback_replace",
+  "timed_out": false,
+  "workspace": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-trial-callback_replace-candidate-jhy9egyy"
+}

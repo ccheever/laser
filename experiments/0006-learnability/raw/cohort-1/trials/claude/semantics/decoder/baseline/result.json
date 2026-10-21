@@ -1,0 +1,127 @@
+{
+  "arm": "baseline",
+  "elapsed_seconds": 2.4929268329999985,
+  "finished_at": "2026-10-21T06:57:23.089522+00:00",
+  "first_accepted_edit_seconds": null,
+  "grade": {
+    "actual": {
+      "out": [
+        [
+          [
+            [
+              2,
+              5
+            ],
+            [
+              3,
+              4
+            ],
+            []
+          ],
+          [
+            9
+          ],
+          1
+        ]
+      ]
+    },
+    "expected": {
+      "out": [
+        [
+          [
+            [
+              2,
+              5
+            ],
+            [
+              3,
+              4
+            ],
+            []
+          ],
+          [
+            9
+          ],
+          1
+        ]
+      ]
+    },
+    "passed": true,
+    "reason": "correct"
+  },
+  "id": "semantics/decoder/baseline",
+  "passed": true,
+  "prompt_bytes": 2867,
+  "prompt_sha256": "ba6626d0cc77013ef8ebecaac40a313c4a3cdaaa896ef2bd35462cec37ce5be5",
+  "provider": "claude",
+  "started_at": "2026-10-21T06:57:20.596579+00:00",
+  "status": "completed",
+  "study": "semantics",
+  "task": "decoder",
+  "turns": [
+    {
+      "elapsed_seconds": 2.4838692919999943,
+      "parsed": {
+        "declared_tools": [],
+        "errors": [],
+        "event_count": 4,
+        "models": [
+          "claude-fable-5-1"
+        ],
+        "tool_calls": [],
+        "unparsed": [],
+        "usage": [
+          {
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 1686,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "cache_creation_input_tokens": 1686,
+            "cache_read_input_tokens": 0,
+            "inference_geo": "global",
+            "input_tokens": 2,
+            "output_tokens": 8,
+            "service_tier": "standard",
+            "speed": "standard"
+          },
+          {
+            "cache_creation": {
+              "ephemeral_1h_input_tokens": 1686,
+              "ephemeral_5m_input_tokens": 0
+            },
+            "cache_creation_input_tokens": 1686,
+            "cache_read_input_tokens": 0,
+            "fallback_credit": null,
+            "inference_geo": "global",
+            "input_tokens": 2,
+            "iterations": [
+              {
+                "cache_creation": {
+                  "ephemeral_1h_input_tokens": 1686,
+                  "ephemeral_5m_input_tokens": 0
+                },
+                "cache_creation_input_tokens": 1686,
+                "cache_read_input_tokens": 0,
+                "input_tokens": 2,
+                "output_tokens": 29,
+                "type": "message"
+              }
+            ],
+            "output_tokens": 29,
+            "output_tokens_details": {
+              "thinking_tokens": 0
+            },
+            "server_tool_use": {
+              "web_fetch_requests": 0,
+              "web_search_requests": 0
+            },
+            "service_tier": "standard",
+            "speed": "standard"
+          }
+        ]
+      },
+      "status": "completed",
+      "turn": 1
+    }
+  ]
+}

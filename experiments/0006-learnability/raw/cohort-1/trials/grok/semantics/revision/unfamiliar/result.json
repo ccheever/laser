@@ -1,0 +1,79 @@
+{
+  "arm": "unfamiliar",
+  "elapsed_seconds": 8.932225916999982,
+  "finished_at": "2026-10-21T06:59:06.591398+00:00",
+  "first_accepted_edit_seconds": null,
+  "grade": {
+    "actual": {
+      "out": [
+        [
+          6,
+          20,
+          [
+            14,
+            12,
+            20
+          ]
+        ]
+      ]
+    },
+    "expected": {
+      "out": [
+        [
+          6,
+          20,
+          [
+            14,
+            12,
+            20
+          ]
+        ]
+      ]
+    },
+    "passed": true,
+    "reason": "correct"
+  },
+  "id": "semantics/revision/unfamiliar",
+  "passed": true,
+  "prompt_bytes": 3706,
+  "prompt_sha256": "a21b51bb8c20a8130e084e2a935ff2ef8da5804d42fe362b64afd81e151e12d2",
+  "provider": "grok",
+  "started_at": "2026-10-21T06:58:57.659123+00:00",
+  "status": "completed",
+  "study": "semantics",
+  "task": "revision",
+  "turns": [
+    {
+      "elapsed_seconds": 8.925267041000012,
+      "parsed": {
+        "declared_tools": [],
+        "errors": [],
+        "event_count": 3,
+        "models": [
+          "grok-4.7"
+        ],
+        "tool_calls": [],
+        "unparsed": [],
+        "usage": [
+          {
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 2304,
+            "input_tokens": 5994,
+            "output_tokens": 622
+          },
+          {
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 2304,
+            "input_tokens": 5994,
+            "output_tokens": 622,
+            "server_tool_use": {
+              "web_search_requests": 0
+            }
+          }
+        ]
+      },
+      "status": "completed",
+      "turn": 1
+    }
+  ]
+}

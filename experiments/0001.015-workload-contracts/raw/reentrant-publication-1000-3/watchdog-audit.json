@@ -1,0 +1,26 @@
+{
+  "lane": "reentrant_publication",
+  "audit_pid": 2270176,
+  "child": {
+    "command": [
+      "/usr/bin/python3",
+      "-c",
+      "import threading; threading.Event().wait()"
+    ],
+    "pid": 2270224,
+    "timed_out": true,
+    "killed": true,
+    "reaped": true,
+    "returncode": -9,
+    "elapsed_ms": 251.2322450056672,
+    "stdout": "",
+    "stderr": ""
+  },
+  "already_reaped": true,
+  "passed": true,
+  "source_sha256": {
+    "watchdog_audit.py": "6f837defc57ba44ee3d157340ba08eaf3a3ffbaa1959c1fc8b7473e16e7b2a6d",
+    "run_followups.py": "2a07191f833bece89f5c49b130db8800418bb88661d447f14154b8d7df3b6d93",
+    "reentrant_publication/run.py": "a2960798329ad9622670eaf8506e4730e6e09fab30c0a616f709a150370feb3e"
+  }
+}

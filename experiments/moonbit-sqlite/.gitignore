@@ -1,0 +1,11 @@
+.tools/
+node_modules/
+target/
+_build/
+generated/
+.mooncakes/
+src/fixtures_generated_test.mbt
+src/fixtures_generated_wbtest.mbt
+web/moonbit-reader.d.ts
+web/moonbit.d.ts
+src/pkg.generated.mbti

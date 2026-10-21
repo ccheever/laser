@@ -1,0 +1,17 @@
+{
+  "experiments/0001.015-workload-contracts/PLAN.md": "04738370e0ba08ea497eec9176e1df1b0690ba1a326b3cc26d45bf3624bf79e0",
+  "experiments/0001.015-workload-contracts/REPORT.md": "3abc5edb891f02b786cf3501f02543f41adec076370b15c8d6821aaa69b0b01f",
+  "experiments/0001.015-workload-contracts/raw/review-summary.json": "e254132c0bf8946539404787ba94b8455c93fc7296bf85e8a3da7fcf53baeac2",
+  "experiments/0001.015-workload-contracts/durability/README.md": "973e344d9b80bad7d53e051e5c9fe7e6a85632c5a08f220eaf4842840abd1f4b",
+  "experiments/0001.015-workload-contracts/durability/model.py": "7a59e6038a36460bd07f2615238aa47d36efb58bbecb85216c5fe7db3dacfec8",
+  "experiments/0001.015-workload-contracts/durability/run.py": "83931a2dcb4779f7f6ba7d185f54115186d2cc761115943eb2ffe12da51c4724",
+  "experiments/0001.015-workload-contracts/durability/store.py": "ddeeb77c824a4e86ed5cdd48c72d2e6eab445d8ff644c77df3253d6f4ffa7a20",
+  "experiments/0001.015-workload-contracts/lifecycle/README.md": "f78c31edfa21bae93e08637690b3d948b00cbc434487e4dc327493c80f46bccb",
+  "experiments/0001.015-workload-contracts/lifecycle/curl_lifecycle.cpp": "497f47175a85963b6e0650ebf680b6b0bc79ca6db05659d0c18ef5c76a77e6e9",
+  "experiments/0001.015-workload-contracts/lifecycle/host_model.py": "538a3742960801d7e9638579ad2599083dc031012bb4eb6225542d5c256b5645",
+  "experiments/0001.015-workload-contracts/lifecycle/run.py": "4b11a266f6ac920d668388afe5132a40734d5f500bb5eff6aa0b801742e195a9",
+  "experiments/0001.015-workload-contracts/revisions/README.md": "01a0e8a199554b8687a45598f80c17e4ef8bd14d2966c9fe3f8b77b48359f400",
+  "experiments/0001.015-workload-contracts/revisions/model.py": "719955402ea9515b7e6a3cb36fb8d6a11a7db7a4ec7270c7063881c1dc26c6fe",
+  "experiments/0001.015-workload-contracts/revisions/run.py": "db6d8cfea063f734da4ee7e7a7762cd77e0141340dd420ae2154ae1124522140",
+  "experiments/0001.015-workload-contracts/run.py": "76dd089b7703b1cab32f4fea04de1883f952441deace6f805200f052ecd8c4f8"
+}

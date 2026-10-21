@@ -1,0 +1,50 @@
+{
+  "checks": {
+    "all_source_hashes_match": true,
+    "clean_local_command_not_contaminated": true,
+    "existing_output_rejected": true,
+    "existing_output_unchanged": true,
+    "missing_usage_unavailable": true,
+    "shutdown_late_add_terminated": true,
+    "usage_parser_includes_cached_overhead": true
+  },
+  "deterministic_runner_pid": 67688,
+  "fixture_count": 12,
+  "grader_controls": {
+    "all_import_aliases_checked": true,
+    "dataclass_module_registration": true
+  },
+  "model_calls": 0,
+  "output_rejection_pid": 70022,
+  "owned_shutdown_fixture": {
+    "argv": [
+      "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+      "-B",
+      "-c",
+      "import sys; sys.stdin.read()"
+    ],
+    "launched_during_shutdown": true,
+    "pid": 70023,
+    "signals": [
+      {
+        "pgid": 70023,
+        "signal": 15
+      },
+      {
+        "pgid": 70023,
+        "signal": 9
+      }
+    ]
+  },
+  "owned_shutdown_returncode": -15,
+  "projection_checks": {
+    "bytes_overflow_explicit": true,
+    "custom_key_unknown_without_formatting": true,
+    "custom_value_unknown": true,
+    "depth_unknown_explicit": true,
+    "dict_overflow_explicit": true,
+    "list_overflow_explicit": true,
+    "string_overflow_explicit": true
+  },
+  "wall_ms": 2162.625334
+}

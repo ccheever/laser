@@ -1,0 +1,81 @@
+{
+  "argv": [
+    "codex",
+    "exec",
+    "--ignore-user-config",
+    "--skip-git-repo-check",
+    "--json",
+    "--ephemeral",
+    "--sandbox",
+    "workspace-write",
+    "-m",
+    "gpt-6-astra",
+    "-c",
+    "model_reasoning_effort=\"high\"",
+    "-c",
+    "approval_policy=\"never\"",
+    "-c",
+    "project_doc_max_bytes=0",
+    "-C",
+    "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-trial-codec_signed24-baseline-tq9x6o6r",
+    "--output-last-message",
+    "/Users/ccheever/projects/fire/experiments/0001.016-prior-art/raw/agent-trials-1/codec_signed24-baseline/final.md",
+    "-"
+  ],
+  "arm": "baseline",
+  "effort": "high",
+  "error": null,
+  "initial_files": {
+    ".helper-events.jsonl": {
+      "bytes": 153,
+      "sha256": "1f6c6d16fc5e4387061f2c9ecf307bfcad1b77b690880d6a56fd1d2119e7a8a9"
+    },
+    "arm.json": {
+      "bytes": 19,
+      "sha256": "e815153fcea485541a3b35034d02f4b80d9e685cd5d5e7ae78f896ec5f85c6c1"
+    },
+    "prepared.txt": {
+      "bytes": 675,
+      "sha256": "818900bd29fe3df65756394eacabef66f12b084cd0b1548d06fb50bb2d6cd530"
+    },
+    "semantic.py": {
+      "bytes": 5323,
+      "sha256": "901e219e05e270d4d133f43a5e73ca77fec306250c96c139eccba8615cb28b9f"
+    },
+    "target.py": {
+      "bytes": 402,
+      "sha256": "f4cc792ff4877dd990057deb1255052fdd5724fea30ceff99b980cc8d6b17796"
+    },
+    "test_public.py": {
+      "bytes": 328,
+      "sha256": "c60cffb31c4d919a0d340485332a625e933f0b7576247e5eaf1e1422229f93e3"
+    },
+    "tools.py": {
+      "bytes": 3618,
+      "sha256": "d6dafb1e664f627766ec2124fa0c7d12d5ab811709d8e126245633c0ae82e995"
+    }
+  },
+  "limit_seconds": 180,
+  "model": "gpt-6-astra",
+  "original_source_sha256": "f4cc792ff4877dd990057deb1255052fdd5724fea30ceff99b980cc8d6b17796",
+  "owned_process_group": 87977,
+  "pair_order": [
+    "candidate",
+    "baseline"
+  ],
+  "pid": 87977,
+  "preparation_child": {
+    "pid": 87976,
+    "returncode": 0,
+    "timed_out": false
+  },
+  "prepared_context_bytes": 674,
+  "prompt_bytes": 2354,
+  "prompt_sha256": "c8625a5c5ec2746c073d3055d4bdcd18fab8a9a0f940343f3aa44bbbe3f343fc",
+  "setup_ms": 24.745166,
+  "started_utc": "2026-10-21T06:10:23.157423+00:00",
+  "status": "running",
+  "task": "codec_signed24",
+  "timed_out": false,
+  "workspace": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-trial-codec_signed24-baseline-tq9x6o6r"
+}

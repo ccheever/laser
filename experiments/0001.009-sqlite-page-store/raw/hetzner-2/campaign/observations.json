@@ -1,0 +1,34 @@
+{
+  "counts": {
+    "baseline.tested": 3,
+    "trace-consistency.tested": 3,
+    "crash-transaction.tested": 182,
+    "crash-recovery.tested": 22,
+    "fault-probe.tested": 6,
+    "after-effect-sync.observed": 26,
+    "bootstrap.recreated": 64,
+    "fault.tested": 246,
+    "fault-crash.tested": 486,
+    "crash-uncertain-clear-io-36-False.tested": 182,
+    "crash-uncertain-clear-io-36-True.tested": 182,
+    "control.tested": 3,
+    "malformed-native.tested": 32,
+    "access-native.tested": 1,
+    "access-control-native.tested": 2,
+    "process-kill.tested": 24,
+    "malformed-sanitizer.tested": 32,
+    "access-sanitizer.tested": 1,
+    "access-control-sanitizer.tested": 2
+  },
+  "failures": [],
+  "child_processes": 2440,
+  "ok": true,
+  "complete": true,
+  "all_controls_detected": true,
+  "limits": [
+    "finite schedules, not arbitrary torn-byte combinations",
+    "not physical power-loss qualification",
+    "no Fire compiler or Fire speed claim",
+    "failed initial bootstrap may be replaced in the isolated fixture; this is not same-file repair"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "created_utc": "2026-10-21T07:18:54.101086+00:00",
+  "base_input_sha256": "d31ba9f88aa21a750d26e1d5633b1384e40277e1e79e74769dfeae2833e0e320",
+  "input_sha256": "9fa3d469df7c85677f015e3fa4bd0bedbe136515b7e25ad76c9bfed5746846f3",
+  "files": {
+    "experiments/0001.015-workload-contracts/run_followups.py": "2a07191f833bece89f5c49b130db8800418bb88661d447f14154b8d7df3b6d93",
+    "experiments/0001.015-workload-contracts/watchdog_audit.py": "6f837defc57ba44ee3d157340ba08eaf3a3ffbaa1959c1fc8b7473e16e7b2a6d",
+    "experiments/0001.015-workload-contracts/raw/followup-supervisor-correction.patch": "8b0e647a6bd86b7a12e5c6fcc23540c9b64e540cc4263182d6f87ad2ea3c35ff",
+    "experiments/0001.015-workload-contracts/raw/followup-supervisor-verification.json": "d30c9eced8bc3d4f5f50e815e03af8346a5e251cb1c15f71824a5b97ac74e7ef",
+    "experiments/0001.015-workload-contracts/FOLLOWUP-REPORT.md": "638d692fc99a8a6b480c45f0315ea01c4dfdd6b1afb0e639c9be10cd7ba07831"
+  }
+}

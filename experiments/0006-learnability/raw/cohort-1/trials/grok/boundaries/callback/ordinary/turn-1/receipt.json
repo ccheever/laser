@@ -1,0 +1,67 @@
+{
+  "argv": [
+    "grok",
+    "--prompt-file",
+    "/Users/ccheever/projects/fire/experiments/0006-learnability/raw/cohort-1/trials/grok/boundaries/callback/ordinary/turn-1/prompt.txt",
+    "--model",
+    "grok-4.7",
+    "--reasoning-effort",
+    "low",
+    "--tools",
+    "",
+    "--no-subagents",
+    "--disallowed-tools",
+    "run_terminal_command,read_file,search_replace,list_dir,grep,kill_command_or_subagent,todo_write,get_command_or_subagent_output,scheduler_create,scheduler_delete,scheduler_list,monitor,search_tool,use_tool,workflow,enter_plan_mode,exit_plan_mode,ask_user_question,send_feedback,image_gen,image_edit,image_to_video,reference_to_video,write",
+    "--disable-web-search",
+    "--max-turns",
+    "1",
+    "--permission-mode",
+    "dontAsk",
+    "--cwd",
+    "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-learnability-c544ke27",
+    "--system-prompt-override",
+    "Solve the supplied task using only the supplied information. Do not use tools. Return only the requested JSON, without markdown fences.",
+    "--verbatim",
+    "--output-format",
+    "streaming-messages-json"
+  ],
+  "cwd": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-learnability-c544ke27",
+  "effort": "low",
+  "elapsed_seconds": 5.392823958000008,
+  "exit_code": 0,
+  "finished_at": "2026-10-21T06:58:34.723112+00:00",
+  "parsed": {
+    "declared_tools": [],
+    "errors": [],
+    "event_count": 3,
+    "models": [
+      "grok-4.7"
+    ],
+    "tool_calls": [],
+    "unparsed": [],
+    "usage": [
+      {
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 1152,
+        "input_tokens": 6393,
+        "output_tokens": 404
+      },
+      {
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 1152,
+        "input_tokens": 6393,
+        "output_tokens": 404,
+        "server_tool_use": {
+          "web_search_requests": 0
+        }
+      }
+    ]
+  },
+  "pgid": 99327,
+  "pid": 99327,
+  "provider": "grok",
+  "started_at": "2026-10-21T06:58:29.330253+00:00",
+  "status": "completed",
+  "system_prompt": "Solve the supplied task using only the supplied information. Do not use tools. Return only the requested JSON, without markdown fences.",
+  "timeout_seconds": 179.999778959
+}

@@ -1,0 +1,4165 @@
+{
+  "lifecycle": {
+    "schema": "fire-lifecycle-surrogate-v1",
+    "passed": true,
+    "runner_pid": 3249963,
+    "commands": [
+      {
+        "command": [
+          "clang++",
+          "--version"
+        ],
+        "pid": 3249965,
+        "returncode": 0,
+        "elapsed_ms": 20.582836121320724
+      },
+      {
+        "command": [
+          "curl-config",
+          "--version"
+        ],
+        "pid": 3249968,
+        "returncode": 0,
+        "elapsed_ms": 1.9772541709244251
+      },
+      {
+        "command": [
+          "curl-config",
+          "--cflags"
+        ],
+        "pid": 3249969,
+        "returncode": 0,
+        "elapsed_ms": 1.9422918558120728
+      },
+      {
+        "command": [
+          "curl-config",
+          "--libs"
+        ],
+        "pid": 3249970,
+        "returncode": 0,
+        "elapsed_ms": 0.9379161056131124
+      },
+      {
+        "command": [
+          "clang++",
+          "-std=c++17",
+          "-Wall",
+          "-Wextra",
+          "-Werror",
+          "-O1",
+          "-g",
+          "-fsanitize=address,undefined",
+          "-fno-sanitize-recover=all",
+          "-fno-omit-frame-pointer",
+          "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/lifecycle/curl_lifecycle.cpp",
+          "-o",
+          "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/lifecycle/build/curl_lifecycle",
+          "-lcurl"
+        ],
+        "pid": 3249971,
+        "returncode": 0,
+        "elapsed_ms": 820.6488050054759
+      },
+      {
+        "command": [
+          "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/lifecycle/build/curl_lifecycle",
+          "http://127.0.0.1:42599/empty",
+          "resume",
+          "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/lifecycle/build/empty_resume.accepted"
+        ],
+        "pid": 3250036,
+        "returncode": 0,
+        "elapsed_ms": 24.403813993558288
+      },
+      {
+        "command": [
+          "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/lifecycle/build/curl_lifecycle",
+          "http://127.0.0.1:42599/one_byte",
+          "resume",
+          "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/lifecycle/build/one_byte_resume.accepted"
+        ],
+        "pid": 3250041,
+        "returncode": 0,
+        "elapsed_ms": 25.824052980169654
+      },
+      {
+        "command": [
+          "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/lifecycle/build/curl_lifecycle",
+          "http://127.0.0.1:42599/boundary_4097",
+          "resume",
+          "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/lifecycle/build/boundary_resume.accepted"
+        ],
+        "pid": 3250051,
+        "returncode": 0,
+        "elapsed_ms": 25.11694305576384
+      },
+      {
+        "command": [
+          "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/lifecycle/build/curl_lifecycle",
+          "http://127.0.0.1:42599/binary_65810",
+          "resume",
+          "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/lifecycle/build/binary_resume.accepted"
+        ],
+        "pid": 3250054,
+        "returncode": 0,
+        "elapsed_ms": 27.16310089454055
+      },
+      {
+        "command": [
+          "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/lifecycle/build/curl_lifecycle",
+          "http://127.0.0.1:42599/binary_65810",
+          "cancel_paused",
+          "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/lifecycle/build/cancel_while_paused.accepted"
+        ],
+        "pid": 3250056,
+        "returncode": 0,
+        "elapsed_ms": 24.70797998830676
+      },
+      {
+        "command": [
+          "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/lifecycle/build/curl_lifecycle",
+          "http://127.0.0.1:42599/binary_65810",
+          "closed_unpause",
+          "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/lifecycle/build/close_then_unpause.accepted"
+        ],
+        "pid": 3250058,
+        "returncode": 0,
+        "elapsed_ms": 25.41767410002649
+      },
+      {
+        "command": [
+          "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/lifecycle/build/curl_lifecycle",
+          "http://127.0.0.1:42599/binary_65810",
+          "close_during_unpause",
+          "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/lifecycle/build/close_during_unpause.accepted"
+        ],
+        "pid": 3250060,
+        "returncode": 0,
+        "elapsed_ms": 22.862283047288656
+      },
+      {
+        "command": [
+          "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/lifecycle/build/curl_lifecycle",
+          "http://127.0.0.1:42599/binary_65810",
+          "broken_accept_pause",
+          "/home/ccheever/projects/fire-experiments/lanes/0001.015-workload-contracts-20261021T0517Z/lifecycle/build/accept_before_pause_control.accepted"
+        ],
+        "pid": 3250062,
+        "returncode": 0,
+        "elapsed_ms": 26.696431916207075
+      }
+    ],
+    "host": {
+      "platform": "Linux-6.8.0-142-generic-x86_64-with-glibc2.39",
+      "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+      "cpu_count": 96,
+      "load_average": [
+        8.83935546875,
+        7.13818359375,
+        7.89599609375
+      ]
+    },
+    "source_sha256": {
+      "curl_lifecycle.cpp": "497f47175a85963b6e0650ebf680b6b0bc79ca6db05659d0c18ef5c76a77e6e9",
+      "run.py": "4b11a266f6ac920d668388afe5132a40734d5f500bb5eff6aa0b801742e195a9",
+      "host_model.py": "538a3742960801d7e9638579ad2599083dc031012bb4eb6225542d5c256b5645",
+      "README.md": "f78c31edfa21bae93e08637690b3d948b00cbc434487e4dc327493c80f46bccb"
+    },
+    "timings_are_descriptive": true,
+    "curl_cases": [
+      {
+        "name": "empty_resume",
+        "kind": "candidate",
+        "passed": true,
+        "detected": false,
+        "fixture": "empty",
+        "fixture_bytes": 0,
+        "expected_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "actual_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "assertions": {
+          "output_count_matches": true,
+          "no_backing_overflow": true,
+          "explicit_detach": true,
+          "no_callback_after_detach_through_cleanup": true,
+          "storage_retained_across_close": true,
+          "storage_retained_until_cleanup": true,
+          "storage_released_after_cleanup": true,
+          "completion_success": true,
+          "exact_payload": true,
+          "pause_once": true,
+          "redelivery": true
+        },
+        "failed_assertions": [],
+        "observation": {
+          "pid": 3250036,
+          "libcurl": "8.5.0",
+          "mode": "resume",
+          "foreign_calls": 0,
+          "application_calls": 0,
+          "accepted_bytes": 0,
+          "pauses": 0,
+          "paused_bytes": 0,
+          "redeliveries": 0,
+          "redelivery_matches": true,
+          "synchronous_unpause_calls": 0,
+          "suppressed_closed_calls": 0,
+          "callbacks_after_detach_through_cleanup": 0,
+          "max_offered_bytes": 0,
+          "overflow": false,
+          "completion_seen": true,
+          "completion_code": 0,
+          "detached": true,
+          "retained_before_close": 147552,
+          "retained_after_close": 147552,
+          "retained_until_cleanup": 147552,
+          "retained_after_cleanup": 0,
+          "retained_accounting": "sizeof Operation including fixed payload/callback backing; excludes curl/allocator internals",
+          "elapsed_ms": 1.2181
+        },
+        "stderr": ""
+      },
+      {
+        "name": "one_byte_resume",
+        "kind": "candidate",
+        "passed": true,
+        "detected": false,
+        "fixture": "one_byte",
+        "fixture_bytes": 1,
+        "expected_sha256": "2dbf9365a0b09d85bbd6176d8b2332aa5ae97bef652712473bc69165e74b22ed",
+        "actual_sha256": "2dbf9365a0b09d85bbd6176d8b2332aa5ae97bef652712473bc69165e74b22ed",
+        "assertions": {
+          "output_count_matches": true,
+          "no_backing_overflow": true,
+          "explicit_detach": true,
+          "no_callback_after_detach_through_cleanup": true,
+          "storage_retained_across_close": true,
+          "storage_retained_until_cleanup": true,
+          "storage_released_after_cleanup": true,
+          "completion_success": true,
+          "exact_payload": true,
+          "pause_once": true,
+          "redelivery": true
+        },
+        "failed_assertions": [],
+        "observation": {
+          "pid": 3250041,
+          "libcurl": "8.5.0",
+          "mode": "resume",
+          "foreign_calls": 2,
+          "application_calls": 1,
+          "accepted_bytes": 1,
+          "pauses": 1,
+          "paused_bytes": 1,
+          "redeliveries": 1,
+          "redelivery_matches": true,
+          "synchronous_unpause_calls": 1,
+          "suppressed_closed_calls": 0,
+          "callbacks_after_detach_through_cleanup": 0,
+          "max_offered_bytes": 1,
+          "overflow": false,
+          "completion_seen": true,
+          "completion_code": 0,
+          "detached": true,
+          "retained_before_close": 147552,
+          "retained_after_close": 147552,
+          "retained_until_cleanup": 147552,
+          "retained_after_cleanup": 0,
+          "retained_accounting": "sizeof Operation including fixed payload/callback backing; excludes curl/allocator internals",
+          "elapsed_ms": 1.42801
+        },
+        "stderr": ""
+      },
+      {
+        "name": "boundary_resume",
+        "kind": "candidate",
+        "passed": true,
+        "detected": false,
+        "fixture": "boundary_4097",
+        "fixture_bytes": 4097,
+        "expected_sha256": "f25daa99a291428d95e64a1c0718f65cd8ee8f20b3a73c3c16fd4b253d1a103f",
+        "actual_sha256": "f25daa99a291428d95e64a1c0718f65cd8ee8f20b3a73c3c16fd4b253d1a103f",
+        "assertions": {
+          "output_count_matches": true,
+          "no_backing_overflow": true,
+          "explicit_detach": true,
+          "no_callback_after_detach_through_cleanup": true,
+          "storage_retained_across_close": true,
+          "storage_retained_until_cleanup": true,
+          "storage_released_after_cleanup": true,
+          "completion_success": true,
+          "exact_payload": true,
+          "pause_once": true,
+          "redelivery": true
+        },
+        "failed_assertions": [],
+        "observation": {
+          "pid": 3250051,
+          "libcurl": "8.5.0",
+          "mode": "resume",
+          "foreign_calls": 2,
+          "application_calls": 1,
+          "accepted_bytes": 4097,
+          "pauses": 1,
+          "paused_bytes": 4097,
+          "redeliveries": 1,
+          "redelivery_matches": true,
+          "synchronous_unpause_calls": 1,
+          "suppressed_closed_calls": 0,
+          "callbacks_after_detach_through_cleanup": 0,
+          "max_offered_bytes": 4097,
+          "overflow": false,
+          "completion_seen": true,
+          "completion_code": 0,
+          "detached": true,
+          "retained_before_close": 147552,
+          "retained_after_close": 147552,
+          "retained_until_cleanup": 147552,
+          "retained_after_cleanup": 0,
+          "retained_accounting": "sizeof Operation including fixed payload/callback backing; excludes curl/allocator internals",
+          "elapsed_ms": 1.54901
+        },
+        "stderr": ""
+      },
+      {
+        "name": "binary_resume",
+        "kind": "candidate",
+        "passed": true,
+        "detected": false,
+        "fixture": "binary_65810",
+        "fixture_bytes": 65810,
+        "expected_sha256": "e2567cad8fd8294f866e58ba2eb878df303590b5351fa5472dff2d8c17ca9301",
+        "actual_sha256": "e2567cad8fd8294f866e58ba2eb878df303590b5351fa5472dff2d8c17ca9301",
+        "assertions": {
+          "output_count_matches": true,
+          "no_backing_overflow": true,
+          "explicit_detach": true,
+          "no_callback_after_detach_through_cleanup": true,
+          "storage_retained_across_close": true,
+          "storage_retained_until_cleanup": true,
+          "storage_released_after_cleanup": true,
+          "completion_success": true,
+          "exact_payload": true,
+          "pause_once": true,
+          "redelivery": true
+        },
+        "failed_assertions": [],
+        "observation": {
+          "pid": 3250054,
+          "libcurl": "8.5.0",
+          "mode": "resume",
+          "foreign_calls": 6,
+          "application_calls": 5,
+          "accepted_bytes": 65810,
+          "pauses": 1,
+          "paused_bytes": 16384,
+          "redeliveries": 1,
+          "redelivery_matches": true,
+          "synchronous_unpause_calls": 1,
+          "suppressed_closed_calls": 0,
+          "callbacks_after_detach_through_cleanup": 0,
+          "max_offered_bytes": 16384,
+          "overflow": false,
+          "completion_seen": true,
+          "completion_code": 0,
+          "detached": true,
+          "retained_before_close": 147552,
+          "retained_after_close": 147552,
+          "retained_until_cleanup": 147552,
+          "retained_after_cleanup": 0,
+          "retained_accounting": "sizeof Operation including fixed payload/callback backing; excludes curl/allocator internals",
+          "elapsed_ms": 1.63982
+        },
+        "stderr": ""
+      },
+      {
+        "name": "cancel_while_paused",
+        "kind": "candidate",
+        "passed": true,
+        "detected": false,
+        "fixture": "binary_65810",
+        "fixture_bytes": 65810,
+        "expected_sha256": "e2567cad8fd8294f866e58ba2eb878df303590b5351fa5472dff2d8c17ca9301",
+        "actual_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "assertions": {
+          "output_count_matches": true,
+          "no_backing_overflow": true,
+          "explicit_detach": true,
+          "no_callback_after_detach_through_cleanup": true,
+          "storage_retained_across_close": true,
+          "storage_retained_until_cleanup": true,
+          "storage_released_after_cleanup": true,
+          "no_application_delivery": true,
+          "paused_cancel": true
+        },
+        "failed_assertions": [],
+        "observation": {
+          "pid": 3250056,
+          "libcurl": "8.5.0",
+          "mode": "cancel_paused",
+          "foreign_calls": 1,
+          "application_calls": 0,
+          "accepted_bytes": 0,
+          "pauses": 1,
+          "paused_bytes": 16384,
+          "redeliveries": 0,
+          "redelivery_matches": true,
+          "synchronous_unpause_calls": 0,
+          "suppressed_closed_calls": 0,
+          "callbacks_after_detach_through_cleanup": 0,
+          "max_offered_bytes": 16384,
+          "overflow": false,
+          "completion_seen": false,
+          "completion_code": -1,
+          "detached": true,
+          "retained_before_close": 147552,
+          "retained_after_close": 147552,
+          "retained_until_cleanup": 147552,
+          "retained_after_cleanup": 0,
+          "retained_accounting": "sizeof Operation including fixed payload/callback backing; excludes curl/allocator internals",
+          "elapsed_ms": 1.2705
+        },
+        "stderr": ""
+      },
+      {
+        "name": "close_then_unpause",
+        "kind": "candidate",
+        "passed": true,
+        "detected": false,
+        "fixture": "binary_65810",
+        "fixture_bytes": 65810,
+        "expected_sha256": "e2567cad8fd8294f866e58ba2eb878df303590b5351fa5472dff2d8c17ca9301",
+        "actual_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "assertions": {
+          "output_count_matches": true,
+          "no_backing_overflow": true,
+          "explicit_detach": true,
+          "no_callback_after_detach_through_cleanup": true,
+          "storage_retained_across_close": true,
+          "storage_retained_until_cleanup": true,
+          "storage_released_after_cleanup": true,
+          "no_application_delivery": true,
+          "closed_foreign_callback_suppressed": true,
+          "write_aborted": true
+        },
+        "failed_assertions": [],
+        "observation": {
+          "pid": 3250058,
+          "libcurl": "8.5.0",
+          "mode": "closed_unpause",
+          "foreign_calls": 3,
+          "application_calls": 0,
+          "accepted_bytes": 0,
+          "pauses": 1,
+          "paused_bytes": 16384,
+          "redeliveries": 0,
+          "redelivery_matches": true,
+          "synchronous_unpause_calls": 1,
+          "suppressed_closed_calls": 2,
+          "callbacks_after_detach_through_cleanup": 0,
+          "max_offered_bytes": 16384,
+          "overflow": false,
+          "completion_seen": true,
+          "completion_code": 23,
+          "detached": true,
+          "retained_before_close": 147552,
+          "retained_after_close": 147552,
+          "retained_until_cleanup": 147552,
+          "retained_after_cleanup": 0,
+          "retained_accounting": "sizeof Operation including fixed payload/callback backing; excludes curl/allocator internals",
+          "elapsed_ms": 1.67686
+        },
+        "stderr": ""
+      },
+      {
+        "name": "close_during_unpause",
+        "kind": "candidate",
+        "passed": true,
+        "detected": false,
+        "fixture": "binary_65810",
+        "fixture_bytes": 65810,
+        "expected_sha256": "e2567cad8fd8294f866e58ba2eb878df303590b5351fa5472dff2d8c17ca9301",
+        "actual_sha256": "a1f259d4365ed4320c377ce26f5c8c56dcdc9a89e7b641bfd8eabfbbeac86654",
+        "assertions": {
+          "output_count_matches": true,
+          "no_backing_overflow": true,
+          "explicit_detach": true,
+          "no_callback_after_detach_through_cleanup": true,
+          "storage_retained_across_close": true,
+          "storage_retained_until_cleanup": true,
+          "storage_released_after_cleanup": true,
+          "exact_prefix": true,
+          "one_application_invocation": true,
+          "redelivery": true,
+          "write_aborted": true
+        },
+        "failed_assertions": [],
+        "observation": {
+          "pid": 3250060,
+          "libcurl": "8.5.0",
+          "mode": "close_during_unpause",
+          "foreign_calls": 3,
+          "application_calls": 1,
+          "accepted_bytes": 16384,
+          "pauses": 1,
+          "paused_bytes": 16384,
+          "redeliveries": 1,
+          "redelivery_matches": true,
+          "synchronous_unpause_calls": 1,
+          "suppressed_closed_calls": 1,
+          "callbacks_after_detach_through_cleanup": 0,
+          "max_offered_bytes": 16384,
+          "overflow": false,
+          "completion_seen": true,
+          "completion_code": 23,
+          "detached": true,
+          "retained_before_close": 147552,
+          "retained_after_close": 147552,
+          "retained_until_cleanup": 147552,
+          "retained_after_cleanup": 0,
+          "retained_accounting": "sizeof Operation including fixed payload/callback backing; excludes curl/allocator internals",
+          "elapsed_ms": 1.12411
+        },
+        "stderr": ""
+      },
+      {
+        "name": "accept_before_pause_control",
+        "kind": "negative_control",
+        "passed": true,
+        "detected": true,
+        "fixture": "binary_65810",
+        "fixture_bytes": 65810,
+        "expected_sha256": "e2567cad8fd8294f866e58ba2eb878df303590b5351fa5472dff2d8c17ca9301",
+        "actual_sha256": "8ce2cbfd7b79ba8135728b7fdfaadefe3b46c0a3d59c1530bb6ac5a3badab4eb",
+        "assertions": {
+          "output_count_matches": true,
+          "no_backing_overflow": true,
+          "explicit_detach": true,
+          "no_callback_after_detach_through_cleanup": true,
+          "storage_retained_across_close": true,
+          "storage_retained_until_cleanup": true,
+          "storage_released_after_cleanup": true,
+          "completion_success": true,
+          "exact_payload": false,
+          "pause_once": true,
+          "redelivery": true
+        },
+        "failed_assertions": [
+          "exact_payload"
+        ],
+        "observation": {
+          "pid": 3250062,
+          "libcurl": "8.5.0",
+          "mode": "broken_accept_pause",
+          "foreign_calls": 6,
+          "application_calls": 6,
+          "accepted_bytes": 82194,
+          "pauses": 1,
+          "paused_bytes": 16384,
+          "redeliveries": 1,
+          "redelivery_matches": true,
+          "synchronous_unpause_calls": 1,
+          "suppressed_closed_calls": 0,
+          "callbacks_after_detach_through_cleanup": 0,
+          "max_offered_bytes": 16384,
+          "overflow": false,
+          "completion_seen": true,
+          "completion_code": 0,
+          "detached": true,
+          "retained_before_close": 147552,
+          "retained_after_close": 147552,
+          "retained_until_cleanup": 147552,
+          "retained_after_cleanup": 0,
+          "retained_accounting": "sizeof Operation including fixed payload/callback backing; excludes curl/allocator internals",
+          "elapsed_ms": 1.56485
+        },
+        "stderr": ""
+      }
+    ],
+    "model_cases": [
+      {
+        "name": "delayed_host_candidate",
+        "kind": "candidate",
+        "passed": true,
+        "observation": {
+          "cycles": 32,
+          "retained_after_close_each_cycle": 80,
+          "retained_after_cancel_each_cycle": 80,
+          "peak_retained_bytes": 80,
+          "post_drain_bytes": 0,
+          "limit_bytes": 96,
+          "payload_lease_bytes": 64,
+          "metadata_bytes": 16,
+          "reuse_refusals": 32,
+          "budget_refusals": 32,
+          "stale_generation_rejections": 32,
+          "application_deliveries": 32
+        }
+      },
+      {
+        "name": "close_frees_reuses",
+        "kind": "negative_control",
+        "passed": true,
+        "detected": true,
+        "violation": "host-retained lease released or slot reused before completion"
+      },
+      {
+        "name": "late_application_delivery",
+        "kind": "negative_control",
+        "passed": true,
+        "detected": true,
+        "violation": "application delivery after logical close"
+      },
+      {
+        "name": "missing_generation",
+        "kind": "negative_control",
+        "passed": true,
+        "detected": true,
+        "violation": "stale generation delivered to a reused slot"
+      },
+      {
+        "name": "ignore_retained_budget",
+        "kind": "negative_control",
+        "passed": true,
+        "detected": true,
+        "violation": "retained byte limit exceeded"
+      }
+    ],
+    "compiler_version": "Ubuntu clang version 18.1.3 (1ubuntu1)\nTarget: x86_64-pc-linux-gnu\nThread model: posix\nInstalledDir: /usr/bin\n",
+    "curl_config_version": "libcurl 8.5.0",
+    "sanitizers": [
+      "address",
+      "undefined"
+    ],
+    "loopback": {
+      "address": "127.0.0.1",
+      "ephemeral_port": 42599,
+      "server_in_runner_process": true
+    },
+    "server_thread_stopped": true,
+    "total_elapsed_ms": 1091.495644999668
+  },
+  "durability": {
+    "passed": true,
+    "failures": [],
+    "host": {
+      "platform": "Linux-6.8.0-142-generic-x86_64-with-glibc2.39",
+      "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+      "logical_cpus": 96,
+      "load_average": [
+        9.6533203125,
+        7.33544921875,
+        7.9560546875
+      ]
+    },
+    "filesystem": {
+      "path": "/tmp/fire-durability-75zg_8x2",
+      "type": "ext4",
+      "mount": "/",
+      "mount_options": "rw,relatime",
+      "super_options": "rw,stripe=32"
+    },
+    "source_sha256": {
+      "README.md": "973e344d9b80bad7d53e051e5c9fe7e6a85632c5a08f220eaf4842840abd1f4b",
+      "model.py": "7a59e6038a36460bd07f2615238aa47d36efb58bbecb85216c5fe7db3dacfec8",
+      "run.py": "83931a2dcb4779f7f6ba7d185f54115186d2cc761115943eb2ffe12da51c4724",
+      "store.py": "ddeeb77c824a4e86ed5cdd48c72d2e6eab445d8ff644c77df3253d6f4ffa7a20"
+    },
+    "concurrency": [
+      {
+        "variant": "serialized_candidate",
+        "writer_a": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": false,
+          "injection_counters": {
+            "write_calls": 0,
+            "fsync_calls": 0
+          }
+        },
+        "writer_b": {
+          "outcome": "Conflict",
+          "revision": 2,
+          "injection_counters": {
+            "write_calls": 0,
+            "fsync_calls": 0
+          }
+        },
+        "recovery": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "writer-a"
+          ]
+        },
+        "counterexample_detected": false
+      },
+      {
+        "variant": "racy_control",
+        "writer_a": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": false,
+          "injection_counters": {
+            "write_calls": 0,
+            "fsync_calls": 0
+          }
+        },
+        "writer_b": {
+          "outcome": "Durable",
+          "revision": 2,
+          "retry": false,
+          "injection_counters": {
+            "write_calls": 0,
+            "fsync_calls": 0
+          }
+        },
+        "recovery": {
+          "valid": true,
+          "revision": 2,
+          "operation_ids": [
+            "base",
+            "writer-b"
+          ]
+        },
+        "counterexample_detected": true
+      }
+    ],
+    "recovery_refusals": [
+      {
+        "fixture": "malformed_manifest",
+        "recovery": {
+          "valid": false,
+          "error": "JSONDecodeError"
+        }
+      },
+      {
+        "fixture": "missing_object",
+        "recovery": {
+          "valid": false,
+          "error": "FileNotFoundError"
+        }
+      },
+      {
+        "fixture": "corrupt_object",
+        "recovery": {
+          "valid": false,
+          "error": "object hash mismatch"
+        }
+      },
+      {
+        "fixture": "duplicate_operation",
+        "recovery": {
+          "valid": false,
+          "error": "duplicate/invalid operation ID"
+        }
+      },
+      {
+        "fixture": "manifest_checksum",
+        "recovery": {
+          "valid": false,
+          "error": "manifest checksum mismatch"
+        }
+      }
+    ],
+    "modeled_power_loss": {
+      "model": "ordered-file-and-directory-sync-v1",
+      "assumptions": [
+        "single host; cooperating writers hold publication authority",
+        "successful file sync fixes that inode's written bytes",
+        "successful directory sync fixes completed entries in that directory",
+        "root replacement has atomic old/new namespace recovery",
+        "dirty new inode data may be empty, complete, or first half only",
+        "dirty directory entries may independently retain old or new values",
+        "no out-of-model corruption, hardware lies, reclamation, or distributed state"
+      ],
+      "variants": [
+        {
+          "variant": "candidate",
+          "observations": [
+            {
+              "boundary": "object_write",
+              "reported": "NotPublished",
+              "crash_images": 3,
+              "failing_images": 0
+            },
+            {
+              "boundary": "object_sync",
+              "reported": "NotPublished",
+              "crash_images": 1,
+              "failing_images": 0
+            },
+            {
+              "boundary": "object_link",
+              "reported": "NotPublished",
+              "crash_images": 2,
+              "failing_images": 0
+            },
+            {
+              "boundary": "object_dirsync",
+              "reported": "NotPublished",
+              "crash_images": 1,
+              "failing_images": 0
+            },
+            {
+              "boundary": "root_temp_write",
+              "reported": "NotPublished",
+              "crash_images": 3,
+              "failing_images": 0
+            },
+            {
+              "boundary": "root_temp_sync",
+              "reported": "NotPublished",
+              "crash_images": 1,
+              "failing_images": 0
+            },
+            {
+              "boundary": "root_replace",
+              "reported": "OutcomeUnknown",
+              "crash_images": 2,
+              "failing_images": 0
+            },
+            {
+              "boundary": "root_dirsync",
+              "reported": "OutcomeUnknown",
+              "crash_images": 1,
+              "failing_images": 0
+            },
+            {
+              "boundary": "ack",
+              "reported": "Durable",
+              "crash_images": 1,
+              "failing_images": 0
+            }
+          ],
+          "images": 15,
+          "failing_images": 0,
+          "counterexamples": []
+        },
+        {
+          "variant": "missing_object_flush",
+          "observations": [
+            {
+              "boundary": "object_write",
+              "reported": "NotPublished",
+              "crash_images": 3,
+              "failing_images": 0
+            },
+            {
+              "boundary": "object_sync",
+              "reported": "NotPublished",
+              "crash_images": 3,
+              "failing_images": 0
+            },
+            {
+              "boundary": "object_link",
+              "reported": "NotPublished",
+              "crash_images": 6,
+              "failing_images": 0
+            },
+            {
+              "boundary": "object_dirsync",
+              "reported": "NotPublished",
+              "crash_images": 3,
+              "failing_images": 0
+            },
+            {
+              "boundary": "root_temp_write",
+              "reported": "NotPublished",
+              "crash_images": 9,
+              "failing_images": 0
+            },
+            {
+              "boundary": "root_temp_sync",
+              "reported": "NotPublished",
+              "crash_images": 3,
+              "failing_images": 0
+            },
+            {
+              "boundary": "root_replace",
+              "reported": "OutcomeUnknown",
+              "crash_images": 6,
+              "failing_images": 2
+            },
+            {
+              "boundary": "root_dirsync",
+              "reported": "OutcomeUnknown",
+              "crash_images": 3,
+              "failing_images": 2
+            },
+            {
+              "boundary": "ack",
+              "reported": "Durable",
+              "crash_images": 3,
+              "failing_images": 2
+            }
+          ],
+          "images": 39,
+          "failing_images": 6,
+          "counterexamples": [
+            {
+              "variant": "missing_object_flush",
+              "boundary": "root_replace",
+              "acknowledged": false,
+              "reported": "OutcomeUnknown",
+              "crash_choices": {
+                "inode_bytes": {
+                  "new-data": 0
+                },
+                "directory_entries": {
+                  "root": "new-root"
+                }
+              },
+              "recovery": {
+                "valid": false,
+                "error": "object hash mismatch"
+              },
+              "violations": [
+                "published root lacks validated closure"
+              ]
+            },
+            {
+              "variant": "missing_object_flush",
+              "boundary": "root_dirsync",
+              "acknowledged": false,
+              "reported": "OutcomeUnknown",
+              "crash_choices": {
+                "inode_bytes": {
+                  "new-data": 0
+                },
+                "directory_entries": {}
+              },
+              "recovery": {
+                "valid": false,
+                "error": "object hash mismatch"
+              },
+              "violations": [
+                "published root lacks validated closure"
+              ]
+            },
+            {
+              "variant": "missing_object_flush",
+              "boundary": "ack",
+              "acknowledged": true,
+              "reported": "Durable",
+              "crash_choices": {
+                "inode_bytes": {
+                  "new-data": 0
+                },
+                "directory_entries": {}
+              },
+              "recovery": {
+                "valid": false,
+                "error": "object hash mismatch"
+              },
+              "violations": [
+                "published root lacks validated closure"
+              ]
+            }
+          ]
+        },
+        {
+          "variant": "early_ack",
+          "observations": [
+            {
+              "boundary": "object_write",
+              "reported": "NotPublished",
+              "crash_images": 3,
+              "failing_images": 0
+            },
+            {
+              "boundary": "object_sync",
+              "reported": "NotPublished",
+              "crash_images": 1,
+              "failing_images": 0
+            },
+            {
+              "boundary": "object_link",
+              "reported": "NotPublished",
+              "crash_images": 2,
+              "failing_images": 0
+            },
+            {
+              "boundary": "object_dirsync",
+              "reported": "NotPublished",
+              "crash_images": 1,
+              "failing_images": 0
+            },
+            {
+              "boundary": "root_temp_write",
+              "reported": "NotPublished",
+              "crash_images": 3,
+              "failing_images": 0
+            },
+            {
+              "boundary": "root_temp_sync",
+              "reported": "NotPublished",
+              "crash_images": 1,
+              "failing_images": 0
+            },
+            {
+              "boundary": "root_replace",
+              "reported": "Durable",
+              "crash_images": 2,
+              "failing_images": 1
+            },
+            {
+              "boundary": "root_dirsync",
+              "reported": "Durable",
+              "crash_images": 1,
+              "failing_images": 0
+            },
+            {
+              "boundary": "ack",
+              "reported": "Durable",
+              "crash_images": 1,
+              "failing_images": 0
+            }
+          ],
+          "images": 15,
+          "failing_images": 1,
+          "counterexamples": [
+            {
+              "variant": "early_ack",
+              "boundary": "root_replace",
+              "acknowledged": true,
+              "reported": "Durable",
+              "crash_choices": {
+                "inode_bytes": {},
+                "directory_entries": {
+                  "root": "old-root"
+                }
+              },
+              "recovery": {
+                "valid": true,
+                "revision": 1,
+                "operation_ids": [
+                  "base"
+                ]
+              },
+              "violations": [
+                "acknowledged durable operation lost"
+              ]
+            }
+          ]
+        },
+        {
+          "variant": "false_rollback",
+          "observations": [
+            {
+              "boundary": "object_write",
+              "reported": "NotPublished",
+              "crash_images": 3,
+              "failing_images": 0
+            },
+            {
+              "boundary": "object_sync",
+              "reported": "NotPublished",
+              "crash_images": 1,
+              "failing_images": 0
+            },
+            {
+              "boundary": "object_link",
+              "reported": "NotPublished",
+              "crash_images": 2,
+              "failing_images": 0
+            },
+            {
+              "boundary": "object_dirsync",
+              "reported": "NotPublished",
+              "crash_images": 1,
+              "failing_images": 0
+            },
+            {
+              "boundary": "root_temp_write",
+              "reported": "NotPublished",
+              "crash_images": 3,
+              "failing_images": 0
+            },
+            {
+              "boundary": "root_temp_sync",
+              "reported": "NotPublished",
+              "crash_images": 1,
+              "failing_images": 0
+            },
+            {
+              "boundary": "root_replace",
+              "reported": "NotPublished",
+              "crash_images": 2,
+              "failing_images": 1
+            },
+            {
+              "boundary": "root_dirsync",
+              "reported": "NotPublished",
+              "crash_images": 1,
+              "failing_images": 1
+            },
+            {
+              "boundary": "ack",
+              "reported": "Durable",
+              "crash_images": 1,
+              "failing_images": 0
+            }
+          ],
+          "images": 15,
+          "failing_images": 2,
+          "counterexamples": [
+            {
+              "variant": "false_rollback",
+              "boundary": "root_replace",
+              "acknowledged": false,
+              "reported": "NotPublished",
+              "crash_choices": {
+                "inode_bytes": {},
+                "directory_entries": {
+                  "root": "new-root"
+                }
+              },
+              "recovery": {
+                "valid": true,
+                "revision": 2,
+                "operation_ids": [
+                  "base",
+                  "next"
+                ]
+              },
+              "violations": [
+                "false rollback/non-publication report"
+              ]
+            },
+            {
+              "variant": "false_rollback",
+              "boundary": "root_dirsync",
+              "acknowledged": false,
+              "reported": "NotPublished",
+              "crash_choices": {
+                "inode_bytes": {},
+                "directory_entries": {}
+              },
+              "recovery": {
+                "valid": true,
+                "revision": 2,
+                "operation_ids": [
+                  "base",
+                  "next"
+                ]
+              },
+              "violations": [
+                "false rollback/non-publication report"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "fixture_bytes_retained_before_cleanup": 17978,
+    "elapsed_seconds_descriptive_only": 1.7678839180152863,
+    "adapter": {
+      "process_interruptions": [
+        {
+          "boundary": "object_write",
+          "recovery": {
+            "valid": true,
+            "revision": 1,
+            "operation_ids": [
+              "base"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": false
+          },
+          "after_retry": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          },
+          "caller_without_reply": "OutcomeUnknown",
+          "harness_observed_publication": "NotPublished",
+          "meaning": "observed process death; OS caches survive"
+        },
+        {
+          "boundary": "object_sync",
+          "recovery": {
+            "valid": true,
+            "revision": 1,
+            "operation_ids": [
+              "base"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": false
+          },
+          "after_retry": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          },
+          "caller_without_reply": "OutcomeUnknown",
+          "harness_observed_publication": "NotPublished",
+          "meaning": "observed process death; OS caches survive"
+        },
+        {
+          "boundary": "object_link",
+          "recovery": {
+            "valid": true,
+            "revision": 1,
+            "operation_ids": [
+              "base"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": false
+          },
+          "after_retry": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          },
+          "caller_without_reply": "OutcomeUnknown",
+          "harness_observed_publication": "NotPublished",
+          "meaning": "observed process death; OS caches survive"
+        },
+        {
+          "boundary": "object_dirsync",
+          "recovery": {
+            "valid": true,
+            "revision": 1,
+            "operation_ids": [
+              "base"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": false
+          },
+          "after_retry": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          },
+          "caller_without_reply": "OutcomeUnknown",
+          "harness_observed_publication": "NotPublished",
+          "meaning": "observed process death; OS caches survive"
+        },
+        {
+          "boundary": "root_temp_write",
+          "recovery": {
+            "valid": true,
+            "revision": 1,
+            "operation_ids": [
+              "base"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": false
+          },
+          "after_retry": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          },
+          "caller_without_reply": "OutcomeUnknown",
+          "harness_observed_publication": "NotPublished",
+          "meaning": "observed process death; OS caches survive"
+        },
+        {
+          "boundary": "root_temp_sync",
+          "recovery": {
+            "valid": true,
+            "revision": 1,
+            "operation_ids": [
+              "base"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": false
+          },
+          "after_retry": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          },
+          "caller_without_reply": "OutcomeUnknown",
+          "harness_observed_publication": "NotPublished",
+          "meaning": "observed process death; OS caches survive"
+        },
+        {
+          "boundary": "root_replace",
+          "recovery": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": true
+          },
+          "after_retry": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          },
+          "caller_without_reply": "OutcomeUnknown",
+          "harness_observed_publication": "RootVisible",
+          "meaning": "observed process death; OS caches survive"
+        },
+        {
+          "boundary": "root_dirsync",
+          "recovery": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": true
+          },
+          "after_retry": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          },
+          "caller_without_reply": "OutcomeUnknown",
+          "harness_observed_publication": "RootVisible",
+          "meaning": "observed process death; OS caches survive"
+        },
+        {
+          "boundary": "ack",
+          "recovery": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": true
+          },
+          "after_retry": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          },
+          "caller_without_reply": "OutcomeUnknown",
+          "harness_observed_publication": "RootVisible",
+          "meaning": "observed process death; OS caches survive"
+        }
+      ],
+      "injected_boundary_errors": [
+        {
+          "boundary": "object_write",
+          "injection": "error",
+          "result": {
+            "outcome": "NotPublished",
+            "error": "OSError",
+            "injection_counters": {
+              "write_calls": 0,
+              "fsync_calls": 0
+            }
+          },
+          "recovery": {
+            "valid": true,
+            "revision": 1,
+            "operation_ids": [
+              "base"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": false
+          },
+          "after_retry": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          }
+        },
+        {
+          "boundary": "object_write",
+          "injection": "cancel",
+          "result": {
+            "outcome": "NotPublished",
+            "error": "Interrupted",
+            "injection_counters": {
+              "write_calls": 0,
+              "fsync_calls": 0
+            }
+          },
+          "recovery": {
+            "valid": true,
+            "revision": 1,
+            "operation_ids": [
+              "base"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": false
+          },
+          "after_retry": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          }
+        },
+        {
+          "boundary": "object_sync",
+          "injection": "error",
+          "result": {
+            "outcome": "NotPublished",
+            "error": "OSError",
+            "injection_counters": {
+              "write_calls": 0,
+              "fsync_calls": 0
+            }
+          },
+          "recovery": {
+            "valid": true,
+            "revision": 1,
+            "operation_ids": [
+              "base"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": false
+          },
+          "after_retry": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          }
+        },
+        {
+          "boundary": "object_sync",
+          "injection": "cancel",
+          "result": {
+            "outcome": "NotPublished",
+            "error": "Interrupted",
+            "injection_counters": {
+              "write_calls": 0,
+              "fsync_calls": 0
+            }
+          },
+          "recovery": {
+            "valid": true,
+            "revision": 1,
+            "operation_ids": [
+              "base"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": false
+          },
+          "after_retry": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          }
+        },
+        {
+          "boundary": "object_link",
+          "injection": "error",
+          "result": {
+            "outcome": "NotPublished",
+            "error": "OSError",
+            "injection_counters": {
+              "write_calls": 0,
+              "fsync_calls": 0
+            }
+          },
+          "recovery": {
+            "valid": true,
+            "revision": 1,
+            "operation_ids": [
+              "base"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": false
+          },
+          "after_retry": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          }
+        },
+        {
+          "boundary": "object_link",
+          "injection": "cancel",
+          "result": {
+            "outcome": "NotPublished",
+            "error": "Interrupted",
+            "injection_counters": {
+              "write_calls": 0,
+              "fsync_calls": 0
+            }
+          },
+          "recovery": {
+            "valid": true,
+            "revision": 1,
+            "operation_ids": [
+              "base"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": false
+          },
+          "after_retry": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          }
+        },
+        {
+          "boundary": "object_dirsync",
+          "injection": "error",
+          "result": {
+            "outcome": "NotPublished",
+            "error": "OSError",
+            "injection_counters": {
+              "write_calls": 0,
+              "fsync_calls": 0
+            }
+          },
+          "recovery": {
+            "valid": true,
+            "revision": 1,
+            "operation_ids": [
+              "base"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": false
+          },
+          "after_retry": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          }
+        },
+        {
+          "boundary": "object_dirsync",
+          "injection": "cancel",
+          "result": {
+            "outcome": "NotPublished",
+            "error": "Interrupted",
+            "injection_counters": {
+              "write_calls": 0,
+              "fsync_calls": 0
+            }
+          },
+          "recovery": {
+            "valid": true,
+            "revision": 1,
+            "operation_ids": [
+              "base"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": false
+          },
+          "after_retry": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          }
+        },
+        {
+          "boundary": "root_temp_write",
+          "injection": "error",
+          "result": {
+            "outcome": "NotPublished",
+            "error": "OSError",
+            "injection_counters": {
+              "write_calls": 0,
+              "fsync_calls": 0
+            }
+          },
+          "recovery": {
+            "valid": true,
+            "revision": 1,
+            "operation_ids": [
+              "base"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": false
+          },
+          "after_retry": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          }
+        },
+        {
+          "boundary": "root_temp_write",
+          "injection": "cancel",
+          "result": {
+            "outcome": "NotPublished",
+            "error": "Interrupted",
+            "injection_counters": {
+              "write_calls": 0,
+              "fsync_calls": 0
+            }
+          },
+          "recovery": {
+            "valid": true,
+            "revision": 1,
+            "operation_ids": [
+              "base"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": false
+          },
+          "after_retry": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          }
+        },
+        {
+          "boundary": "root_temp_sync",
+          "injection": "error",
+          "result": {
+            "outcome": "NotPublished",
+            "error": "OSError",
+            "injection_counters": {
+              "write_calls": 0,
+              "fsync_calls": 0
+            }
+          },
+          "recovery": {
+            "valid": true,
+            "revision": 1,
+            "operation_ids": [
+              "base"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": false
+          },
+          "after_retry": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          }
+        },
+        {
+          "boundary": "root_temp_sync",
+          "injection": "cancel",
+          "result": {
+            "outcome": "NotPublished",
+            "error": "Interrupted",
+            "injection_counters": {
+              "write_calls": 0,
+              "fsync_calls": 0
+            }
+          },
+          "recovery": {
+            "valid": true,
+            "revision": 1,
+            "operation_ids": [
+              "base"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": false
+          },
+          "after_retry": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          }
+        },
+        {
+          "boundary": "root_replace",
+          "injection": "error",
+          "result": {
+            "outcome": "OutcomeUnknown",
+            "error": "OSError",
+            "injection_counters": {
+              "write_calls": 0,
+              "fsync_calls": 0
+            }
+          },
+          "recovery": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": true
+          },
+          "after_retry": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          }
+        },
+        {
+          "boundary": "root_replace",
+          "injection": "cancel",
+          "result": {
+            "outcome": "OutcomeUnknown",
+            "error": "Interrupted",
+            "injection_counters": {
+              "write_calls": 0,
+              "fsync_calls": 0
+            }
+          },
+          "recovery": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": true
+          },
+          "after_retry": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          }
+        },
+        {
+          "boundary": "root_dirsync",
+          "injection": "error",
+          "result": {
+            "outcome": "OutcomeUnknown",
+            "error": "OSError",
+            "injection_counters": {
+              "write_calls": 0,
+              "fsync_calls": 0
+            }
+          },
+          "recovery": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": true
+          },
+          "after_retry": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          }
+        },
+        {
+          "boundary": "root_dirsync",
+          "injection": "cancel",
+          "result": {
+            "outcome": "OutcomeUnknown",
+            "error": "Interrupted",
+            "injection_counters": {
+              "write_calls": 0,
+              "fsync_calls": 0
+            }
+          },
+          "recovery": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": true
+          },
+          "after_retry": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          }
+        },
+        {
+          "boundary": "ack",
+          "injection": "error",
+          "result": {
+            "outcome": "OutcomeUnknown",
+            "error": "OSError",
+            "injection_counters": {
+              "write_calls": 0,
+              "fsync_calls": 0
+            }
+          },
+          "recovery": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": true
+          },
+          "after_retry": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          }
+        },
+        {
+          "boundary": "ack",
+          "injection": "cancel",
+          "result": {
+            "outcome": "OutcomeUnknown",
+            "error": "Interrupted",
+            "injection_counters": {
+              "write_calls": 0,
+              "fsync_calls": 0
+            }
+          },
+          "recovery": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": true
+          },
+          "after_retry": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          }
+        }
+      ],
+      "simulated_fsync_error_returns": [
+        {
+          "call": 1,
+          "timing": "before",
+          "result": {
+            "outcome": "NotPublished",
+            "error": "OSError",
+            "injection_counters": {
+              "write_calls": 0,
+              "fsync_calls": 1
+            }
+          },
+          "recovery": {
+            "valid": true,
+            "revision": 1,
+            "operation_ids": [
+              "base"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": false
+          }
+        },
+        {
+          "call": 1,
+          "timing": "after",
+          "result": {
+            "outcome": "NotPublished",
+            "error": "OSError",
+            "injection_counters": {
+              "write_calls": 0,
+              "fsync_calls": 1
+            }
+          },
+          "recovery": {
+            "valid": true,
+            "revision": 1,
+            "operation_ids": [
+              "base"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": false
+          }
+        },
+        {
+          "call": 2,
+          "timing": "before",
+          "result": {
+            "outcome": "NotPublished",
+            "error": "OSError",
+            "injection_counters": {
+              "write_calls": 0,
+              "fsync_calls": 2
+            }
+          },
+          "recovery": {
+            "valid": true,
+            "revision": 1,
+            "operation_ids": [
+              "base"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": false
+          }
+        },
+        {
+          "call": 2,
+          "timing": "after",
+          "result": {
+            "outcome": "NotPublished",
+            "error": "OSError",
+            "injection_counters": {
+              "write_calls": 0,
+              "fsync_calls": 2
+            }
+          },
+          "recovery": {
+            "valid": true,
+            "revision": 1,
+            "operation_ids": [
+              "base"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": false
+          }
+        },
+        {
+          "call": 3,
+          "timing": "before",
+          "result": {
+            "outcome": "NotPublished",
+            "error": "OSError",
+            "injection_counters": {
+              "write_calls": 0,
+              "fsync_calls": 3
+            }
+          },
+          "recovery": {
+            "valid": true,
+            "revision": 1,
+            "operation_ids": [
+              "base"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": false
+          }
+        },
+        {
+          "call": 3,
+          "timing": "after",
+          "result": {
+            "outcome": "NotPublished",
+            "error": "OSError",
+            "injection_counters": {
+              "write_calls": 0,
+              "fsync_calls": 3
+            }
+          },
+          "recovery": {
+            "valid": true,
+            "revision": 1,
+            "operation_ids": [
+              "base"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": false
+          }
+        },
+        {
+          "call": 4,
+          "timing": "before",
+          "result": {
+            "outcome": "OutcomeUnknown",
+            "error": "OSError",
+            "injection_counters": {
+              "write_calls": 0,
+              "fsync_calls": 4
+            }
+          },
+          "recovery": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": true
+          }
+        },
+        {
+          "call": 4,
+          "timing": "after",
+          "result": {
+            "outcome": "OutcomeUnknown",
+            "error": "OSError",
+            "injection_counters": {
+              "write_calls": 0,
+              "fsync_calls": 4
+            }
+          },
+          "recovery": {
+            "valid": true,
+            "revision": 2,
+            "operation_ids": [
+              "base",
+              "next"
+            ]
+          },
+          "retry": {
+            "outcome": "Durable",
+            "revision": 2,
+            "retry": true
+          }
+        }
+      ],
+      "short_writes": {
+        "outcome": "Durable",
+        "revision": 2,
+        "retry": false,
+        "injection_counters": {
+          "write_calls": 122,
+          "fsync_calls": 0
+        }
+      },
+      "acknowledged": {
+        "outcome": "Durable",
+        "revision": 2,
+        "retry": false,
+        "injection_counters": {
+          "write_calls": 0,
+          "fsync_calls": 0
+        }
+      },
+      "operation_id_input_mismatch": {
+        "outcome": "Conflict",
+        "reason": "operation ID reused with different input"
+      },
+      "historical_retry": {
+        "outcome": "Durable",
+        "revision": 3,
+        "retry": true
+      }
+    },
+    "children": [
+      {
+        "pid": 3250414,
+        "scenario": "kill/object_write",
+        "exit_code": -9,
+        "killed_by_parent": true,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250417,
+        "scenario": "error/object_write",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250418,
+        "scenario": "cancel/object_write",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250422,
+        "scenario": "kill/object_sync",
+        "exit_code": -9,
+        "killed_by_parent": true,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250433,
+        "scenario": "error/object_sync",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250439,
+        "scenario": "cancel/object_sync",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250446,
+        "scenario": "kill/object_link",
+        "exit_code": -9,
+        "killed_by_parent": true,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250481,
+        "scenario": "error/object_link",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250502,
+        "scenario": "cancel/object_link",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250504,
+        "scenario": "kill/object_dirsync",
+        "exit_code": -9,
+        "killed_by_parent": true,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250507,
+        "scenario": "error/object_dirsync",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250509,
+        "scenario": "cancel/object_dirsync",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250521,
+        "scenario": "kill/root_temp_write",
+        "exit_code": -9,
+        "killed_by_parent": true,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250526,
+        "scenario": "error/root_temp_write",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250532,
+        "scenario": "cancel/root_temp_write",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250533,
+        "scenario": "kill/root_temp_sync",
+        "exit_code": -9,
+        "killed_by_parent": true,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250535,
+        "scenario": "error/root_temp_sync",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250545,
+        "scenario": "cancel/root_temp_sync",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250546,
+        "scenario": "kill/root_replace",
+        "exit_code": -9,
+        "killed_by_parent": true,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250548,
+        "scenario": "error/root_replace",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250550,
+        "scenario": "cancel/root_replace",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250554,
+        "scenario": "kill/root_dirsync",
+        "exit_code": -9,
+        "killed_by_parent": true,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250566,
+        "scenario": "error/root_dirsync",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250569,
+        "scenario": "cancel/root_dirsync",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250570,
+        "scenario": "kill/ack",
+        "exit_code": -9,
+        "killed_by_parent": true,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250573,
+        "scenario": "error/ack",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250576,
+        "scenario": "cancel/ack",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250579,
+        "scenario": "acknowledged",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250580,
+        "scenario": "fsync/1/before",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250581,
+        "scenario": "fsync/1/after",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250582,
+        "scenario": "fsync/2/before",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250583,
+        "scenario": "fsync/2/after",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250586,
+        "scenario": "fsync/3/before",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250588,
+        "scenario": "fsync/3/after",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250596,
+        "scenario": "fsync/4/before",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250597,
+        "scenario": "fsync/4/after",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250602,
+        "scenario": "short-writes",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250604,
+        "scenario": "serialized_candidate/writer-a",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250605,
+        "scenario": "serialized_candidate/writer-b",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250608,
+        "scenario": "racy_control/writer-a",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      },
+      {
+        "pid": 3250617,
+        "scenario": "racy_control/writer-b",
+        "exit_code": 0,
+        "killed_by_parent": null,
+        "killed_by_parent_cleanup": null
+      }
+    ]
+  },
+  "revisions": {
+    "candidate_pass": true,
+    "all_controls_detected": true,
+    "matched_fixture": true,
+    "source_sha256": {
+      "README.md": "01a0e8a199554b8687a45598f80c17e4ef8bd14d2966c9fe3f8b77b48359f400",
+      "model.py": "719955402ea9515b7e6a3cb36fb8d6a11a7db7a4ec7270c7063881c1dc26c6fe",
+      "run.py": "db6d8cfea063f734da4ee7e7a7762cd77e0141340dd420ae2154ae1124522140"
+    },
+    "host": {
+      "hostname": "expose-builder-pixel",
+      "load": [
+        4.51806640625,
+        6.8798828125,
+        7.751953125
+      ],
+      "logical_cpus": 96,
+      "platform": "Linux-6.8.0-142-generic-x86_64-with-glibc2.39",
+      "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]"
+    },
+    "build": {
+      "elapsed_ns": 5480836,
+      "operation": "stdlib Python bytecode compilation; no native compiler"
+    },
+    "runs": [
+      {
+        "variant": "candidate",
+        "child_pid": 3264732,
+        "exit_status": 0,
+        "process_wall_ns": 603373768,
+        "stderr": "",
+        "observation": {
+          "contract_pass": true,
+          "cyclic_gc_enabled": false,
+          "elapsed_ns": 565390777,
+          "final_counts": {
+            "cancellation_checkpoints": 225509,
+            "dependency_edges": 5488,
+            "distinct_retained_module_summaries": 1001,
+            "memo_nodes": 1001,
+            "recomputed": 1068,
+            "retained_memo_facts": 5482,
+            "retained_snapshots": 1,
+            "reused": 39975,
+            "snapshot_map_items": 1001
+          },
+          "fixture_identity_sha256": "182290c321aba2244646720cff97b5052a630c733c9e3ac5e3ddc611239f7b60",
+          "initial_modules": 1000,
+          "invariant_failures": [],
+          "mismatch_count": 0,
+          "parser": "omitted; explicit immutable declaration/import summaries",
+          "pid": 3264732,
+          "variant": "candidate"
+        },
+        "cases": [
+          {
+            "case": "initial",
+            "queries": 1000,
+            "mismatches": 0,
+            "recomputed": 999,
+            "reused": 1,
+            "retained": {
+              "dependency_edges": 5501,
+              "distinct_retained_module_summaries": 1000,
+              "memo_nodes": 1000,
+              "retained_memo_facts": 5500,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1000
+            },
+            "actual": {
+              "answers_sha256": "dcef32fdf519626ae93ff3120e28e34c0700e835ef4f707658001fd4ed0d7155"
+            },
+            "expected": {
+              "answers_sha256": "dcef32fdf519626ae93ff3120e28e34c0700e835ef4f707658001fd4ed0d7155"
+            }
+          },
+          {
+            "case": "body-only-edit",
+            "queries": 1000,
+            "mismatches": 0,
+            "recomputed": 0,
+            "reused": 1000,
+            "retained": {
+              "dependency_edges": 5501,
+              "distinct_retained_module_summaries": 1000,
+              "memo_nodes": 1000,
+              "retained_memo_facts": 5500,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1000
+            },
+            "actual": {
+              "answers_sha256": "ce499a08fa141ec1f2c24604b3f39057a3c4bb06b1b311908690c2a8474f8e3d"
+            },
+            "expected": {
+              "answers_sha256": "ce499a08fa141ec1f2c24604b3f39057a3c4bb06b1b311908690c2a8474f8e3d"
+            }
+          },
+          {
+            "case": "interface-edit",
+            "queries": 1000,
+            "mismatches": 0,
+            "recomputed": 6,
+            "reused": 994,
+            "retained": {
+              "dependency_edges": 5501,
+              "distinct_retained_module_summaries": 1000,
+              "memo_nodes": 1000,
+              "retained_memo_facts": 5500,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1000
+            },
+            "actual": {
+              "answers_sha256": "90ed6e6208044b03633921906eaea14f15241ac9a7ea02725d8735c9b3c4c5f2"
+            },
+            "expected": {
+              "answers_sha256": "90ed6e6208044b03633921906eaea14f15241ac9a7ea02725d8735c9b3c4c5f2"
+            }
+          },
+          {
+            "case": "missing-module-created",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 2,
+            "reused": 999,
+            "retained": {
+              "dependency_edges": 5502,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5502,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "e004ce306b812011e48b295a319b343fb862019a05d30bcbc5829376fbcb26b1"
+            },
+            "expected": {
+              "answers_sha256": "e004ce306b812011e48b295a319b343fb862019a05d30bcbc5829376fbcb26b1"
+            }
+          },
+          {
+            "case": "module-deleted",
+            "queries": 1000,
+            "mismatches": 0,
+            "recomputed": 5,
+            "reused": 995,
+            "retained": {
+              "dependency_edges": 5482,
+              "distinct_retained_module_summaries": 1000,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5477,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1000
+            },
+            "actual": {
+              "answers_sha256": "6e3d7b856fef242677be136b639afd1e360283c1feefa06c8d7191671a128791"
+            },
+            "expected": {
+              "answers_sha256": "6e3d7b856fef242677be136b639afd1e360283c1feefa06c8d7191671a128791"
+            }
+          },
+          {
+            "case": "module-recreated",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 5,
+            "reused": 996,
+            "retained": {
+              "dependency_edges": 5502,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5502,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "e2560b94ad10bf040fb17a9bdcec538f07c7f5507fbb880f015ea0fce46fa293"
+            },
+            "expected": {
+              "answers_sha256": "e2560b94ad10bf040fb17a9bdcec538f07c7f5507fbb880f015ea0fce46fa293"
+            }
+          },
+          {
+            "case": "generator-identity-changed-same-output",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 1,
+            "reused": 1000,
+            "retained": {
+              "dependency_edges": 5502,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5502,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "d5796afcc63d5419cc5d3a3e5a87f380afbe381eab528290c2d9724c72cf1e2c"
+            },
+            "expected": {
+              "answers_sha256": "d5796afcc63d5419cc5d3a3e5a87f380afbe381eab528290c2d9724c72cf1e2c"
+            }
+          },
+          {
+            "case": "generator-output-captured",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 1,
+            "reused": 1000,
+            "retained": {
+              "dependency_edges": 5502,
+              "distinct_retained_module_summaries": 1002,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5502,
+              "retained_snapshots": 2,
+              "snapshot_map_items": 2002
+            },
+            "actual": {
+              "answers_sha256": "77874c14e7d819affd40058d0fff001acb35e7186c7e0c941a0b7ad0fb6ee832"
+            },
+            "expected": {
+              "answers_sha256": "77874c14e7d819affd40058d0fff001acb35e7186c7e0c941a0b7ad0fb6ee832"
+            }
+          },
+          {
+            "case": "external-buffer-mutation-after-capture",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 0,
+            "reused": 1001,
+            "retained": {
+              "dependency_edges": 5502,
+              "distinct_retained_module_summaries": 1002,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5502,
+              "retained_snapshots": 2,
+              "snapshot_map_items": 2002
+            },
+            "actual": {
+              "answers_sha256": "77874c14e7d819affd40058d0fff001acb35e7186c7e0c941a0b7ad0fb6ee832"
+            },
+            "expected": {
+              "answers_sha256": "77874c14e7d819affd40058d0fff001acb35e7186c7e0c941a0b7ad0fb6ee832"
+            }
+          },
+          {
+            "case": "generator-failed",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 1,
+            "reused": 1000,
+            "retained": {
+              "dependency_edges": 5493,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5492,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "10514e62ec65f5a539947d86b15b2f3569b0a4c8d46bb50cadd0e2d0b63ed32b"
+            },
+            "expected": {
+              "answers_sha256": "10514e62ec65f5a539947d86b15b2f3569b0a4c8d46bb50cadd0e2d0b63ed32b"
+            }
+          },
+          {
+            "case": "generator-recovered",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 1,
+            "reused": 1000,
+            "retained": {
+              "dependency_edges": 5502,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5502,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "f31ff96945b2499092eb9ce00b5a8289caf1fea33224af1f77c9f92ff6469515"
+            },
+            "expected": {
+              "answers_sha256": "f31ff96945b2499092eb9ce00b5a8289caf1fea33224af1f77c9f92ff6469515"
+            }
+          },
+          {
+            "case": "edit-before-undo",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 6,
+            "reused": 995,
+            "retained": {
+              "dependency_edges": 5502,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5502,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "2550641029662966b35b1616f556e64212bb3aa22873a4798c4012c8c619097e"
+            },
+            "expected": {
+              "answers_sha256": "2550641029662966b35b1616f556e64212bb3aa22873a4798c4012c8c619097e"
+            }
+          },
+          {
+            "case": "undo-new-generation",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 6,
+            "reused": 995,
+            "retained": {
+              "dependency_edges": 5502,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5502,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "514f8dcfdf0bd74c47a429e0519a039856831262273edf1cd07c25ecfc921cab"
+            },
+            "expected": {
+              "answers_sha256": "514f8dcfdf0bd74c47a429e0519a039856831262273edf1cd07c25ecfc921cab"
+            }
+          },
+          {
+            "case": "reachable-cycle",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 10,
+            "reused": 991,
+            "retained": {
+              "dependency_edges": 5512,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5512,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "d22d68243d40c14a7401d27fe81f3b145edec119d49bd31f0f91081495b2cea8"
+            },
+            "expected": {
+              "answers_sha256": "d22d68243d40c14a7401d27fe81f3b145edec119d49bd31f0f91081495b2cea8"
+            }
+          },
+          {
+            "case": "invalid-summary-unrelated-facts-survive",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 6,
+            "reused": 995,
+            "retained": {
+              "dependency_edges": 5488,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5482,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "2d3b5eef5a3ef0a953644fa0382af31d88d54d7c2d4e5626c7c151ac410f5477"
+            },
+            "expected": {
+              "answers_sha256": "2d3b5eef5a3ef0a953644fa0382af31d88d54d7c2d4e5626c7c151ac410f5477"
+            }
+          },
+          {
+            "case": "cancel-inside-discovery-then-query",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 1001,
+            "reused": 0,
+            "retained": {
+              "dependency_edges": 5488,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5482,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "2d3b5eef5a3ef0a953644fa0382af31d88d54d7c2d4e5626c7c151ac410f5477"
+            },
+            "expected": {
+              "answers_sha256": "2d3b5eef5a3ef0a953644fa0382af31d88d54d7c2d4e5626c7c151ac410f5477"
+            }
+          },
+          {
+            "case": "body-edit-after-cancel",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 0,
+            "reused": 1001,
+            "retained": {
+              "dependency_edges": 5488,
+              "distinct_retained_module_summaries": 1002,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5482,
+              "retained_snapshots": 2,
+              "snapshot_map_items": 2002
+            },
+            "actual": {
+              "answers_sha256": "d5f494ea2347592fe6f1ec02a1baffe3aff2bfcdcdb677bb5ed27df39ac90bce"
+            },
+            "expected": {
+              "answers_sha256": "d5f494ea2347592fe6f1ec02a1baffe3aff2bfcdcdb677bb5ed27df39ac90bce"
+            }
+          },
+          {
+            "case": "newer-edit-while-old-worker-pinned",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 6,
+            "reused": 995,
+            "retained": {
+              "dependency_edges": 5488,
+              "distinct_retained_module_summaries": 1002,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5482,
+              "retained_snapshots": 2,
+              "snapshot_map_items": 2002
+            },
+            "actual": {
+              "answers_sha256": "dfb157b9ffffd47177e2fa620c7b0acca99b56bd7ab086d263ce79fba42a4c71"
+            },
+            "expected": {
+              "answers_sha256": "dfb157b9ffffd47177e2fa620c7b0acca99b56bd7ab086d263ce79fba42a4c71"
+            }
+          },
+          {
+            "case": "stale-worker-completion",
+            "mismatches": 0,
+            "actual": {
+              "latest_answer": [
+                16,
+                [
+                  [
+                    "m0070",
+                    "symbol_0070:v1",
+                    ""
+                  ],
+                  [
+                    "m0071",
+                    "symbol_0071:v1",
+                    ""
+                  ],
+                  [
+                    "m0072",
+                    "symbol_0072:v1",
+                    ""
+                  ],
+                  [
+                    "m0073",
+                    "symbol_0073:v1",
+                    ""
+                  ],
+                  [
+                    "m0074",
+                    "newer-interface",
+                    ""
+                  ],
+                  [
+                    "m0075",
+                    "symbol_0075:v1",
+                    ""
+                  ],
+                  [
+                    "m0076",
+                    "symbol_0076:v1",
+                    ""
+                  ],
+                  [
+                    "m0077",
+                    "symbol_0077:v1",
+                    ""
+                  ],
+                  [
+                    "m0078",
+                    "symbol_0078:v1",
+                    ""
+                  ],
+                  [
+                    "m0079",
+                    "symbol_0079:v1",
+                    ""
+                  ]
+                ],
+                []
+              ],
+              "worker_outcome": "stale"
+            },
+            "expected": {
+              "latest_answer": [
+                16,
+                [
+                  [
+                    "m0070",
+                    "symbol_0070:v1",
+                    ""
+                  ],
+                  [
+                    "m0071",
+                    "symbol_0071:v1",
+                    ""
+                  ],
+                  [
+                    "m0072",
+                    "symbol_0072:v1",
+                    ""
+                  ],
+                  [
+                    "m0073",
+                    "symbol_0073:v1",
+                    ""
+                  ],
+                  [
+                    "m0074",
+                    "newer-interface",
+                    ""
+                  ],
+                  [
+                    "m0075",
+                    "symbol_0075:v1",
+                    ""
+                  ],
+                  [
+                    "m0076",
+                    "symbol_0076:v1",
+                    ""
+                  ],
+                  [
+                    "m0077",
+                    "symbol_0077:v1",
+                    ""
+                  ],
+                  [
+                    "m0078",
+                    "symbol_0078:v1",
+                    ""
+                  ],
+                  [
+                    "m0079",
+                    "symbol_0079:v1",
+                    ""
+                  ]
+                ],
+                []
+              ],
+              "worker_outcome": "stale"
+            }
+          },
+          {
+            "case": "stale-worker-completion-after-retirement",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 0,
+            "reused": 1001,
+            "retained": {
+              "dependency_edges": 5488,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5482,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "dfb157b9ffffd47177e2fa620c7b0acca99b56bd7ab086d263ce79fba42a4c71"
+            },
+            "expected": {
+              "answers_sha256": "dfb157b9ffffd47177e2fa620c7b0acca99b56bd7ab086d263ce79fba42a4c71"
+            }
+          },
+          {
+            "case": "worker-pinned-intervening-edit",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 6,
+            "reused": 995,
+            "retained": {
+              "dependency_edges": 5488,
+              "distinct_retained_module_summaries": 1002,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5482,
+              "retained_snapshots": 2,
+              "snapshot_map_items": 2002
+            },
+            "actual": {
+              "answers_sha256": "84dcdd875cbfd98e4307df214302d806b1abca72b99375a85b780712ab4a2ed0"
+            },
+            "expected": {
+              "answers_sha256": "84dcdd875cbfd98e4307df214302d806b1abca72b99375a85b780712ab4a2ed0"
+            }
+          },
+          {
+            "case": "worker-pinned-undo-new-generation",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 6,
+            "reused": 995,
+            "retained": {
+              "dependency_edges": 5488,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5482,
+              "retained_snapshots": 2,
+              "snapshot_map_items": 2002
+            },
+            "actual": {
+              "answers_sha256": "2c955b1443a4ea5d7d06b188d5fb9f82cdfa5b4ea6f1c14b08f4cfefeff7b8aa"
+            },
+            "expected": {
+              "answers_sha256": "2c955b1443a4ea5d7d06b188d5fb9f82cdfa5b4ea6f1c14b08f4cfefeff7b8aa"
+            }
+          },
+          {
+            "case": "stale-completion-after-edit-undo",
+            "mismatches": 0,
+            "actual": {
+              "latest_answer": [
+                18,
+                [
+                  [
+                    "m0070",
+                    "symbol_0070:v1",
+                    ""
+                  ],
+                  [
+                    "m0071",
+                    "symbol_0071:v1",
+                    ""
+                  ],
+                  [
+                    "m0072",
+                    "symbol_0072:v1",
+                    ""
+                  ],
+                  [
+                    "m0073",
+                    "symbol_0073:v1",
+                    ""
+                  ],
+                  [
+                    "m0074",
+                    "newer-interface",
+                    ""
+                  ],
+                  [
+                    "m0075",
+                    "symbol_0075:v1",
+                    ""
+                  ],
+                  [
+                    "m0076",
+                    "symbol_0076:v1",
+                    ""
+                  ],
+                  [
+                    "m0077",
+                    "symbol_0077:v1",
+                    ""
+                  ],
+                  [
+                    "m0078",
+                    "symbol_0078:v1",
+                    ""
+                  ],
+                  [
+                    "m0079",
+                    "symbol_0079:v1",
+                    ""
+                  ]
+                ],
+                []
+              ],
+              "worker_outcome": "stale"
+            },
+            "expected": {
+              "latest_answer": [
+                18,
+                [
+                  [
+                    "m0070",
+                    "symbol_0070:v1",
+                    ""
+                  ],
+                  [
+                    "m0071",
+                    "symbol_0071:v1",
+                    ""
+                  ],
+                  [
+                    "m0072",
+                    "symbol_0072:v1",
+                    ""
+                  ],
+                  [
+                    "m0073",
+                    "symbol_0073:v1",
+                    ""
+                  ],
+                  [
+                    "m0074",
+                    "newer-interface",
+                    ""
+                  ],
+                  [
+                    "m0075",
+                    "symbol_0075:v1",
+                    ""
+                  ],
+                  [
+                    "m0076",
+                    "symbol_0076:v1",
+                    ""
+                  ],
+                  [
+                    "m0077",
+                    "symbol_0077:v1",
+                    ""
+                  ],
+                  [
+                    "m0078",
+                    "symbol_0078:v1",
+                    ""
+                  ],
+                  [
+                    "m0079",
+                    "symbol_0079:v1",
+                    ""
+                  ]
+                ],
+                []
+              ],
+              "worker_outcome": "stale"
+            }
+          },
+          {
+            "case": "stale-completion-after-edit-undo-after-retirement",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 0,
+            "reused": 1001,
+            "retained": {
+              "dependency_edges": 5488,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5482,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "2c955b1443a4ea5d7d06b188d5fb9f82cdfa5b4ea6f1c14b08f4cfefeff7b8aa"
+            },
+            "expected": {
+              "answers_sha256": "2c955b1443a4ea5d7d06b188d5fb9f82cdfa5b4ea6f1c14b08f4cfefeff7b8aa"
+            }
+          },
+          {
+            "case": "repeat-body-edit-00",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 0,
+            "reused": 1001,
+            "retained": {
+              "dependency_edges": 5488,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5482,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "6c654724befdac5234d4219ae5db420de86076b044ce347246565c751afc790e"
+            },
+            "expected": {
+              "answers_sha256": "6c654724befdac5234d4219ae5db420de86076b044ce347246565c751afc790e"
+            }
+          },
+          {
+            "case": "repeat-body-edit-01",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 0,
+            "reused": 1001,
+            "retained": {
+              "dependency_edges": 5488,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5482,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "286069ea05b47aaed31b2e4c2a0cf6bcef34a9858fe352f7d9edcaafa8270307"
+            },
+            "expected": {
+              "answers_sha256": "286069ea05b47aaed31b2e4c2a0cf6bcef34a9858fe352f7d9edcaafa8270307"
+            }
+          },
+          {
+            "case": "repeat-body-edit-02",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 0,
+            "reused": 1001,
+            "retained": {
+              "dependency_edges": 5488,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5482,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "39262e5fe5808c2a572ab32724c3277f9d7d0810c1890b4b577a7371e07f03f1"
+            },
+            "expected": {
+              "answers_sha256": "39262e5fe5808c2a572ab32724c3277f9d7d0810c1890b4b577a7371e07f03f1"
+            }
+          },
+          {
+            "case": "repeat-body-edit-03",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 0,
+            "reused": 1001,
+            "retained": {
+              "dependency_edges": 5488,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5482,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "9ddbe0b4180eec058be0d5144c16122fee1f12d93158dc206b5bd70aa383d3c0"
+            },
+            "expected": {
+              "answers_sha256": "9ddbe0b4180eec058be0d5144c16122fee1f12d93158dc206b5bd70aa383d3c0"
+            }
+          },
+          {
+            "case": "repeat-body-edit-04",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 0,
+            "reused": 1001,
+            "retained": {
+              "dependency_edges": 5488,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5482,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "83e310f52f955990505ece43a94075be55f2aaf476efc29a07baf3695fef0617"
+            },
+            "expected": {
+              "answers_sha256": "83e310f52f955990505ece43a94075be55f2aaf476efc29a07baf3695fef0617"
+            }
+          },
+          {
+            "case": "repeat-body-edit-05",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 0,
+            "reused": 1001,
+            "retained": {
+              "dependency_edges": 5488,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5482,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "0699cebc3a53330e1976baf3613d43e79db09876a6f54c0aaee96c2453856aad"
+            },
+            "expected": {
+              "answers_sha256": "0699cebc3a53330e1976baf3613d43e79db09876a6f54c0aaee96c2453856aad"
+            }
+          },
+          {
+            "case": "repeat-body-edit-06",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 0,
+            "reused": 1001,
+            "retained": {
+              "dependency_edges": 5488,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5482,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "e76714ea0babe352e3247fd17fb145e7530451e356600cd48d1559827b2179f4"
+            },
+            "expected": {
+              "answers_sha256": "e76714ea0babe352e3247fd17fb145e7530451e356600cd48d1559827b2179f4"
+            }
+          },
+          {
+            "case": "repeat-body-edit-07",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 0,
+            "reused": 1001,
+            "retained": {
+              "dependency_edges": 5488,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5482,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "ebc06e1b35938b3b1500152ef9762100a8fcabf04b6e7c6f1ae894a7c1bf3f3c"
+            },
+            "expected": {
+              "answers_sha256": "ebc06e1b35938b3b1500152ef9762100a8fcabf04b6e7c6f1ae894a7c1bf3f3c"
+            }
+          },
+          {
+            "case": "repeat-body-edit-08",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 0,
+            "reused": 1001,
+            "retained": {
+              "dependency_edges": 5488,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5482,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "884c208abd4a9b50e3b368379d2a2d8a533809de520520d3aa48b3f441a32c96"
+            },
+            "expected": {
+              "answers_sha256": "884c208abd4a9b50e3b368379d2a2d8a533809de520520d3aa48b3f441a32c96"
+            }
+          },
+          {
+            "case": "repeat-body-edit-09",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 0,
+            "reused": 1001,
+            "retained": {
+              "dependency_edges": 5488,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5482,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "65a98b5d22ecd4c49f74cde699de3d3e1cb285b5017eaf66e72d749efcda4097"
+            },
+            "expected": {
+              "answers_sha256": "65a98b5d22ecd4c49f74cde699de3d3e1cb285b5017eaf66e72d749efcda4097"
+            }
+          },
+          {
+            "case": "repeat-body-edit-10",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 0,
+            "reused": 1001,
+            "retained": {
+              "dependency_edges": 5488,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5482,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "185631166373de8b0f931c8582c408da3aefc1d9a9172bae4b863d87c24034bd"
+            },
+            "expected": {
+              "answers_sha256": "185631166373de8b0f931c8582c408da3aefc1d9a9172bae4b863d87c24034bd"
+            }
+          },
+          {
+            "case": "repeat-body-edit-11",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 0,
+            "reused": 1001,
+            "retained": {
+              "dependency_edges": 5488,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5482,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "6bc6386349fa97d2d52bb0d731b42a1d65db9adba3cd0f9a9f5dbec22be12383"
+            },
+            "expected": {
+              "answers_sha256": "6bc6386349fa97d2d52bb0d731b42a1d65db9adba3cd0f9a9f5dbec22be12383"
+            }
+          },
+          {
+            "case": "repeat-body-edit-12",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 0,
+            "reused": 1001,
+            "retained": {
+              "dependency_edges": 5488,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5482,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "68b6bd9f22af89074e2c97f02a403a0860eff3f9e02d22b6d1432262f2904615"
+            },
+            "expected": {
+              "answers_sha256": "68b6bd9f22af89074e2c97f02a403a0860eff3f9e02d22b6d1432262f2904615"
+            }
+          },
+          {
+            "case": "repeat-body-edit-13",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 0,
+            "reused": 1001,
+            "retained": {
+              "dependency_edges": 5488,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5482,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "1c634640e016ace12450635ebb6435aae795069ab60b4790a505fde1360e4b0b"
+            },
+            "expected": {
+              "answers_sha256": "1c634640e016ace12450635ebb6435aae795069ab60b4790a505fde1360e4b0b"
+            }
+          },
+          {
+            "case": "repeat-body-edit-14",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 0,
+            "reused": 1001,
+            "retained": {
+              "dependency_edges": 5488,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5482,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "44b505a3913ada02f0225e7d6e366f530963d6bfb907347460789ce85a04d641"
+            },
+            "expected": {
+              "answers_sha256": "44b505a3913ada02f0225e7d6e366f530963d6bfb907347460789ce85a04d641"
+            }
+          },
+          {
+            "case": "repeat-body-edit-15",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 0,
+            "reused": 1001,
+            "retained": {
+              "dependency_edges": 5488,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5482,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "b1b6474b688b30cd5fa58a8c540a329c6becc15eedae30d6c365ef2a941dcd34"
+            },
+            "expected": {
+              "answers_sha256": "b1b6474b688b30cd5fa58a8c540a329c6becc15eedae30d6c365ef2a941dcd34"
+            }
+          },
+          {
+            "case": "repeat-body-edit-16",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 0,
+            "reused": 1001,
+            "retained": {
+              "dependency_edges": 5488,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5482,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "f5f4052471db4dd5fdaeff87858f5466e72ed08fa039c430222188764a21fc71"
+            },
+            "expected": {
+              "answers_sha256": "f5f4052471db4dd5fdaeff87858f5466e72ed08fa039c430222188764a21fc71"
+            }
+          },
+          {
+            "case": "repeat-body-edit-17",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 0,
+            "reused": 1001,
+            "retained": {
+              "dependency_edges": 5488,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5482,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "906d82d67afb0977a677f3127682b40a5875feec603c7c1919a83880966fa7a4"
+            },
+            "expected": {
+              "answers_sha256": "906d82d67afb0977a677f3127682b40a5875feec603c7c1919a83880966fa7a4"
+            }
+          },
+          {
+            "case": "repeat-body-edit-18",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 0,
+            "reused": 1001,
+            "retained": {
+              "dependency_edges": 5488,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5482,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "686d3442dc8471277a91eee822d90c7c1137efa473d2169c6ac69f7b4322b4e9"
+            },
+            "expected": {
+              "answers_sha256": "686d3442dc8471277a91eee822d90c7c1137efa473d2169c6ac69f7b4322b4e9"
+            }
+          },
+          {
+            "case": "repeat-body-edit-19",
+            "queries": 1001,
+            "mismatches": 0,
+            "recomputed": 0,
+            "reused": 1001,
+            "retained": {
+              "dependency_edges": 5488,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5482,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "actual": {
+              "answers_sha256": "0505dfffdfedd311df3a904f82dcbbab9aaaba9628bb699bb437ccbf4de2dad3"
+            },
+            "expected": {
+              "answers_sha256": "0505dfffdfedd311df3a904f82dcbbab9aaaba9628bb699bb437ccbf4de2dad3"
+            }
+          }
+        ]
+      },
+      {
+        "variant": "omit-negative-dependencies",
+        "child_pid": 3264921,
+        "exit_status": 1,
+        "process_wall_ns": 613097004,
+        "stderr": "",
+        "observation": {
+          "contract_pass": false,
+          "cyclic_gc_enabled": false,
+          "elapsed_ns": 574476578,
+          "final_counts": {
+            "cancellation_checkpoints": 224563,
+            "dependency_edges": 5462,
+            "distinct_retained_module_summaries": 1001,
+            "memo_nodes": 1001,
+            "recomputed": 1062,
+            "retained_memo_facts": 5456,
+            "retained_snapshots": 1,
+            "reused": 39981,
+            "snapshot_map_items": 1001
+          },
+          "fixture_identity_sha256": "182290c321aba2244646720cff97b5052a630c733c9e3ac5e3ddc611239f7b60",
+          "initial_modules": 1000,
+          "invariant_failures": [],
+          "mismatch_count": 218,
+          "parser": "omitted; explicit immutable declaration/import summaries",
+          "pid": 3264921,
+          "variant": "omit-negative-dependencies"
+        },
+        "cases": [
+          {
+            "actual": {
+              "answers_sha256": "e62494ba1774511f71d4663f1aca1804f91a6affc051df56c485796a46f003b7"
+            },
+            "cancellation_checkpoints": 5501,
+            "candidate_ns": 2555170,
+            "case": "missing-module-created",
+            "counterexamples": [
+              {
+                "actual_diagnostics": [
+                  [
+                    "future",
+                    "missing"
+                  ]
+                ],
+                "actual_generation": 4,
+                "expected_diagnostics": [],
+                "expected_generation": 4,
+                "extra_facts": [],
+                "missing_facts": [
+                  [
+                    "future",
+                    "new_symbol",
+                    ""
+                  ]
+                ],
+                "root": "m0019"
+              }
+            ],
+            "expected": {
+              "answers_sha256": "e004ce306b812011e48b295a319b343fb862019a05d30bcbc5829376fbcb26b1"
+            },
+            "fresh_oracle_ns": 5269169,
+            "generation": 4,
+            "input_identity_sha256": "833856c0982ff11ae166307c2476f6ffd133175b11d1d7ea1776ff8a490ccb3d",
+            "mismatches": 1,
+            "queries": 1001,
+            "recomputed": 1,
+            "retained": {
+              "dependency_edges": 5501,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5501,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "reused": 1000
+          }
+        ]
+      },
+      {
+        "variant": "accept-stale-completion",
+        "child_pid": 3264978,
+        "exit_status": 1,
+        "process_wall_ns": 608985211,
+        "stderr": "",
+        "observation": {
+          "contract_pass": false,
+          "cyclic_gc_enabled": false,
+          "elapsed_ns": 571521568,
+          "final_counts": {
+            "cancellation_checkpoints": 225514,
+            "dependency_edges": 5488,
+            "distinct_retained_module_summaries": 1001,
+            "memo_nodes": 1001,
+            "recomputed": 1069,
+            "retained_memo_facts": 5482,
+            "retained_snapshots": 1,
+            "reused": 39974,
+            "snapshot_map_items": 1001
+          },
+          "fixture_identity_sha256": "182290c321aba2244646720cff97b5052a630c733c9e3ac5e3ddc611239f7b60",
+          "initial_modules": 1000,
+          "invariant_failures": [
+            "old worker cannot publish as a current response",
+            "old worker cannot publish as a current response"
+          ],
+          "mismatch_count": 2,
+          "parser": "omitted; explicit immutable declaration/import summaries",
+          "pid": 3264978,
+          "variant": "accept-stale-completion"
+        },
+        "cases": [
+          {
+            "actual": {
+              "latest_answer": [
+                15,
+                [
+                  [
+                    "m0070",
+                    "symbol_0070:v1",
+                    ""
+                  ],
+                  [
+                    "m0071",
+                    "symbol_0071:v1",
+                    ""
+                  ],
+                  [
+                    "m0072",
+                    "symbol_0072:v1",
+                    ""
+                  ],
+                  [
+                    "m0073",
+                    "symbol_0073:v1",
+                    ""
+                  ],
+                  [
+                    "m0074",
+                    "symbol_0074:v1",
+                    ""
+                  ],
+                  [
+                    "m0075",
+                    "symbol_0075:v1",
+                    ""
+                  ],
+                  [
+                    "m0076",
+                    "symbol_0076:v1",
+                    ""
+                  ],
+                  [
+                    "m0077",
+                    "symbol_0077:v1",
+                    ""
+                  ],
+                  [
+                    "m0078",
+                    "symbol_0078:v1",
+                    ""
+                  ],
+                  [
+                    "m0079",
+                    "symbol_0079:v1",
+                    ""
+                  ]
+                ],
+                []
+              ],
+              "worker_outcome": "complete"
+            },
+            "before_value_sha256": "92b528dadac5b9fd704d43cafa65f425a8bdae9f2dd8959c23023cb3d6917f8b",
+            "case": "stale-worker-completion",
+            "counterexamples": [
+              {
+                "actual_diagnostics": [],
+                "actual_generation": 15,
+                "expected_diagnostics": [],
+                "expected_generation": 16,
+                "extra_facts": [
+                  [
+                    "m0074",
+                    "symbol_0074:v1",
+                    ""
+                  ]
+                ],
+                "missing_facts": [
+                  [
+                    "m0074",
+                    "newer-interface",
+                    ""
+                  ]
+                ],
+                "root": "m0079"
+              }
+            ],
+            "current_value_sha256": "4a8752ecf81cb2d50221649d3180423e2baba81e8b1270f16980eb11e72f5abd",
+            "expected": {
+              "latest_answer": [
+                16,
+                [
+                  [
+                    "m0070",
+                    "symbol_0070:v1",
+                    ""
+                  ],
+                  [
+                    "m0071",
+                    "symbol_0071:v1",
+                    ""
+                  ],
+                  [
+                    "m0072",
+                    "symbol_0072:v1",
+                    ""
+                  ],
+                  [
+                    "m0073",
+                    "symbol_0073:v1",
+                    ""
+                  ],
+                  [
+                    "m0074",
+                    "newer-interface",
+                    ""
+                  ],
+                  [
+                    "m0075",
+                    "symbol_0075:v1",
+                    ""
+                  ],
+                  [
+                    "m0076",
+                    "symbol_0076:v1",
+                    ""
+                  ],
+                  [
+                    "m0077",
+                    "symbol_0077:v1",
+                    ""
+                  ],
+                  [
+                    "m0078",
+                    "symbol_0078:v1",
+                    ""
+                  ],
+                  [
+                    "m0079",
+                    "symbol_0079:v1",
+                    ""
+                  ]
+                ],
+                []
+              ],
+              "worker_outcome": "stale"
+            },
+            "generation": 16,
+            "mismatches": 1,
+            "schedule": [
+              "old-query-prepared",
+              "newer-edit-while-old-worker-pinned",
+              "old-worker-released"
+            ],
+            "values_restored": false,
+            "worker": {
+              "checkpoints": 10,
+              "outcome": "complete",
+              "prepared_generation": 15
+            },
+            "worker_blocked_retention": {
+              "distinct_retained_module_summaries": 1002,
+              "retained_snapshots": 2,
+              "snapshot_map_items": 2002
+            }
+          }
+        ]
+      },
+      {
+        "variant": "publish-cancelled-prefix",
+        "child_pid": 3265006,
+        "exit_status": 1,
+        "process_wall_ns": 602157985,
+        "stderr": "",
+        "observation": {
+          "contract_pass": false,
+          "cyclic_gc_enabled": false,
+          "elapsed_ns": 563232842,
+          "final_counts": {
+            "cancellation_checkpoints": 225509,
+            "dependency_edges": 5488,
+            "distinct_retained_module_summaries": 1001,
+            "memo_nodes": 1001,
+            "recomputed": 1068,
+            "retained_memo_facts": 5482,
+            "retained_snapshots": 1,
+            "reused": 39975,
+            "snapshot_map_items": 1001
+          },
+          "fixture_identity_sha256": "182290c321aba2244646720cff97b5052a630c733c9e3ac5e3ddc611239f7b60",
+          "initial_modules": 1000,
+          "invariant_failures": [
+            "cancelled discovery publishes no partial memo"
+          ],
+          "mismatch_count": 1,
+          "parser": "omitted; explicit immutable declaration/import summaries",
+          "pid": 3265006,
+          "variant": "publish-cancelled-prefix"
+        },
+        "cases": [
+          {
+            "actual": {
+              "answers_sha256": "87ef51efa525109fd57020abdc74bf9fcb92b0865fe82339788c792838fd2488"
+            },
+            "after_cancelled_owner_advance": {
+              "distinct_retained_module_summaries": 1001,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "before_cancelled_owner_advance": {
+              "distinct_retained_module_summaries": 1002,
+              "retained_snapshots": 2,
+              "snapshot_map_items": 2002
+            },
+            "cancellation_checkpoints": 5491,
+            "cancelled_query": {
+              "actual": "cancelled",
+              "actual_memos_after_cancel": 1,
+              "checkpoint": 4,
+              "expected": "cancelled",
+              "expected_memos_after_cancel": 0
+            },
+            "candidate_ns": 9255496,
+            "case": "cancel-inside-discovery-then-query",
+            "counterexamples": [
+              {
+                "actual_diagnostics": [],
+                "actual_generation": 14,
+                "expected_diagnostics": [],
+                "expected_generation": 14,
+                "extra_facts": [],
+                "missing_facts": [
+                  [
+                    "m0060",
+                    "symbol_0060:v1",
+                    ""
+                  ],
+                  [
+                    "m0061",
+                    "symbol_0061:v1",
+                    ""
+                  ],
+                  [
+                    "m0062",
+                    "symbol_0062:v1",
+                    ""
+                  ],
+                  [
+                    "m0063",
+                    "symbol_0063:v1",
+                    ""
+                  ],
+                  [
+                    "m0064",
+                    "symbol_0064:v1",
+                    ""
+                  ],
+                  [
+                    "m0065",
+                    "symbol_0065:v1",
+                    ""
+                  ],
+                  [
+                    "m0066",
+                    "symbol_0066:v1",
+                    ""
+                  ]
+                ],
+                "root": "m0069"
+              }
+            ],
+            "expected": {
+              "answers_sha256": "2d3b5eef5a3ef0a953644fa0382af31d88d54d7c2d4e5626c7c151ac410f5477"
+            },
+            "fresh_oracle_ns": 5711803,
+            "generation": 14,
+            "input_identity_sha256": "920c8cf5946b4d15f5944c16de271a865318c466e8b074c9107c227d48157cf5",
+            "mismatches": 1,
+            "queries": 1001,
+            "recomputed": 1000,
+            "retained": {
+              "dependency_edges": 5481,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5475,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "reused": 1
+          }
+        ]
+      },
+      {
+        "variant": "omit-generator-identity",
+        "child_pid": 3265222,
+        "exit_status": 1,
+        "process_wall_ns": 604618805,
+        "stderr": "",
+        "observation": {
+          "contract_pass": false,
+          "cyclic_gc_enabled": false,
+          "elapsed_ns": 565967272,
+          "final_counts": {
+            "cancellation_checkpoints": 225499,
+            "dependency_edges": 5488,
+            "distinct_retained_module_summaries": 1001,
+            "memo_nodes": 1001,
+            "recomputed": 1067,
+            "retained_memo_facts": 5482,
+            "retained_snapshots": 1,
+            "reused": 39976,
+            "snapshot_map_items": 1001
+          },
+          "fixture_identity_sha256": "182290c321aba2244646720cff97b5052a630c733c9e3ac5e3ddc611239f7b60",
+          "initial_modules": 1000,
+          "invariant_failures": [],
+          "mismatch_count": 1,
+          "parser": "omitted; explicit immutable declaration/import summaries",
+          "pid": 3265222,
+          "variant": "omit-generator-identity"
+        },
+        "cases": [
+          {
+            "actual": {
+              "answers_sha256": "41ec323bf9125fd6cd4571ebc736c58a08c8de3640d20ae2aff3c7928c2daa18"
+            },
+            "cancellation_checkpoints": 5502,
+            "candidate_ns": 2482822,
+            "case": "generator-identity-changed-same-output",
+            "counterexamples": [
+              {
+                "actual_diagnostics": [],
+                "actual_generation": 7,
+                "expected_diagnostics": [],
+                "expected_generation": 7,
+                "extra_facts": [
+                  [
+                    "m0999",
+                    "captured-output-A",
+                    "746f6f6c2d76317c617267733d417c656e763d45"
+                  ]
+                ],
+                "missing_facts": [
+                  [
+                    "m0999",
+                    "captured-output-A",
+                    "746f6f6c2d76327c617267733d417c656e763d45"
+                  ]
+                ],
+                "root": "m0999"
+              }
+            ],
+            "expected": {
+              "answers_sha256": "d5796afcc63d5419cc5d3a3e5a87f380afbe381eab528290c2d9724c72cf1e2c"
+            },
+            "fresh_oracle_ns": 5416810,
+            "generation": 7,
+            "input_identity_sha256": "2b814088975315ef4c3c9b6d5c800c748c41da2e6616fa1ddee424034a52ab9b",
+            "mismatches": 1,
+            "queries": 1001,
+            "recomputed": 0,
+            "retained": {
+              "dependency_edges": 5502,
+              "distinct_retained_module_summaries": 1001,
+              "memo_nodes": 1001,
+              "retained_memo_facts": 5502,
+              "retained_snapshots": 1,
+              "snapshot_map_items": 1001
+            },
+            "reused": 1001
+          }
+        ]
+      }
+    ]
+  }
+}

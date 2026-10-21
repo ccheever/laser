@@ -1,0 +1,96 @@
+--- a/revisions/model.py
++++ b/revisions/model.py
+@@ -5,6 +5,7 @@
+ import argparse
+ from collections import deque
+ from dataclasses import dataclass, replace
++import gc
+ import hashlib
+ import json
+ import os
+@@ -176,35 +177,39 @@
+         self.recomputed += 1
+         dependencies, facts, diagnostics = {}, set(), set()
+         visiting, visited = set(), set()
+-
+-        def discover(name):
+-            token.check()
+-            if name in visiting:
+-                diagnostics.add((root, "cycle-reachable"))
+-                return
+-            if name in visited:
+-                return
+-            source = snapshot.modules.get(name)
+-            if source is not None or self.variant != "omit-negative-dependencies":
+-                dependencies[name] = self.stamp(source)
+-            visited.add(name)
+-            if source is None:
+-                diagnostics.add((name, "missing"))
+-                return
+-            if not source.valid:
+-                diagnostics.add((name, "invalid-summary"))
+-                return
+-            if not source.generation_ok:
+-                diagnostics.add((name, "generation-failed"))
+-                return
+-            facts.update((name, declaration, source.generator.hex()) for declaration in source.declarations)
+-            visiting.add(name)
+-            for dependency in source.imports:
+-                discover(dependency)
+-            visiting.remove(name)
+-
++        # A self-recursive nested function forms a closure cycle that keeps this
++        # snapshot alive until cyclic GC. Explicit enter/exit frames preserve DFS
++        # ordering without owning any reference back to the traversal itself.
++        pending = [(root, False)]
+         try:
+-            discover(root)
++            while pending:
++                name, exiting = pending.pop()
++                if exiting:
++                    visiting.remove(name)
++                    continue
++                token.check()
++                if name in visiting:
++                    diagnostics.add((root, "cycle-reachable"))
++                    continue
++                if name in visited:
++                    continue
++                source = snapshot.modules.get(name)
++                if source is not None or self.variant != "omit-negative-dependencies":
++                    dependencies[name] = self.stamp(source)
++                visited.add(name)
++                if source is None:
++                    diagnostics.add((name, "missing"))
++                    continue
++                if not source.valid:
++                    diagnostics.add((name, "invalid-summary"))
++                    continue
++                if not source.generation_ok:
++                    diagnostics.add((name, "generation-failed"))
++                    continue
++                facts.update((name, declaration, source.generator.hex()) for declaration in source.declarations)
++                visiting.add(name)
++                pending.append((name, True))
++                pending.extend((dependency, False) for dependency in reversed(source.imports))
+         except Cancelled:
+             if self.variant == "publish-cancelled-prefix":
+                 # The deliberate bug promotes discovered facts before completion.
+@@ -461,6 +466,7 @@
+     failures = sum(case["mismatches"] for case in cases)
+     return {"variant": variant, "pid": os.getpid(), "fixture_identity_sha256": fixture_identity,
+             "initial_modules": 1000, "parser": "omitted; explicit immutable declaration/import summaries",
++            "cyclic_gc_enabled": gc.isenabled(),
+             "contract_pass": failures == 0 and not invariant_failures,
+             "mismatch_count": failures, "invariant_failures": invariant_failures,
+             "cases": cases, "final_counts": {**index.counts(), **registry.counts()},
+@@ -472,6 +478,9 @@
+     parser.add_argument("--variant", default="candidate", choices=["candidate", "omit-negative-dependencies",
+                         "accept-stale-completion", "publish-cancelled-prefix", "omit-generator-identity"])
+     args = parser.parse_args()
++    # Retention assertions must not pass merely because an allocation happened
++    # to trigger collection of a snapshot-owning reference cycle.
++    gc.disable()
+     result = run(args.variant)
+     print(json.dumps(result, sort_keys=True))
+     return 0 if result["contract_pass"] else 1

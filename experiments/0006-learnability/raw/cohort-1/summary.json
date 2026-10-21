@@ -1,0 +1,794 @@
+{
+  "n": 124,
+  "arms": [
+    {
+      "provider": "claude",
+      "study": "semantics",
+      "arm": "baseline",
+      "n": 8,
+      "passed": 4,
+      "statuses": {
+        "completed": 8
+      },
+      "median_seconds": 3.1286628749999985,
+      "p95_seconds": 6.428077844199996,
+      "total_calls": 8,
+      "median_first_accepted_edit_seconds": null,
+      "median_prompt_bytes": 2849.0,
+      "total_output_tokens": 552,
+      "usage": {
+        "output_tokens": 552,
+        "reported_input_tokens": 16,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 13687,
+        "calls_with_usage": 8
+      }
+    },
+    {
+      "provider": "claude",
+      "study": "semantics",
+      "arm": "context_last",
+      "n": 8,
+      "passed": 4,
+      "statuses": {
+        "completed": 8
+      },
+      "median_seconds": 3.7334215204999994,
+      "p95_seconds": 4.849100410100004,
+      "total_calls": 8,
+      "median_first_accepted_edit_seconds": null,
+      "median_prompt_bytes": 2873.0,
+      "total_output_tokens": 631,
+      "usage": {
+        "output_tokens": 631,
+        "reported_input_tokens": 16,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 13829,
+        "calls_with_usage": 8
+      }
+    },
+    {
+      "provider": "claude",
+      "study": "semantics",
+      "arm": "traces",
+      "n": 8,
+      "passed": 4,
+      "statuses": {
+        "completed": 8
+      },
+      "median_seconds": 4.411764562500007,
+      "p95_seconds": 9.280249191999996,
+      "total_calls": 8,
+      "median_first_accepted_edit_seconds": null,
+      "median_prompt_bytes": 3170.0,
+      "total_output_tokens": 685,
+      "usage": {
+        "output_tokens": 685,
+        "reported_input_tokens": 16,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 14709,
+        "calls_with_usage": 8
+      }
+    },
+    {
+      "provider": "claude",
+      "study": "semantics",
+      "arm": "unfamiliar",
+      "n": 8,
+      "passed": 3,
+      "statuses": {
+        "completed": 8
+      },
+      "median_seconds": 3.6335056665000014,
+      "p95_seconds": 5.5154904437500045,
+      "total_calls": 8,
+      "median_first_accepted_edit_seconds": null,
+      "median_prompt_bytes": 3802.5,
+      "total_output_tokens": 884,
+      "usage": {
+        "output_tokens": 884,
+        "reported_input_tokens": 16,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 18825,
+        "calls_with_usage": 8
+      }
+    },
+    {
+      "provider": "claude",
+      "study": "boundaries",
+      "arm": "curated",
+      "n": 6,
+      "passed": 5,
+      "statuses": {
+        "completed": 6
+      },
+      "median_seconds": 5.477907749999996,
+      "p95_seconds": 7.1595376559999995,
+      "total_calls": 6,
+      "median_first_accepted_edit_seconds": null,
+      "median_prompt_bytes": 1642.5,
+      "total_output_tokens": 1307,
+      "usage": {
+        "output_tokens": 1307,
+        "reported_input_tokens": 12,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 7340,
+        "calls_with_usage": 6
+      }
+    },
+    {
+      "provider": "claude",
+      "study": "boundaries",
+      "arm": "explicit",
+      "n": 6,
+      "passed": 4,
+      "statuses": {
+        "completed": 6
+      },
+      "median_seconds": 3.8460438334999996,
+      "p95_seconds": 5.025997031250006,
+      "total_calls": 6,
+      "median_first_accepted_edit_seconds": null,
+      "median_prompt_bytes": 1991.5,
+      "total_output_tokens": 1263,
+      "usage": {
+        "output_tokens": 1263,
+        "reported_input_tokens": 12,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 7990,
+        "calls_with_usage": 6
+      }
+    },
+    {
+      "provider": "claude",
+      "study": "boundaries",
+      "arm": "ordinary",
+      "n": 6,
+      "passed": 4,
+      "statuses": {
+        "completed": 6
+      },
+      "median_seconds": 5.254461104000001,
+      "p95_seconds": 6.758665666500015,
+      "total_calls": 6,
+      "median_first_accepted_edit_seconds": null,
+      "median_prompt_bytes": 1646.5,
+      "total_output_tokens": 1261,
+      "usage": {
+        "output_tokens": 1261,
+        "reported_input_tokens": 12,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 7323,
+        "calls_with_usage": 6
+      }
+    },
+    {
+      "provider": "claude",
+      "study": "construction",
+      "arm": "batch",
+      "n": 6,
+      "passed": 6,
+      "statuses": {
+        "completed": 6
+      },
+      "median_seconds": 3.724303416499996,
+      "p95_seconds": 9.398256531000001,
+      "total_calls": 7,
+      "median_first_accepted_edit_seconds": 3.723376895499996,
+      "median_prompt_bytes": 3427.5,
+      "total_output_tokens": 1380,
+      "usage": {
+        "output_tokens": 1380,
+        "reported_input_tokens": 14,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 14634,
+        "calls_with_usage": 7
+      }
+    },
+    {
+      "provider": "claude",
+      "study": "construction",
+      "arm": "whole",
+      "n": 6,
+      "passed": 6,
+      "statuses": {
+        "completed": 6
+      },
+      "median_seconds": 3.4094826040000044,
+      "p95_seconds": 7.986698989999999,
+      "total_calls": 7,
+      "median_first_accepted_edit_seconds": 3.406942708000006,
+      "median_prompt_bytes": 2987.5,
+      "total_output_tokens": 897,
+      "usage": {
+        "output_tokens": 897,
+        "reported_input_tokens": 14,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 13369,
+        "calls_with_usage": 7
+      }
+    },
+    {
+      "provider": "grok",
+      "study": "semantics",
+      "arm": "baseline",
+      "n": 8,
+      "passed": 8,
+      "statuses": {
+        "completed": 8
+      },
+      "median_seconds": 7.485414646000006,
+      "p95_seconds": 10.582262895949995,
+      "total_calls": 8,
+      "median_first_accepted_edit_seconds": null,
+      "median_prompt_bytes": 2849.0,
+      "total_output_tokens": 5072,
+      "usage": {
+        "output_tokens": 5072,
+        "reported_input_tokens": 51746,
+        "cache_read_input_tokens": 11520,
+        "cache_creation_input_tokens": 0,
+        "calls_with_usage": 8
+      }
+    },
+    {
+      "provider": "grok",
+      "study": "semantics",
+      "arm": "context_last",
+      "n": 8,
+      "passed": 8,
+      "statuses": {
+        "completed": 8
+      },
+      "median_seconds": 7.262734333000012,
+      "p95_seconds": 11.113468826849981,
+      "total_calls": 8,
+      "median_first_accepted_edit_seconds": null,
+      "median_prompt_bytes": 2873.0,
+      "total_output_tokens": 5097,
+      "usage": {
+        "output_tokens": 5097,
+        "reported_input_tokens": 52941,
+        "cache_read_input_tokens": 10368,
+        "cache_creation_input_tokens": 0,
+        "calls_with_usage": 8
+      }
+    },
+    {
+      "provider": "grok",
+      "study": "semantics",
+      "arm": "traces",
+      "n": 8,
+      "passed": 8,
+      "statuses": {
+        "completed": 8
+      },
+      "median_seconds": 7.849322938,
+      "p95_seconds": 15.160484682899998,
+      "total_calls": 8,
+      "median_first_accepted_edit_seconds": null,
+      "median_prompt_bytes": 3170.0,
+      "total_output_tokens": 5944,
+      "usage": {
+        "output_tokens": 5944,
+        "reported_input_tokens": 50263,
+        "cache_read_input_tokens": 13824,
+        "cache_creation_input_tokens": 0,
+        "calls_with_usage": 8
+      }
+    },
+    {
+      "provider": "grok",
+      "study": "semantics",
+      "arm": "unfamiliar",
+      "n": 8,
+      "passed": 8,
+      "statuses": {
+        "completed": 8
+      },
+      "median_seconds": 9.183882125499991,
+      "p95_seconds": 10.894379902300003,
+      "total_calls": 8,
+      "median_first_accepted_edit_seconds": null,
+      "median_prompt_bytes": 3802.5,
+      "total_output_tokens": 6694,
+      "usage": {
+        "output_tokens": 6694,
+        "reported_input_tokens": 54825,
+        "cache_read_input_tokens": 12672,
+        "cache_creation_input_tokens": 0,
+        "calls_with_usage": 8
+      }
+    },
+    {
+      "provider": "grok",
+      "study": "boundaries",
+      "arm": "curated",
+      "n": 6,
+      "passed": 6,
+      "statuses": {
+        "completed": 6
+      },
+      "median_seconds": 7.183946479,
+      "p95_seconds": 21.34221095825,
+      "total_calls": 6,
+      "median_first_accepted_edit_seconds": null,
+      "median_prompt_bytes": 1642.5,
+      "total_output_tokens": 5367,
+      "usage": {
+        "output_tokens": 5367,
+        "reported_input_tokens": 34936,
+        "cache_read_input_tokens": 10368,
+        "cache_creation_input_tokens": 0,
+        "calls_with_usage": 6
+      }
+    },
+    {
+      "provider": "grok",
+      "study": "boundaries",
+      "arm": "explicit",
+      "n": 6,
+      "passed": 6,
+      "statuses": {
+        "completed": 6
+      },
+      "median_seconds": 6.5254506459999995,
+      "p95_seconds": 16.287616010750003,
+      "total_calls": 6,
+      "median_first_accepted_edit_seconds": null,
+      "median_prompt_bytes": 1991.5,
+      "total_output_tokens": 4460,
+      "usage": {
+        "output_tokens": 4460,
+        "reported_input_tokens": 36474,
+        "cache_read_input_tokens": 9216,
+        "cache_creation_input_tokens": 0,
+        "calls_with_usage": 6
+      }
+    },
+    {
+      "provider": "grok",
+      "study": "boundaries",
+      "arm": "ordinary",
+      "n": 6,
+      "passed": 6,
+      "statuses": {
+        "completed": 6
+      },
+      "median_seconds": 6.698889937499999,
+      "p95_seconds": 18.654458374499995,
+      "total_calls": 6,
+      "median_first_accepted_edit_seconds": null,
+      "median_prompt_bytes": 1646.5,
+      "total_output_tokens": 4906,
+      "usage": {
+        "output_tokens": 4906,
+        "reported_input_tokens": 36106,
+        "cache_read_input_tokens": 9216,
+        "cache_creation_input_tokens": 0,
+        "calls_with_usage": 6
+      }
+    },
+    {
+      "provider": "grok",
+      "study": "construction",
+      "arm": "batch",
+      "n": 6,
+      "passed": 6,
+      "statuses": {
+        "completed": 6
+      },
+      "median_seconds": 6.166447792000007,
+      "p95_seconds": 11.131433614999992,
+      "total_calls": 6,
+      "median_first_accepted_edit_seconds": 6.1651561880000045,
+      "median_prompt_bytes": 3427.5,
+      "total_output_tokens": 3261,
+      "usage": {
+        "output_tokens": 3261,
+        "reported_input_tokens": 39340,
+        "cache_read_input_tokens": 9216,
+        "cache_creation_input_tokens": 0,
+        "calls_with_usage": 6
+      }
+    },
+    {
+      "provider": "grok",
+      "study": "construction",
+      "arm": "whole",
+      "n": 6,
+      "passed": 6,
+      "statuses": {
+        "completed": 6
+      },
+      "median_seconds": 4.928165104000001,
+      "p95_seconds": 11.805528562750013,
+      "total_calls": 6,
+      "median_first_accepted_edit_seconds": 4.926960208000011,
+      "median_prompt_bytes": 2987.5,
+      "total_output_tokens": 2676,
+      "usage": {
+        "output_tokens": 2676,
+        "reported_input_tokens": 41064,
+        "cache_read_input_tokens": 6912,
+        "cache_creation_input_tokens": 0,
+        "calls_with_usage": 6
+      }
+    }
+  ],
+  "paired_comparisons": [
+    {
+      "provider": "claude",
+      "study": "semantics",
+      "arm": "context_last",
+      "baseline": "baseline",
+      "wins": 0,
+      "losses": 0,
+      "ties": 8,
+      "paired_median_elapsed_delta_seconds": -0.035049541999998546
+    },
+    {
+      "provider": "claude",
+      "study": "semantics",
+      "arm": "traces",
+      "baseline": "baseline",
+      "wins": 0,
+      "losses": 0,
+      "ties": 8,
+      "paired_median_elapsed_delta_seconds": 0.22858364550000232
+    },
+    {
+      "provider": "claude",
+      "study": "semantics",
+      "arm": "unfamiliar",
+      "baseline": "baseline",
+      "wins": 0,
+      "losses": 1,
+      "ties": 7,
+      "paired_median_elapsed_delta_seconds": 0.37766016599999963
+    },
+    {
+      "provider": "claude",
+      "study": "boundaries",
+      "arm": "curated",
+      "baseline": "ordinary",
+      "wins": 1,
+      "losses": 0,
+      "ties": 5,
+      "paired_median_elapsed_delta_seconds": 0.4947442294999984
+    },
+    {
+      "provider": "claude",
+      "study": "boundaries",
+      "arm": "explicit",
+      "baseline": "ordinary",
+      "wins": 0,
+      "losses": 0,
+      "ties": 6,
+      "paired_median_elapsed_delta_seconds": -1.0893939995000022
+    },
+    {
+      "provider": "claude",
+      "study": "construction",
+      "arm": "batch",
+      "baseline": "whole",
+      "wins": 0,
+      "losses": 0,
+      "ties": 6,
+      "paired_median_elapsed_delta_seconds": 0.5065712909999966
+    },
+    {
+      "provider": "grok",
+      "study": "semantics",
+      "arm": "context_last",
+      "baseline": "baseline",
+      "wins": 0,
+      "losses": 0,
+      "ties": 8,
+      "paired_median_elapsed_delta_seconds": 0.2863580629999998
+    },
+    {
+      "provider": "grok",
+      "study": "semantics",
+      "arm": "traces",
+      "baseline": "baseline",
+      "wins": 0,
+      "losses": 0,
+      "ties": 8,
+      "paired_median_elapsed_delta_seconds": 0.7570227714999986
+    },
+    {
+      "provider": "grok",
+      "study": "semantics",
+      "arm": "unfamiliar",
+      "baseline": "baseline",
+      "wins": 0,
+      "losses": 0,
+      "ties": 8,
+      "paired_median_elapsed_delta_seconds": 2.4146898544999984
+    },
+    {
+      "provider": "grok",
+      "study": "boundaries",
+      "arm": "curated",
+      "baseline": "ordinary",
+      "wins": 0,
+      "losses": 0,
+      "ties": 6,
+      "paired_median_elapsed_delta_seconds": 0.865211146000008
+    },
+    {
+      "provider": "grok",
+      "study": "boundaries",
+      "arm": "explicit",
+      "baseline": "ordinary",
+      "wins": 0,
+      "losses": 0,
+      "ties": 6,
+      "paired_median_elapsed_delta_seconds": -0.9263285415000198
+    },
+    {
+      "provider": "grok",
+      "study": "construction",
+      "arm": "batch",
+      "baseline": "whole",
+      "wins": 0,
+      "losses": 0,
+      "ties": 6,
+      "paired_median_elapsed_delta_seconds": 1.2571786875000157
+    }
+  ],
+  "failed_trials": [
+    {
+      "provider": "claude",
+      "id": "boundaries/duration/curated",
+      "status": "completed",
+      "grade": {
+        "details": {
+          "error": "Expecting value: line 1 column 1 (char 0)"
+        },
+        "passed": false
+      }
+    },
+    {
+      "provider": "claude",
+      "id": "boundaries/duration/explicit",
+      "status": "completed",
+      "grade": {
+        "details": {
+          "error": "Expecting value: line 1 column 1 (char 0)"
+        },
+        "passed": false
+      }
+    },
+    {
+      "provider": "claude",
+      "id": "boundaries/duration/ordinary",
+      "status": "completed",
+      "grade": {
+        "details": {
+          "error": "Expecting value: line 1 column 1 (char 0)"
+        },
+        "passed": false
+      }
+    },
+    {
+      "provider": "claude",
+      "id": "boundaries/ledger/explicit",
+      "status": "completed",
+      "grade": {
+        "details": {
+          "error": "Expecting value: line 1 column 1 (char 0)"
+        },
+        "passed": false
+      }
+    },
+    {
+      "provider": "claude",
+      "id": "boundaries/ledger/ordinary",
+      "status": "completed",
+      "grade": {
+        "details": {
+          "error": "Expecting value: line 1 column 1 (char 0)"
+        },
+        "passed": false
+      }
+    },
+    {
+      "provider": "claude",
+      "id": "semantics/alias/baseline",
+      "status": "completed",
+      "grade": {
+        "detail": "Expecting value: line 1 column 1 (char 0)",
+        "passed": false,
+        "reason": "invalid_json"
+      }
+    },
+    {
+      "provider": "claude",
+      "id": "semantics/alias/context_last",
+      "status": "completed",
+      "grade": {
+        "detail": "Expecting value: line 1 column 1 (char 0)",
+        "passed": false,
+        "reason": "invalid_json"
+      }
+    },
+    {
+      "provider": "claude",
+      "id": "semantics/alias/traces",
+      "status": "completed",
+      "grade": {
+        "detail": "Expecting value: line 1 column 1 (char 0)",
+        "passed": false,
+        "reason": "invalid_json"
+      }
+    },
+    {
+      "provider": "claude",
+      "id": "semantics/alias/unfamiliar",
+      "status": "completed",
+      "grade": {
+        "detail": "Expecting value: line 1 column 1 (char 0)",
+        "passed": false,
+        "reason": "invalid_json"
+      }
+    },
+    {
+      "provider": "claude",
+      "id": "semantics/callbacks/baseline",
+      "status": "completed",
+      "grade": {
+        "detail": "Expecting value: line 1 column 1 (char 0)",
+        "passed": false,
+        "reason": "invalid_json"
+      }
+    },
+    {
+      "provider": "claude",
+      "id": "semantics/callbacks/context_last",
+      "status": "completed",
+      "grade": {
+        "detail": "Expecting value: line 1 column 1 (char 0)",
+        "passed": false,
+        "reason": "invalid_json"
+      }
+    },
+    {
+      "provider": "claude",
+      "id": "semantics/callbacks/traces",
+      "status": "completed",
+      "grade": {
+        "detail": "Expecting value: line 1 column 1 (char 0)",
+        "passed": false,
+        "reason": "invalid_json"
+      }
+    },
+    {
+      "provider": "claude",
+      "id": "semantics/callbacks/unfamiliar",
+      "status": "completed",
+      "grade": {
+        "detail": "Expecting value: line 1 column 1 (char 0)",
+        "passed": false,
+        "reason": "invalid_json"
+      }
+    },
+    {
+      "provider": "claude",
+      "id": "semantics/decoder/unfamiliar",
+      "status": "completed",
+      "grade": {
+        "detail": "Expecting value: line 1 column 1 (char 0)",
+        "passed": false,
+        "reason": "invalid_json"
+      }
+    },
+    {
+      "provider": "claude",
+      "id": "semantics/nested/baseline",
+      "status": "completed",
+      "grade": {
+        "detail": "Expecting value: line 1 column 1 (char 0)",
+        "passed": false,
+        "reason": "invalid_json"
+      }
+    },
+    {
+      "provider": "claude",
+      "id": "semantics/nested/context_last",
+      "status": "completed",
+      "grade": {
+        "detail": "Expecting value: line 1 column 1 (char 0)",
+        "passed": false,
+        "reason": "invalid_json"
+      }
+    },
+    {
+      "provider": "claude",
+      "id": "semantics/nested/traces",
+      "status": "completed",
+      "grade": {
+        "detail": "Expecting value: line 1 column 1 (char 0)",
+        "passed": false,
+        "reason": "invalid_json"
+      }
+    },
+    {
+      "provider": "claude",
+      "id": "semantics/nested/unfamiliar",
+      "status": "completed",
+      "grade": {
+        "detail": "Expecting value: line 1 column 1 (char 0)",
+        "passed": false,
+        "reason": "invalid_json"
+      }
+    },
+    {
+      "provider": "claude",
+      "id": "semantics/revision/baseline",
+      "status": "completed",
+      "grade": {
+        "actual": {
+          "out": [
+            [
+              6,
+              19,
+              [
+                14,
+                12,
+                20
+              ]
+            ]
+          ]
+        },
+        "expected": {
+          "out": [
+            [
+              6,
+              20,
+              [
+                14,
+                12,
+                20
+              ]
+            ]
+          ]
+        },
+        "passed": false,
+        "reason": "incorrect_complete_result"
+      }
+    },
+    {
+      "provider": "claude",
+      "id": "semantics/revision/context_last",
+      "status": "completed",
+      "grade": {
+        "detail": "Expecting value: line 1 column 1 (char 0)",
+        "passed": false,
+        "reason": "invalid_json"
+      }
+    },
+    {
+      "provider": "claude",
+      "id": "semantics/revision/traces",
+      "status": "completed",
+      "grade": {
+        "detail": "Expecting value: line 1 column 1 (char 0)",
+        "passed": false,
+        "reason": "invalid_json"
+      }
+    },
+    {
+      "provider": "claude",
+      "id": "semantics/revision/unfamiliar",
+      "status": "completed",
+      "grade": {
+        "detail": "Expecting value: line 1 column 1 (char 0)",
+        "passed": false,
+        "reason": "invalid_json"
+      }
+    }
+  ],
+  "limits": "Exploratory fixed tasks, one sample per cell; paired task counts, not population estimates."
+}

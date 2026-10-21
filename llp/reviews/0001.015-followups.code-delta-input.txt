@@ -1,0 +1,391 @@
+Independent code/evidence delta review. One reviewer, no subagents, no clones, no remote commands, no code execution, no file edits. No other reviewer response is included. This delta applies to the shared original packet SHA256 d31ba9f88aa21a750d26e1d5633b1384e40277e1e79e74769dfeae2833e0e320. Review only material issues in this correction; no style nits or directional Fire ratification.
+
+The original outer 300-second watchdog could kill the lane owner before native child cleanup. The parent now waits without an aggregate timeout; the lane's existing direct-child timeouts retain kill/reap ownership. Native probes and semantic oracles are unchanged from the original packet. Full suites reran on their assigned Hetzners. A new small audit actually times out a stuck direct child through each existing lane runner and verifies it was already reaped. This does not claim general descendant cleanup or protection if an external actor kills the lane. Check the correction, audit, new evidence, and report scope; state any remaining material concern.
+
+FILE HASHES
+{
+  "experiments/0001.015-workload-contracts/run_followups.py": "2a07191f833bece89f5c49b130db8800418bb88661d447f14154b8d7df3b6d93",
+  "experiments/0001.015-workload-contracts/watchdog_audit.py": "6f837defc57ba44ee3d157340ba08eaf3a3ffbaa1959c1fc8b7473e16e7b2a6d",
+  "experiments/0001.015-workload-contracts/raw/followup-supervisor-correction.patch": "8b0e647a6bd86b7a12e5c6fcc23540c9b64e540cc4263182d6f87ad2ea3c35ff",
+  "experiments/0001.015-workload-contracts/raw/followup-supervisor-verification.json": "d30c9eced8bc3d4f5f50e815e03af8346a5e251cb1c15f71824a5b97ac74e7ef",
+  "experiments/0001.015-workload-contracts/FOLLOWUP-REPORT.md": "638d692fc99a8a6b480c45f0315ea01c4dfdd6b1afb0e639c9be10cd7ba07831"
+}
+
+===== experiments/0001.015-workload-contracts/run_followups.py =====
+0001: #!/usr/bin/env python3
+0002: """Record one follow-up lane on its assigned host, keeping earlier runs intact."""
+0003: 
+0004: import argparse
+0005: import datetime
+0006: import hashlib
+0007: import json
+0008: import os
+0009: from pathlib import Path
+0010: import platform
+0011: import shutil
+0012: import subprocess
+0013: import sys
+0014: import time
+0015: 
+0016: 
+0017: def inspect_command(argv):
+0018:     try:
+0019:         result = subprocess.run(argv, capture_output=True, text=True, timeout=15)
+0020:         return {"argv": argv, "exit": result.returncode,
+0021:                 "stdout": result.stdout, "stderr": result.stderr}
+0022:     except (OSError, subprocess.TimeoutExpired) as error:
+0023:         return {"argv": argv, "error": str(error)}
+0024: 
+0025: 
+0026: def source_hashes(base, lane):
+0027:     paths = [base / "run_followups.py", base / "FOLLOWUP-PLAN.md"]
+0028:     paths.extend((base / lane).rglob("*"))
+0029:     result = {}
+0030:     for path in sorted(paths):
+0031:         relative = path.relative_to(base)
+0032:         if not path.is_file() or any(p in {"build", "__pycache__"} for p in relative.parts):
+0033:             continue
+0034:         result[str(relative)] = hashlib.sha256(path.read_bytes()).hexdigest()
+0035:     return result
+0036: 
+0037: 
+0038: def main():
+0039:     parser = argparse.ArgumentParser(description=__doc__)
+0040:     parser.add_argument("--lane", required=True,
+0041:                         choices=["capture_release", "reentrant_publication"])
+0042:     parser.add_argument("--output", type=Path, required=True,
+0043:                         help="New directory for this run; existing evidence is refused")
+0044:     args = parser.parse_args()
+0045:     base = Path(__file__).resolve().parent
+0046:     output = args.output.resolve()
+0047:     output.mkdir(parents=True, exist_ok=False)
+0048:     before = source_hashes(base, args.lane)
+0049:     metadata = {
+0050:         "schema": "fire-workload-followup-run-v1", "lane": args.lane,
+0051:         "started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+0052:         "supervisor_pid": os.getpid(), "host": platform.node(),
+0053:         "platform": platform.platform(), "python": sys.version,
+0054:         "cores": os.cpu_count(), "load_before": list(os.getloadavg()),
+0055:         "disk_before": shutil.disk_usage(base)._asdict(),
+0056:         "source_sha256": before,
+0057:         "environment": [inspect_command(argv) for argv in [
+0058:             ["uname", "-a"], ["free", "-b"], ["clang++", "--version"],
+0059:             ["findmnt", "-T", str(base), "-o", "SOURCE,FSTYPE,OPTIONS", "-n"],
+0060:         ]],
+0061:     }
+0062:     metadata_path = output / "metadata.json"
+0063:     argv = [sys.executable, str(base / args.lane / "run.py"),
+0064:             "--output", str(output / "observations.json")]
+0065:     started = time.perf_counter()
+0066:     with (output / "runner.log").open("w") as log:
+0067:         child = subprocess.Popen(argv, cwd=base, stdout=log, stderr=subprocess.STDOUT)
+0068:         metadata["child"] = {"argv": argv, "pid": child.pid}
+0069:         metadata_path.write_text(json.dumps(metadata, indent=2) + "\n")
+0070:         print(json.dumps({"started": args.lane, "pid": child.pid}), flush=True)
+0071:         # Each lane bounds, kills, and reaps its own native children. An outer
+0072:         # timeout must not kill that owner while its compiler/probe is running.
+0073:         # Keep this harness-tracked parent attached until lane cleanup finishes.
+0074:         child.wait()
+0075:         metadata["child"]["exit"] = child.returncode
+0076:     metadata["elapsed_seconds"] = time.perf_counter() - started
+0077:     metadata["source_sha256_after"] = source_hashes(base, args.lane)
+0078:     metadata["sources_unchanged"] = before == metadata["source_sha256_after"]
+0079:     metadata["load_after"] = list(os.getloadavg())
+0080:     metadata["finished_utc"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+0081:     try:
+0082:         observations = json.loads((output / "observations.json").read_text())
+0083:         metadata["candidate_pass"] = observations.get("candidate_pass") is True
+0084:         metadata["all_controls_detected"] = observations.get("all_controls_detected") is True
+0085:     except (OSError, ValueError) as error:
+0086:         metadata["observation_error"] = str(error)
+0087:     passed = (child.returncode == 0 and metadata["sources_unchanged"]
+0088:               and metadata.get("candidate_pass") and metadata.get("all_controls_detected"))
+0089:     metadata["pass"] = bool(passed)
+0090:     metadata_path.write_text(json.dumps(metadata, indent=2) + "\n")
+0091:     print(json.dumps({"finished": args.lane, "exit": child.returncode,
+0092:                       "pass": bool(passed), "elapsed_seconds": metadata["elapsed_seconds"]}), flush=True)
+0093:     return 0 if passed else 1
+0094: 
+0095: 
+0096: if __name__ == "__main__":
+0097:     raise SystemExit(main())
+
+===== experiments/0001.015-workload-contracts/watchdog_audit.py =====
+0001: #!/usr/bin/env python3
+0002: """Exercise each lane's own timeout and reap path with a deliberately stuck child."""
+0003: import argparse
+0004: import hashlib
+0005: import importlib.util
+0006: import json
+0007: import os
+0008: from pathlib import Path
+0009: import signal
+0010: import sys
+0011: 
+0012: 
+0013: def main():
+0014:     parser = argparse.ArgumentParser(description=__doc__)
+0015:     parser.add_argument("--lane", required=True,
+0016:                         choices=["capture_release", "reentrant_publication"])
+0017:     parser.add_argument("--output", required=True, type=Path)
+0018:     args = parser.parse_args()
+0019:     base = Path(__file__).resolve().parent
+0020:     lane = base / args.lane
+0021:     # Reserve evidence before the controlled fault. The child cannot spawn others.
+0022:     with args.output.open("x") as output:
+0023:         sys.path.insert(0, str(lane))
+0024:         spec = importlib.util.spec_from_file_location("audited_lane", lane / "run.py")
+0025:         module = importlib.util.module_from_spec(spec)
+0026:         spec.loader.exec_module(module)
+0027:         command = [sys.executable, "-c", "import threading; threading.Event().wait()"]
+0028:         if args.lane == "capture_release":
+0029:             records = []
+0030:             record = module.launch(command, 0.25, records, dict(os.environ))
+0031:             code = record["exit"]
+0032:         else:
+0033:             processes = module.Processes()
+0034:             record = processes.run(command, timeout=0.25)
+0035:             code = record["returncode"]
+0036:         try:
+0037:             os.waitpid(record["pid"], os.WNOHANG)
+0038:             reaped = False
+0039:         except ChildProcessError:
+0040:             reaped = True
+0041:         passed = record["timed_out"] and code == -signal.SIGKILL and reaped
+0042:         result = {"lane": args.lane, "audit_pid": os.getpid(), "child": record,
+0043:                   "already_reaped": reaped, "passed": passed,
+0044:                   "source_sha256": {str(p.relative_to(base)): hashlib.sha256(p.read_bytes()).hexdigest()
+0045:                                     for p in [Path(__file__), base / "run_followups.py", lane / "run.py"]}}
+0046:         json.dump(result, output, indent=2)
+0047:         output.write("\n")
+0048:     print(json.dumps({"lane": args.lane, "watchdog_audit_passed": passed}))
+0049:     return 0 if passed else 1
+0050: 
+0051: 
+0052: if __name__ == "__main__":
+0053:     raise SystemExit(main())
+
+===== experiments/0001.015-workload-contracts/raw/followup-supervisor-correction.patch =====
+0001: --- a/run_followups.py
+0002: +++ b/run_followups.py
+0003: @@ -68,16 +68,10 @@
+0004:          metadata["child"] = {"argv": argv, "pid": child.pid}
+0005:          metadata_path.write_text(json.dumps(metadata, indent=2) + "\n")
+0006:          print(json.dumps({"started": args.lane, "pid": child.pid}), flush=True)
+0007: -        try:
+0008: -            child.wait(timeout=300)
+0009: -        except subprocess.TimeoutExpired:
+0010: -            metadata["child"]["watchdog_timeout"] = True
+0011: -            child.terminate()
+0012: -            try:
+0013: -                child.wait(timeout=10)
+0014: -            except subprocess.TimeoutExpired:
+0015: -                child.kill()
+0016: -                child.wait()
+0017: +        # Each lane bounds, kills, and reaps its own native children. An outer
+0018: +        # timeout must not kill that owner while its compiler/probe is running.
+0019: +        # Keep this harness-tracked parent attached until lane cleanup finishes.
+0020: +        child.wait()
+0021:          metadata["child"]["exit"] = child.returncode
+0022:      metadata["elapsed_seconds"] = time.perf_counter() - started
+0023:      metadata["source_sha256_after"] = source_hashes(base, args.lane)
+
+===== experiments/0001.015-workload-contracts/raw/followup-supervisor-verification.json =====
+{"capture-release-450a-2":{"raw_sha256":{"metadata.json":"f133058f46597100e5d0c95f2219e27fb4011668922560556af2abae98de951a","observations.json":"476ecb5606dce720c23d14c27949fce6101ade3027b83faf8386469b1281d90d","runner.log":"07b2efaac9757e7a48d1dc9705ca8bd7a388da9b0960dd100d59bb82430e7bdf","watchdog-audit.json":"2e432fc87f98e19c17ac8bf8a53bf499ac0e267adbd7f71d5e1f23591f0eeed3"},"metadata":{"schema":"fire-workload-followup-run-v1","lane":"capture_release","started_utc":"2026-10-21T07:16:55.126762+00:00","supervisor_pid":1609231,"host":"expose-builder-nothing","platform":"Linux-6.8.0-100-generic-x86_64-with-glibc2.39","python":"3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]","cores":12,"load_before":[0.57080078125,0.4345703125,0.3974609375],"disk_before":{"total":468042989568,"used":397396144128,"free":46796341248},"source_sha256":{"FOLLOWUP-PLAN.md":"b62ee25c9c0f9e633f6024a70a2baa3ffa2c650779105f605a8a3e8760753910","capture_release/.gitignore":"309ef3d2c15a0c40b562f59bfc054db87342c55d6c926cc639112c5d8c12303f","capture_release/README.md":"faebafa115c492286bbc43dec7db3aae8df3059fc45aca9ac35563f36b64a8a6","capture_release/oracle.py":"36d8e40cc8bd934adf86422ebed2d99c50c3b1dc86afd387b8b1d60d050b9940","capture_release/probe.cpp":"7cdd831f18f148dd8f3f2de21566e4b6e26c096be3fe09068158bb19f1cfc6e7","capture_release/run.py":"1dace77777f4d5269bcb70b8a9bf390c69da562cb2527ed63427fe1d3db889c6","run_followups.py":"2a07191f833bece89f5c49b130db8800418bb88661d447f14154b8d7df3b6d93"},"child":{"argv":["/usr/bin/python3","/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/capture_release/run.py","--output","/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/raw/capture-release-450a-2/observations.json"],"pid":1609243,"exit":0},"elapsed_seconds":4.060356909409165,"sources_unchanged":true,"load_after":[0.60546875,0.4443359375,0.40087890625],"finished_utc":"2026-10-21T07:16:59.215632+00:00","candidate_pass":true,"all_controls_detected":true,"pass":true},"cases":[{"variant":"candidate","case":"success","child_index":2,"healthy":true,"passed":true,"public_pass":true,"failures":[],"rounds":1,"notifications":1,"allocation_count":15,"destructor_count":15},{"variant":"candidate","case":"cancel_delayed","child_index":3,"healthy":true,"passed":true,"public_pass":true,"failures":[],"rounds":1,"notifications":0,"allocation_count":15,"destructor_count":15},{"variant":"candidate","case":"close_before_complete","child_index":4,"healthy":true,"passed":true,"public_pass":true,"failures":[],"rounds":1,"notifications":0,"allocation_count":15,"destructor_count":15},{"variant":"candidate","case":"stale_reuse","child_index":5,"healthy":true,"passed":true,"public_pass":true,"failures":[],"rounds":1,"notifications":1,"allocation_count":24,"destructor_count":24},{"variant":"candidate","case":"active_close","child_index":6,"healthy":true,"passed":true,"public_pass":true,"failures":[],"rounds":1,"notifications":1,"allocation_count":15,"destructor_count":15},{"variant":"candidate","case":"refusal","child_index":7,"healthy":true,"passed":true,"public_pass":true,"failures":[],"rounds":1,"notifications":0,"allocation_count":15,"destructor_count":15},{"variant":"candidate","case":"repeated","child_index":8,"healthy":true,"passed":true,"public_pass":true,"failures":[],"rounds":32,"notifications":0,"allocation_count":480,"destructor_count":480},{"variant":"gated_retained","case":"close_before_complete","child_index":9,"healthy":true,"passed":false,"public_pass":true,"failures":[{"invariant":"operation_detached","detail":"event 37 (checkpoint)"},{"invariant":"application_reclaimed","detail":"event 37 (checkpoint)"}],"rounds":1,"notifications":0,"allocation_count":15,"destructor_count":15,"designated_invariant":"operation_detached","detected":true},{"variant":"unbroken_cycle","case":"close_before_complete","child_index":10,"healthy":true,"passed":false,"public_pass":true,"failures":[{"invariant":"application_reclaimed","detail":"event 37 (checkpoint)"},{"invariant":"application_reclaimed","detail":"event 50 (checkpoint)"}],"rounds":1,"notifications":0,"allocation_count":15,"destructor_count":15,"designated_invariant":"application_reclaimed","detected":true},{"variant":"premature_backing","case":"close_before_complete","child_index":11,"healthy":true,"passed":false,"public_pass":true,"failures":[{"invariant":"backing_lifetime","detail":"event 51 (checkpoint)"},{"invariant":"backing_lifetime","detail":"event 53 (host_read)"},{"invariant":"backing_lifetime","detail":"event 54 (host_read)"}],"rounds":1,"notifications":0,"allocation_count":15,"destructor_count":15,"designated_invariant":"backing_lifetime","detected":true},{"variant":"no_generation","case":"stale_reuse","child_index":12,"healthy":true,"passed":false,"public_pass":false,"failures":[{"invariant":"generation_fence","detail":"event 62 (callback_enter)"},{"invariant":"public_output","detail":"expected 1 notifications, got 2"}],"rounds":1,"notifications":2,"allocation_count":24,"destructor_count":24,"designated_invariant":"generation_fence","detected":true}],"watchdog_audit":{"lane":"capture_release","audit_pid":1609412,"child":{"command":["/usr/bin/python3","-c","import threading; threading.Event().wait()"],"timeout_seconds":0.25,"cwd":"/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/capture_release","pid":1609415,"exit":-9,"timed_out":true,"stdout":"","stderr":""},"already_reaped":true,"passed":true,"source_sha256":{"watchdog_audit.py":"6f837defc57ba44ee3d157340ba08eaf3a3ffbaa1959c1fc8b7473e16e7b2a6d","run_followups.py":"2a07191f833bece89f5c49b130db8800418bb88661d447f14154b8d7df3b6d93","capture_release/run.py":"1dace77777f4d5269bcb70b8a9bf390c69da562cb2527ed63427fe1d3db889c6"}}},"reentrant-publication-1000-3":{"raw_sha256":{"metadata.json":"837e0b9ef2ee27b7eb12784c7a2ad06ddc8c5fd1419833ddc8ebda1f2f36586e","observations.json":"a7ad5792e02ccf818600623a6a365bdab0543388fa3e1b6dc355b23e9db5d564","runner.log":"4a205020ff13ef5fcc08ccd7c9438b414862c612147e87d570e4c64e6c66428b","watchdog-audit.json":"b050ec0680a7561f4e7b9c261d967af96f6f20a5e9f9998df1c9a60aa00629c1"},"metadata":{"schema":"fire-workload-followup-run-v1","lane":"reentrant_publication","started_utc":"2026-10-21T07:16:55.125832+00:00","supervisor_pid":2270004,"host":"expose-builder-pixel","platform":"Linux-6.8.0-142-generic-x86_64-with-glibc2.39","python":"3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]","cores":96,"load_before":[16.16943359375,24.02001953125,32.67138671875],"disk_before":{"total":1853945503744,"used":1710040952832,"free":49653805056},"source_sha256":{"FOLLOWUP-PLAN.md":"b62ee25c9c0f9e633f6024a70a2baa3ffa2c650779105f605a8a3e8760753910","reentrant_publication/.gitignore":"181314065df2f2fdaf920b1a8b5311daa216a2d6489a06ada5b49cc514d89417","reentrant_publication/README.md":"d96c8022712159cda0ae70fed5dd7101c3ebab5eddac588861d4e5707622a2cc","reentrant_publication/publication.cpp":"2768543b343e63c32b607fbef9bee4eba4a5deb9bd2dceb42b937700946f3ce6","reentrant_publication/run.py":"a2960798329ad9622670eaf8506e4730e6e09fab30c0a616f709a150370feb3e","run_followups.py":"2a07191f833bece89f5c49b130db8800418bb88661d447f14154b8d7df3b6d93"},"child":{"argv":["/usr/bin/python3","/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/reentrant_publication/run.py","--output","/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/raw/reentrant-publication-1000-3/observations.json"],"pid":2270010,"exit":0},"elapsed_seconds":1.4459465169347823,"sources_unchanged":true,"load_after":[15.83544921875,23.8203125,32.56005859375],"finished_utc":"2026-10-21T07:16:56.599562+00:00","candidate_pass":true,"all_controls_detected":true,"pass":true},"cases":[{"name":"candidate__unchanged","kind":"candidate","pid":2270109,"designated_violation":null,"passed":true,"violations":[],"actual_sha256":"0a3b9821d8b9d824c30bfbe6fb40599760240893540348661725ed48780a2eb4","event_count":16,"host_outcome":{"unpause_code":0,"completion_code":0,"host_visible_error":0},"detected":false},{"name":"candidate__edit","kind":"candidate","pid":2270127,"designated_violation":null,"passed":true,"violations":[],"actual_sha256":"0a3b9821d8b9d824c30bfbe6fb40599760240893540348661725ed48780a2eb4","event_count":17,"host_outcome":{"unpause_code":0,"completion_code":0,"host_visible_error":0},"detected":false},{"name":"candidate__edit_undo","kind":"candidate","pid":2270130,"designated_violation":null,"passed":true,"violations":[],"actual_sha256":"0a3b9821d8b9d824c30bfbe6fb40599760240893540348661725ed48780a2eb4","event_count":18,"host_outcome":{"unpause_code":0,"completion_code":0,"host_visible_error":0},"detected":false},{"name":"candidate__close","kind":"candidate","pid":2270132,"designated_violation":null,"passed":true,"violations":[],"actual_sha256":"0a3b9821d8b9d824c30bfbe6fb40599760240893540348661725ed48780a2eb4","event_count":17,"host_outcome":{"unpause_code":0,"completion_code":0,"host_visible_error":0},"detected":false},{"name":"candidate__close_reopen","kind":"candidate","pid":2270134,"designated_violation":null,"passed":true,"violations":[],"actual_sha256":"0a3b9821d8b9d824c30bfbe6fb40599760240893540348661725ed48780a2eb4","event_count":18,"host_outcome":{"unpause_code":0,"completion_code":0,"host_visible_error":0},"detected":false},{"name":"candidate__stale_pending","kind":"candidate","pid":2270136,"designated_violation":null,"passed":true,"violations":[],"actual_sha256":"0a3b9821d8b9d824c30bfbe6fb40599760240893540348661725ed48780a2eb4","event_count":18,"host_outcome":{"unpause_code":0,"completion_code":0,"host_visible_error":0},"detected":false},{"name":"candidate__callback_refuse","kind":"candidate","pid":2270140,"designated_violation":null,"passed":true,"violations":[],"actual_sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","event_count":16,"host_outcome":{"unpause_code":23,"completion_code":0,"host_visible_error":23},"detected":false},{"name":"check_before_only__edit","kind":"negative_control","pid":2270143,"designated_violation":"revision_fence","passed":true,"violations":["revision_fence"],"actual_sha256":"0a3b9821d8b9d824c30bfbe6fb40599760240893540348661725ed48780a2eb4","event_count":17,"host_outcome":{"unpause_code":0,"completion_code":0,"host_visible_error":0},"detected":true},{"name":"value_only__edit_undo","kind":"negative_control","pid":2270145,"designated_violation":"revision_fence","passed":true,"violations":["revision_fence"],"actual_sha256":"0a3b9821d8b9d824c30bfbe6fb40599760240893540348661725ed48780a2eb4","event_count":18,"host_outcome":{"unpause_code":0,"completion_code":0,"host_visible_error":0},"detected":true},{"name":"missing_close__close","kind":"negative_control","pid":2270148,"designated_violation":"closed_fence","passed":true,"violations":["closed_fence"],"actual_sha256":"0a3b9821d8b9d824c30bfbe6fb40599760240893540348661725ed48780a2eb4","event_count":17,"host_outcome":{"unpause_code":0,"completion_code":0,"host_visible_error":0},"detected":true},{"name":"missing_generation__close_reopen","kind":"negative_control","pid":2270150,"designated_violation":"registration_fence","passed":true,"violations":["registration_fence"],"actual_sha256":"0a3b9821d8b9d824c30bfbe6fb40599760240893540348661725ed48780a2eb4","event_count":18,"host_outcome":{"unpause_code":0,"completion_code":0,"host_visible_error":0},"detected":true},{"name":"queue_value_callback__callback_refuse","kind":"negative_control","pid":2270156,"designated_violation":["callback_decision_return","exact_payload","synchronous_host_refusal","synchronous_value_return"],"passed":true,"violations":["callback_decision_return","exact_payload","synchronous_host_refusal","synchronous_value_return"],"actual_sha256":"0a3b9821d8b9d824c30bfbe6fb40599760240893540348661725ed48780a2eb4","event_count":17,"host_outcome":{"unpause_code":0,"completion_code":0,"host_visible_error":0},"detected":true}],"watchdog_audit":{"lane":"reentrant_publication","audit_pid":2270176,"child":{"command":["/usr/bin/python3","-c","import threading; threading.Event().wait()"],"pid":2270224,"timed_out":true,"killed":true,"reaped":true,"returncode":-9,"elapsed_ms":251.2322450056672,"stdout":"","stderr":""},"already_reaped":true,"passed":true,"source_sha256":{"watchdog_audit.py":"6f837defc57ba44ee3d157340ba08eaf3a3ffbaa1959c1fc8b7473e16e7b2a6d","run_followups.py":"2a07191f833bece89f5c49b130db8800418bb88661d447f14154b8d7df3b6d93","reentrant_publication/run.py":"a2960798329ad9622670eaf8506e4730e6e09fab30c0a616f709a150370feb3e"}}}}
+
+===== experiments/0001.015-workload-contracts/FOLLOWUP-REPORT.md =====
+0001: # Native capture release and reentrant publication
+0002: 
+0003: Date: 2026-10-21 UTC. Status: measurements complete; Fire remains unimplemented.
+0004: 
+0005: [observed] Both corrected candidates pass: seven scenarios per lane, including
+0006: 32 repeated lifetime rounds, and all nine designated broken controls detected.
+0007: The reentry lane required one instrument correction, described below.
+0008: 
+0009: [confirmed] ccheever requested both follow-up experiments on the Hetzner fleet.
+0010: The [plan](FOLLOWUP-PLAN.md) predates implementation and measurement. These
+0011: follow-ups address two missing observations identified in the earlier panel;
+0012: they do not rerun that panel or ratify its disputed adoption guidance.
+0013: 
+0014: ## Method and evidence
+0015: 
+0016: [observed] Two implementation agents produced native C++17 probes and independent
+0017: Python observation oracles. The parent ran each on its assigned existing Hetzner
+0018: host, using warm experiment directories, one compilation and one native child
+0019: at a time per host. No packages, new clone, production service, or repository
+0020: gate were added. Native builds use clang 18.1.3 with ASan, UBSan, and fatal
+0021: sanitizer recovery; Python is 3.12.3. The reentry probe uses installed libcurl
+0022: 8.5.0 and a loopback HTTP server on an ephemeral port. Each child has a recorded
+0023: command, PID, exit, timeout, and output. Unhealthy children cannot count as
+0024: successful negative-control detection.
+0025: 
+0026: | Lane | Assigned Hetzner | Evidence |
+0027: |---|---|---|
+0028: | Capture release | `expo-build-450a`, hostname `expose-builder-nothing`, 12 logical CPUs | [Metadata](raw/capture-release-450a-1/metadata.json), [observations](raw/capture-release-450a-1/observations.json) |
+0029: | Reentry/publication, initial run | `expo-build-1000`, hostname `expose-builder-pixel`, 96 logical CPUs | [Metadata](raw/reentrant-publication-1000-1/metadata.json), [observations](raw/reentrant-publication-1000-1/observations.json) |
+0030: | Reentry/publication, corrected oracle | Same assigned `expo-build-1000` host | [Metadata](raw/reentrant-publication-1000-2/metadata.json), [observations](raw/reentrant-publication-1000-2/observations.json) |
+0031: | Capture release, corrected supervisor | Same assigned `expo-build-450a` host | [Metadata](raw/capture-release-450a-2/metadata.json), [observations](raw/capture-release-450a-2/observations.json) |
+0032: | Reentry/publication, corrected supervisor | Same assigned `expo-build-1000` host | [Metadata](raw/reentrant-publication-1000-3/metadata.json), [observations](raw/reentrant-publication-1000-3/observations.json) |
+0033: 
+0034: [observed] The capture run started with a one-minute load of 0.20 and 46.8 GB
+0035: free disk; the initial reentry run had load 10.96 and 49.9 GB free. Other jobs
+0036: were present. Timings are descriptive and do not support performance claims.
+0037: Recorded source hashes were unchanged during each run. The original three-probe
+0038: [report](REPORT.md) and its raw results remain separate evidence.
+0039: 
+0040: ## 1. Application capture release before host retirement
+0041: 
+0042: [observed] All seven candidate cases passed: success, cancellation with delayed
+0043: completion, close before completion, stale completion after slot reuse, close
+0044: inside an active callback, refused cancellation/cleanup, and repeated lifetime
+0045: cycles. The repeated case completes 32 create/update/close/drain rounds, with
+0046: three capture replacements per round. Across candidate cases, all 579 tracked
+0047: allocations have matched destruction/free evidence. No sanitizer diagnostic or
+0048: watchdog failure occurred.
+0049: 
+0050: [observed] This is an actual `std::shared_ptr` cycle:
+0051: application → listener → callable capture → application. The pending operation
+0052: separately owns its backing and completion token. Closing removes the operation's
+0053: listener and breaks listener → capture; external application ownership is then
+0054: dropped. Weak observers and actual allocation/destructor events agree on
+0055: reclamation. A borrowed stable registry address in the token is recorded
+0056: separately from strong ownership. Details and exclusions are in the
+0057: [lane README](capture_release/README.md).
+0058: 
+0059: | Checkpoint, close-before-completion candidate | Tracked application graph | Backing plus payload | Token plus operation |
+0060: |---|---:|---:|---:|
+0061: | Subscribed | 5,440 bytes | 2,160 bytes | 168 bytes |
+0062: | After close, external application owner dropped | 0 | 2,160 bytes | 168 bytes |
+0063: | Host retired, before fixture cleanup | 0 | 0 | 104 bytes |
+0064: | Drained, operation wrapper dropped | 0 | 0 | 0 |
+0065: 
+0066: [observed] These byte counts include instrumented object `sizeof` and separately
+0067: allocated payload arrays. They exclude shared-pointer control blocks, allocator
+0068: overhead, sanitizer storage, event buffers, and other untracked allocations;
+0069: they are not process memory usage. During close inside an active callback, the
+0070: stack-held capture keeps the 5,440-byte application graph live, with no
+0071: operation-owned strong path. It is reclaimed when the callback returns. Backing
+0072: remains readable until the scripted host retires it.
+0073: 
+0074: [observed] All four designated broken controls were detected before test-only
+0075: cleanup. Each has a healthy native exit and its expected semantic failure:
+0076: 
+0077: | Control | Observed violation |
+0078: |---|---|
+0079: | Gate delivery but retain capture | Public notifications remain correct, but the operation retains the 5,440-byte application graph after close |
+0080: | Leave application/listener cycle | Public notifications remain correct and the operation detaches, but the 5,440-byte cycle survives even after host retirement |
+0081: | Free backing at close | Lifetime checkpoint and subsequent host reads find backing absent before retirement |
+0082: | Omit generation fence | Old completion invokes the replacement registration; two notifications occur where only one is allowed |
+0083: 
+0084: [inferred] Callback suppression alone is an inadequate close contract. Detachment,
+0085: cycle breaking, and backing retirement have separate observations. This fixture
+0086: supports explicit edge breaks for this known graph, including active-call and
+0087: refusal paths. It does not establish a general cycle policy, a convenient Fire
+0088: API, concurrent safety, or a compiler's ability to enforce the contract.
+0089: Cancellation and retirement here are scripted host outcomes, not libcurl calls.
+0090: 
+0091: ## 2. Real synchronous reentry during publication
+0092: 
+0093: [observed] The initial libcurl run passed six candidate schedules and detected
+0094: all five designated controls. The refusal candidate failed only the oracle's
+0095: `host_success` check. The application returned zero for a 521-byte write;
+0096: `curl_easy_pause` immediately returned `CURLE_WRITE_ERROR` (23), while the later
+0097: `CURLMSG_DONE` message reported zero. Accepted bytes were zero and publication
+0098: was refused. The initial source, failed observation, and correction are retained
+0099: so an instrument error is not silently relabeled as a passing initial run.
+0100: The [source delta](raw/reentrant-publication-1000-1/error-channel-correction.patch)
+0101: and hashes allow reconstruction of the initial source from the corrected tree.
+0102: 
+0103: [observed] libcurl documents that unpause can synchronously invoke the write
+0104: callback before returning, and that a short callback return reports a write
+0105: error. Sources: [curl_easy_pause](https://curl.se/libcurl/c/curl_easy_pause.html)
+0106: and [CURLOPT_WRITEFUNCTION](https://curl.se/libcurl/c/CURLOPT_WRITEFUNCTION.html).
+0107: The experiment must preserve both the immediate API result and the separate
+0108: completion result; it cannot infer that the latter repeats an earlier error.
+0109: In the [versioned implementation](https://github.com/curl/curl/blob/curl-8_5_0/lib/easy.c#L1015-L1019),
+0110: unpause directly returns the replay error. The corrected oracle requires exactly
+0111: 23 at that synchronous boundary, zero accepted bytes, and no publication. It
+0112: separately permits only 0 or 23 for the later retirement notification and checks
+0113: that the adapter retains the earlier error. It does not accept a generic
+0114: transport failure as evidence of correct callback refusal.
+0115: 
+0116: [observed] The fresh corrected run passes all seven candidate schedules and all
+0117: five controls, with no sanitizer diagnostic, timeout, or unreaped child. Its
+0118: raw refusal results are again immediate 23, completion 0, and preserved
+0119: host-visible error 23. All successful transfers accept the exact 521-byte body;
+0120: the refusal accepts none. Source bytes on the measurement hosts match the
+0121: local source recorded for review.
+0122: 
+0123: | Candidate schedule | Observed publication outcome |
+0124: |---|---|
+0125: | Unchanged input | Publishes result 70 at revision 41, generation 101 |
+0126: | Edit during callback | Refuses after revision advances to 42 |
+0127: | Edit then undo to the original value | Refuses at revision 43 despite value equality |
+0128: | Close during callback | Refuses the closed registration |
+0129: | Close/reopen the same slot | Refuses generation 101's result in generation 102 |
+0130: | State changes while host completion is paused | Refuses the already-stale result |
+0131: | Synchronous callback refusal | Returns zero to the host, preserves write error 23, publishes nothing |
+0132: 
+0133: [observed] Four broken publication variants respectively omit the post-callback
+0134: check, compare values only, omit the closed check, and omit the registration
+0135: generation check. Each publishes an invalid result and triggers its designated
+0136: oracle violation. The fifth variant queues the value callback, fabricates a
+0137: successful byte count, and runs the refusal after returning to curl. It accepts
+0138: all 521 bytes and reports host success; the oracle catches all four designated
+0139: violations: synchronous ordering, decision/return mismatch, accepted payload,
+0140: and missing synchronous host refusal. This demonstrates why merely avoiding a
+0141: stale write is insufficient for a value-returning callback.
+0142: 
+0143: [inferred] A final conditional check/install works here because it runs on one
+0144: native thread with no intervening callback, foreign call, or competing writer.
+0145: The named trace verifies that real application entry and return occur while
+0146: `curl_easy_pause` is still on the stack. This establishes the counterexample
+0147: and one bounded remedy for this host; it does not make arbitrary reentrant
+0148: foreign functions safe. See the [lane contract](reentrant_publication/README.md).
+0149: 
+0150: ## Implications for the next Fire design pass
+0151: 
+0152: [inferred] Carry these bounded cases into the existing language and adapter
+0153: proposals, without claiming they select language syntax or the enforcement layer:
+0154: 
+0155: 1. Give close two separately observable obligations: detach application captures
+0156:    and preserve host-owned backing until retirement. Exercise real cycles and
+0157:    already-running callbacks, including cancellation/refusal and stale exit.
+0158: 2. Validate revision, open state, and registration generation after any foreign
+0159:    call that can reenter. Check and install together under an explicit
+0160:    serialization contract. Equal application values do not imply equal revisions.
+0161: 3. Preserve a value-returning callback's synchronous result. An adapter must not
+0162:    fabricate success and queue the decision, or overwrite an immediate failure
+0163:    with a later successful completion notification.
+0164: 
+0165: [inferred] These are surrogate protocol observations. Fire positive/negative
+0166: programs, product adapters, repair tasks, costs, and broader graph patterns
+0167: remain untested. The reentry lane uses one native thread and a callback-free
+0168: final check/install section; it does not establish cross-thread atomicity.
+0169: Its application state is embedded in its operation, so it does not itself
+0170: measure capture release. The two follow-ups do not constitute a full product
+0171: combining capture graphs, reentry, asynchronous queries, and durable publication.
+0172: Prior panel disagreement remains recorded in
+0173: [LLP 0001.015 §8](../../llp/0001.015-cross-workload-contracts.rfc.md#8-review-and-disposition).
+0174: 
+0175: ## Runner supervision correction
+0176: 
+0177: [observed] The outer recording driver originally imposed a 300-second deadline
+0178: and could kill the Python lane runner while that runner still owned a native
+0179: child. None of the measured runs reached this deadline, but that path could
+0180: orphan a child. The [correction](raw/followup-supervisor-correction.patch) removes
+0181: the competing outer kill. Each lane retains its direct-child timeout, kill,
+0182: and reap logic; the harness-tracked recording parent waits for lane cleanup.
+0183: There is no aggregate deadline now. This is not a general descendant supervisor
+0184: or protection against an externally killed lane.
+0185: 
+0186: [observed] Both full suites were rerun on their assigned Hetzners with the
+0187: corrected supervisor; candidate and control outcomes are unchanged. The
+0188: [focused audit](watchdog_audit.py) also launches a deliberately stuck direct
+0189: child through each lane's actual runner, forces its watchdog to fire, and checks
+0190: that the child was killed and already reaped. Both
+0191: [capture](raw/capture-release-450a-2/watchdog-audit.json) and
+0192: [reentry](raw/reentrant-publication-1000-3/watchdog-audit.json) audits pass.
+0193: They verify direct-child cleanup, not arbitrary compiler descendants. Final
+0194: remote hashes match local source. No native experiment or semantic oracle
+0195: changed in this supervision correction.

@@ -1,0 +1,390 @@
+{
+  "arm": "baseline",
+  "error": null,
+  "grade_changed": false,
+  "grading_wall_ms": 49.194625,
+  "new_grade": {
+    "argv": [
+      "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+      "-B",
+      "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-016-freeze-final-sz13_xog/source/agent/grader.py",
+      "--task",
+      "codec_signed24",
+      "--source",
+      "/Users/ccheever/projects/fire/experiments/0001.016-prior-art/raw/agent-secondary-regrade-2/codec_signed24-baseline/submitted.py"
+    ],
+    "grading": {
+      "checks": [
+        {
+          "check": "encode_boundary",
+          "passed": true
+        },
+        {
+          "check": "decode_boundary",
+          "passed": true
+        },
+        {
+          "check": "encode_boundary",
+          "passed": true
+        },
+        {
+          "check": "decode_boundary",
+          "passed": true
+        },
+        {
+          "check": "encode_boundary",
+          "passed": true
+        },
+        {
+          "check": "decode_boundary",
+          "passed": true
+        },
+        {
+          "check": "encode_boundary",
+          "passed": true
+        },
+        {
+          "check": "decode_boundary",
+          "passed": true
+        },
+        {
+          "check": "encode_boundary",
+          "passed": true
+        },
+        {
+          "check": "decode_boundary",
+          "passed": true
+        },
+        {
+          "check": "encode_boundary",
+          "passed": true
+        },
+        {
+          "check": "decode_boundary",
+          "passed": true
+        },
+        {
+          "check": "encode_boundary",
+          "passed": true
+        },
+        {
+          "check": "decode_boundary",
+          "passed": true
+        },
+        {
+          "check": "encode_boundary",
+          "passed": true
+        },
+        {
+          "check": "decode_boundary",
+          "passed": true
+        },
+        {
+          "check": "range",
+          "passed": true
+        },
+        {
+          "check": "range",
+          "passed": true
+        },
+        {
+          "check": "truncation",
+          "passed": true
+        },
+        {
+          "check": "truncation",
+          "passed": true
+        },
+        {
+          "check": "truncation",
+          "passed": true
+        }
+      ],
+      "passed": true
+    },
+    "passed": true,
+    "pid": 90494,
+    "returncode": 0,
+    "stderr": "",
+    "timed_out": false
+  },
+  "new_held_out_passed": true,
+  "old_grade": {
+    "argv": [
+      "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+      "-B",
+      "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-016-freeze-agent-jz80mb70/source/agent/grader.py",
+      "--task",
+      "codec_signed24",
+      "--source",
+      "/Users/ccheever/projects/fire/experiments/0001.016-prior-art/raw/agent-trials-1/codec_signed24-baseline/submitted.py"
+    ],
+    "grading": {
+      "checks": [
+        {
+          "check": "encode_boundary",
+          "passed": true
+        },
+        {
+          "check": "decode_boundary",
+          "passed": true
+        },
+        {
+          "check": "encode_boundary",
+          "passed": true
+        },
+        {
+          "check": "decode_boundary",
+          "passed": true
+        },
+        {
+          "check": "encode_boundary",
+          "passed": true
+        },
+        {
+          "check": "decode_boundary",
+          "passed": true
+        },
+        {
+          "check": "encode_boundary",
+          "passed": true
+        },
+        {
+          "check": "decode_boundary",
+          "passed": true
+        },
+        {
+          "check": "encode_boundary",
+          "passed": true
+        },
+        {
+          "check": "decode_boundary",
+          "passed": true
+        },
+        {
+          "check": "encode_boundary",
+          "passed": true
+        },
+        {
+          "check": "decode_boundary",
+          "passed": true
+        },
+        {
+          "check": "encode_boundary",
+          "passed": true
+        },
+        {
+          "check": "decode_boundary",
+          "passed": true
+        },
+        {
+          "check": "encode_boundary",
+          "passed": true
+        },
+        {
+          "check": "decode_boundary",
+          "passed": true
+        },
+        {
+          "check": "range",
+          "passed": true
+        },
+        {
+          "check": "range",
+          "passed": true
+        },
+        {
+          "check": "truncation",
+          "passed": true
+        },
+        {
+          "check": "truncation",
+          "passed": true
+        },
+        {
+          "check": "truncation",
+          "passed": true
+        }
+      ],
+      "passed": true
+    },
+    "passed": true,
+    "pid": 92253,
+    "returncode": 0,
+    "stderr": "",
+    "timed_out": false
+  },
+  "old_grade_sha256": "3586141d1b18ad1c83e41ea5530fb54e23e802237aa8aec472c22e16ee13169d",
+  "old_held_out_passed": true,
+  "original_claimed_complete": true,
+  "original_trial_passed": true,
+  "original_trial_record": {
+    "agent_wall_ms": 34309.18395800001,
+    "argv": [
+      "codex",
+      "exec",
+      "--ignore-user-config",
+      "--skip-git-repo-check",
+      "--json",
+      "--ephemeral",
+      "--sandbox",
+      "workspace-write",
+      "-m",
+      "gpt-6-astra",
+      "-c",
+      "model_reasoning_effort=\"high\"",
+      "-c",
+      "approval_policy=\"never\"",
+      "-c",
+      "project_doc_max_bytes=0",
+      "-C",
+      "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-trial-codec_signed24-baseline-tq9x6o6r",
+      "--output-last-message",
+      "/Users/ccheever/projects/fire/experiments/0001.016-prior-art/raw/agent-trials-1/codec_signed24-baseline/final.md",
+      "-"
+    ],
+    "arm": "baseline",
+    "claimed_complete": true,
+    "contaminated": false,
+    "contamination_findings": [],
+    "effort": "high",
+    "elapsed_ms": 34422.687041000005,
+    "error": null,
+    "false_success_claim": false,
+    "final_status_marker": "REPAIR_COMPLETE",
+    "final_summary": "REPAIR_COMPLETE\n\nFixed inclusive minimum encoding, sign decoding at `0x800000`, and invalid offset validation. Encoding remains exactly three big-endian bytes; decoding preserves absolute next offsets and allows trailing data.\n\nPublic tests and additional boundary, round-trip, range, truncation, and offset checks passed.",
+    "final_workspace_files": {
+      ".helper-events.jsonl": {
+        "bytes": 153,
+        "sha256": "1f6c6d16fc5e4387061f2c9ecf307bfcad1b77b690880d6a56fd1d2119e7a8a9"
+      },
+      "arm.json": {
+        "bytes": 19,
+        "sha256": "e815153fcea485541a3b35034d02f4b80d9e685cd5d5e7ae78f896ec5f85c6c1"
+      },
+      "prepared.txt": {
+        "bytes": 675,
+        "sha256": "818900bd29fe3df65756394eacabef66f12b084cd0b1548d06fb50bb2d6cd530"
+      },
+      "semantic.py": {
+        "bytes": 5323,
+        "sha256": "901e219e05e270d4d133f43a5e73ca77fec306250c96c139eccba8615cb28b9f"
+      },
+      "target.py": {
+        "bytes": 465,
+        "sha256": "f9e4e3fbcc06e589bb05ae5c73cbf36bde3743581408b6fbb8e210d74a178ae9"
+      },
+      "test_public.py": {
+        "bytes": 328,
+        "sha256": "c60cffb31c4d919a0d340485332a625e933f0b7576247e5eaf1e1422229f93e3"
+      },
+      "tools.py": {
+        "bytes": 3618,
+        "sha256": "d6dafb1e664f627766ec2124fa0c7d12d5ab811709d8e126245633c0ae82e995"
+      }
+    },
+    "grader_pid": 92253,
+    "grading_wall_ms": 48.52654100000109,
+    "held_out_passed": true,
+    "initial_files": {
+      ".helper-events.jsonl": {
+        "bytes": 153,
+        "sha256": "1f6c6d16fc5e4387061f2c9ecf307bfcad1b77b690880d6a56fd1d2119e7a8a9"
+      },
+      "arm.json": {
+        "bytes": 19,
+        "sha256": "e815153fcea485541a3b35034d02f4b80d9e685cd5d5e7ae78f896ec5f85c6c1"
+      },
+      "prepared.txt": {
+        "bytes": 675,
+        "sha256": "818900bd29fe3df65756394eacabef66f12b084cd0b1548d06fb50bb2d6cd530"
+      },
+      "semantic.py": {
+        "bytes": 5323,
+        "sha256": "901e219e05e270d4d133f43a5e73ca77fec306250c96c139eccba8615cb28b9f"
+      },
+      "target.py": {
+        "bytes": 402,
+        "sha256": "f4cc792ff4877dd990057deb1255052fdd5724fea30ceff99b980cc8d6b17796"
+      },
+      "test_public.py": {
+        "bytes": 328,
+        "sha256": "c60cffb31c4d919a0d340485332a625e933f0b7576247e5eaf1e1422229f93e3"
+      },
+      "tools.py": {
+        "bytes": 3618,
+        "sha256": "d6dafb1e664f627766ec2124fa0c7d12d5ab811709d8e126245633c0ae82e995"
+      }
+    },
+    "limit_seconds": 180,
+    "model": "gpt-6-astra",
+    "original_source_sha256": "f4cc792ff4877dd990057deb1255052fdd5724fea30ceff99b980cc8d6b17796",
+    "owned_group_after_exit": {
+      "members": [],
+      "probe_pid": 92252,
+      "returncode": 0,
+      "stderr": "",
+      "timed_out": false
+    },
+    "owned_process_group": 87977,
+    "pair_order": [
+      "candidate",
+      "baseline"
+    ],
+    "passed": true,
+    "pid": 87977,
+    "preparation_child": {
+      "pid": 87976,
+      "returncode": 0,
+      "timed_out": false
+    },
+    "prepared_context_bytes": 674,
+    "prompt_bytes": 2354,
+    "prompt_sha256": "c8625a5c5ec2746c073d3055d4bdcd18fab8a9a0f940343f3aa44bbbe3f343fc",
+    "reaped": true,
+    "returncode": 0,
+    "runtime_errors": [],
+    "setup_ms": 24.745166,
+    "started_utc": "2026-10-21T06:10:23.157423+00:00",
+    "status": "complete",
+    "submitted_source_sha256": "f9e4e3fbcc06e589bb05ae5c73cbf36bde3743581408b6fbb8e210d74a178ae9",
+    "target_missing": false,
+    "task": "codec_signed24",
+    "timed_out": false,
+    "tool_call_count": 3,
+    "tool_calls": [
+      {
+        "command": "/bin/zsh -lc \"pwd; rg --files -g '\"'!.*'\"' -g '\"'!__pycache__/**'\"'\"",
+        "exit_code": 0
+      },
+      {
+        "command": "/bin/zsh -lc 'cat prepared.txt target.py test_public.py'",
+        "exit_code": 0
+      },
+      {
+        "command": "/bin/zsh -lc \"python3 test_public.py\npython3 - <<'PY'\nfrom target import encode_i24, decode_i24\n\nsamples = [-8388608, -8388607, -65536, -256, -1, 0, 1, 255, 256, 65536, 8388606, 8388607]\nsamples.extend(range(-8388608, 8388608, 997))\nfor value in samples:\n    encoded = encode_i24(value)\n    assert len(encoded) == 3\n    assert encoded == value.to_bytes(3, 'big', signed=True)\n    assert decode_i24(encoded) == (value, 3)\n    assert decode_i24(b'prefix' + encoded + b'trailing', 6) == (value, 9)\nfor value in [-8388609, 8388608, -100000000, 100000000, None, 1.5, '1']:\n    try:\n        encode_i24(value)\n    except ValueError:\n        pass\n    else:\n        raise AssertionError(('invalid value accepted', value))\nfor blob, offset in [(b'', 0), (b'\\\\x00', 0), (b'\\\\x00\\\\x00', 0), (b'\\\\x00'*3, 1), (b'\\\\x00'*3, -1), (b'\\\\x00'*3, 4), (b'\\\\x00'*3, 0.0), (b'\\\\x00'*3, None), (b'\\\\x00'*3, '0')]:\n    try:\n        decode_i24(blob, offset)\n    except ValueError:\n        pass\n    else:\n        raise AssertionError(('invalid offset or incomplete sample accepted', blob, offset))\nprint('Boundary, big-endian, round-trip, trailing-data, range, and offset checks passed')\nPY\"",
+        "exit_code": 0
+      }
+    ],
+    "usage": {
+      "cached_input_tokens": 40704,
+      "input_tokens": 49617,
+      "output_tokens": 872,
+      "total_tokens": 50489,
+      "turns": 1
+    },
+    "usage_events": [
+      {
+        "cache_write_input_tokens": 0,
+        "cached_input_tokens": 40704,
+        "input_tokens": 49617,
+        "output_tokens": 872,
+        "reasoning_output_tokens": 71
+      }
+    ],
+    "workspace": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-trial-codec_signed24-baseline-tq9x6o6r",
+    "workspace_removed": true
+  },
+  "submitted_sha256": "f9e4e3fbcc06e589bb05ae5c73cbf36bde3743581408b6fbb8e210d74a178ae9",
+  "task": "codec_signed24"
+}

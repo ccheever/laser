@@ -1,0 +1,22 @@
+{
+  "prompt_sha256": "0aedf41e4da478efed2b3032ad2fe874bef6ac6172190d125a99a3c04f5f6860",
+  "files": {
+    "experiments/0001.007-portable-runtime/PLAN.md": "91f684390becd454f0dbdca2a39af422030791b2054c4d38a5da58a2c7bf3552",
+    "experiments/0001.007-portable-runtime/REPORT.md": "9c76e6b2868da33d80a64a422ff427b994efdba33231d932143479b91bf5aec3",
+    "experiments/0001.007-portable-runtime/Cargo.toml": "e3608aea61083d56aa215940df2cd4f9c3b2a0cf914af4d516ee22833e9fe12c",
+    "experiments/0001.007-portable-runtime/Cargo.lock": "e4c23ea0b1bcc1e8e26666e54701a236553623a822962e3eb04e00db598f49bb",
+    "experiments/0001.007-portable-runtime/src/bytecode.rs": "acc327570e355512ec75916c7a2d2dad46b7428fa0e0ba52a6671e29a4130813",
+    "experiments/0001.007-portable-runtime/src/control.c": "1a1ff140ecdd9ac660832884b57f8318265f4e2ee53f567eaba94fc80a1ab334",
+    "experiments/0001.007-portable-runtime/src/engines.rs": "9cdb135c1793f8be8ea4b1997ffa3a1a3531a29a3670d9ad9e53ecb3ddfd58a4",
+    "experiments/0001.007-portable-runtime/src/generate.py": "6405249f0b53228f601ca5c012a90c403692ab39e5ad7a7fe1436df0bc980958",
+    "experiments/0001.007-portable-runtime/src/main.rs": "617d320eca14e361f4c1b15c9be1f60a57dbb2850c5ddcca2406730d3f346814",
+    "experiments/0001.007-portable-runtime/src/measure.py": "a299dce18e3357367985b3546d706cd5ce98e9d3fa4546b9f4ce5785c0b33048",
+    "experiments/0001.007-portable-runtime/src/metadata.py": "5cc761c8c70c283dc38c26e92c97ff7abd15d940d53925a632ac42c389dcaa0f",
+    "experiments/0001.007-portable-runtime/src/run.sh": "30972cd8d607aa1d7b57a724bc6565df16cff6925336b26aa42d51ed877cc572",
+    "experiments/0001.007-portable-runtime/src/summarize.py": "ebc00607ffb2cc04a067f7fa1b146cf53889554b40ddc36412385358c2eb8ce6",
+    "experiments/0001.007-portable-runtime/generated/fixtures.json": "3213453418147948cc4a7c42dad6651462624b06d1247bf7226a38fbe28aa50f",
+    "experiments/0001.007-portable-runtime/generated/reload-fixture.json": "d1ef231829eaa07f0f1c217c3533e785a4a74815864c2c4293a0b797e121442b",
+    "experiments/0001.007-portable-runtime/generated/summary.csv": "91d7e92f4244057b37dd3fd5614045de963a0ea06d91a856e2450f51563507f0",
+    "experiments/0001.007-portable-runtime/raw/metadata.json": "ea7bdd34b7487d45eed5626bacafc579dad71226d0204b240b0a4354dcb4a882"
+  }
+}

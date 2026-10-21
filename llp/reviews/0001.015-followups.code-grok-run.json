@@ -1,0 +1,25 @@
+{
+  "command": [
+    "grok",
+    "--prompt-file",
+    "/Users/ccheever/projects/fire/llp/reviews/0001.015-followups.code-input.txt",
+    "--verbatim",
+    "--tools",
+    "",
+    "--no-subagents",
+    "--max-turns",
+    "1",
+    "--disable-web-search",
+    "-m",
+    "grok-4.7",
+    "--effort",
+    "xhigh"
+  ],
+  "input_sha256": "d31ba9f88aa21a750d26e1d5633b1384e40277e1e79e74769dfeae2833e0e320",
+  "started_utc": "2026-10-21T07:10:56.647817+00:00",
+  "supervisor_pid": 26547,
+  "pid": 26558,
+  "exit": 0,
+  "finished_utc": "2026-10-21T07:19:58.244036+00:00",
+  "reaped": true
+}

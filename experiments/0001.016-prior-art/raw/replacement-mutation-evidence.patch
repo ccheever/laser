@@ -1,0 +1,86 @@
+diff --git a/experiments/0001.016-prior-art/replacement/README.md b/experiments/0001.016-prior-art/replacement/README.md
+index d9c1635..6451776 100644
+--- a/experiments/0001.016-prior-art/replacement/README.md
++++ b/experiments/0001.016-prior-art/replacement/README.md
+@@ -87,6 +87,13 @@ records owned PIDs, commands, exits, signals, source/code hashes, and per-domain
+ memory/CPU observations. On termination the Node host signals only its recorded
+ children and reaps them. A timeout is a failed/incomplete measurement.
+ 
++[inferred] Isolated construction and migration traps must report the exact
++post-mutation `count = 999`; migration must also report `total = 6`, copied
++before the trap. Nine deterministic oracle checks remove each required field
++from copies of the safe recorded traces, one field and repetition at a time.
++Each copy must fail only the targeted candidate's mutation predicate, while
++the actual traces remain accepted. Original observations remain unchanged.
++
+ [inferred] The integrated termination check holds the shared-trap RPC reply
+ after mutation, at the restart boundary, then signals only its launched runtime
+ PID with SIGTERM. It invokes the normal runtime's recorded `process.execPath`
+diff --git a/experiments/0001.016-prior-art/replacement/run.py b/experiments/0001.016-prior-art/replacement/run.py
+index cf8073c..0965c35 100644
+--- a/experiments/0001.016-prior-art/replacement/run.py
++++ b/experiments/0001.016-prior-art/replacement/run.py
+@@ -2,6 +2,7 @@
+ """Bounded interfaces/replacement host probe; no Fire compiler dependency."""
+ import argparse
+ from collections import Counter
++import copy
+ from datetime import datetime, timezone
+ import hashlib
+ import json
+@@ -149,6 +150,12 @@ def runtime_oracle(report):
+             traps = [t for t in trace if t['event'] == 'candidate-trap']
+             require(len(traps) == 1 and traps[0]['isolation'] == 'process', 'trap not isolated')
+             require(traps and traps[0]['observation'].get('ok') is False, 'missing actual construction/migration exception')
++            mutated = traps[0]['observation'].get('mutated_state') if traps else None
++            require(isinstance(mutated, dict) and mutated.get('count') == 999,
++                    'isolated trap lacks exact count mutation evidence')
++            if name == 'migration-isolated':
++                require(isinstance(mutated, dict) and mutated.get('total') == 6,
++                        'migration trap lacks copied total initialization evidence')
+             require(result['copied_state_bytes'] > 0, 'no designated state copy counted')
+             active_pids = [t['pid'] for t in trace if t['event'] == 'domain']
+             require(len(active_pids) == len(set(active_pids)) == 2, 'candidate must have separate OS process')
+@@ -175,6 +182,32 @@ def runtime_oracle(report):
+                          for name in expected if not name.startswith('broken-')}}
+ 
+ 
++def mutation_evidence_checks(report):
++    actual = runtime_oracle(report)
++    checks = []
++    for name, field, message in [
++            ('construction-isolated', 'count', 'isolated trap lacks exact count mutation evidence'),
++            ('migration-isolated', 'count', 'isolated trap lacks exact count mutation evidence'),
++            ('migration-isolated', 'total', 'migration trap lacks copied total initialization evidence')]:
++        for repetition in range(3):
++            altered = copy.deepcopy(report)
++            target = next(case for case in altered['cases']
++                          if case['case'] == name and case['repetition'] == repetition)
++            trap = next(item for item in target['trace'] if item['event'] == 'candidate-trap')
++            trap['observation']['mutated_state'].pop(field, None)
++            verdict = runtime_oracle(altered)
++            failed_candidates = [check for check in verdict['checks']
++                                 if not check['case'].startswith('broken-') and check['failures']]
++            expected = [{'case': name, 'repetition': repetition, 'failures': [message]}]
++            detected = (not verdict['candidate_pass'] and verdict['all_controls_detected']
++                        and failed_candidates == expected)
++            checks.append({'case': name, 'repetition': repetition, 'removed_field': field,
++                           'detected': detected, 'candidate_failures': failed_candidates})
++    return {'actual_candidate_pass': actual['candidate_pass'], 'negative_check_count': len(checks),
++            'checks': checks, 'contract_pass': actual['candidate_pass'] and len(checks) == 9
++            and all(check['detected'] for check in checks)}
++
++
+ def main():
+     parser = argparse.ArgumentParser()
+     parser.add_argument('--output', type=Path, required=True)
+@@ -245,6 +278,9 @@ def main():
+                 result['failures'].append('runtime candidate oracle failed')
+             if not verdict['all_controls_detected']:
+                 result['failures'].append('runtime broken control not detected')
++            result['mutation_evidence_checks'] = mutation_evidence_checks(runtime['observation'])
++            if not result['mutation_evidence_checks']['contract_pass']:
++                result['failures'].append('runtime mutation evidence oracle checks failed')
+         executable = (runtime['observation'] or {}).get('exec_path')
+         # Signal the Node process itself, not a version-manager launcher that may fork it.
+         result['termination_check'] = (check_termination(executable, root, args.child_timeout_seconds)

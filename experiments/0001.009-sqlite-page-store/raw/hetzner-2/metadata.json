@@ -1,0 +1,854 @@
+{
+  "schema": "fire-page-store-run-v1",
+  "started_utc": "2026-10-21T07:30:13.577019+00:00",
+  "supervisor_pid": 2386622,
+  "host": "expose-builder-pixel",
+  "platform": "Linux-6.8.0-142-generic-x86_64-with-glibc2.39",
+  "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+  "cores": 96,
+  "load_before": [
+    23.3876953125,
+    22.26220703125,
+    26.953125
+  ],
+  "disk_before": {
+    "total": 1853945503744,
+    "used": 1712583385088,
+    "free": 47111372800
+  },
+  "source_sha256": {
+    "PLAN.md": "b14463013c6dfebe1eaa4dc45eb692a4dcc60ceaffb4204938bf109df67edc88",
+    "native/README.md": "1417c7369b499da4f46e4a3836af3c89040cb94ace0858a251b8303c39551d5d",
+    "native/c_host.c": "8c4d3c9dc8023f67ff24522e53087f1a06a1a6adb150e631a98e0f4b59ef392b",
+    "native/page_store.cpp": "db375cf93017ef0cbac63f757e63d9adf35328610dc8a097fef151f80794d900",
+    "native/page_store.h": "c6336847b7c364153633f8e4478e88404de7b45e0025263bb71b04e3ef8555bc",
+    "native/store.cpp": "4728bed5f71288e7b1baa7b870f93d63a1ef5ab08fadfbfc3fe156ee7be919c9",
+    "oracle/README.md": "1536b657b6fbf1ef22eb809c25eadd97a24c0fea21968cf7f7c017682e7ba676",
+    "oracle/model.py": "88ea26d788b10ac33f1eee857dda8ed6ebcfa8e8fd1a622c0474fc6b316c1161",
+    "oracle/run.py": "0674f051fdaad4bc1560321c13ed9b59cead14204fd74b5d457abd97bfbd38c5",
+    "run.py": "c538d6ed2473659d11ab923f87625d4eb8d91b4a4c0c754345e715b5c28725f8"
+  },
+  "commands": [
+    {
+      "label": "uname",
+      "argv": [
+        "uname",
+        "-a"
+      ],
+      "started_utc": "2026-10-21T07:30:13.579331+00:00",
+      "timeout_seconds": 60,
+      "load_before": [
+        23.3876953125,
+        22.26220703125,
+        26.953125
+      ],
+      "pid": 2386624,
+      "exit": 0,
+      "seconds": 0.004044336033985019,
+      "finished_utc": "2026-10-21T07:30:13.583420+00:00",
+      "load_after": [
+        23.3876953125,
+        22.26220703125,
+        26.953125
+      ]
+    },
+    {
+      "label": "memory",
+      "argv": [
+        "free",
+        "-b"
+      ],
+      "started_utc": "2026-10-21T07:30:13.583602+00:00",
+      "timeout_seconds": 60,
+      "load_before": [
+        23.3876953125,
+        22.26220703125,
+        26.953125
+      ],
+      "pid": 2386625,
+      "exit": 0,
+      "seconds": 0.003744435030966997,
+      "finished_utc": "2026-10-21T07:30:13.587354+00:00",
+      "load_after": [
+        23.3876953125,
+        22.26220703125,
+        26.953125
+      ]
+    },
+    {
+      "label": "compiler",
+      "argv": [
+        "clang++",
+        "--version"
+      ],
+      "started_utc": "2026-10-21T07:30:13.587509+00:00",
+      "timeout_seconds": 60,
+      "load_before": [
+        23.3876953125,
+        22.26220703125,
+        26.953125
+      ],
+      "pid": 2386626,
+      "exit": 0,
+      "seconds": 0.031725288135930896,
+      "finished_utc": "2026-10-21T07:30:13.619242+00:00",
+      "load_after": [
+        23.3876953125,
+        22.26220703125,
+        26.953125
+      ]
+    },
+    {
+      "label": "filesystem",
+      "argv": [
+        "findmnt",
+        "-T",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/source-r2",
+        "-o",
+        "SOURCE,FSTYPE,OPTIONS",
+        "-n"
+      ],
+      "started_utc": "2026-10-21T07:30:13.619477+00:00",
+      "timeout_seconds": 60,
+      "load_before": [
+        23.3876953125,
+        22.26220703125,
+        26.953125
+      ],
+      "pid": 2386627,
+      "exit": 0,
+      "seconds": 0.0037818218115717173,
+      "finished_utc": "2026-10-21T07:30:13.623266+00:00",
+      "load_after": [
+        23.3876953125,
+        22.26220703125,
+        26.953125
+      ]
+    },
+    {
+      "label": "compile-optimized",
+      "argv": [
+        "clang++",
+        "-std=c++17",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-O2",
+        "-DNDEBUG",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/source-r2/native/store.cpp",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/source-r2/native/page_store.cpp",
+        "-o",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/build/page_store"
+      ],
+      "started_utc": "2026-10-21T07:30:13.623617+00:00",
+      "timeout_seconds": 120,
+      "load_before": [
+        23.3876953125,
+        22.26220703125,
+        26.953125
+      ],
+      "pid": 2386628,
+      "exit": 0,
+      "seconds": 0.5646939550060779,
+      "finished_utc": "2026-10-21T07:30:14.188322+00:00",
+      "load_after": [
+        23.3876953125,
+        22.26220703125,
+        26.953125
+      ]
+    },
+    {
+      "label": "compile-sanitized",
+      "argv": [
+        "clang++",
+        "-std=c++17",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-O1",
+        "-g",
+        "-fsanitize=address,undefined",
+        "-fno-omit-frame-pointer",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/source-r2/native/store.cpp",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/source-r2/native/page_store.cpp",
+        "-o",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/build/page_store_sanitized"
+      ],
+      "started_utc": "2026-10-21T07:30:14.189043+00:00",
+      "timeout_seconds": 120,
+      "load_before": [
+        23.3876953125,
+        22.26220703125,
+        26.953125
+      ],
+      "pid": 2386669,
+      "exit": 0,
+      "seconds": 1.266532618086785,
+      "finished_utc": "2026-10-21T07:30:15.455594+00:00",
+      "load_after": [
+        23.3876953125,
+        22.26220703125,
+        26.953125
+      ]
+    },
+    {
+      "label": "compile-c-host",
+      "argv": [
+        "clang",
+        "-std=c11",
+        "-O1",
+        "-g",
+        "-fsanitize=address,undefined",
+        "-fno-omit-frame-pointer",
+        "-c",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/source-r2/native/c_host.c",
+        "-o",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/build/c_host.o"
+      ],
+      "started_utc": "2026-10-21T07:30:15.456015+00:00",
+      "timeout_seconds": 120,
+      "load_before": [
+        23.3876953125,
+        22.26220703125,
+        26.953125
+      ],
+      "pid": 2386764,
+      "exit": 0,
+      "seconds": 0.06418468803167343,
+      "finished_utc": "2026-10-21T07:30:15.520211+00:00",
+      "load_after": [
+        23.3876953125,
+        22.26220703125,
+        26.953125
+      ]
+    },
+    {
+      "label": "link-c-host",
+      "argv": [
+        "clang++",
+        "-std=c++17",
+        "-Wall",
+        "-Wextra",
+        "-Wpedantic",
+        "-O1",
+        "-g",
+        "-fsanitize=address,undefined",
+        "-fno-omit-frame-pointer",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/source-r2/native/store.cpp",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/build/c_host.o",
+        "-o",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/build/c_host"
+      ],
+      "started_utc": "2026-10-21T07:30:15.520996+00:00",
+      "timeout_seconds": 120,
+      "load_before": [
+        23.3876953125,
+        22.26220703125,
+        26.953125
+      ],
+      "pid": 2386767,
+      "exit": 0,
+      "seconds": 1.0163225559517741,
+      "finished_utc": "2026-10-21T07:30:16.537358+00:00",
+      "load_after": [
+        22.4755859375,
+        22.091796875,
+        26.87255859375
+      ]
+    },
+    {
+      "label": "sanitizer-init",
+      "argv": [
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/build/page_store_sanitized",
+        "--dir",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/sanitizer-data",
+        "--command",
+        "init"
+      ],
+      "started_utc": "2026-10-21T07:30:16.537886+00:00",
+      "timeout_seconds": 60,
+      "load_before": [
+        22.4755859375,
+        22.091796875,
+        26.87255859375
+      ],
+      "pid": 2386872,
+      "exit": 0,
+      "seconds": 0.06405044719576836,
+      "finished_utc": "2026-10-21T07:30:16.601947+00:00",
+      "load_after": [
+        22.4755859375,
+        22.091796875,
+        26.87255859375
+      ]
+    },
+    {
+      "label": "c-host",
+      "argv": [
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/build/c_host",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/c-host-data"
+      ],
+      "started_utc": "2026-10-21T07:30:16.603560+00:00",
+      "timeout_seconds": 60,
+      "load_before": [
+        22.4755859375,
+        22.091796875,
+        26.87255859375
+      ],
+      "pid": 2386874,
+      "exit": 0,
+      "seconds": 0.01686667511239648,
+      "finished_utc": "2026-10-21T07:30:16.620445+00:00",
+      "load_after": [
+        22.4755859375,
+        22.091796875,
+        26.87255859375
+      ]
+    },
+    {
+      "label": "sanitizer-selftest",
+      "argv": [
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/build/page_store_sanitized",
+        "--dir",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/sanitizer-data",
+        "--command",
+        "selftest"
+      ],
+      "started_utc": "2026-10-21T07:30:16.620792+00:00",
+      "timeout_seconds": 60,
+      "load_before": [
+        22.4755859375,
+        22.091796875,
+        26.87255859375
+      ],
+      "pid": 2386877,
+      "exit": 0,
+      "seconds": 0.03188746189698577,
+      "finished_utc": "2026-10-21T07:30:16.652688+00:00",
+      "load_after": [
+        22.4755859375,
+        22.091796875,
+        26.87255859375
+      ]
+    },
+    {
+      "label": "campaign",
+      "argv": [
+        "/usr/bin/python3",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/source-r2/oracle/run.py",
+        "--binary",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/build/page_store",
+        "--sanitizer-binary",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/build/page_store_sanitized",
+        "--output",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/campaign"
+      ],
+      "started_utc": "2026-10-21T07:30:16.653079+00:00",
+      "timeout_seconds": 1800,
+      "load_before": [
+        22.4755859375,
+        22.091796875,
+        26.87255859375
+      ],
+      "pid": 2386879,
+      "exit": 0,
+      "seconds": 8.678690745029598,
+      "finished_utc": "2026-10-21T07:30:25.331781+00:00",
+      "load_after": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ]
+    },
+    {
+      "label": "bench-0-direct",
+      "argv": [
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/build/page_store",
+        "--dir",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/bench-data/0-direct",
+        "--command",
+        "bench",
+        "--style",
+        "direct"
+      ],
+      "started_utc": "2026-10-21T07:30:25.333189+00:00",
+      "timeout_seconds": 60,
+      "load_before": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ],
+      "pid": 2390573,
+      "exit": 0,
+      "seconds": 0.032131667947396636,
+      "finished_utc": "2026-10-21T07:30:25.365331+00:00",
+      "load_after": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ]
+    },
+    {
+      "label": "bench-0-callback",
+      "argv": [
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/build/page_store",
+        "--dir",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/bench-data/0-callback",
+        "--command",
+        "bench",
+        "--style",
+        "callback"
+      ],
+      "started_utc": "2026-10-21T07:30:25.366327+00:00",
+      "timeout_seconds": 60,
+      "load_before": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ],
+      "pid": 2390574,
+      "exit": 0,
+      "seconds": 0.032285528955981135,
+      "finished_utc": "2026-10-21T07:30:25.398632+00:00",
+      "load_after": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ]
+    },
+    {
+      "label": "bench-0-scoped",
+      "argv": [
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/build/page_store",
+        "--dir",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/bench-data/0-scoped",
+        "--command",
+        "bench",
+        "--style",
+        "scoped"
+      ],
+      "started_utc": "2026-10-21T07:30:25.399689+00:00",
+      "timeout_seconds": 60,
+      "load_before": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ],
+      "pid": 2390577,
+      "exit": 0,
+      "seconds": 0.032270876923576,
+      "finished_utc": "2026-10-21T07:30:25.431970+00:00",
+      "load_after": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ]
+    },
+    {
+      "label": "bench-1-callback",
+      "argv": [
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/build/page_store",
+        "--dir",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/bench-data/1-callback",
+        "--command",
+        "bench",
+        "--style",
+        "callback"
+      ],
+      "started_utc": "2026-10-21T07:30:25.433026+00:00",
+      "timeout_seconds": 60,
+      "load_before": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ],
+      "pid": 2390578,
+      "exit": 0,
+      "seconds": 0.03230722201988101,
+      "finished_utc": "2026-10-21T07:30:25.465344+00:00",
+      "load_after": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ]
+    },
+    {
+      "label": "bench-1-scoped",
+      "argv": [
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/build/page_store",
+        "--dir",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/bench-data/1-scoped",
+        "--command",
+        "bench",
+        "--style",
+        "scoped"
+      ],
+      "started_utc": "2026-10-21T07:30:25.466497+00:00",
+      "timeout_seconds": 60,
+      "load_before": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ],
+      "pid": 2390581,
+      "exit": 0,
+      "seconds": 0.032128112157806754,
+      "finished_utc": "2026-10-21T07:30:25.498635+00:00",
+      "load_after": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ]
+    },
+    {
+      "label": "bench-1-direct",
+      "argv": [
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/build/page_store",
+        "--dir",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/bench-data/1-direct",
+        "--command",
+        "bench",
+        "--style",
+        "direct"
+      ],
+      "started_utc": "2026-10-21T07:30:25.499733+00:00",
+      "timeout_seconds": 60,
+      "load_before": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ],
+      "pid": 2390582,
+      "exit": 0,
+      "seconds": 0.032198717817664146,
+      "finished_utc": "2026-10-21T07:30:25.531942+00:00",
+      "load_after": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ]
+    },
+    {
+      "label": "bench-2-scoped",
+      "argv": [
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/build/page_store",
+        "--dir",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/bench-data/2-scoped",
+        "--command",
+        "bench",
+        "--style",
+        "scoped"
+      ],
+      "started_utc": "2026-10-21T07:30:25.533080+00:00",
+      "timeout_seconds": 60,
+      "load_before": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ],
+      "pid": 2390583,
+      "exit": 0,
+      "seconds": 0.032352859852835536,
+      "finished_utc": "2026-10-21T07:30:25.565444+00:00",
+      "load_after": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ]
+    },
+    {
+      "label": "bench-2-direct",
+      "argv": [
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/build/page_store",
+        "--dir",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/bench-data/2-direct",
+        "--command",
+        "bench",
+        "--style",
+        "direct"
+      ],
+      "started_utc": "2026-10-21T07:30:25.567362+00:00",
+      "timeout_seconds": 60,
+      "load_before": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ],
+      "pid": 2390584,
+      "exit": 0,
+      "seconds": 0.0323589479085058,
+      "finished_utc": "2026-10-21T07:30:25.599732+00:00",
+      "load_after": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ]
+    },
+    {
+      "label": "bench-2-callback",
+      "argv": [
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/build/page_store",
+        "--dir",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/bench-data/2-callback",
+        "--command",
+        "bench",
+        "--style",
+        "callback"
+      ],
+      "started_utc": "2026-10-21T07:30:25.600876+00:00",
+      "timeout_seconds": 60,
+      "load_before": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ],
+      "pid": 2390585,
+      "exit": 0,
+      "seconds": 0.03236192301847041,
+      "finished_utc": "2026-10-21T07:30:25.633248+00:00",
+      "load_after": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ]
+    },
+    {
+      "label": "bench-3-direct",
+      "argv": [
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/build/page_store",
+        "--dir",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/bench-data/3-direct",
+        "--command",
+        "bench",
+        "--style",
+        "direct"
+      ],
+      "started_utc": "2026-10-21T07:30:25.634409+00:00",
+      "timeout_seconds": 60,
+      "load_before": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ],
+      "pid": 2390586,
+      "exit": 0,
+      "seconds": 0.032264298060908914,
+      "finished_utc": "2026-10-21T07:30:25.666684+00:00",
+      "load_after": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ]
+    },
+    {
+      "label": "bench-3-callback",
+      "argv": [
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/build/page_store",
+        "--dir",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/bench-data/3-callback",
+        "--command",
+        "bench",
+        "--style",
+        "callback"
+      ],
+      "started_utc": "2026-10-21T07:30:25.667932+00:00",
+      "timeout_seconds": 60,
+      "load_before": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ],
+      "pid": 2390587,
+      "exit": 0,
+      "seconds": 0.03242186410352588,
+      "finished_utc": "2026-10-21T07:30:25.700365+00:00",
+      "load_after": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ]
+    },
+    {
+      "label": "bench-3-scoped",
+      "argv": [
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/build/page_store",
+        "--dir",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/bench-data/3-scoped",
+        "--command",
+        "bench",
+        "--style",
+        "scoped"
+      ],
+      "started_utc": "2026-10-21T07:30:25.701566+00:00",
+      "timeout_seconds": 60,
+      "load_before": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ],
+      "pid": 2390588,
+      "exit": 0,
+      "seconds": 0.032424648059532046,
+      "finished_utc": "2026-10-21T07:30:25.734001+00:00",
+      "load_after": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ]
+    },
+    {
+      "label": "bench-4-callback",
+      "argv": [
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/build/page_store",
+        "--dir",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/bench-data/4-callback",
+        "--command",
+        "bench",
+        "--style",
+        "callback"
+      ],
+      "started_utc": "2026-10-21T07:30:25.735231+00:00",
+      "timeout_seconds": 60,
+      "load_before": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ],
+      "pid": 2390591,
+      "exit": 0,
+      "seconds": 0.032262813998386264,
+      "finished_utc": "2026-10-21T07:30:25.767504+00:00",
+      "load_after": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ]
+    },
+    {
+      "label": "bench-4-scoped",
+      "argv": [
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/build/page_store",
+        "--dir",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/bench-data/4-scoped",
+        "--command",
+        "bench",
+        "--style",
+        "scoped"
+      ],
+      "started_utc": "2026-10-21T07:30:25.768817+00:00",
+      "timeout_seconds": 60,
+      "load_before": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ],
+      "pid": 2390592,
+      "exit": 0,
+      "seconds": 0.03234339505434036,
+      "finished_utc": "2026-10-21T07:30:25.801172+00:00",
+      "load_after": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ]
+    },
+    {
+      "label": "bench-4-direct",
+      "argv": [
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/build/page_store",
+        "--dir",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/bench-data/4-direct",
+        "--command",
+        "bench",
+        "--style",
+        "direct"
+      ],
+      "started_utc": "2026-10-21T07:30:25.802422+00:00",
+      "timeout_seconds": 60,
+      "load_before": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ],
+      "pid": 2390593,
+      "exit": 0,
+      "seconds": 0.03235311107710004,
+      "finished_utc": "2026-10-21T07:30:25.834787+00:00",
+      "load_after": [
+        22.1171875,
+        22.0234375,
+        26.82470703125
+      ]
+    }
+  ],
+  "campaign": {
+    "ok": true,
+    "complete": true,
+    "all_controls_detected": true,
+    "counts": {
+      "baseline.tested": 3,
+      "trace-consistency.tested": 3,
+      "crash-transaction.tested": 182,
+      "crash-recovery.tested": 22,
+      "fault-probe.tested": 6,
+      "after-effect-sync.observed": 26,
+      "bootstrap.recreated": 64,
+      "fault.tested": 246,
+      "fault-crash.tested": 486,
+      "crash-uncertain-clear-io-36-False.tested": 182,
+      "crash-uncertain-clear-io-36-True.tested": 182,
+      "control.tested": 3,
+      "malformed-native.tested": 32,
+      "access-native.tested": 1,
+      "access-control-native.tested": 2,
+      "process-kill.tested": 24,
+      "malformed-sanitizer.tested": 32,
+      "access-sanitizer.tested": 1,
+      "access-control-sanitizer.tested": 2
+    }
+  },
+  "benchmark": {
+    "valid": true,
+    "budget_met": true,
+    "ratio_to_direct": {
+      "callback": 1.0025258051532262,
+      "scoped": 0.997147564875703
+    },
+    "errors": []
+  },
+  "binaries": {
+    "page_store": {
+      "sha256": "7a1b43720e9045c504df88a89c7261556dc478254386b02c8151e72b48df6bcb",
+      "bytes": 44696
+    },
+    "page_store_sanitized": {
+      "sha256": "62a15b976cfb5cf669b9f25ccb95d6a60d7d2c6303dc2722302a56cc2b8866e3",
+      "bytes": 2010272
+    },
+    "c_host": {
+      "sha256": "b52473e5b64892dba0f170a0df60cba839a3fcfc1e87d510f3808901e6c873da",
+      "bytes": 1955160
+    }
+  },
+  "source_sha256_after": {
+    "PLAN.md": "b14463013c6dfebe1eaa4dc45eb692a4dcc60ceaffb4204938bf109df67edc88",
+    "native/README.md": "1417c7369b499da4f46e4a3836af3c89040cb94ace0858a251b8303c39551d5d",
+    "native/c_host.c": "8c4d3c9dc8023f67ff24522e53087f1a06a1a6adb150e631a98e0f4b59ef392b",
+    "native/page_store.cpp": "db375cf93017ef0cbac63f757e63d9adf35328610dc8a097fef151f80794d900",
+    "native/page_store.h": "c6336847b7c364153633f8e4478e88404de7b45e0025263bb71b04e3ef8555bc",
+    "native/store.cpp": "4728bed5f71288e7b1baa7b870f93d63a1ef5ab08fadfbfc3fe156ee7be919c9",
+    "oracle/README.md": "1536b657b6fbf1ef22eb809c25eadd97a24c0fea21968cf7f7c017682e7ba676",
+    "oracle/model.py": "88ea26d788b10ac33f1eee857dda8ed6ebcfa8e8fd1a622c0474fc6b316c1161",
+    "oracle/run.py": "0674f051fdaad4bc1560321c13ed9b59cead14204fd74b5d457abd97bfbd38c5",
+    "run.py": "c538d6ed2473659d11ab923f87625d4eb8d91b4a4c0c754345e715b5c28725f8"
+  },
+  "sources_unchanged": true,
+  "load_after": [
+    22.1171875,
+    22.0234375,
+    26.82470703125
+  ],
+  "finished_utc": "2026-10-21T07:30:25.848557+00:00",
+  "correctness_pass": true,
+  "pass": true
+}

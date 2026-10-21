@@ -1,0 +1,1 @@
+{"expr":{"op":"if","cond":{"op":"lt","left":{"op":"var","name":"x"},"right":{"op":"lit","value":0}},"then":{"op":"lit","value":0},"else":{"op":"if","cond":{"op":"lt","left":{"op":"lit","value":9},"right":{"op":"var","name":"x"}},"then":{"op":"lit","value":9},"else":{"op":"var","name":"x"}}}}

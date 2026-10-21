@@ -1,0 +1,2 @@
+negative/descriptor-unvalidated.ts(2,7): error TS2322: Type '{ nickname: string; }' is not assignable to type 'ValidatedCommand'.
+  Property '[validated]' is missing in type '{ nickname: string; }' but required in type '{ readonly [validated]: true; }'.

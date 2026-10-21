@@ -1,0 +1,14 @@
+{
+  "command": [
+    "ssh",
+    "-o",
+    "BatchMode=yes",
+    "expo-build-1000",
+    "cat /home/ccheever/projects/fire-experiments/lanes/0001.011-consumer-apps-20261021T0702Z/data/contracts.ts"
+  ],
+  "pid": 23598,
+  "exit": 0,
+  "measured_sha256": "6820e50b6c2011f176bef42b9572684e623c409e88a6addb31a3b8130ef56f70",
+  "reviewed_sha256": "4a9c051a9d08500574261dee3b9364a88b705c2ceda53899a626d604a3adfbd5",
+  "diff": "--- measured data/contracts.ts\n+++ reviewed data/contracts.ts\n@@ -1,4 +1,4 @@\n-// @ref LLP 0001.011#proposed-experiments \u2014 bounded host-language boundary probe.\n+// @ref LLP 0001.011#33-one-source-of-truth-with-explicit-views-for-each-boundary \u2014 bounded host-language boundary probe.\n export type Edited = { state: 'untouched' } | { state: 'editing'; text: string };\n export type Form = { name: Edited; nickname: Edited };\n export type Failure = { ok: false; error: 'decode' | 'unknown' | 'forbidden' | 'invalid' };\n"
+}

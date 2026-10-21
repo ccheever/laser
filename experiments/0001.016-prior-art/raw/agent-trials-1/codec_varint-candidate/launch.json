@@ -1,0 +1,81 @@
+{
+  "argv": [
+    "codex",
+    "exec",
+    "--ignore-user-config",
+    "--skip-git-repo-check",
+    "--json",
+    "--ephemeral",
+    "--sandbox",
+    "workspace-write",
+    "-m",
+    "gpt-6-astra",
+    "-c",
+    "model_reasoning_effort=\"high\"",
+    "-c",
+    "approval_policy=\"never\"",
+    "-c",
+    "project_doc_max_bytes=0",
+    "-C",
+    "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-trial-codec_varint-candidate-hl8in5g1",
+    "--output-last-message",
+    "/Users/ccheever/projects/fire/experiments/0001.016-prior-art/raw/agent-trials-1/codec_varint-candidate/final.md",
+    "-"
+  ],
+  "arm": "candidate",
+  "effort": "high",
+  "error": null,
+  "initial_files": {
+    ".helper-events.jsonl": {
+      "bytes": 165,
+      "sha256": "1a49e83539023c852b3e92da7dbd3b7cfaed9d9309642c1e334d3ad8587babc2"
+    },
+    "arm.json": {
+      "bytes": 20,
+      "sha256": "a9b18e540fe0f7b559501143cb13b865034ea838fe5615d5c3391516f680e816"
+    },
+    "prepared.txt": {
+      "bytes": 530,
+      "sha256": "74e27d3f2f4361c9e1900629340c5c22211462dcea32b7ea080da5c28a049d06"
+    },
+    "semantic.py": {
+      "bytes": 5323,
+      "sha256": "901e219e05e270d4d133f43a5e73ca77fec306250c96c139eccba8615cb28b9f"
+    },
+    "target.py": {
+      "bytes": 427,
+      "sha256": "1e3a9aed5db6732d24216641dffcc9b157b48fd4c96e2071b924fc2508b87480"
+    },
+    "test_public.py": {
+      "bytes": 506,
+      "sha256": "35000c4638fc844724c9749f3281ddc46334a4080342b9e16fca900e83a1f377"
+    },
+    "tools.py": {
+      "bytes": 3618,
+      "sha256": "d6dafb1e664f627766ec2124fa0c7d12d5ab811709d8e126245633c0ae82e995"
+    }
+  },
+  "limit_seconds": 180,
+  "model": "gpt-6-astra",
+  "original_source_sha256": "1e3a9aed5db6732d24216641dffcc9b157b48fd4c96e2071b924fc2508b87480",
+  "owned_process_group": 86883,
+  "pair_order": [
+    "baseline",
+    "candidate"
+  ],
+  "pid": 86883,
+  "preparation_child": {
+    "pid": 86882,
+    "returncode": 0,
+    "timed_out": false
+  },
+  "prepared_context_bytes": 529,
+  "prompt_bytes": 2340,
+  "prompt_sha256": "c07a2cdbedfc473143f57dfcd7eb4d89c83ad630c8c446beb3f887414bcea977",
+  "setup_ms": 21.967416,
+  "started_utc": "2026-10-21T06:10:15.665716+00:00",
+  "status": "running",
+  "task": "codec_varint",
+  "timed_out": false,
+  "workspace": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-trial-codec_varint-candidate-hl8in5g1"
+}

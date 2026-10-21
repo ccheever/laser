@@ -1,0 +1,1 @@
+{"fields":{"ok":["and",["le",["get","count_words"],4096],["le",["add",4,["mul",2,["get","count_words"]]],["get","frame_bytes"]]],"allocation_bytes":["if",["and",["le",["get","count_words"],4096],["le",["add",4,["mul",2,["get","count_words"]]],["get","frame_bytes"]]],["mul",2,["get","count_words"]],0]}}

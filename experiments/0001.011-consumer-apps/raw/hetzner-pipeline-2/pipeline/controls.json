@@ -1,0 +1,40 @@
+[
+  {
+    "control": "order",
+    "arm": "direct-ts",
+    "failed": false,
+    "launch_pid": 2463377,
+    "subprocess_ns": 65601918,
+    "output_bytes": 95,
+    "output_sha256": "6f41b73c2f7858039ae4ee951317cb9438f7c7121b22405013f8aa095d225bc7",
+    "full_output_equal": false,
+    "cycle_ns_per_sample": 185178.0,
+    "pid": 2463377,
+    "decode_ns": 231136,
+    "serialize_ns": 50816,
+    "samples_ns": [
+      180070
+    ],
+    "cycle_ns": 185178,
+    "observed": 5
+  },
+  {
+    "control": "visibility",
+    "arm": "direct-ts",
+    "failed": false,
+    "launch_pid": 2463392,
+    "subprocess_ns": 67404018,
+    "output_bytes": 121,
+    "output_sha256": "f062f187c120b4dd502f7802ab9a25596caf96ed7f85b339b5c06db1194ed2d9",
+    "full_output_equal": false,
+    "cycle_ns_per_sample": 168443.0,
+    "pid": 2463392,
+    "decode_ns": 221292,
+    "serialize_ns": 51818,
+    "samples_ns": [
+      164106
+    ],
+    "cycle_ns": 168443,
+    "observed": 9
+  }
+]

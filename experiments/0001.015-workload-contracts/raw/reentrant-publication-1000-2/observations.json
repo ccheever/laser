@@ -1,0 +1,722 @@
+{
+  "schema": "fire-reentrant-publication-v1",
+  "candidate_pass": true,
+  "all_controls_detected": true,
+  "passed": true,
+  "runner_pid": 2088893,
+  "commands": [
+    {
+      "command": [
+        "clang++",
+        "--version"
+      ],
+      "pid": 2088928,
+      "timed_out": false,
+      "killed": false,
+      "reaped": true,
+      "returncode": 0,
+      "elapsed_ms": 34.33708497323096,
+      "stdout": "Ubuntu clang version 18.1.3 (1ubuntu1)\nTarget: x86_64-pc-linux-gnu\nThread model: posix\nInstalledDir: /usr/bin\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "curl-config",
+        "--version"
+      ],
+      "pid": 2088933,
+      "timed_out": false,
+      "killed": false,
+      "reaped": true,
+      "returncode": 0,
+      "elapsed_ms": 0.9628240950405598,
+      "stdout": "libcurl 8.5.0\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "curl-config",
+        "--cflags"
+      ],
+      "pid": 2088936,
+      "timed_out": false,
+      "killed": false,
+      "reaped": true,
+      "returncode": 0,
+      "elapsed_ms": 1.1532800272107124,
+      "stdout": "\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "curl-config",
+        "--libs"
+      ],
+      "pid": 2088938,
+      "timed_out": false,
+      "killed": false,
+      "reaped": true,
+      "returncode": 0,
+      "elapsed_ms": 0.09102700278162956,
+      "stdout": "-lcurl\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "clang++",
+        "-std=c++17",
+        "-O1",
+        "-g",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-fsanitize=address,undefined",
+        "-fno-sanitize-recover=all",
+        "-fno-omit-frame-pointer",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/reentrant_publication/publication.cpp",
+        "-o",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/reentrant_publication/build/publication",
+        "-lcurl"
+      ],
+      "pid": 2088939,
+      "timed_out": false,
+      "killed": false,
+      "reaped": true,
+      "returncode": 0,
+      "elapsed_ms": 2086.425945162773,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/reentrant_publication/build/publication",
+        "http://127.0.0.1:34385/fixture",
+        "candidate",
+        "unchanged",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/reentrant_publication/build/candidate__unchanged.accepted"
+      ],
+      "pid": 2089538,
+      "timed_out": false,
+      "killed": false,
+      "reaped": true,
+      "returncode": 0,
+      "elapsed_ms": 47.32445580884814,
+      "stdout": "{\"pid\":2089538,\"libcurl\":\"8.5.0\",\"mode\":\"candidate\",\"schedule\":\"unchanged\",\"accepted_bytes\":521,\"paused_bytes\":521,\"unpause_code\":0,\"completion_code\":0,\"host_visible_error\":0,\"overflow\":false,\"replay_matches\":true,\"events\":[{\"event\":\"expected_captured\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_enter\",\"inside_foreign\":false,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_pause_return\",\"inside_foreign\":false,\"n\":521,\"returned\":268435457,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"precheck\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"foreign_enter\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_enter\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"paused_bytes_replayed\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"application_enter\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"application_return\",\"inside_foreign\":true,\"n\":521,\"returned\":521,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_return\",\"inside_foreign\":true,\"n\":521,\"returned\":521,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"foreign_return\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"publication_attempt\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"published\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":true,\"published_value\":70,\"published_revision\":41,\"published_generation\":101},{\"event\":\"host_completion\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":true,\"published_value\":70,\"published_revision\":41,\"published_generation\":101},{\"event\":\"cleanup_backing_alive\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":true,\"published_value\":70,\"published_revision\":41,\"published_generation\":101},{\"event\":\"public_final\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":true,\"published_value\":70,\"published_revision\":41,\"published_generation\":101}]}\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/reentrant_publication/build/publication",
+        "http://127.0.0.1:34385/fixture",
+        "candidate",
+        "edit",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/reentrant_publication/build/candidate__edit.accepted"
+      ],
+      "pid": 2089545,
+      "timed_out": false,
+      "killed": false,
+      "reaped": true,
+      "returncode": 0,
+      "elapsed_ms": 41.69224691577256,
+      "stdout": "{\"pid\":2089545,\"libcurl\":\"8.5.0\",\"mode\":\"candidate\",\"schedule\":\"edit\",\"accepted_bytes\":521,\"paused_bytes\":521,\"unpause_code\":0,\"completion_code\":0,\"host_visible_error\":0,\"overflow\":false,\"replay_matches\":true,\"events\":[{\"event\":\"expected_captured\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_enter\",\"inside_foreign\":false,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_pause_return\",\"inside_foreign\":false,\"n\":521,\"returned\":268435457,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"precheck\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"foreign_enter\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_enter\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"paused_bytes_replayed\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"application_enter\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"edit\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"application_return\",\"inside_foreign\":true,\"n\":521,\"returned\":521,\"accepted\":0,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_return\",\"inside_foreign\":true,\"n\":521,\"returned\":521,\"accepted\":521,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"foreign_return\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"publication_attempt\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"refused\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"host_completion\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"cleanup_backing_alive\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"public_final\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1}]}\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/reentrant_publication/build/publication",
+        "http://127.0.0.1:34385/fixture",
+        "candidate",
+        "edit_undo",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/reentrant_publication/build/candidate__edit_undo.accepted"
+      ],
+      "pid": 2089552,
+      "timed_out": false,
+      "killed": false,
+      "reaped": true,
+      "returncode": 0,
+      "elapsed_ms": 39.586698869243264,
+      "stdout": "{\"pid\":2089552,\"libcurl\":\"8.5.0\",\"mode\":\"candidate\",\"schedule\":\"edit_undo\",\"accepted_bytes\":521,\"paused_bytes\":521,\"unpause_code\":0,\"completion_code\":0,\"host_visible_error\":0,\"overflow\":false,\"replay_matches\":true,\"events\":[{\"event\":\"expected_captured\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_enter\",\"inside_foreign\":false,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_pause_return\",\"inside_foreign\":false,\"n\":521,\"returned\":268435457,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"precheck\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"foreign_enter\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_enter\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"paused_bytes_replayed\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"application_enter\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"edit\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"edit\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":43,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"application_return\",\"inside_foreign\":true,\"n\":521,\"returned\":521,\"accepted\":0,\"value\":7,\"revision\":43,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_return\",\"inside_foreign\":true,\"n\":521,\"returned\":521,\"accepted\":521,\"value\":7,\"revision\":43,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"foreign_return\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":43,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"publication_attempt\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":43,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"refused\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":43,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"host_completion\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":43,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"cleanup_backing_alive\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":43,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"public_final\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":43,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1}]}\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/reentrant_publication/build/publication",
+        "http://127.0.0.1:34385/fixture",
+        "candidate",
+        "close",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/reentrant_publication/build/candidate__close.accepted"
+      ],
+      "pid": 2089576,
+      "timed_out": false,
+      "killed": false,
+      "reaped": true,
+      "returncode": 0,
+      "elapsed_ms": 41.165466886013746,
+      "stdout": "{\"pid\":2089576,\"libcurl\":\"8.5.0\",\"mode\":\"candidate\",\"schedule\":\"close\",\"accepted_bytes\":521,\"paused_bytes\":521,\"unpause_code\":0,\"completion_code\":0,\"host_visible_error\":0,\"overflow\":false,\"replay_matches\":true,\"events\":[{\"event\":\"expected_captured\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_enter\",\"inside_foreign\":false,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_pause_return\",\"inside_foreign\":false,\"n\":521,\"returned\":268435457,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"precheck\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"foreign_enter\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_enter\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"paused_bytes_replayed\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"application_enter\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"close\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":false,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"application_return\",\"inside_foreign\":true,\"n\":521,\"returned\":521,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":false,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_return\",\"inside_foreign\":true,\"n\":521,\"returned\":521,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":false,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"foreign_return\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":false,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"publication_attempt\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":false,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"refused\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":false,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"host_completion\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":false,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"cleanup_backing_alive\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":false,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"public_final\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":false,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1}]}\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/reentrant_publication/build/publication",
+        "http://127.0.0.1:34385/fixture",
+        "candidate",
+        "close_reopen",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/reentrant_publication/build/candidate__close_reopen.accepted"
+      ],
+      "pid": 2089583,
+      "timed_out": false,
+      "killed": false,
+      "reaped": true,
+      "returncode": 0,
+      "elapsed_ms": 43.44437504187226,
+      "stdout": "{\"pid\":2089583,\"libcurl\":\"8.5.0\",\"mode\":\"candidate\",\"schedule\":\"close_reopen\",\"accepted_bytes\":521,\"paused_bytes\":521,\"unpause_code\":0,\"completion_code\":0,\"host_visible_error\":0,\"overflow\":false,\"replay_matches\":true,\"events\":[{\"event\":\"expected_captured\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_enter\",\"inside_foreign\":false,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_pause_return\",\"inside_foreign\":false,\"n\":521,\"returned\":268435457,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"precheck\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"foreign_enter\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_enter\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"paused_bytes_replayed\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"application_enter\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"close\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":false,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"reopen_same_slot\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":102,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"application_return\",\"inside_foreign\":true,\"n\":521,\"returned\":521,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":102,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_return\",\"inside_foreign\":true,\"n\":521,\"returned\":521,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":true,\"generation\":102,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"foreign_return\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":true,\"generation\":102,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"publication_attempt\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":true,\"generation\":102,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"refused\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":true,\"generation\":102,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"host_completion\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":true,\"generation\":102,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"cleanup_backing_alive\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":true,\"generation\":102,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"public_final\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":true,\"generation\":102,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1}]}\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/reentrant_publication/build/publication",
+        "http://127.0.0.1:34385/fixture",
+        "candidate",
+        "stale_pending",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/reentrant_publication/build/candidate__stale_pending.accepted"
+      ],
+      "pid": 2089590,
+      "timed_out": false,
+      "killed": false,
+      "reaped": true,
+      "returncode": 0,
+      "elapsed_ms": 39.50057993642986,
+      "stdout": "{\"pid\":2089590,\"libcurl\":\"8.5.0\",\"mode\":\"candidate\",\"schedule\":\"stale_pending\",\"accepted_bytes\":521,\"paused_bytes\":521,\"unpause_code\":0,\"completion_code\":0,\"host_visible_error\":0,\"overflow\":false,\"replay_matches\":true,\"events\":[{\"event\":\"expected_captured\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_enter\",\"inside_foreign\":false,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_pause_return\",\"inside_foreign\":false,\"n\":521,\"returned\":268435457,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"pending_completion_delayed\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"edit\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"precheck\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"foreign_enter\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_enter\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"paused_bytes_replayed\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"application_enter\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"application_return\",\"inside_foreign\":true,\"n\":521,\"returned\":521,\"accepted\":0,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_return\",\"inside_foreign\":true,\"n\":521,\"returned\":521,\"accepted\":521,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"foreign_return\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"publication_attempt\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"refused\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"host_completion\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"cleanup_backing_alive\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"public_final\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1}]}\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/reentrant_publication/build/publication",
+        "http://127.0.0.1:34385/fixture",
+        "candidate",
+        "callback_refuse",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/reentrant_publication/build/candidate__callback_refuse.accepted"
+      ],
+      "pid": 2089602,
+      "timed_out": false,
+      "killed": false,
+      "reaped": true,
+      "returncode": 0,
+      "elapsed_ms": 44.25458097830415,
+      "stdout": "{\"pid\":2089602,\"libcurl\":\"8.5.0\",\"mode\":\"candidate\",\"schedule\":\"callback_refuse\",\"accepted_bytes\":0,\"paused_bytes\":521,\"unpause_code\":23,\"completion_code\":0,\"host_visible_error\":23,\"overflow\":false,\"replay_matches\":true,\"events\":[{\"event\":\"expected_captured\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_enter\",\"inside_foreign\":false,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_pause_return\",\"inside_foreign\":false,\"n\":521,\"returned\":268435457,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"precheck\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"foreign_enter\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_enter\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"paused_bytes_replayed\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"application_enter\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"application_return\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_return\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"foreign_return\",\"inside_foreign\":true,\"n\":0,\"returned\":23,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"publication_attempt\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"refused\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"host_completion\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"cleanup_backing_alive\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"public_final\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1}]}\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/reentrant_publication/build/publication",
+        "http://127.0.0.1:34385/fixture",
+        "check_before_only",
+        "edit",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/reentrant_publication/build/check_before_only__edit.accepted"
+      ],
+      "pid": 2089619,
+      "timed_out": false,
+      "killed": false,
+      "reaped": true,
+      "returncode": 0,
+      "elapsed_ms": 53.292798111215234,
+      "stdout": "{\"pid\":2089619,\"libcurl\":\"8.5.0\",\"mode\":\"check_before_only\",\"schedule\":\"edit\",\"accepted_bytes\":521,\"paused_bytes\":521,\"unpause_code\":0,\"completion_code\":0,\"host_visible_error\":0,\"overflow\":false,\"replay_matches\":true,\"events\":[{\"event\":\"expected_captured\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_enter\",\"inside_foreign\":false,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_pause_return\",\"inside_foreign\":false,\"n\":521,\"returned\":268435457,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"precheck\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"foreign_enter\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_enter\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"paused_bytes_replayed\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"application_enter\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"edit\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"application_return\",\"inside_foreign\":true,\"n\":521,\"returned\":521,\"accepted\":0,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_return\",\"inside_foreign\":true,\"n\":521,\"returned\":521,\"accepted\":521,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"foreign_return\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"publication_attempt\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"published\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":true,\"published_value\":70,\"published_revision\":41,\"published_generation\":101},{\"event\":\"host_completion\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":true,\"published_value\":70,\"published_revision\":41,\"published_generation\":101},{\"event\":\"cleanup_backing_alive\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":true,\"published_value\":70,\"published_revision\":41,\"published_generation\":101},{\"event\":\"public_final\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":true,\"published_value\":70,\"published_revision\":41,\"published_generation\":101}]}\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/reentrant_publication/build/publication",
+        "http://127.0.0.1:34385/fixture",
+        "value_only",
+        "edit_undo",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/reentrant_publication/build/value_only__edit_undo.accepted"
+      ],
+      "pid": 2089647,
+      "timed_out": false,
+      "killed": false,
+      "reaped": true,
+      "returncode": 0,
+      "elapsed_ms": 43.90626912936568,
+      "stdout": "{\"pid\":2089647,\"libcurl\":\"8.5.0\",\"mode\":\"value_only\",\"schedule\":\"edit_undo\",\"accepted_bytes\":521,\"paused_bytes\":521,\"unpause_code\":0,\"completion_code\":0,\"host_visible_error\":0,\"overflow\":false,\"replay_matches\":true,\"events\":[{\"event\":\"expected_captured\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_enter\",\"inside_foreign\":false,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_pause_return\",\"inside_foreign\":false,\"n\":521,\"returned\":268435457,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"precheck\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"foreign_enter\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_enter\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"paused_bytes_replayed\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"application_enter\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"edit\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":9,\"revision\":42,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"edit\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":43,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"application_return\",\"inside_foreign\":true,\"n\":521,\"returned\":521,\"accepted\":0,\"value\":7,\"revision\":43,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_return\",\"inside_foreign\":true,\"n\":521,\"returned\":521,\"accepted\":521,\"value\":7,\"revision\":43,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"foreign_return\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":43,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"publication_attempt\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":43,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"published\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":43,\"open\":true,\"generation\":101,\"published\":true,\"published_value\":70,\"published_revision\":41,\"published_generation\":101},{\"event\":\"host_completion\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":43,\"open\":true,\"generation\":101,\"published\":true,\"published_value\":70,\"published_revision\":41,\"published_generation\":101},{\"event\":\"cleanup_backing_alive\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":43,\"open\":true,\"generation\":101,\"published\":true,\"published_value\":70,\"published_revision\":41,\"published_generation\":101},{\"event\":\"public_final\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":43,\"open\":true,\"generation\":101,\"published\":true,\"published_value\":70,\"published_revision\":41,\"published_generation\":101}]}\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/reentrant_publication/build/publication",
+        "http://127.0.0.1:34385/fixture",
+        "missing_close",
+        "close",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/reentrant_publication/build/missing_close__close.accepted"
+      ],
+      "pid": 2089655,
+      "timed_out": false,
+      "killed": false,
+      "reaped": true,
+      "returncode": 0,
+      "elapsed_ms": 43.422301998361945,
+      "stdout": "{\"pid\":2089655,\"libcurl\":\"8.5.0\",\"mode\":\"missing_close\",\"schedule\":\"close\",\"accepted_bytes\":521,\"paused_bytes\":521,\"unpause_code\":0,\"completion_code\":0,\"host_visible_error\":0,\"overflow\":false,\"replay_matches\":true,\"events\":[{\"event\":\"expected_captured\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_enter\",\"inside_foreign\":false,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_pause_return\",\"inside_foreign\":false,\"n\":521,\"returned\":268435457,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"precheck\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"foreign_enter\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_enter\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"paused_bytes_replayed\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"application_enter\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"close\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":false,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"application_return\",\"inside_foreign\":true,\"n\":521,\"returned\":521,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":false,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_return\",\"inside_foreign\":true,\"n\":521,\"returned\":521,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":false,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"foreign_return\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":false,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"publication_attempt\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":false,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"published\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":false,\"generation\":101,\"published\":true,\"published_value\":70,\"published_revision\":41,\"published_generation\":101},{\"event\":\"host_completion\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":false,\"generation\":101,\"published\":true,\"published_value\":70,\"published_revision\":41,\"published_generation\":101},{\"event\":\"cleanup_backing_alive\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":false,\"generation\":101,\"published\":true,\"published_value\":70,\"published_revision\":41,\"published_generation\":101},{\"event\":\"public_final\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":false,\"generation\":101,\"published\":true,\"published_value\":70,\"published_revision\":41,\"published_generation\":101}]}\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/reentrant_publication/build/publication",
+        "http://127.0.0.1:34385/fixture",
+        "missing_generation",
+        "close_reopen",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/reentrant_publication/build/missing_generation__close_reopen.accepted"
+      ],
+      "pid": 2089682,
+      "timed_out": false,
+      "killed": false,
+      "reaped": true,
+      "returncode": 0,
+      "elapsed_ms": 42.86442510783672,
+      "stdout": "{\"pid\":2089682,\"libcurl\":\"8.5.0\",\"mode\":\"missing_generation\",\"schedule\":\"close_reopen\",\"accepted_bytes\":521,\"paused_bytes\":521,\"unpause_code\":0,\"completion_code\":0,\"host_visible_error\":0,\"overflow\":false,\"replay_matches\":true,\"events\":[{\"event\":\"expected_captured\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_enter\",\"inside_foreign\":false,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_pause_return\",\"inside_foreign\":false,\"n\":521,\"returned\":268435457,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"precheck\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"foreign_enter\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_enter\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"paused_bytes_replayed\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"application_enter\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"close\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":false,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"reopen_same_slot\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":102,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"application_return\",\"inside_foreign\":true,\"n\":521,\"returned\":521,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":102,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_return\",\"inside_foreign\":true,\"n\":521,\"returned\":521,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":true,\"generation\":102,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"foreign_return\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":true,\"generation\":102,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"publication_attempt\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":true,\"generation\":102,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"published\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":true,\"generation\":102,\"published\":true,\"published_value\":70,\"published_revision\":41,\"published_generation\":101},{\"event\":\"host_completion\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":true,\"generation\":102,\"published\":true,\"published_value\":70,\"published_revision\":41,\"published_generation\":101},{\"event\":\"cleanup_backing_alive\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":true,\"generation\":102,\"published\":true,\"published_value\":70,\"published_revision\":41,\"published_generation\":101},{\"event\":\"public_final\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":true,\"generation\":102,\"published\":true,\"published_value\":70,\"published_revision\":41,\"published_generation\":101}]}\n",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/reentrant_publication/build/publication",
+        "http://127.0.0.1:34385/fixture",
+        "queue_value_callback",
+        "callback_refuse",
+        "/home/ccheever/projects/fire-experiments/lanes/0001.015-followups-20261021T0651Z/reentrant_publication/build/queue_value_callback__callback_refuse.accepted"
+      ],
+      "pid": 2089692,
+      "timed_out": false,
+      "killed": false,
+      "reaped": true,
+      "returncode": 0,
+      "elapsed_ms": 38.93610299564898,
+      "stdout": "{\"pid\":2089692,\"libcurl\":\"8.5.0\",\"mode\":\"queue_value_callback\",\"schedule\":\"callback_refuse\",\"accepted_bytes\":521,\"paused_bytes\":521,\"unpause_code\":0,\"completion_code\":0,\"host_visible_error\":0,\"overflow\":false,\"replay_matches\":true,\"events\":[{\"event\":\"expected_captured\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_enter\",\"inside_foreign\":false,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_pause_return\",\"inside_foreign\":false,\"n\":521,\"returned\":268435457,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"precheck\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"foreign_enter\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_enter\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"paused_bytes_replayed\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"queued_value_callback\",\"inside_foreign\":true,\"n\":521,\"returned\":0,\"accepted\":0,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"write_return\",\"inside_foreign\":true,\"n\":521,\"returned\":521,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"foreign_return\",\"inside_foreign\":true,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"application_enter\",\"inside_foreign\":false,\"n\":521,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"application_return\",\"inside_foreign\":false,\"n\":521,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"publication_attempt\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"refused\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"host_completion\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"cleanup_backing_alive\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1},{\"event\":\"public_final\",\"inside_foreign\":false,\"n\":0,\"returned\":0,\"accepted\":521,\"value\":7,\"revision\":41,\"open\":true,\"generation\":101,\"published\":false,\"published_value\":-1,\"published_revision\":-1,\"published_generation\":-1}]}\n",
+      "stderr": ""
+    }
+  ],
+  "cases": [
+    {
+      "name": "candidate__unchanged",
+      "kind": "candidate",
+      "pid": 2089538,
+      "designated_violation": null,
+      "passed": true,
+      "violations": [],
+      "actual_sha256": "0a3b9821d8b9d824c30bfbe6fb40599760240893540348661725ed48780a2eb4",
+      "event_count": 16,
+      "final": {
+        "event": "public_final",
+        "inside_foreign": false,
+        "n": 0,
+        "returned": 0,
+        "accepted": 521,
+        "value": 7,
+        "revision": 41,
+        "open": true,
+        "generation": 101,
+        "published": true,
+        "published_value": 70,
+        "published_revision": 41,
+        "published_generation": 101
+      },
+      "host_outcome": {
+        "unpause_code": 0,
+        "completion_code": 0,
+        "host_visible_error": 0
+      },
+      "detected": false
+    },
+    {
+      "name": "candidate__edit",
+      "kind": "candidate",
+      "pid": 2089545,
+      "designated_violation": null,
+      "passed": true,
+      "violations": [],
+      "actual_sha256": "0a3b9821d8b9d824c30bfbe6fb40599760240893540348661725ed48780a2eb4",
+      "event_count": 17,
+      "final": {
+        "event": "public_final",
+        "inside_foreign": false,
+        "n": 0,
+        "returned": 0,
+        "accepted": 521,
+        "value": 9,
+        "revision": 42,
+        "open": true,
+        "generation": 101,
+        "published": false,
+        "published_value": -1,
+        "published_revision": -1,
+        "published_generation": -1
+      },
+      "host_outcome": {
+        "unpause_code": 0,
+        "completion_code": 0,
+        "host_visible_error": 0
+      },
+      "detected": false
+    },
+    {
+      "name": "candidate__edit_undo",
+      "kind": "candidate",
+      "pid": 2089552,
+      "designated_violation": null,
+      "passed": true,
+      "violations": [],
+      "actual_sha256": "0a3b9821d8b9d824c30bfbe6fb40599760240893540348661725ed48780a2eb4",
+      "event_count": 18,
+      "final": {
+        "event": "public_final",
+        "inside_foreign": false,
+        "n": 0,
+        "returned": 0,
+        "accepted": 521,
+        "value": 7,
+        "revision": 43,
+        "open": true,
+        "generation": 101,
+        "published": false,
+        "published_value": -1,
+        "published_revision": -1,
+        "published_generation": -1
+      },
+      "host_outcome": {
+        "unpause_code": 0,
+        "completion_code": 0,
+        "host_visible_error": 0
+      },
+      "detected": false
+    },
+    {
+      "name": "candidate__close",
+      "kind": "candidate",
+      "pid": 2089576,
+      "designated_violation": null,
+      "passed": true,
+      "violations": [],
+      "actual_sha256": "0a3b9821d8b9d824c30bfbe6fb40599760240893540348661725ed48780a2eb4",
+      "event_count": 17,
+      "final": {
+        "event": "public_final",
+        "inside_foreign": false,
+        "n": 0,
+        "returned": 0,
+        "accepted": 521,
+        "value": 7,
+        "revision": 41,
+        "open": false,
+        "generation": 101,
+        "published": false,
+        "published_value": -1,
+        "published_revision": -1,
+        "published_generation": -1
+      },
+      "host_outcome": {
+        "unpause_code": 0,
+        "completion_code": 0,
+        "host_visible_error": 0
+      },
+      "detected": false
+    },
+    {
+      "name": "candidate__close_reopen",
+      "kind": "candidate",
+      "pid": 2089583,
+      "designated_violation": null,
+      "passed": true,
+      "violations": [],
+      "actual_sha256": "0a3b9821d8b9d824c30bfbe6fb40599760240893540348661725ed48780a2eb4",
+      "event_count": 18,
+      "final": {
+        "event": "public_final",
+        "inside_foreign": false,
+        "n": 0,
+        "returned": 0,
+        "accepted": 521,
+        "value": 7,
+        "revision": 41,
+        "open": true,
+        "generation": 102,
+        "published": false,
+        "published_value": -1,
+        "published_revision": -1,
+        "published_generation": -1
+      },
+      "host_outcome": {
+        "unpause_code": 0,
+        "completion_code": 0,
+        "host_visible_error": 0
+      },
+      "detected": false
+    },
+    {
+      "name": "candidate__stale_pending",
+      "kind": "candidate",
+      "pid": 2089590,
+      "designated_violation": null,
+      "passed": true,
+      "violations": [],
+      "actual_sha256": "0a3b9821d8b9d824c30bfbe6fb40599760240893540348661725ed48780a2eb4",
+      "event_count": 18,
+      "final": {
+        "event": "public_final",
+        "inside_foreign": false,
+        "n": 0,
+        "returned": 0,
+        "accepted": 521,
+        "value": 9,
+        "revision": 42,
+        "open": true,
+        "generation": 101,
+        "published": false,
+        "published_value": -1,
+        "published_revision": -1,
+        "published_generation": -1
+      },
+      "host_outcome": {
+        "unpause_code": 0,
+        "completion_code": 0,
+        "host_visible_error": 0
+      },
+      "detected": false
+    },
+    {
+      "name": "candidate__callback_refuse",
+      "kind": "candidate",
+      "pid": 2089602,
+      "designated_violation": null,
+      "passed": true,
+      "violations": [],
+      "actual_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "event_count": 16,
+      "final": {
+        "event": "public_final",
+        "inside_foreign": false,
+        "n": 0,
+        "returned": 0,
+        "accepted": 0,
+        "value": 7,
+        "revision": 41,
+        "open": true,
+        "generation": 101,
+        "published": false,
+        "published_value": -1,
+        "published_revision": -1,
+        "published_generation": -1
+      },
+      "host_outcome": {
+        "unpause_code": 23,
+        "completion_code": 0,
+        "host_visible_error": 23
+      },
+      "detected": false
+    },
+    {
+      "name": "check_before_only__edit",
+      "kind": "negative_control",
+      "pid": 2089619,
+      "designated_violation": "revision_fence",
+      "passed": true,
+      "violations": [
+        "revision_fence"
+      ],
+      "actual_sha256": "0a3b9821d8b9d824c30bfbe6fb40599760240893540348661725ed48780a2eb4",
+      "event_count": 17,
+      "final": {
+        "event": "public_final",
+        "inside_foreign": false,
+        "n": 0,
+        "returned": 0,
+        "accepted": 521,
+        "value": 9,
+        "revision": 42,
+        "open": true,
+        "generation": 101,
+        "published": true,
+        "published_value": 70,
+        "published_revision": 41,
+        "published_generation": 101
+      },
+      "host_outcome": {
+        "unpause_code": 0,
+        "completion_code": 0,
+        "host_visible_error": 0
+      },
+      "detected": true
+    },
+    {
+      "name": "value_only__edit_undo",
+      "kind": "negative_control",
+      "pid": 2089647,
+      "designated_violation": "revision_fence",
+      "passed": true,
+      "violations": [
+        "revision_fence"
+      ],
+      "actual_sha256": "0a3b9821d8b9d824c30bfbe6fb40599760240893540348661725ed48780a2eb4",
+      "event_count": 18,
+      "final": {
+        "event": "public_final",
+        "inside_foreign": false,
+        "n": 0,
+        "returned": 0,
+        "accepted": 521,
+        "value": 7,
+        "revision": 43,
+        "open": true,
+        "generation": 101,
+        "published": true,
+        "published_value": 70,
+        "published_revision": 41,
+        "published_generation": 101
+      },
+      "host_outcome": {
+        "unpause_code": 0,
+        "completion_code": 0,
+        "host_visible_error": 0
+      },
+      "detected": true
+    },
+    {
+      "name": "missing_close__close",
+      "kind": "negative_control",
+      "pid": 2089655,
+      "designated_violation": "closed_fence",
+      "passed": true,
+      "violations": [
+        "closed_fence"
+      ],
+      "actual_sha256": "0a3b9821d8b9d824c30bfbe6fb40599760240893540348661725ed48780a2eb4",
+      "event_count": 17,
+      "final": {
+        "event": "public_final",
+        "inside_foreign": false,
+        "n": 0,
+        "returned": 0,
+        "accepted": 521,
+        "value": 7,
+        "revision": 41,
+        "open": false,
+        "generation": 101,
+        "published": true,
+        "published_value": 70,
+        "published_revision": 41,
+        "published_generation": 101
+      },
+      "host_outcome": {
+        "unpause_code": 0,
+        "completion_code": 0,
+        "host_visible_error": 0
+      },
+      "detected": true
+    },
+    {
+      "name": "missing_generation__close_reopen",
+      "kind": "negative_control",
+      "pid": 2089682,
+      "designated_violation": "registration_fence",
+      "passed": true,
+      "violations": [
+        "registration_fence"
+      ],
+      "actual_sha256": "0a3b9821d8b9d824c30bfbe6fb40599760240893540348661725ed48780a2eb4",
+      "event_count": 18,
+      "final": {
+        "event": "public_final",
+        "inside_foreign": false,
+        "n": 0,
+        "returned": 0,
+        "accepted": 521,
+        "value": 7,
+        "revision": 41,
+        "open": true,
+        "generation": 102,
+        "published": true,
+        "published_value": 70,
+        "published_revision": 41,
+        "published_generation": 101
+      },
+      "host_outcome": {
+        "unpause_code": 0,
+        "completion_code": 0,
+        "host_visible_error": 0
+      },
+      "detected": true
+    },
+    {
+      "name": "queue_value_callback__callback_refuse",
+      "kind": "negative_control",
+      "pid": 2089692,
+      "designated_violation": [
+        "callback_decision_return",
+        "exact_payload",
+        "synchronous_host_refusal",
+        "synchronous_value_return"
+      ],
+      "passed": true,
+      "violations": [
+        "callback_decision_return",
+        "exact_payload",
+        "synchronous_host_refusal",
+        "synchronous_value_return"
+      ],
+      "actual_sha256": "0a3b9821d8b9d824c30bfbe6fb40599760240893540348661725ed48780a2eb4",
+      "event_count": 17,
+      "final": {
+        "event": "public_final",
+        "inside_foreign": false,
+        "n": 0,
+        "returned": 0,
+        "accepted": 521,
+        "value": 7,
+        "revision": 41,
+        "open": true,
+        "generation": 101,
+        "published": false,
+        "published_value": -1,
+        "published_revision": -1,
+        "published_generation": -1
+      },
+      "host_outcome": {
+        "unpause_code": 0,
+        "completion_code": 0,
+        "host_visible_error": 0
+      },
+      "detected": true
+    }
+  ],
+  "host": {
+    "platform": "Linux-6.8.0-142-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+    "cpu_count": 96,
+    "load_average": [
+      44.79833984375,
+      22.51171875,
+      35.06005859375
+    ]
+  },
+  "source_sha256": {
+    "publication.cpp": "2768543b343e63c32b607fbef9bee4eba4a5deb9bd2dceb42b937700946f3ce6",
+    "run.py": "a2960798329ad9622670eaf8506e4730e6e09fab30c0a616f709a150370feb3e",
+    "README.md": "d96c8022712159cda0ae70fed5dd7101c3ebab5eddac588861d4e5707622a2cc",
+    ".gitignore": "181314065df2f2fdaf920b1a8b5311daa216a2d6489a06ada5b49cc514d89417"
+  },
+  "fixture_bytes": 521,
+  "fixture_sha256": "0a3b9821d8b9d824c30bfbe6fb40599760240893540348661725ed48780a2eb4",
+  "timings_are_descriptive": true,
+  "observation_relation": "ordered-reentrant-publication-v2",
+  "serialization": "one native thread; callback-free validation/install; no concurrent writers",
+  "compiler_version": "Ubuntu clang version 18.1.3 (1ubuntu1)\nTarget: x86_64-pc-linux-gnu\nThread model: posix\nInstalledDir: /usr/bin",
+  "curl_config_version": "libcurl 8.5.0",
+  "sanitizers": [
+    "address",
+    "undefined"
+  ],
+  "loopback": {
+    "address": "127.0.0.1",
+    "ephemeral_port": 34385,
+    "server_in_runner_process": true
+  },
+  "server_thread_stopped": true,
+  "all_children_reaped": true,
+  "total_elapsed_ms": 2700.058046961203
+}

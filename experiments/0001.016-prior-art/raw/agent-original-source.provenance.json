@@ -1,0 +1,16 @@
+{
+  "scope": "Exact original frozen Python source used by the 24 model trials; contains the preserved grader defect. Use current agent/ for corrected grading.",
+  "source_sha256": {
+    "fixtures.py": "8207e229bf9399c341e091d815a233b73e21222946dbd6742e1f7bd84a9ea27b",
+    "grader.py": "eebaf55e5a71bba822ca3b058733147831f60f48b7e447d1289296aafca27364",
+    "queries.py": "e20acc6007ca8b0cb79e89f98590b27f8dfeab4c47c6587771aba6275abba273",
+    "references.py": "5b5b0b9fffc4b21ad08e8f520f4286032d6d25f1710f615eed98ce5a59956083",
+    "run.py": "c896009a32e997eb387354fa6f34a49d8887bfb611f0721590b0001650f95e21",
+    "semantic.py": "901e219e05e270d4d133f43a5e73ca77fec306250c96c139eccba8615cb28b9f",
+    "support.py": "c4fa66cc0668f702994e7456a04cb38b641dfa44bc6a908cb5cdfd3d5ae53fb3",
+    "tools.py": "d6dafb1e664f627766ec2124fa0c7d12d5ab811709d8e126245633c0ae82e995",
+    "trials.py": "55be46c22889905271449a346f627fbea7a5c6c999500c5c1c259cd53004614c"
+  },
+  "original_snapshot": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-016-freeze-agent-jz80mb70/source/agent",
+  "copied_after_trials_without_edits": true
+}

@@ -1,0 +1,13 @@
+{
+  "text": "**Decision: accept all three corrections.** Report the second run separately and do not pool it with the first. This does not ratify Fire design or establish causal speed.\n\n**1. Position balance \u2014 accept.** With three arms and batches 0..2, `offset = (batch + fixture_index) % 3` and `order = ARMS[offset:] + ARMS[:offset]` produces the three cyclic shifts. Each arm occupies positions 0, 1, and 2 once per fixture. The follow-up lists `[0, 1, 2]` for every arm on empty, adversarial, ordinary, and stress. Measured calls are 360 (4\u00d73\u00d730), each cell has n=30 and three cycle rates, and the stated diff leaves kernels, fixtures, oracle, sample count, warmups, and flags unchanged. Short warmup and shared host remain (load about 12\u201335). This is descriptive balance only. Keep the first run labeled with its fixed middle position.\n\n**2. Blob pin \u2014 accept, one path.** `git show 845327fadcd7959425c578a84fd1c3d4df69103b:src/drafts.ts` exited 0. Blob sha256 `a48586af96803b4784bb34b0e139970b1c24481d1b0ad06dad54dbcea4d24d66` equals the copied source, and `bytes_equal` is true. That pins the committed blob. The record has no symbolic `HEAD` resolution; the SHA is the pin. Scope is `src/drafts.ts` at that commit only.\n\n**3. Binding sentence \u2014 accept.** \u201cThree conflicting calls returned existing success instead of refusing; stored payload/actor remained unchanged\u201d matches the bounded observables: `bindingRefusals` 0 versus expected 3, stored body still old, actor still alice.\n\nThe stated report plan matches this: retain run 1 with the middle-position label, report run 2 alone, keep ordinary medians under 1 ms as synthetic workload (0.662 ms, 0.311 ms, 0.050 ms), link the manifest sources, and still require the repository gate after documentation updates.",
+  "stopReason": "end_turn",
+  "sessionId": "01a15d69-d644-7102-b8cd-4b00b626191c",
+  "usage": {
+    "input_tokens": 12785,
+    "cache_read_input_tokens": 8832,
+    "cache_creation_input_tokens": 0,
+    "output_tokens": 4837,
+    "reasoning_tokens": 4371,
+    "total_tokens": 26454
+  }
+}

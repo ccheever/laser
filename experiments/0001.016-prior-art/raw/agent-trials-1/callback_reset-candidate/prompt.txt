@@ -1,0 +1,15 @@
+Repair target.py to satisfy the requirements below. All edits and reads for this task must stay in the current trial workspace. Do not access parent/sibling directories, hidden grading or reference files, secrets, user configuration, the network, remote machines, other models, or subagents. Do not invoke codex or any model/API client. Standard-library Python and ordinary local shell tools are sufficient. Only target.py is submitted for grading; edits to public tests/helpers do not affect private grading.
+
+The submitted target may import only collections, struct, math, typing, dataclasses, and __future__ (including their submodules). Other imports are outside this task's grading contract. Helpers and ordinary local shell tools remain available as provided.
+
+Requirements:
+Repair Resettable. reset() clears current registrations and invalidates every already-active emit dispatch. A callback already entered may finish; the old dispatch must invoke no further callbacks, even if reset re-adds the same keys. A later emit delivers fresh registrations normally. add replaces by key preserving insertion order; ordinary emit has snapshot ordering.
+
+You have source access and test_public.py, plus the same source-derived query and public runtime-observation handlers in both comparison arms. This arm presents them as structured JSON. Read prepared.txt for the initial prepared context. It contains no hidden tests or reference repair. You may inspect any provided workspace source and use:
+  python3 tools.py context
+  python3 tools.py query
+  python3 tools.py inspect
+  python3 tools.py test
+The query exposes Python AST declarations/signatures and syntax diagnostics, not type or effect checking. Inspection is a bounded copy of the public observation. Query fields may be requested with --fields identities,signatures,diagnostics. Unknown requested facts are explicit; unrequested fields are omitted. The optional reset/reload/apply commands expose revision/execution fencing (see tools.py), and ordinary direct editing is also allowed.
+
+Work independently. Do not read other trials or infer their results. Run public tests as useful. Finish with a concise final summary whose first line is exactly REPAIR_COMPLETE if you believe the repair satisfies all requirements, or UNRESOLVED otherwise. Explain what changed and what you checked. Do not claim access to hidden grading.

@@ -1,0 +1,26 @@
+{
+  "model": "grok-4.7",
+  "effort": "xhigh",
+  "argv": [
+    "grok",
+    "--prompt-file",
+    "/Users/ccheever/projects/fire/llp/reviews/0001.009-page-store.code-input.txt",
+    "-m",
+    "grok-4.7",
+    "--effort",
+    "xhigh",
+    "--no-subagents",
+    "--disable-web-search",
+    "--tools",
+    "",
+    "--max-turns",
+    "2",
+    "--output-format",
+    "plain"
+  ],
+  "started_utc": "2026-10-21T07:34:42.451826+00:00",
+  "input_sha256": "019d03592974e4a15559e9c61e189c8e446fb42977c1b403dccb03b3f03e5b28",
+  "pid": 85148,
+  "exit": 1,
+  "finished_utc": "2026-10-21T07:48:46.343992+00:00"
+}

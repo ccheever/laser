@@ -1,0 +1,29 @@
+{
+  "utc": "2026-10-21T07:05:24.655364+00:00",
+  "command": [
+    "ssh",
+    "-o",
+    "BatchMode=yes",
+    "-o",
+    "ConnectTimeout=10",
+    "expo-build-1000",
+    "hostname; date -u; uptime; free -m; df -h /home/ccheever/projects/fire-experiments; getconf _NPROCESSORS_ONLN; node --version; /home/ccheever/.cargo/bin/rustc --version; ps -eo pid,pcpu,pmem,comm --sort=-pcpu | head -12"
+  ],
+  "pid": 76655,
+  "exit": 0,
+  "interview_head": "845327fadcd7959425c578a84fd1c3d4df69103b",
+  "interview_sources": {
+    "drafts.ts": {
+      "path": "/Users/ccheever/projects/interview/src/drafts.ts",
+      "sha256": "a48586af96803b4784bb34b0e139970b1c24481d1b0ad06dad54dbcea4d24d66"
+    },
+    "project.ts": {
+      "path": "/Users/ccheever/projects/interview/src/project.ts",
+      "sha256": "6025f2c41958e16e40e97dd12f677069dee03f183b0949972bac92d3cb9387e5"
+    }
+  },
+  "interview_source_diff": "git diff --numstat -- src/drafts.ts src/project.ts returned no changes",
+  "typescript_package": "7.0.2",
+  "local_node": "24.21.0",
+  "remote_root": "/home/ccheever/projects/fire-experiments/lanes/0001.011-consumer-apps-20261021T0702Z"
+}

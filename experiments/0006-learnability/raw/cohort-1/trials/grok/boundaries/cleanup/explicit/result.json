@@ -1,0 +1,56 @@
+{
+  "arm": "explicit",
+  "elapsed_seconds": 5.439950917000004,
+  "finished_at": "2026-10-21T06:57:12.225678+00:00",
+  "first_accepted_edit_seconds": null,
+  "grade": {
+    "details": {
+      "failures": [],
+      "fixtures": 7
+    },
+    "passed": true
+  },
+  "id": "boundaries/cleanup/explicit",
+  "passed": true,
+  "prompt_bytes": 1972,
+  "prompt_sha256": "046da85da7a684662dd4d2ad90c7d34c56ef34e6f24e31d673303e30c1f722ba",
+  "provider": "grok",
+  "started_at": "2026-10-21T06:57:06.785697+00:00",
+  "status": "completed",
+  "study": "boundaries",
+  "task": "cleanup",
+  "turns": [
+    {
+      "elapsed_seconds": 5.438633042000006,
+      "parsed": {
+        "declared_tools": [],
+        "errors": [],
+        "event_count": 3,
+        "models": [
+          "grok-4.7"
+        ],
+        "tool_calls": [],
+        "unparsed": [],
+        "usage": [
+          {
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 1152,
+            "input_tokens": 6440,
+            "output_tokens": 438
+          },
+          {
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 1152,
+            "input_tokens": 6440,
+            "output_tokens": 438,
+            "server_tool_use": {
+              "web_search_requests": 0
+            }
+          }
+        ]
+      },
+      "status": "completed",
+      "turn": 1
+    }
+  ]
+}

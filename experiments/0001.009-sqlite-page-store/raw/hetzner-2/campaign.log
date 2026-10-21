@@ -1,0 +1,11 @@
+{"model_counts": {"transaction": {"event_prefixes": 49, "schedules": 2244, "unique_images": 182}}}
+{"progress": "transaction", "completed": 0, "total": 182}
+{"model_counts": {"recovery": {"event_prefixes": 31, "schedules": 197, "unique_images": 22}}}
+{"progress": "recovery", "completed": 0, "total": 22}
+{"progress": "uncertain-clear-io-36-False", "completed": 0, "total": 182}
+{"progress": "uncertain-clear-io-36-True", "completed": 0, "total": 182}
+{"progress": "missing-journal-sync", "completed": 0, "total": 197}
+{"progress": "missing-db-sync", "completed": 0, "total": 302}
+{"progress": "missing-db-sync", "completed": 250, "total": 302}
+{"progress": "rollback-after-uncertain-clear", "completed": 0, "total": 201}
+{"ok": true, "counts": {"baseline.tested": 3, "trace-consistency.tested": 3, "crash-transaction.tested": 182, "crash-recovery.tested": 22, "fault-probe.tested": 6, "after-effect-sync.observed": 26, "bootstrap.recreated": 64, "fault.tested": 246, "fault-crash.tested": 486, "crash-uncertain-clear-io-36-False.tested": 182, "crash-uncertain-clear-io-36-True.tested": 182, "control.tested": 3, "malformed-native.tested": 32, "access-native.tested": 1, "access-control-native.tested": 2, "process-kill.tested": 24, "malformed-sanitizer.tested": 32, "access-sanitizer.tested": 1, "access-control-sanitizer.tested": 2}, "failures": 0, "output": "/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/run-2/campaign"}

@@ -1,0 +1,26 @@
+[
+  {
+    "argv": [
+      "scp",
+      "experiments/0001.009-sqlite-page-store/raw/hetzner-2/source.tar.gz",
+      "expo-build-1000:/home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z/source-r2.tar.gz"
+    ],
+    "pid": 33201,
+    "started_utc": "2026-10-21T07:30:07.408468+00:00",
+    "exit": 0,
+    "finished_utc": "2026-10-21T07:30:11.377973+00:00"
+  },
+  {
+    "argv": [
+      "ssh",
+      "-o",
+      "BatchMode=yes",
+      "expo-build-1000",
+      "cd /home/ccheever/projects/fire-experiments/lanes/0001.009-page-store-20261021T0711Z && mkdir source-r2 && tar xzf source-r2.tar.gz -C source-r2 && cd source-r2 && python3 run.py --output ../run-2 > ../run-2-supervisor.log 2>&1"
+    ],
+    "pid": 33744,
+    "started_utc": "2026-10-21T07:30:11.380055+00:00",
+    "exit": 0,
+    "finished_utc": "2026-10-21T07:30:25.955307+00:00"
+  }
+]

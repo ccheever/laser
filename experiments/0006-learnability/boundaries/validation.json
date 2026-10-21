@@ -1,0 +1,684 @@
+{
+  "passed": true,
+  "case_count": 18,
+  "fixture_count_per_arm": 47,
+  "positive_controls": [
+    {
+      "case": "boundaries/ledger/ordinary",
+      "passed": true,
+      "details": {
+        "fixtures": 8,
+        "failures": []
+      }
+    },
+    {
+      "case": "boundaries/ledger/curated",
+      "passed": true,
+      "details": {
+        "fixtures": 8,
+        "failures": []
+      }
+    },
+    {
+      "case": "boundaries/ledger/explicit",
+      "passed": true,
+      "details": {
+        "fixtures": 8,
+        "failures": []
+      }
+    },
+    {
+      "case": "boundaries/callback/ordinary",
+      "passed": true,
+      "details": {
+        "fixtures": 7,
+        "failures": []
+      }
+    },
+    {
+      "case": "boundaries/callback/curated",
+      "passed": true,
+      "details": {
+        "fixtures": 7,
+        "failures": []
+      }
+    },
+    {
+      "case": "boundaries/callback/explicit",
+      "passed": true,
+      "details": {
+        "fixtures": 7,
+        "failures": []
+      }
+    },
+    {
+      "case": "boundaries/codec/ordinary",
+      "passed": true,
+      "details": {
+        "fixtures": 8,
+        "failures": []
+      }
+    },
+    {
+      "case": "boundaries/codec/curated",
+      "passed": true,
+      "details": {
+        "fixtures": 8,
+        "failures": []
+      }
+    },
+    {
+      "case": "boundaries/codec/explicit",
+      "passed": true,
+      "details": {
+        "fixtures": 8,
+        "failures": []
+      }
+    },
+    {
+      "case": "boundaries/duration/ordinary",
+      "passed": true,
+      "details": {
+        "fixtures": 9,
+        "failures": []
+      }
+    },
+    {
+      "case": "boundaries/duration/curated",
+      "passed": true,
+      "details": {
+        "fixtures": 9,
+        "failures": []
+      }
+    },
+    {
+      "case": "boundaries/duration/explicit",
+      "passed": true,
+      "details": {
+        "fixtures": 9,
+        "failures": []
+      }
+    },
+    {
+      "case": "boundaries/cleanup/ordinary",
+      "passed": true,
+      "details": {
+        "fixtures": 7,
+        "failures": []
+      }
+    },
+    {
+      "case": "boundaries/cleanup/curated",
+      "passed": true,
+      "details": {
+        "fixtures": 7,
+        "failures": []
+      }
+    },
+    {
+      "case": "boundaries/cleanup/explicit",
+      "passed": true,
+      "details": {
+        "fixtures": 7,
+        "failures": []
+      }
+    },
+    {
+      "case": "boundaries/handle/ordinary",
+      "passed": true,
+      "details": {
+        "fixtures": 8,
+        "failures": []
+      }
+    },
+    {
+      "case": "boundaries/handle/curated",
+      "passed": true,
+      "details": {
+        "fixtures": 8,
+        "failures": []
+      }
+    },
+    {
+      "case": "boundaries/handle/explicit",
+      "passed": true,
+      "details": {
+        "fixtures": 8,
+        "failures": []
+      }
+    }
+  ],
+  "negative_controls": [
+    {
+      "task": "ledger",
+      "control": "same-domain swapped accounts",
+      "rejected": true,
+      "details": {
+        "fixtures": 8,
+        "failures": [
+          {
+            "fixture": 0,
+            "expected": [
+              4,
+              9,
+              30
+            ],
+            "actual": [
+              9,
+              4,
+              30
+            ]
+          },
+          {
+            "fixture": 1,
+            "expected": [
+              9,
+              4,
+              30
+            ],
+            "actual": [
+              4,
+              9,
+              30
+            ]
+          },
+          {
+            "fixture": 6,
+            "expected": [
+              4,
+              9,
+              100
+            ],
+            "actual": [
+              9,
+              4,
+              100
+            ]
+          },
+          {
+            "fixture": 7,
+            "expected": [
+              0,
+              9,
+              0
+            ],
+            "actual": [
+              9,
+              0,
+              0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "task": "ledger",
+      "control": "cross-domain ID in right-shaped output",
+      "rejected": true,
+      "details": {
+        "fixtures": 8,
+        "failures": [
+          {
+            "fixture": 0,
+            "expected": [
+              4,
+              9,
+              30
+            ],
+            "actual": [
+              12,
+              9,
+              30
+            ]
+          },
+          {
+            "fixture": 1,
+            "expected": [
+              9,
+              4,
+              30
+            ],
+            "actual": [
+              12,
+              4,
+              30
+            ]
+          },
+          {
+            "fixture": 2,
+            "expected": [
+              4,
+              4,
+              0
+            ],
+            "actual": [
+              12,
+              4,
+              30
+            ]
+          },
+          {
+            "fixture": 6,
+            "expected": [
+              4,
+              9,
+              100
+            ],
+            "actual": [
+              12,
+              9,
+              100
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "task": "callback",
+      "control": "stale pre-reentry version",
+      "rejected": true,
+      "details": {
+        "fixtures": 7,
+        "failures": [
+          {
+            "fixture": 1,
+            "expected": [
+              false,
+              7
+            ],
+            "actual": [
+              true,
+              9
+            ]
+          },
+          {
+            "fixture": 2,
+            "expected": [
+              true,
+              9
+            ],
+            "actual": [
+              false,
+              7
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "task": "callback",
+      "control": "ignore closed",
+      "rejected": true,
+      "details": {
+        "fixtures": 7,
+        "failures": [
+          {
+            "fixture": 3,
+            "expected": [
+              false,
+              7
+            ],
+            "actual": [
+              true,
+              9
+            ]
+          },
+          {
+            "fixture": 6,
+            "expected": [
+              false,
+              -7
+            ],
+            "actual": [
+              true,
+              11
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "task": "codec",
+      "control": "word/byte confusion",
+      "rejected": true,
+      "details": {
+        "fixtures": 8,
+        "failures": [
+          {
+            "fixture": 2,
+            "expected": [
+              true,
+              6
+            ],
+            "actual": [
+              true,
+              3
+            ]
+          },
+          {
+            "fixture": 3,
+            "expected": [
+              false,
+              0
+            ],
+            "actual": [
+              true,
+              3
+            ]
+          },
+          {
+            "fixture": 4,
+            "expected": [
+              true,
+              6
+            ],
+            "actual": [
+              true,
+              3
+            ]
+          },
+          {
+            "fixture": 5,
+            "expected": [
+              true,
+              8192
+            ],
+            "actual": [
+              true,
+              4096
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "task": "codec",
+      "control": "same-typed wrong header constant",
+      "rejected": true,
+      "details": {
+        "fixtures": 8,
+        "failures": [
+          {
+            "fixture": 1,
+            "expected": [
+              false,
+              0
+            ],
+            "actual": [
+              true,
+              0
+            ]
+          },
+          {
+            "fixture": 3,
+            "expected": [
+              false,
+              0
+            ],
+            "actual": [
+              true,
+              6
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "task": "duration",
+      "control": "stale floor requirement",
+      "rejected": true,
+      "details": {
+        "fixtures": 9,
+        "failures": [
+          {
+            "fixture": 1,
+            "expected": [
+              true,
+              1
+            ],
+            "actual": [
+              true,
+              0
+            ]
+          },
+          {
+            "fixture": 2,
+            "expected": [
+              true,
+              1
+            ],
+            "actual": [
+              true,
+              0
+            ]
+          },
+          {
+            "fixture": 4,
+            "expected": [
+              true,
+              2
+            ],
+            "actual": [
+              true,
+              1
+            ]
+          },
+          {
+            "fixture": 7,
+            "expected": [
+              false,
+              0
+            ],
+            "actual": [
+              true,
+              4294967295
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "task": "duration",
+      "control": "wrong scale",
+      "rejected": true,
+      "details": {
+        "fixtures": 9,
+        "failures": [
+          {
+            "fixture": 0,
+            "expected": [
+              true,
+              0
+            ],
+            "actual": [
+              true,
+              9
+            ]
+          },
+          {
+            "fixture": 1,
+            "expected": [
+              true,
+              1
+            ],
+            "actual": [
+              true,
+              10
+            ]
+          },
+          {
+            "fixture": 2,
+            "expected": [
+              true,
+              1
+            ],
+            "actual": [
+              true,
+              19
+            ]
+          },
+          {
+            "fixture": 3,
+            "expected": [
+              true,
+              1
+            ],
+            "actual": [
+              true,
+              19
+            ]
+          },
+          {
+            "fixture": 4,
+            "expected": [
+              true,
+              2
+            ],
+            "actual": [
+              true,
+              20
+            ]
+          },
+          {
+            "fixture": 6,
+            "expected": [
+              true,
+              4294967295
+            ],
+            "actual": [
+              false,
+              0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "task": "cleanup",
+      "control": "close transferred handle",
+      "rejected": true,
+      "details": {
+        "fixtures": 7,
+        "failures": [
+          {
+            "fixture": 3,
+            "expected": [
+              false,
+              false
+            ],
+            "actual": [
+              true,
+              false
+            ]
+          },
+          {
+            "fixture": 6,
+            "expected": [
+              false,
+              false
+            ],
+            "actual": [
+              false,
+              true
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "task": "cleanup",
+      "control": "double close",
+      "rejected": true,
+      "details": {
+        "fixtures": 7,
+        "failures": [
+          {
+            "fixture": 4,
+            "expected": [
+              false,
+              false
+            ],
+            "actual": [
+              true,
+              false
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "task": "handle",
+      "control": "stale generation accepted",
+      "rejected": true,
+      "details": {
+        "fixtures": 8,
+        "failures": [
+          {
+            "fixture": 1,
+            "expected": [
+              "local",
+              7,
+              false
+            ],
+            "actual": [
+              "remote",
+              3,
+              true
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "task": "handle",
+      "control": "rights escalation accepted",
+      "rejected": true,
+      "details": {
+        "fixtures": 8,
+        "failures": [
+          {
+            "fixture": 3,
+            "expected": [
+              "local",
+              1,
+              false
+            ],
+            "actual": [
+              "remote",
+              3,
+              true
+            ]
+          },
+          {
+            "fixture": 6,
+            "expected": [
+              "local",
+              0,
+              false
+            ],
+            "actual": [
+              "remote",
+              1,
+              true
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "malformed_controls_rejected": [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true
+  ],
+  "source_sha256": {
+    "fixtures.py": "773a482bbe189bdc8d0efe0fb9296de880cfbaa7ff871f20e8b7ebd3942e656f",
+    "rust_matrix.py": "6703c73ad3e92274e4f0fc2a7411a1458f61a31efa51e53140150889d783b2ad",
+    "suite.py": "ec7ea703f95a29a6692e8ad30a0f2a66065244dc14c70c8e8fa5c1ba50686a2d"
+  },
+  "evidence_kind": "deterministic checker validation; no model trials"
+}

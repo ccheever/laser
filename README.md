@@ -1,40 +1,63 @@
-# Fire
+<a id="fire"></a>
 
-An agent-native language intended to replace Rust and TypeScript across our
-software, starting with exact2 and snapback4. **Design phase: no compiler exists.**
+# Laser
 
-Fire aims to make everyday application code easy to write and change while
+Laser takes its name from both the focused beam of light and the sailing
+dinghy. The tools use sailing vocabulary. Source files use `.lsr`; the
+proposed compiler command is `laser`. The [naming decision](llp/0000.001-language-name.decision.md)
+records the rename from Fire and the tool names.
+
+An agent-native language with concrete targets: **replace Rust and TypeScript
+in exact2 and snapback4, and build Exposé-owned operating-system software**.
+Broader use across our software is a later ambition.
+**Design phase: no compiler exists.**
+
+Laser aims to make everyday application code easy to write and change while
 preserving the control needed for runtimes, storage engines, and hot paths:
 
 - **Agent native:** a small, inspectable language, useful diagnostics, checked
-  examples, and a short edit-to-correct-result loop.
+  examples, and a short edit-to-correct-result loop. Source is written and read
+  by agents and tools; humans review specs, tests, manifests, and audits, not
+  Laser code.
 - **Safe and verifiable:** checked ownership and effects, explicit capabilities,
   deterministic simulation, executable contracts, and optional deeper proofs.
 - **Fast where it matters:** native execution, layout control, predictable
-  allocation, and an optional bounded systems profile.
+  allocation, selectable memory policies with checked boundaries, and an
+  optional bounded systems profile.
 - **Fast to develop:** responsive checking and execution before expensive
   optimization; compilation and caching measured on real projects.
 - **Useful throughout an application:** native, browser JavaScript, and Wasm
   are intended destinations. Rust/C and TypeScript/JavaScript interop allow
-  incremental adoption while Fire takes over application and systems logic.
+  incremental adoption while Laser takes over application and systems logic.
 
 These are outcomes to demonstrate, not shipped features. TypeScript is an
-interop and migration surface, rather than Fire's permanent scripting tier.
+interop and migration surface, rather than Laser's permanent scripting tier.
 Contract and Quarry can remain the domain interfaces of their products while
-Fire replaces the Rust and TypeScript that implement and surround them.
+Laser replaces the Rust and TypeScript that implement and surround them.
+
+The [finish line](llp/0001-fire-language-design.rfc.md#84-definition-of-success)
+covers the three products' application and systems code, preserved behavior and
+performance budgets, and a measurably better development loop. Useful ports
+are milestones toward that goal; existing libraries and platform SDKs can
+remain dependencies.
+
+[Exposé](https://github.com/ccheever/expose) adds native system services,
+capability and IPC boundaries, mobile lifecycle, and hardware-facing code to
+the design workloads. Its Linux kernel and vendor dependencies can remain;
+this target does not require rewriting them or assign an OS port now.
 
 ## Proposed toolchain
 
 | Name | Role |
 |---|---|
-| `fire` | compiler, CLI, diagnostics, and semantic queries |
-| **pilot** | checked interpreter and development session |
-| **kiln** | build and cache facilities, added as measurements justify them |
-| **forge** | future discovery, docs, and audits over npm distribution |
+| `laser` | compiler, CLI, diagnostics, and semantic queries |
+| **Pilot** | checked interpreter and development session |
+| **Sunfish** | build and cache facilities, added as measurements justify them |
+| **Chandler** | future discovery, docs, and audits over npm distribution |
 
 The first useful slice does not require four separate products. npm is the
 planned distribution channel; resolving a package does not make its code
-portable to every Fire target.
+portable to every Laser target.
 
 ## Start here
 
@@ -45,9 +68,20 @@ portable to every Fire target.
 - [Data schemas](llp/0001.000-types-as-schemas.rfc.md),
   [verification](llp/0002-lean-verification.rfc.md), and
   [performance experiments](llp/0004-holy-grails.research.md)
+- First-draft specs, unassigned and non-binding: the
+  [language](llp/0001.002-fire-language.spec.md), the
+  [toolchain](llp/0001.003-fire-toolchain.spec.md), and
+  [targets, interop, and migration](llp/0001.004-fire-targets-interop-and-migration.spec.md)
+- [The two-product inventory and what it changes in the plan](llp/0005-two-product-inventory-and-plan-assessment.research.md)
+- [Consumer applications: TypeScript convenience and Rust control, using Interview](llp/0001.011-consumer-apps-and-interview.research.md)
+- [Portable execution, OTA and reload: completed experiment and design consequences](llp/0001.007-portable-execution-and-reload.rfc.md#62-what-the-results-change-in-the-design)
+- [AOT TypeScript compilers and runtimes: guest heaps, native interop, and proposed experiments](llp/0001.012-aot-typescript-runtime.rfc.md)
+- [Novel ideas for correctness, performance, and faster authoring](llp/0006-novel-ideas.research.md)
 
 <!-- BEGIN CDCSTACK MANAGED BLOCK -->
-## Working on Fire
+<a id="working-on-fire"></a>
+
+## Working on Laser
 
 This project uses [cdcstack](https://github.com/ccheever/cdcstack):
 [rules](rules/RULES.md), a [scope fence](rules/NOT-DOING.md),

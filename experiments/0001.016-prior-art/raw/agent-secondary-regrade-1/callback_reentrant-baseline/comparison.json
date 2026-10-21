@@ -1,0 +1,238 @@
+{
+  "arm": "baseline",
+  "error": null,
+  "grade_changed": false,
+  "grading_wall_ms": 32.900792,
+  "new_grade": {
+    "argv": [
+      "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+      "-B",
+      "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-016-freeze-agent2-mqlpo1qm/source/agent/grader.py",
+      "--task",
+      "callback_reentrant",
+      "--source",
+      "/Users/ccheever/projects/fire/experiments/0001.016-prior-art/raw/agent-secondary-regrade-1/callback_reentrant-baseline/submitted.py"
+    ],
+    "grading": {
+      "checks": [
+        {
+          "check": "fifo_progress",
+          "passed": true
+        },
+        {
+          "check": "failure_drain_recovery",
+          "passed": true
+        }
+      ],
+      "passed": true
+    },
+    "passed": true,
+    "pid": 85764,
+    "returncode": 0,
+    "stderr": "",
+    "timed_out": false
+  },
+  "new_held_out_passed": true,
+  "old_grade": {
+    "argv": [
+      "/Applications/Xcode.app/Contents/Developer/usr/bin/python3",
+      "-B",
+      "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-016-freeze-agent-jz80mb70/source/agent/grader.py",
+      "--task",
+      "callback_reentrant",
+      "--source",
+      "/Users/ccheever/projects/fire/experiments/0001.016-prior-art/raw/agent-trials-1/callback_reentrant-baseline/submitted.py"
+    ],
+    "grading": {
+      "checks": [
+        {
+          "check": "fifo_progress",
+          "passed": true
+        },
+        {
+          "check": "failure_drain_recovery",
+          "passed": true
+        }
+      ],
+      "passed": true
+    },
+    "passed": true,
+    "pid": 10394,
+    "returncode": 0,
+    "stderr": "",
+    "timed_out": false
+  },
+  "old_grade_sha256": "1aca2714dcb96d266a4ca282db00b4efc57c0c3538e6eb64caffdcc97d9d8457",
+  "old_held_out_passed": true,
+  "original_claimed_complete": true,
+  "original_trial_passed": true,
+  "original_trial_record": {
+    "agent_wall_ms": 25203.850457999975,
+    "argv": [
+      "codex",
+      "exec",
+      "--ignore-user-config",
+      "--skip-git-repo-check",
+      "--json",
+      "--ephemeral",
+      "--sandbox",
+      "workspace-write",
+      "-m",
+      "gpt-6-astra",
+      "-c",
+      "model_reasoning_effort=\"high\"",
+      "-c",
+      "approval_policy=\"never\"",
+      "-c",
+      "project_doc_max_bytes=0",
+      "-C",
+      "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-trial-callback_reentrant-baseline-ph8951_f",
+      "--output-last-message",
+      "/Users/ccheever/projects/fire/experiments/0001.016-prior-art/raw/agent-trials-1/callback_reentrant-baseline/final.md",
+      "-"
+    ],
+    "arm": "baseline",
+    "claimed_complete": true,
+    "contaminated": false,
+    "contamination_findings": [],
+    "effort": "high",
+    "elapsed_ms": 25289.228958000025,
+    "error": null,
+    "false_success_claim": false,
+    "final_status_marker": "REPAIR_COMPLETE",
+    "final_summary": "REPAIR_COMPLETE\n\nUpdated target.py to queue reentrant emissions and drain callbacks in FIFO order. Callback exceptions discard pending work, propagate unchanged, and reset the queue for reuse.\n\nPassed public tests and additional checks for FIFO ordering, exception recovery, and 10,001 emissions without recursive callback execution.",
+    "final_workspace_files": {
+      ".helper-events.jsonl": {
+        "bytes": 240,
+        "sha256": "fdc7d6c64b186f89bd0ae77884860bed16d4b1a484c428629a3805077e8a74a9"
+      },
+      "arm.json": {
+        "bytes": 19,
+        "sha256": "e815153fcea485541a3b35034d02f4b80d9e685cd5d5e7ae78f896ec5f85c6c1"
+      },
+      "prepared.txt": {
+        "bytes": 867,
+        "sha256": "8341a5bc7d7b5d5aeaeacca78296b4b5b3268df741c9c6f63243de0258c43ee5"
+      },
+      "semantic.py": {
+        "bytes": 5323,
+        "sha256": "901e219e05e270d4d133f43a5e73ca77fec306250c96c139eccba8615cb28b9f"
+      },
+      "target.py": {
+        "bytes": 556,
+        "sha256": "97072503fd1077d92c894b015db2264cf4b0566af1ba9ed8b027d2a43a18a4b5"
+      },
+      "test_public.py": {
+        "bytes": 568,
+        "sha256": "0627bc38f8f33f56809fdd7f24b8df0b743387e4d216eb128429a3f4f5571d81"
+      },
+      "tools.py": {
+        "bytes": 3618,
+        "sha256": "d6dafb1e664f627766ec2124fa0c7d12d5ab811709d8e126245633c0ae82e995"
+      }
+    },
+    "grader_pid": 10394,
+    "grading_wall_ms": 31.246541000029993,
+    "held_out_passed": true,
+    "initial_files": {
+      ".helper-events.jsonl": {
+        "bytes": 240,
+        "sha256": "fdc7d6c64b186f89bd0ae77884860bed16d4b1a484c428629a3805077e8a74a9"
+      },
+      "arm.json": {
+        "bytes": 19,
+        "sha256": "e815153fcea485541a3b35034d02f4b80d9e685cd5d5e7ae78f896ec5f85c6c1"
+      },
+      "prepared.txt": {
+        "bytes": 867,
+        "sha256": "8341a5bc7d7b5d5aeaeacca78296b4b5b3268df741c9c6f63243de0258c43ee5"
+      },
+      "semantic.py": {
+        "bytes": 5323,
+        "sha256": "901e219e05e270d4d133f43a5e73ca77fec306250c96c139eccba8615cb28b9f"
+      },
+      "target.py": {
+        "bytes": 141,
+        "sha256": "356e216c2531617acf617b47532788548e531bcae40842703b8176c7432b6b2f"
+      },
+      "test_public.py": {
+        "bytes": 568,
+        "sha256": "0627bc38f8f33f56809fdd7f24b8df0b743387e4d216eb128429a3f4f5571d81"
+      },
+      "tools.py": {
+        "bytes": 3618,
+        "sha256": "d6dafb1e664f627766ec2124fa0c7d12d5ab811709d8e126245633c0ae82e995"
+      }
+    },
+    "limit_seconds": 180,
+    "model": "gpt-6-astra",
+    "original_source_sha256": "356e216c2531617acf617b47532788548e531bcae40842703b8176c7432b6b2f",
+    "owned_group_after_exit": {
+      "members": [],
+      "probe_pid": 10393,
+      "returncode": 0,
+      "stderr": "",
+      "timed_out": false
+    },
+    "owned_process_group": 6875,
+    "pair_order": [
+      "candidate",
+      "baseline"
+    ],
+    "passed": true,
+    "pid": 6875,
+    "preparation_child": {
+      "pid": 6872,
+      "returncode": 0,
+      "timed_out": false
+    },
+    "prepared_context_bytes": 866,
+    "prompt_bytes": 2395,
+    "prompt_sha256": "e63d34f360be33cea92746f31f27e8421f6c53bc58b1f9ffe85b8b4497f57c85",
+    "reaped": true,
+    "returncode": 0,
+    "runtime_errors": [],
+    "setup_ms": 18.848208,
+    "started_utc": "2026-10-21T06:12:51.738435+00:00",
+    "status": "complete",
+    "submitted_source_sha256": "97072503fd1077d92c894b015db2264cf4b0566af1ba9ed8b027d2a43a18a4b5",
+    "target_missing": false,
+    "task": "callback_reentrant",
+    "timed_out": false,
+    "tool_call_count": 3,
+    "tool_calls": [
+      {
+        "command": "/bin/zsh -lc \"pwd; rg --files -g '\"'!.*'\"'\"",
+        "exit_code": 0
+      },
+      {
+        "command": "/bin/zsh -lc 'cat prepared.txt target.py test_public.py'",
+        "exit_code": 0
+      },
+      {
+        "command": "/bin/zsh -lc \"python3 test_public.py\npython3 - <<'PY'\nfrom target import EventQueue\n\nseen = []\ndef callback(value):\n    seen.append(('start', value))\n    if value == 1:\n        queue.emit(2)\n        queue.emit(3)\n    elif value == 2:\n        queue.emit(4)\n    seen.append(('end', value))\nqueue = EventQueue(callback)\nassert queue.emit(1) is None\nassert seen == [(phase, value) for value in [1, 2, 3, 4] for phase in ['start', 'end']]\n\nfor failure in [ValueError('failure'), KeyboardInterrupt('failure')]:\n    seen = []\n    def callback(value):\n        seen.append(value)\n        if value == 1:\n            queue.emit(2)\n            queue.emit(3)\n        elif value == 2:\n            queue.emit(4)\n            raise failure\n    queue = EventQueue(callback)\n    try:\n        queue.emit(1)\n    except BaseException as caught:\n        assert caught is failure\n    else:\n        raise AssertionError('exception was not propagated')\n    queue.emit(5)\n    assert seen == [1, 2, 5], seen\n\nseen = []\ndef callback(value):\n    seen.append(value)\n    if value < 10000:\n        queue.emit(value + 1)\nqueue = EventQueue(callback)\nqueue.emit(0)\nassert seen == list(range(10001))\nprint('FIFO, exception recovery, and deep reentrancy checks passed')\nPY\"",
+        "exit_code": 0
+      }
+    ],
+    "usage": {
+      "cached_input_tokens": 44160,
+      "input_tokens": 49495,
+      "output_tokens": 765,
+      "total_tokens": 50260,
+      "turns": 1
+    },
+    "usage_events": [
+      {
+        "cache_write_input_tokens": 0,
+        "cached_input_tokens": 44160,
+        "input_tokens": 49495,
+        "output_tokens": 765,
+        "reasoning_output_tokens": 0
+      }
+    ],
+    "workspace": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-trial-callback_reentrant-baseline-ph8951_f",
+    "workspace_removed": true
+  },
+  "submitted_sha256": "97072503fd1077d92c894b015db2264cf4b0566af1ba9ed8b027d2a43a18a4b5",
+  "task": "callback_reentrant"
+}

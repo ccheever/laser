@@ -1,0 +1,1 @@
+{"expr": {"op":"add","left":{"op":"mul","left":{"op":"lit","value":2},"right":{"op":"var","name":"x"}},"right":{"op":"lit","value":1}}}

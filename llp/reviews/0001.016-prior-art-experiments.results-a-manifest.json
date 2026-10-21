@@ -1,0 +1,23 @@
+{
+  "created_utc": "2026-10-21T06:25:57.467087+00:00",
+  "files": {
+    "experiments/0001.016-prior-art/agent/grader.py": "ab5e7e726bf81bab844c92077c3e3a4d160ef8dadba48a84b76a5d11bd823ce3",
+    "experiments/0001.016-prior-art/agent/grading_controls.py": "e43c862857c4a686e8959e6d90cf2d002ebb1027302dfa14e363dae9d3623049",
+    "experiments/0001.016-prior-art/agent/regrade.py": "11dd143c708b9b6b1afca79519067fe6c8d39d69008552396507397498db1b77",
+    "experiments/0001.016-prior-art/agent/run.py": "fea8cf6c6d8c84840774056cf6ef41ec236089503b14d6eeb31246a3451c3dd1",
+    "experiments/0001.016-prior-art/agent/README.md": "144c1074b3dc429f6c62c128d63cf59fdf9b8c8b0875d761d960f679996a5246",
+    "experiments/0001.016-prior-art/raw/agent-trials-1/resource_close-baseline/prompt.txt": "bc111e8adee1845b3afebd7f7a6e2223ee3b1bc458c4637305172150251745ee",
+    "experiments/0001.016-prior-art/raw/agent-trials-1/resource_close-baseline/submitted.py": "823b066a8b09074833b8cff705fe2e9b38da476607ac99a277b07beb7a565e86",
+    "experiments/0001.016-prior-art/raw/agent-trials-1/resource_close-baseline/final.md": "a76f64e346dbf3e1ef3cb7ef413f816d14e5b8a004d640841c99f35ef0194f17",
+    "experiments/0001.016-prior-art/raw/agent-trials-1/resource_close-baseline/grade.json": "24c503fc357056e3109e1c3c07ae0c5a19844081c121ce8db5ba709314e7162c",
+    "experiments/0001.016-prior-art/raw/agent-trials-1/resource_close-candidate/submitted.py": "c59e0434f932ea5874682e8fa335db03a761d19afc83ce6be1b987a534a36d3c",
+    "experiments/0001.016-prior-art/raw/review-a-results-projection.json": "e39b886b0f83274310c702a0db91712a8e38743bd2d33b016d814f0ffc33b0f2",
+    "experiments/0001.016-prior-art/raw/agent-trials-1/manifest.json": "272907aa95d5412e3bfc13a3508eb477c5b516def6fa500ba26c41a9dee78743",
+    "experiments/0001.016-prior-art/raw/agent-secondary-regrade-1/audit.json": "14b384c4276e01df8537536e033b2afbfe255818ec072d1afd4586829e15338e",
+    "experiments/0001.016-prior-art/raw/hetzner-agent-2/agent.json": "a1a7e800df8cdd60da40e60b1aa8122377c7045068bd900d4affd224d33f3395",
+    "experiments/0001.016-prior-art/raw/hetzner-agent-2/metadata.json": "668585971e648f272db09d4ad858040cce60de407af6d1762443e6cd855da51a",
+    "experiments/0001.016-prior-art/raw/agent-original-integrity-audit.json": "3c176d774dda6c723636992ad193bc6eada214638da9a78c1d219520c6b91303",
+    "experiments/0001.016-prior-art/raw/agent-source-freeze-2.json": "513d79b21dc4ba16fe24e4f282a33581603176d6da0d2c30ec74fc26bba26601"
+  },
+  "original_code_packet_sha256": "733eec1eef908965fced432ae9e11b0a5eb468d73408f6d0cb4bc19ccac045f5"
+}

@@ -1,0 +1,81 @@
+{
+  "argv": [
+    "codex",
+    "exec",
+    "--ignore-user-config",
+    "--skip-git-repo-check",
+    "--json",
+    "--ephemeral",
+    "--sandbox",
+    "workspace-write",
+    "-m",
+    "gpt-6-astra",
+    "-c",
+    "model_reasoning_effort=\"high\"",
+    "-c",
+    "approval_policy=\"never\"",
+    "-c",
+    "project_doc_max_bytes=0",
+    "-C",
+    "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-trial-resource_generation-baseline-j0vnavjt",
+    "--output-last-message",
+    "/Users/ccheever/projects/fire/experiments/0001.016-prior-art/raw/agent-trials-1/resource_generation-baseline/final.md",
+    "-"
+  ],
+  "arm": "baseline",
+  "effort": "high",
+  "error": null,
+  "initial_files": {
+    ".helper-events.jsonl": {
+      "bytes": 175,
+      "sha256": "2214269d2b9c3a3594db2b86ef6d17952540634696c54c6a5e70f2e49f8e2107"
+    },
+    "arm.json": {
+      "bytes": 19,
+      "sha256": "e815153fcea485541a3b35034d02f4b80d9e685cd5d5e7ae78f896ec5f85c6c1"
+    },
+    "prepared.txt": {
+      "bytes": 1171,
+      "sha256": "dec0ef28df66e0828164fd1f887bebed09f921144af7b33a4dfe146bc56cd3d0"
+    },
+    "semantic.py": {
+      "bytes": 5323,
+      "sha256": "901e219e05e270d4d133f43a5e73ca77fec306250c96c139eccba8615cb28b9f"
+    },
+    "target.py": {
+      "bytes": 675,
+      "sha256": "192d350863b0733b80b147ba43edbad90e02ec85cfd6171a68519528f8fa4de2"
+    },
+    "test_public.py": {
+      "bytes": 508,
+      "sha256": "244dc2fc4999aa2e9fdaefe17186597345c3f3e883745d7f46e48f53b31961d9"
+    },
+    "tools.py": {
+      "bytes": 3618,
+      "sha256": "d6dafb1e664f627766ec2124fa0c7d12d5ab811709d8e126245633c0ae82e995"
+    }
+  },
+  "limit_seconds": 180,
+  "model": "gpt-6-astra",
+  "original_source_sha256": "192d350863b0733b80b147ba43edbad90e02ec85cfd6171a68519528f8fa4de2",
+  "owned_process_group": 13821,
+  "pair_order": [
+    "candidate",
+    "baseline"
+  ],
+  "pid": 13821,
+  "preparation_child": {
+    "pid": 13820,
+    "returncode": 0,
+    "timed_out": false
+  },
+  "prepared_context_bytes": 1170,
+  "prompt_bytes": 2427,
+  "prompt_sha256": "18a09dd35180f4aed9cd74a1482a2802493f4132b90279ab87160f61ecca3298",
+  "setup_ms": 17.099292,
+  "started_utc": "2026-10-21T06:13:43.103236+00:00",
+  "status": "running",
+  "task": "resource_generation",
+  "timed_out": false,
+  "workspace": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/fire-trial-resource_generation-baseline-j0vnavjt"
+}

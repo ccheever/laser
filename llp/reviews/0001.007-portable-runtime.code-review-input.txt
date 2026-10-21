@@ -1,0 +1,2027 @@
+You are one code reviewer. Do not spawn agents, clone anything, run remote commands, edit files, or invoke other reviewers. Read only. Review the exact frozen source and report below as a small throwaway experiment, not a production runtime. Identify material correctness or measurement validity defects that could change the reported findings, missing evidence claimed as observed, and unsafe loader claims. Do not demand a production security verifier or a Fire compiler: their absence is stated. No nitpicks or stylistic refactors. At most five actionable findings, most serious first, with file/line or function and reasoning. Verify concerns from the supplied code; distinguish actual bugs from disclosed limitations. If there are no material findings, say so. Do not read or infer another reviewer's output.
+
+
+===== experiments/0001.007-portable-runtime/PLAN.md =====
+# Portable runtime experiment plan
+
+Written before timing (2026-10-20). This is a bounded implementation experiment,
+not Fire compilation, full Fire semantics, a production runtime, or an iOS test.
+
+[confirmed] The user authorized this experiment through the orchestrated task.
+[observed] Repository context: foundation is empty; root LLP 0000 and target
+contract LLP 0001.004 are Draft. Their lockstep/trap/boundary questions motivate
+this experiment; they impose no implementation gate. The parent owns the RFC.
+
+## Hypotheses and decision limits
+
+[inferred] Wasm interpreted by wasmi is the first provisional investigation if
+it executes these workloads correctly, supports the explicit replacement policy,
+and its costs are intelligible. A custom interpreter might improve small-module
+costs but this tiny ISA cannot establish a permanent ISA choice. Heavy host
+crossings should cost more than batching. No x86 result proves iPhone or browser
+feasibility, store policy acceptance, security, or application performance.
+
+Real arms: Rust native, wasmi 0.46.0 (no JIT), generic register bytecode in Rust.
+Try rquickjs 0.11.0 (QuickJS, no JIT); if unavailable record the missing arm.
+All capability calls enter the same precompiled Rust function. The bytecode
+instruction stream contains arithmetic, branches, loads/stores and calls; no
+opcode represents a whole workload. No machine-code patching is performed.
+
+## Inputs and samples
+
+Seed 1007 drives deterministic ordering; test input seeds 1, 1007, 65521.
+Four workloads: integer branch/loop; event reducer with 64 bounded state slots;
+host-heavy and batched calls with matching result. Every timed call processes
+4096 events with a fresh zeroed designated state. v2 changes reducer increment
+from 1 to 2. Thirty measured samples per arm/workload, five warmups; arm order
+is shuffled independently each round with deterministic generator seed 1007.
+Known fixtures and an independent Python reference check outputs and state.
+
+## Definitions
+
+Steady execution includes clearing the 64 slots and invoking one workload on a
+prepared instance; engine construction, artifact parsing, and instantiation are
+excluded. Preparation samples separately time artifact validation/translation,
+instantiation and first call. Wasmi engine is shared across prepared instances;
+QuickJS runtime construction, if present, is included in preparation. Native
+preparation has no dynamic loading and is labelled accordingly. Times use
+monotonic clocks; report raw nanoseconds, medians and nearest-rank p95.
+
+Replacement pause includes preparing candidate, schema/API checks, copying only
+64 designated integers, and committing a generation update; body replacement is
+separate from migration (schema migration is refused). Failed candidates must
+leave old code runnable. Generation tokens fence stale callbacks in shared host
+policy; this is not an engine-specific guarantee. No arbitrary heap, thread,
+closure, async-frame or external-effect migration is attempted.
+
+Raw and gzip payload sizes are separate from shared runner executable footprint.
+Linux process VmHWM is coarse combined-runner peak RSS, not per-engine memory.
+Optional process startup is a separately measured fresh-process first call.
+All correctness checks precede recorded timings. Corrupt/truncated bytecode,
+checked overflow and bounds traps are tested; validation is no security proof.
+
+## Bounds and reproducibility
+
+Use expo-build-1000 only, isolated lane directory, CARGO_BUILD_JOBS=4, no system
+installs, clones, unrelated worktrees, or background processes without PID
+records. Build dependencies and target cache remain remote; source, Cargo.lock,
+raw records, generated tiny payloads, versions and SHA-256 manifests return here.
+No new CI check. The recorded commands reproduce generated artifacts and run.
+
+## Amendment after exploratory run, before final timings
+
+The initial WAT used out-of-line checked arithmetic helpers. A second run
+inlined equivalent widened checks, exposing strong lowering sensitivity.
+Both exploratory runs and original helper payloads are retained. The generator
+recreates the original with `FIRE_WASM_HELPERS=1`. A preinstalled clang 18 /
+wasm-ld optimized C-to-Wasm control is added as a fifth arm (`wasmi-clang`),
+using the same engine, algorithms and checked operations. This is a lowering
+control, not a second engine or Fire compilation. No engine tuning is attempted.
+Main-arm 30-sample/5-warmup protocol remains unchanged. The final report must
+show both Wasm lowerings and avoid attributing lowering effects to an ISA.
+
+===== experiments/0001.007-portable-runtime/REPORT.md =====
+# Portable execution experiment report
+
+[inferred] Carry an existing no-JIT engine and an actual product slice to the
+next device experiment. Wasm interpretation is a viable candidate; this screen
+does not justify a custom permanent ISA or establish a reason to replace an
+existing JavaScript host. The faster Wasm lowering reverses the hand-written
+kernel comparison, while custom bytecode remains faster in host-heavy tests.
+Representation, lowering, and host crossings must be investigated separately.
+
+[observed] This is a real run on one Linux x86-64 AMD EPYC 9454 machine
+(`expo-build-1000`, hostname `expose-builder-pixel`), using Rust 1.93.1,
+wasmi 0.46.0, QuickJS-NG 0.11.0 through rquickjs 0.11.0, and clang/wasm-ld 18.1.3.
+The table/raw arm ID `quickjs` denotes that QuickJS fork. The engine version
+comes from the bundled `quickjs.h` macros recorded in metadata.
+It is not Fire compilation or Fire language conformance. No browser or iPhone
+was tested. Neither wasmi nor QuickJS is a performance ceiling for its format.
+
+## What ran
+
+Four synthetic workloads each process 4096 events, three input seeds, and
+64 designated integer state slots. Native Rust, generic register bytecode,
+hand-generated checked Wasm, optimized C-to-Wasm, and JS source run the same
+integer recurrence and produce identical result/state/host-call counts against
+an independent Python reference. JS source is loaded into QuickJS; no raw
+QuickJS bytecode is delivered. wasmi translates Wasm to internal interpreter
+instructions eagerly and never generates native machine code in this harness.
+The C-to-Wasm control uses clang -O3 and the same wasmi engine as hand Wasm.
+
+The native capability is one unchanged, precompiled, non-inlined Rust function:
+`3 * value + count` with checked arithmetic. Every interpreted host call enters
+that function. Heavy calls it 4096 times; batch accumulates values locally and
+calls it once with the count. Their results agree. The reducer updates the
+bounded slots and calls the same capability for each event. The integer loop
+uses input-dependent multiplication, XOR, branch and masks. Arithmetic is signed
+32-bit checked before explicit masks; Wasm's default wrapping is not silently
+substituted. Rust black boxes and validated results keep native work observable.
+
+The custom format has a header and fixed 8-byte instructions: constants, move,
+checked add/multiply, AND/XOR, comparisons, branches, indexed load/store, host
+call and return. No instruction runs an entire workload. Its ISA is only this
+small integer subset; the interpreter has a per-call fuel bound. It does not
+implement functions, allocation, strings, ownership, exceptions or Fire types.
+
+## Execution results
+
+[observed] Thirty measured samples per cell after five warmups, shuffled by
+seed 1007; each sample starts with zeroed state. Times include state reset,
+export/function lookup and invocation, and exclude runtime preparation. Seeds
+1, 1007 and 65521 rotate across samples. Values below are median and nearest-rank
+p95, in microseconds for a whole 4096-event workload.
+
+| Arm | Workload | Median µs | p95 µs |
+|---|---|---:|---:|
+| bytecode | kernel | 98.66 | 104.34 |
+| bytecode | reducer | 141.36 | 147.57 |
+| bytecode | heavy | 102.11 | 109.23 |
+| bytecode | batch | 98.66 | 106.91 |
+| native | kernel | 7.10 | 7.27 |
+| native | reducer | 24.96 | 25.10 |
+| native | heavy | 24.94 | 26.94 |
+| native | batch | 7.15 | 7.49 |
+| quickjs | kernel | 1845.05 | 1865.50 |
+| quickjs | reducer | 3670.81 | 3721.06 |
+| quickjs | heavy | 2334.20 | 2360.85 |
+| quickjs | batch | 1857.74 | 1881.86 |
+| wasmi | kernel | 219.13 | 227.08 |
+| wasmi | reducer | 476.87 | 486.37 |
+| wasmi | heavy | 374.26 | 385.62 |
+| wasmi | batch | 219.52 | 224.60 |
+| wasmi-clang | kernel | 50.33 | 54.29 |
+| wasmi-clang | reducer | 293.79 | 301.22 |
+| wasmi-clang | heavy | 213.16 | 218.16 |
+| wasmi-clang | batch | 50.41 | 55.44 |
+
+[observed] Optimized Wasm heavy/batch is 213.16/50.41 µs with matching output;
+custom bytecode is 102.11/98.66 µs; native is 24.94/7.15 µs. This isolates a
+practical batching effect, but the delta is not a universal per-call ABI price:
+loop code, engine dispatch and optimization also change. Host counters include
+4096 versus one call and are recorded in every raw sample.
+
+[observed] The initial out-of-line checked-helper WAT gave a kernel median
+696.72 µs. Inline checked WAT gave 235.20 µs in the second exploratory run;
+final inline WAT is 219.13 µs. Optimized C-to-Wasm is 50.33 µs, faster than
+custom bytecode's 98.66 µs in that workload. The exploratory raw records and
+original helper payloads are retained. `FIRE_WASM_HELPERS=1` recreates the
+original helper WAT; its bytes are the auditable source snapshot. This large
+reversal demonstrates a lowering confound, not a discovered Wasm limit.
+QuickJS still uses ordinary JS checked helper functions and Number checks;
+no optimized JS emitter or second JS engine was tested.
+
+## Lifecycle, payload and memory
+
+[observed] Median / p95. Preparation includes warm-cache artifact file reads,
+validation/translation and instantiation; it excludes first invocation. The
+shared wasmi Engine already exists. QuickJS preparation includes its own runtime
+and context creation, source parsing/bytecode compilation and top-level setup.
+Bytecode preparation reads/validates all four programs and creates zeroed state;
+its separate instantiation column is zero by definition. Native preparation and
+replacement only initialize/switch preinstalled Rust behavior: neither measures
+native dynamic loading or native OTA delivery. Fresh-process wall time includes
+Python process creation, process exit and pipe collection, plus first kernel;
+it is not a cold-disk or mobile startup measurement.
+
+| Arm | Preparation µs | First call µs | Replacement µs | Fresh process ms |
+|---|---:|---:|---:|---:|
+| native | 0.11 / 0.17 | 7.12 / 7.24 | 0.17 / 0.25 | 1.15 / 2.16 |
+| wasmi | 68.01 / 96.98 | 218.97 / 225.76 | 44.46 / 77.02 | 1.61 / 3.04 |
+| wasmi-clang | 71.69 / 114.75 | 50.34 / 58.33 | 110.08 / 115.37 | 1.43 / 2.90 |
+| bytecode | 31.66 / 55.71 | 98.69 / 103.70 | 27.99 / 29.78 | 1.29 / 2.71 |
+| quickjs | 241.90 / 254.82 | 1861.95 / 1937.56 | 283.50 / 302.59 | 3.50 / 5.11 |
+
+Detailed validation/load, instantiate and first-call distributions are in
+`generated/summary.csv`; raw nanoseconds are preserved. Replacement includes
+candidate load/preparation, copying 256 designated bytes, generation commit,
+and dropping the old engine instance. It excludes application quiescence waiting,
+network download, authenticity verification and arbitrary migration.
+
+| Complete v1 workload set | Raw bytes | Gzip bytes |
+|---|---:|---:|
+| Hand Wasm module | 1663 | 416 |
+| Optimized C-to-Wasm module | 1191 | 635 |
+| QuickJS JS source module | 811 | 448 |
+| Four bytecode files, summed | 1064 | 605 |
+
+Gzip is deterministic Python gzip (`mtime=0`); bytecode gzip is the sum of four
+independently compressed files, without cross-file deduplication or a bundle
+container. Wasm/JS each contain all four workloads, plus their test helpers;
+bytecode files each contain one workload. Tiny payloads differ in helper/export
+metadata and are not representative application size estimates. No transport
+manifest, signature, standard library or full Fire semantics is counted.
+
+The stripped combined Linux executable is 4,427,472 bytes. It includes native
+baseline, both interpreters, QuickJS, JSON handling, WAT parser/generator and
+harness. It is not an individual engine footprint, minimum mobile embedding,
+or an OTA payload. No per-engine linked footprint is established. Combined
+process VmHWM/VmRSS was 6400 KiB at the end: a coarse Linux high-water mark
+including all arms, allocator retention and coexistence during replacement,
+not isolated engine allocation or transient per-replacement peak. The remote
+build directory was 137,165,065 bytes, below the 3 GB bound. Initial dependency
+build completed in 25.47 s; final incremental build in 1.07 s, with at most four
+Cargo jobs. No system install, clone or unrelated worktree mutation occurred.
+
+## Correctness and replacement boundaries
+
+[observed] Each arm passed 24 result/state/call-count fixtures (two versions ×
+three seeds × four workloads). v1-to-v2 replacement changes the reducer increment
+from 1 to 2. A continued v2 run after copying designated state agrees with a
+separate Python continuation fixture. Failed schema and API checks leave the
+old state, generation and callable old code intact. Dynamic-arm truncated
+bytecode/Wasm and syntactically malformed JS candidates fail fallible preparation;
+old code remains callable. Generation-1 callback tokens are rejected after the
+successful generation-2 commit.
+
+These properties belong to the shared single-threaded host `Slot` policy.
+Schema/API numbers are trusted host metadata stand-ins, not authenticated module
+manifests or proof of ABI equivalence. Wasm function export types and bytecode
+header/instruction bounds are additionally checked. The callback token test
+models a generation fence; it does not exercise OS callbacks, retained host
+pointers, engine closure reclamation or concurrent callbacks. Candidate startup
+has no irreversible host effects here because the capability is pure. A real
+loader needs a policy for candidate initialization effects and quiescence.
+
+All bytecode prefix truncations and corrupt magic/opcode/register/jump fixtures
+are rejected. VM checked add/mul and out-of-bounds load/store fixtures return
+errors; Wasm exported overflow helpers and a linear-memory out-of-bounds load
+trap; QuickJS checked helpers and an invalid state index throw. Native checks
+exercise the same Rust checked-arithmetic and bounds primitives, not a faulting
+native workload with demonstrated recovery. The harness catches interpreter
+errors but does not establish uniform Fire trap scope. Wasm linear memory has
+64 KiB (hand module) or 128 KiB (clang); its bounds are not the 64-slot logical
+state bounds. The valid reducer masks its index on every arm.
+
+[observed] The custom validator is a prototype, not a security proof. Memory,
+fuel and resource policies differ across arms; malicious host-call inputs or
+arbitrary hostile code were not tested. No arbitrary heap, async frame, active
+stack, resource ownership or schema migration is attempted. Schema migration
+is refused rather than conflated with body replacement.
+
+## Interpretation limits and next work
+
+[inferred] The plan's initial “correct and intelligible cost” condition is too
+weak to select a product representation. The interpretation is narrowed here:
+this is a synthetic interpreter/lowering/boundary screen. Existing engines
+already execute replaceable portable modules with this narrow host policy;
+there is no evidence here requiring a new ISA. Next, take an actual reducer or
+application module, its native capabilities and representative retained state
+to a real target, with product latency/size budgets declared before measurement.
+Wasm and the product's existing JS host remain candidates. App review policy,
+iPhone execution permissions, signing, browser integration, real closures and
+full Fire semantics are separate unresolved questions.
+
+The machine was shared, CPU frequency was not pinned, there was no core affinity,
+and samples span one short run. p95 is descriptive, not a confidence interval.
+Input seeds change but workload shape and state capacity are tiny and fixed.
+The native implementation uses runtime kind dispatch; clang can specialize its
+four exported wrappers and prove away checks. Hand WAT, compiler-generated Wasm,
+Rust op dispatch and JS helpers are distinct lowerings. Results do not generalize
+to strings, allocation, GC, parsing, suspension, threads, OS SDK calls or games.
+
+## Reproduce and audit
+
+From this directory on Linux with Rust/Cargo, Python 3, clang + wasm-ld supporting
+wasm32, and network/cache access for the locked Rust dependencies:
+
+```sh
+bash src/run.sh
+```
+
+This runs the actual checks and all measurements, overwriting primary raw
+results; use an isolated directory to preserve this record. No Node benchmark
+or JIT result is substituted for interpretation. The exact clang flags and
+bounded build commands are in `src/run.sh`; generator and independent reference
+are `src/generate.py`; generic interpreter is `src/bytecode.rs`; execution adapters
+and shared loader are `src/engines.rs` and `src/main.rs`.
+
+`Cargo.lock` fixes dependency resolution. `raw/metadata.json` records UTC,
+hostname, CPU/memory/disk, compiler/linker versions, dependency tree, linked
+libraries, executable size, and SHA-256 hashes for source and payloads. Raw
+results are `raw/runner.jsonl` and `raw/startup.jsonl`; derived values can be
+recomputed with `python3 src/summarize.py`. `raw/exploratory-helper/`,
+`raw/exploratory-inline/` and `raw/pre-review/` retain earlier runs, explicitly
+excluded from final summaries. Original helper WAT/Wasm is under
+`generated/exploratory-helper/`. PID records and build logs are under `raw/`.
+No process was killed. The parent task owns repository checks and the RFC.
+
+===== experiments/0001.007-portable-runtime/Cargo.toml =====
+[package]
+name = "fire-portable-experiment"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+wasmi = "=0.46.0"
+serde_json = "=1.0.145"
+wat = "=1.259.0"
+rquickjs = "=0.11.0"
+
+[profile.release]
+strip = true
+
+===== experiments/0001.007-portable-runtime/Cargo.lock =====
+# This file is automatically @generated by Cargo.
+# It is not intended for manual editing.
+version = 4
+
+[[package]]
+name = "allocator-api2"
+version = "0.2.21"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "683d7910e743518b0e34f1186f92494becacb047c7b6bf616c96772180fef923"
+
+[[package]]
+name = "arrayvec"
+version = "0.7.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d3fb67a6e08acf24fdeccbac2cb6ac4305825bd1f117462e0e6f2f193345ad56"
+
+[[package]]
+name = "bitflags"
+version = "2.13.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
+
+[[package]]
+name = "bumpalo"
+version = "3.20.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "72f5acc6cb2ba439de613abc23857ec3d78374d8ed5ac84e9d11336e87da8649"
+
+[[package]]
+name = "cc"
+version = "1.9.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "877bf67ac8e52449eb2f9e98a344ea163beb70dd1f9eebe3cc5357dcfeaee4df"
+dependencies = [
+ "find-msvc-tools",
+ "shlex",
+]
+
+[[package]]
+name = "downcast-rs"
+version = "2.0.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "117240f60069e65410b3ae1bb213295bd828f707b5bec6596a1afc8793ce0cbc"
+
+[[package]]
+name = "equivalent"
+version = "1.0.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
+
+[[package]]
+name = "find-msvc-tools"
+version = "0.1.15"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1c66915cc5391097de7a2b0b972e8505aa33c0df401fd3a6811dbdb32881ba48"
+
+[[package]]
+name = "fire-portable-experiment"
+version = "0.1.0"
+dependencies = [
+ "rquickjs",
+ "serde_json",
+ "wasmi",
+ "wat",
+]
+
+[[package]]
+name = "foldhash"
+version = "0.1.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d9c4f5dac5e15c24eb999c26181a6ca40b39fe946cbe4c263c7209467bc83af2"
+
+[[package]]
+name = "foldhash"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
+
+[[package]]
+name = "hashbrown"
+version = "0.15.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9229cfe53dfd69f0609a49f65461bd93001ea1ef889cd5529dd176593f5338a1"
+dependencies = [
+ "foldhash 0.1.5",
+]
+
+[[package]]
+name = "hashbrown"
+version = "0.16.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "841d1cc9bed7f9236f321df977030373f4a4163ae1a7dbfe1a51a2c1a51d9100"
+dependencies = [
+ "allocator-api2",
+ "equivalent",
+ "foldhash 0.2.0",
+]
+
+[[package]]
+name = "hashbrown"
+version = "0.17.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a"
+
+[[package]]
+name = "indexmap"
+version = "2.14.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cc4e190f5d26ca7051642629da2c52fc03bde85a03197c99408dcd291734c855"
+dependencies = [
+ "equivalent",
+ "hashbrown 0.17.1",
+]
+
+[[package]]
+name = "itoa"
+version = "1.0.18"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
+
+[[package]]
+name = "leb128fmt"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "09edd9e8b54e49e587e4f6295a7d29c3ea94d469cb40ab8ca70b288248a81db2"
+
+[[package]]
+name = "libm"
+version = "0.2.16"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
+
+[[package]]
+name = "memchr"
+version = "2.8.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
+
+[[package]]
+name = "multi-stash"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "685a9ac4b61f4e728e1d2c6a7844609c16527aeb5e6c865915c08e619c16410f"
+
+[[package]]
+name = "proc-macro2"
+version = "1.0.107"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
+dependencies = [
+ "unicode-ident",
+]
+
+[[package]]
+name = "quote"
+version = "1.0.47"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
+dependencies = [
+ "proc-macro2",
+]
+
+[[package]]
+name = "relative-path"
+version = "2.0.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f2a073568cd8b9c4825429d3e9fc5f52851b4f97cc1348800689408921e6b8f8"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "rquickjs"
+version = "0.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c50dc6d6c587c339edb4769cf705867497a2baf0eca8b4645fa6ecd22f02c77a"
+dependencies = [
+ "rquickjs-core",
+]
+
+[[package]]
+name = "rquickjs-core"
+version = "0.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b8bf7840285c321c3ab20e752a9afb95548c75cd7f4632a0627cea3507e310c1"
+dependencies = [
+ "hashbrown 0.16.1",
+ "relative-path",
+ "rquickjs-sys",
+]
+
+[[package]]
+name = "rquickjs-sys"
+version = "0.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "27344601ef27460e82d6a4e1ecb9e7e99f518122095f3c51296da8e9be2b9d83"
+dependencies = [
+ "cc",
+]
+
+[[package]]
+name = "ryu"
+version = "1.0.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f"
+
+[[package]]
+name = "semver"
+version = "1.0.28"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8a7852d02fc848982e0c167ef163aaff9cd91dc640ba85e263cb1ce46fae51cd"
+
+[[package]]
+name = "serde"
+version = "1.0.229"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba"
+dependencies = [
+ "serde_core",
+]
+
+[[package]]
+name = "serde_core"
+version = "1.0.229"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48"
+dependencies = [
+ "serde_derive",
+]
+
+[[package]]
+name = "serde_derive"
+version = "1.0.229"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn",
+]
+
+[[package]]
+name = "serde_json"
+version = "1.0.145"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "402a6f66d8c709116cf22f558eab210f5a50187f702eb4d7e5ef38d9a7f1c79c"
+dependencies = [
+ "itoa",
+ "memchr",
+ "ryu",
+ "serde",
+ "serde_core",
+]
+
+[[package]]
+name = "shlex"
+version = "2.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
+
+[[package]]
+name = "smallvec"
+version = "1.16.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5b3dc8af474f516a851ff4bd12db780f948b9250ad37211e4eec0bccea54e01b"
+
+[[package]]
+name = "spin"
+version = "0.9.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3763264f6b73151db08c50ff20d7d8a0b8796e021cdea7ceedad07b80155fa0e"
+
+[[package]]
+name = "string-interner"
+version = "0.19.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "23de088478b31c349c9ba67816fa55d9355232d63c3afea8bf513e31f0f1d2c0"
+dependencies = [
+ "hashbrown 0.15.5",
+ "serde",
+]
+
+[[package]]
+name = "syn"
+version = "3.0.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d78c8dee4c7bf0e14673097256fed6142ce9d3b85a408189d07482442145823b"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "unicode-ident",
+]
+
+[[package]]
+name = "unicode-ident"
+version = "1.0.27"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
+
+[[package]]
+name = "unicode-width"
+version = "0.2.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b4ac048d71ede7ee76d585517add45da530660ef4390e49b098733c6e897f254"
+
+[[package]]
+name = "wasm-encoder"
+version = "0.259.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b1d0246511d901aacf25d2dc9111f0054947de5e093fe662099e709ff7530dc3"
+dependencies = [
+ "leb128fmt",
+ "wasmparser 0.259.0",
+]
+
+[[package]]
+name = "wasmi"
+version = "0.46.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c602dd253549139314b217cb18557ac290135ed25a3d806c81d73db6b0effd49"
+dependencies = [
+ "arrayvec",
+ "multi-stash",
+ "smallvec",
+ "spin",
+ "wasmi_collections",
+ "wasmi_core",
+ "wasmi_ir",
+ "wasmparser 0.228.0",
+ "wat",
+]
+
+[[package]]
+name = "wasmi_collections"
+version = "0.46.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "001f3a73d68df33e164c935fd64a4bf63bcd6cd6a6e88ae0e4328fd5aff1b7a7"
+dependencies = [
+ "string-interner",
+]
+
+[[package]]
+name = "wasmi_core"
+version = "0.46.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "909e4dcf38f60274b2d098802371e232d92c2c612b0b47a0016ec5234a3f425d"
+dependencies = [
+ "downcast-rs",
+ "libm",
+]
+
+[[package]]
+name = "wasmi_ir"
+version = "0.46.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cab7c61bb8aa9de5b09fb63f95649af9d206f3a912b54508756a827f29eae678"
+dependencies = [
+ "wasmi_core",
+]
+
+[[package]]
+name = "wasmparser"
+version = "0.228.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4abf1132c1fdf747d56bbc1bb52152400c70f336870f968b85e89ea422198ae3"
+dependencies = [
+ "bitflags",
+ "indexmap",
+]
+
+[[package]]
+name = "wasmparser"
+version = "0.259.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0f7c12eac7bb587801590f6a67ff0bc84d0748513864b71108e4b311cc3df694"
+dependencies = [
+ "bitflags",
+ "indexmap",
+ "semver",
+]
+
+[[package]]
+name = "wast"
+version = "259.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c69beba8d9da07af9a0971b559149a2ac4729895b55144de4fddbf5a02660648"
+dependencies = [
+ "bumpalo",
+ "leb128fmt",
+ "memchr",
+ "unicode-width",
+ "wasm-encoder",
+]
+
+[[package]]
+name = "wat"
+version = "1.259.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c6eec44b0c80391b20fb7ad9ea440c72c5d382385bdf74444bb18321c425017e"
+dependencies = [
+ "wast",
+]
+
+===== experiments/0001.007-portable-runtime/src/bytecode.rs =====
+use std::time::Instant;
+
+#[derive(Clone)]
+pub struct Instruction { pub op: u8, pub a: usize, pub b: usize, pub c: usize, pub imm: i32 }
+#[derive(Clone)]
+pub struct Program { pub version: u32, pub instructions: Vec<Instruction> }
+
+impl Program {
+    pub fn parse(bytes: &[u8]) -> Result<Self, String> {
+        if bytes.len() < 20 || &bytes[..4] != b"FBC1" { return Err("bad header".into()); }
+        let word = |i| u32::from_le_bytes(bytes[i..i+4].try_into().unwrap());
+        if word(4) != 1 || word(8) != 1 { return Err("schema/API".into()); }
+        let count = word(16) as usize;
+        if count > 10000 || bytes.len() != 20 + 8*count { return Err("length".into()); }
+        let mut instructions = Vec::new();
+        for part in bytes[20..].chunks_exact(8) {
+            let ins = Instruction { op: part[0], a: part[1] as usize,
+                b: part[2] as usize, c: part[3] as usize,
+                imm: i32::from_le_bytes(part[4..8].try_into().unwrap()) };
+            if ins.op > 13 || ins.a >= 32 || ins.b >= 32 || ins.c >= 32 {
+                return Err("instruction/register".into());
+            }
+            if [8,9].contains(&ins.op) && (ins.imm < 0 || ins.imm as usize >= count) {
+                return Err("jump".into());
+            }
+            instructions.push(ins);
+        }
+        if instructions.last().map(|i| i.op) != Some(13) { return Err("no final return".into()); }
+        Ok(Self {version: word(12), instructions})
+    }
+    pub fn run(&self, seed: i32, n: i32, state: &mut [i32;64], calls: &mut u64) -> Result<i32,String> {
+        let mut r = [0i32;32];
+        r[0] = seed; r[1] = n;
+        let mut pc = 0usize;
+        let mut fuel = 2_000_000usize;
+        loop {
+            if fuel == 0 { return Err("fuel".into()); }
+            fuel -= 1;
+            let ins = self.instructions.get(pc).ok_or("pc")?;
+            pc += 1;
+            let (a,b,c) = (ins.a,ins.b,ins.c);
+            match ins.op {
+                0 => r[a] = ins.imm,
+                1 => r[a] = r[b],
+                2 => r[a] = r[b].checked_add(r[c]).ok_or("overflow")?,
+                3 => r[a] = r[b].checked_mul(r[c]).ok_or("overflow")?,
+                4 => r[a] = r[b] & r[c],
+                5 => r[a] = r[b] ^ r[c],
+                6 => r[a] = i32::from(r[b] < r[c]),
+                7 => r[a] = i32::from(r[b] == r[c]),
+                8 => pc = ins.imm as usize,
+                9 => if r[a] == 0 { pc = ins.imm as usize },
+                10 => r[a] = *state.get(r[b] as usize).ok_or("bounds")?,
+                11 => *state.get_mut(r[a] as usize).ok_or("bounds")? = r[b],
+                12 => { *calls += 1; r[a] = crate::capability(r[b],r[c]); }
+                13 => return Ok(r[a]),
+                _ => return Err("opcode".into()),
+            }
+        }
+    }
+}
+
+pub fn adversarial(bytes: &[u8]) -> serde_json::Value {
+    let start = Instant::now();
+    let mut bad_magic = bytes.to_vec(); bad_magic[0] ^= 1;
+    let mut bad_op = bytes.to_vec(); bad_op[20] = 255;
+    let mut bad_reg = bytes.to_vec(); bad_reg[21] = 255;
+    let mut bad_jump = bytes.to_vec(); bad_jump[20] = 8;
+    bad_jump[24..28].copy_from_slice(&(-1i32).to_le_bytes());
+    for b in [&bad_magic, &bad_op, &bad_reg, &bad_jump] { assert!(Program::parse(b).is_err()); }
+    for len in 0..bytes.len() { assert!(Program::parse(&bytes[..len]).is_err()); }
+    let make = |op| Program {version:1, instructions:vec![
+        Instruction {op:0,a:2,b:0,c:0,imm:i32::MAX},
+        Instruction {op:0,a:3,b:0,c:0,imm:2},
+        Instruction {op,a:4,b:2,c:3,imm:0},
+        Instruction {op:13,a:4,b:0,c:0,imm:0}]};
+    for op in [2,3,10] { assert!(make(op).run(0,0,&mut [0;64],&mut 0).is_err()); }
+    let mut store = make(11); store.instructions[2].a=2;
+    assert!(store.run(0,0,&mut [0;64],&mut 0).is_err());
+    serde_json::json!({"corrupt_magic_opcode_register_jump":true,
+        "all_truncations_rejected":bytes.len(),"overflow_add_mul":true,
+        "oob_load_store":true,"duration_ns":start.elapsed().as_nanos()})
+}
+
+===== experiments/0001.007-portable-runtime/src/control.c =====
+// Optimized-lowering control for wasmi; this is C, not compiled Fire.
+#include <stdint.h>
+#ifndef VERSION
+#define VERSION 1
+#endif
+__attribute__((import_module("host"), import_name("cap")))
+extern int32_t cap(int32_t value, int32_t count);
+static int32_t state[64];
+int32_t state_ptr(void) { return (int32_t)(uintptr_t)state; }
+int32_t add(int32_t a, int32_t b) {
+    int32_t result;
+    if (__builtin_add_overflow(a,b,&result)) __builtin_trap();
+    return result;
+}
+int32_t mul(int32_t a, int32_t b) {
+    int32_t result;
+    if (__builtin_mul_overflow(a,b,&result)) __builtin_trap();
+    return result;
+}
+int32_t oob(void) { return *(volatile int32_t *)(uintptr_t)131072; }
+static int32_t run(int kind, int32_t seed, int32_t n) {
+    int32_t x=seed&65535, acc=0;
+    for(int32_t i=0;i<n;i=add(i,1)) {
+        x=(mul(x,33)^i)&65535;
+        x=add(x,(x&1)?17:3)&65535;
+        int32_t value=x;
+        if(kind==1) {
+            int32_t index=i&63;
+            value=add(add(state[index],x),VERSION)&65535;
+            state[index]=value;
+            value=cap(value,1);
+        } else if(kind==2) value=cap(x,1);
+        acc=add(acc,value)&1073741823;
+    }
+    return kind==3 ? cap(acc,n) : acc;
+}
+int32_t kernel(int32_t seed,int32_t n) { return run(0,seed,n); }
+int32_t reducer(int32_t seed,int32_t n) { return run(1,seed,n); }
+int32_t heavy(int32_t seed,int32_t n) { return run(2,seed,n); }
+int32_t batch(int32_t seed,int32_t n) { return run(3,seed,n); }
+
+===== experiments/0001.007-portable-runtime/src/engines.rs =====
+use crate::{bytecode::Program, capability, KINDS};
+use rquickjs::{Context, Function, Runtime};
+use std::{cell::Cell, fs, rc::Rc, time::Instant};
+use wasmi::{Caller, Engine, Instance, Linker, Memory, Module, Store};
+
+pub enum Arm {
+    Native {state:[i32;64], version:i32, calls:u64},
+    Bytecode {state:[i32;64], programs:Vec<Program>, calls:u64},
+    Wasm {store:Store<u64>, instance:Instance, memory:Memory, state_offset:usize},
+    Js { _runtime: Runtime, context:Context, calls:Rc<Cell<u64>> },
+}
+
+impl Arm {
+    pub fn prepare(name:&str, version:i32, engine:&Engine) -> (Self,u128,u128) {
+        Self::try_prepare(name,version,engine).unwrap()
+    }
+    pub fn try_prepare(name:&str, version:i32, engine:&Engine) -> Result<(Self,u128,u128),String> {
+        let start=Instant::now();
+        let base=if version==99 {"generated/adversarial"} else {"generated"};
+        match name {
+            "native" => Ok((Self::Native {state:[0;64],version,calls:0},0,0)),
+            "bytecode" => {
+                let programs = KINDS.iter().map(|k| {
+                    let bytes=fs::read(format!("{base}/{k}-v{version}.fbc")).map_err(|e|e.to_string())?;
+                    Program::parse(&bytes)
+                }).collect::<Result<Vec<_>,String>>()?;
+                let validation=start.elapsed().as_nanos();
+                Ok((Self::Bytecode {state:[0;64],programs,calls:0},validation,0))
+            },
+            "wasmi" | "wasmi-clang" => {
+                let suffix=if name=="wasmi-clang" {"-clang"} else {""};
+                let bytes=fs::read(format!("{base}/v{version}{suffix}.wasm")).map_err(|e|e.to_string())?;
+                let module=Module::new(engine,bytes.as_slice()).map_err(|e|e.to_string())?;
+                let validation=start.elapsed().as_nanos();
+                let instantiate=Instant::now();
+                let mut store=Store::new(engine,0u64);
+                let mut linker=Linker::new(engine);
+                linker.func_wrap("host","cap", |mut caller:Caller<'_,u64>,a:i32,b:i32| {
+                    *caller.data_mut() += 1; capability(a,b)
+                }).map_err(|e|e.to_string())?;
+                let instance=linker.instantiate(&mut store,&module).map_err(|e|e.to_string())?
+                    .start(&mut store).map_err(|e|e.to_string())?;
+                let memory=instance.get_memory(&store,"memory").ok_or("missing memory")?;
+                let state_offset=if name=="wasmi-clang" {
+                    instance.get_typed_func::<(),i32>(&store,"state_ptr").map_err(|e|e.to_string())?
+                        .call(&mut store,()).map_err(|e|e.to_string())? as usize
+                } else {0};
+                if state_offset.checked_add(256).ok_or("state offset overflow")?>memory.data(&store).len() {
+                    return Err("state bounds".into());
+                }
+                for kind in KINDS { instance.get_typed_func::<(i32,i32),i32>(&store,kind).map_err(|e|e.to_string())?; }
+                Ok((Self::Wasm {store,instance,memory,state_offset},validation,instantiate.elapsed().as_nanos()))
+            },
+            "quickjs" => {
+                let runtime=Runtime::new().map_err(|e|e.to_string())?;
+                runtime.set_memory_limit(16*1024*1024);
+                let context=Context::full(&runtime).map_err(|e|e.to_string())?;
+                let calls=Rc::new(Cell::new(0u64));
+                let counter=calls.clone();
+                context.with(|ctx| -> rquickjs::Result<()> {
+                    let host=Function::new(ctx.clone(),move |a:i32,b:i32| {
+                        counter.set(counter.get()+1); capability(a,b)
+                    })?;
+                    ctx.globals().set("host",host)
+                }).map_err(|e|e.to_string())?;
+                let instantiate=start.elapsed().as_nanos();
+                let load=Instant::now();
+                let source=fs::read(format!("{base}/v{version}.js")).map_err(|e|e.to_string())?;
+                context.with(|ctx| ctx.eval::<(),_>(source)).map_err(|e|e.to_string())?;
+                Ok((Self::Js {_runtime:runtime,context,calls},load.elapsed().as_nanos(),instantiate))
+            },
+            _ => Err("unknown arm".into()),
+        }
+    }
+    pub fn reset(&mut self) {
+        if let Self::Js {context,..}=self {
+            context.with(|ctx| ctx.globals().get::<_,Function>("clearState").unwrap().call::<_,()>(()).unwrap());
+        } else {self.set_state(&[0;64]);}
+        self.clear_calls();
+    }
+    pub fn clear_calls(&mut self) {
+        match self {
+            Self::Native {calls,..}| Self::Bytecode {calls,..} => *calls=0,
+            Self::Wasm {store,..} => *store.data_mut()=0,
+            Self::Js {calls,..} => calls.set(0),
+        }
+    }
+    pub fn calls(&self)->u64 {
+        match self {
+            Self::Native {calls,..}|Self::Bytecode {calls,..} => *calls,
+            Self::Wasm {store,..} => *store.data(),
+            Self::Js {calls,..} => calls.get(),
+        }
+    }
+    pub fn set_state(&mut self,state:&[i32;64]) {
+        match self {
+            Self::Native {state:s,..}|Self::Bytecode {state:s,..} => *s=*state,
+            Self::Wasm {memory,store,state_offset,..} => {
+                let bytes:Vec<u8>=state.iter().flat_map(|x|x.to_le_bytes()).collect();
+                memory.write(store,*state_offset,&bytes).unwrap();
+            },
+            Self::Js {context,..} => context.with(|ctx| {
+                ctx.globals().get::<_,Function>("replaceState").unwrap().call::<_,()>((state.to_vec(),)).unwrap();
+            }),
+        }
+    }
+    pub fn state(&self)->[i32;64] {
+        match self {
+            Self::Native {state,..}|Self::Bytecode {state,..} => *state,
+            Self::Wasm {memory,store,state_offset,..} => {
+                let bytes=&memory.data(store)[*state_offset..*state_offset+256];
+                std::array::from_fn(|i|i32::from_le_bytes(bytes[4*i..4*i+4].try_into().unwrap()))
+            },
+            Self::Js {context,..} => context.with(|ctx| {
+                let vec=ctx.eval::<Vec<i32>,_>("state").unwrap(); vec.try_into().unwrap()
+            }),
+        }
+    }
+    pub fn run(&mut self,kind:usize,seed:i32,n:i32)->i32 {
+        match self {
+            Self::Native {state,version,calls} => native(kind,seed,n,*version,state,calls),
+            Self::Bytecode {programs,state,calls} => programs[kind].run(seed,n,state,calls).unwrap(),
+            Self::Wasm {store,instance,..} => instance.get_typed_func::<(i32,i32),i32>(&*store,KINDS[kind]).unwrap().call(store,(seed,n)).unwrap(),
+            Self::Js {context,..} => context.with(|ctx| {
+                ctx.globals().get::<_,Function>("run").unwrap().call::<_,i32>((KINDS[kind],seed,n)).unwrap()
+            }),
+        }
+    }
+    pub fn traps(&mut self) {
+        match self {
+            Self::Wasm {store,instance,..} => {
+                for name in ["add","mul"] {
+                    let f=instance.get_typed_func::<(i32,i32),i32>(&*store,name).unwrap();
+                    assert!(f.call(&mut *store,(i32::MAX,2)).is_err());
+                }
+                let f=instance.get_typed_func::<(),i32>(&*store,"oob").unwrap();
+                assert!(f.call(&mut *store,()).is_err());
+            },
+            Self::Js {context,..} => context.with(|ctx| {
+                for s in ["add(2147483647,2)","mul(2147483647,2)","read(64)"] {
+                    assert!(ctx.eval::<i32,_>(s).is_err());
+                    ctx.catch();
+                }
+            }),
+            Self::Native {..} => {
+                assert!(i32::MAX.checked_add(2).is_none());
+                assert!(i32::MAX.checked_mul(2).is_none());
+                assert!([0i32;64].get(64).is_none());
+            },
+            Self::Bytecode {programs,..} => assert_eq!(programs[0].version,1),
+        }
+    }
+}
+
+#[inline(never)]
+fn native(kind:usize,seed:i32,n:i32,version:i32,state:&mut [i32;64],calls:&mut u64)->i32 {
+    let mut x=std::hint::black_box(seed)&65535;
+    let mut acc=0i32;
+    for i in 0..std::hint::black_box(n) {
+        x=(x.checked_mul(33).unwrap()^i)&65535;
+        x=x.checked_add(if x&1!=0 {17} else {3}).unwrap()&65535;
+        let mut value=x;
+        if kind==1 {
+            let index=(i&63) as usize;
+            value=state[index].checked_add(x).unwrap().checked_add(version).unwrap()&65535;
+            state[index]=value;
+            value=capability(value,1); *calls+=1;
+        } else if kind==2 { value=capability(x,1); *calls+=1; }
+        acc=acc.checked_add(value).unwrap()&1073741823;
+    }
+    if kind==3 { *calls+=1; acc=capability(acc,n); }
+    std::hint::black_box(acc)
+}
+
+===== experiments/0001.007-portable-runtime/src/generate.py =====
+"""Build tiny payloads and independent integer/state fixtures; no Fire frontend."""
+import json
+import os
+import re
+from pathlib import Path
+import struct
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / 'generated'
+OUT.mkdir(exist_ok=True)
+KINDS = ['kernel', 'reducer', 'heavy', 'batch']
+
+
+def bytecode(kind, version):
+    ops, labels, fixups = [], {}, []
+    def op(code, a=0, b=0, c=0, imm=0):
+        ops.append([code, a, b, c, imm])
+    def label(name):
+        labels[name] = len(ops)
+    def jump(code, reg, name):
+        fixups.append((len(ops), name))
+        op(code, reg)
+    for reg, value in [(2, version), (3, 0), (5, 0), (10, 0),
+                       (12, 1), (13, 65535), (14, 1073741823), (15, 33),
+                       (16, 17), (17, 3), (18, 63)]:
+        op(0, reg, imm=value)
+    op(4, 4, 0, 13)
+    label('loop')
+    op(6, 6, 5, 1)
+    jump(9, 6, 'end')
+    op(3, 4, 4, 15)
+    op(5, 4, 4, 5)
+    op(4, 4, 4, 13)
+    op(4, 6, 4, 12)
+    jump(9, 6, 'even')
+    op(2, 4, 4, 16)
+    jump(8, 0, 'merged')
+    label('even')
+    op(2, 4, 4, 17)
+    label('merged')
+    op(4, 4, 4, 13)
+    if kind == 'reducer':
+        op(4, 8, 5, 18)
+        op(10, 9, 8)
+        op(2, 9, 9, 4)
+        op(2, 9, 9, 2)
+        op(4, 9, 9, 13)
+        op(11, 8, 9)
+        op(12, 7, 9, 12)
+    elif kind == 'heavy':
+        op(12, 7, 4, 12)
+    else:
+        op(1, 7, 4)
+    op(2, 3, 3, 7)
+    op(4, 3, 3, 14)
+    op(2, 5, 5, 12)
+    jump(8, 0, 'loop')
+    label('end')
+    if kind == 'batch':
+        op(12, 3, 3, 1)
+    op(13, 3)
+    for at, name in fixups:
+        ops[at][4] = labels[name]
+    return b'FBC1' + struct.pack('<IIII', 1, 1, version, len(ops)) + b''.join(
+        struct.pack('<BBBBi', *inst) for inst in ops)
+
+
+def wasm_function(kind, version):
+    body = {
+        'kernel': '(local.set $v (local.get $x))',
+        'heavy': '(local.set $v (call $host (local.get $x) (i32.const 1)))',
+        'batch': '(local.set $v (local.get $x))',
+        'reducer': f'''(local.set $idx (i32.shl (i32.and (local.get $i) (i32.const 63)) (i32.const 2)))
+          (local.set $v (i32.and (call $add (call $add (i32.load (local.get $idx)) (local.get $x)) (i32.const {version})) (i32.const 65535)))
+          (i32.store (local.get $idx) (local.get $v))
+          (local.set $v (call $host (local.get $v) (i32.const 1)))''',
+    }[kind]
+    result = '(local.get $acc)' if kind != 'batch' else '(call $host (local.get $acc) (local.get $n))'
+    text = f'''(func (export "{kind}") (param $seed i32) (param $n i32) (result i32)
+      (local $x i32) (local $i i32) (local $acc i32) (local $v i32) (local $idx i32) (local $wide i64)
+      (local.set $x (i32.and (local.get $seed) (i32.const 65535)))
+      (block $done (loop $loop
+        (br_if $done (i32.ge_s (local.get $i) (local.get $n)))
+        (local.set $x (i32.and (i32.xor (call $mul (local.get $x) (i32.const 33)) (local.get $i)) (i32.const 65535)))
+        (if (i32.and (local.get $x) (i32.const 1))
+          (then (local.set $x (call $add (local.get $x) (i32.const 17))))
+          (else (local.set $x (call $add (local.get $x) (i32.const 3)))))
+        (local.set $x (i32.and (local.get $x) (i32.const 65535)))
+        {body}
+        (local.set $acc (i32.and (call $add (local.get $acc) (local.get $v)) (i32.const 1073741823)))
+        (local.set $i (call $add (local.get $i) (i32.const 1)))
+        (br $loop))) {result})'''
+    if os.environ.get('FIRE_WASM_HELPERS') == '1':
+        return text.replace(' (local $wide i64)', '')
+    tokens = iter(re.findall(r'"[^"]*"|[()]|[^()\s]+', text))
+    def parse():
+        token = next(tokens)
+        if token != '(':
+            return token
+        result = []
+        while True:
+            token = next(tokens)
+            if token == ')':
+                return result
+            if token == '(':
+                result.append(parse_inside())
+            else:
+                result.append(token)
+    def parse_inside():
+        result = []
+        for token in tokens:
+            if token == ')':
+                return result
+            result.append(parse_inside() if token == '(' else token)
+        raise ValueError('unterminated WAT')
+    def render(node):
+        if isinstance(node, str):
+            return node
+        if node[:2] in [['call', '$add'], ['call', '$mul']]:
+            operation = 'add' if node[1] == '$add' else 'mul'
+            a, b = render(node[2]), render(node[3])
+            return f'(block (result i32) (local.set $wide (i64.{operation} (i64.extend_i32_s {a}) (i64.extend_i32_s {b}))) (if (i32.or (i64.gt_s (local.get $wide) (i64.const 2147483647)) (i64.lt_s (local.get $wide) (i64.const -2147483648))) (then unreachable)) (i32.wrap_i64 (local.get $wide)))'
+        return '(' + ' '.join(render(child) for child in node) + ')'
+    return render(parse())
+
+
+
+def wat(version):
+    return '''(module
+    (import "host" "cap" (func $host (param i32 i32) (result i32)))
+    (memory (export "memory") 1 1)
+    (func $add (export "add") (param $a i32) (param $b i32) (result i32) (local $s i64)
+      (local.set $s (i64.add (i64.extend_i32_s (local.get $a)) (i64.extend_i32_s (local.get $b))))
+      (if (i32.or (i64.gt_s (local.get $s) (i64.const 2147483647)) (i64.lt_s (local.get $s) (i64.const -2147483648))) (then unreachable))
+      (i32.wrap_i64 (local.get $s)))
+    (func $mul (export "mul") (param $a i32) (param $b i32) (result i32) (local $s i64)
+      (local.set $s (i64.mul (i64.extend_i32_s (local.get $a)) (i64.extend_i32_s (local.get $b))))
+      (if (i32.or (i64.gt_s (local.get $s) (i64.const 2147483647)) (i64.lt_s (local.get $s) (i64.const -2147483648))) (then unreachable))
+      (i32.wrap_i64 (local.get $s)))
+    (func (export "oob") (result i32) (i32.load (i32.const 65536)))
+    ''' + '\n'.join(wasm_function(k, version) for k in KINDS) + ')\n'
+
+
+def js(version):
+    return '''const state = Array(64).fill(0);
+function clearState() { state.fill(0); }
+function replaceState(values) { for(let i=0;i<64;i++) state[i]=values[i]; }
+function checked(x) { if (!Number.isInteger(x) || x < -2147483648 || x > 2147483647) throw Error('overflow'); return x; }
+function add(a,b) { return checked(a+b); }
+function mul(a,b) { return checked(a*b); }
+function read(i) { if (i<0 || i>=64) throw Error('bounds'); return state[i]; }
+function run(kind,seed,n) {
+  let x=seed&65535, acc=0;
+  for(let i=0;i<n;i++) {
+    x=(mul(x,33)^i)&65535;
+    x=add(x, (x&1)?17:3)&65535;
+    let v=x;
+    if(kind==='reducer') { let idx=i&63; v=add(add(read(idx),x),VERSION)&65535; state[idx]=v; v=host(v,1); }
+    else if(kind==='heavy') v=host(x,1);
+    acc=add(acc,v)&1073741823;
+  }
+  return kind==='batch'?host(acc,n):acc;
+}
+'''.replace('VERSION', str(version))
+
+
+def reference(kind, seed, n, version=1, state=None):
+    state = [0]*64 if state is None else list(state)
+    x, acc, calls = seed & 65535, 0, 0
+    for i in range(n):
+        x = ((x*33)^i)&65535
+        x = (x+(17 if x%2 else 3))&65535
+        value = x
+        if kind == 'reducer':
+            index = i%64
+            value = (state[index]+x+version)%65536
+            state[index] = value
+            value = value*3+1
+            calls += 1
+        elif kind == 'heavy':
+            value = value*3+1
+            calls += 1
+        acc = (acc+value)%1073741824
+    if kind == 'batch':
+        acc = acc*3+n
+        calls += 1
+    return {'result': acc, 'state': state, 'calls': calls}
+
+
+for version in [1, 2]:
+    (OUT/f'v{version}.wat').write_text(wat(version))
+    (OUT/f'v{version}.js').write_text(js(version))
+    for kind in KINDS:
+        (OUT/f'{kind}-v{version}.fbc').write_bytes(bytecode(kind, version))
+fixtures = {f'{kind}/{seed}/{version}': reference(kind, seed, 4096, version)
+            for kind in KINDS for seed in [1, 1007, 65521] for version in [1, 2]}
+(OUT/'fixtures.json').write_text(json.dumps(fixtures, separators=(',', ':'))+'\n')
+s0 = reference('reducer', 1007, 4096)
+s1 = reference('reducer', 65521, 4096, 2, s0['state'])
+(OUT/'reload-fixture.json').write_text(json.dumps(s1, indent=2)+'\n')
+print('generated payloads and independent reference fixtures')
+
+BAD = OUT/'adversarial'
+BAD.mkdir(exist_ok=True)
+for kind in KINDS:
+    (BAD/f'{kind}-v99.fbc').write_bytes(bytecode(kind, 1)[:-1])
+(BAD/'v99.js').write_text('function broken( {')
+
+===== experiments/0001.007-portable-runtime/src/main.rs =====
+mod bytecode;
+mod engines;
+use engines::Arm;
+use serde_json::{json,Value};
+use std::{fs, time::Instant};
+use wasmi::{Config, Engine, CompilationMode};
+const KINDS:[&str;4]=["kernel","reducer","heavy","batch"];
+const N:i32=4096;
+const ARMS:[&str;5]=["native","wasmi","wasmi-clang","bytecode","quickjs"];
+
+#[inline(never)]
+pub fn capability(value:i32,count:i32)->i32 {
+    std::hint::black_box(value).checked_mul(3).unwrap().checked_add(std::hint::black_box(count)).unwrap()
+}
+fn read_json(path:&str)->Value { serde_json::from_slice(&fs::read(path).unwrap()).unwrap() }
+fn emit(value:Value) { println!("{value}"); }
+fn engine()->Engine {
+    let mut config=Config::default();
+    config.compilation_mode(CompilationMode::Eager);
+    Engine::new(&config)
+}
+fn check_fixture(arm:&Arm,result:i32,fixture:&Value) {
+    assert_eq!(result,fixture["result"].as_i64().unwrap() as i32);
+    assert_eq!(serde_json::to_value(arm.state().as_slice()).unwrap(),fixture["state"]);
+    assert_eq!(arm.calls(),fixture["calls"].as_u64().unwrap());
+}
+
+struct Slot { arm:Arm, generation:u64, schema:u32, api:u32 }
+impl Slot {
+    fn replace(&mut self,name:&str,version:i32,schema:u32,api:u32,engine:&Engine)->Result<(),String> {
+        if schema!=self.schema || api!=self.api { return Err("schema/API mismatch".into()); }
+        let (mut candidate,_,_)=Arm::try_prepare(name,version,engine)?;
+        let state=self.arm.state();
+        candidate.set_state(&state);
+        self.arm=candidate;
+        self.generation+=1;
+        Ok(())
+    }
+    fn callback(&mut self,token:u64)->Result<i32,&'static str> {
+        if token!=self.generation { return Err("stale generation"); }
+        Ok(self.arm.run(0,1,1))
+    }
+}
+fn correctness(engine:&Engine) {
+    let fixtures=read_json("generated/fixtures.json");
+    let reload=read_json("generated/reload-fixture.json");
+    let b=fs::read("generated/kernel-v1.fbc").unwrap();
+    emit(json!({"type":"adversarial_bytecode","tests":bytecode::adversarial(&b)}));
+    for name in ARMS {
+        for version in [1,2] {
+            let (mut arm,_,_)=Arm::prepare(name,version,engine);
+            for seed in [1,1007,65521] {
+                for (kind,label) in KINDS.iter().enumerate() {
+                    arm.reset();
+                    let value=arm.run(kind,seed,N);
+                    check_fixture(&arm,value,&fixtures[format!("{label}/{seed}/{version}")]);
+                }
+            }
+        }
+        let (mut arm,_,_)=Arm::prepare(name,1,engine);
+        arm.traps();
+        arm.reset(); arm.run(1,1007,N);
+        let state=arm.state();
+        let mut slot=Slot {arm,generation:1,schema:1,api:1};
+        for (schema,api) in [(2,1),(1,2)] {
+            assert!(slot.replace(name,2,schema,api,engine).is_err());
+            assert_eq!(slot.generation,1);
+            assert_eq!(slot.arm.state(),state);
+            assert!(slot.callback(1).is_ok());
+        }
+        if name!="native" {
+            assert!(slot.replace(name,99,1,1,engine).is_err());
+            assert_eq!(slot.generation,1);
+            assert_eq!(slot.arm.state(),state);
+            assert!(slot.callback(1).is_ok());
+        }
+        let start=Instant::now();
+        slot.replace(name,2,1,1,engine).unwrap();
+        let pause=start.elapsed().as_nanos();
+        assert_eq!(slot.arm.state(),state);
+        assert!(slot.callback(1).is_err());
+        slot.arm.clear_calls();
+        let value=slot.arm.run(1,65521,N);
+        check_fixture(&slot.arm,value,&reload);
+        emit(json!({"type":"correctness","arm":name,"fixture_cases":24,
+            "overflow_add_mul":true,"bounds":true,"replacement_preserved_state":true,
+            "schema_and_api_refusal_old_callable":true,"invalid_candidate_old_callable":name!="native","stale_callback_rejected":true,
+            "replacement_smoke_ns":pause,"policy":"shared host generation/schema policy"}));
+    }
+}
+fn main() {
+    if std::env::args().any(|a|a=="--generate") {
+        for version in [1,2] {
+            let bytes=wat::parse_file(format!("generated/v{version}.wat")).unwrap();
+            fs::write(format!("generated/v{version}.wasm"),bytes).unwrap();
+        }
+        let malformed=fs::read("generated/v1.wasm").unwrap();
+        fs::create_dir_all("generated/adversarial").unwrap();
+        for suffix in ["","-clang"] {
+            fs::write(format!("generated/adversarial/v99{suffix}.wasm"),&malformed[..malformed.len()/2]).unwrap();
+        }
+        return;
+    }
+    let engine=engine();
+    if let Some(name)=std::env::args().nth(1) {
+        let (mut arm,validation,instantiate)=Arm::prepare(&name,1,&engine);
+        let start=Instant::now(); arm.reset(); let value=arm.run(0,1007,N);
+        emit(json!({"type":"process_first","arm":name,"result":value,
+            "validation_ns":validation,"instantiate_ns":instantiate,"first_ns":start.elapsed().as_nanos()}));
+        return;
+    }
+    correctness(&engine);
+    let fixtures=read_json("generated/fixtures.json");
+    let mut prepared:Vec<Arm>=ARMS.iter().map(|name|Arm::prepare(name,1,&engine).0).collect();
+    for arm in &mut prepared {
+        for _ in 0..5 { for kind in 0..4 {arm.reset(); std::hint::black_box(arm.run(kind,1007,N));} }
+    }
+    let mut random=1007u64;
+    let mut next=|| {random^=random<<13;random^=random>>7;random^=random<<17;random};
+    for sample in 0..30 {
+        let mut order:Vec<usize>=(0..ARMS.len()*4).collect();
+        for i in (1..order.len()).rev() {let j=(next() as usize)%(i+1);order.swap(i,j);}
+        for (position,id) in order.into_iter().enumerate() {
+            let ai=id/4; let kind=id%4;
+            let arm=&mut prepared[ai];
+            let seed=[1,1007,65521][sample%3];
+            let start=Instant::now();arm.reset();let result=arm.run(kind,seed,N);
+            let duration=start.elapsed().as_nanos();
+            check_fixture(arm,result,&fixtures[format!("{}/{seed}/1",KINDS[kind])]);
+            emit(json!({"type":"steady","sample":sample,"position":position,
+                "arm":ARMS[ai],"workload":KINDS[kind],"seed":seed,"n":N,
+                "duration_ns":duration,"result":result,"host_calls":arm.calls()}));
+        }
+        let mut order:Vec<usize>=(0..ARMS.len()).collect();
+        for i in (1..order.len()).rev() {let j=(next() as usize)%(i+1);order.swap(i,j);}
+        for ai in order {
+            let start=Instant::now();
+            let (mut arm,validation,instantiate)=Arm::prepare(ARMS[ai],1,&engine);
+            let load=start.elapsed().as_nanos();
+            let start=Instant::now();arm.reset();let result=arm.run(0,1007,N);
+            let first=start.elapsed().as_nanos();
+            emit(json!({"type":"preparation","arm":ARMS[ai],"sample":sample,
+                "validation_load_ns":validation,"instantiate_ns":instantiate,
+                "prepare_total_ns":load,"first_call_ns":first,"result":result}));
+            arm.reset(); arm.run(1,1007,N);
+            let mut slot=Slot {arm,generation:1,schema:1,api:1};
+            let start=Instant::now();slot.replace(ARMS[ai],2,1,1,&engine).unwrap();
+            let pause=start.elapsed().as_nanos();
+            emit(json!({"type":"replacement","sample":sample,"arm":ARMS[ai],
+                "pause_ns":pause,"state_bytes":256,"generation":slot.generation}));
+        }
+    }
+    let status=fs::read_to_string("/proc/self/status").unwrap_or_default();
+    emit(json!({"type":"process_memory","status":status.lines().filter(|l| l.starts_with("VmHWM:")||l.starts_with("VmRSS:")).collect::<Vec<_>>(),
+        "attribution":"combined runner process; coarse high-water mark, not per-engine RSS"}));
+}
+
+===== experiments/0001.007-portable-runtime/src/measure.py =====
+"""Invoke the runner and collect separately labelled fresh-process latency."""
+import json
+import os
+from pathlib import Path
+import random
+import subprocess
+import time
+
+root = Path(__file__).resolve().parents[1]
+os.chdir(root)
+raw = root/'raw'
+raw.mkdir(exist_ok=True)
+runner = root/'target/release/fire-portable-experiment'
+with (raw/'runner.jsonl').open('w') as output:
+    process = subprocess.Popen([str(runner)], stdout=output)
+    (raw/'runner.pid').write_text(str(process.pid)+'\n')
+    if process.wait() != 0:
+        raise RuntimeError('correctness or measurement runner failed')
+rng = random.Random(1007)
+with (raw/'startup.jsonl').open('w') as output:
+    for sample in range(30):
+        arms = ['native', 'wasmi', 'wasmi-clang', 'bytecode', 'quickjs']
+        rng.shuffle(arms)
+        for position, arm in enumerate(arms):
+            start = time.perf_counter_ns()
+            process = subprocess.Popen([str(runner), arm], stdout=subprocess.PIPE)
+            with (raw/'startup-pids.txt').open('a') as pids:
+                pids.write(f'{process.pid}\n')
+            stdout, _ = process.communicate()
+            duration = time.perf_counter_ns()-start
+            if process.returncode != 0:
+                raise RuntimeError(f'{arm} startup failed')
+            record = json.loads(stdout)
+            record.update(type='startup', sample=sample, position=position,
+                          process_wall_ns=duration)
+            output.write(json.dumps(record)+'\n')
+print('wrote runner.jsonl and startup.jsonl')
+
+===== experiments/0001.007-portable-runtime/src/metadata.py =====
+"""Record machine, toolchain, dependency, source and payload attribution."""
+from pathlib import Path
+import datetime
+import hashlib
+import json
+import os
+import platform
+import subprocess
+
+root=Path(__file__).resolve().parents[1]
+os.chdir(root)
+commands={
+    'uname':['uname','-a'], 'cpu':['lscpu'], 'memory':['free','-b'],
+    'disk':['df','-B1','.'], 'rustc':['rustc','-Vv'], 'cargo':['cargo','--version'],
+    'clang':['clang','--version'], 'linker':['wasm-ld','--version'],
+    'python':['python3','--version'], 'dependencies':['cargo','tree','--locked'],
+    'linked_libraries':['ldd','target/release/fire-portable-experiment'],
+}
+metadata={'utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),
+          'hostname':platform.node(),'pid':os.getpid(),'commands':{},'files':[]}
+for name,command in commands.items():
+    result=subprocess.run(command,text=True,capture_output=True)
+    metadata['commands'][name]={'argv':command,'exit':result.returncode,
+                               'stdout':result.stdout,'stderr':result.stderr}
+paths=[root/'Cargo.toml',root/'Cargo.lock',root/'PLAN.md']
+paths+=list((root/'src').glob('*'))
+paths+=list((root/'generated').rglob('*'))
+paths+=[root/'target/release/fire-portable-experiment']
+for path in sorted(paths):
+    if path.is_file() and not path.name.startswith('._'):
+        data=path.read_bytes()
+        metadata['files'].append({'path':str(path.relative_to(root)),
+            'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest()})
+headers=list((Path.home()/'.cargo/registry/src').glob('*/rquickjs-sys-0.11.0/quickjs/quickjs.h'))
+if headers:
+    header=headers[0]
+    metadata['quickjs_engine']={'engine':'QuickJS-NG','version_header':str(header),
+        'header_sha256':hashlib.sha256(header.read_bytes()).hexdigest(),
+        'version_macros':[line for line in header.read_text().splitlines()
+                          if line.startswith('#define QJS_VERSION_')]}
+metadata['target_build_bytes']=int(subprocess.check_output(['du','-sb','target']).decode().split()[0])
+(root/'raw/metadata.json').write_text(json.dumps(metadata,indent=2)+'\n')
+print('wrote raw/metadata.json')
+
+===== experiments/0001.007-portable-runtime/src/run.sh =====
+#!/usr/bin/env bash
+# Run from this experiment directory; no installation or system mutation.
+set -euo pipefail
+export CARGO_BUILD_JOBS=4
+mkdir -p raw
+printf '%s\n' "$$" > raw/reproduce-shell.pid
+python3 src/generate.py
+for version in 1 2; do
+  clang --target=wasm32 -O3 -nostdlib -DVERSION="$version" \
+    -Wl,--no-entry -Wl,--export-all -Wl,--initial-memory=131072 \
+    -Wl,--max-memory=131072 -Wl,--strip-all \
+    src/control.c -o "generated/v$version-clang.wasm" &
+  compiler_pid=$!
+  printf '%s\n' "$compiler_pid" >> raw/reproduce-compiler-pids.txt
+  wait "$compiler_pid"
+done
+cargo build --release --locked > raw/reproduce-build.log 2>&1 &
+build_pid=$!
+printf '%s\n' "$build_pid" > raw/reproduce-build.pid
+wait "$build_pid"
+target/release/fire-portable-experiment --generate
+python3 src/measure.py
+python3 src/summarize.py
+python3 src/metadata.py
+
+===== experiments/0001.007-portable-runtime/src/summarize.py =====
+"""Derive tables only from committed raw JSON lines; no hidden measurements."""
+import csv
+import gzip
+import hashlib
+import json
+import math
+from pathlib import Path
+import statistics
+
+ROOT = Path(__file__).resolve().parents[1]
+records = []
+for path in [ROOT/'raw/runner.jsonl', ROOT/'raw/startup.jsonl']:
+    records.extend(json.loads(line) for line in path.read_text().splitlines())
+rows = []
+for typ, metric in [('steady','duration_ns'),('preparation','validation_load_ns'),
+                    ('preparation','instantiate_ns'),('preparation','prepare_total_ns'),
+                    ('preparation','first_call_ns'),('replacement','pause_ns'),
+                    ('startup','process_wall_ns')]:
+    arms = sorted({r['arm'] for r in records if r['type']==typ})
+    for arm in arms:
+        workloads = ['kernel','reducer','heavy','batch'] if typ=='steady' else ['all']
+        for workload in workloads:
+            values = sorted(r[metric] for r in records if r['type']==typ and
+                            r['arm']==arm and (typ!='steady' or r['workload']==workload))
+            rows.append({'type':typ,'arm':arm,'workload':workload,'metric':metric,
+                         'samples':len(values),'median_ns':statistics.median(values),
+                         'p95_ns':values[math.ceil(.95*len(values))-1]})
+with (ROOT/'generated/summary.csv').open('w') as f:
+    writer=csv.DictWriter(f,fieldnames=list(rows[0]));writer.writeheader();writer.writerows(rows)
+sizes=[]
+for path in sorted((ROOT/'generated').iterdir()):
+    if path.name.startswith('._') or path.suffix not in ['.fbc','.wasm','.js']:
+        continue
+    data=path.read_bytes()
+    sizes.append({'file':path.name,'raw_bytes':len(data),'gzip_bytes':len(gzip.compress(data,mtime=0)),
+                  'sha256':hashlib.sha256(data).hexdigest()})
+(ROOT/'generated/payload-sizes.json').write_text(json.dumps(sizes,indent=2)+'\n')
+lines=['| Arm | Workload | Median µs | p95 µs |','|---|---|---:|---:|']
+for row in rows:
+    if row['type']=='steady':
+        lines.append(f"| {row['arm']} | {row['workload']} | {row['median_ns']/1000:.2f} | {row['p95_ns']/1000:.2f} |")
+(ROOT/'generated/steady-table.md').write_text('\n'.join(lines)+'\n')
+print('\n'.join(lines))
+
+===== experiments/0001.007-portable-runtime/generated/fixtures.json =====
+{"kernel/1/1":{"result":133804032,"state":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"calls":0},"kernel/1/2":{"result":133804032,"state":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"calls":0},"kernel/1007/1":{"result":136499200,"state":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"calls":0},"kernel/1007/2":{"result":136499200,"state":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"calls":0},"kernel/65521/1":{"result":135614464,"state":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"calls":0},"kernel/65521/2":{"result":135614464,"state":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"calls":0},"reducer/1/1":{"result":409169920,"state":[5312,8512,31360,11136,40640,11328,38528,22656,24256,22848,29824,1920,26816,26688,33920,6272,20672,33088,56960,52096,8896,46144,19072,16512,39616,35136,30848,65408,31936,47168,39040,20608,7360,53568,53888,27520,18112,3136,36480,18560,5824,35136,31872,1920,57536,55360,60544,14464,14528,20800,38528,60288,27328,50240,25216,57472,4800,6464,32896,44928,62656,34880,41088,41088],"calls":4096},"reducer/1/2":{"result":409176064,"state":[5376,8576,31424,11200,40704,11392,38592,22720,24320,22912,29888,1984,26880,26752,33984,6336,20736,33152,57024,52160,8960,46208,19136,16576,39680,35200,30912,65472,32000,47232,39104,20672,7424,53632,53952,27584,18176,3200,36544,18624,5888,35200,31936,1984,57600,55424,60608,14528,14592,20864,38592,60352,27392,50304,25280,57536,4864,6528,32960,44992,62720,34944,41152,41152],"calls":4096},"reducer/1007/1":{"result":401477632,"state":[4160,40128,5376,9472,47680,10176,40704,36864,21056,27840,55040,54528,31808,39872,256,25600,60480,9408,59648,60672,7744,34752,31488,4096,11840,9408,51968,52480,64,13248,23808,7168,38976,36032,23808,25856,29248,30656,14080,45056,47680,31936,24320,21760,62528,19392,18688,1024,42048,54464,16640,27904,9792,1984,58112,8192,17984,54464,17152,52480,34880,25536,62720,48128],"calls":4096},"reducer/1007/2":{"result":401680384,"state":[4224,40192,5440,9536,47744,10240,40768,36928,21120,27904,55104,54592,31872,39936,320,25664,60544,9472,59712,60736,7808,34816,31552,4160,11904,9472,52032,52544,128,13312,23872,7232,39040,36096,23872,25920,29312,30720,14144,45120,47744,32000,24384,21824,62592,19456,18752,1088,42112,54528,16704,27968,9856,2048,58176,8256,18048,54528,17216,52544,34944,25600,62784,48192],"calls":4096},"reducer/65521/1":{"result":409255936,"state":[24768,36160,5760,38784,43712,14400,640,17536,6848,25920,61568,4992,25792,37952,4224,25728,33984,7488,62080,10112,59072,64,3712,11392,44736,50496,40064,19328,49344,46144,35968,64640,47296,27968,52864,51072,45760,63552,14976,38016,25280,34112,22656,29568,31936,5184,39040,58496,23744,48448,19072,30592,11968,36928,1664,44160,30400,9536,58496,31616,55488,13376,54400,19584],"calls":4096},"reducer/65521/2":{"result":409262080,"state":[24832,36224,5824,38848,43776,14464,704,17600,6912,25984,61632,5056,25856,38016,4288,25792,34048,7552,62144,10176,59136,128,3776,11456,44800,50560,40128,19392,49408,46208,36032,64704,47360,28032,52928,51136,45824,63616,15040,38080,25344,34176,22720,29632,32000,5248,39104,58560,23808,48512,19136,30656,12032,36992,1728,44224,30464,9600,58560,31680,55552,13440,54464,19648],"calls":4096},"heavy/1/1":{"result":401416192,"state":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"calls":4096},"heavy/1/2":{"result":401416192,"state":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"calls":4096},"heavy/1007/1":{"result":409501696,"state":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"calls":4096},"heavy/1007/2":{"result":409501696,"state":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"calls":4096},"heavy/65521/1":{"result":406847488,"state":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"calls":4096},"heavy/65521/2":{"result":406847488,"state":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"calls":4096},"batch/1/1":{"result":401416192,"state":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"calls":1},"batch/1/2":{"result":401416192,"state":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"calls":1},"batch/1007/1":{"result":409501696,"state":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"calls":1},"batch/1007/2":{"result":409501696,"state":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"calls":1},"batch/65521/1":{"result":406847488,"state":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"calls":1},"batch/65521/2":{"result":406847488,"state":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"calls":1}}
+
+===== experiments/0001.007-portable-runtime/generated/reload-fixture.json =====
+{
+  "result": 406312960,
+  "state": [
+    28992,
+    10816,
+    11200,
+    48320,
+    25920,
+    24640,
+    41408,
+    54464,
+    27968,
+    53824,
+    51136,
+    59584,
+    57664,
+    12352,
+    4544,
+    51392,
+    28992,
+    16960,
+    56256,
+    5312,
+    1344,
+    34880,
+    35264,
+    15552,
+    56640,
+    59968,
+    26560,
+    6336,
+    49472,
+    59456,
+    59840,
+    6336,
+    20800,
+    64064,
+    11200,
+    11456,
+    9536,
+    28736,
+    29120,
+    17600,
+    7488,
+    576,
+    47040,
+    51392,
+    28992,
+    24640,
+    57792,
+    59584,
+    320,
+    37440,
+    35776,
+    58560,
+    21824,
+    38976,
+    59840,
+    52416,
+    48448,
+    64064,
+    10176,
+    18624,
+    24896,
+    38976,
+    51648,
+    2240
+  ],
+  "calls": 4096
+}
+
+===== experiments/0001.007-portable-runtime/generated/summary.csv =====
+type,arm,workload,metric,samples,median_ns,p95_ns
+steady,bytecode,kernel,duration_ns,30,98658.0,104337
+steady,bytecode,reducer,duration_ns,30,141362.0,147571
+steady,bytecode,heavy,duration_ns,30,102108.0,109234
+steady,bytecode,batch,duration_ns,30,98663.0,106910
+steady,native,kernel,duration_ns,30,7101.0,7271
+steady,native,reducer,duration_ns,30,24957.5,25097
+steady,native,heavy,duration_ns,30,24937.5,26940
+steady,native,batch,duration_ns,30,7145.5,7491
+steady,quickjs,kernel,duration_ns,30,1845046.0,1865496
+steady,quickjs,reducer,duration_ns,30,3670813.0,3721059
+steady,quickjs,heavy,duration_ns,30,2334204.5,2360849
+steady,quickjs,batch,duration_ns,30,1857740.0,1881861
+steady,wasmi,kernel,duration_ns,30,219133.0,227080
+steady,wasmi,reducer,duration_ns,30,476869.5,486369
+steady,wasmi,heavy,duration_ns,30,374261.0,385618
+steady,wasmi,batch,duration_ns,30,219524.0,224597
+steady,wasmi-clang,kernel,duration_ns,30,50325.5,54291
+steady,wasmi-clang,reducer,duration_ns,30,293790.5,301222
+steady,wasmi-clang,heavy,duration_ns,30,213165.0,218158
+steady,wasmi-clang,batch,duration_ns,30,50405.5,55443
+preparation,bytecode,all,validation_load_ns,30,31557.5,55584
+preparation,native,all,validation_load_ns,30,0.0,0
+preparation,quickjs,all,validation_load_ns,30,91222.0,96555
+preparation,wasmi,all,validation_load_ns,30,60861.0,88663
+preparation,wasmi-clang,all,validation_load_ns,30,61021.5,92109
+preparation,bytecode,all,instantiate_ns,30,0.0,0
+preparation,native,all,instantiate_ns,30,0.0,0
+preparation,quickjs,all,instantiate_ns,30,151302.0,161883
+preparation,wasmi,all,instantiate_ns,30,5923.5,29274
+preparation,wasmi-clang,all,instantiate_ns,30,9204.0,25268
+preparation,bytecode,all,prepare_total_ns,30,31657.5,55714
+preparation,native,all,prepare_total_ns,30,110.0,170
+preparation,quickjs,all,prepare_total_ns,30,241898.0,254822
+preparation,wasmi,all,prepare_total_ns,30,68007.0,96976
+preparation,wasmi-clang,all,prepare_total_ns,30,71687.5,114752
+preparation,bytecode,all,first_call_ns,30,98688.0,103696
+preparation,native,all,first_call_ns,30,7121.0,7241
+preparation,quickjs,all,first_call_ns,30,1861946.5,1937555
+preparation,wasmi,all,first_call_ns,30,218973.0,225758
+preparation,wasmi-clang,all,first_call_ns,30,50340.0,58328
+replacement,bytecode,all,pause_ns,30,27992.0,29784
+replacement,native,all,pause_ns,30,170.0,250
+replacement,quickjs,all,pause_ns,30,283505.0,302593
+replacement,wasmi,all,pause_ns,30,44462.0,77015
+replacement,wasmi-clang,all,pause_ns,30,110080.0,115373
+startup,bytecode,all,process_wall_ns,30,1286023.0,2708861
+startup,native,all,process_wall_ns,30,1148632.5,2160599
+startup,quickjs,all,process_wall_ns,30,3499290.5,5105393
+startup,wasmi,all,process_wall_ns,30,1607614.5,3037183
+startup,wasmi-clang,all,process_wall_ns,30,1430089.0,2896342
+
+===== experiments/0001.007-portable-runtime/raw/metadata.json =====
+{
+  "utc": "2026-10-21T04:28:37.802472+00:00",
+  "hostname": "expose-builder-pixel",
+  "pid": 3003427,
+  "commands": {
+    "uname": {
+      "argv": [
+        "uname",
+        "-a"
+      ],
+      "exit": 0,
+      "stdout": "Linux expose-builder-pixel 6.8.0-142-generic #142-Ubuntu SMP PREEMPT_DYNAMIC Wed Sep  2 14:24:27 UTC 2026 x86_64 x86_64 x86_64 GNU/Linux\n",
+      "stderr": ""
+    },
+    "cpu": {
+      "argv": [
+        "lscpu"
+      ],
+      "exit": 0,
+      "stdout": "Architecture:                            x86_64\nCPU op-mode(s):                          32-bit, 64-bit\nAddress sizes:                           52 bits physical, 57 bits virtual\nByte Order:                              Little Endian\nCPU(s):                                  96\nOn-line CPU(s) list:                     0-95\nVendor ID:                               AuthenticAMD\nModel name:                              AMD EPYC 9454 48-Core Processor\nCPU family:                              25\nModel:                                   17\nThread(s) per core:                      2\nCore(s) per socket:                      48\nSocket(s):                               1\nStepping:                                1\nFrequency boost:                         enabled\nCPU(s) scaling MHz:                      55%\nCPU max MHz:                             3812.1760\nCPU min MHz:                             1500.0000\nBogoMIPS:                                5492.05\nFlags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good amd_lbr_v2 nopl nonstop_tsc cpuid extd_apicid aperfmperf rapl pni pclmulqdq monitor ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt aes xsave avx f16c rdrand lahf_lm cmp_legacy svm extapic cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw ibs skinit wdt tce topoext perfctr_core perfctr_nb bpext perfctr_llc mwaitx cpb cat_l3 cdp_l3 hw_pstate ssbd mba perfmon_v2 ibrs ibpb stibp ibrs_enhanced vmmcall fsgsbase bmi1 avx2 smep bmi2 erms invpcid cqm rdt_a avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves cqm_llc cqm_occup_llc cqm_mbm_total cqm_mbm_local user_shstk avx512_bf16 clzero irperf xsaveerptr rdpru wbnoinvd amd_ppin cppc amd_ibpb_ret arat npt lbrv svm_lock nrip_save tsc_scale vmcb_clean flushbyasid decodeassists pausefilter pfthreshold avic v_vmsave_vmload vgif x2avic v_spec_ctrl vnmi avx512vbmi umip pku ospke avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq la57 rdpid overflow_recov succor smca fsrm flush_l1d debug_swap ibpb_exit_to_user\nVirtualization:                          AMD-V\nL1d cache:                               1.5 MiB (48 instances)\nL1i cache:                               1.5 MiB (48 instances)\nL2 cache:                                48 MiB (48 instances)\nL3 cache:                                256 MiB (8 instances)\nNUMA node(s):                            1\nNUMA node0 CPU(s):                       0-95\nVulnerability Gather data sampling:      Not affected\nVulnerability Indirect target selection: Not affected\nVulnerability Itlb multihit:             Not affected\nVulnerability L1tf:                      Not affected\nVulnerability Mds:                       Not affected\nVulnerability Meltdown:                  Not affected\nVulnerability Mmio stale data:           Not affected\nVulnerability Reg file data sampling:    Not affected\nVulnerability Retbleed:                  Not affected\nVulnerability Spec rstack overflow:      Mitigation; Safe RET\nVulnerability Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl\nVulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization\nVulnerability Spectre v2:                Mitigation; Enhanced / Automatic IBRS; IBPB conditional; STIBP always-on; PBRSB-eIBRS Not affected; BHI Not affected\nVulnerability Srbds:                     Not affected\nVulnerability Tsa:                       Mitigation; Clear CPU buffers\nVulnerability Tsx async abort:           Not affected\nVulnerability Vmscape:                   Mitigation; IBPB before exit to userspace\n",
+      "stderr": ""
+    },
+    "memory": {
+      "argv": [
+        "free",
+        "-b"
+      ],
+      "exit": 0,
+      "stdout": "               total        used        free      shared  buff/cache   available\nMem:     269935505408 15711879168 37000466432    25432064 220155768832 254223626240\nSwap:    34359734272  1078751232 33280983040\n",
+      "stderr": ""
+    },
+    "disk": {
+      "argv": [
+        "df",
+        "-B1",
+        "."
+      ],
+      "exit": 0,
+      "stdout": "Filesystem         1B-blocks          Used   Available Use% Mounted on\n/dev/nvme0n1p4 1853945503744 1715683868672 44010889216  98% /\n",
+      "stderr": ""
+    },
+    "rustc": {
+      "argv": [
+        "rustc",
+        "-Vv"
+      ],
+      "exit": 0,
+      "stdout": "rustc 1.93.1 (01f6ddf75 2026-02-11)\nbinary: rustc\ncommit-hash: 01f6ddf7588f42ae2d7eb0a2f21d44e8e96674cf\ncommit-date: 2026-02-11\nhost: x86_64-unknown-linux-gnu\nrelease: 1.93.1\nLLVM version: 21.1.8\n",
+      "stderr": ""
+    },
+    "cargo": {
+      "argv": [
+        "cargo",
+        "--version"
+      ],
+      "exit": 0,
+      "stdout": "cargo 1.93.1 (083ac5135 2025-12-15)\n",
+      "stderr": ""
+    },
+    "clang": {
+      "argv": [
+        "clang",
+        "--version"
+      ],
+      "exit": 0,
+      "stdout": "Ubuntu clang version 18.1.3 (1ubuntu1)\nTarget: x86_64-pc-linux-gnu\nThread model: posix\nInstalledDir: /usr/bin\n",
+      "stderr": ""
+    },
+    "linker": {
+      "argv": [
+        "wasm-ld",
+        "--version"
+      ],
+      "exit": 0,
+      "stdout": "Ubuntu LLD 18.1.3\n",
+      "stderr": ""
+    },
+    "python": {
+      "argv": [
+        "python3",
+        "--version"
+      ],
+      "exit": 0,
+      "stdout": "Python 3.12.3\n",
+      "stderr": ""
+    },
+    "dependencies": {
+      "argv": [
+        "cargo",
+        "tree",
+        "--locked"
+      ],
+      "exit": 0,
+      "stdout": "fire-portable-experiment v0.1.0 (/home/ccheever/projects/fire-experiments/lanes/0001.007-portable-runtime)\n\u251c\u2500\u2500 rquickjs v0.11.0\n\u2502   \u2514\u2500\u2500 rquickjs-core v0.11.0\n\u2502       \u251c\u2500\u2500 hashbrown v0.16.1\n\u2502       \u2502   \u251c\u2500\u2500 allocator-api2 v0.2.21\n\u2502       \u2502   \u251c\u2500\u2500 equivalent v1.0.3\n\u2502       \u2502   \u2514\u2500\u2500 foldhash v0.2.0\n\u2502       \u2514\u2500\u2500 rquickjs-sys v0.11.0\n\u2502           [build-dependencies]\n\u2502           \u2514\u2500\u2500 cc v1.9.0\n\u2502               \u251c\u2500\u2500 find-msvc-tools v0.1.15\n\u2502               \u2514\u2500\u2500 shlex v2.0.1\n\u251c\u2500\u2500 serde_json v1.0.145\n\u2502   \u251c\u2500\u2500 itoa v1.0.18\n\u2502   \u251c\u2500\u2500 memchr v2.8.3\n\u2502   \u251c\u2500\u2500 ryu v1.0.23\n\u2502   \u2514\u2500\u2500 serde_core v1.0.229\n\u251c\u2500\u2500 wasmi v0.46.0\n\u2502   \u251c\u2500\u2500 arrayvec v0.7.8\n\u2502   \u251c\u2500\u2500 multi-stash v0.2.0\n\u2502   \u251c\u2500\u2500 smallvec v1.16.3\n\u2502   \u251c\u2500\u2500 spin v0.9.9\n\u2502   \u251c\u2500\u2500 wasmi_collections v0.46.0\n\u2502   \u251c\u2500\u2500 wasmi_core v0.46.0\n\u2502   \u2502   \u251c\u2500\u2500 downcast-rs v2.0.2\n\u2502   \u2502   \u2514\u2500\u2500 libm v0.2.16\n\u2502   \u251c\u2500\u2500 wasmi_ir v0.46.0\n\u2502   \u2502   \u2514\u2500\u2500 wasmi_core v0.46.0 (*)\n\u2502   \u251c\u2500\u2500 wasmparser v0.228.0\n\u2502   \u2502   \u2514\u2500\u2500 bitflags v2.13.2\n\u2502   \u2514\u2500\u2500 wat v1.259.0\n\u2502       \u2514\u2500\u2500 wast v259.0.0\n\u2502           \u251c\u2500\u2500 bumpalo v3.20.3\n\u2502           \u251c\u2500\u2500 leb128fmt v0.1.0\n\u2502           \u251c\u2500\u2500 memchr v2.8.3\n\u2502           \u251c\u2500\u2500 unicode-width v0.2.2\n\u2502           \u2514\u2500\u2500 wasm-encoder v0.259.0\n\u2502               \u2514\u2500\u2500 leb128fmt v0.1.0\n\u2514\u2500\u2500 wat v1.259.0 (*)\n",
+      "stderr": ""
+    },
+    "linked_libraries": {
+      "argv": [
+        "ldd",
+        "target/release/fire-portable-experiment"
+      ],
+      "exit": 0,
+      "stdout": "\tlinux-vdso.so.1 (0x00007ffe7dffb000)\n\tlibgcc_s.so.1 => /lib/x86_64-linux-gnu/libgcc_s.so.1 (0x00007dfda9abd000)\n\tlibm.so.6 => /lib/x86_64-linux-gnu/libm.so.6 (0x00007dfda9517000)\n\tlibc.so.6 => /lib/x86_64-linux-gnu/libc.so.6 (0x00007dfda9200000)\n\t/lib64/ld-linux-x86-64.so.2 (0x00007dfda9af5000)\n",
+      "stderr": ""
+    }
+  },
+  "files": [
+    {
+      "path": "Cargo.lock",
+      "bytes": 10637,
+      "sha256": "e4c23ea0b1bcc1e8e26666e54701a236553623a822962e3eb04e00db598f49bb"
+    },
+    {
+      "path": "Cargo.toml",
+      "bytes": 223,
+      "sha256": "e3608aea61083d56aa215940df2cd4f9c3b2a0cf914af4d516ee22833e9fe12c"
+    },
+    {
+      "path": "PLAN.md",
+      "bytes": 4568,
+      "sha256": "91f684390becd454f0dbdca2a39af422030791b2054c4d38a5da58a2c7bf3552"
+    },
+    {
+      "path": "generated/adversarial/batch-v99.fbc",
+      "bytes": 259,
+      "sha256": "572919146c0e5af632dfb8914b29f89584d868ede6334e326d693c6185ede563"
+    },
+    {
+      "path": "generated/adversarial/heavy-v99.fbc",
+      "bytes": 251,
+      "sha256": "1ddf3e8bd7bb8bc671008eadad6afeb424fe73cdff193b689345845eb58b5e4c"
+    },
+    {
+      "path": "generated/adversarial/kernel-v99.fbc",
+      "bytes": 251,
+      "sha256": "68b8b2d6dcbfb181a5b03f4bb7480106cc6b096e429f166c982fef73bc17a2b3"
+    },
+    {
+      "path": "generated/adversarial/reducer-v99.fbc",
+      "bytes": 299,
+      "sha256": "e0b0d38fcf6f7285a2c2cee45a2f34a6b1a1c112af09e4ccc096c08ba8147650"
+    },
+    {
+      "path": "generated/adversarial/v99-clang.wasm",
+      "bytes": 831,
+      "sha256": "efef27e3b85bddf23fcfe697d0b8b75bbc2d3a8e6162f0e50ae4da531d392dc9"
+    },
+    {
+      "path": "generated/adversarial/v99.js",
+      "bytes": 18,
+      "sha256": "d521511d48044e6c0828c8546542e9e57e23305a3551a4a5a9031138bc7f2a4b"
+    },
+    {
+      "path": "generated/adversarial/v99.wasm",
+      "bytes": 831,
+      "sha256": "efef27e3b85bddf23fcfe697d0b8b75bbc2d3a8e6162f0e50ae4da531d392dc9"
+    },
+    {
+      "path": "generated/batch-v1.fbc",
+      "bytes": 260,
+      "sha256": "5cad53bd51cc240eae6050d52f477e71349dbe54a34912009f531aac5a898cd8"
+    },
+    {
+      "path": "generated/batch-v2.fbc",
+      "bytes": 260,
+      "sha256": "43bc788ddd5cad320a49e4bed821ee0075843adbcd5f9e8bf8533ef2948d68b0"
+    },
+    {
+      "path": "generated/exploratory-helper/v1.wasm",
+      "bytes": 924,
+      "sha256": "13cdf2fc4ffa05a635360014131b265645d6f5f42518505a0a3a754734eb28ac"
+    },
+    {
+      "path": "generated/exploratory-helper/v1.wat",
+      "bytes": 5036,
+      "sha256": "767c33ca9d950b28aa34be645528f11745d4aaa26676fcdc03641a525bfcbb70"
+    },
+    {
+      "path": "generated/exploratory-helper/v2.wasm",
+      "bytes": 924,
+      "sha256": "f4a8fc7044eb816f61b6c984a43a4b633396925ecf970ffa595ffd0aeb8e970a"
+    },
+    {
+      "path": "generated/exploratory-helper/v2.wat",
+      "bytes": 5036,
+      "sha256": "0437c9133412ec38ff97054e5fe1637972bed467f27d5731e99d37c8fa65087b"
+    },
+    {
+      "path": "generated/fixtures.json",
+      "bytes": 5910,
+      "sha256": "3213453418147948cc4a7c42dad6651462624b06d1247bf7226a38fbe28aa50f"
+    },
+    {
+      "path": "generated/heavy-v1.fbc",
+      "bytes": 252,
+      "sha256": "92e880f1fe383d894d57e1a9b6a26490eac4debcaa9e7b404badd0a8a9272205"
+    },
+    {
+      "path": "generated/heavy-v2.fbc",
+      "bytes": 252,
+      "sha256": "e2f0ab688155c102bb7d0b6ae2132f56d525b0f4160ede074e8c2b2cf5697f71"
+    },
+    {
+      "path": "generated/kernel-v1.fbc",
+      "bytes": 252,
+      "sha256": "484ccf918b0251159dde17336e6d42692fbd8422c9a22fe472c31905cbc0baa4"
+    },
+    {
+      "path": "generated/kernel-v2.fbc",
+      "bytes": 252,
+      "sha256": "35c591a9db0471fa0c4983a7c3b7b632085e65db8fd7601abf7bcde7d871696e"
+    },
+    {
+      "path": "generated/payload-sizes.json",
+      "bytes": 2273,
+      "sha256": "a059f6e8f428dbe98a9e88948ba9d53575ea2cfe2a56b3cd98fc306994d1ac2a"
+    },
+    {
+      "path": "generated/reducer-v1.fbc",
+      "bytes": 300,
+      "sha256": "197f120bdb64fc45e7cf5fb841f24b9fee525bfdfa36c0c07babd1a3fd97fee7"
+    },
+    {
+      "path": "generated/reducer-v2.fbc",
+      "bytes": 300,
+      "sha256": "b37727cfa6e3e3ff22d3ca95f2e19422139c909c666c25eb04b4693a8cc9f752"
+    },
+    {
+      "path": "generated/reload-fixture.json",
+      "bytes": 752,
+      "sha256": "d1ef231829eaa07f0f1c217c3533e785a4a74815864c2c4293a0b797e121442b"
+    },
+    {
+      "path": "generated/steady-table.md",
+      "bytes": 835,
+      "sha256": "8f7f5dc50c481941d7a440d77a31e69a2efdd693b43f642bc76976940436dc93"
+    },
+    {
+      "path": "generated/summary.csv",
+      "bytes": 2826,
+      "sha256": "91d7e92f4244057b37dd3fd5614045de963a0ea06d91a856e2450f51563507f0"
+    },
+    {
+      "path": "generated/v1-clang.wasm",
+      "bytes": 1191,
+      "sha256": "b2cc2eb9a862f52b825a99844eea245b9c4aef69b2a4856daf35730815a9c9ce"
+    },
+    {
+      "path": "generated/v1.js",
+      "bytes": 811,
+      "sha256": "59c84c09c5670ef9c5afbd96b6008f9a7f8ca02ace817c0f3f60504b61d8693d"
+    },
+    {
+      "path": "generated/v1.wasm",
+      "bytes": 1663,
+      "sha256": "acddf907e202e0f6b874121f0cc7bfffa62dc2a464c592dcd817a75e969667ac"
+    },
+    {
+      "path": "generated/v1.wat",
+      "bytes": 10082,
+      "sha256": "a1267c684bf66c8a8be3794d0856eb81a460d3e8f7b6f006aa1b14eef19168ff"
+    },
+    {
+      "path": "generated/v2-clang.wasm",
+      "bytes": 1191,
+      "sha256": "150261f4dc28cf850c66538906c5c7ce802d3cecdb488bbd095ca330c27c7ca5"
+    },
+    {
+      "path": "generated/v2.js",
+      "bytes": 811,
+      "sha256": "b96f38df5bba9cbade824264b0a9ad0ad18cdf12ebcf48ffa0e45b1b999b7109"
+    },
+    {
+      "path": "generated/v2.wasm",
+      "bytes": 1663,
+      "sha256": "87517d9b00cc65480a3cb18b7b142ac165c9c4e41595d42474fcb5a155aa043e"
+    },
+    {
+      "path": "generated/v2.wat",
+      "bytes": 10082,
+      "sha256": "3ac3688534f2c0fd10ab93259a00cf3af1f8847f97588f92eec00484cfe07b6f"
+    },
+    {
+      "path": "src/bytecode.rs",
+      "bytes": 4022,
+      "sha256": "acc327570e355512ec75916c7a2d2dad46b7428fa0e0ba52a6671e29a4130813"
+    },
+    {
+      "path": "src/control.c",
+      "bytes": 1460,
+      "sha256": "1a1ff140ecdd9ac660832884b57f8318265f4e2ee53f567eaba94fc80a1ab334"
+    },
+    {
+      "path": "src/engines.rs",
+      "bytes": 8604,
+      "sha256": "9cdb135c1793f8be8ea4b1997ffa3a1a3531a29a3670d9ad9e53ecb3ddfd58a4"
+    },
+    {
+      "path": "src/generate.py",
+      "bytes": 8282,
+      "sha256": "6405249f0b53228f601ca5c012a90c403692ab39e5ad7a7fe1436df0bc980958"
+    },
+    {
+      "path": "src/main.rs",
+      "bytes": 7582,
+      "sha256": "617d320eca14e361f4c1b15c9be1f60a57dbb2850c5ddcca2406730d3f346814"
+    },
+    {
+      "path": "src/measure.py",
+      "bytes": 1535,
+      "sha256": "a299dce18e3357367985b3546d706cd5ce98e9d3fa4546b9f4ce5785c0b33048"
+    },
+    {
+      "path": "src/metadata.py",
+      "bytes": 2146,
+      "sha256": "5cc761c8c70c283dc38c26e92c97ff7abd15d940d53925a632ac42c389dcaa0f"
+    },
+    {
+      "path": "src/run.sh",
+      "bytes": 856,
+      "sha256": "30972cd8d607aa1d7b57a724bc6565df16cff6925336b26aa42d51ed877cc572"
+    },
+    {
+      "path": "src/summarize.py",
+      "bytes": 2231,
+      "sha256": "ebc00607ffb2cc04a067f7fa1b146cf53889554b40ddc36412385358c2eb8ce6"
+    },
+    {
+      "path": "target/release/fire-portable-experiment",
+      "bytes": 4427472,
+      "sha256": "4af5ecb28a9021a7dc5af9de705ecc54768c6bf1304b43bdbb28ee60b78df4f5"
+    }
+  ],
+  "quickjs_engine": {
+    "engine": "QuickJS-NG",
+    "version_header": "/home/ccheever/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rquickjs-sys-0.11.0/quickjs/quickjs.h",
+    "header_sha256": "4c1cf950874ab66ecd8ea58a4a8ec39a2a45c469eb4577e6f18202eed78259ad",
+    "version_macros": [
+      "#define QJS_VERSION_MAJOR 0",
+      "#define QJS_VERSION_MINOR 11",
+      "#define QJS_VERSION_PATCH 0",
+      "#define QJS_VERSION_SUFFIX \"\""
+    ]
+  },
+  "target_build_bytes": 137165065
+}
