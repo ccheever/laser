@@ -307,6 +307,49 @@ for constructor patterns is a filed issue. The `value`-default arm comparison,
 incumbent comparison, and agent-cost measurements that M1 asks for have not been
 run; v0 is the executable the comparison needs, not the comparison.
 
+## Second iteration — folding in the 2026-10-21 amendments
+
+[confirmed] ccheever, 2026-10-21 (after v0 landed): "just updated a lot of the
+design docs. can you update the language?" The amendments are the LLP 0006.035
+fold-in and the accepted round-three bundles in
+[LLP 0001.002](0001.002-fire-language.spec.md) and
+[LLP 0001.003](0001.003-fire-toolchain.spec.md), and the v0 decisions of
+[LLP 0001.018](0001.018-laser-v0-implementation.spec.md) that ccheever confirmed.
+
+[inferred] This iteration implements the language-visible amendments in the
+same lane structure: record update and owned callback parameters
+(LLP 0001.018 §3.2), `laser fmt` writing record forms (decision 36),
+`E_RESULT_DISCARDED` with `let _ = e` as the explicit discard (bundle I8),
+collision policies on collection construction (I8), the inference budget
+(§3.4), unreachable graphs as garbage with the census reporting rather than
+failing (§8.7, decision 10), the `OpError`/`Unresolved`/`Resolver` outcome
+shape with the lost-acknowledgement path through an origin-bound `HttpClient`
+(§8.8, §3.6), the `Random`, `Env`, `Fs` capabilities (§3.7), refinements and
+newtypes checked at construction (decision 22), runtime contracts labelled
+`asserted` (decision 23), the four intrinsics (decision 30), `HashMap`/
+`HashSet`/`Patch` and the iterator and formatting helpers (§6), `Schema` with
+the `json` codec under D.3 and number lexemes (decision 29, I10), the
+divergence ledger with divergence-linked diagnostics (I5), assertion failures
+reporting subexpression values (I13), `laser run`'s stdout contract (I2), the
+`storage`/`access`/`context` queries (§4.3), and `laser fmt --package` (I1).
+Not in this iteration: the Rust-shaped slice, the agent-loop comparison and
+behavioral review experiment (§7.3–7.4), `--schedules random`, Sunfish
+caching, the evidence record, `laser edit`, and everything in v0.2.
+
+[inferred] Decisions taken for this iteration, each reversible:
+
+| Id | Rule |
+|---|---|
+| P16 | In `{ ..base, f: v }`, `base` is borrowed, listed fields take the given values, unlisted fields are cloned (each must be `Clone`); an object base yields a new object identity |
+| P17 | A newtype or refinement synthesizes `T.new(v)` (traps `E_REFINEMENT` when a refinement fails), `T.try_new(v) -> Option<T>`, and `x.inner()`; it inherits `Eq`, `Ord`, `Hash`, `Clone`, `Debug`, `Display` and copyability from its inner type; no implicit conversion either way |
+| P18 | The explicit discard of a `Result` or `Option` is `let _ = e`; every other discard of those types is `E_RESULT_DISCARDED` |
+| P19 | `Unresolved` is `#[must_discharge]`: `using` and `close` on it are errors; `resolve`, `transfer`, and `accept` are its only discharges; `accept` is an observable `effect` record |
+| P20 | Reads through `HttpClient.get` report an ordinary `NetError`; writes (`post`, `put`, `delete`) report `OpError`; a cancelled write whose request was submitted completes as `Unknown`, never `Cancelled` |
+| P21 | The typed intrinsics are methods on the integer and float types (`x.popcount()`, `a.fma(b, c)`), not a `laser.intrinsics` module path |
+| P22 | `json` is a namespace type with associated functions; untyped numbers are `Number { lexeme }` with explicit checked conversions |
+| P23 | The census reports unreachable cycles as information (`unreachable_cycles`), never as a run or test failure; retention fails only through a test's own assertions and the subscriber-reachability oracle |
+| P24 | Filesystem paths in v0 are `string` values resolved under a directory capability with anchored resolution; bytes-backed `OsPath` values are deferred with the `Process` capability to v0.2 |
+
 ## What this displaces and unblocks
 
 [inferred] This moves "a compiler, runtime, or backend" and "claims that
