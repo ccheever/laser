@@ -326,7 +326,14 @@ fn run_stdout_is_byte_exact_and_records_require_a_separate_stream() {
         assert!(result.status.success());
         assert_eq!(result.stdout, "héllo".as_bytes());
         assert!(result.stderr.is_empty());
-        let records = lines(&std::fs::read(records_path).unwrap());
+        let records_bytes = std::fs::read(records_path).unwrap();
+        if human {
+            let prose = String::from_utf8(records_bytes).unwrap();
+            assert!(prose.contains("effect task"));
+            assert!(prose.contains("run: ok"));
+            continue;
+        }
+        let records = lines(&records_bytes);
         assert!(
             records
                 .iter()
@@ -343,13 +350,30 @@ fn run_stdout_is_byte_exact_and_records_require_a_separate_stream() {
 #[test]
 fn run_and_test_render_each_trace_record_as_prose() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    for (mode, fixture) in [("test", "tests/conformance/async/scripted_net.lsr")] {
+    for (mode, fixture) in [
+        ("run", "tests/conformance/items/first_program.lsr"),
+        ("test", "tests/conformance/async/scripted_net.lsr"),
+    ] {
         let path = root.join(fixture);
-        let json = laser(&[mode, path.to_str().unwrap()]);
-        let human = laser(&[mode, path.to_str().unwrap(), "--human"]);
+        let mut args = vec![mode, path.to_str().unwrap()];
+        if mode == "run" {
+            args.extend(["--records", "/dev/stderr"]);
+        }
+        let json = laser(&args);
+        args.push("--human");
+        let human = laser(&args);
         assert!(json.status.success() && human.status.success());
-        let records = lines(&json.stdout);
-        let text = String::from_utf8(human.stdout).unwrap();
+        let records = lines(if mode == "run" {
+            &json.stderr
+        } else {
+            &json.stdout
+        });
+        let text = String::from_utf8(if mode == "run" {
+            human.stderr
+        } else {
+            human.stdout
+        })
+        .unwrap();
         let prose = text.lines().collect::<Vec<_>>();
         assert_eq!(prose.len(), records.len());
         for (record, line) in records.iter().zip(prose) {

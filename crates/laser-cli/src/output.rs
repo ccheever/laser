@@ -83,14 +83,23 @@ impl<'a> Output<'a> {
     pub fn emit(&mut self, value: Json) {
         if self.records_to_stderr {
             if let Some(writer) = &mut self.errors {
-                self.failed |= writeln!(writer, "{}", value.to_string_compact()).is_err();
+                self.failed |= writeln!(
+                    writer,
+                    "{}",
+                    if self.human {
+                        human_record(&value)
+                    } else {
+                        value.to_string_compact()
+                    }
+                )
+                .is_err();
             }
             return;
         }
         if self.writer.is_none() {
             return;
         }
-        if self.human && self.application.is_none() {
+        if self.human {
             self.text(&human_record(&value));
         } else {
             self.text(&value.to_string_compact());
@@ -171,6 +180,12 @@ fn human_record(value: &Json) -> String {
         "help" => field("text").into(),
         "version" => format!("laser {}", field("version")),
         "error" => format!("error: {}", field("message")),
+        "diagnostic" => format!(
+            "{}[{}]: {}",
+            field("severity"),
+            field("code"),
+            field("message")
+        ),
         "run" => format!("run: {} {}", field("status"), field("message"))
             .trim()
             .into(),
