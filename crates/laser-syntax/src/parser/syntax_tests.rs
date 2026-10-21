@@ -204,23 +204,16 @@ fn precedence_and_await_propagation() {
     let ItemKind::Const(c) = &file.items[0].kind else {
         panic!()
     };
+    let ExprKind::Range { lo, hi, .. } = &c.value.kind else {
+        panic!()
+    };
     let ExprKind::Binary {
         op: BinOp::Or, rhs, ..
-    } = &c.value.kind
+    } = &lo.kind
     else {
         panic!()
     };
-    let ExprKind::Binary {
-        op: BinOp::And,
-        rhs,
-        ..
-    } = &rhs.kind
-    else {
-        panic!()
-    };
-    let ExprKind::Range { hi, .. } = &rhs.kind else {
-        panic!()
-    };
+    assert!(matches!(rhs.kind, ExprKind::Binary { op: BinOp::And, .. }));
     assert!(matches!(hi.kind, ExprKind::Binary { op: BinOp::Eq, .. }));
     let ItemKind::Fn(f) = &file.items[1].kind else {
         panic!()

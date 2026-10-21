@@ -37,6 +37,18 @@ impl Parser<'_> {
     fn type_close(&self) -> bool {
         self.at(Punct::Gt) || self.at(Punct::Shr) || self.at(Punct::Ge)
     }
+    pub(super) fn refinement_type_close(&self) -> bool {
+        // Refinements share `>` and `>>` with generic closers. An expression
+        // operand after either token keeps it in the predicate; `>=` is always
+        // a predicate operator and never enters the expression stop set.
+        let next = self.pos + 1;
+        matches!(
+            self.tokens.get(next).map(|t| &t.kind),
+            Some(TokenKind::Punct(
+                Punct::Comma | Punct::Gt | Punct::Shr | Punct::RParen | Punct::Eq | Punct::LBrace
+            )) | Some(TokenKind::Newline | TokenKind::Eof | TokenKind::Keyword("where"))
+        ) || (next < self.tokens.len() && self.starts_item(next))
+    }
     fn close_type(&mut self) -> Parsed<()> {
         // Nested generic closers share a lexer token with shifts; split only in a type context.
         let replacement = if self.at(Punct::Shr) {
@@ -63,7 +75,7 @@ impl Parser<'_> {
         let mut args = vec![];
         while !self.type_close() {
             let saved = self.expr_stops.len();
-            self.expr_stops.extend([Punct::Gt, Punct::Shr, Punct::Ge]);
+            self.expr_stops.extend([Punct::Gt, Punct::Shr]);
             let arg = self.ty();
             self.expr_stops.truncate(saved);
             args.push(arg?);
@@ -97,6 +109,10 @@ impl Parser<'_> {
         self.type_with_effects(true)
     }
     pub(super) fn type_with_effects(&mut self, allow_effects: bool) -> Parsed<Type> {
+        // @ref LLP 0001.002#45-functions-closures-and-effects — the declaration owns its row.
+        // An ungrouped return type leaves `! {…}` for the enclosing function:
+        // `fn f() -> fn() ! {io}` declares f's effects. Grouping resets that
+        // boundary: `fn f() -> (fn() ! {io}) ! {alloc}` gives each its own row.
         let start = self.span();
         let kind = if self.eat(Punct::LBracket) {
             if self.eat(Punct::RBracket) {
@@ -122,14 +138,20 @@ impl Parser<'_> {
             }
         } else if self.eat(Punct::LParen) {
             let mut types = Vec::new();
+            let mut comma = false;
             while !self.at(Punct::RParen) {
                 types.push(self.ty()?);
                 if !self.eat(Punct::Comma) {
                     break;
                 }
+                comma = true;
             }
             self.expect(Punct::RParen)?;
-            TypeKind::Tuple(types)
+            if types.len() == 1 && !comma {
+                types.pop().unwrap().kind
+            } else {
+                TypeKind::Tuple(types)
+            }
         } else if self.kw("fn") || self.kw("async") {
             let is_async = self.eat_kw("async");
             self.expect_kw("fn")?;

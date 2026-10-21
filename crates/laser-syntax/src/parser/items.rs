@@ -52,17 +52,17 @@ impl Parser<'_> {
             } else if self.at(Punct::Hash) {
                 let attr = self.attr()?;
                 if attr.name.name == "profile" {
-                    if top && first && profile.is_none() {
+                    if top && first && profile.is_none() && attrs.is_empty() {
                         *profile = Some(attr);
                     } else {
                         self.diags.push(
                             Diagnostic::error(
                                 "E_PROFILE_NOT_FIRST",
                                 attr.span,
-                                "module profile must occur once, before the first item",
+                                "module profile must occur once, before all item attributes and items",
                             )
                             .needs_intent(
-                                "choose the module profile and move it before the first item",
+                                "choose the module profile and move it before all item attributes and items",
                             ),
                         );
                     }

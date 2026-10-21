@@ -13,6 +13,12 @@ use std::collections::{BTreeMap, BTreeSet};
 /// Existing attributes and node ids are preserved. New nodes use ids above the
 /// existing maximum, so callers should reparse before building new sema tables.
 pub fn assign_ids(file: &mut File, seed: &str) -> usize {
+    let mut taken = BTreeSet::new();
+    for item in &file.items {
+        visit_ids(item, &mut |_, id| {
+            taken.insert(id.to_owned());
+        });
+    }
     let mut next = 0;
     nodes::file(file, &mut |id| {
         if *id != NodeId::DUMMY {
@@ -23,6 +29,7 @@ pub fn assign_ids(file: &mut File, seed: &str) -> usize {
         seed,
         next,
         ordinals: BTreeMap::new(),
+        taken,
         added: 0,
     };
     for item in &mut file.items {
@@ -35,6 +42,7 @@ struct Assignment<'a> {
     seed: &'a str,
     next: u32,
     ordinals: BTreeMap<(String, String), usize>,
+    taken: BTreeSet<String>,
     added: usize,
 }
 
@@ -58,7 +66,14 @@ impl Assignment<'_> {
         let input = format!("{}\0{kind}\0{name}\0{ordinal}", self.seed);
         *ordinal += 1;
         if item.attr("id").is_none() {
-            let id = sha256_hex(input.as_bytes())[..12].to_string();
+            let mut id = sha256_hex(input.as_bytes())[..12].to_string();
+            let mut retry = 0;
+            // Renames retain their old identity, which can equal a new item's
+            // initial candidate. Reserve every existing id before assigning any.
+            while !self.taken.insert(id.clone()) {
+                retry += 1;
+                id = sha256_hex(format!("{input}\0{retry}").as_bytes())[..12].to_string();
+            }
             let span = Span::new(item.span.file, item.span.start, item.span.start);
             item.attrs.insert(
                 0,
@@ -163,39 +178,41 @@ pub fn duplicate_ids(file: &File) -> Vec<(Span, String)> {
     let mut seen = BTreeSet::new();
     let mut duplicates = Vec::new();
     for item in &file.items {
-        duplicates_in_item(item, &mut seen, &mut duplicates);
+        visit_ids(item, &mut |span, value| {
+            if !seen.insert(value.to_owned()) {
+                duplicates.push((span, value.to_owned()));
+            }
+        });
     }
     duplicates
 }
-fn duplicates_in_item(item: &Item, seen: &mut BTreeSet<String>, out: &mut Vec<(Span, String)>) {
+fn visit_ids(item: &Item, visit: &mut impl FnMut(Span, &str)) {
     for attr in &item.attrs {
         if attr.name.name != "id" {
             continue;
         }
         if let Some(AttrArg::Str(_, value)) = attr.args.first() {
-            if !seen.insert(value.clone()) {
-                out.push((attr.span, value.clone()));
-            }
+            visit(attr.span, value);
         }
     }
     match &item.kind {
         ItemKind::Impl(i) => {
             for i in &i.items {
                 if let ImplItem::Fn(i) | ImplItem::Type(i) = i {
-                    duplicates_in_item(i, seen, out);
+                    visit_ids(i, visit);
                 }
             }
         }
         ItemKind::Trait(t) => {
             for i in &t.items {
                 if let TraitItem::Fn(i) | TraitItem::Type(i) = i {
-                    duplicates_in_item(i, seen, out);
+                    visit_ids(i, visit);
                 }
             }
         }
         ItemKind::Resource(r) => {
             for i in &r.signatures {
-                duplicates_in_item(i, seen, out);
+                visit_ids(i, visit);
             }
         }
         _ => {}

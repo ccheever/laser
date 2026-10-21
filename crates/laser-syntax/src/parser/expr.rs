@@ -15,9 +15,16 @@ impl Parser<'_> {
     fn expr_bp(&mut self, min: u8, records: bool, casts: bool) -> Parsed<Expr> {
         let start = self.span();
         let mut lhs = self.prefix(records, casts)?;
+        // @ref LLP 0001.002#16-grammar-sketch — comparisons and ranges do not chain.
+        // Track operators in this Pratt call, so explicit grouping starts fresh
+        // without adding parentheses to the shared AST representation.
+        let mut saw_comparison = false;
+        let mut saw_range = false;
         loop {
             if let TokenKind::Punct(p) = self.kind() {
-                if self.expr_stops.contains(p) {
+                if self.expr_stops.contains(p)
+                    && (!matches!(p, Punct::Gt | Punct::Shr) || self.refinement_type_close())
+                {
                     break;
                 }
             }
@@ -123,12 +130,16 @@ impl Parser<'_> {
                 );
                 continue;
             }
-            if min <= 5 && (self.at(Punct::DotDot) || self.at(Punct::DotDotEq)) {
+            if min <= 1 && (self.at(Punct::DotDot) || self.at(Punct::DotDotEq)) {
+                if saw_range {
+                    return self.expected("parentheses around chained ranges");
+                }
+                saw_range = true;
                 let inclusive = self.eat(Punct::DotDotEq);
                 if !inclusive {
                     self.bump();
                 }
-                let rhs = self.expr_bp(6, records, casts)?;
+                let rhs = self.expr_bp(2, records, casts)?;
                 lhs = self.make_expr(
                     start,
                     ExprKind::Range {
@@ -145,6 +156,12 @@ impl Parser<'_> {
             let precedence = op.precedence() * 2;
             if precedence < min {
                 break;
+            }
+            if op.precedence() == 3 {
+                if saw_comparison {
+                    return self.expected("parentheses around chained comparisons");
+                }
+                saw_comparison = true;
             }
             self.bump();
             self.newlines();
