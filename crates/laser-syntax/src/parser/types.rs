@@ -218,7 +218,7 @@ impl Parser<'_> {
             self.expr_stops.extend([Punct::Gt, Punct::Shr, Punct::Ge]);
             let saved_context = self.type_args_in_expr;
             self.type_args_in_expr = in_expr;
-            let arg = self.ty();
+            let arg = self.list_type();
             self.type_args_in_expr = saved_context;
             self.expr_stops.truncate(saved);
             args.push(arg?);
@@ -232,13 +232,19 @@ impl Parser<'_> {
         Ok(args)
     }
     pub(super) fn path(&mut self) -> Parsed<Path> {
+        self.type_path(false)
+    }
+    fn type_path(&mut self, shaping_source: bool) -> Parsed<Path> {
         let start = self.span();
         let mut segments = vec![];
         loop {
             let name = self.ident()?;
             let args = self.type_args(false)?;
             segments.push(PathSegment { name, args });
-            if !self.eat(Punct::Dot) && !self.eat(Punct::ColonColon) {
+            // A declaration's selection suffix is not part of its source path.
+            if (shaping_source && self.shape_suffix().is_some())
+                || (!self.eat(Punct::Dot) && !self.eat(Punct::ColonColon))
+            {
                 break;
             }
         }
@@ -251,11 +257,21 @@ impl Parser<'_> {
     pub(super) fn ty(&mut self) -> Parsed<Type> {
         self.type_with_effects(true)
     }
+    pub(super) fn list_type(&mut self) -> Parsed<Type> {
+        let saved = self.uses_boundary;
+        self.uses_boundary = UsesBoundary::List;
+        let result = self.ty();
+        self.uses_boundary = saved;
+        result
+    }
     fn parenthesized_types(&mut self) -> Parsed<(Vec<Type>, bool)> {
         // A surrounding generic cannot close inside a grouped type or a
         // function parameter list, just as it cannot close inside an expression.
         let stops = std::mem::take(&mut self.expr_stops);
+        let boundary = self.uses_boundary;
+        self.uses_boundary = UsesBoundary::Group;
         let result = self.type_list_contents();
+        self.uses_boundary = boundary;
         self.expr_stops = stops;
         result
     }
@@ -273,10 +289,22 @@ impl Parser<'_> {
         Ok((types, comma))
     }
     pub(super) fn type_with_effects(&mut self, allow_effects: bool) -> Parsed<Type> {
+        self.type_with_origin(allow_effects, true, false)
+    }
+    pub(super) fn declaration_type(&mut self) -> Parsed<Type> {
+        self.type_with_origin(true, true, true)
+    }
+    fn type_with_origin(
+        &mut self,
+        allow_effects: bool,
+        allow_at: bool,
+        shaping_source: bool,
+    ) -> Parsed<Type> {
         // @ref LLP 0001.002#45-functions-closures-and-effects — the declaration owns its row.
-        // An ungrouped return type leaves `! {…}` for the enclosing function:
+        // An ungrouped return type leaves `! {…}` and `uses` for the enclosing function:
         // `fn f() -> fn() ! {io}` declares f's effects. Grouping resets that
         // boundary: `fn f() -> (fn() ! {io}) ! {alloc}` gives each its own row.
+        // The same grouping distinguishes a returned callback's authority bound.
         let start = self.span();
         if self.at(Punct::Amp) || self.at(Punct::AmpAmp) {
             self.divergence("D004", self.span());
@@ -316,7 +344,7 @@ impl Parser<'_> {
                 let mutable = self.eat_kw("mut");
                 TypeKind::View {
                     mutable,
-                    elem: Box::new(self.type_with_effects(allow_effects)?),
+                    elem: Box::new(self.type_with_origin(allow_effects, false, false)?),
                 }
             } else {
                 let len = match self.kind() {
@@ -330,7 +358,7 @@ impl Parser<'_> {
                 self.expect(Punct::RBracket)?;
                 TypeKind::Array {
                     len,
-                    elem: Box::new(self.type_with_effects(allow_effects)?),
+                    elem: Box::new(self.type_with_origin(allow_effects, false, false)?),
                 }
             }
         } else if self.eat(Punct::LParen) {
@@ -344,7 +372,7 @@ impl Parser<'_> {
             let is_async = self.eat_kw("async");
             self.expect_kw("fn")?;
             self.expect(Punct::LParen)?;
-            let (params, _) = self.parenthesized_types()?;
+            let (params, param_modes) = self.function_type_params()?;
             let ret = if self.eat(Punct::Arrow) {
                 Some(Box::new(self.type_with_effects(false)?))
             } else {
@@ -355,14 +383,21 @@ impl Parser<'_> {
             } else {
                 None
             };
+            let uses = if allow_effects && self.kw("uses") {
+                Some(self.type_uses()?)
+            } else {
+                None
+            };
             TypeKind::Fn {
                 is_async,
                 params,
+                param_modes,
                 ret,
                 effects,
+                uses,
             }
         } else {
-            TypeKind::Path(self.path()?)
+            TypeKind::Path(self.type_path(shaping_source)?)
         };
         let mut ty = Type {
             id: NodeId::DUMMY,
@@ -373,10 +408,10 @@ impl Parser<'_> {
             if self.rust_where_bounds() {
                 break;
             }
-            let kind = if self.eat(Punct::At) {
-                TypeKind::Region {
+            let kind = if allow_at && self.eat(Punct::At) {
+                TypeKind::At {
                     inner: Box::new(ty),
-                    region: self.ident()?,
+                    name: self.ident()?,
                 }
             } else if self.eat_kw("where") {
                 TypeKind::Refined {
@@ -399,6 +434,111 @@ impl Parser<'_> {
             };
         }
         Ok(ty)
+    }
+    pub(super) fn param_mode(&mut self) -> ParamMode {
+        if self.eat_kw("own") {
+            ParamMode::Own
+        } else if self.eat_kw("inout") {
+            ParamMode::Inout
+        } else if self.rust_word("read")
+            && matches!(
+                self.tokens.get(self.pos + 1).map(|t| &t.kind),
+                Some(
+                    TokenKind::Ident(_)
+                        | TokenKind::Keyword("self" | "Self" | "value" | "fn" | "async")
+                        | TokenKind::Punct(Punct::LParen | Punct::LBracket)
+                )
+            )
+        {
+            // A mode starts another type/binding; `<`, `.`, `@`, and suffix
+            // keywords continue a type named `read` instead.
+            self.bump();
+            ParamMode::Read
+        } else {
+            ParamMode::Default
+        }
+    }
+    fn function_type_params(&mut self) -> Parsed<(Vec<Type>, Vec<ParamMode>)> {
+        let stops = std::mem::take(&mut self.expr_stops);
+        let result = (|| {
+            let mut params = Vec::new();
+            let mut modes = Vec::new();
+            while !self.at(Punct::RParen) {
+                modes.push(self.param_mode());
+                params.push(self.list_type()?);
+                if !self.eat(Punct::Comma) {
+                    break;
+                }
+            }
+            self.expect(Punct::RParen)?;
+            Ok((params, modes))
+        })();
+        self.expr_stops = stops;
+        result
+    }
+    fn type_uses(&mut self) -> Parsed<Vec<Ident>> {
+        self.expect_kw("uses")?;
+        if self.eat(Punct::LBrace) {
+            self.newlines();
+            self.expect(Punct::RBrace)?;
+            return Ok(Vec::new());
+        }
+        let mut uses = vec![self.bound_capability()?];
+        while self.at(Punct::Comma) {
+            // @ref LLP 0001.019#4-reusable-interfaces-seven-facets-hashed-with-authority-on-function-types — grouping delimits multi-capability bounds in unnamed lists.
+            // A group can also be a tuple: only capability names continue a
+            // bound there; other names start the next tuple element.
+            if self.uses_boundary == UsesBoundary::List {
+                break;
+            }
+            let next = self.next_non_newline(self.pos + 1);
+            if !matches!(
+                self.tokens.get(next).map(|t| &t.kind),
+                Some(TokenKind::Ident(_) | TokenKind::Keyword("self" | "Self" | "value"))
+            ) || self.parameter_declaration_at(next)
+                || (self.uses_boundary == UsesBoundary::Group
+                    && !matches!(&self.tokens[next].kind, TokenKind::Ident(s) if capability_bound_name(s)))
+            {
+                break;
+            }
+            self.bump();
+            self.newlines();
+            uses.push(self.bound_capability()?);
+        }
+        Ok(uses)
+    }
+    fn bound_capability(&mut self) -> Parsed<Ident> {
+        let name = self.ident()?;
+        if !capability_bound_name(&name.name) {
+            self.diags.push(Diagnostic::error(
+                "E_UNRESOLVED_NAME",
+                name.span,
+                format!(
+                    "unknown capability {}; use a capability name in a uses bound",
+                    name.name
+                ),
+            ));
+            return Err(());
+        }
+        Ok(name)
+    }
+    fn parameter_declaration_at(&self, start: usize) -> bool {
+        let kind = |pos: usize| self.tokens.get(pos).map(|t| &t.kind);
+        let named = |pos| {
+            matches!(
+                kind(pos),
+                Some(TokenKind::Ident(_) | TokenKind::Keyword("self" | "Self" | "value"))
+            ) && matches!(
+                kind(self.next_non_newline(pos + 1)),
+                Some(TokenKind::Punct(Punct::Colon))
+            )
+        };
+        if named(start) {
+            return true;
+        }
+        let mode = matches!(kind(start), Some(TokenKind::Keyword("own" | "inout")))
+            || matches!(kind(start), Some(TokenKind::Ident(s)) if s == "read");
+        mode && named(self.next_non_newline(start + 1))
     }
     pub(super) fn effects(&mut self) -> Parsed<EffectRow> {
         let start = self.span();
@@ -426,4 +566,8 @@ impl Parser<'_> {
             plus,
         })
     }
+}
+
+fn capability_bound_name(name: &str) -> bool {
+    matches!(name, "clock" | "net" | "console" | "random" | "env" | "fs")
 }

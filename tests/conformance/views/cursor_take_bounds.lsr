@@ -1,0 +1,10 @@
+//! mode: test
+//! expect: trap E_INDEX_OUT_OF_RANGE
+//! note: Cursor.take traps past the remaining bytes.
+
+#[id("34dbfcfd0bcd")]
+test "take bounds" {
+  let mut cursor = Cursor.new([1 as u8])
+  let view = cursor.take(2)
+  assert view.len() == 2 as size
+}

@@ -5,10 +5,13 @@ use laser_syntax::ast::*;
 impl Evaluator<'_> {
     pub(crate) fn block(&mut self, block: &Block) -> EvalResult {
         self.push_frame();
+        self.view_bindings.push(Default::default());
+        self.temporary_views.push(Default::default());
         let mut cleanups = Vec::<Place>::new();
         let mut result = (|| {
             for (i, stmt) in block.stmts.iter().enumerate() {
                 let value = self.stmt(stmt, &mut cleanups)?;
+                self.release_dead_views(stmt, &value);
                 if i + 1 == block.stmts.len() {
                     return Ok(value);
                 }
@@ -17,6 +20,15 @@ impl Evaluator<'_> {
         })();
         if self.cx.world.is_none() {
             return result;
+        }
+        if let Some(def) = self.program.tables.view_returns.get(&block.id).copied() {
+            result = match result {
+                Ok(value) => self.result_view(def, value),
+                Err(Flow::Return(value)) => self
+                    .result_view(def, value)
+                    .map_or_else(Err, |v| Err(Flow::Return(v))),
+                other => other,
+            };
         }
         if let Some(defs) = self.program.tables.cleanups.get(&block.id) {
             for def in defs {
@@ -109,6 +121,8 @@ impl Evaluator<'_> {
             }
         }
         self.pop_frame();
+        self.view_bindings.pop();
+        self.temporary_views.pop();
         if !matches!(result, Err(Flow::Trap(_))) {
             let returned = match &result {
                 Ok(v) | Err(Flow::Return(v)) | Err(Flow::Break(_, v)) => Some(v),
@@ -121,18 +135,35 @@ impl Evaluator<'_> {
     fn stmt(&mut self, stmt: &Stmt, cleanups: &mut Vec<Place>) -> EvalResult {
         let result = match &stmt.kind {
             StmtKind::Let { pat, init, ty, .. } => {
-                if ty
+                let inherited = self.read_binding_scopes(init);
+                let view_mode = ty
                     .as_ref()
-                    .is_some_and(|t| matches!(t.kind, TypeKind::View { .. }))
-                    || matches!(
-                        self.program.tables.ty(pat.id),
-                        Some(laser_sema::Ty::View { .. })
-                    )
-                {
-                    return Err(Trap::unsupported("local-view-binding").at(stmt.span).into());
-                }
-                let value = self.expr(init)?;
-                self.bind_pattern(pat, value)?;
+                    .and_then(|t| match t.kind {
+                        TypeKind::View { mutable, .. } => Some(mutable),
+                        _ => None,
+                    })
+                    .or_else(|| match self.program.tables.ty(pat.id) {
+                        Some(laser_sema::Ty::View { mutable, .. }) => Some(*mutable),
+                        _ => None,
+                    });
+                let value = if let Some(mutable) = view_mode {
+                    if self.is_place(init) {
+                        let place = self.place(init)?;
+                        let backing = self.cx.world().read(&place)?;
+                        match backing {
+                            Value::View { .. } => backing,
+                            Value::List(ref xs) => self.make_view(place, 0, xs.len(), mutable)?,
+                            Value::Bytes(ref xs) => self.make_view(place, 0, xs.len(), mutable)?,
+                            _ => return Err(Trap::type_error("view backing").into()),
+                        }
+                    } else {
+                        self.expr(init)?
+                    }
+                } else {
+                    self.expr(init)?
+                };
+                self.bind_pattern(pat, value, &inherited)?;
+                self.remember_view_bindings(pat);
                 Ok(Value::Unit)
             }
             StmtKind::Using { name, init } => {
@@ -143,6 +174,7 @@ impl Evaluator<'_> {
             }
             StmtKind::Expr(expr) => self.expr(expr),
             StmtKind::Assign { target, op, value } => {
+                let inherited = self.read_binding_scopes(value);
                 let place = self.place(target)?;
                 self.cx.world().check_write(&place, false)?;
                 let old = if op.is_some() {
@@ -163,6 +195,16 @@ impl Evaluator<'_> {
                     value
                 };
                 self.cx.world_mut().write(&place, value, false)?;
+                if place.path.is_empty() {
+                    for frame in self.task_mut().frames.last_mut().unwrap() {
+                        for binding in frame
+                            .values_mut()
+                            .filter(|p| p.root == place.root && p.path.is_empty())
+                        {
+                            binding.read_scopes = inherited.clone();
+                        }
+                    }
+                }
                 Ok(Value::Unit)
             }
             StmtKind::Assert { cond, message } => {

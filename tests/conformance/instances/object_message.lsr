@@ -1,0 +1,29 @@
+//! mode: check
+//! expect: error E_OBJECT_ACROSS_INSTANCE
+//! expect: error E_OBJECT_IN_FROZEN
+//! note: A nested object handle cannot cross the frozen message boundary.
+
+#[id("45457c8d04ef")]
+object type Cell = {
+  n: i53,
+}
+
+#[id("b12d754c58bb")]
+value type Message = {
+  cell: Cell,
+}
+
+#[id("45180d533603")]
+fn init(caps: Caps) -> i53 {
+  0
+}
+
+#[id("7800b029904d")]
+async fn handle(inout state: i53, request: Frozen<Message>) -> Frozen<i53> {
+  Frozen.new(1)
+}
+
+#[id("6be3f4128d67")]
+fn invalid(caps: Caps) -> Result<Instance<Message, i53>, Fault> {
+  Instance.spawn<i53, Message, i53>(init, handle, caps)
+}

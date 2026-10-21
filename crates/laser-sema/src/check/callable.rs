@@ -14,6 +14,7 @@ impl Checker<'_> {
         sig: &FnSig,
         vars: &HashMap<DefId, Ty>,
     ) {
+        self.read_capability_transfer(sig.def, span);
         self.record(node, &self.sig_ty(sig));
         let builtin = self.tables.def(sig.def).builtin.as_deref();
         let test_only = builtin
@@ -67,6 +68,8 @@ impl Checker<'_> {
             params,
             ret,
             effects,
+            param_modes,
+            uses: _,
         } = ty
         else {
             for arg in args {
@@ -100,7 +103,14 @@ impl Checker<'_> {
                 self_mode: None,
                 params: params
                     .iter()
-                    .map(|t| (d, ParamMode::Default, t.clone()))
+                    .enumerate()
+                    .map(|(i, t)| {
+                        (
+                            d,
+                            param_modes.get(i).copied().unwrap_or(ParamMode::Default),
+                            t.clone(),
+                        )
+                    })
                     .collect(),
                 ret: *ret.clone(),
                 effects: effects.clone(),
@@ -231,13 +241,6 @@ impl Checker<'_> {
             .cloned()
             .unwrap_or_default()
         {
-            if c.sig
-                .params
-                .iter()
-                .any(|(_, mode, _)| *mode != ParamMode::Default)
-            {
-                self.error("E_TYPE_MISMATCH", e.span, "plain fn types use default-mode parameters; converting this function would erase own/inout modes");
-            }
             if let Some(owner) = self.current {
                 self.callable_erasures.push((owner, c.sig.def, e.span));
                 if !self

@@ -8,7 +8,7 @@
 **Author:** Claude (Fable 5.1), orchestrating codex (gpt-6-astra, gpt-6.1-sol) implementation lanes; requested by ccheever
 **Date:** 2026-10-21
 **Revision:** Claude (Fable 5.1), 2026-10-21, after the first panel pass: v0 narrowed to the subscription slice, bytecode VM replaced by a tree-walking evaluator with baton-passed task threads, retention oracle extended with a reference-count census, lanes recut.
-**Related:** LLP 0000, LLP 0000.000, LLP 0001, LLP 0001.002, LLP 0001.003, LLP 0001.004, LLP 0005
+**Related:** LLP 0000, LLP 0000.000, LLP 0001, LLP 0001.002, LLP 0001.003, LLP 0001.004, LLP 0005, LLP 0001.019
 **Implementer:** Claude (Fable 5.1) with codex lanes, starting 2026-10-21. This document assigns the first implementation; under [RULES](../rules/RULES.md) the parts of LLP 0001.002–0001.004 that v0 implements become binding for v0 only when the code and its fixtures land.
 
 ## Summary
@@ -385,6 +385,101 @@ base through an object handle is `E_ACCESS_CONFLICT`, which changed one
 fixture's expectation). Not done: everything in the "not planned" list of
 the first status section, plus the standard-library example bank for
 `query context` and the `laser resolve` header.
+
+## Third iteration — LLP 0001.019, the six composition improvements
+
+[confirmed] ccheever, 2026-10-21: "incorporate the new RFC into the design
+and implementation", after pushing
+[LLP 0001.019](0001.019-six-composition-improvements.rfc.md) with its panel
+pass. That authorizes applying the RFC's amendments to the covering specs and
+building what the Pilot toolchain can carry; it ratifies none of the RFC's
+[inferred] claims, and the specs stay Draft.
+
+[inferred] The RFC's own sequence puts items 1–4 at v0.1b and 5–6 at v0.2,
+gated on slices that do not exist yet. This iteration builds items 1–5 in the
+Pilot toolchain so the falsifiers can run against Laser programs now, and
+defers item 6 (the Rust bridge), which needs native emit (LLP 0001.018
+decision 37). Every rule below is the RFC's; the table records only the gaps
+the RFC leaves and the choices made to close them. Pilot cost is reported in
+traces, never promised away.
+
+| # | Decision (all [inferred]; see the RFC section named) |
+|---|---|
+| P26 | `read` mode (RFC §2). Parser: `read x: T` and `read self`. Checker: through a read binding, field reads yield read bindings and object handles reached are read handles; `inout` passing, field assignment, and calls to methods whose `self` is default or `inout` through a read path are `E_READ_WRITE`; passing a read binding that contains object handles to a default-mode parameter, storing it in a field, or capturing it in an escaping closure is `E_READ_ESCAPE`; for a value with no object handles `read` equals the default mode, passing is allowed, and `laser fmt` writes the default. `clone` through a read binding keeps nested handles read; a writable clone is allowed only for handle-free data. A private method whose body never writes through `self` is inferred `read self`; a `pub` method states it (the checker proposes the rewrite). Pilot: the first touch of an object through a read path acquires a shared-read reservation on that object, held until the read scope (the call) ends; nested read scopes hold their own; acquisition against an exclusive reservation and any write against the shared reservation are `E_ACCESS_CONFLICT`. `laser query context` reports `pure: true` when every parameter is `read` or a handle-free value, the row is empty, no closure captures anything mutable, and the authority footprint is empty |
+| P27 | `@p` view results (RFC §1). A result type `[]T @p` or `[]mut T @p` names a default-mode or `inout` parameter (including `self`). Body: the returned view derives only from storage `p` owns (field access of `p`'s own value fields, slicing, calls returning `@` their argument); anything else, including a derivation across an object handle held in `p`, is `E_VIEW_ORIGIN` with the repair "return an index and let the caller slice, or copy". Caller: the result is treated exactly as a view the caller sliced from its argument at the call site, so the existing view rules (`E_VIEW_STORED`, `E_CLOSURE_CAPTURES_VIEW`, `E_VIEW_ACROSS_AWAIT`, conflicts) and Pilot's existing reservation machinery apply; the reservation (shared-read for default `p`, exclusive for `inout p`) is acquired on the backing owner before the view is exposed and before the §11 return-queue delivery, and released at the view's last use. `#[scoped]` aggregates of views (the RFC's `split`) stay deferred under decision 7. Library: `bytes.view(self) -> []u8 @self`; `Slice = { backing: bytes, start: size, len: size }` with its refinement, `view(self) -> []u8 @self`, `sub`, `len`; `Cursor = { buf: List<u8>, pos: size }` with `take(inout self, n) -> []u8 @self`, `peek(self, n) -> []u8 @self`, `remaining` |
+| P28 | Projections, patches, `derive(From)` (RFC §3). Declaration forms `pub value type B = A.{ f, g: h }` and `pub value type E = A.patch { f, g }` on value or frozen records. In a projection list, `name: ident` is a rename when `ident` is a field of `A`, and a nested projection when `ident` names a declared projection of field `name`'s type (`E_UNRESOLVED_NAME` otherwise). A projection generates `impl From<A> for B { fn from(own x: A) -> B }` and nothing else; a patch generates `Patch<F>` fields, `apply(self, inout target: A)`, and the Schema mapping (omitted → `Unchanged`, explicit `null` on an `Option` field → `Set(None)`, unknown members → `Shape`). `#[derive(From)]` on an enum whose variants each carry one payload generates `impl From<Payload> for Enum` per variant; two variants with one payload type are `E_AMBIGUOUS_FROM`. `?` converts an error through a derived `From` only. `pub trait From<T> { fn from(own x: T) -> Self }` joins the prelude. Generated items are ordinary checked items that `laser query expand <item>` prints as source |
+| P29 | Interface summary (RFC §4). `laser query interface <item>` prints the seven facets (types and bounds; effects; requirements, which in v0 are `creates_managed_storage` and empty restriction and foreign sets; ownership and access; callback retention; authority; obligations) and `summary_hash`, a SHA-256 of their canonical rendering. The hash is presentation: Sunfish does not exist, so nothing is keyed on it. Function types in a public position may carry `uses <caps>`; the default is unbounded and makes every containing footprint `unknown`; passing a closure that captures a capability the bound excludes is `E_CAPTURE_AUTHORITY` naming the capture and both repairs. A public type's footprint is the transitive closure over its declared fields' types and their function-type bounds, from declarations only. `Trait.of(own x) -> Trait.Fns` is generated for a trait whose methods all take `self` first and nothing generic; each field's function type carries the impl method's `uses` plus the receiver's footprint. The completeness test runs as a CLI test: `laser check --stub-bodies` replaces every function body outside the file under check with `todo`, and the subscription, key-encoder, and data-module packages must check identically with and without it |
+| P30 | Child instance in Pilot (RFC §5). `Instance.spawn<S, Req, Resp>(init: fn(Caps) -> S, handle: fn(inout S, Frozen<Req>) -> Frozen<Resp>, own caps: Caps) -> Result<Instance<Req, Resp>, Fault>`; both arguments must be function items, not closures, and `Req`/`Resp` must be handle-free (no objects, views, resources, capabilities), else `E_OBJECT_ACROSS_INSTANCE`. `call(self, own request: Frozen<Req>) -> Future<Result<Frozen<Resp>, Fault>>`, `restart(self) -> Result<(), Fault>`, `close(own self)`. Amended after the corpus lane: `handle` is `async fn(inout S, Frozen<Req>) -> Frozen<Resp>`, run as the child's root task per call, so a call can leave I/O pending when it traps, which the RFC §5 falsifier requires. `Fault = Trapped { code, message, abandoned: List<RecoveryId> } \| Closed`. Pilot runs the child as its own World on its own OS thread with its own heap, scheduler, trace, and a `Caps` rebuilt by the broker from the parent's adapters; messages are deep copies. On a child trap no Laser code runs in the child: the broker retires or cancels its pending operations, lists its outstanding `Unresolved` obligations as `abandoned`, drops the child heap, and every later `call` is `Err(Fault.Closed)` until `restart` rebuilds state from `init`. The parent trace carries `instance` records (`spawn`, `fault`, `restart`, `close`) with the child's id; the child's own trace is kept separately in the session. `recoverable` holds for every v0 program (no `unsafe`, no `extern`) and the checker records it as satisfied. The subprocess mechanism is native and waits for v0.2 |
+| P31 | Rust integration (RFC §6) is design-only in this iteration: the covering specs gain the reverse-shim, contract-file, and lease text; no tooling exists until decision 37's emitter measurement |
+
+[inferred] Lanes: `i3-design` (the spec amendments in LLP 0001.002, 0001.018,
+0001.004, 0001.005, each marked with its RFC source and the panel disposition);
+`i3-syntax`, `i3-sema`, `i3-pilot`, `i3-cli` from the prelude contract, then
+`i3-wire` and `i3-corpus` (the §7.2 fixtures the RFC adds, the field-evolution
+example, the instance falsifier). Blind two-family reviews follow as before.
+
+### Status — 2026-10-21, end of the third iteration
+
+[observed] LLP 0001.019 items 1–5 run in the Pilot toolchain and item 6 is
+written into the specs; the iteration landed on `main` the same day. 566
+workspace tests pass; 133 conformance fixtures (all verified against
+inspected goldens) and 12 subscription counterexamples pass; five example
+packages pass (`subscription` 15/15, `key_encoder` 4/4, `data_module` 7/7
+with projections, a patch, and a derived `From` error enum,
+`field_evolution` 4/4, `worker` 4/4); 79 why pages; a 34-entry divergence
+ledger; `npm run check` passes. The covering specs carry every amendment the
+RFC's §7 map names (LLP 0001.002 gained §9.5 "Interface summary"; LLP
+0001.018 decisions 5, 13, 14, 16, 17, 28 and §§3.2–3.12, 4.3, 4.6, 6, 7.0–7.2,
+9; LLP 0001.004 §§1.1, 5; LLP 0001.005 D.2, D.6), each marked `[inferred]`
+with its RFC section and the panel pass.
+
+[observed] What exists: `read` parameters with static `E_READ_WRITE`/
+`E_READ_ESCAPE`, `W_READ_REDUNDANT` rewritten by `laser fmt`, inferred
+`read self` for private methods, and first-touch shared reservations in Pilot
+checked in both directions; `@p` view results with the origin rule
+(`E_VIEW_ORIGIN`, including derivations across an object handle), reservations
+that belong to the view and survive the call's return queue, range-precise
+loans, `bytes.view`, `Slice`, and `Cursor`; projections `A.{ … }`, patches
+`A.patch { … }` with the JSON omission/null mapping, `#[derive(From)]` with
+`E_AMBIGUOUS_FROM`, `?` through derived `From` only, and `laser query expand`;
+`uses` bounds on function types with `E_CAPTURE_AUTHORITY`, declaration-only
+footprints, `Trait.of`, `laser query interface` with the seven facets and a
+presentation hash, purity in `query context`, and `laser check --stub-bodies`
+whose completeness test passes on every file of the three original packages;
+child instances on their own World and thread with brokered retirement,
+`Fault.Trapped { abandoned }` listing a submitted write's recovery id (P20),
+`Fault.Closed` until `restart`, and `instance_trace` in the session. The RFC
+§5 falsifier runs as a verified fixture (`instances/pending_fault`).
+
+[observed] Blind two-family reviews (Sol and Grok) of each crate's diff and
+of the corpus produced 48 findings; fix lanes `i3-cli-fix` (12), `i3-pilot-fix`
+(13), `i3-sema-fix` (13), and `i3-origin-fix` carry one commit per finding
+with a regression each; two findings were rejected with a reason (static
+loan enforcement, which v0 keeps dynamic under LLP 0001.018 §3.5, and a
+build claim made against an older checkout). Reviewers of this iteration read
+the diffs statically against the previous checkout for two of the four
+crates, which is recorded in their artifacts.
+
+[inferred] Decisions beyond P26–P31 taken during the iteration: P30's handler
+is `async fn` (a call can leave I/O pending when it traps); a `bytes` field
+of an object is not the parameter's own storage for `@p` (another handle
+could replace it); `Cursor` and `Slice` are handle-bearing for `read` and the
+instance boundary; `Trait.Fns` contracts come from the trait declaration with
+authority bounds joined per receiver; the `uses` list on an ungrouped
+function type ends at a comma inside a type or parameter list, so a callback
+with several capabilities is grouped in parentheses; the completeness test
+covers the three original packages and is presentation evidence only, as the
+v0 spec now says. Field-evolution evidence: the LLP 0001.011 §6 task touched
+three type declarations and two function declarations (five, against the
+RFC's target of three), with the old-client test unchanged; the RFC's count
+is counterevidence-bearing and recorded in `examples/field_evolution`.
+
+[observed] Not done: item 6 (the Rust bridge: reverse shim, contract file,
+leases) beyond its specification; the `#[scoped]` aggregates of views; the
+in-process child arena and native subprocess; Sunfish keying on the summary
+hash; the store or partition reservation of LLP 0001.006 §2; measurement of
+first-touch reservations against a frozen snapshot at exact2's scene sizes;
+everything in the earlier "not planned" lists.
 
 ## What this displaces and unblocks
 

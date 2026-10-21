@@ -66,6 +66,16 @@ fn type_decl(t: &mut TypeDecl, v: Visit<'_>) {
     match &mut t.def {
         TypeDef::Record(fs) => fields(fs, v),
         TypeDef::Alias(t) => ty(t, v),
+        TypeDef::Projection { source, fields } | TypeDef::Patch { source, fields } => {
+            path(source, v);
+            for field in fields {
+                v(&mut field.id);
+                ident(&mut field.name, v);
+                if let Some(target) = &mut field.target {
+                    ident(target, v);
+                }
+            }
+        }
         TypeDef::Opaque => {}
     }
 }
@@ -202,6 +212,7 @@ fn ty(t: &mut Type, v: Visit<'_>) {
             params,
             ret,
             effects: row,
+            uses,
             ..
         } => {
             for t in params {
@@ -213,8 +224,17 @@ fn ty(t: &mut Type, v: Visit<'_>) {
             if let Some(row) = row {
                 effects(row, v);
             }
+            if let Some(uses) = uses {
+                for cap in uses {
+                    ident(cap, v);
+                }
+            }
         }
-        TypeKind::Region { inner, region } => {
+        TypeKind::Region { inner, region }
+        | TypeKind::At {
+            inner,
+            name: region,
+        } => {
             ty(inner, v);
             ident(region, v);
         }

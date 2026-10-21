@@ -87,6 +87,9 @@ impl Evaluator<'_> {
         Err(trap.into())
     }
     pub(super) fn contracted_body(&mut self, def: laser_sema::DefId, decl: &FnDecl) -> EvalResult {
+        self.contracted_body_inner(def, decl)
+    }
+    fn contracted_body_inner(&mut self, def: laser_sema::DefId, decl: &FnDecl) -> EvalResult {
         let contract = self
             .program
             .tables

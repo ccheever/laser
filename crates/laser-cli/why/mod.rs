@@ -1,5 +1,19 @@
 //! @ref LLP 0001.003#21-the-diagnostic-record — every stable code has an embedded explanation
 pub const PAGES: &[(&str, &str)] = &[
+    ("N_READ_SELF", include_str!("N_READ_SELF.md")),
+    ("E_READ_WRITE", include_str!("E_READ_WRITE.md")),
+    ("E_READ_ESCAPE", include_str!("E_READ_ESCAPE.md")),
+    ("W_READ_REDUNDANT", include_str!("W_READ_REDUNDANT.md")),
+    ("E_VIEW_ORIGIN", include_str!("E_VIEW_ORIGIN.md")),
+    (
+        "E_CAPTURE_AUTHORITY",
+        include_str!("E_CAPTURE_AUTHORITY.md"),
+    ),
+    ("E_AMBIGUOUS_FROM", include_str!("E_AMBIGUOUS_FROM.md")),
+    (
+        "E_OBJECT_ACROSS_INSTANCE",
+        include_str!("E_OBJECT_ACROSS_INSTANCE.md"),
+    ),
     ("E_RESULT_DISCARDED", include_str!("E_RESULT_DISCARDED.md")),
     ("E_INFERENCE_BUDGET", include_str!("E_INFERENCE_BUDGET.md")),
     ("E_CONTRACT", include_str!("E_CONTRACT.md")),
@@ -233,4 +247,35 @@ fn every_code_literal_in_compiler_sources_has_a_page() {
         scan(&root.join(name).join("src"), &mut missing);
     }
     assert!(missing.is_empty(), "missing why pages: {missing:#?}");
+}
+
+#[cfg(test)]
+#[test]
+fn composition_pages_have_parseable_failing_and_fixed_programs() {
+    let mut failures = Vec::new();
+    for code in [
+        "E_READ_WRITE",
+        "E_READ_ESCAPE",
+        "W_READ_REDUNDANT",
+        "E_VIEW_ORIGIN",
+        "E_CAPTURE_AUTHORITY",
+        "E_AMBIGUOUS_FROM",
+        "E_OBJECT_ACROSS_INSTANCE",
+    ] {
+        let programs = lookup(code)
+            .unwrap()
+            .split("```laser\n")
+            .skip(1)
+            .map(|s| s.split("```").next().unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(programs.len(), 2, "{code}");
+        for (index, source) in programs.iter().enumerate() {
+            let mut diagnostics = laser_core::diag::Diagnostics::new();
+            laser_syntax::parse_file(laser_core::FileId(0), source, 0, &mut diagnostics);
+            if diagnostics.has_errors() {
+                failures.push(format!("{code}, program {index}: {:?}", diagnostics.items));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }

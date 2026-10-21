@@ -1,0 +1,30 @@
+//! mode: test
+//! expect: ok
+//! note: Trait.of retains the receiver and its clock capability in generated function fields.
+
+#[id("b730b9e26580")]
+pub trait Probe {
+  #[id("7ec0505cdecf")]
+  fn sample(self) -> i53 ! {io}
+}
+
+#[id("052d228780d8")]
+value type Service = {
+  clock: Clock,
+}
+
+#[id("14c4ff7c9932")]
+impl Probe for Service {
+  #[id("0bbfe8b408b1")]
+  fn sample(self) -> i53 ! {io} {
+    self.clock.now()
+  }
+}
+
+#[id("86166896e1f5")]
+test "receiver authority" {
+  let caps = Caps.fake()
+  let probe = Probe.of(Service {clock: caps.clock})
+  caps.clock.advance(23)
+  assert probe.sample() == 23
+}

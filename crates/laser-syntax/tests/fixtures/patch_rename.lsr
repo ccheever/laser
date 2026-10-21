@@ -1,0 +1,3 @@
+//! expect: error E_UNEXPECTED_TOKEN@2:44
+pub frozen type Bad = Article.patch { title: heading }
+fn after() {}

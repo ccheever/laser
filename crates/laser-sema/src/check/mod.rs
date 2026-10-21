@@ -2,13 +2,22 @@ use crate::{builtins, infer::Infer, tables::*, types::*};
 use laser_core::{FileId, NodeId, Span, diag::Diagnostics};
 use laser_syntax::ast::*;
 use std::collections::{HashMap, HashSet};
+mod access;
 mod amendments;
+mod authority;
 mod blocks;
 mod callable;
 pub(crate) mod calls;
 mod contracts;
 mod expr;
 mod numeric;
+mod read_inference;
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum StorageOrigin {
+    Input { root: DefId, crossed: bool },
+    Unknown,
+}
 
 #[derive(Clone)]
 pub(crate) struct CallEdge {
@@ -19,6 +28,9 @@ pub(crate) struct CallEdge {
 }
 #[derive(Clone, Default)]
 pub(crate) struct Flow {
+    pub result_views: HashSet<DefId>,
+    pub read: HashSet<DefId>,
+    pub origins: HashMap<DefId, Vec<StorageOrigin>>,
     pub moved: HashSet<DefId>,
     pub partial_moves: HashSet<(DefId, Vec<String>)>,
     pub resources: HashSet<DefId>,
@@ -49,9 +61,15 @@ pub(crate) struct Checker<'a> {
     pub contract_exits: HashMap<DefId, Vec<Flow>>,
     pub update_borrows: Vec<(DefId, Vec<String>)>,
     pub pending_trait_bounds: Vec<(Option<DefId>, Ty, String, Span)>,
+    pub pending_instances: Vec<(NodeId, Ty, Span, bool)>,
+    pub read_capability_transfers: Vec<(DefId, DefId, Vec<String>, Span)>,
     pub collection_types: Vec<(Option<DefId>, Ty, Span)>,
     pub non_total: HashSet<DefId>,
     pub refinement_checks: Vec<(DefId, Span)>,
+    pub trait_records: HashMap<DefId, DefId>,
+    pub trait_impls: Vec<(DefId, Ty, Vec<DefId>, Span)>,
+    pub pending_shapes: HashMap<DefId, (Path, Vec<ShapeField>, bool)>,
+    pub storage_origins: HashMap<NodeId, Vec<StorageOrigin>>,
     pub tables: Tables,
     pub diags: &'a mut Diagnostics,
     pub prelude: DefId,
@@ -82,6 +100,11 @@ pub(crate) struct Checker<'a> {
     pub pattern_view: bool,
     pub effect_checks: Vec<(NodeId, EffectSet, DefId, Span)>,
     pub closure_origins: HashMap<DefId, Vec<NodeId>>,
+    pub view_use_ends: HashMap<DefId, u32>,
+    pub view_temporary_ends: HashMap<NodeId, u32>,
+    pub last_name_uses: HashMap<String, u32>,
+    pub result_views: HashSet<NodeId>,
+    pub read_captures: HashMap<NodeId, HashSet<DefId>>,
     pub captured_closures: HashMap<NodeId, Vec<NodeId>>,
     pub closure_functions: HashMap<NodeId, DefId>,
     pub closure_sources: HashMap<NodeId, Vec<NodeId>>,
@@ -144,9 +167,15 @@ impl<'a> Checker<'a> {
             contract_exits: HashMap::new(),
             update_borrows: vec![],
             pending_trait_bounds: vec![],
+            pending_instances: vec![],
+            read_capability_transfers: vec![],
             collection_types: vec![],
             non_total: HashSet::new(),
             refinement_checks: vec![],
+            trait_records: HashMap::new(),
+            trait_impls: vec![],
+            pending_shapes: HashMap::new(),
+            storage_origins: HashMap::new(),
             tables,
             diags,
             prelude,
@@ -178,6 +207,11 @@ impl<'a> Checker<'a> {
             effect_checks: vec![],
             closure_origins: HashMap::new(),
             closure_functions: HashMap::new(),
+            view_use_ends: HashMap::new(),
+            view_temporary_ends: HashMap::new(),
+            last_name_uses: HashMap::new(),
+            result_views: HashSet::new(),
+            read_captures: HashMap::new(),
             captured_closures: HashMap::new(),
             closure_sources: HashMap::new(),
             checked_escapes: HashSet::new(),
@@ -195,7 +229,15 @@ impl<'a> Checker<'a> {
             callable_erasures: vec![],
         }
     }
-    pub fn package(mut self, files: &[File], paths: &[(FileId, String)]) -> Tables {
+    pub fn read_declarations(mut self, files: &[File], paths: &[(FileId, String)]) -> Tables {
+        self.prepare_declarations(files, paths);
+        self.tables
+    }
+    fn prepare_declarations(
+        &mut self,
+        files: &[File],
+        paths: &[(FileId, String)],
+    ) -> HashMap<FileId, DefId> {
         let mut modules = HashMap::new();
         for f in files {
             let dir = paths
@@ -242,6 +284,14 @@ impl<'a> Checker<'a> {
                 }
             }
         }
+        self.finish_shapes();
+        self.finalize_read_parameters(files);
+        self.infer_read_methods(files);
+        modules
+    }
+    pub fn package(mut self, files: &[File], paths: &[(FileId, String)]) -> Tables {
+        let modules = self.prepare_declarations(files, paths);
+        self.finish_adapters();
         self.finish_nominal_modes();
         self.check_containment();
         self.constants(files);
@@ -257,6 +307,7 @@ impl<'a> Checker<'a> {
         self.finish_effects();
         self.finish_refinements();
         self.finish_states();
+        self.finish_interfaces();
         for rule in [
             "types",
             "declared-effects",
@@ -334,6 +385,12 @@ impl<'a> Checker<'a> {
         }
         let a = self.infer.resolve(got);
         let b = self.infer.resolve(want);
+        if let (Ty::Fn { uses: actual, .. }, Ty::Fn { uses: bound, .. }) = (&a, &b) {
+            if !crate::infer::authority_fits(actual, bound) {
+                self.error("E_CAPTURE_AUTHORITY",span,format!("captured authority {:?} exceeds bound {:?}; widen the bound or pass the captured capability as an argument",actual,bound));
+                return Ty::Error;
+            }
+        }
         if self.infer.assignable(&a, &b) {
             return self
                 .infer
@@ -446,12 +503,24 @@ impl<'a> Checker<'a> {
                 ret,
                 effects,
                 is_async,
+                param_modes,
+                uses,
             } => format!(
-                "{}fn({}) -> {} ! {{{}}}",
+                "{}fn({}) -> {} ! {{{}}}{}",
                 if *is_async { "async " } else { "" },
                 params
                     .iter()
-                    .map(|t| self.show(t))
+                    .enumerate()
+                    .map(|(i, t)| format!(
+                        "{}{}",
+                        match param_modes.get(i) {
+                            Some(ParamMode::Inout) => "inout ",
+                            Some(ParamMode::Own) => "own ",
+                            Some(ParamMode::Read) => "read ",
+                            _ => "",
+                        },
+                        self.show(t)
+                    ))
                     .collect::<Vec<_>>()
                     .join(", "),
                 self.show(ret),
@@ -466,7 +535,14 @@ impl<'a> Checker<'a> {
                             .map(|d| self.tables.def(*d).name.clone())
                     )
                     .collect::<Vec<_>>()
-                    .join(", ")
+                    .join(", "),
+                uses.as_ref()
+                    .map(|u| if u.is_empty() {
+                        " uses {}".into()
+                    } else {
+                        format!(" uses {}", u.join(", "))
+                    })
+                    .unwrap_or_default()
             ),
             Ty::Infer(_) => "unknown".into(),
             Ty::Error => "<error>".into(),

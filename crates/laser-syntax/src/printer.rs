@@ -53,6 +53,7 @@ impl Printer<'_> {
             ParamMode::Default => "",
             ParamMode::Inout => "inout ",
             ParamMode::Own => "own ",
+            ParamMode::Read => "read ",
         }
     }
     fn attribute(&self, a: &Attr) -> String {
@@ -97,7 +98,7 @@ impl Printer<'_> {
         if ts.is_empty() {
             String::new()
         } else {
-            format!("<{}>", self.joined(ts, |value| self.type_text(value)))
+            format!("<{}>", self.joined(ts, |value| self.list_type_text(value)))
         }
     }
     fn path_text(&self, p: &Path) -> String {
@@ -125,19 +126,26 @@ impl Printer<'_> {
             TypeKind::Array { len, elem } => format!("[{len}]{}", self.type_operand_text(elem)),
             TypeKind::Tuple(ts) => format!(
                 "({}{})",
-                self.joined(ts, |value| self.type_text(value)),
+                self.joined(ts, |value| self.list_type_text(value)),
                 if ts.len() == 1 { "," } else { "" }
             ),
             TypeKind::Fn {
                 is_async,
                 params,
+                param_modes,
                 ret,
                 effects,
+                uses,
             } => {
                 let mut out = format!(
                     "{}fn({})",
                     if *is_async { "async " } else { "" },
-                    self.joined(params, |value| self.type_text(value))
+                    params
+                        .iter()
+                        .zip(param_modes)
+                        .map(|(ty, m)| format!("{}{}", self.mode(*m), self.list_type_text(ty)))
+                        .collect::<Vec<_>>()
+                        .join(", ")
                 );
                 if let Some(t) = ret {
                     out.push_str(&format!(" -> {}", self.return_type_text(t)));
@@ -145,7 +153,24 @@ impl Printer<'_> {
                 if let Some(e) = effects {
                     out.push_str(&format!(" {}", self.effect_text(e)));
                 }
+                if let Some(uses) = uses {
+                    out.push_str(" uses ");
+                    out.push_str(&if uses.is_empty() {
+                        "{}".into()
+                    } else {
+                        self.joined(uses, |cap| cap.name.clone())
+                    });
+                }
                 out
+            }
+            TypeKind::At { inner, name } => {
+                let inner = if matches!(inner.kind, TypeKind::View { .. } | TypeKind::Array { .. })
+                {
+                    self.type_text(inner)
+                } else {
+                    self.type_operand_text(inner)
+                };
+                format!("{inner} @{}", name.name)
             }
             TypeKind::Region { inner, region } => {
                 format!("{} @{}", self.type_operand_text(inner), region.name)
@@ -169,10 +194,31 @@ impl Printer<'_> {
                 | TypeKind::View { .. }
                 | TypeKind::Array { .. }
                 | TypeKind::Refined { .. }
+                | TypeKind::At { .. }
         ) {
             format!("({text})")
         } else {
             text
+        }
+    }
+    fn list_type_text(&self, t: &Type) -> String {
+        let text = self.type_text(t);
+        if self.type_has_uses(t) {
+            format!("({text})")
+        } else {
+            text
+        }
+    }
+    fn type_has_uses(&self, t: &Type) -> bool {
+        match &t.kind {
+            TypeKind::Fn { uses, .. } => uses.is_some(),
+            TypeKind::View { elem, .. }
+            | TypeKind::Array { elem, .. }
+            | TypeKind::Newtype(elem)
+            | TypeKind::At { inner: elem, .. }
+            | TypeKind::Region { inner: elem, .. }
+            | TypeKind::Refined { inner: elem, .. } => self.type_has_uses(elem),
+            _ => false,
         }
     }
     fn return_type_text(&self, t: &Type) -> String {
@@ -185,13 +231,13 @@ impl Printer<'_> {
     }
     fn return_type_has_effects(&self, t: &Type) -> bool {
         match &t.kind {
-            TypeKind::Fn { effects, .. } => effects.is_some(),
+            TypeKind::Fn { effects, uses, .. } => effects.is_some() || uses.is_some(),
             TypeKind::View { elem, .. }
             | TypeKind::Array { elem, .. }
             | TypeKind::Newtype(elem) => self.return_type_has_effects(elem),
-            TypeKind::Region { inner, .. } | TypeKind::Refined { inner, .. } => {
-                self.return_type_has_effects(inner)
-            }
+            TypeKind::Region { inner, .. }
+            | TypeKind::At { inner, .. }
+            | TypeKind::Refined { inner, .. } => self.return_type_has_effects(inner),
             _ => false,
         }
     }
@@ -305,6 +351,23 @@ impl Printer<'_> {
                     }
                     TypeDef::Alias(t) => out.push_str(&format!(" = {}", self.type_text(t))),
                     TypeDef::Opaque => {}
+                    TypeDef::Projection { source, fields } | TypeDef::Patch { source, fields } => {
+                        let suffix = if matches!(t.def, TypeDef::Patch { .. }) {
+                            ".patch "
+                        } else {
+                            "."
+                        };
+                        let fields = self.joined(fields, |f| match &f.target {
+                            Some(target) => format!("{}: {}", f.name.name, target.name),
+                            None => f.name.name.clone(),
+                        });
+                        let fields = if fields.is_empty() {
+                            "{}".into()
+                        } else {
+                            format!("{{ {fields} }}")
+                        };
+                        out.push_str(&format!(" = {}{suffix}{fields}", self.path_text(source)));
+                    }
                 }
             }
             ItemKind::Enum(e) => {
@@ -319,7 +382,7 @@ impl Printer<'_> {
                         VariantPayload::Unit => {}
                         VariantPayload::Tuple(ts) => out.push_str(&format!(
                             "({})",
-                            self.joined(ts, |value| self.type_text(value))
+                            self.joined(ts, |value| self.list_type_text(value))
                         )),
                         VariantPayload::Record(fs) => {
                             out.push_str(&format!(" {}", self.record_fields(fs, depth + 1)))

@@ -1,0 +1,14 @@
+#[id("5229d93da7c6")]
+test "old client response stays byte identical and its name-only edit still works" {
+  let caps = Caps.fake()
+  caps.fs.seed("/profiles/profile.json", b"{}")
+  let dir = caps.fs.write_dir("/profiles").unwrap()
+  assert save(dir, initial()).is_ok()
+  let ui = form(initial())
+  assert submit(dir, ui, b"{\"name\":\"Grace\"}").is_ok()
+  let legacy = LegacyProfile.from(load(dir).unwrap())
+  let mut out = List.empty()
+  json.encode(legacy, out)
+  assert bytes.from_list(out) == b"{\"id\":7,\"name\":\"Grace\"}"
+  assert json.decode<LegacyProfile>(out, json.limits()).unwrap().name == "Grace"
+}

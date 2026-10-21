@@ -26,6 +26,9 @@ pub(crate) fn execute_budget(
         out.emit(r);
         return Ok(0);
     }
+    if matches!(kind, "interface" | "expand") {
+        return crate::interface::execute(kind, subject, out);
+    }
     if kind == "context" {
         return crate::context::execute(subject, budget, out);
     }
@@ -312,6 +315,7 @@ fn capabilities(c: &Compilation, out: &mut Json) {
     out.set("items", Json::Array(items));
     let Some(tables) = &c.tables else {
         out.set("bounds", "unknown");
+        out.set("footprints", "unknown");
         return;
     };
     let capability = |ty: &Ty| match ty {
@@ -412,6 +416,7 @@ fn capabilities(c: &Compilation, out: &mut Json) {
     out.set("transfers", Json::Array(transfers));
     out.set("bounds", "unknown");
     out.set("aggregate_capture_authority", "unknown");
+    out.set("footprints", Json::Array(crate::interface::footprints(c)));
 }
 
 pub(crate) fn effects(c: &Compilation) -> Vec<Json> {
@@ -557,20 +562,46 @@ pub(crate) fn type_name(t: &Ty, tables: &Tables) -> String {
         Ty::Fn {
             is_async,
             params,
+            param_modes,
             ret,
             effects,
-        } => format!(
-            "{}fn({}) -> {} ! {{{}}}",
-            if *is_async { "async " } else { "" },
-            list(params),
-            type_name(ret, tables),
-            effects
-                .effects
+            uses,
+        } => {
+            let params = params
                 .iter()
-                .map(|e| e.name())
+                .enumerate()
+                .map(|(i, ty)| {
+                    let mode = match param_modes.get(i).copied().unwrap_or(ParamMode::Default) {
+                        ParamMode::Default => "",
+                        ParamMode::Own => "own ",
+                        ParamMode::Inout => "inout ",
+                        ParamMode::Read => "read ",
+                    };
+                    format!("{mode}{}", type_name(ty, tables))
+                })
                 .collect::<Vec<_>>()
-                .join(", ")
-        ),
+                .join(", ");
+            let mut name = format!(
+                "{}fn({params}) -> {} ! {{{}}}",
+                if *is_async { "async " } else { "" },
+                type_name(ret, tables),
+                effects
+                    .effects
+                    .iter()
+                    .map(|e| e.name())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            );
+            if let Some(uses) = uses {
+                name.push_str(" uses ");
+                name.push_str(&if uses.is_empty() {
+                    "{}".into()
+                } else {
+                    uses.join(", ")
+                });
+            }
+            name
+        }
         Ty::Adt { def, args } => format!(
             "{}{}",
             tables.def(*def).name,

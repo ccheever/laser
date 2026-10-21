@@ -1,8 +1,11 @@
+mod access;
+mod buffers;
 mod call;
 mod capture;
 mod contracts;
 mod derive;
 mod expr;
+mod generated;
 mod pattern;
 mod places;
 pub mod program;
@@ -41,6 +44,8 @@ pub struct Evaluator<'a> {
     pub cx: &'a mut TaskContext,
     pub(crate) depth: usize,
     captures: Vec<Vec<laser_core::Json>>,
+    view_bindings: Vec<BTreeMap<laser_sema::DefId, Place>>,
+    temporary_views: Vec<BTreeMap<laser_core::NodeId, Value>>,
     schema_types: Vec<laser_sema::Ty>,
     type_args: std::collections::HashMap<laser_sema::DefId, laser_sema::Ty>,
 }
@@ -63,6 +68,8 @@ impl<'a> Evaluator<'a> {
             cx,
             depth: 0,
             captures: vec![],
+            view_bindings: vec![],
+            temporary_views: vec![],
             schema_types: vec![],
             type_args: std::collections::HashMap::new(),
         }

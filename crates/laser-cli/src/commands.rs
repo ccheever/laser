@@ -1,6 +1,6 @@
 use crate::{
     args::{Command, HELP},
-    backend, conformance, format,
+    conformance, format,
     input::Inputs,
     output::{Output, record},
     query, why,
@@ -28,17 +28,10 @@ impl Compilation {
         let mut files = Vec::new();
         let mut next = 0;
         for source in inputs.sources.files() {
-            match backend::call("parser", || {
-                laser_syntax::parse_file(source.id, &source.text, next, &mut parse_diags)
-            }) {
-                Ok((file, id)) => {
-                    files.push(file);
-                    next = id;
-                }
-                Err(message) => {
-                    parse_diags.error("E_UNSUPPORTED", Span::new(source.id, 0, 0), message)
-                }
-            }
+            let (file, id) =
+                laser_syntax::parse_file(source.id, &source.text, next, &mut parse_diags);
+            files.push(file);
+            next = id;
         }
         let mut check_diags = Diagnostics::new();
         let sources = inputs.sources.files();
@@ -70,16 +63,12 @@ impl Compilation {
             })
             .collect::<Vec<_>>();
         let tables = if check && !files.is_empty() {
-            match backend::call("semantic checker", || {
-                // @ref LLP 0001.002#3-modules-packages-and-visibility — directories are modules
-                laser_sema::check_package_with_paths(&files, &module_paths, &mut check_diags)
-            }) {
-                Ok(tables) => Some(tables),
-                Err(message) => {
-                    check_diags.error("E_UNSUPPORTED", files[0].span, message);
-                    None
-                }
-            }
+            // @ref LLP 0001.002#3-modules-packages-and-visibility — directories are modules
+            Some(laser_sema::check_package_with_paths(
+                &files,
+                &module_paths,
+                &mut check_diags,
+            ))
         } else {
             None
         };
@@ -174,6 +163,14 @@ pub(crate) fn execute(
             c.summary("check", started, out);
             Ok(i32::from(c.errors() != 0))
         }
+        Command::CheckStubBodies(file) => {
+            let started = Instant::now();
+            let c = crate::stub_bodies::load(&file)?;
+            c.diagnostics(out);
+            c.enforcement(out);
+            c.summary("check", started, out);
+            Ok(i32::from(c.errors() != 0))
+        }
         Command::Run(path, target, _) => run_program(&path, &target, out),
         Command::Test(path, filter) => test_program(&path, filter.as_deref(), out),
         Command::Fmt(paths, check) => format::execute(&paths, check, out),
@@ -223,39 +220,25 @@ fn run_program(path: &str, target: &str, out: &mut Output<'_>) -> Result<i32, St
     if c.errors() == 0 && target == "pilot" {
         if let Some(tables) = &c.tables {
             let mut diags = Diagnostics::new();
-            match backend::call("Pilot evaluator", || {
-                laser_pilot::run_main(&c.files, tables, &mut diags)
-            }) {
-                Ok(report) => {
-                    status = report.status;
-                    if status == "error" {
-                        // LANE-STUB: Pilot RunReport lacks the returned error; use its root value snapshot.
-                        if let Some(value) = report
-                            .trace
-                            .iter()
-                            .rev()
-                            .find(|event| {
-                                event.get("kind").and_then(Json::as_str) == Some("value")
-                                    && event.get("task").and_then(Json::as_i64) == Some(0)
-                            })
-                            .and_then(|event| event.get("value"))
-                        {
-                            let mut error = record("error", &c.inputs.revision);
-                            error.set(
-                                "message",
-                                format!("main returned Err: {}", value.to_string_compact()),
-                            );
-                            error.set("value", value.clone());
-                            out.run_error(error);
-                        }
+            let report = laser_pilot::run_main(&c.files, tables, &mut diags);
+            {
+                status = report.status;
+                if status == "error" {
+                    if let Some(value) = &report.returned_error {
+                        let mut error = record("error", &c.inputs.revision);
+                        error.set(
+                            "message",
+                            format!("main returned Err: {}", value.to_string_compact()),
+                        );
+                        error.set("value", value.clone());
+                        out.run_error(error);
                     }
-                    for mut event in report.trace {
-                        event.set("revision", c.inputs.revision.as_str());
-                        out.emit(event);
-                    }
-                    stdout = report.stdout;
                 }
-                Err(message) => diags.error("E_UNSUPPORTED", c.files[0].span, message),
+                for mut event in report.trace {
+                    event.set("revision", c.inputs.revision.as_str());
+                    out.emit(event);
+                }
+                stdout = report.stdout;
             }
             entry_error = status == "error" && diags.has_errors();
             diags.sort();
@@ -282,7 +265,15 @@ fn run_program(path: &str, target: &str, out: &mut Output<'_>) -> Result<i32, St
 
 fn test_program(path: &str, filter: Option<&str>, out: &mut Output<'_>) -> Result<i32, String> {
     let started = Instant::now();
-    let c = Compilation::load(&[path.into()], true)?;
+    // Query/stub checking already treats conventional negative fixtures and
+    // nested packages as independent programs; package test discovery must agree.
+    let root = Path::new(path);
+    let paths = if root.is_dir() && crate::input::laser_package(root) {
+        crate::query_support::source_paths(root, true)?
+    } else {
+        vec![path.into()]
+    };
+    let c = Compilation::load(&paths, true)?;
     c.diagnostics(out);
     c.enforcement(out);
     let mut passed = 0usize;

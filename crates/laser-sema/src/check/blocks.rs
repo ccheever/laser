@@ -153,6 +153,7 @@ impl Checker<'_> {
                 diverged = true;
             }
             self.record(s.id, &result);
+            self.record_view_lifetimes(s);
         }
         let scope = self.scopes.pop().unwrap_or_default();
         let cleanups = self.tables.cleanups.get(&b.id).cloned().unwrap_or_default();
@@ -202,6 +203,7 @@ impl Checker<'_> {
                 let got = self.expr(init, want.as_ref());
                 self.consume(init, &got);
                 self.pattern(pat, &got, *mutable);
+                self.pattern_access(pat, init);
                 self.require_irrefutable(pat, &got);
                 let destination = self
                     .tables
@@ -267,7 +269,16 @@ impl Checker<'_> {
                 } else {
                     self.expr(target, None)
                 };
-                self.mutable_place(target, &ty);
+                let rebind = matches!(target.kind, ExprKind::Path(_))
+                    && self.place_def(target).is_some_and(|d| {
+                        self.tables.def(d).kind == DefKind::Local && self.tables.def(d).mutable
+                    });
+                // Rebinding changes an alias's permissions, but still conflicts
+                // with a record update borrowing the destination's storage.
+                self.check_update_place(target);
+                if !rebind {
+                    self.check_mutable_access(target, &ty);
+                }
                 let t = self.expr(value, Some(&ty));
                 self.consume(value, &t);
                 let destination = self.place_def(target);
@@ -294,6 +305,7 @@ impl Checker<'_> {
                     self.replace_place(target, &t);
                     if matches!(target.kind, ExprKind::Path(_)) {
                         self.bind_callable(d, value);
+                        self.bind_access(d, value);
                     }
                     if matches!(target.kind, ExprKind::Path(_)) {
                         self.bind_closure(d, value);
@@ -325,6 +337,7 @@ impl Checker<'_> {
                         self.expect(&ty, &want, b.span);
                     }
                     let d = self.bind(&b.name, DefKind::Provided, ty, false, None);
+                    self.bind_access(d, &b.value);
                     self.tables.resolutions.insert(b.id, Res::Def(d));
                     self.provided.push(b.name.name.clone());
                 }

@@ -35,6 +35,16 @@ fn item(i: &Item, out: &mut Vec<(NodeId, Span)>) {
             TypeDef::Record(fs) => fields(fs, out),
             TypeDef::Alias(t) => ty(t, out),
             TypeDef::Opaque => {}
+            TypeDef::Projection { source, fields } | TypeDef::Patch { source, fields } => {
+                path(source, out);
+                for field in fields {
+                    out.push((field.id, field.span));
+                    out.push((field.name.id, field.name.span));
+                    if let Some(target) = &field.target {
+                        out.push((target.id, target.span));
+                    }
+                }
+            }
         },
         ItemKind::Enum(e) => {
             for v in &e.variants {
@@ -88,7 +98,9 @@ fn fields(fs: &[Field], out: &mut Vec<(NodeId, Span)>) {
     }
 }
 fn path(p: &Path, out: &mut Vec<(NodeId, Span)>) {
+    out.push((p.id, p.span));
     for s in &p.segments {
+        out.push((s.name.id, s.name.span));
         for t in &s.args {
             ty(t, out);
         }
@@ -107,7 +119,16 @@ fn ty(t: &Type, out: &mut Vec<(NodeId, Span)>) {
                 ty(t, out);
             }
         }
-        TypeKind::Fn { params, ret, .. } => {
+        TypeKind::At { inner, name } => {
+            ty(inner, out);
+            out.push((name.id, name.span));
+        }
+        TypeKind::Fn {
+            params, ret, uses, ..
+        } => {
+            if let Some(uses) = uses {
+                out.extend(uses.iter().map(|i| (i.id, i.span)));
+            }
             for t in params {
                 ty(t, out);
             }

@@ -1,7 +1,7 @@
 # Conformance fixtures
 
 [observed] `cargo test -p laser-cli --test conformance -- --nocapture` runs
-**91 verified fixtures** here and **12 subscription counterexamples** under
+**133 verified fixtures**, **zero unverified inputs** here, and **12 subscription counterexamples** under
 `examples/subscription/negative/`. `laser --list-fixtures` reports the main
 corpus by area, mode and expectation. Every fixture executes; independent
 failures are collected. Unverified fixtures never count as verified passes.
@@ -38,8 +38,10 @@ an embedded newline and no final newline using a file. Determinism fixtures
 replay exit status, records and application stdout byte for byte. The runner
 regressions reject a changed stdout stream even when all records match.
 
-[observed] All **66 runtime goldens** across both directories were reviewed
-against the fixture notes before recording. They retain enforcement records,
+[observed] There are **91 runtime goldens** across both directories (83 here,
+eight subscription negatives). Composition goldens were reviewed
+against their notes before recording, including the four legal-origin rewrites
+documented below. They retain enforcement records,
 full traces, traps and assertion subexpressions, diagnostics and terminal
 results. Formatting changes source coordinates; these remain pinned rather
 than normalized away. The printer writes record forms and identities, and the
@@ -70,11 +72,59 @@ The iteration-two additions cover:
 
 [observed] `E_INFERENCE_BUDGET` has only a checker-internal test override,
 not a CLI override; the checker suite tests deterministic exhaustion. Typed
-JSON decode/from_value fixtures use explicit type arguments: inferred calls
-currently pass checking but trap in Pilot, documented with a reproducer in
-`REPORT.md`. No compiler implementation was changed by this corpus lane.
+JSON decode/from_value fixtures use explicit type arguments; this corpus
+does not establish inferred decoder behavior. No compiler implementation
+was changed by this corpus lane.
 
 [observed] The `.session.jsonl` proposal scripts remain unverified as standalone
 files. Live-pipe CLI integration tests adapt their requests and verify generation
 fences, refusal after a trap, explicit completion delivery, and pending/drained
 retention. Ordinary successful execution makes no additional session claim.
+
+
+## Composition fixtures
+
+[observed] Iteration-three coverage includes single-origin results and their storage,
+await, handle-crossing, alias-write, and return-delivery restrictions; Slice
+and Cursor bounds and advancement; read aliases, listener reentry, helper and
+clone escapes, exclusive callback conflicts, inference, and unread siblings;
+nominal projections, nested conversions, patch JSON, derived From and `?`;
+authority bounds, trait adapters, and instance boundary/fault/restart behavior.
+
+[observed] CLI regressions inspect generated sources, derived purity, unknown
+callback footprints, real W_READ_REDUNDANT production and formatting, and
+parent-root preservation across a child fault. The existing seven-facet query
+regression checks byte stability and body-only hash stability. A checked
+Pilot session test compares Arc backing identities for Slice/sub and verifies
+that a small subrange retains the whole backing. These are Pilot semantics,
+not native allocation or latency measurements.
+
+[observed] `views/result_return_delivery` implements an explicit queued
+listener resource whose close delivers at function return. Its golden orders
+view reservation, notification, then E_ACCESS_CONFLICT before the caller's
+first use. `read/listener_write` pins first-touch reservation, reentrant
+notification, then the same conflict. Fatal-trap retention is not normal
+cleanup and is not reinterpreted as a successful drain.
+
+[observed] The header, alias-write, return-delivery, and exclusive-callback
+fixtures lend a `List<u8>` field owned by a value parameter. The alias and
+callback cases wrap that value in an outer object, preserving the second
+handle and its dynamic reservation conflict. The header fixture reads `AB`,
+mutates after last use, then reads `ZB`. `views/origin_through_handle` rejects
+the former object-parameter/bytes-field shape with only `E_VIEW_ORIGIN`.
+`shapes/ambiguous_from` expects only `E_AMBIGUOUS_FROM`; the rejected derive
+does not also require a missing `From` bound.
+
+[observed] `instances/fault_restart` pins identical live/reachable counts (6),
+zero pending operations, and unchanged root sets before/after the fault.
+Temporary result allocations change collectable counts. It verifies Trapped
+with an empty abandoned list, Closed on the next call, and fresh state after
+restart. It does not claim pending-I/O retirement.
+
+[observed] `instances/pending_fault` and `instances/lost_ack_fault` are verified
+test-mode fixtures using the amended async handler contract. Pilot's
+`checked_child_falsifiers_expose_retirement_through_instance_trace` checks
+their separate child traces: two retirements for the pending write/read case,
+one for the lost-ack case, one abandoned recovery each, and no child cleanup
+notification. Their parent goldens verify the fault, Closed fencing, restart,
+and zero pending operations after drain.

@@ -21,7 +21,24 @@ impl Evaluator<'_> {
         if let Some(ty) = generic {
             self.schema_types.push(ty);
         }
-        let result = self.expr_inner(expr);
+        let mut result = self.expr_inner(expr);
+        if let Some(def) = self.program.tables.view_returns.get(&expr.id).copied() {
+            result = match result {
+                Ok(value) => self.result_view(def, value),
+                Err(Flow::Return(value)) => self
+                    .result_view(def, value)
+                    .map_or_else(Err, |value| Err(Flow::Return(value))),
+                other => other,
+            };
+        }
+        if let Some(loan) = self.program.tables.view_loans.get(&expr.id) {
+            let mode = loan.mode;
+            let mutable = matches!(
+                self.program.tables.ty(expr.id),
+                Some(Ty::View { mutable: true, .. })
+            );
+            result = result.and_then(|value| self.view_result_mode(value, mode, mutable));
+        }
         if has_generic {
             self.schema_types.pop();
         }
@@ -29,6 +46,16 @@ impl Evaluator<'_> {
             self.type_args = saved_types;
         }
         if let Ok(value) = &result {
+            if self
+                .program
+                .tables
+                .view_temporary_last_uses
+                .contains_key(&expr.id)
+            {
+                if let Some(temporaries) = self.temporary_views.last_mut() {
+                    temporaries.insert(expr.id, value.clone());
+                }
+            }
             self.capture_expression(expr, value);
         }
         result.map_err(|flow| match flow {
@@ -60,7 +87,7 @@ impl Evaluator<'_> {
                     .copied()
                     .ok_or_else(|| Trap::unsupported("checked record update missing"))?;
                 let mark = self.temp_len();
-                let guard_mark = self.cx.world().reservations.len();
+                let guard_mark = self.cx.world().reservation_mark();
                 let result = (|| {
                     let place = if self.is_place(base) {
                         Some(self.place(base)?)
@@ -108,7 +135,7 @@ impl Evaluator<'_> {
                 })();
                 self.temp_truncate(mark);
                 if let Some(world) = self.cx.world.as_mut() {
-                    world.reservations.truncate(guard_mark);
+                    world.release_call_reservations(guard_mark);
                 }
                 result
             }
@@ -170,6 +197,13 @@ impl Evaluator<'_> {
                     }
                 }
                 Ok(Value::Function { name, def })
+            }
+            ExprKind::Index { base, index } if matches!(index.kind, ExprKind::Range { .. }) => {
+                let exclusive = matches!(
+                    self.program.tables.ty(e.id),
+                    Some(Ty::View { mutable: true, .. })
+                );
+                self.slice_expression(base, index, exclusive)
             }
             ExprKind::Field { .. } | ExprKind::Index { .. } => {
                 if self.is_place(e) {
@@ -262,7 +296,7 @@ impl Evaluator<'_> {
                     kind,
                 })
             }
-            ExprKind::Call { callee, args } => self.call_expr(callee, args),
+            ExprKind::Call { callee, args } => self.call_expr(e.id, callee, args),
             ExprKind::MethodCall {
                 receiver,
                 method,
@@ -280,17 +314,17 @@ impl Evaluator<'_> {
                 }
             }
             ExprKind::Match { scrutinee, arms } => {
+                let scopes = self.read_binding_scopes(scrutinee);
                 let value = self.expr(scrutinee)?;
                 let operand = self.temp_len();
                 self.temp_push(value);
                 let result = (|| {
                     for arm in arms {
-                        if let Some(bindings) =
-                            self.match_pattern(&arm.pat, self.operand(operand))?
-                        {
+                        let value = self.operand(operand).clone();
+                        if let Some(bindings) = self.match_pattern(&arm.pat, &value, &scopes)? {
                             self.push_frame();
                             for (name, value) in bindings {
-                                self.bind(name, value);
+                                self.bind_read_value(name, value, &scopes);
                             }
                             let result = (|| {
                                 if let Some(guard) = &arm.guard {
@@ -346,7 +380,12 @@ impl Evaluator<'_> {
             },
             ExprKind::Closure { params, body } => {
                 let env = self.capture(e.id, body, params)?;
+                let modes = match self.program.tables.ty(e.id) {
+                    Some(Ty::Fn { param_modes, .. }) => param_modes.clone(),
+                    _ => vec![],
+                };
                 let r = self.cx.world_mut().heap.alloc(Payload::Closure {
+                    modes,
                     params: params.clone(),
                     body: Arc::new((**body).clone()),
                     env,
@@ -392,6 +431,34 @@ impl Evaluator<'_> {
                         variant: 0,
                         ..
                     } => {
+                        let mut v = v;
+                        if let Value::Enum {
+                            def: RESULT,
+                            variant: 1,
+                            payload,
+                        } = &mut v
+                        {
+                            if let Some(def) =
+                                self.program.tables.try_conversions.get(&e.id).copied()
+                            {
+                                let saved = self.type_args.clone();
+                                if let Some(args) =
+                                    self.program.tables.try_conversion_args.get(&e.id)
+                                {
+                                    let sig = &self.program.tables.fn_sigs[&def];
+                                    for (generic, ty) in sig.generics.iter().zip(args) {
+                                        self.type_args.insert(
+                                            *generic,
+                                            super::schema::substitute(ty, &saved),
+                                        );
+                                    }
+                                }
+                                let converted =
+                                    self.call_function_values(def, vec![payload[0].clone()]);
+                                self.type_args = saved;
+                                payload[0] = converted?;
+                            }
+                        }
                         let task = self.cx.task;
                         self.cx
                             .world_mut()
@@ -629,6 +696,7 @@ impl Evaluator<'_> {
         iter: &Expr,
         body: &Block,
     ) -> EvalResult {
+        let scopes = self.read_binding_scopes(iter);
         let place = if self.is_place(iter) {
             Some(self.place(iter)?)
         } else {
@@ -638,6 +706,11 @@ impl Evaluator<'_> {
             self.cx.world().read(place)?
         } else {
             self.expr(iter)?
+        };
+        let value = if matches!(value, Value::View { .. }) {
+            self.materialize_view(&value)?
+        } else {
+            value
         };
         let guard = place
             .as_ref()
@@ -677,13 +750,13 @@ impl Evaluator<'_> {
                 };
                 index += 1;
                 let bindings = self
-                    .match_pattern(pat, &value)?
+                    .match_pattern(pat, &value, &scopes)?
                     .ok_or_else(|| Trap::type_error("loop binding pattern"))?;
                 drop(value);
                 self.push_frame();
                 let result = (|| {
                     for (name, value) in bindings {
-                        self.bind(name, value);
+                        self.bind_read_value(name, value, &scopes);
                     }
                     self.block(body)
                 })();

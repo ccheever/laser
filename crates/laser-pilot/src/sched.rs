@@ -561,8 +561,14 @@ impl Scheduler {
     }
 
     pub fn run_until_idle(&mut self) -> RuntimeResult<()> {
+        self.run_until(None)
+    }
+    pub(crate) fn run_until_task(&mut self, root: TaskId) -> RuntimeResult<()> {
+        self.run_until(Some(root))
+    }
+    fn run_until(&mut self, root: Option<TaskId>) -> RuntimeResult<()> {
         loop {
-            if !self.world().valid {
+            if !self.world().valid || root.is_some_and(|task| self.result(task).is_some()) {
                 return Ok(());
             }
             if let Some(task) = self.world().schedule.runnable.front().copied() {

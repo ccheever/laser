@@ -50,7 +50,8 @@ impl Evaluator<'_> {
             let place = self
                 .lookup(&name)
                 .ok_or_else(|| Trap::new("E_UNRESOLVED_NAME", format!("capture {name}")))?;
-            let captured = match mode {
+            let scopes = place.read_scopes.clone();
+            let mut captured = match mode {
                 CaptureMode::View => place,
                 CaptureMode::Copy => {
                     let value = self.cx.world().read(&place)?;
@@ -62,6 +63,9 @@ impl Evaluator<'_> {
                     self.cx.world_mut().heap.cell(value)
                 }
             };
+            captured.read_scopes.extend(scopes);
+            captured.read_scopes.sort_unstable();
+            captured.read_scopes.dedup();
             env.insert(name, captured);
         }
         Ok(vec![env])

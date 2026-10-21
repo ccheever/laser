@@ -8,86 +8,15 @@ use crate::{
 use laser_core::Json;
 use laser_sema::{DefId, Tables, Ty};
 use laser_syntax::ast::*;
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    path::Path as FsPath,
-};
+use std::collections::{BTreeMap, BTreeSet};
 
 pub(crate) fn execute(subject: &str, budget: usize, out: &mut Output<'_>) -> Result<i32, String> {
-    let (path, name) = q::split_subject(subject);
-    let c = if name.is_some() {
-        q::load_file_package(path)?
-    } else {
-        // An identity is package-local. Find its source before loading its package,
-        // so unrelated examples and negative fixtures cannot invalidate the task.
-        let paths = q::source_paths(FsPath::new("."), false)?;
-        let mut found = Vec::new();
-        for path in paths {
-            let inputs = crate::input::Inputs::read(std::slice::from_ref(&path))?;
-            let parsed = Compilation::from_inputs(inputs, false)?;
-            if q::items(&parsed)
-                .iter()
-                .any(|(_, item)| identity(item).as_deref() == Some(subject))
-            {
-                found.push(path);
-            }
-        }
-        if found.len() != 1 {
-            return Err(format!(
-                "item identity `{subject}` matched {} files; use file:name for an item without an id",
-                found.len()
-            ));
-        }
-        q::load_file_package(&found[0])?
-    };
-    let canonical = if name.is_some() {
-        Some(std::fs::canonicalize(path).map_err(|e| e.to_string())?)
-    } else {
-        None
-    };
-    let mut candidates = q::items(&c)
-        .into_iter()
-        .filter(|(n, item)| {
-            if let Some(name) = name {
-                n == name
-                    && canonical
-                        .as_ref()
-                        .is_some_and(|p| &c.inputs.canonical_paths[item.span.file.0 as usize] == p)
-            } else {
-                identity(item).as_deref() == Some(subject)
-            }
-        })
-        .collect::<Vec<_>>();
-    if candidates.len() > 1 {
-        let bodies = candidates.iter().filter(|(_, item)| matches!(&item.kind, ItemKind::Fn(f) if !matches!(f.body, FnBody::None))).cloned().collect::<Vec<_>>();
-        let definitions = candidates
-            .iter()
-            .filter_map(|(_, item)| c.tables.as_ref().and_then(|t| q::definition(t, item)))
-            .collect::<BTreeSet<_>>();
-        if bodies.len() == 1 && definitions.len() == 1 {
-            candidates = bodies;
-        }
-    }
-    if candidates.len() != 1 {
-        return Err(format!(
-            "item `{subject}` matched {} declarations",
-            candidates.len()
-        ));
-    }
-    let (name, item) = &candidates[0];
+    let c = q::load_subject(subject)?;
+    let (name, item) = q::select(&c, subject)?;
     // All current diagnostics on the item live inside the budgeted task; no
     // unbudgeted diagnostic stream can duplicate or destabilize the response.
-    out.emit(build(&c, name, item, budget));
+    out.emit(build(&c, &name, item, budget));
     Ok(i32::from(c.errors() != 0))
-}
-fn identity(item: &Item) -> Option<String> {
-    item.attr("id")
-        .and_then(|a| a.args.first())
-        .and_then(|a| match a {
-            AttrArg::Str(_, s) => Some(s.clone()),
-            AttrArg::Ident(i) => Some(i.name.clone()),
-            _ => None,
-        })
 }
 fn type_dependencies(ty: &Ty, defs: &mut BTreeSet<DefId>) {
     match ty {
@@ -155,6 +84,7 @@ fn interface(t: &Tables, id: DefId) -> Json {
                 match mode {
                     ParamMode::Own => "own ",
                     ParamMode::Inout => "inout ",
+                    ParamMode::Read => "read ",
                     _ => "",
                 }
             ));
@@ -165,6 +95,7 @@ fn interface(t: &Tables, id: DefId) -> Json {
                 match mode {
                     ParamMode::Own => "own ",
                     ParamMode::Inout => "inout ",
+                    ParamMode::Read => "read ",
                     _ => "",
                 },
                 t.def(*id).name,
@@ -455,7 +386,7 @@ pub(crate) fn build(c: &Compilation, name: &str, item: &Item, budget: usize) -> 
     r.set("query", "context");
     r.set(
         "id",
-        identity(item)
+        q::identity(item)
             .unwrap_or_else(|| format!("{}:{name}", c.inputs.sources.path(item.span.file))),
     );
     r.set("name", name);
@@ -465,6 +396,23 @@ pub(crate) fn build(c: &Compilation, name: &str, item: &Item, budget: usize) -> 
         "span",
         laser_core::diag::span_json(&c.inputs.sources, item.span),
     );
+    r.set(
+        "pure",
+        crate::interface::purity(c, item)
+            .map(Json::Bool)
+            .unwrap_or(Json::Null),
+    );
+    r.set(
+        "purity_origin",
+        if crate::interface::purity(c, item).is_some() {
+            "checker"
+        } else {
+            "unknown"
+        },
+    );
+    r.set("summary_hash", crate::interface::summary_hash(c, item));
+    r.set("summary_status", crate::interface::summary_status(c, item));
+    r.set("hash_use", "presentation");
     r.set("budget_tokens", budget);
     let mut diagnostics = c
         .parse_diags

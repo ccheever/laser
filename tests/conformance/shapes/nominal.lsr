@@ -1,0 +1,20 @@
+//! mode: check
+//! expect: error E_TYPE_MISMATCH
+//! note: Projection conversion must be explicit; the source is not a subtype.
+
+#[id("8b9a9999a9d8")]
+value type Article = {
+  title: string,
+  secret: string,
+}
+
+#[id("0dab6fc4df83")]
+value type Card = Article.{ title }
+
+#[id("22884dbc18d5")]
+fn consume(card: Card) {}
+
+#[id("2aba903a4176")]
+fn invalid(article: Article) {
+  consume(article)
+}

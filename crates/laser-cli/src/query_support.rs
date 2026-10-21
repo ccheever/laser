@@ -133,11 +133,22 @@ pub(crate) fn load_file_package(path: &str) -> Result<Compilation, String> {
     let root = file
         .parent()
         .and_then(|parent| parent.ancestors().find(|p| crate::input::laser_package(p)));
-    let paths = match root {
+    let mut paths = match root {
         Some(root) => source_paths(root, true)?,
         None => vec![file.to_string_lossy().into_owned()],
     };
-    Compilation::load(&paths, true)
+    // Excluded fixtures are independent programs. Selecting one explicitly
+    // must never silently check its enclosing positive package instead.
+    if !paths.iter().any(|path| FsPath::new(path) == file) {
+        paths = vec![file.to_string_lossy().into_owned()];
+    }
+    let c = Compilation::load(&paths, true)?;
+    if !c.inputs.canonical_paths.contains(&file) {
+        return Err(format!(
+            "requested source file {path} is not in the loaded compilation"
+        ));
+    }
+    Ok(c)
 }
 // Negative conformance fixtures are separate packages, not imported source.
 pub(crate) fn source_paths(root: &FsPath, package: bool) -> Result<Vec<String>, String> {
@@ -167,10 +178,16 @@ pub(crate) fn source_paths(root: &FsPath, package: bool) -> Result<Vec<String>, 
         entries.sort();
         for path in entries {
             let name = path.file_name().and_then(|s| s.to_str()).unwrap_or("");
-            if path.is_symlink()
-                || name.starts_with('.')
-                || matches!(name, "target" | "node_modules" | "negative")
-            {
+            if path.is_symlink() {
+                if package {
+                    errors.push(format!(
+                        "{}: symbolic links are not supported in source packages",
+                        path.display()
+                    ));
+                }
+                continue;
+            }
+            if name.starts_with('.') || matches!(name, "target" | "node_modules" | "negative") {
                 continue;
             }
             if path.is_dir() {
@@ -185,7 +202,14 @@ pub(crate) fn source_paths(root: &FsPath, package: bool) -> Result<Vec<String>, 
     }
     let mut paths = Vec::new();
     let mut errors = Vec::new();
-    walk(root, root, package, &mut paths, &mut errors);
+    if package && root.is_symlink() {
+        errors.push(format!(
+            "{}: symbolic links are not supported in source packages",
+            root.display()
+        ));
+    } else {
+        walk(root, root, package, &mut paths, &mut errors);
+    }
     if !errors.is_empty() {
         return Err(errors.join("\n"));
     }
@@ -354,6 +378,108 @@ fn walk_expr(e: &Expr, visit: &mut impl FnMut(&Expr), stmt: &mut impl FnMut(&Stm
     }
 }
 
+pub(crate) fn identity(item: &Item) -> Option<String> {
+    item.attr("id")
+        .and_then(|a| a.args.first())
+        .and_then(|a| match a {
+            AttrArg::Str(_, s) => Some(s.clone()),
+            AttrArg::Ident(i) => Some(i.name.clone()),
+            _ => None,
+        })
+}
+
+pub(crate) fn load_subject(subject: &str) -> Result<Compilation, String> {
+    load_preferred_subject(subject, None).map(|(c, _)| c)
+}
+
+pub(crate) fn load_preferred_subject(
+    subject: &str,
+    fallback: Option<&str>,
+) -> Result<(Compilation, String), String> {
+    let (path, name) = split_subject(subject);
+    if name.is_some() {
+        let c = load_file_package(path)?;
+        let selection = if matching_items(&c, subject)?.is_empty() {
+            fallback.unwrap_or(subject)
+        } else {
+            subject
+        };
+        return Ok((c, selection.into()));
+    }
+    let subjects = std::iter::once(subject).chain(fallback).collect::<Vec<_>>();
+    let mut found = vec![Vec::new(); subjects.len()];
+    for path in source_paths(FsPath::new("."), false)? {
+        let inputs = crate::input::Inputs::read(std::slice::from_ref(&path))?;
+        let parsed = Compilation::from_inputs(inputs, false)?;
+        for (index, subject) in subjects.iter().enumerate() {
+            if items(&parsed)
+                .iter()
+                .any(|(_, item)| identity(item).as_deref() == Some(*subject))
+            {
+                found[index].push(path.clone());
+            }
+        }
+    }
+    // An exact match wins even if it is ambiguous: a synthetic suffix must
+    // never hide duplicate identities or select a different declaration.
+    let index = found
+        .iter()
+        .position(|paths| !paths.is_empty())
+        .unwrap_or(0);
+    let subject = subjects[index];
+    let found = &found[index];
+    if found.len() != 1 {
+        return Err(format!(
+            "item identity `{subject}` matched {} files; use file:name for an item without an id",
+            found.len()
+        ));
+    }
+    Ok((load_file_package(&found[0])?, subject.into()))
+}
+
+fn matching_items<'a>(
+    c: &'a Compilation,
+    subject: &str,
+) -> Result<Vec<(String, &'a Item)>, String> {
+    let (path, name) = split_subject(subject);
+    let canonical = name
+        .map(|_| std::fs::canonicalize(path).map_err(|e| e.to_string()))
+        .transpose()?;
+    Ok(items(c)
+        .into_iter()
+        .filter(|(n, item)| match name {
+            Some(name) => {
+                n == name
+                    && canonical.as_ref() == c.inputs.canonical_paths.get(item.span.file.0 as usize)
+            }
+            None => identity(item).as_deref() == Some(subject),
+        })
+        .collect())
+}
+
+pub(crate) fn select<'a>(c: &'a Compilation, subject: &str) -> Result<(String, &'a Item), String> {
+    let mut candidates = matching_items(c, subject)?;
+    if candidates.len() > 1 {
+        let bodies = candidates.iter().filter(|(_, item)| {
+            matches!(&item.kind, ItemKind::Fn(f) if !matches!(f.body, FnBody::None))
+        }).cloned().collect::<Vec<_>>();
+        let definitions = candidates
+            .iter()
+            .filter_map(|(_, item)| c.tables.as_ref().and_then(|t| definition(t, item)))
+            .collect::<std::collections::BTreeSet<_>>();
+        if bodies.len() == 1 && definitions.len() == 1 {
+            candidates = bodies;
+        }
+    }
+    if candidates.len() != 1 {
+        return Err(format!(
+            "item `{subject}` matched {} declarations",
+            candidates.len()
+        ));
+    }
+    Ok(candidates.remove(0))
+}
+
 // Query substitution mirrors the checked representation without changing shared sema interfaces.
 pub(crate) fn substitute(
     ty: &laser_sema::Ty,
@@ -376,13 +502,17 @@ pub(crate) fn substitute(
         Ty::Fn {
             is_async,
             params,
+            param_modes,
             ret,
             effects,
+            uses,
         } => Ty::Fn {
             is_async: *is_async,
             params: params.iter().map(|t| substitute(t, vars)).collect(),
             ret: Box::new(substitute(ret, vars)),
             effects: effects.clone(),
+            param_modes: param_modes.clone(),
+            uses: uses.clone(),
         },
         _ => ty.clone(),
     }

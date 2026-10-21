@@ -1,0 +1,20 @@
+//! mode: test
+//! expect: trap E_ACCESS_CONFLICT
+//! note: First touch reserves the object until the read call ends; an alias write fails.
+
+#[id("18b8d19370e4")]
+object type State = {
+  n: i53,
+}
+
+#[id("03a5d4c14ee2")]
+fn probe(read state: State, alias: State) {
+  assert state.n == 1
+  alias.n = 2
+}
+
+#[id("478075f194bb")]
+test "alias during read" {
+  let state = State {n: 1}
+  probe(state, state)
+}

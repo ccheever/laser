@@ -61,6 +61,10 @@ pub trait Hash { fn hash(self) -> u64 }
 /// members are Schema gives them the `json` codec under the D.3 mapping.
 /// @ref LLP 0001.002#13-data-and-schemas
 pub trait Schema { fn schema_name(self) -> string }
+/// Conversion generated for projections (`B = A.{ … }`) and `#[derive(From)]`
+/// enums; `?` converts an error through a derived `From` only.
+/// @ref LLP 0001.019#3-data-shaping-two-generated-declaration-forms-and-one-derive — generated From
+pub trait From<T> { fn from(own x: T) -> Self }
 
 pub enum Ordering { Less, Equal, Greater }
 
@@ -444,6 +448,28 @@ impl Resolver {
   #[intrinsic("resolver.drain")] fn drain(self) -> Future<Result<List<Resolution>, Cancelled>> ! {io, async}
 }
 
+// ---------------------------------------------------------------------------
+// Child instances: a separate heap and loop behind a frozen-message boundary.
+// A trap in the child never damages the parent; the broker retires the
+// child's pending operations and lists its abandoned obligations.
+// @ref LLP 0001.019#5-failure-isolation-a-child-instance-as-a-library-construct
+// @ref LLP 0007#third-iteration--llp-0001019-the-six-composition-improvements — P30
+pub enum Fault { Trapped { code: string, message: string, abandoned: List<RecoveryId> }, Closed }
+
+#[builtin("instance")] pub resource Instance<Req, Resp> {
+  /// Tears the child down: pending operations retired, obligations listed as abandoned.
+  #[intrinsic("instance.close")] fn close(own self) ! {io}
+  /// `init` and `handle` must be function items, not closures; `Req` and
+  /// `Resp` must be handle-free. The child owns `caps`.
+  #[intrinsic("instance.spawn")] fn spawn<S, Req, Resp>(init: fn(Caps) -> S ! {alloc, io}, handle: async fn(inout S, Frozen<Req>) -> Frozen<Resp> ! {alloc, io, async, trap}, own caps: Caps) -> Result<Instance<Req, Resp>, Fault> ! {alloc, io}
+  /// Parks the caller until the child answers; `Err(Fault.Closed)` after a fault until `restart`.
+  #[intrinsic("instance.call")] fn call(self, own request: Frozen<Req>) -> Future<Result<Frozen<Resp>, Fault>> ! {io, async}
+  /// Rebuilds the child's state from `init` on a fresh heap; undoes no external write.
+  #[intrinsic("instance.restart")] fn restart(self) -> Result<(), Fault> ! {alloc, io}
+  /// Whether the child has faulted and not been restarted.
+  #[intrinsic("instance.faulted")] fn faulted(self) -> bool
+}
+
 #[builtin("net")] pub value type Net
 
 impl Net {
@@ -522,6 +548,43 @@ impl bytes {
   #[intrinsic("bytes.concat")] fn concat(self, other: bytes) -> bytes ! {alloc}
   #[intrinsic("bytes.to_list")] fn to_list(self) -> List<u8> ! {alloc}
   #[intrinsic("bytes.from_list")] fn from_list(xs: List<u8>) -> bytes ! {alloc}
+  /// A view of the whole payload, lent without a copy: the reservation belongs
+  /// to the view and is always shared-read because `bytes` is immutable.
+  /// @ref LLP 0001.019#1-zero-copy-apis-a-view-result-with-exactly-one-origin — Bytes.view
+  #[intrinsic("bytes.view")] fn view(self) -> []u8 @self
+}
+
+// ---------------------------------------------------------------------------
+// Zero-copy slices and cursors. A `Slice` is a handle plus two integers over
+// immutable backing: sub-slicing allocates nothing and reads need no guard;
+// the range is validated once at construction. A `Cursor` lends ranges of a
+// mutable buffer it owns; `take` advances and lends the taken range.
+// @ref LLP 0001.019#1-zero-copy-apis-a-view-result-with-exactly-one-origin — the library
+// @ref LLP 0007#third-iteration--llp-0001019-the-six-composition-improvements — P27
+#[builtin("slice")] pub value type Slice
+
+impl Slice {
+  /// `None` when `start + len` exceeds the backing length.
+  #[intrinsic("slice.new")] fn new(backing: bytes, start: size, len: size) -> Option<Slice>
+  #[intrinsic("slice.view")] fn view(self) -> []u8 @self
+  /// Shares the backing; `None` when the sub-range escapes this slice.
+  #[intrinsic("slice.sub")] fn sub(self, start: size, len: size) -> Option<Slice>
+  #[intrinsic("slice.len")] fn len(self) -> size
+  #[intrinsic("slice.start")] fn start(self) -> size
+  /// An explicit, fallible compact copy of the viewed range.
+  #[intrinsic("slice.to_bytes")] fn to_bytes(self) -> bytes ! {alloc}
+}
+
+#[builtin("cursor")] pub value type Cursor
+
+impl Cursor {
+  #[intrinsic("cursor.new")] fn new(own buf: List<u8>) -> Cursor
+  /// Advances by `n` and lends the taken range; traps past the end.
+  #[intrinsic("cursor.take")] fn take(inout self, n: size) -> []u8 @self ! {trap}
+  /// Lends the next `n` bytes without advancing; traps past the end.
+  #[intrinsic("cursor.peek")] fn peek(self, n: size) -> []u8 @self ! {trap}
+  #[intrinsic("cursor.remaining")] fn remaining(self) -> size
+  #[intrinsic("cursor.position")] fn position(self) -> size
 }
 
 // ---------------------------------------------------------------------------

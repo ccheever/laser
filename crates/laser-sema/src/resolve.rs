@@ -401,14 +401,59 @@ impl Checker<'_> {
             TypeKind::Fn {
                 is_async,
                 params,
+                param_modes,
                 ret,
                 effects,
-            } => Ty::Fn {
-                is_async: *is_async,
-                params: params.iter().map(|t| self.type_node(t)).collect(),
-                ret: Box::new(ret.as_ref().map(|t| self.type_node(t)).unwrap_or(Ty::Unit)),
-                effects: self.row(effects.as_ref()),
-            },
+                uses,
+            } => {
+                let mut bound = uses
+                    .as_ref()
+                    .map(|names| names.iter().map(|n| n.name.clone()).collect::<Vec<_>>());
+                if let Some(names) = uses {
+                    for name in names {
+                        if self.capability_name(&name.name).is_none() {
+                            self.error(
+                                "E_UNRESOLVED_NAME",
+                                name.span,
+                                format!("unknown capability {}", name.name),
+                            );
+                        }
+                    }
+                }
+                if let Some(bound) = &mut bound {
+                    bound.sort();
+                    bound.dedup();
+                }
+                Ty::Fn {
+                    is_async: *is_async,
+                    params: params.iter().map(|t| self.type_node(t)).collect(),
+                    param_modes: param_modes.clone(),
+                    ret: Box::new(ret.as_ref().map(|t| self.type_node(t)).unwrap_or(Ty::Unit)),
+                    effects: self.row(effects.as_ref()),
+                    uses: bound,
+                }
+            }
+            TypeKind::At { inner, name } => {
+                let inner = self.type_node(inner);
+                if let Some(d) = self.lookup(&name.name) {
+                    self.tables.resolutions.insert(name.id, Res::Def(d));
+                    if self.adt_name(self.tables.def_types.get(&d).unwrap_or(&Ty::Error))
+                        == Some("Region")
+                        || self.tables.def(d).kind == DefKind::Region
+                    {
+                        Ty::Region {
+                            inner: Box::new(inner),
+                            region: d,
+                        }
+                    } else {
+                        // Result annotations are validated by function_signature, where the input index is known.
+                        inner
+                    }
+                } else {
+                    self.error("E_VIEW_ORIGIN", name.span, format!("unknown view origin {}; return an index and let the caller slice, or copy", name.name));
+                    Ty::Error
+                }
+            }
             TypeKind::Region { inner, region } => {
                 let inner = self.type_node(inner);
                 if let Some(d) = self.lookup(&region.name) {

@@ -10,8 +10,11 @@ the initial rules, checks, skills, and LLP scaffold. Future additions of process
 apparatus need explicit human authorization under the rules.
 
 Laser v0 exists: a Rust workspace at the repo root (zero external crates)
-builds the `laser` executable, which checks, formats, runs, and tests the
-subscription slice of LLP 0001 §8.2 under Pilot ([LLP 0007](llp/0007-v0-implementation.plan.md)).
+builds the `laser` executable, which checks, formats, runs, tests, and queries
+Laser programs under Pilot: the subscription slice of LLP 0001 §8.2, the
+2026-10-21 amendments of LLP 0001.018, and LLP 0001.019's composition
+improvements ([LLP 0007](llp/0007-v0-implementation.plan.md) records each
+iteration, its policy decisions P1–P31, and its status).
 Build with `cargo build --workspace`; test with `cargo test --workspace`;
 try it with `./target/debug/laser test examples/key_encoder`. Everything outside
 the v0 subset is rejected with `E_UNSUPPORTED`; the specs stay Draft and only

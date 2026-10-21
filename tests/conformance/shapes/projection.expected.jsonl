@@ -1,0 +1,27 @@
+{"kind":"enforcement","revision":"sha256:ae54812668bf7b05f145c3b521901d42bdbac86bb41464b70c7b765ad1744bbf","rule":"types","mode":"static"}
+{"kind":"enforcement","revision":"sha256:ae54812668bf7b05f145c3b521901d42bdbac86bb41464b70c7b765ad1744bbf","rule":"declared-effects","mode":"static"}
+{"kind":"enforcement","revision":"sha256:ae54812668bf7b05f145c3b521901d42bdbac86bb41464b70c7b765ad1744bbf","rule":"capability-provision","mode":"static"}
+{"kind":"enforcement","revision":"sha256:ae54812668bf7b05f145c3b521901d42bdbac86bb41464b70c7b765ad1744bbf","rule":"straight-line-moves","mode":"static"}
+{"kind":"enforcement","revision":"sha256:ae54812668bf7b05f145c3b521901d42bdbac86bb41464b70c7b765ad1744bbf","rule":"containment","mode":"static"}
+{"kind":"enforcement","revision":"sha256:ae54812668bf7b05f145c3b521901d42bdbac86bb41464b70c7b765ad1744bbf","rule":"region-escape","mode":"static"}
+{"kind":"enforcement","revision":"sha256:ae54812668bf7b05f145c3b521901d42bdbac86bb41464b70c7b765ad1744bbf","rule":"resource-cleanup","mode":"static"}
+{"kind":"enforcement","revision":"sha256:ae54812668bf7b05f145c3b521901d42bdbac86bb41464b70c7b765ad1744bbf","rule":"straight-line-closure-captures","mode":"static"}
+{"kind":"enforcement","revision":"sha256:ae54812668bf7b05f145c3b521901d42bdbac86bb41464b70c7b765ad1744bbf","rule":"view-across-await","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:ae54812668bf7b05f145c3b521901d42bdbac86bb41464b70c7b765ad1744bbf","rule":"general-closure-escape","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:ae54812668bf7b05f145c3b521901d42bdbac86bb41464b70c7b765ad1744bbf","rule":"await-in-expression","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:ae54812668bf7b05f145c3b521901d42bdbac86bb41464b70c7b765ad1744bbf","rule":"shared-access-reservation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:ae54812668bf7b05f145c3b521901d42bdbac86bb41464b70c7b765ad1744bbf","rule":"iterator-invalidation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:ae54812668bf7b05f145c3b521901d42bdbac86bb41464b70c7b765ad1744bbf","rule":"integer-traps","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:ae54812668bf7b05f145c3b521901d42bdbac86bb41464b70c7b765ad1744bbf","rule":"closed-resource-handles","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:ae54812668bf7b05f145c3b521901d42bdbac86bb41464b70c7b765ad1744bbf","rule":"retention","mode":"dynamic"}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:ae54812668bf7b05f145c3b521901d42bdbac86bb41464b70c7b765ad1744bbf"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:ae54812668bf7b05f145c3b521901d42bdbac86bb41464b70c7b765ad1744bbf"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:ae54812668bf7b05f145c3b521901d42bdbac86bb41464b70c7b765ad1744bbf"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:ae54812668bf7b05f145c3b521901d42bdbac86bb41464b70c7b765ad1744bbf"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:ae54812668bf7b05f145c3b521901d42bdbac86bb41464b70c7b765ad1744bbf"}
+{"kind":"value","task":0,"seq":5,"value":{"title":"Laser","author":{"name":"Ada"},"count":7},"revision":"sha256:ae54812668bf7b05f145c3b521901d42bdbac86bb41464b70c7b765ad1744bbf"}
+{"kind":"task","task":0,"seq":6,"id":0,"action":"end","scope":null,"revision":"sha256:ae54812668bf7b05f145c3b521901d42bdbac86bb41464b70c7b765ad1744bbf"}
+{"kind":"resource","task":0,"seq":7,"id":0,"action":"close","owner":0,"revision":"sha256:ae54812668bf7b05f145c3b521901d42bdbac86bb41464b70c7b765ad1744bbf"}
+{"kind":"retention","task":0,"seq":8,"label":"after-drain","live":0,"collectable":4,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:ae54812668bf7b05f145c3b521901d42bdbac86bb41464b70c7b765ad1744bbf"}
+{"kind":"test","revision":"sha256:ae54812668bf7b05f145c3b521901d42bdbac86bb41464b70c7b765ad1744bbf","name":"projection conversions","status":"passed","message":null,"span":null}
+{"kind":"summary","revision":"sha256:ae54812668bf7b05f145c3b521901d42bdbac86bb41464b70c7b765ad1744bbf","command":"test","passed":1,"failed":0,"errors":0,"elapsed_ms":2}

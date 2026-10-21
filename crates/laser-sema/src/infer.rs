@@ -104,21 +104,35 @@ impl Infer {
                     params: ap,
                     ret: ar,
                     effects: ae,
+                    param_modes: am,
+                    uses: au,
                 },
                 Ty::Fn {
                     is_async: b,
                     params: bp,
                     ret: br,
                     effects: be,
+                    param_modes: bm,
+                    uses: bu,
                 },
             ) => {
                 a == b
+                    && modes_equal(am, bm, ap.len())
+                    && au == bu
                     && self.list(ap, bp)
                     && self.unify(ar, br)
                     && (ae == be || !ae.vars.is_empty() || !be.vars.is_empty())
             }
             _ => false,
         }
+    }
+    pub fn can_unify(&mut self, a: &Ty, b: &Ty) -> bool {
+        // Candidate selection must not constrain the next candidate. Keep fuel
+        // spent on every attempt so speculative work remains bounded.
+        let values = self.values.clone();
+        let matches = self.unify(a, b);
+        self.values = values;
+        matches
     }
     // @ref LLP 0007#checker-policy-decisions-taken-during-integration--2026-10-21 — P4 is directional, unlike inference equality
     pub fn assignable(&mut self, got: &Ty, want: &Ty) -> bool {
@@ -134,15 +148,21 @@ impl Infer {
                     params: gp,
                     ret: gr,
                     effects: ge,
+                    param_modes: gm,
+                    uses: gu,
                 },
                 Ty::Fn {
                     is_async: wa,
                     params: wp,
                     ret: wr,
                     effects: we,
+                    param_modes: wm,
+                    uses: wu,
                 },
             ) => {
                 ga == wa
+                    && modes_equal(gm, wm, gp.len())
+                    && authority_fits(gu, wu)
                     && gp.len() == wp.len()
                     && gp.iter().zip(wp).all(|(g, w)| self.assignable(w, g))
                     && self.assignable(gr, wr)
@@ -177,14 +197,18 @@ impl Infer {
                     params: ap,
                     ret: ar,
                     effects: ae,
+                    param_modes: am,
+                    uses: au,
                 },
                 Ty::Fn {
                     is_async: ba,
                     params: bp,
                     ret: br,
                     effects: be,
+                    param_modes: bm,
+                    uses: bu,
                 },
-            ) if aa == ba && ap.len() == bp.len() => {
+            ) if aa == ba && ap.len() == bp.len() && modes_equal(am, bm, ap.len()) => {
                 let params = ap
                     .iter()
                     .zip(bp)
@@ -214,6 +238,12 @@ impl Infer {
                     params,
                     ret,
                     effects,
+                    param_modes: am.clone(),
+                    uses: if upper {
+                        authority_union(au, bu)
+                    } else {
+                        authority_intersection(au, bu)
+                    },
                 })
             }
             (Ty::Tuple(a), Ty::Tuple(b)) if a.len() == b.len() => Some(Ty::Tuple(
@@ -247,11 +277,15 @@ pub(crate) fn map_ty(ty: &Ty, f: &mut impl FnMut(&Ty) -> Ty) -> Ty {
             params,
             ret,
             effects,
+            param_modes,
+            uses,
         } => Ty::Fn {
             is_async: *is_async,
             params: params.iter().map(&mut *f).collect(),
             ret: Box::new(f(ret)),
             effects: effects.clone(),
+            param_modes: param_modes.clone(),
+            uses: uses.clone(),
         },
         t => t.clone(),
     }
@@ -295,5 +329,37 @@ mod tests {
         assert!(i.unify(&t, &Ty::Bool));
         assert_eq!(i.resolve(&t), Ty::Bool);
         assert!(!i.unify(&t, &Ty::Str));
+    }
+}
+
+pub(crate) fn modes_equal(
+    a: &[laser_syntax::ast::ParamMode],
+    b: &[laser_syntax::ast::ParamMode],
+    n: usize,
+) -> bool {
+    use laser_syntax::ast::ParamMode::Default;
+    (0..n).all(|i| a.get(i).unwrap_or(&Default) == b.get(i).unwrap_or(&Default))
+}
+pub(crate) fn authority_fits(a: &Option<Vec<String>>, b: &Option<Vec<String>>) -> bool {
+    b.as_ref()
+        .is_none_or(|b| a.as_ref().is_some_and(|a| a.iter().all(|c| b.contains(c))))
+}
+pub(crate) fn authority_union(
+    a: &Option<Vec<String>>,
+    b: &Option<Vec<String>>,
+) -> Option<Vec<String>> {
+    let (Some(a), Some(b)) = (a, b) else {
+        return None;
+    };
+    let mut out = a.clone();
+    out.extend(b.iter().cloned());
+    out.sort();
+    out.dedup();
+    Some(out)
+}
+fn authority_intersection(a: &Option<Vec<String>>, b: &Option<Vec<String>>) -> Option<Vec<String>> {
+    match (a, b) {
+        (None, x) | (x, None) => x.clone(),
+        (Some(a), Some(b)) => Some(a.iter().filter(|c| b.contains(c)).cloned().collect()),
     }
 }

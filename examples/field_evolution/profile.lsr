@@ -1,0 +1,110 @@
+/// @ref LLP 0001.011#6-how-to-test-whether-laser-is-actually-awesome-at-this — nullable profile field through ingress, persistence, explicit public selection, and form state
+#[id("1a7c4fb68629")]
+#[derive(Schema)]
+pub value type Profile = {
+  id: i53,
+  name: string,
+  private_note: string,
+  bio: Option<string>,
+}
+
+#[id("e22d6c0c6671")]
+#[derive(Schema)]
+pub value type PublicProfile = Profile.{ id, name, bio }
+
+#[id("1ed0aa20e32f")]
+#[derive(Schema)]
+pub value type LegacyProfile = Profile.{ id, name }
+
+#[id("d6da4d5e6b14")]
+pub value type ProfileEdit = Profile.patch { name, bio }
+
+#[id("c1e114edc97a")]
+pub object type UiState = {
+  visible: PublicProfile,
+  draft: ProfileEdit,
+  error: Option<string>,
+}
+
+#[id("1cae9269d3b8")]
+pub enum UpdateError {
+  Invalid(string),
+  Wire(JsonError),
+  Storage(FsError),
+}
+
+#[id("734f42bc66bd")]
+pub fn initial() -> Profile ! {} {
+  Profile {id: 7, name: "Ada", private_note: "staff only", bio: None}
+}
+
+#[id("07dec068433e")]
+pub fn validate(profile: Profile) -> Option<string> ! {} {
+  if profile.name.is_empty() {
+    return Some("name is required")
+  }
+  match profile.bio {
+    Some(bio) => {
+      if bio.scalar_len() > 80 as size {
+        return Some("bio exceeds 80 scalars")
+      }
+    },
+    None => (),
+  }
+  None
+}
+
+#[id("c3f6cb826b99")]
+pub fn save(dir: Dir, profile: Profile) -> Result<(), FsError> ! {alloc, io} {
+  let mut out = List.empty()
+  json.encode(profile, out)
+  dir.write("profile.json", bytes.from_list(out))
+}
+
+#[id("84fec7c678c7")]
+pub fn load(dir: Dir) -> Result<Profile, UpdateError> ! {alloc, io} {
+  let bytes = match dir.read("profile.json") {
+    Ok(bytes) => bytes,
+    Err(error) => {
+      return Err(UpdateError.Storage(error))
+    },
+  }
+  match json.decode<Profile>(bytes, json.limits()) {
+    Ok(profile) => Ok(profile),
+    Err(error) => Err(UpdateError.Wire(error)),
+  }
+}
+
+#[id("425193cb839e")]
+pub fn submit(dir: Dir, ui: UiState, input: bytes) -> Result<(), UpdateError> ! {alloc, io} {
+  let edit = match json.decode<ProfileEdit>(input, json.limits()) {
+    Ok(edit) => edit,
+    Err(error) => {
+      return Err(UpdateError.Wire(error))
+    },
+  }
+  let mut profile = load(dir)?
+  edit.apply(profile)
+  match validate(profile) {
+    Some(message) => {
+      ui.error = Some(message)
+      return Err(UpdateError.Invalid(message))
+    },
+    None => (),
+  }
+  match save(dir, profile) {
+    Err(error) => {
+      return Err(UpdateError.Storage(error))
+    },
+    Ok(_) => (),
+  }
+  ui.visible = PublicProfile.from(profile)
+  ui.draft = edit
+  ui.error = None
+  Ok(())
+}
+
+#[id("a9eba55aa76b")]
+pub fn form(profile: Profile) -> UiState ! {alloc, trap} {
+  UiState {visible: PublicProfile.from(profile), draft: json.decode<ProfileEdit>(b"{}", json.limits()).unwrap(), error: None}
+}

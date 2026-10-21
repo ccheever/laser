@@ -1,0 +1,8 @@
+//! mode: check
+//! expect: ok
+//! note: Canonical handle-free parameter; the CLI regression inserts read, checks W_READ_REDUNDANT, and formats back to this source.
+
+#[id("03ba79539744")]
+pub fn identity(n: i53) -> i53 ! {} {
+  n
+}

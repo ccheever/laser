@@ -1,0 +1,60 @@
+//! mode: test
+//! expect: ok
+//! note: A child mutates before trapping; parent object and pending-op census stay unchanged, second call is Closed, restart resets state. No pending child I/O is claimed.
+
+#[id("3b33770c9223")]
+object type ChildState = {
+  count: i53,
+}
+
+#[id("ab88f56bac6a")]
+fn init(caps: Caps) -> ChildState {
+  ChildState {count: 10}
+}
+
+#[id("ab16380f1b36")]
+async fn handle(inout state: ChildState, request: Frozen<i53>) -> Frozen<i53> {
+  state.count += 1
+  state.count += request.clone_payload()
+  assert request.clone_payload() != 0, "child damaged"
+  Frozen.new(state.count)
+}
+
+#[id("ebda6ad12aac")]
+test "child fault and restart" {
+  let caps = Caps.fake()
+  let parent = Box.new(17)
+  using worker = Instance.spawn(init, handle, caps).unwrap()
+  {
+    let first = await worker.call(Frozen.new(2))
+    assert first.unwrap().clone_payload() == 13
+  }
+  trace_census("parent-before-fault")
+  {
+    let result = await worker.call(Frozen.new(0))
+    match result {
+      Err(Fault.Trapped {code, message, abandoned}) => {
+        assert code == "E_ASSERT_FAILED"
+        assert message.starts_with("child damaged; assertion failed:")
+        assert abandoned.is_empty()
+      },
+      _ => {
+        assert false
+      },
+    }
+  }
+  trace_census("parent-after-fault")
+  assert parent.value == 17
+  assert worker.faulted()
+  let closed = await worker.call(Frozen.new(1))
+  match closed {
+    Err(Fault.Closed) => (),
+    _ => {
+      assert false
+    },
+  }
+  assert worker.restart().is_ok()
+  let restarted = await worker.call(Frozen.new(2))
+  assert restarted.unwrap().clone_payload() == 13
+  assert !worker.faulted()
+}

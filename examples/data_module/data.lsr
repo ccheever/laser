@@ -1,64 +1,107 @@
-// @ref LLP 0001.002#173-exact2-data-module — an explicit JSON boundary and narrowed network authority
+/// @ref LLP 0001.002#173-exact2-data-module — an explicit JSON boundary and narrowed network authority
+#[id("4cc800fe74a9")]
 pub const APP_ID = "com.exact.realworld"
+
+#[id("6bf94149bb6e")]
 pub const GRANTS = "net.fetch https://api.realworld.show\nsecret.keep realworld.jwt"
 
+#[id("4f554bcef358")]
 #[derive(Schema)]
-pub type Article = { slug: string, title: string, favorited: bool, favorites_count: size }
+pub value type Article = {
+  slug: string,
+  title: string,
+  body: string,
+  favorited: bool,
+  favorites_count: size,
+}
 
-pub value type Store = { api_path: string }
-pub enum DataError { UnknownSource { source: string }, Arguments, Http { status: i53 }, Net(NetError), Json(JsonError) }
+/// @ref LLP 0001.019#3-data-shaping-two-generated-declaration-forms-and-one-derive — public fields and editable fields are explicit selections
+#[id("b935970b7437")]
+#[derive(Schema)]
+pub value type ArticleCard = Article.{ slug, title, favorited, favorites_count }
 
-// The portable seam has no ambient Net binding. The caller chooses its authority.
+#[id("17481a37993c")]
+pub value type ArticleEdit = Article.patch { title, body }
+
+#[id("d3e547d5a36a")]
+pub value type Store = {
+  api_path: string,
+}
+
+#[id("74c9a50b2587")]
+pub value type UnknownSource = {
+  source: string,
+}
+
+#[id("87c25321bcf4")]
+pub value type BadArguments = {}
+
+#[id("52fd1f917ffc")]
+pub value type HttpStatus = {
+  status: i53,
+}
+
+#[id("67a537d77f22")]
+#[derive(From)]
+pub enum DataError {
+  UnknownSource(UnknownSource),
+  Arguments(BadArguments),
+  Http(HttpStatus),
+  Net(NetError),
+  Json(JsonError),
+}
+
+#[id("616a59930656")]
 pub async fn answer(source: string, own args: List<Value>, store: Store) -> Result<Value, DataError> ! {io, alloc, async} uses net {
-  let client = match net.https_origin("https://api.realworld.show") {
-    Ok(client) => client,
-    Err(error) => { return Err(DataError.Net(error)) },
-  }
+  let client = net.https_origin("https://api.realworld.show")?
   let path = match source {
     "article" => {
       let slug = match args.get(0) {
         Some(Value.String(slug)) => slug,
-        _ => { return Err(DataError.Arguments) },
+        _ => {
+          return Err(DataError.Arguments(BadArguments {}))
+        },
       }
       `${store.api_path}/articles/${slug}`
     },
     "articles" => `${store.api_path}/articles`,
-    _ => { return Err(DataError.UnknownSource { source }) },
+    _ => {
+      return Err(DataError.UnknownSource(UnknownSource {source}))
+    },
   }
   let fetched = await client.get(path)
-  let response = match fetched {
-    Ok(response) => response,
-    Err(error) => { return Err(DataError.Net(error)) },
+  let response = fetched?
+  if response.status != 200 {
+    return Err(DataError.Http(HttpStatus {status: response.status}))
   }
-  if response.status != 200 { return Err(DataError.Http { status: response.status }) }
   parse(source, response.body)
 }
 
-// The fake supplies the portable data slice directly: Article or List<Article>.
+#[id("727beb8b9cf0")]
 pub fn parse(source: string, body: bytes) -> Result<Value, DataError> ! {alloc} {
   match source {
-    "article" => match json.decode<Article>(body, json.limits()) {
-      Ok(article) => Ok(json.to_value(article)),
-      Err(error) => Err(DataError.Json(error)),
-    },
-    "articles" => match json.decode<List<Article>>(body, json.limits()) {
-      Ok(articles) => Ok(json.to_value(articles)),
-      Err(error) => Err(DataError.Json(error)),
-    },
-    _ => Err(DataError.UnknownSource { source }),
+    "article" => Ok(json.to_value(json.decode<ArticleCard>(body, json.limits())?)),
+    "articles" => Ok(json.to_value(json.decode<List<ArticleCard>>(body, json.limits())?)),
+    _ => Err(DataError.UnknownSource(UnknownSource {source})),
   }
 }
 
+#[id("a46f383fb770")]
 pub async fn main(caps: Caps) -> Result<(), DataError> ! {io, alloc, async} {
-  // A self-contained runnable example; tests below exercise the HTTP seam.
   let value = parse("article", b"{\"slug\":\"laser\",\"title\":\"Laser\",\"favorited\":false,\"favorites_count\":0}")?
   let mut out = List.empty()
   json.print(value, out)
   let text = match string.from_utf8(as_bytes(out)) {
     Ok(text) => text,
-    Err(_) => { return Err(DataError.Arguments) },
+    Err(_) => {
+      return Err(DataError.Arguments(BadArguments {}))
+    },
   }
   caps.console.print(text)
   Ok(())
 }
-fn as_bytes(buf: []u8) -> bytes { buf.to_bytes() }
+
+#[id("82958ed3c914")]
+fn as_bytes(buf: []u8) -> bytes {
+  buf.to_bytes()
+}

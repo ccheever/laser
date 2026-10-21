@@ -1,4 +1,4 @@
-//! Closed surface-divergence ledger, version 1. IDs are never renumbered or reused.
+//! Closed surface-divergence ledger, version 2. IDs are never renumbered or reused.
 //! @ref LLP 0001.002#2-lexical-structure — Rust priors get explicit Laser forms
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -70,29 +70,33 @@ pub const LEDGER: &[Divergence] = &[
         laser: "inout x: T",
         reason: "mutation of a caller's place is a parameter mode",
     },
+    // @ref LLP 0001.018#34-functions-generics-and-dispatch — generated records are the closed-dispatch subset.
     Divergence {
         id: "D011",
         rust: "dyn Trait",
-        laser: "enum or function value",
-        reason: "no trait objects in v0",
+        laser: "enum or function value, or Trait.of(x) for an eligible trait",
+        reason: "trait adapters are inspectable records of function values",
     },
+    // @ref LLP 0001.002#83-borrows-are-second-class-the-one-rule — ordinary @p results still obey view restrictions.
     Divergence {
         id: "D012",
         rust: "'a lifetime parameter",
-        laser: "@r region result, index, handle, or scoped callback",
+        laser: "@r region result, @p single-origin view result, index, handle, or scoped callback",
         reason: "no stored references",
     },
+    // @ref LLP 0007#third-iteration--llp-0001019-the-six-composition-improvements — P29 adapts a receiver's eligible impl.
     Divergence {
         id: "D013",
         rust: "impl Trait for Type (user trait)",
-        laser: "derive, or a function value",
-        reason: "user traits are not in v0",
+        laser: "impl Trait for Type plus Trait.of(x) for an eligible closed adapter; derive or a function value otherwise",
+        reason: "the adapter retains the receiver and forwards to its declared impl methods",
     },
+    // @ref LLP 0001.018#34-functions-generics-and-dispatch — the Pilot subset converts through derived From only.
     Divergence {
         id: "D014",
         rust: "x? on a different error type with From",
-        laser: "explicit conversion",
-        reason: "? converts only through an explicit impl From (none in v0)",
+        laser: "#[derive(From)] on an error enum with distinct single-payload types, or explicit conversion",
+        reason: "? converts errors through derived From implementations only",
     },
     Divergence {
         id: "D015",
@@ -190,6 +194,34 @@ pub const LEDGER: &[Divergence] = &[
         laser: "{ ..base, field: value }",
         reason: "record updates infer their nominal type from the base and put it first",
     },
+    // @ref LLP 0001.019#3-data-shaping-two-generated-declaration-forms-and-one-derive — generated selection and conversion
+    Divergence {
+        id: "D031",
+        rust: "hand-written impl From<A> for B selecting and renaming fields",
+        laser: "value type B = A.{ field, renamed: source }",
+        reason: "a projection generates its closed nominal record and From conversion",
+    },
+    // @ref LLP 0001.019#1-zero-copy-apis-a-view-result-with-exactly-one-origin — no lifetime parameters
+    Divergence {
+        id: "D032",
+        rust: "-> &'a [u8] result with a lifetime parameter",
+        laser: "-> []u8 @p (or @self)",
+        reason: "a returned view names exactly one borrowed owner parameter",
+    },
+    // @ref LLP 0001.019#4-reusable-interfaces-seven-facets-hashed-with-authority-on-function-types — closed adapter shape
+    Divergence {
+        id: "D033",
+        rust: "Box<dyn Trait>",
+        laser: "Trait.of(x)",
+        reason: "an eligible trait generates a function record carrying receiver authority",
+    },
+    // @ref LLP 0001.019#2-read-only-access-a-read-mode-enforced-by-what-the-scope-touched — permission and reservation
+    Divergence {
+        id: "D034",
+        rust: "Rc<RefCell<T>> borrowed for a read-only phase",
+        laser: "read x: T or read self",
+        reason: "read restricts reachable bindings and reserves each touched object for the call",
+    },
 ];
 
 #[cfg(test)]
@@ -201,8 +233,8 @@ mod tests {
     fn ids_are_unique_and_complete() {
         let ids = LEDGER.iter().map(|d| d.id).collect::<BTreeSet<_>>();
         assert_eq!(ids.len(), LEDGER.len());
-        assert_eq!(LEDGER.len(), 30);
-        for n in 1..=30 {
+        assert_eq!(LEDGER.len(), 34);
+        for n in 1..=34 {
             assert!(ids.contains(format!("D{n:03}").as_str()));
         }
         assert!(

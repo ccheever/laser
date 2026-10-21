@@ -1,0 +1,48 @@
+//! mode: test
+//! expect: ok
+//! note: Derived From converts both direct construction and sync/async question-mark errors.
+
+#[id("dce29573247e")]
+#[derive(From)]
+pub enum DataError {
+  Net(NetError),
+  Decode(JsonError),
+}
+
+#[id("22218c98b872")]
+fn fail() -> Result<i53, NetError> {
+  Err(NetError.Refused)
+}
+
+#[id("8cbee586f942")]
+fn convert() -> Result<i53, DataError> {
+  Ok(fail()?)
+}
+
+#[id("73aca36612b7")]
+async fn async_convert() -> Result<i53, DataError> {
+  Ok(fail()?)
+}
+
+#[id("302a8018efd7")]
+test "derived errors" {
+  match DataError.from(NetError.Timeout) {
+    DataError.Net(NetError.Timeout) => (),
+    _ => {
+      assert false
+    },
+  }
+  match convert() {
+    Err(DataError.Net(NetError.Refused)) => (),
+    _ => {
+      assert false
+    },
+  }
+  let result = await async_convert()
+  match result {
+    Err(DataError.Net(NetError.Refused)) => (),
+    _ => {
+      assert false
+    },
+  }
+}

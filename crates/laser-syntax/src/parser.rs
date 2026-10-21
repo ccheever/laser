@@ -6,11 +6,14 @@ use crate::token::{Punct, Token, TokenKind};
 use laser_core::diag::Diagnostics;
 use laser_core::{Diagnostic, FileId, NodeId, Span};
 
+#[cfg(test)]
+mod composition_tests;
 mod divergences;
 mod expr;
 mod items;
 pub(crate) mod nodes;
 mod patterns;
+mod shapes;
 mod types;
 
 // @ref LLP 0001.002#2-lexical-structure — braces delimit statement scopes.
@@ -104,6 +107,7 @@ pub fn parse_file(
         last_span: Span::new(file, 0, 0),
         expr_stops: Vec::new(),
         type_args_in_expr: false,
+        uses_boundary: UsesBoundary::Declaration,
         diags,
     };
     let mut ast = File {
@@ -140,6 +144,13 @@ pub fn parse_file(
 
 type Parsed<T> = Result<T, ()>;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum UsesBoundary {
+    Declaration,
+    Group,
+    List,
+}
+
 struct Parser<'a> {
     file: FileId,
     text: &'a str,
@@ -148,6 +159,7 @@ struct Parser<'a> {
     last_span: Span,
     expr_stops: Vec<Punct>,
     type_args_in_expr: bool,
+    uses_boundary: UsesBoundary,
     diags: &'a mut Diagnostics,
 }
 

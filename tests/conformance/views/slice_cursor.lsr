@@ -1,0 +1,30 @@
+//! mode: test
+//! expect: ok
+//! note: Subranges keep absolute offsets and full immutable backing; take advances, peek does not, invalid slices return None.
+
+#[id("04b9e3296d03")]
+test "retained slices and cursor" {
+  let backing = b"abcdef"
+  let slice = Slice.new(backing, 1, 4).unwrap()
+  let sub = slice.sub(1, 2).unwrap()
+  assert sub.start() == 2 as size
+  assert sub.len() == 2 as size
+  assert sub.view().to_bytes() == b"cd"
+  assert backing.view().to_bytes() == b"abcdef"
+  trace_value(slice)
+  trace_value(sub)
+  assert Slice.new(backing, 7, 0).is_none()
+  assert Slice.new(backing, 5, 2).is_none()
+  assert slice.sub(4, 1).is_none()
+  assert slice.sub(4, 0).unwrap().len() == 0 as size
+  let mut cursor = Cursor.new(backing.to_list())
+  assert cursor.peek(2).to_bytes() == b"ab"
+  assert cursor.position() == 0 as size
+  let first = cursor.take(2)
+  assert first.to_bytes() == b"ab"
+  assert cursor.position() == 2 as size
+  assert cursor.remaining() == 4 as size
+  assert cursor.take(4).to_bytes() == b"cdef"
+  assert cursor.remaining() == 0 as size
+  assert cursor.take(0).is_empty()
+}

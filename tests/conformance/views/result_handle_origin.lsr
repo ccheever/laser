@@ -1,0 +1,18 @@
+//! mode: check
+//! expect: error E_VIEW_ORIGIN
+//! note: The inner object owns the storage; owning its handle does not own that storage.
+
+#[id("da3c588ef8c3")]
+object type Inner = {
+  data: bytes,
+}
+
+#[id("80b7520f20a2")]
+value type Outer = {
+  inner: Inner,
+}
+
+#[id("1f5837c73c0d")]
+fn invalid(p: Outer) -> []u8 @p {
+  p.inner.data.view()
+}

@@ -1,0 +1,19 @@
+//! mode: check
+//! expect: error E_READ_WRITE
+//! expect: error E_READ_WRITE
+//! note: Read access cannot be widened through an inout helper.
+
+#[id("47720189d537")]
+object type State = {
+  n: i53,
+}
+
+#[id("ae894685aa79")]
+fn mutate(inout state: State) {
+  state.n = 2
+}
+
+#[id("f8d48d82de26")]
+fn invalid(read state: State) {
+  mutate(state)
+}

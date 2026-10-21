@@ -41,6 +41,10 @@ fn conformance_and_examples_roundtrip() {
     let mut files = Vec::new();
     collect(&root.join("tests/conformance"), &mut files);
     collect(&root.join("examples"), &mut files);
+    collect(
+        &Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures"),
+        &mut files,
+    );
     let mut failures = Vec::new();
     for path in files {
         let source = std::fs::read_to_string(&path).unwrap();

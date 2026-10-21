@@ -206,6 +206,8 @@ fn aliases_cannot_mutate_a_reserved_collection() {
         path: vec![Projection::Field("rows".into())],
         readonly: false,
         loans: vec![],
+        read_scopes: vec![],
+        range: None,
     };
     let guard = world.reserve(&place, ReservationKind::Read);
     assert_eq!(

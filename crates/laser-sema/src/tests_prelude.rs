@@ -97,7 +97,19 @@ fn parsed_prelude_agrees_in_names_arity_modes_effects() {
                             .as_ref()
                             .map(syntax_type)
                             .unwrap_or_else(|| "()".into()),
-                        normalized(&checker.show(&s.ret)),
+                        normalized(&format!(
+                            "{}{}",
+                            checker.show(&s.ret),
+                            t.view_origins
+                                .get(&d)
+                                .map(|o| format!(
+                                    " @{}",
+                                    o.parameter
+                                        .map(|i| t.def(s.params[i].0).name.as_str())
+                                        .unwrap_or("self")
+                                ))
+                                .unwrap_or_default()
+                        )),
                         "{name} result"
                     );
                     let mut effects = f
