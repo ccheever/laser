@@ -124,3 +124,128 @@ fn selections_keep_source_paths_targets_and_entry_spans() {
     );
     roundtrip(source);
 }
+
+#[test]
+fn new_type_suffixes_roundtrip_in_nested_positions() {
+    for ty in [
+        "fn() uses clock, net",
+        "fn() uses {}",
+        "fn() uses clock, value",
+        "async fn(read Graph) -> (fn(inout T) ! {io} uses net) ! {alloc} uses clock",
+        "[]u8 @self",
+        "[](u8 @r)",
+        "[4]u8 @r",
+        "(fn() uses clock) @p",
+        "fn() -> []u8 @p ! {io} uses net",
+    ] {
+        for source in [
+            format!("type T = {ty}"),
+            format!("type T = (({ty}), Other)"),
+            format!("type T = Wrapper<({ty}), Other>"),
+            format!("type T = fn(inout ({ty}), Other)"),
+            format!("type T = []({ty})"),
+            format!("fn f() -> ({ty}) ! {{alloc}} uses console todo"),
+        ] {
+            roundtrip(&source);
+        }
+    }
+    for source in [
+        "pub value type Empty = A.{}",
+        "pub frozen type Empty = A.patch {}",
+        "value type B<T> = model.A<List<T>>.{ f, g: h, }",
+        "value type B = A.\n{\nf\ng: h\n}",
+        "value type B = A.patch\n{\nf\ng\n}",
+        "fn read(read: T) -> T { read }",
+        "impl T { fn read(self) {} }",
+        "fn f(x: T) { x.read() }",
+        "type T = { read: i53, patch: i53 }",
+    ] {
+        roundtrip(source);
+    }
+}
+
+#[test]
+fn computed_shapes_report_the_repair_and_recover_independent_items() {
+    let source = "value type Bad = Article.{ count: favorites + 1 }\nfn good() {}\nfrozen type Bad2 = Article.{ count: favorites() }\nfn last() {}";
+    let mut diagnostics = Diagnostics::new();
+    let (file, _) = parse_file(FileId(0), source, 0, &mut diagnostics);
+    assert_eq!(diagnostics.error_count(), 2, "{diagnostics:?}");
+    for d in diagnostics.items {
+        assert_eq!(d.code, "E_UNEXPECTED_TOKEN");
+        assert_eq!(
+            d.no_rewrite_reason.as_deref(),
+            Some("a computed shape is a hand-written record")
+        );
+    }
+    assert_eq!(
+        file.items
+            .iter()
+            .map(|i| i.name().unwrap().name.as_str())
+            .collect::<Vec<_>>(),
+        ["good", "last"]
+    );
+}
+
+#[test]
+fn modes_bounds_and_selections_are_not_general_type_or_expression_sugar() {
+    for source in [
+        "fn bad() { read graph: Graph }",
+        "read fn bad() {}",
+        "type Bad = read Graph",
+        "fn bad(read own x: Graph) {}",
+        "type Bad = fn(inout read Graph)",
+        "type Bad = i53 uses clock",
+        "type Bad = fn() uses {clock}",
+        "fn bad(cb: fn() uses) {}",
+        "fn bad(p: Buffer) -> []u8 @ ! {} todo",
+        "type Bad = A.{ name: }",
+        "type Bad = A.patch { name: other }",
+        "type Bad = A.{ nested: foo.bar }",
+        "type Bad = Wrapper<A.{ field }>",
+        "fn bad() { A.{ field } }",
+    ] {
+        let mut diagnostics = Diagnostics::new();
+        let (file, _) = parse_file(
+            FileId(0),
+            &format!("{source}\nfn after() {{}}"),
+            0,
+            &mut diagnostics,
+        );
+        assert!(diagnostics.has_errors(), "accepted {source}");
+        assert_eq!(
+            file.items.last().unwrap().name().unwrap().name,
+            "after",
+            "{source}"
+        );
+    }
+    let mut diagnostics = Diagnostics::new();
+    parse_file(FileId(0), "fn bad() -> T @", 0, &mut diagnostics);
+    assert_eq!(diagnostics.items[0].code, "E_UNEXPECTED_EOF");
+}
+
+#[test]
+fn patch_in_an_expression_is_an_ordinary_record_path() {
+    // `patch` remains an identifier; this constructs a type named `A.patch`.
+    // It never generates a patch type or shapes an `A` value in an expression.
+    let file = parse("const x = A.patch { field }");
+    let ItemKind::Const(c) = &file.items[0].kind else {
+        panic!()
+    };
+    let ExprKind::Record { path, .. } = &c.value.kind else {
+        panic!()
+    };
+    assert_eq!(path.segments[1].name.name, "patch");
+}
+
+#[test]
+fn composition_nodes_participate_in_identity_traversal() {
+    let mut file = parse(include_str!("../../tests/fixtures/composition.lsr"));
+    let mut ids = Vec::new();
+    nodes::file(&mut file, &mut |id| ids.push(id.0));
+    assert_eq!(ids, (10..10 + ids.len() as u32).collect::<Vec<_>>());
+    assert!(crate::assign_ids(&mut file, "composition.lsr") > 0);
+    assert_eq!(crate::assign_ids(&mut file, "composition.lsr"), 0);
+    assert!(crate::duplicate_ids(&file).is_empty());
+    let mut ids = std::collections::BTreeSet::new();
+    nodes::file(&mut file, &mut |id| assert!(ids.insert(id.0)));
+}

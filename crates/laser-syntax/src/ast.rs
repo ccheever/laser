@@ -11,6 +11,9 @@
 
 use laser_core::{NodeId, Span};
 
+// LANE-STUB: downstream sema/Pilot/CLI must handle Read, At, Projection/Patch,
+// and Fn.param_modes/uses; the lane fence leaves those consumer edits to their owners.
+
 /// An identifier with its span. Compare by `name`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Ident {

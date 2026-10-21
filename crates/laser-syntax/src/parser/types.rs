@@ -280,9 +280,10 @@ impl Parser<'_> {
     }
     fn type_with_origin(&mut self, allow_effects: bool, allow_at: bool) -> Parsed<Type> {
         // @ref LLP 0001.002#45-functions-closures-and-effects — the declaration owns its row.
-        // An ungrouped return type leaves `! {…}` for the enclosing function:
+        // An ungrouped return type leaves `! {…}` and `uses` for the enclosing function:
         // `fn f() -> fn() ! {io}` declares f's effects. Grouping resets that
         // boundary: `fn f() -> (fn() ! {io}) ! {alloc}` gives each its own row.
+        // The same grouping distinguishes a returned callback's authority bound.
         let start = self.span();
         if self.at(Punct::Amp) {
             self.divergence("D004", self.span());
@@ -451,7 +452,7 @@ impl Parser<'_> {
             let after = self.next_non_newline(next + 1);
             if !matches!(
                 self.tokens.get(next).map(|t| &t.kind),
-                Some(TokenKind::Ident(_))
+                Some(TokenKind::Ident(_) | TokenKind::Keyword("self" | "Self" | "value"))
             ) || matches!(
                 self.tokens.get(after).map(|t| &t.kind),
                 Some(TokenKind::Punct(Punct::Colon))
