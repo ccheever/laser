@@ -786,3 +786,31 @@ test "stable bytes" {
 "#,
     );
 }
+
+#[test]
+fn closing_and_restarting_idle_children_preserves_parent_adapter_updates() {
+    for action in [
+        "worker.close()",
+        "assert worker.restart().is_ok()\nworker.close()",
+    ] {
+        passes(&format!(
+            r#"
+fn init(caps: Caps) -> i53 {{ 0 }}
+async fn handle(inout state: i53, request: Frozen<i53>) -> Frozen<i53> {{ request }}
+test "adapter snapshots" {{
+    let caps = Caps.fake()
+    let worker: Instance<i53, i53> = Instance.spawn(init, handle, caps).unwrap()
+    caps.fs.seed("/parent", "saved".bytes())
+    caps.net.respond(201, "queued".bytes())
+    caps.clock.advance(10)
+    {action}
+    assert caps.fs.read_dir("/").unwrap().read("parent").unwrap() == "saved".bytes()
+    assert caps.clock.now() == 10
+    let client = caps.net.https_origin("https://example.test").unwrap()
+    let response = await client.get("/queued")
+    assert response.unwrap().status == 201
+}}
+"#
+        ));
+    }
+}
