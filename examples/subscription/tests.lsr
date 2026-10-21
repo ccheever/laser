@@ -300,7 +300,13 @@ test "lost acknowledgement transferred outside the write scope and drained" {
     let outcome = await write(client, "/write", b"payload")
     match outcome {
       Err(OpError.Unknown(u)) => {
-        assert u.transfer(resolver.handle()).is_ok()
+        match u.transfer(resolver.handle()) {
+          Ok(_) => {},
+          Err(refused) => {
+            refused.accept(Uncertainty.Accepted("resolver refused the transfer"))
+            assert false
+          },
+        }
       },
       Err(OpError.Failed(_)) => {
         assert false
