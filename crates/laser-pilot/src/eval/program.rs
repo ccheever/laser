@@ -63,7 +63,22 @@ impl Program {
         p
     }
     pub fn configure_world(&self, world: &mut crate::world::World) {
-        for name in ["Caps", "Response", "Request", "Box", "Scope", "Task", "Receipt", "RecoveryId", "Metadata", "Number", "Limits", "Resolver", "Timer", "Unresolved"] {
+        for name in [
+            "Caps",
+            "Response",
+            "Request",
+            "Box",
+            "Scope",
+            "Task",
+            "Receipt",
+            "RecoveryId",
+            "Metadata",
+            "Number",
+            "Limits",
+            "Resolver",
+            "Timer",
+            "Unresolved",
+        ] {
             if let Some(def) = self.names.get(name) {
                 world.type_defs.insert(name.into(), *def);
             }
@@ -354,6 +369,11 @@ impl Program {
                         "Failed",
                     ][..],
                 ),
+                "Value" => (
+                    JSON_VALUE,
+                    &["Null", "Bool", "Number", "String", "Array", "Object"][..],
+                ),
+                "JsonError" => (JSON_ERROR, &["Syntax", "Limit", "Shape", "Inexact"][..]),
                 "Patch" => (PATCH, &["Unchanged", "Set"][..]),
                 "CollisionPolicy" => (COLLISION_POLICY, &["Reject", "KeepFirst", "KeepLast"][..]),
                 "CollisionError" => (COLLISION_ERROR, &["DuplicateKey"][..]),
@@ -421,6 +441,23 @@ impl Program {
             CANCELLED => &["Cancelled"],
             ORDERING => &["Less", "Equal", "Greater"],
             UTF8_ERROR => &["InvalidAt"],
+            PATCH => &["Unchanged", "Set"],
+            COLLISION_POLICY => &["Reject", "KeepFirst", "KeepLast"],
+            COLLISION_ERROR => &["DuplicateKey"],
+            OP_ERROR => &["Failed", "Cancelled", "Unknown"],
+            RESOLUTION => &["Committed", "NotCommitted"],
+            STATUS_QUERY => &["Ask"],
+            UNCERTAINTY => &["Accepted"],
+            FS_ERROR => &[
+                "NotFound",
+                "Denied",
+                "Exists",
+                "Escapes",
+                "NotADirectory",
+                "Io",
+            ],
+            JSON_VALUE => &["Null", "Bool", "Number", "String", "Array", "Object"],
+            JSON_ERROR => &["Syntax", "Limit", "Shape", "Inexact"],
             _ => &[],
         };
         format!(

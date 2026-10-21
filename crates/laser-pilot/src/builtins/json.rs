@@ -99,26 +99,32 @@ pub(super) fn invoke(world: &mut World, name: &str, args: &mut [Value]) -> Runti
             ],
         })),
         "json.parse" => {
+            let max_bytes = field(world, arg(args, 1)?, "max_bytes")?.as_index()?;
+            let max_depth = field(world, arg(args, 1)?, "max_depth")?
+                .as_index()?
+                .min(512);
+            let len = match arg(args, 0)? {
+                Value::Bytes(b) => b.len(),
+                Value::List(xs) => xs.len(),
+                _ => return Err(Trap::type_error("byte buffer")),
+            };
+            if len > max_bytes {
+                return Ok(Value::err(error(1, vec![Value::string("max_bytes")])));
+            }
             let data = match arg(args, 0)? {
                 Value::Bytes(b) => b.to_vec(),
                 Value::List(xs) => xs
                     .iter()
                     .map(|v| u8::try_from(v.as_int()?).map_err(|_| Trap::type_error("byte")))
                     .collect::<RuntimeResult<Vec<_>>>()?,
-                _ => return Err(Trap::type_error("byte buffer")),
+                _ => unreachable!(),
             };
-            let max_bytes = field(world, arg(args, 1)?, "max_bytes")?.as_index()?;
-            let max_depth = field(world, arg(args, 1)?, "max_depth")?
-                .as_index()?
-                .min(512);
-            if data.len() > max_bytes {
-                return Ok(Value::err(error(1, vec![Value::string("max_bytes")])));
-            }
             let Ok(text) = std::str::from_utf8(&data) else {
                 return Ok(Value::err(error(0, vec![Value::size(0)])));
             };
             let mut parser = Parser {
                 text,
+                source: std::sync::Arc::from(text),
                 pos: 0,
                 depth: max_depth,
             };
@@ -131,7 +137,13 @@ pub(super) fn invoke(world: &mut World, name: &str, args: &mut [Value]) -> Runti
                 }
             });
             Ok(match result {
-                Ok(v) => Value::ok(v),
+                Ok(mut v) => {
+                    if let Value::JsonSource { start, end, .. } = &mut v {
+                        *start = 0;
+                        *end = text.len();
+                    }
+                    Value::ok(v)
+                }
                 Err(e) => Value::err(e),
             })
         }
@@ -153,6 +165,7 @@ pub(super) fn invoke(world: &mut World, name: &str, args: &mut [Value]) -> Runti
 }
 struct Parser<'a> {
     text: &'a str,
+    source: std::sync::Arc<str>,
     pos: usize,
     depth: usize,
 }
@@ -187,6 +200,17 @@ impl Parser<'_> {
         Err(error(0, vec![Value::size(start)]))
     }
     fn value(&mut self, world: &mut World, depth: usize) -> Result<Value, Value> {
+        self.space();
+        let start = self.pos;
+        let value = self.value_inner(world, depth)?;
+        Ok(Value::JsonSource {
+            value: Box::new(value),
+            source: self.source.clone(),
+            start,
+            end: self.pos,
+        })
+    }
+    fn value_inner(&mut self, world: &mut World, depth: usize) -> Result<Value, Value> {
         self.space();
         if depth > self.depth {
             return Err(error(1, vec![Value::string("max_depth")]));
@@ -298,6 +322,12 @@ impl Parser<'_> {
     }
 }
 pub(crate) fn print(world: &World, value: &Value) -> RuntimeResult<String> {
+    if let Value::JsonSource {
+        source, start, end, ..
+    } = value
+    {
+        return Ok(source[*start..*end].into());
+    }
     let Value::Enum {
         variant, payload, ..
     } = value

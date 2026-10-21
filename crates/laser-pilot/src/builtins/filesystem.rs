@@ -339,3 +339,97 @@ fn host(
         _ => return Err(Trap::unsupported(method)),
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn host_paths_are_anchored_and_symlinks_cannot_escape() {
+        // Each invocation owns its directory; no fixed path or shared temp state.
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let index = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../target")
+            .join(format!("pilot-fs-{}-{index}", std::process::id()));
+        std::fs::create_dir_all(root.join("inside/sub")).unwrap();
+        std::fs::write(root.join("outside"), b"outside").unwrap();
+        struct Cleanup(PathBuf);
+        impl Drop for Cleanup {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+        let _cleanup = Cleanup(root.clone());
+        let mut world = World::default();
+        world.fresh_caps(true);
+        let cap = Value::Cap(CapRef {
+            set: 0,
+            kind: CapKind::Fs,
+        });
+        let result = invoke(
+            &mut world,
+            0,
+            "fs.write_dir",
+            &[
+                cap.clone(),
+                Value::string(root.join("inside").to_string_lossy().into_owned()),
+            ],
+        )
+        .unwrap();
+        let Value::Enum { payload, .. } = result else {
+            panic!()
+        };
+        let dir = payload[0].clone();
+        assert!(
+            invoke(
+                &mut world,
+                0,
+                "dir.write",
+                &[
+                    dir.clone(),
+                    Value::string("sub/file"),
+                    Value::Bytes(b"value".to_vec().into())
+                ]
+            )
+            .unwrap()
+                == Value::ok(Value::Unit)
+        );
+        let read = invoke(
+            &mut world,
+            0,
+            "dir.read",
+            &[dir.clone(), Value::string("sub/file")],
+        )
+        .unwrap();
+        assert_eq!(read, Value::ok(Value::Bytes(b"value".to_vec().into())));
+        assert!(
+            invoke(
+                &mut world,
+                0,
+                "dir.read",
+                &[dir.clone(), Value::string("../outside")]
+            )
+            .unwrap()
+            .is_err()
+        );
+        assert!(
+            invoke(
+                &mut world,
+                0,
+                "fs.read_dir",
+                &[cap, Value::string("relative")]
+            )
+            .unwrap()
+            .is_err()
+        );
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(root.join("outside"), root.join("inside/link")).unwrap();
+            assert!(
+                invoke(&mut world, 0, "dir.read", &[dir, Value::string("link")])
+                    .unwrap()
+                    .is_err()
+            );
+        }
+    }
+}

@@ -157,6 +157,12 @@ pub(super) fn invoke(
                 .obligations
                 .get(&r)
                 .ok_or_else(|| Trap::new("E_USE_AFTER_MOVE", "obligation already discharged"))?;
+            if obligation.resolver.is_some() {
+                return Err(Trap::new(
+                    "E_USE_AFTER_MOVE",
+                    "obligation already transferred",
+                ));
+            }
             match method {
                 "recovery_id" => {
                     let id = obligation.recovery.clone();
@@ -171,6 +177,15 @@ pub(super) fn invoke(
                 }
                 "transfer" => {
                     let to = resource(arg(args, 1)?)?;
+                    world.trace.emit(
+                        task,
+                        "effect",
+                        [
+                            ("capability", "Unresolved".into()),
+                            ("operation", "transfer".into()),
+                            ("resolver", (to.index as i64).into()),
+                        ],
+                    );
                     if !world.is_open(to) {
                         return Ok(world.closed_result(task, to));
                     }
@@ -185,16 +200,8 @@ pub(super) fn invoke(
                         ));
                     }
                     pending.push_back(r);
+                    world.heap.resource_mut(to)?.retained.push(r);
                     world.obligations.get_mut(&r).unwrap().resolver = Some(to);
-                    world.trace.emit(
-                        task,
-                        "effect",
-                        [
-                            ("capability", "Unresolved".into()),
-                            ("operation", "transfer".into()),
-                            ("resolver", (to.index as i64).into()),
-                        ],
-                    );
                     Ok(Value::ok(Value::Unit))
                 }
                 "accept" => {

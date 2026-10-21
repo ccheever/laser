@@ -166,12 +166,24 @@ impl Evaluator<'_> {
         })
     }
     fn schema_decode(&mut self, ty: &Type, value: Value) -> EvalResult {
+        let value = value.unjson().clone();
         let Value::Enum {
             variant, payload, ..
         } = &value
         else {
             return Err(Trap::type_error("JSON Value").into());
         };
+        if let TypeKind::Array { len, elem } = &ty.kind {
+            let xs = array(&value)?;
+            if xs.len() as u64 != *len {
+                return Err(Trap::type_error("fixed array length").into());
+            }
+            let mut out = vec![];
+            for v in xs {
+                out.push(self.schema_decode(elem, v.clone())?);
+            }
+            return Ok(Value::List(out));
+        }
         if let TypeKind::Tuple(types) = &ty.kind {
             if types.is_empty() && *variant == 0 {
                 return Ok(Value::Unit);
@@ -238,6 +250,95 @@ impl Evaluator<'_> {
                 } else {
                     n
                 }));
+            }
+            "Map" | "HashMap" => {
+                let key = generic
+                    .first()
+                    .ok_or_else(|| Trap::type_error("map key type"))?;
+                let val = generic
+                    .get(1)
+                    .ok_or_else(|| Trap::type_error("map value type"))?;
+                let mut entries = vec![];
+                if type_name(key) == "string" {
+                    for (k, v) in object(&value)? {
+                        entries.push(Value::Tuple(vec![
+                            Value::string(k),
+                            self.schema_decode(val, v)?,
+                        ]));
+                    }
+                } else {
+                    for entry in array(&value)? {
+                        let pair = array(entry)?;
+                        if pair.len() != 2 {
+                            return Err(Trap::type_error("key/value pair").into());
+                        }
+                        entries.push(Value::Tuple(vec![
+                            self.schema_decode(key, pair[0].clone())?,
+                            self.schema_decode(val, pair[1].clone())?,
+                        ]));
+                    }
+                }
+                let mut args = [
+                    Value::List(entries),
+                    Value::Enum {
+                        def: COLLISION_POLICY,
+                        variant: 0,
+                        payload: vec![],
+                    },
+                ];
+                let task = self.cx.task;
+                let built = crate::builtins::invoke(
+                    self.cx.world_mut(),
+                    task,
+                    if name == "Map" {
+                        "map.from_entries"
+                    } else {
+                        "hashmap.from_entries"
+                    },
+                    &mut args,
+                )?;
+                if built.is_err() {
+                    return Err(Trap::type_error("unique map keys").into());
+                }
+                let Value::Enum { mut payload, .. } = built else {
+                    unreachable!()
+                };
+                return Ok(payload.remove(0));
+            }
+            "Set" | "HashSet" => {
+                let elem = generic
+                    .first()
+                    .ok_or_else(|| Trap::type_error("set element type"))?;
+                let mut xs = vec![];
+                for v in array(&value)? {
+                    xs.push(self.schema_decode(elem, v.clone())?);
+                }
+                let mut args = [
+                    Value::List(xs),
+                    Value::Enum {
+                        def: COLLISION_POLICY,
+                        variant: 0,
+                        payload: vec![],
+                    },
+                ];
+                let task = self.cx.task;
+                let built = crate::builtins::invoke(
+                    self.cx.world_mut(),
+                    task,
+                    if name == "Set" {
+                        "set.from_list"
+                    } else {
+                        "hashset.from_list"
+                    },
+                    &mut args,
+                )?;
+                if built.is_err() {
+                    return Err(Trap::type_error("unique set entries").into());
+                }
+                let Value::Enum { mut payload, .. } = built else {
+                    unreachable!()
+                };
+                return Ok(payload.remove(0));
             }
             "List" => {
                 let inner = generic
@@ -389,6 +490,7 @@ impl Evaluator<'_> {
     }
 }
 fn array(value: &Value) -> Result<&[Value], Trap> {
+    let value = value.unjson();
     if let Value::Enum {
         variant: 4,
         payload,
@@ -402,6 +504,7 @@ fn array(value: &Value) -> Result<&[Value], Trap> {
     Err(Trap::type_error("JSON array"))
 }
 fn string(value: &Value) -> Result<String, Trap> {
+    let value = value.unjson();
     if let Value::Enum {
         variant: 3,
         payload,
@@ -413,6 +516,7 @@ fn string(value: &Value) -> Result<String, Trap> {
     Err(Trap::type_error("JSON string"))
 }
 fn object(value: &Value) -> Result<Vec<(String, Value)>, Trap> {
+    let value = value.unjson();
     let Value::Enum {
         variant: 5,
         payload,

@@ -96,9 +96,16 @@ impl Evaluator<'_> {
         self.cx
             .world_mut()
             .effect(task, cap, "resolve", &[Value::Resource(resource)]);
-        Ok(self
-            .cx
-            .suspend(Wait::Resolution { cap, resource }, self.roots())?)
+        let order = self.cx.world().schedule.timer_order;
+        self.cx.world_mut().schedule.timer_order += 1;
+        Ok(self.cx.suspend(
+            Wait::Resolution {
+                cap,
+                resource,
+                order,
+            },
+            self.roots(),
+        )?)
     }
     pub(super) fn list_callback(&mut self, name: &str, operand: usize) -> EvalResult {
         let Value::List(xs) = self.intrinsic_arg(operand, 0)?.clone() else {

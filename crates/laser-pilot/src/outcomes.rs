@@ -106,23 +106,35 @@ impl World {
                 pending.retain(|r| *r != resource);
             }
         }
+        if let Some(resolver) = obligation.resolver {
+            self.heap
+                .resource_mut(resolver)?
+                .retained
+                .retain(|r| *r != resource);
+        }
         self.mark_closed(task, resource)
     }
     pub(crate) fn resolve_ready(&mut self, set: usize) {
-        let waiters: Vec<_> = self
+        let mut waiters: Vec<_> = self
             .schedule
             .tasks
             .iter()
             .filter_map(|(task, t)| {
-                if let TaskState::Parked(Wait::Resolution { cap, resource }) = t.state {
+                if let TaskState::Parked(Wait::Resolution {
+                    cap,
+                    resource,
+                    order,
+                }) = t.state
+                {
                     if cap.set == set {
-                        return Some((*task, resource));
+                        return Some((order, *task, resource));
                     }
                 }
                 None
             })
             .collect();
-        for (task, resource) in waiters {
+        waiters.sort_by_key(|(order, _, _)| *order);
+        for (_, task, resource) in waiters {
             let Some(answer) = self.caps[set].resolutions.pop_front() else {
                 break;
             };
@@ -165,6 +177,31 @@ impl World {
             );
         }
         Ok(())
+    }
+    pub(crate) fn check_abandoned_obligations(
+        &self,
+        returned: Option<&Value>,
+    ) -> RuntimeResult<()> {
+        if self.obligations.is_empty() {
+            return Ok(());
+        }
+        let mut roots = self.execution_roots();
+        if let Some(v) = returned {
+            v.references(&mut roots);
+        }
+        let (reachable, _) = self.heap.reachable(&roots, usize::MAX);
+        if self
+            .obligations
+            .keys()
+            .any(|r| !reachable.contains(&r.index))
+        {
+            Err(Trap::new(
+                "E_RESOURCE_UNCLOSED",
+                "an unresolved obligation cannot be dropped; resolve, transfer, or accept it",
+            ))
+        } else {
+            Ok(())
+        }
     }
     pub(crate) fn check_obligations(&self) -> RuntimeResult<()> {
         if self.obligations.is_empty() {

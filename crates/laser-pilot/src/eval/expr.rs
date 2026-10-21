@@ -469,6 +469,8 @@ impl Evaluator<'_> {
             RESULT => false,
             NET_ERROR => *variant != 5,
             UTF8_ERROR => false,
+            JSON_VALUE => *variant == 0,
+            JSON_ERROR => *variant == 3,
             PATCH => *variant == 0,
             OP_ERROR => *variant == 1,
             FS_ERROR => *variant != 5,

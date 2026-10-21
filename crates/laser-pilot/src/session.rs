@@ -503,6 +503,9 @@ impl Session {
                     if let Some(error) = &session.world().failure {
                         return Err(error.clone());
                     }
+                    if session.pending_roots.is_empty() {
+                        session.world().check_obligations()?;
+                    }
                     session.outcomes.get(&task).cloned().unwrap_or_else(|| {
                         Err(Trap::new(
                             "E_ASYNC_STALLED",

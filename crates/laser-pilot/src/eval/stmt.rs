@@ -109,6 +109,13 @@ impl Evaluator<'_> {
             }
         }
         self.pop_frame();
+        if !matches!(result, Err(Flow::Trap(_))) {
+            let returned = match &result {
+                Ok(v) | Err(Flow::Return(v)) | Err(Flow::Break(_, v)) => Some(v),
+                _ => None,
+            };
+            self.cx.world().check_abandoned_obligations(returned)?;
+        }
         result
     }
     fn stmt(&mut self, stmt: &Stmt, cleanups: &mut Vec<Place>) -> EvalResult {

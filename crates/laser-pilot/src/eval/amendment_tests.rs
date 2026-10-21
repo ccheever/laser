@@ -302,7 +302,7 @@ fn record_update_preserves_fields_and_allocates_a_new_object() {
 fn json_limits_and_numbers_preserve_exact_lexemes() {
     let mut world = World::default();
     let limits = builtins::invoke(&mut world, 0, "json.limits", &mut []).unwrap();
-    let text = b"[9007199254740993,1.2300e+04,-0,1e999]";
+    let text = br#" { "n": [9007199254740993,1.2300e+04,-0,1e999], "s": "\u0061\/" } "#;
     let parsed = builtins::invoke(
         &mut world,
         0,
@@ -324,4 +324,353 @@ fn json_limits_and_numbers_preserve_exact_lexemes() {
     );
     assert_eq!(builtins::json::exact_integer("1.2300e+04"), Some(12300));
     assert_eq!(builtins::json::exact_integer("1.2"), None);
+}
+
+#[test]
+fn submitted_write_cancellation_preserves_the_obligation_and_retires_late() {
+    let (mut scheduler, root) = super::lifecycle_tests::amended_scheduler(
+        r#"
+test "cancel write" {
+    let caps = Caps.fake()
+    let client = caps.net.https_origin("https://host").unwrap()
+    using scope = Scope.new()
+    let t = scope.spawn(async {
+        let outcome = await client.post("/write", b"body")
+        match outcome { Err(OpError.Unknown(u)) => {u.accept(Uncertainty.Accepted("cancelled waiter"))}, _ => {assert false} }
+    })
+    await yield_now()
+    t.cancel()
+    let drained = await scope.drain()
+    assert drained.is_ok()
+    assert caps.net.requests().len() == 1 as size
+    caps.net.respond(200, b"late")
+    t.close()
+}
+"#,
+    );
+    scheduler.run_until_idle().unwrap();
+    assert!(
+        scheduler.result(root).unwrap().is_ok(),
+        "{:?}",
+        scheduler.world().failure
+    );
+    assert!(scheduler.world().obligations.is_empty());
+    assert!(
+        scheduler
+            .world()
+            .trace
+            .records
+            .iter()
+            .any(|r| r.get("kind").and_then(Json::as_str) == Some("retire"))
+    );
+}
+#[test]
+fn cancellation_before_submission_certifies_noncommitment() {
+    passes(
+        r#"
+test "not submitted" {
+    let caps = Caps.fake()
+    let client = caps.net.https_origin("https://host").unwrap()
+    using scope = Scope.new()
+    let t = scope.spawn(async {
+        let outcome = await client.put("/write", b"body")
+        match outcome { Err(OpError.Cancelled) => {}, _ => {assert false} }
+    })
+    t.cancel()
+    let drained = await scope.drain()
+    assert drained.is_ok()
+    assert caps.net.requests().is_empty()
+    t.close()
+}
+"#,
+    );
+}
+#[test]
+fn refused_transfer_keeps_ownership_and_resolver_close_names_pending() {
+    passes(
+        r#"
+test "refused transfer" {
+    let caps = Caps.fake()
+    let client = caps.net.https_origin("https://host").unwrap()
+    let resolver = Resolver.new()
+    let handle = resolver.handle()
+    resolver.close()
+    caps.net.lose_acknowledgement()
+    let outcome = await client.delete("/")
+    match outcome { Err(OpError.Unknown(u)) => {
+        assert u.transfer(handle).is_err()
+        u.accept(Uncertainty.Accepted("closed resolver"))
+    }, _ => {assert false} }
+}
+"#,
+    );
+    let report=reports(r#"
+test "pending close" {
+    let caps = Caps.fake()
+    let client = caps.net.https_origin("https://host").unwrap()
+    let resolver = Resolver.new()
+    caps.net.lose_acknowledgement()
+    let outcome = await client.delete("/")
+    match outcome { Err(OpError.Unknown(u)) => { assert u.transfer(resolver.handle()).is_ok() }, _ => {assert false} }
+    resolver.close()
+}
+"#).remove(0);
+    assert!(
+        report
+            .message
+            .unwrap()
+            .contains("resolver has 1 pending obligations")
+    );
+}
+#[test]
+fn cancelled_resolve_returns_the_same_owner_and_fifo_drain() {
+    passes(
+        r#"
+test "resolution ownership" {
+    let caps = Caps.fake()
+    let client = caps.net.https_origin("https://host").unwrap()
+    using resolver = Resolver.new()
+    let resolver_handle = resolver.handle()
+    using scope = Scope.new()
+    caps.net.lose_acknowledgement()
+    let outcome = await client.post("/", b"x")
+    let t = scope.spawn(async {
+        match outcome { Err(OpError.Unknown(u)) => {
+            let id = u.recovery_id()
+            let answer = await u.resolve(StatusQuery.Ask)
+            match answer {Err(again) => {
+                assert again.recovery_id() == id
+                assert again.transfer(resolver_handle).is_ok()
+            }, _ => {assert false}}
+        }, _ => {assert false} }
+    })
+    await yield_now()
+    t.cancel()
+    let done = await scope.drain()
+    assert done.is_ok()
+    caps.net.lose_acknowledgement()
+    let second = await client.put("/", b"x")
+    match second {Err(OpError.Unknown(u)) => {assert u.transfer(resolver.handle()).is_ok()}, _ => {assert false}}
+    caps.net.resolve_as(Resolution.NotCommitted)
+    caps.net.resolve_as(Resolution.Committed)
+    let answers = await resolver.drain()
+    assert answers.unwrap() == [Resolution.NotCommitted, Resolution.Committed]
+    t.close()
+}
+"#,
+    );
+}
+#[test]
+fn stable_sort_each_and_hash_structural_keys() {
+    passes(
+        r#"
+value type Row = { key: i53, n: i53 }
+object type Counter = {n: i53}
+test "helpers" {
+    let mut xs = [Row {key: 2, n: 0}, Row {key: 1, n: 1}, Row {key: 2, n: 2}]
+    xs.sort_by(|a, b| a.key.cmp(b.key))
+    assert xs.map(|x| x.n) == [1, 0, 2]
+    let c = Counter {n: 0}
+    xs.each(|x| {c.n += x.n})
+    assert c.n == 3
+    let mut m = HashMap.empty()
+    let key = Frozen.new(Row {key: 2, n: 0})
+    m.insert(key, 7)
+    assert m.get(Frozen.new(Row {key: 2, n: 0})).unwrap() == 7
+    assert m[key] == 7
+}
+"#,
+    );
+}
+#[test]
+fn async_contracts_old_objects_and_short_circuit_capture() {
+    passes(
+        r#"
+object type Counter = {n: i53}
+async fn bump(c: Counter) -> i53 ensures result == old(c).n + 1 {
+    await yield_now()
+    c.n += 1
+    c.n
+}
+test "old object" {
+    let c = Counter {n: 3}
+    assert (await bump(c)) == 4
+}
+"#,
+    );
+    let report = reports(
+        r#"
+object type Counter = {n: i53}
+fn once(c: Counter) -> bool {c.n += 1
+    c.n < 2}
+test "only once" {let c = Counter {n: 0}
+    assert once(c) && c.n == 0 && once(c)}
+"#,
+    )
+    .remove(0);
+    let trap = report
+        .trace
+        .iter()
+        .find(|r| r.get("kind").and_then(Json::as_str) == Some("trap"))
+        .unwrap();
+    let values = trap.get("subexpressions").unwrap().to_string_compact();
+    assert_eq!(
+        values.matches("\"text\":\"once(c)\"").count(),
+        1,
+        "{values}"
+    );
+}
+#[test]
+fn schema_round_trip_refinement_ingress_and_limits() {
+    passes(
+        r#"
+#[derive(Schema)] value type Row = { name: string, n: i53, data: bytes }
+type Positive = i53 where self > 0
+test "schema" {
+    let limits = json.limits()
+    let row = Row {name: "hello", n: 7, data: b"xyz"}
+    let mut out = List.empty()
+    json.encode(row, out)
+    let decoded = json.decode<Row>(out, limits)
+    assert decoded.unwrap() == row
+    let v = json.to_value(row)
+    assert json.from_value<Row>(v).unwrap() == row
+    assert json.decode<i53>(b"1.5", limits).is_err()
+    assert json.decode<i53>(b"9007199254740993", limits).is_err()
+    assert json.decode<Row>(b"{}", limits).is_err()
+    let map = json.decode<Map<string, i53>>(b"{\"x\": 1}", limits).unwrap()
+    assert map.get("x").unwrap() == 1
+    let numbers = json.decode<[2]i53>(b"[1,2]", limits).unwrap()
+    assert numbers == [1,2]
+    let set = json.decode<HashSet<i53>>(b"[3,1,2]", limits).unwrap()
+    assert set.to_list() == [3,1,2]
+
+    let n = Number.from_i53(7)
+    assert n.to_i53().unwrap() == 7
+    assert n.to_f64() == 7.0
+    region r {let in_region = json.decode_in<Row>(r, out, limits)
+        assert in_region.unwrap() == row}
+}
+"#,
+    );
+    let report=reports("type Positive = i53 where self > 0\ntest \"ingress\" {json.decode<Positive>(b\"0\", json.limits())}").remove(0);
+    assert!(
+        report
+            .message
+            .as_ref()
+            .is_some_and(|m| m.contains("E_REFINEMENT")),
+        "{report:?}"
+    );
+}
+
+#[test]
+fn queued_lost_ack_is_reserved_for_a_write_and_deadlines_cancel_children() {
+    passes(
+        r#"
+test "write script" {
+    let caps = Caps.fake()
+    let client = caps.net.https_origin("https://host").unwrap()
+    caps.net.lose_acknowledgement()
+    caps.net.respond(200, b"read")
+    let read = await client.get("/")
+    assert read.unwrap().body == b"read"
+    let write = await client.delete("/")
+    match write {Err(OpError.Unknown(u)) => {u.accept(Uncertainty.Accepted("test"))}, _ => {assert false}}
+    using scope = Scope.new()
+    let t = scope.spawn(async {let wait = await caps.clock.sleep(100)
+        assert wait.is_err()})
+    await yield_now()
+    scope.deadline(caps.clock, 10)
+    caps.clock.advance(10)
+    let done = await scope.drain()
+    assert done.is_ok()
+    assert caps.clock.now() == 10
+    t.close()
+}
+"#,
+    );
+}
+#[test]
+fn timer_close_cancels_parked_wait_and_submitted_receipt_survives_cancel() {
+    let mut scheduler = Scheduler::new(World::default());
+    scheduler.world_mut().fresh_caps(false);
+    let cap = Value::Cap(CapRef {
+        set: 0,
+        kind: CapKind::Clock,
+    });
+    let timer = builtins::invoke(
+        scheduler.world_mut(),
+        0,
+        "clock.timer",
+        &mut [cap, Value::int(5)],
+    )
+    .unwrap();
+    let wait =
+        builtins::invoke(scheduler.world_mut(), 0, "timer.wait", &mut [timer.clone()]).unwrap();
+    let program = Arc::new(Program::new(&[], &Tables::default()));
+    let task = scheduler
+        .spawn_root(Box::new(move |cx| {
+            Evaluator::new(program, cx).run_future(wait)
+        }))
+        .unwrap();
+    scheduler.step(task).unwrap();
+    builtins::invoke(scheduler.world_mut(), 0, "timer.close", &mut [timer]).unwrap();
+    scheduler.run_until_idle().unwrap();
+    assert!(scheduler.result(task).unwrap().as_ref().unwrap().is_err());
+    passes(
+        r#"
+test "known commitment" {
+    let caps = Caps.fake()
+    let client = caps.net.https_origin("https://host").unwrap()
+    using scope = Scope.new()
+    let t = scope.spawn(async {let reply = await client.post("/", b"body")
+        assert reply.unwrap().status == 200})
+    await yield_now()
+    caps.net.respond(200, b"done")
+    t.cancel()
+    let done = await scope.drain()
+    assert done.is_ok()
+    t.close()
+}
+"#,
+    );
+}
+
+#[test]
+fn resolution_answers_follow_wait_order_instead_of_task_identity() {
+    passes(
+        r#"
+test "resolution order" {
+    let caps = Caps.fake()
+    let client = caps.net.https_origin("https://host").unwrap()
+    caps.net.lose_acknowledgement()
+    let first = await client.post("/", b"1")
+    caps.net.lose_acknowledgement()
+    let second = await client.post("/", b"2")
+    using scope = Scope.new()
+    match (first, second) {
+        (Err(OpError.Unknown(a)), Err(OpError.Unknown(b))) => {
+            let t1 = scope.spawn(async {
+                await yield_now()
+                let answer = await a.resolve(StatusQuery.Ask)
+                assert answer.unwrap() == Resolution.Committed
+            })
+            let t2 = scope.spawn(async {
+                let answer = await b.resolve(StatusQuery.Ask)
+                assert answer.unwrap() == Resolution.NotCommitted
+            })
+            await yield_now()
+            await yield_now()
+            caps.net.resolve_as(Resolution.NotCommitted)
+            caps.net.resolve_as(Resolution.Committed)
+            let done = await scope.drain()
+            assert done.is_ok()
+            t1.close()
+            t2.close()
+        },
+        _ => {assert false},
+    }
+}
+"#,
+    );
 }

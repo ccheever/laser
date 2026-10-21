@@ -501,7 +501,11 @@ impl World {
                     payload: vec![Value::string("net unsupported in v0 host")],
                 }),
             );
-        } else if let Some(index) = self.caps[set].responses.iter().position(|result| operation.write || !matches!(result,Value::Unit)) {
+        } else if let Some(index) = self.caps[set]
+            .responses
+            .iter()
+            .position(|result| operation.write || !matches!(result, Value::Unit))
+        {
             let result = self.caps[set].responses.remove(index).unwrap();
             self.caps[set].pending.retain(|id| *id != op);
             self.complete(op, result);
@@ -622,7 +626,7 @@ impl World {
             }
         }
     }
-    pub fn census(&self) -> Json {
+    pub(crate) fn execution_roots(&self) -> Vec<HeapRef> {
         let mut roots = Vec::new();
         for value in self.roots.values().chain(self.constants.values()) {
             value.references(&mut roots);
@@ -657,6 +661,10 @@ impl World {
         for reservation in &self.reservations {
             reservation.place.references(&mut roots);
         }
+        roots
+    }
+    pub fn census(&self) -> Json {
+        let mut roots = self.execution_roots();
         let mut pending = Vec::new();
         for op in self.operations.values().filter(|o| !o.retired) {
             pending.extend([op.buffer, op.token]);

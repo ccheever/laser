@@ -91,6 +91,18 @@ impl Evaluator<'_> {
         for clause in &decl.requires {
             self.predicate(clause, "E_CONTRACT", "requires failed".into())?;
         }
+        if decl.ensures.is_empty() {
+            return match &decl.body {
+                FnBody::Block(block) => match self.block(block) {
+                    Err(Flow::Return(v)) => Ok(v),
+                    other => other,
+                },
+                FnBody::Todo(span) => Err(Trap::new("E_HOLE_REACHED", "function body is todo")
+                    .at(*span)
+                    .into()),
+                FnBody::None => Err(Trap::unsupported("function has no body").into()),
+            };
+        }
         self.push_frame();
         let result = (|| {
             for clause in &decl.ensures {
@@ -135,8 +147,8 @@ impl Evaluator<'_> {
         value: Value,
         seen: &mut std::collections::BTreeMap<HeapRef, Value>,
     ) -> EvalResult {
-        let hashed_map=matches!(value,Value::HashMap(_));
-        let hashed_set=matches!(value,Value::HashSet(_));
+        let hashed_map = matches!(value, Value::HashMap(_));
+        let hashed_set = matches!(value, Value::HashSet(_));
         Ok(match value {
             Value::Object(r) => {
                 if let Some(v) = seen.get(&r) {
@@ -172,14 +184,28 @@ impl Evaluator<'_> {
                 Value::List(out)
             }
             Value::Map(xs) | Value::HashMap(xs) => {
-                let hashed=hashed_map;
-                let mut out=vec![];for (k,v) in xs {out.push((self.snapshot_old(k,seen)?,self.snapshot_old(v,seen)?));}
-                if hashed {Value::HashMap(out)}else{Value::Map(out)}
+                let hashed = hashed_map;
+                let mut out = vec![];
+                for (k, v) in xs {
+                    out.push((self.snapshot_old(k, seen)?, self.snapshot_old(v, seen)?));
+                }
+                if hashed {
+                    Value::HashMap(out)
+                } else {
+                    Value::Map(out)
+                }
             }
             Value::Set(xs) | Value::HashSet(xs) => {
-                let hashed=hashed_set;
-                let mut out=vec![];for v in xs {out.push(self.snapshot_old(v,seen)?);}
-                if hashed {Value::HashSet(out)}else{Value::Set(out)}
+                let hashed = hashed_set;
+                let mut out = vec![];
+                for v in xs {
+                    out.push(self.snapshot_old(v, seen)?);
+                }
+                if hashed {
+                    Value::HashSet(out)
+                } else {
+                    Value::Set(out)
+                }
             }
             Value::Tuple(xs) => {
                 let mut out = vec![];

@@ -39,7 +39,7 @@ impl World {
             return truncated();
         }
         *budget -= 1;
-        match value {
+        match value.unjson() {
             Value::Object(r) | Value::Frozen(r) => {
                 let mut j = Json::object();
                 j.set("id", r.index as i64);

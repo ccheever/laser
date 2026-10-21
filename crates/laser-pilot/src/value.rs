@@ -69,6 +69,12 @@ pub const LIMITS: DefId = DefId(u32::MAX - 37);
 #[derive(Clone, Debug)]
 pub enum Value {
     Moved,
+    JsonSource {
+        value: Box<Value>,
+        source: Arc<str>,
+        start: usize,
+        end: usize,
+    },
     Unit,
     Bool(bool),
     Int {
@@ -124,6 +130,14 @@ pub enum Value {
 }
 
 impl Value {
+    pub(crate) fn unjson(&self) -> &Self {
+        if let Self::JsonSource { value, .. } = self {
+            value.unjson()
+        } else {
+            self
+        }
+    }
+
     pub fn int(value: i128) -> Self {
         Self::Int {
             kind: IntKind::I53,
@@ -250,6 +264,7 @@ impl Value {
     /// Checked reads use sema's predicate: an enum's inactive variants matter too.
     pub fn copyable(&self) -> bool {
         match self {
+            Self::JsonSource { value, .. } => value.copyable(),
             Self::Unit
             | Self::Bool(_)
             | Self::Int { .. }
@@ -272,6 +287,10 @@ impl Value {
         }
     }
     pub fn references(&self, out: &mut Vec<HeapRef>) {
+        if let Self::JsonSource { value, .. } = self {
+            value.references(out);
+            return;
+        }
         if let Some(r) = self.reference() {
             out.push(r);
         }
@@ -291,6 +310,7 @@ impl Value {
     }
     pub fn estimated_bytes(&self) -> usize {
         match self {
+            Self::JsonSource { value, .. } => value.estimated_bytes(),
             Self::Str(s) => s.len(),
             Self::Bytes(b) => b.len(),
             Self::Tuple(xs)
@@ -308,6 +328,7 @@ impl Value {
     }
     pub fn plain_json(&self) -> Json {
         match self {
+            Self::JsonSource { value, .. } => value.plain_json(),
             Self::Unit => Json::Null,
             Self::Bool(v) => (*v).into(),
             Self::Int { value, .. } if value.abs() <= (1 << 53) - 1 => Json::Number(*value as f64),
@@ -349,6 +370,7 @@ impl Value {
     }
     pub fn display(&self) -> String {
         match self {
+            Self::JsonSource { value, .. } => value.display(),
             Self::Moved => "<moved>".into(),
             Self::Unit => "()".into(),
             Self::Bool(v) => v.to_string(),
@@ -419,6 +441,16 @@ pub fn enum_name(def: DefId) -> &'static str {
         NET_ERROR => "NetError",
         ORDERING => "Ordering",
         UTF8_ERROR => "Utf8Error",
+        PATCH => "Patch",
+        COLLISION_POLICY => "CollisionPolicy",
+        COLLISION_ERROR => "CollisionError",
+        OP_ERROR => "OpError",
+        RESOLUTION => "Resolution",
+        STATUS_QUERY => "StatusQuery",
+        UNCERTAINTY => "Uncertainty",
+        FS_ERROR => "FsError",
+        JSON_VALUE => "Value",
+        JSON_ERROR => "JsonError",
         _ => "enum",
     }
 }
@@ -426,7 +458,7 @@ pub fn enum_name(def: DefId) -> &'static str {
 // Frozen equality needs the arena. All language comparisons go through Heap::equal.
 impl PartialEq for Value {
     fn eq(&self, rhs: &Self) -> bool {
-        match (self, rhs) {
+        match (self.unjson(), rhs.unjson()) {
             (Self::Float(a), Self::Float(b)) => a == b,
             _ => self.partial_cmp(rhs) == Some(Ordering::Equal),
         }
@@ -435,7 +467,7 @@ impl PartialEq for Value {
 
 impl PartialOrd for Value {
     fn partial_cmp(&self, rhs: &Self) -> Option<Ordering> {
-        match (self, rhs) {
+        match (self.unjson(), rhs.unjson()) {
             (Self::Unit, Self::Unit) => Some(Ordering::Equal),
             (Self::Bool(a), Self::Bool(b)) => Some(a.cmp(b)),
             (Self::Int { kind: a, value: x }, Self::Int { kind: b, value: y }) if a == b => {

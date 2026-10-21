@@ -276,13 +276,13 @@ impl Heap {
         self.write(place, Value::Moved)?;
         Ok(value)
     }
-    pub(crate) fn structural_hash(&self,value:&Value)->u64 {
-        let mut hash=laser_core::sha256::Sha256::new();
+    pub(crate) fn structural_hash(&self, value: &Value) -> u64 {
+        let mut hash = laser_core::sha256::Sha256::new();
         hash.update(self.structural_json(value).to_string_compact().as_bytes());
         u64::from_le_bytes(hash.finish()[..8].try_into().unwrap())
     }
     pub fn equal(&self, a: &Value, b: &Value) -> bool {
-        match (a, b) {
+        match (a.unjson(), b.unjson()) {
             (Value::Float(x), Value::Float(y)) => x == y,
             (Value::List(a), Value::List(b))
             | (Value::Tuple(a), Value::Tuple(b))
@@ -346,7 +346,7 @@ impl Heap {
             }
             Ok(a.len().cmp(&b.len()))
         }
-        match (a, b) {
+        match (a.unjson(), b.unjson()) {
             (Value::Float(_), _) | (_, Value::Float(_)) => {
                 Err(Trap::type_error("Ord value (floats require total_cmp)"))
             }
@@ -406,6 +406,7 @@ impl Heap {
         }
     }
     pub fn structural_json(&self, value: &Value) -> Json {
+        let value = value.unjson();
         match value {
             Value::Frozen(r) => match self.get(*r) {
                 Ok(Slot {

@@ -15,7 +15,6 @@ use crate::{
     world::World,
 };
 
-
 pub fn mutates(name: &str) -> bool {
     matches!(
         name,
@@ -308,9 +307,10 @@ pub fn invoke(
             world.heap.compare(arg(args, 0)?, arg(args, 1)?)?,
         )),
         "derive.debug" | "derive.display" => Ok(Value::string(arg(args, 0)?.display())),
-        "derive.hash" => {
-            Ok(Value::Int { kind: laser_sema::types::IntKind::U64, value: world.heap.structural_hash(arg(args,0)?) as i128 })
-        }
+        "derive.hash" => Ok(Value::Int {
+            kind: laser_sema::types::IntKind::U64,
+            value: world.heap.structural_hash(arg(args, 0)?) as i128,
+        }),
         "unreachable" => Err(Trap::new("E_UNREACHABLE", "unreachable code executed")),
         _ => Err(Trap::unsupported(format!("intrinsic {name}"))),
     }
