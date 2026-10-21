@@ -2,13 +2,16 @@ use crate::{builtins, infer::Infer, tables::*, types::*};
 use laser_core::{FileId, NodeId, Span, diag::Diagnostics};
 use laser_syntax::ast::*;
 use std::collections::{HashMap, HashSet};
+mod access;
 mod amendments;
+mod authority;
 mod blocks;
 mod callable;
 pub(crate) mod calls;
 mod contracts;
 mod expr;
 mod numeric;
+mod read_inference;
 
 #[derive(Clone)]
 pub(crate) struct CallEdge {
@@ -19,6 +22,8 @@ pub(crate) struct CallEdge {
 }
 #[derive(Clone, Default)]
 pub(crate) struct Flow {
+    pub read: HashSet<DefId>,
+    pub origins: HashMap<DefId, Vec<(DefId, bool)>>,
     pub moved: HashSet<DefId>,
     pub partial_moves: HashSet<(DefId, Vec<String>)>,
     pub resources: HashSet<DefId>,
@@ -46,6 +51,10 @@ pub(crate) struct Checker<'a> {
     pub collection_types: Vec<(Option<DefId>, Ty, Span)>,
     pub non_total: HashSet<DefId>,
     pub refinement_checks: Vec<(DefId, Span)>,
+    pub trait_records: HashMap<DefId, DefId>,
+    pub trait_impls: Vec<(DefId, Ty, Vec<DefId>, Span)>,
+    pub pending_shapes: HashMap<DefId, (Path, Vec<ShapeField>, bool)>,
+    pub storage_origins: HashMap<NodeId, Vec<(DefId, bool)>>,
     pub tables: Tables,
     pub diags: &'a mut Diagnostics,
     pub prelude: DefId,
@@ -135,6 +144,10 @@ impl<'a> Checker<'a> {
             collection_types: vec![],
             non_total: HashSet::new(),
             refinement_checks: vec![],
+            trait_records: HashMap::new(),
+            trait_impls: vec![],
+            pending_shapes: HashMap::new(),
+            storage_origins: HashMap::new(),
             tables,
             diags,
             prelude,
@@ -230,6 +243,9 @@ impl<'a> Checker<'a> {
                 }
             }
         }
+        self.finish_shapes();
+        self.infer_read_methods(files);
+        self.finish_adapters();
         self.finish_nominal_modes();
         self.check_containment();
         self.constants(files);
@@ -245,6 +261,7 @@ impl<'a> Checker<'a> {
         self.finish_effects();
         self.finish_refinements();
         self.finish_states();
+        self.finish_interfaces();
         for rule in [
             "types",
             "declared-effects",
@@ -322,6 +339,12 @@ impl<'a> Checker<'a> {
         }
         let a = self.infer.resolve(got);
         let b = self.infer.resolve(want);
+        if let (Ty::Fn { uses: actual, .. }, Ty::Fn { uses: bound, .. }) = (&a, &b) {
+            if !crate::infer::authority_fits(actual, bound) {
+                self.error("E_CAPTURE_AUTHORITY",span,format!("captured authority {:?} exceeds bound {:?}; widen the bound or pass the captured capability as an argument",actual,bound));
+                return Ty::Error;
+            }
+        }
         if self.infer.assignable(&a, &b) {
             return self
                 .infer
@@ -434,12 +457,24 @@ impl<'a> Checker<'a> {
                 ret,
                 effects,
                 is_async,
+                param_modes,
+                uses,
             } => format!(
-                "{}fn({}) -> {} ! {{{}}}",
+                "{}fn({}) -> {} ! {{{}}}{}",
                 if *is_async { "async " } else { "" },
                 params
                     .iter()
-                    .map(|t| self.show(t))
+                    .enumerate()
+                    .map(|(i, t)| format!(
+                        "{}{}",
+                        match param_modes.get(i) {
+                            Some(ParamMode::Inout) => "inout ",
+                            Some(ParamMode::Own) => "own ",
+                            Some(ParamMode::Read) => "read ",
+                            _ => "",
+                        },
+                        self.show(t)
+                    ))
                     .collect::<Vec<_>>()
                     .join(", "),
                 self.show(ret),
@@ -454,7 +489,14 @@ impl<'a> Checker<'a> {
                             .map(|d| self.tables.def(*d).name.clone())
                     )
                     .collect::<Vec<_>>()
-                    .join(", ")
+                    .join(", "),
+                uses.as_ref()
+                    .map(|u| if u.is_empty() {
+                        " uses {}".into()
+                    } else {
+                        format!(" uses {}", u.join(", "))
+                    })
+                    .unwrap_or_default()
             ),
             Ty::Infer(_) => "unknown".into(),
             Ty::Error => "<error>".into(),

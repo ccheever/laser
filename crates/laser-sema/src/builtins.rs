@@ -29,6 +29,16 @@ pub fn register(tables: &mut Tables) -> DefId {
         names: HashMap::new(),
     };
     for (name, generics, form, builtin, kind) in [
+        ("Slice", "", Form::Value, "slice", DefKind::Builtin),
+        ("Cursor", "", Form::Value, "cursor", DefKind::Builtin),
+        (
+            "Instance",
+            "Req,Resp",
+            Form::Value,
+            "instance",
+            DefKind::Resource,
+        ),
+        ("Fault", "", Form::Value, "", DefKind::Enum),
         ("Option", "T", Form::Value, "", DefKind::Enum),
         ("Result", "T,E", Form::Value, "", DefKind::Enum),
         ("Patch", "T", Form::Value, "", DefKind::Enum),
@@ -106,11 +116,14 @@ pub fn register(tables: &mut Tables) -> DefId {
             .insert(id, Ty::adt(id, gs.into_iter().map(Ty::Param).collect()));
     }
     for name in [
-        "Eq", "Ord", "Clone", "Debug", "Display", "Default", "Hash", "Schema",
+        "From", "Eq", "Ord", "Clone", "Debug", "Display", "Default", "Hash", "Schema",
     ] {
         let d = b.tables.add_def(info(DefKind::Trait, name, Some(root)));
         b.names.insert(name.into(), d);
     }
+    let from = b.names["From"];
+    let gs = b.generics(from, "T");
+    b.tables.generics.insert(from, gs);
     for (owner, fields) in [
         ("Box", vec![("value", "T")]),
         (
@@ -143,6 +156,16 @@ pub fn register(tables: &mut Tables) -> DefId {
         b.fields(owner, &fields);
     }
     for (owner, name, fields) in [
+        ("Fault", "Closed", vec![]),
+        (
+            "Fault",
+            "Trapped",
+            vec![
+                ("code", "string"),
+                ("message", "string"),
+                ("abandoned", "List<RecoveryId>"),
+            ],
+        ),
         ("Option", "None", vec![]),
         ("Option", "Some", vec![("0", "T")]),
         ("Result", "Ok", vec![("0", "T")]),
@@ -259,34 +282,87 @@ impl Builder<'_> {
         if let Some(t) = primitive(s) {
             return t;
         }
-        if let Some(s) = s.strip_prefix("[]") {
-            return Ty::View {
-                mutable: false,
-                elem: Box::new(self.ty(s, vars, self_ty)),
-            };
-        }
-        if let Some(t) = s.strip_suffix(" @self").or_else(|| s.strip_suffix(" @r")) {
+        if let Some(t) = s.strip_suffix(" @self") {
+            if t.starts_with("[]") {
+                return self.ty(t, vars, self_ty);
+            }
             return Ty::Region {
                 inner: Box::new(self.ty(t, vars, self_ty)),
                 region: DefId(u32::MAX),
             };
         }
+        if let Some(t) = s.strip_suffix(" @r") {
+            return Ty::Region {
+                inner: Box::new(self.ty(t, vars, self_ty)),
+                region: DefId(u32::MAX),
+            };
+        }
+        if let Some(s) = s.strip_prefix("[]") {
+            let (mutable, elem) = s
+                .strip_prefix("mut ")
+                .map(|s| (true, s))
+                .unwrap_or((false, s));
+            return Ty::View {
+                mutable,
+                elem: Box::new(self.ty(elem, vars, self_ty)),
+            };
+        }
         if let Some(s) = s.strip_prefix("fn(") {
-            if let Some((ps, r)) = s.split_once(')') {
-                return Ty::Fn {
-                    is_async: false,
-                    params: split(ps)
-                        .iter()
-                        .map(|p| self.ty(p, vars, self_ty))
-                        .collect(),
-                    ret: Box::new(self.ty(
-                        r.trim().strip_prefix("-> ").unwrap_or("()"),
-                        vars,
-                        self_ty,
-                    )),
-                    effects: EffectSet::empty(),
-                };
-            }
+            let mut depth = 1;
+            let end = s
+                .char_indices()
+                .find_map(|(i, c)| {
+                    if c == '(' {
+                        depth += 1;
+                    }
+                    if c == ')' {
+                        depth -= 1;
+                    }
+                    (depth == 0).then_some(i)
+                })
+                .unwrap();
+            let ps = split(&s[..end]);
+            let rest = s[end + 1..].trim();
+            let (ret, row) = rest.split_once(" ! ").unwrap_or((rest, ""));
+            let effects = EffectSet {
+                effects: row
+                    .trim_matches(['{', '}'])
+                    .split(',')
+                    .filter_map(|s| Effect::from_name(s.trim()))
+                    .collect(),
+                vars: vec![],
+            };
+            let modes = ps
+                .iter()
+                .map(|p| {
+                    if p.starts_with("inout ") {
+                        ParamMode::Inout
+                    } else if p.starts_with("own ") {
+                        ParamMode::Own
+                    } else {
+                        ParamMode::Default
+                    }
+                })
+                .collect();
+            return Ty::Fn {
+                is_async: false,
+                params: ps
+                    .iter()
+                    .map(|p| {
+                        self.ty(
+                            p.strip_prefix("inout ")
+                                .or_else(|| p.strip_prefix("own "))
+                                .unwrap_or(p),
+                            vars,
+                            self_ty,
+                        )
+                    })
+                    .collect(),
+                param_modes: modes,
+                ret: Box::new(self.ty(ret.strip_prefix("-> ").unwrap_or("()"), vars, self_ty)),
+                effects,
+                uses: None,
+            };
         }
         if s.starts_with('(') && s.ends_with(')') {
             return Ty::Tuple(
@@ -420,7 +496,7 @@ impl Builder<'_> {
             .get(&parent)
             .cloned()
             .unwrap_or_default();
-        if owner == "Handle<Scope>" {
+        if owner == "Handle<Scope>" || intrinsic == "instance.spawn" {
             generics.clear();
         }
         generics.extend(self.generics(d, gs));
@@ -451,6 +527,15 @@ impl Builder<'_> {
                 (p, *m, ty)
             })
             .collect();
+        if ret.starts_with("[]") && ret.ends_with(" @self") {
+            self.tables.view_origins.insert(
+                d,
+                ViewOrigin {
+                    parameter: None,
+                    mode: mode.unwrap_or(ParamMode::Default),
+                },
+            );
+        }
         let mut ret = self.ty(ret, &vars, &st);
         if intrinsic == "json.decode_in" {
             fn region(ty: &Ty, param: DefId) -> Ty {

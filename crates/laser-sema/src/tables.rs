@@ -168,8 +168,82 @@ pub struct Contract {
     pub olds: Vec<NodeId>,
 }
 
+/// The one borrowed input named by a view result; None means the receiver.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ViewOrigin {
+    pub parameter: Option<usize>,
+    pub mode: ParamMode,
+}
+
+/// Acquired before exposing the call result, and retained through its last use.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ViewLoan {
+    pub backing: NodeId,
+    pub mode: ParamMode,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Footprint {
+    pub capabilities: Vec<String>,
+    pub unknown: bool,
+}
+
+#[derive(Clone, Debug)]
+pub struct ProjectionField {
+    pub name: String,
+    pub source: String,
+    pub conversion: Option<DefId>,
+}
+
+#[derive(Clone, Debug)]
+pub enum GeneratedBody {
+    Projection {
+        source: Ty,
+        fields: Vec<ProjectionField>,
+    },
+    Patch {
+        target: Ty,
+        fields: Vec<String>,
+    },
+    Variant {
+        variant: DefId,
+    },
+    TraitAdapter {
+        receiver: Ty,
+        methods: Vec<(String, DefId)>,
+    },
+}
+
+/// Canonical, deterministic facet strings; presentation, never a cache key.
+#[derive(Clone, Debug)]
+pub struct InterfaceSummary {
+    pub types_and_bounds: String,
+    pub effects: String,
+    pub requirements: String,
+    pub ownership_and_access: String,
+    pub callback_retention: String,
+    pub authority: String,
+    pub obligations: String,
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Tables {
+    pub trait_adapters: HashMap<(DefId, Ty), DefId>,
+    pub purity: HashMap<DefId, bool>,
+    pub inferred_read_self: HashSet<DefId>,
+    pub read_bindings: HashSet<DefId>,
+    pub read_paths: HashSet<NodeId>,
+    pub view_origins: HashMap<DefId, ViewOrigin>,
+    pub view_loans: HashMap<NodeId, ViewLoan>,
+    pub expansions: HashMap<DefId, Vec<String>>,
+    pub generated_bodies: HashMap<DefId, GeneratedBody>,
+    pub projections: HashMap<DefId, Ty>,
+    pub patches: HashMap<DefId, Ty>,
+    pub from_impls: HashMap<(Ty, Ty), DefId>,
+    pub try_conversions: HashMap<NodeId, DefId>,
+    pub footprints: HashMap<DefId, Footprint>,
+    pub summaries: HashMap<DefId, InterfaceSummary>,
+    pub recoverable: HashSet<NodeId>,
     pub record_updates: HashMap<NodeId, DefId>,
     pub refinements: HashMap<DefId, NodeId>,
     pub newtype_inners: HashMap<DefId, Ty>,

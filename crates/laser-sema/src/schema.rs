@@ -23,7 +23,7 @@ impl Checker<'_> {
                 }
                 if info.span.is_none() {
                     return match info.name.as_str() {
-                        "Option" | "List" | "Frozen" | "Set" | "HashSet" => {
+                        "Option" | "Patch" | "List" | "Frozen" | "Set" | "HashSet" => {
                             args.len() == 1 && self.has_schema(&args[0], seen)
                         }
                         "Map" | "HashMap" | "Result" => {

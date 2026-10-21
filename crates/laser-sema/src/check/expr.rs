@@ -150,9 +150,24 @@ impl Checker<'_> {
                         (Ty::Error, Ty::Error)
                     }
                 };
-                self.expr(index, Some(&key));
                 self.effect(Effect::Trap);
-                value
+                if matches!(index.kind, ExprKind::Range { .. })
+                    && !matches!(self.adt_name(&t), Some("Map" | "HashMap"))
+                {
+                    let range = self.builtin_ty("Range", vec![key]);
+                    self.expr(index, Some(&range));
+                    let mutable = matches!(expected, Some(Ty::View { mutable: true, .. }));
+                    if mutable {
+                        self.mutable_place(base, &t);
+                    }
+                    Ty::View {
+                        mutable,
+                        elem: Box::new(value),
+                    }
+                } else {
+                    self.expr(index, Some(&key));
+                    value
+                }
             }
             ExprKind::Call { callee, args } => self.call(e, callee, args, expected.as_ref()),
             ExprKind::MethodCall {
@@ -311,13 +326,7 @@ impl Checker<'_> {
                             if let Ty::Adt { args: rets, .. } = &self.ret {
                                 if let (Some(a), Some(b)) = (args.get(1), rets.get(1)) {
                                     let b = b.clone();
-                                    if self.adt_name(a) == Some("OpError")
-                                        && self.adt_name(&b) != Some("OpError")
-                                    {
-                                        self.error("E_INVALID_TRY", e.span, "? must propagate the accountable OpError to a caller whose error carries OpError");
-                                    } else {
-                                        self.expect(a, &b, e.span);
-                                    }
+                                    self.try_convert(e.id, a, &b, e.span);
                                 }
                             }
                         }
@@ -544,6 +553,7 @@ impl Checker<'_> {
                     .as_ref()
                     .map(|v| {
                         let t = self.expr(v, Some(&ret));
+                        self.check_view_return(v);
                         self.consume(v, &t);
                         self.escape_region(&t, None, v.span);
                         self.escape_closure(v);
@@ -604,6 +614,7 @@ impl Checker<'_> {
             }
         }
         self.record(e.id, &ty);
+        self.record_access(e, &ty);
         self.record_integer_range(e, &ty);
         if self.accountable(&ty) && self.place_def(e).is_none() {
             self.flow.temporaries.insert(e.id, ty.clone());
@@ -683,6 +694,8 @@ impl Checker<'_> {
                         params: fields.iter().map(|(_, t)| substitute(t, &vars)).collect(),
                         ret: Box::new(ty),
                         effects: EffectSet::empty(),
+                        param_modes: vec![],
+                        uses: None,
                     }
                 }
             }

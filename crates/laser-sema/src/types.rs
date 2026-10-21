@@ -187,8 +187,11 @@ pub enum Ty {
     Fn {
         is_async: bool,
         params: Vec<Ty>,
+        param_modes: Vec<laser_syntax::ast::ParamMode>,
         ret: Box<Ty>,
         effects: EffectSet,
+        /// None is unbounded; Some([]) explicitly excludes captured authority.
+        uses: Option<Vec<String>>,
     },
     /// A record, enum, resource, newtype, refinement, or builtin, with its
     /// generic arguments in declaration order.

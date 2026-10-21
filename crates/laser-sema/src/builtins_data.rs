@@ -4,6 +4,23 @@ use crate::types::Effect::{Alloc, Async, Io, Trap};
 use laser_syntax::ast::ParamMode::{Default, Inout, Own};
 #[rustfmt::skip]
 pub(crate) fn register_functions(b: &mut Builder<'_>) {
+    b.function("bytes", "view", "", Some(Default), &[], "[]u8 @self", &[], "bytes.view");
+    b.function("Slice", "new", "", None, &[("backing", Default, "bytes"), ("start", Default, "size"), ("len", Default, "size")], "Option<Slice>", &[], "slice.new");
+    b.function("Slice", "view", "", Some(Default), &[], "[]u8 @self", &[], "slice.view");
+    b.function("Slice", "sub", "", Some(Default), &[("start", Default, "size"), ("len", Default, "size")], "Option<Slice>", &[], "slice.sub");
+    b.function("Slice", "len", "", Some(Default), &[], "size", &[], "slice.len");
+    b.function("Slice", "start", "", Some(Default), &[], "size", &[], "slice.start");
+    b.function("Slice", "to_bytes", "", Some(Default), &[], "bytes", &[Alloc], "slice.to_bytes");
+    b.function("Cursor", "new", "", None, &[("buf", Own, "List<u8>")], "Cursor", &[], "cursor.new");
+    b.function("Cursor", "take", "", Some(Inout), &[("n", Default, "size")], "[]u8 @self", &[Trap], "cursor.take");
+    b.function("Cursor", "peek", "", Some(Default), &[("n", Default, "size")], "[]u8 @self", &[Trap], "cursor.peek");
+    b.function("Cursor", "remaining", "", Some(Default), &[], "size", &[], "cursor.remaining");
+    b.function("Cursor", "position", "", Some(Default), &[], "size", &[], "cursor.position");
+    b.function("Instance", "spawn", "S,Req,Resp", None, &[("init", Default, "fn(Caps) -> S ! {alloc, io}"), ("handle", Default, "fn(inout S, Frozen<Req>) -> Frozen<Resp> ! {alloc, io, async, trap}"), ("caps", Own, "Caps")], "Result<Instance<Req, Resp>, Fault>", &[Alloc, Io], "instance.spawn");
+    b.function("Instance", "call", "", Some(Default), &[("request", Own, "Frozen<Req>")], "Future<Result<Frozen<Resp>, Fault>>", &[Io, Async], "instance.call");
+    b.function("Instance", "restart", "", Some(Default), &[], "Result<(), Fault>", &[Alloc, Io], "instance.restart");
+    b.function("Instance", "faulted", "", Some(Default), &[], "bool", &[], "instance.faulted");
+    b.function("Instance", "close", "", Some(Own), &[], "()", &[Io], "instance.close");
     b.function("Eq", "eq", "", Some(Default), &[("other", Default, "Self")], "bool", &[], "derive.eq");
     b.function("Ord", "cmp", "", Some(Default), &[("other", Default, "Self")], "Ordering", &[], "derive.cmp");
     b.function("Clone", "clone", "", Some(Default), &[], "Self", &[Alloc], "derive.clone");

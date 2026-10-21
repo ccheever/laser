@@ -14,6 +14,8 @@ impl Checker<'_> {
             params: sig.params.iter().map(|(_, _, t)| t.clone()).collect(),
             ret: Box::new(sig.ret.clone()),
             effects: sig.effects.clone(),
+            param_modes: sig.params.iter().map(|(_, m, _)| *m).collect(),
+            uses: Some(sig.uses.clone()),
         }
     }
     pub fn instantiate(&mut self, d: DefId, path: &Path) -> (HashMap<DefId, Ty>, FnSig) {
@@ -128,6 +130,15 @@ impl Checker<'_> {
             if path.segments.len() == 1 && path.segments[0].name.name == "old" {
                 return self.contract_snapshot(e, args);
             }
+            if path.segments.len() == 2 {
+                if let Some(owner) = self.lookup(&path.segments[0].name.name) {
+                    if let Some(ty) =
+                        self.generated_conversion_call(e, owner, &path.segments[1].name.name, args)
+                    {
+                        return ty;
+                    }
+                }
+            }
             if let Some(d) = self.resolve_path(path) {
                 self.tables.resolutions.insert(callee.id, Res::Def(d));
                 if self.tables.def(d).kind == DefKind::Fn {
@@ -153,6 +164,8 @@ impl Checker<'_> {
                         params: fields.iter().map(|(_, t)| substitute(t, &vars)).collect(),
                         ret: Box::new(ret.clone()),
                         effects: EffectSet::empty(),
+                        param_modes: vec![],
+                        uses: None,
                     };
                     self.record(callee.id, &ct);
                     self.tables.resolutions.insert(e.id, Res::Def(d));
@@ -182,6 +195,11 @@ impl Checker<'_> {
         // an associated path; both share the same resolved function identity.
         if let ExprKind::Path(p) = &receiver.kind {
             if let Some(first) = p.segments.first() {
+                if let Some(owner) = self.lookup(&first.name.name) {
+                    if let Some(ty) = self.generated_conversion_call(e, owner, &name.name, args) {
+                        return ty;
+                    }
+                }
                 let nominal = self.lookup(&first.name.name).is_some_and(|d| {
                     matches!(
                         self.tables.def(d).kind,
@@ -312,7 +330,9 @@ impl Checker<'_> {
                     owner = self.tables.def(parent).parent;
                 }
             }
-            if forwarded.is_some() && sig.self_mode != Some(ParamMode::Default) {
+            if forwarded.is_some()
+                && !matches!(sig.self_mode, Some(ParamMode::Default | ParamMode::Read))
+            {
                 self.unsupported(e.span, "own/inout method through Frozen or Handle");
                 return Ty::Error;
             }
@@ -464,6 +484,9 @@ impl Checker<'_> {
             self.error("E_ARITY", e.span, "instance method requires a receiver");
         }
         if let Some((r, t)) = receiver {
+            if builtin != "derive.clone" {
+                self.check_read_argument(r, t, sig.self_mode.unwrap_or(ParamMode::Default), true);
+            }
             match sig.self_mode {
                 Some(ParamMode::Own) => self.consume(r, t),
                 Some(ParamMode::Inout) => self.mutable_place(r, t),
@@ -529,6 +552,7 @@ impl Checker<'_> {
                 self.latent_call(a);
             }
             if let Some((parameter, mode, declared)) = sig.params.get(n) {
+                self.check_read_argument(a, &ty, *mode, false);
                 if self.adt_name(declared) == Some("Region") {
                     if let Some(actual) = self.place_def(a) {
                         region_args.insert(*parameter, actual);
@@ -670,6 +694,10 @@ impl Checker<'_> {
                     };
                 }
             }
+        }
+        self.lend_result(e, sig, receiver.map(|(r, _)| r), args);
+        if builtin == "instance.spawn" {
+            self.check_instance(e, sig, args);
         }
         let result = replace_regions(&result, &region_args);
         self.infer.resolve(&result)
