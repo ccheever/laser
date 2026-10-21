@@ -580,6 +580,13 @@ impl Checker<'_> {
                 self.latent_call(a);
             }
             self.check_obligation_argument(&builtin, n, &ty, a.span);
+            if builtin == "list.zip" && n == 0 {
+                if let Ty::Adt { args, .. } = self.infer.resolve(&ty) {
+                    if let Some(elem) = args.first() {
+                        self.require_trait(elem, "Clone", a.span);
+                    }
+                }
+            }
             if builtin == "box.new" {
                 self.object_field(&ty, a.span, false);
             }
@@ -724,7 +731,7 @@ impl Checker<'_> {
             }
             "list.get" | "list.first" | "list.last" | "list.slice" | "list.find"
             | "list.filter" | "list.take" | "list.skip" | "list.enumerate" | "set.to_list"
-            | "hashset.to_list" => Some((0, "Clone")),
+            | "hashset.to_list" | "list.zip" => Some((0, "Clone")),
             _ => None,
         };
         if matches!(

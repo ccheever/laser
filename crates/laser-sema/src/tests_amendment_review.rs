@@ -75,3 +75,21 @@ fn consuming_helpers_preserve_all_obligations() {
         &[],
     );
 }
+
+#[test]
+fn zip_requires_clone_for_both_inputs() {
+    for source in [
+        "fn bad(xs: List<Unresolved>) -> List<(Unresolved, i53)> { xs.zip([0]) }",
+        "fn bad(xs: List<Unresolved>) -> List<(i53, Unresolved)> { [0].zip(xs) }",
+        "fn bad<T>(xs: List<T>) -> List<(T, i53)> { xs.zip([0]) }",
+        "fn bad<T>(xs: List<T>) -> List<(i53, T)> { [0].zip(xs) }",
+    ] {
+        let (_, d) = checked(source);
+        has(&d, "E_MISSING_BOUND");
+    }
+    errors(
+        "fn good<T: Clone, U: Clone>(xs: List<T>, ys: List<U>) -> List<(T, U)> { xs.zip(ys) }",
+        &[],
+    );
+    errors("fn good() -> List<(i53, string)> { [1].zip([\"a\"]) }", &[]);
+}
