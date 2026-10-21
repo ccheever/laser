@@ -15,19 +15,19 @@ impl Checker<'_> {
                 .get(d)
                 .is_some_and(|bs| bs.iter().any(|b| b == "Schema")),
             Ty::Tuple(ts) => ts.iter().all(|t| self.has_schema(t, seen)),
+            Ty::Array(_, elem) => self.has_schema(elem, seen),
             Ty::Adt { def, args } => {
                 let info = self.tables.def(*def);
-                if self.capability(ty)
-                    || info.kind == DefKind::Resource
-                    || info.form == Some(Form::Object)
-                {
+                if self.capability(ty) || info.kind == DefKind::Resource {
                     return false;
                 }
                 if info.span.is_none() {
                     return match info.name.as_str() {
-                        "Option" | "List" => args.len() == 1 && self.has_schema(&args[0], seen),
-                        "Map" => {
-                            args.len() == 2 && args[0] == Ty::Str && self.has_schema(&args[1], seen)
+                        "Option" | "List" | "Frozen" | "Set" | "HashSet" => {
+                            args.len() == 1 && self.has_schema(&args[0], seen)
+                        }
+                        "Map" | "HashMap" | "Result" => {
+                            args.len() == 2 && args.iter().all(|t| self.has_schema(t, seen))
                         }
                         _ => false,
                     };
@@ -89,6 +89,7 @@ impl Checker<'_> {
                 true
             }
             Ty::Tuple(ts) => ts.iter().all(|t| self.immutable_refinement_input(t, seen)),
+            Ty::Array(_, elem) => self.immutable_refinement_input(elem, seen),
             Ty::Adt { def, args } => {
                 let info = self.tables.def(*def);
                 if self.capability(ty)

@@ -314,13 +314,7 @@ fn v0_rejects_each_unimplemented_ast_surface() {
         })));
     }
     let (t, d) = b.run(items);
-    for name in [
-        "fixed array",
-        "#[target]",
-        "#[layout]",
-        "impl Trait for",
-        "Fixed",
-    ] {
+    for name in ["#[target]", "#[layout]", "impl Trait for", "Fixed"] {
         assert!(
             d.items
                 .iter()

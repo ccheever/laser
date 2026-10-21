@@ -15,14 +15,8 @@ use std::sync::Arc;
 
 impl Evaluator<'_> {
     pub(crate) fn expr(&mut self, expr: &Expr) -> EvalResult {
-        let generic = match &expr.kind {
-            ExprKind::Call { callee, .. } => match &callee.kind {
-                ExprKind::Path(p) => p.segments.last().and_then(|s| s.args.first()).cloned(),
-                _ => None,
-            },
-            ExprKind::MethodCall { turbofish, .. } => turbofish.first().cloned(),
-            _ => None,
-        };
+        let saved_types = self.enter_call_types(expr);
+        let generic = self.schema_call_type(expr);
         let has_generic = generic.is_some();
         if let Some(ty) = generic {
             self.schema_types.push(ty);
@@ -30,6 +24,9 @@ impl Evaluator<'_> {
         let result = self.expr_inner(expr);
         if has_generic {
             self.schema_types.pop();
+        }
+        if let Some(saved_types) = saved_types {
+            self.type_args = saved_types;
         }
         if let Ok(value) = &result {
             self.capture_expression(expr, value);

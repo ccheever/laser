@@ -520,6 +520,7 @@ impl Evaluator<'_> {
                 def,
                 decl: Box::new(function.decl),
                 env: vec![frame],
+                type_args: self.type_args.clone(),
             }));
         }
         self.depth += 1;
@@ -624,7 +625,12 @@ impl Evaluator<'_> {
     }
     fn await_kind(&mut self, kind: FutureKind) -> EvalResult {
         match kind {
-            FutureKind::Function { def, decl, env } => {
+            FutureKind::Function {
+                def,
+                decl,
+                env,
+                type_args,
+            } => {
                 if self.depth >= self.cx.world().call_limit {
                     return Err(
                         Trap::new("E_STACK_OVERFLOW", "Pilot call depth limit reached").into(),
@@ -632,7 +638,9 @@ impl Evaluator<'_> {
                 }
                 self.depth += 1;
                 self.enter_env(env);
+                let saved_types = std::mem::replace(&mut self.type_args, type_args);
                 let result = self.contracted_body(def, &decl);
+                self.type_args = saved_types;
                 self.exit_env();
                 self.depth -= 1;
                 result

@@ -359,7 +359,8 @@ fn json_limits_and_numbers_preserve_exact_lexemes() {
         out.iter()
             .map(|v| v.as_int().unwrap() as u8)
             .collect::<Vec<_>>(),
-        text
+        // The lane contract requires compact output and minimal string escapes.
+        br#"{"n":[9007199254740993,1.2300e+04,-0,1e999],"s":"a/"}"#
     );
     assert_eq!(builtins::json::exact_integer("1.2300e+04"), Some(12300));
     assert_eq!(builtins::json::exact_integer("1.2"), None);
@@ -723,19 +724,17 @@ test "resolution order" {
 }
 
 #[test]
-fn unchecked_schema_shapes_are_defensive_runtime_coverage() {
-    // Fixed arrays and HashSet Schema are outside the current checker subset.
-    let (files, tables) = unchecked(
+fn checked_schema_arrays_and_sets_use_the_declared_mapping() {
+    passes(
         r#"
 test "codec shapes" {
     let numbers = json.decode<[2]i53>(b"[1,2]", json.limits()).unwrap()
-    assert numbers == [1,2]
+    let mut out = List.empty()
+    json.encode(numbers, out)
+    assert out == [91,49,44,50,93]
     let set = json.decode<HashSet<i53>>(b"[3,1,2]", json.limits()).unwrap()
     assert set.to_list() == [3,1,2]
 }
 "#,
-        &["E_UNSUPPORTED", "E_MISSING_BOUND"],
     );
-    let outcomes = run_tests(&files, &tables, None);
-    assert_eq!(outcomes[0].status, "passed", "{:?}", outcomes[0].message);
 }

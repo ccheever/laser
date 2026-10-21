@@ -221,11 +221,8 @@ fn schemas_accept_data_and_reject_every_non_wire_member() {
         "HttpClient",
         "Scope",
         "Handle<Scope>",
-        "Frozen<i53>",
         "[]u8",
         "fn()",
-        "Map<i53, string>",
-        "HashMap<string, i53>",
         "Object",
     ] {
         let (_, d) = checked(&format!(
@@ -240,10 +237,9 @@ fn schemas_accept_data_and_reject_every_non_wire_member() {
             d.items
         );
     }
-    has(
-        &checked("#[derive(Schema)] object type Bad = { n: i53 }").1,
-        "E_MISSING_BOUND",
-    );
+    // D.3 covers records independent of form; decoding copies into a fresh object.
+    clean(&checked("#[derive(Schema)] object type Data = { n: i53 }").1);
+    clean(&checked("#[derive(Schema)] value type More = { immutable: Frozen<i53>, map: Map<i53, string>, hash: HashMap<string, i53>, result: Result<i53, string>, fixed: [2]i53 }").1);
     has(
         &checked("fn bad(x: Clock, inout out: List<u8>) { json.encode(x, out) }").1,
         "E_MISSING_BOUND",

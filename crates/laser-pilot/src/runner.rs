@@ -233,3 +233,7 @@ mod amendment_tests;
 #[cfg(test)]
 #[path = "eval/wire_tests.rs"]
 mod wire_tests;
+
+#[cfg(test)]
+#[path = "eval/schema_tests.rs"]
+mod schema_tests;
