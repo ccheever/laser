@@ -1,0 +1,412 @@
+//! Read permissions and single-owner view provenance are flow facts, not nominal types.
+// @ref LLP 0001.019#2-read-only-access-a-read-mode-enforced-by-what-the-scope-touched — clones retain handle permissions
+// @ref LLP 0001.019#1-zero-copy-apis-a-view-result-with-exactly-one-origin — a call's loan and its result's loan differ
+use super::Checker;
+use crate::{infer::substitute, tables::*, types::*};
+use laser_core::{Diagnostic, NodeId, Rewrite, RewriteEdit, Span};
+use laser_syntax::ast::*;
+use std::collections::HashSet;
+
+impl Checker<'_> {
+    pub fn handle_bearing(&self, ty: &Ty) -> bool {
+        self.forbidden_path(ty, "", false, &mut HashSet::new())
+            .is_some()
+    }
+    pub fn forbidden_path(
+        &self,
+        ty: &Ty,
+        path: &str,
+        boundary: bool,
+        seen: &mut HashSet<DefId>,
+    ) -> Option<String> {
+        let bad = match ty {
+            Ty::Fn { .. } | Ty::View { .. } | Ty::Region { .. } => true,
+            Ty::Param(_) | Ty::SelfTy => true,
+            Ty::Adt { def, .. } => {
+                self.tables.def(*def).form == Some(Form::Object)
+                    || self.tables.def(*def).kind == DefKind::Resource
+                    || self.capability(ty)
+                    || matches!(self.tables.def(*def).name.as_str(), "Handle" | "Future")
+            }
+            _ => false,
+        };
+        if bad {
+            return Some(path.into());
+        }
+        match ty {
+            Ty::Tuple(ts) => ts
+                .iter()
+                .enumerate()
+                .find_map(|(i, t)| self.forbidden_path(t, &format!("{path}.{i}"), boundary, seen)),
+            Ty::Array(_, t) => self.forbidden_path(t, &format!("{path}[]"), boundary, seen),
+            Ty::Adt { def, args } => {
+                if !seen.insert(*def) {
+                    return None;
+                }
+                let vars = self
+                    .tables
+                    .generics
+                    .get(def)
+                    .into_iter()
+                    .flatten()
+                    .copied()
+                    .zip(args.iter().cloned())
+                    .collect();
+                let mut result =
+                    self.tables
+                        .fields
+                        .get(def)
+                        .into_iter()
+                        .flatten()
+                        .find_map(|(n, t)| {
+                            self.forbidden_path(
+                                &substitute(t, &vars),
+                                &format!("{path}.{n}"),
+                                boundary,
+                                seen,
+                            )
+                        });
+                if result.is_none() {
+                    result = self
+                        .tables
+                        .variants
+                        .get(def)
+                        .into_iter()
+                        .flatten()
+                        .find_map(|(v, ts)| {
+                            ts.iter().enumerate().find_map(|(i, t)| {
+                                self.forbidden_path(
+                                    &substitute(t, &vars),
+                                    &format!("{path}.{}.{i}", self.tables.def(*v).name),
+                                    boundary,
+                                    seen,
+                                )
+                            })
+                        });
+                }
+                if result.is_none() {
+                    result = args
+                        .iter()
+                        .find_map(|t| self.forbidden_path(t, &format!("{path}[]"), boundary, seen));
+                }
+                if result.is_none() {
+                    result = self.tables.newtype_inners.get(def).and_then(|t| {
+                        self.forbidden_path(&substitute(t, &vars), path, boundary, seen)
+                    });
+                }
+                seen.remove(def);
+                result
+            }
+            _ => None,
+        }
+    }
+    pub fn read_path(&self, e: &Expr) -> bool {
+        if self.tables.read_paths.contains(&e.id) {
+            return true;
+        }
+        match &e.kind {
+            ExprKind::Path(_) => self
+                .place_def(e)
+                .is_some_and(|d| self.flow.read.contains(&d)),
+            ExprKind::Field { base, .. } | ExprKind::Index { base, .. } => self.read_path(base),
+            _ => false,
+        }
+    }
+    pub fn check_read_argument(&mut self, e: &Expr, ty: &Ty, mode: ParamMode, receiver: bool) {
+        if !self.read_path(e) || !self.handle_bearing(ty) {
+            return;
+        }
+        if mode == ParamMode::Inout || (receiver && mode == ParamMode::Default) {
+            self.error("E_READ_WRITE",e.span,"read access cannot call a mutating method or pass inout; declare read self or a read parameter");
+        } else if mode != ParamMode::Read {
+            self.error("E_READ_ESCAPE",e.span,"read handles cannot escape to an unrestricted parameter; declare a read parameter or copy handle-free data");
+        }
+    }
+    pub fn check_read_escape(&mut self, e: &Expr) {
+        if self.read_path(e) && self.tables.ty(e.id).is_some_and(|t| self.handle_bearing(t)) {
+            self.error(
+                "E_READ_ESCAPE",
+                e.span,
+                "read handles cannot be stored or returned; copy handle-free data",
+            );
+        }
+    }
+    pub fn bind_access(&mut self, d: DefId, e: &Expr) {
+        if self.result_views.contains(&e.id) {
+            self.flow.result_views.insert(d);
+        } else {
+            self.flow.result_views.remove(&d);
+        }
+        if self.read_path(e)
+            && self
+                .tables
+                .def_types
+                .get(&d)
+                .is_some_and(|t| self.handle_bearing(t))
+        {
+            self.flow.read.insert(d);
+            self.tables.read_bindings.insert(d);
+        } else {
+            self.flow.read.remove(&d);
+        }
+        if let Some(origins) = self.storage_origins.get(&e.id).cloned() {
+            self.flow.origins.insert(d, origins);
+        } else {
+            self.flow.origins.remove(&d);
+        }
+    }
+    pub fn pattern_access(&mut self, p: &Pattern, source: &Expr) {
+        let mut ids = vec![p.id];
+        match &p.kind {
+            PatternKind::Binding { sub, .. } => {
+                if let Some(p) = sub {
+                    self.pattern_access(p, source);
+                }
+            }
+            PatternKind::Tuple(ps) | PatternKind::TupleStruct { fields: ps, .. } => {
+                for p in ps {
+                    self.pattern_access(p, source);
+                }
+            }
+            PatternKind::Record { fields, .. } => {
+                for f in fields {
+                    if let Some(p) = &f.pat {
+                        self.pattern_access(p, source);
+                    } else {
+                        ids.push(f.id);
+                    }
+                }
+            }
+            _ => {}
+        }
+        for id in ids {
+            if let Some(Res::Def(d)) = self.tables.res(id) {
+                if self.tables.def(d).kind == DefKind::Local {
+                    self.bind_access(d, source);
+                }
+            }
+        }
+    }
+    pub fn record_access(&mut self, e: &Expr, ty: &Ty) {
+        fn tail(b: &Block) -> Option<NodeId> {
+            match &b.stmts.last()?.kind {
+                StmtKind::Expr(e) => Some(e.id),
+                StmtKind::Provide { body, .. } | StmtKind::Region { body, .. } => tail(body),
+                _ => None,
+            }
+        }
+        let sources: Vec<NodeId> = match &e.kind {
+            ExprKind::Field { base, .. } | ExprKind::Index { base, .. } => vec![base.id],
+            ExprKind::MethodCall {
+                receiver, method, ..
+            } if method.name == "clone" => vec![receiver.id],
+            ExprKind::RecordUpdate { base, .. } => vec![base.id],
+            ExprKind::Block(b) => tail(b).into_iter().collect(),
+            ExprKind::If { then, else_, .. } => tail(then)
+                .into_iter()
+                .chain(else_.iter().map(|e| e.id))
+                .collect(),
+            ExprKind::Match { arms, .. } => arms.iter().map(|a| a.body.id).collect(),
+            _ => vec![],
+        };
+        if sources.iter().any(|n| self.result_views.contains(n))
+            || self
+                .place_def(e)
+                .is_some_and(|d| self.flow.result_views.contains(&d))
+        {
+            self.result_views.insert(e.id);
+        }
+        let read = self.read_path(e) || sources.iter().any(|n| self.tables.read_paths.contains(n));
+        if read && self.handle_bearing(ty) {
+            self.tables.read_paths.insert(e.id);
+        }
+        if let ExprKind::Path(_) = &e.kind {
+            if let Some(d) = self.place_def(e) {
+                let origins = self
+                    .flow
+                    .origins
+                    .get(&d)
+                    .cloned()
+                    .unwrap_or_else(|| vec![(d, false)]);
+                self.storage_origins.insert(e.id, origins);
+            }
+        } else if !matches!(e.kind, ExprKind::RecordUpdate { .. })
+            && !matches!(&e.kind,ExprKind::MethodCall {method,..} if method.name=="clone")
+            && !self.storage_origins.contains_key(&e.id)
+            && !sources.is_empty()
+        {
+            let mut origins = sources
+                .iter()
+                .flat_map(|n| {
+                    self.storage_origins
+                        .get(n)
+                        .filter(|os| !os.is_empty())
+                        .cloned()
+                        .unwrap_or_else(|| vec![(DefId(u32::MAX), true)])
+                })
+                .collect::<Vec<_>>();
+            if matches!(e.kind, ExprKind::Field { .. } | ExprKind::Index { .. })
+                && matches!(ty,Ty::Adt {def,..} if self.tables.def(*def).form==Some(Form::Object))
+            {
+                for (_, crossed) in &mut origins {
+                    *crossed = true;
+                }
+            }
+            origins.sort();
+            origins.dedup();
+            self.storage_origins.insert(e.id, origins);
+        }
+    }
+    pub fn view_signature(&mut self, d: DefId, f: &FnDecl) {
+        let Some(Type {
+            kind: TypeKind::At { name, .. },
+            span,
+            ..
+        }) = &f.ret
+        else {
+            return;
+        };
+        let Some(binding) = self.lookup(&name.name) else {
+            return;
+        };
+        if self.adt_name(self.tables.def_types.get(&binding).unwrap_or(&Ty::Error))
+            == Some("Region")
+        {
+            return;
+        }
+        let sig = self.tables.fn_sigs[&d].clone();
+        let parameter = sig.params.iter().position(|(p, _, _)| *p == binding);
+        let mode = parameter.map(|i| sig.params[i].1).or(sig.self_mode);
+        if !matches!(sig.ret, Ty::View { .. }) {
+            self.error(
+                "E_UNSUPPORTED",
+                *span,
+                "scoped aggregates are deferred; @p requires a view result",
+            );
+            return;
+        }
+        if !matches!(mode, Some(ParamMode::Default | ParamMode::Inout)) {
+            self.error(
+                "E_VIEW_ORIGIN",
+                *span,
+                "view origin must be a default-mode or inout parameter",
+            );
+            return;
+        }
+        if matches!(sig.ret, Ty::View { mutable: true, .. }) && mode != Some(ParamMode::Inout) {
+            self.error(
+                "E_VIEW_ORIGIN",
+                *span,
+                "a mutable view requires an inout origin",
+            );
+            return;
+        }
+        self.tables.view_origins.insert(
+            d,
+            ViewOrigin {
+                parameter,
+                mode: mode.unwrap(),
+            },
+        );
+    }
+    pub fn check_view_return(&mut self, e: &Expr) {
+        let Some(d) = self.current else {
+            return;
+        };
+        let Some(origin) = self.tables.view_origins.get(&d) else {
+            return;
+        };
+        if self.tables.ty(e.id) == Some(&Ty::Never) {
+            return;
+        }
+        let root = origin
+            .parameter
+            .map(|i| self.tables.fn_sigs[&d].params[i].0)
+            .or_else(|| {
+                self.tables
+                    .defs
+                    .iter()
+                    .enumerate()
+                    .find(|(_, i)| i.parent == Some(d) && i.name == "self")
+                    .map(|(i, _)| DefId(i as u32))
+            });
+        let valid = self
+            .storage_origins
+            .get(&e.id)
+            .is_some_and(|os| !os.is_empty() && os.iter().all(|(r, c)| Some(*r) == root && !*c));
+        if !valid {
+            self.error("E_VIEW_ORIGIN",e.span,"returned view is not derived solely from storage the named input owns; return an index and let the caller slice, or copy");
+        }
+    }
+    pub fn check_view_tail(&mut self, b: &Block) {
+        if let Some(s) = b.stmts.last() {
+            match &s.kind {
+                StmtKind::Expr(e) => self.check_view_return(e),
+                StmtKind::Provide { body, .. } | StmtKind::Region { body, .. } => {
+                    self.check_view_tail(body)
+                }
+                _ => {}
+            }
+        }
+    }
+    pub fn lend_result(&mut self, e: &Expr, sig: &FnSig, receiver: Option<&Expr>, args: &[Expr]) {
+        let Some(origin) = self.tables.view_origins.get(&sig.def).cloned() else {
+            return;
+        };
+        let Some(backing) = origin.parameter.and_then(|i| args.get(i)).or_else(|| {
+            if origin.parameter.is_none() {
+                receiver
+            } else {
+                None
+            }
+        }) else {
+            return;
+        };
+        self.result_views.insert(e.id);
+        self.tables.view_loans.insert(
+            e.id,
+            ViewLoan {
+                backing: backing.id,
+                mode: origin.mode,
+            },
+        );
+        self.storage_origins.insert(
+            e.id,
+            self.storage_origins
+                .get(&backing.id)
+                .cloned()
+                .unwrap_or_default(),
+        );
+        if self.read_path(backing) {
+            self.tables.read_paths.insert(e.id);
+        }
+    }
+    pub fn read_parameter(&mut self, d: DefId, mode: ParamMode, span: Span, name_span: Span) {
+        if mode != ParamMode::Read {
+            return;
+        }
+        if self
+            .tables
+            .def_types
+            .get(&d)
+            .is_some_and(|t| self.handle_bearing(t))
+        {
+            self.tables.read_bindings.insert(d);
+        } else {
+            self.diags.push(
+                Diagnostic::warning(
+                    "W_READ_REDUNDANT",
+                    span,
+                    "read on handle-free data is equivalent to the default mode",
+                )
+                .with_rewrite(Rewrite {
+                    edits: vec![RewriteEdit {
+                        span: Span::new(span.file, span.start, name_span.start),
+                        text: String::new(),
+                    }],
+                    explains: "remove redundant read mode".into(),
+                }),
+            );
+        }
+    }
+}

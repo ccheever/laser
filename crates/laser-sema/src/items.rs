@@ -153,9 +153,8 @@ impl Checker<'_> {
                         }
                     }
                     TypeDef::Opaque => self.unsupported(i.span, "user opaque type"),
-                    // LANE-STUB(i3-sema): projection and patch generation (P28).
-                    TypeDef::Projection { .. } => self.unsupported(i.span, "projection"),
-                    TypeDef::Patch { .. } => self.unsupported(i.span, "patch"),
+                    TypeDef::Projection { source, fields } => self.shape(d, source, fields, false),
+                    TypeDef::Patch { source, fields } => self.shape(d, source, fields, true),
                 }
             }
             ItemKind::Enum(e) => {
@@ -207,9 +206,11 @@ impl Checker<'_> {
             }
             ItemKind::Fn(f) => self.function_signature(d, f),
             ItemKind::Impl(im) => {
-                if im.trait_.is_some() {
+                let trait_def = im.trait_.as_ref().and_then(|p| self.resolve_path(p));
+                if trait_def.is_some_and(|d| !self.trait_records.contains_key(&d)) {
                     self.unsupported(i.span, "impl Trait for");
                 }
+                let mut methods = vec![];
                 let ty = self.type_node(&im.for_type);
                 let old = self.self_ty.replace(ty.clone());
                 let parent = if let Ty::Adt { def, .. } = &ty {
@@ -245,6 +246,7 @@ impl Checker<'_> {
                             self.signature(m, systems);
                             if let Some(md) = self.items.get(&m.id) {
                                 self.tables.method_receivers.insert(*md, ty.clone());
+                                methods.push(*md);
                             }
                         }
                         ImplItem::Type(m) => self.unsupported(m.span, "associated type"),
@@ -252,8 +254,11 @@ impl Checker<'_> {
                     }
                 }
                 self.self_ty = old;
+                if let Some(trait_def) = trait_def {
+                    self.trait_impls.push((trait_def, ty, methods, i.span));
+                }
             }
-            ItemKind::Trait(_) => self.unsupported(i.span, "user trait declaration"),
+            ItemKind::Trait(t) => self.trait_signature(d, t, i.span),
             ItemKind::Const(c) => {
                 if let Some(t) = &c.ty {
                     let ty = self.type_node(t);
@@ -372,7 +377,9 @@ impl Checker<'_> {
             .as_ref()
             .map(|t| self.type_node(t))
             .unwrap_or(Ty::Unit);
-        if matches!(ret, Ty::View { .. }) {
+        if matches!(ret, Ty::View { .. })
+            && !matches!(f.ret.as_ref().map(|t| &t.kind), Some(TypeKind::At { .. }))
+        {
             self.error(
                 "E_VIEW_STORED",
                 f.name.span,
@@ -404,6 +411,7 @@ impl Checker<'_> {
             uses_declared: !f.uses.is_empty(),
         };
         self.tables.fn_sigs.insert(d, sig);
+        self.view_signature(d, f);
         let pos = f.ret.as_ref().map(|t| t.span.end).or_else(|| {
             if !f.uses.is_empty() {
                 return None;
@@ -469,6 +477,7 @@ impl Checker<'_> {
         self.scopes.clear();
         self.generic_scope(d);
         self.flow = Flow::default();
+        self.record_last_names(i);
         #[cfg(not(test))]
         let budget = crate::infer::INFERENCE_BUDGET;
         #[cfg(test)]
@@ -503,6 +512,12 @@ impl Checker<'_> {
                         .map(|(n, i)| (i.name.clone(), DefId(n as u32)))
                         .collect::<Vec<_>>();
                     for (n, id) in defs {
+                        if self.tables.read_bindings.contains(&id)
+                            || self.tables.def(id).param_mode == Some(ParamMode::Read)
+                        {
+                            self.flow.read.insert(id);
+                            self.tables.read_bindings.insert(id);
+                        }
                         self.initialize_borrowed_callback(id);
                         if n == "self"
                             && f.name.name == "close"
@@ -536,6 +551,7 @@ impl Checker<'_> {
                         self.block(b, Some(&want))
                     };
                     self.expect(&got, &want, b.span);
+                    self.check_view_tail(b);
                     self.escape_region(&got, None, b.span);
                     if want != Ty::Unit {
                         self.escape_block_result(b);

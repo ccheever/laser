@@ -117,6 +117,9 @@ impl Checker<'_> {
         if matches!(t, Ty::Error | Ty::Never) {
             return true;
         }
+        if name == "From" {
+            return self.tables.from_impls.keys().any(|(_, target)| target == t);
+        }
         if name == "Schema" {
             return self.has_schema(t, &mut HashSet::new());
         }
@@ -649,7 +652,10 @@ impl Checker<'_> {
             if !matches!(self.tables.def(d).kind, DefKind::Local | DefKind::Param) {
                 return;
             }
-            if self.tables.def(d).param_mode == Some(ParamMode::Default) {
+            if matches!(
+                self.tables.def(d).param_mode,
+                Some(ParamMode::Default | ParamMode::Read)
+            ) {
                 self.error(
                     "E_MOVE_OUT_OF_PLACE",
                     e.span,
@@ -666,6 +672,14 @@ impl Checker<'_> {
         self.tables.moves.insert(e.id);
     }
     pub fn mutable_place(&mut self, e: &Expr, t: &Ty) {
+        if self.read_path(e) {
+            self.error(
+                "E_READ_WRITE",
+                e.span,
+                "cannot write through a read binding",
+            );
+            return;
+        }
         self.check_update_place(e);
         let allowed = self.place_mutable(e);
         if !allowed && !t.is_error() {
@@ -765,7 +779,17 @@ impl Checker<'_> {
             joined.sort();
             joined.dedup();
         }
+        let mut origins = a.origins.clone();
+        for (d, os) in &b.origins {
+            let entry = origins.entry(*d).or_default();
+            entry.extend(os);
+            entry.sort();
+            entry.dedup();
+        }
         Flow {
+            result_views: a.result_views.union(&b.result_views).copied().collect(),
+            read: a.read.union(&b.read).copied().collect(),
+            origins,
             moved: a.moved.union(&b.moved).copied().collect(),
             partial_moves: a.partial_moves.union(&b.partial_moves).cloned().collect(),
             resources: a.resources.union(&b.resources).copied().collect(),
@@ -834,6 +858,12 @@ impl Checker<'_> {
             params: pts,
             ret: Box::new(self.infer.resolve(&ret)),
             effects,
+            param_modes: if let Some(Ty::Fn { param_modes, .. }) = expected {
+                param_modes.clone()
+            } else {
+                vec![]
+            },
+            uses: self.closure_authority(e.id),
         }
     }
     pub fn async_block(&mut self, e: &Expr, b: &Block) -> Ty {
@@ -873,6 +903,9 @@ impl Checker<'_> {
         self.await_barrier = 0;
         self.closing_self = None;
         self.flow = Flow {
+            result_views: saved.flow.result_views.clone(),
+            read: saved.flow.read.clone(),
+            origins: saved.flow.origins.clone(),
             closure_origins: saved.flow.closure_origins.clone(),
             ..Flow::default()
         };
@@ -925,6 +958,14 @@ impl Checker<'_> {
                     .copied()
             })
             .collect();
+        self.read_captures.insert(
+            e.id,
+            captures
+                .iter()
+                .copied()
+                .filter(|d| self.flow.read.contains(d))
+                .collect(),
+        );
         self.captured_closures.insert(e.id, captured_sources);
         let captures = captures
             .into_iter()
@@ -969,6 +1010,7 @@ impl Checker<'_> {
             .closure_origin(e)
             .map(|n| self.closure_leaves(n))
             .unwrap_or_default();
+        self.bind_access(d, e);
         self.flow.closure_origins.insert(d, sources.clone());
         // Declaration queries summarize assignments; checking uses the flow snapshot at each read.
         let all = self.closure_origins.entry(d).or_default();
@@ -1085,6 +1127,7 @@ impl Checker<'_> {
         }
     }
     pub fn escape_closure(&mut self, e: &Expr) {
+        self.check_read_escape(e);
         self.check_callable_erasure(e);
         if let Some(d) = self
             .place_def(e)
@@ -1160,6 +1203,16 @@ impl Checker<'_> {
                 c.escaping = true;
             }
             for (d, mode) in captures {
+                if self.read_captures.get(&n).is_some_and(|ds| ds.contains(&d)) {
+                    self.error(
+                        "E_READ_ESCAPE",
+                        span,
+                        format!(
+                            "escaping closure captures read binding {}",
+                            self.tables.def(d).name
+                        ),
+                    );
+                }
                 if self.borrowed_callback(d).is_some() {
                     self.callback_escape(d, span);
                 } else if mode == CaptureMode::View {

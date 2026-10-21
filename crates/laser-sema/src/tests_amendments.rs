@@ -322,7 +322,7 @@ fn discarded_arm_rewrites_apply_and_check() {
 
 #[test]
 fn record_update_hook_borrows_base_checks_fields_and_requires_clone_only_when_omitted() {
-    // LANE-STUB: invoke the same checker entry point the syntax arm will call.
+    // Invoke the checker entry directly to exercise malformed update shapes too.
     for form in [Form::Value, Form::Object, Form::Frozen] {
         let b = B::default();
         let record = b.record(

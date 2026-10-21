@@ -168,9 +168,24 @@ impl Checker<'_> {
                         (Ty::Error, Ty::Error)
                     }
                 };
-                self.expr(index, Some(&key));
                 self.effect(Effect::Trap);
-                value
+                if matches!(index.kind, ExprKind::Range { .. })
+                    && !matches!(self.adt_name(&t), Some("Map" | "HashMap"))
+                {
+                    let range = self.builtin_ty("Range", vec![key]);
+                    self.expr(index, Some(&range));
+                    let mutable = matches!(expected, Some(Ty::View { mutable: true, .. }));
+                    if mutable {
+                        self.mutable_place(base, &t);
+                    }
+                    Ty::View {
+                        mutable,
+                        elem: Box::new(value),
+                    }
+                } else {
+                    self.expr(index, Some(&key));
+                    value
+                }
             }
             ExprKind::Call { callee, args } => self.call(e, callee, args, expected.as_ref()),
             ExprKind::MethodCall {
@@ -330,13 +345,7 @@ impl Checker<'_> {
                             if let Ty::Adt { args: rets, .. } = &self.ret {
                                 if let (Some(a), Some(b)) = (args.get(1), rets.get(1)) {
                                     let b = b.clone();
-                                    if self.adt_name(a) == Some("OpError")
-                                        && self.adt_name(&b) != Some("OpError")
-                                    {
-                                        self.error("E_INVALID_TRY", e.span, "? must propagate the accountable OpError to a caller whose error carries OpError");
-                                    } else {
-                                        self.expect(a, &b, e.span);
-                                    }
+                                    self.try_convert(e.id, a, &b, e.span);
                                 }
                             }
                         }
@@ -488,6 +497,7 @@ impl Checker<'_> {
                 let old_view = self.pattern_view;
                 self.pattern_view = true;
                 self.pattern(pat, &elem, false);
+                self.pattern_access(pat, iter);
                 self.pattern_view = old_view;
                 self.require_irrefutable(pat, &elem);
                 self.loop_body(e.id, label, body, Some(&Ty::Unit), false);
@@ -517,6 +527,19 @@ impl Checker<'_> {
                     );
                 }
                 if self.scopes.iter().flat_map(|s| s.values()).any(|d| {
+                    self.flow.result_views.contains(d)
+                        && self
+                            .last_name_uses
+                            .get(&self.tables.def(*d).name)
+                            .is_some_and(|end| *end > e.span.end)
+                        && !self.flow.moved.contains(d)
+                }) {
+                    self.error("E_VIEW_ACROSS_AWAIT",e.span,"a borrowed view result is live across await; use it before suspension or copy");
+                }
+                if self.scopes.iter().flat_map(|s| s.values()).any(|d| {
+                    if self.flow.result_views.contains(d) {
+                        return false;
+                    }
                     self.tables.def_types.get(d).is_some_and(|t| {
                         matches!(t, Ty::View { .. })
                             || (self.tables.def(*d).param_mode == Some(ParamMode::Default)
@@ -563,6 +586,7 @@ impl Checker<'_> {
                     .as_ref()
                     .map(|v| {
                         let t = self.expr(v, Some(&ret));
+                        self.check_view_return(v);
                         self.consume(v, &t);
                         self.escape_region(&t, None, v.span);
                         self.escape_closure(v);
@@ -618,12 +642,24 @@ impl Checker<'_> {
         } else {
             ty
         };
+        let capture_names = self.capture_names(e);
+        if !capture_names.is_empty() {
+            if let Some(d) = self
+                .diags
+                .items
+                .last_mut()
+                .filter(|d| d.code == "E_CAPTURE_AUTHORITY" && d.span == e.span)
+            {
+                d.message = format!("capture {}: {}", capture_names.join(", "), d.message);
+            }
+        }
         if let ExprKind::Path(path) = &e.kind {
             if let Some(res) = self.tables.res(path.id) {
                 self.tables.resolutions.insert(e.id, res);
             }
         }
         self.record(e.id, &ty);
+        self.record_access(e, &ty);
         self.record_integer_range(e, &ty);
         if self.accountable(&ty) && self.place_def(e).is_none() {
             self.flow.temporaries.insert(e.id, ty.clone());
@@ -704,6 +740,8 @@ impl Checker<'_> {
                         params: fields.iter().map(|(_, t)| substitute(t, &vars)).collect(),
                         ret: Box::new(ty),
                         effects: EffectSet::empty(),
+                        param_modes: vec![],
+                        uses: None,
                     }
                 }
             }

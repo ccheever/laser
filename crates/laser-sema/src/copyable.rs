@@ -47,7 +47,8 @@ fn copyable_inner(tables: &Tables, t: &Ty, seen: &mut BTreeSet<DefId>) -> bool {
             if matches!(info.form, Some(Form::Object | Form::Frozen))
                 || matches!(
                     info.name.as_str(),
-                    "Handle"
+                    "Slice"
+                        | "Handle"
                         | "Range"
                         | "Caps"
                         | "Clock"

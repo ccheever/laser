@@ -257,8 +257,10 @@ fn canonical_type(ty: &Ty, from: &Tables, loaded: &Tables) -> Ty {
         Ty::Fn {
             is_async,
             params,
+            param_modes,
             ret,
             effects,
+            uses,
         } => Ty::Fn {
             is_async: *is_async,
             params: params
@@ -267,6 +269,8 @@ fn canonical_type(ty: &Ty, from: &Tables, loaded: &Tables) -> Ty {
                 .collect(),
             ret: Box::new(canonical_type(ret, from, loaded)),
             effects: effects.clone(),
+            param_modes: param_modes.clone(),
+            uses: uses.clone(),
         },
         _ => ty.clone(),
     }

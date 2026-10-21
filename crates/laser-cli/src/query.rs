@@ -562,8 +562,10 @@ pub(crate) fn type_name(t: &Ty, tables: &Tables) -> String {
         Ty::Fn {
             is_async,
             params,
+            param_modes: _,
             ret,
             effects,
+            uses: _,
         } => format!(
             "{}fn({}) -> {} ! {{{}}}",
             if *is_async { "async " } else { "" },

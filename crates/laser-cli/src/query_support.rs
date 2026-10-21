@@ -447,13 +447,17 @@ pub(crate) fn substitute(
         Ty::Fn {
             is_async,
             params,
+            param_modes,
             ret,
             effects,
+            uses,
         } => Ty::Fn {
             is_async: *is_async,
             params: params.iter().map(|t| substitute(t, vars)).collect(),
             ret: Box::new(substitute(ret, vars)),
             effects: effects.clone(),
+            param_modes: param_modes.clone(),
+            uses: uses.clone(),
         },
         _ => ty.clone(),
     }
