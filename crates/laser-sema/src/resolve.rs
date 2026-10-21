@@ -60,6 +60,7 @@ impl Checker<'_> {
         self.tables.resolutions.insert(name.id, Res::Def(d));
         self.local_regions.insert(d, self.regions.clone());
         self.bind_existing(name, d);
+        self.initialize_borrowed_callback(d);
         d
     }
     pub fn bind_existing(&mut self, name: &Ident, d: DefId) {

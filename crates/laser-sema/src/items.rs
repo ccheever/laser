@@ -500,19 +500,7 @@ impl Checker<'_> {
                         .map(|(n, i)| (i.name.clone(), DefId(n as u32)))
                         .collect::<Vec<_>>();
                     for (n, id) in defs {
-                        if self.borrowed_callback(id).is_some() {
-                            if let Some(node) = self.tables.def(id).node {
-                                self.tables.closures.insert(
-                                    node,
-                                    ClosureInfo {
-                                        captures: vec![(id, CaptureMode::View)],
-                                        escaping: false,
-                                        effects: EffectSet::empty(),
-                                    },
-                                );
-                                self.flow.closure_origins.insert(id, vec![node]);
-                            }
-                        }
+                        self.initialize_borrowed_callback(id);
                         if n == "self"
                             && f.name.name == "close"
                             && sig.self_mode == Some(ParamMode::Own)

@@ -58,8 +58,55 @@ impl Checker<'_> {
     pub fn borrowed_callback(&self, d: DefId) -> Option<DefId> {
         (self.tables.def(d).kind == DefKind::Param
             && self.tables.def(d).param_mode != Some(ParamMode::Own)
-            && matches!(self.tables.def_types.get(&d), Some(Ty::Fn { .. })))
+            && self
+                .tables
+                .def_types
+                .get(&d)
+                .is_some_and(|ty| matches!(self.infer.resolve(ty), Ty::Fn { .. })))
         .then_some(d)
+    }
+    pub fn initialize_borrowed_callback(&mut self, d: DefId) {
+        if self.borrowed_callback(d).is_none() || self.flow.closure_origins.contains_key(&d) {
+            return;
+        }
+        if let Some(node) = self.tables.def(d).node {
+            self.tables.closures.insert(
+                node,
+                ClosureInfo {
+                    captures: vec![(d, CaptureMode::View)],
+                    escaping: false,
+                    effects: Default::default(),
+                },
+            );
+            self.flow.closure_origins.insert(d, vec![node]);
+        }
+    }
+
+    pub fn closure_borrows(&self, e: &Expr) -> bool {
+        let mut pending = self.closure_origin(e).into_iter().collect::<Vec<_>>();
+        let mut seen = HashSet::new();
+        while let Some(origin) = pending.pop() {
+            for node in self.closure_leaves(origin) {
+                if !seen.insert(node) {
+                    continue;
+                }
+                if self.tables.closures.get(&node).is_some_and(|c| {
+                    c.captures
+                        .iter()
+                        .any(|(_, mode)| *mode == CaptureMode::View)
+                }) {
+                    return true;
+                }
+                pending.extend(
+                    self.captured_closures
+                        .get(&node)
+                        .into_iter()
+                        .flatten()
+                        .copied(),
+                );
+            }
+        }
+        false
     }
     pub fn callback_escape(&mut self, d: DefId, span: Span) {
         if let Some(origin) = self.borrowed_callback(d) {

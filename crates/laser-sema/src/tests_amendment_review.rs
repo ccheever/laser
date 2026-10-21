@@ -24,3 +24,37 @@ fn predicates_reject_nonlocal_exits() {
         &[],
     );
 }
+
+#[test]
+fn closure_parameter_aliases_keep_borrowed_origins() {
+    let (_, d) = checked(
+        "fn bad(xs: []i53) -> fn() -> size { let wrap = |f: fn() -> size| { let g = f\n g }\n wrap(|| xs.len()) }",
+    );
+    has(&d, "E_VIEW_STORED");
+    errors(
+        "fn good(xs: []i53) -> size { let wrap = |f: fn() -> size| { let g = f\n g() }\n wrap(|| xs.len()) }",
+        &[],
+    );
+}
+
+#[test]
+fn generic_calls_cannot_retain_borrowed_callbacks() {
+    for body in [
+        "store(f, xs)",
+        "let alias = f\n store(alias, xs)",
+        "let call = store\n call(f, xs)",
+    ] {
+        let (_, d) = checked(&format!(
+            "fn store<T: Clone>(x: T, inout xs: List<T>) {{ xs.push(x.clone()) }}\nfn bad(f: fn() -> size) {{ let mut xs = List<fn() -> size>.empty()\n {body} }}"
+        ));
+        has(&d, "E_VIEW_STORED");
+    }
+    let (_, d) = checked(
+        "fn store<T: Clone>(x: T, inout xs: List<T>) { xs.push(x.clone()) }\nfn bad(view: []i53) { let mut xs = List<fn() -> size>.empty()\n store(|| view.len(), xs) }",
+    );
+    has(&d, "E_VIEW_STORED");
+    errors(
+        "fn store<T: Clone>(x: T, inout xs: List<T>) { xs.push(x.clone()) }\nfn good(own f: fn() -> size) { let mut xs = List<fn() -> size>.empty()\n store(f, xs) }",
+        &[],
+    );
+}

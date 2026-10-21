@@ -680,6 +680,7 @@ impl Checker<'_> {
             return Ty::Error;
         };
         self.use_def(d, p.span);
+        self.initialize_borrowed_callback(d);
         match self.tables.def(d).kind {
             DefKind::Fn => {
                 let (vars, sig) = self.instantiate(d, p);
