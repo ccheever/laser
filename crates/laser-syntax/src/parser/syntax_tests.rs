@@ -434,3 +434,10 @@ fn mechanical_path_rewrite_and_parameter_profile() {
     );
     roundtrip("resource R {\nvalue: List<T>\nfn close(own self)\n}\n");
 }
+
+#[test]
+fn refinements_in_generic_arguments_and_closure_parameters() {
+    roundtrip(
+        "type A = List<T where self != 0>\ntype B = List<List<T where (self > 0)>>\ntype C = List<T where f(self > 0)>\nfn f() {\nlet f = |x: T where self != 0| x\nlet g = |x: T where (self | 1) != 0| x\n}\n",
+    );
+}

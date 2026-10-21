@@ -62,7 +62,11 @@ impl Parser<'_> {
         self.newlines();
         let mut args = vec![];
         while !self.type_close() {
-            args.push(self.ty()?);
+            let saved = self.expr_stops.len();
+            self.expr_stops.extend([Punct::Gt, Punct::Shr, Punct::Ge]);
+            let arg = self.ty();
+            self.expr_stops.truncate(saved);
+            args.push(arg?);
             self.newlines();
             if !self.eat(Punct::Comma) {
                 break;

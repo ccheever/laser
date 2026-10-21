@@ -126,7 +126,7 @@ pub(crate) fn type_text(t: &Type) -> String {
         }
         TypeKind::Region { inner, region } => format!("{} @{}", type_text(inner), region.name),
         TypeKind::Refined { inner, pred } => {
-            format!("{} where {}", type_text(inner), expression(pred, 0, 0))
+            format!("{} where ({})", type_text(inner), expression(pred, 0, 0))
         }
         TypeKind::Newtype(t) => format!("{} as newtype", type_text(t)),
     }

@@ -16,6 +16,11 @@ impl Parser<'_> {
         let start = self.span();
         let mut lhs = self.prefix(records, casts)?;
         loop {
+            if let TokenKind::Punct(p) = self.kind() {
+                if self.expr_stops.contains(p) {
+                    break;
+                }
+            }
             if min <= 24 && self.eat(Punct::LParen) {
                 let args = self.arguments(Punct::RParen)?;
                 lhs = self.make_expr(
@@ -28,7 +33,7 @@ impl Parser<'_> {
                 continue;
             }
             if min <= 24 && self.eat(Punct::LBracket) {
-                let index = self.expression(true)?;
+                let index = self.nested_expression()?;
                 self.expect(Punct::RBracket)?;
                 lhs = self.make_expr(
                     start,
@@ -333,7 +338,11 @@ impl Parser<'_> {
                     let start = self.span();
                     let name = self.ident()?;
                     let ty = if self.eat(Punct::Colon) {
-                        Some(self.ty()?)
+                        let saved = self.expr_stops.len();
+                        self.expr_stops.push(Punct::Pipe);
+                        let ty = self.ty();
+                        self.expr_stops.truncate(saved);
+                        Some(ty?)
                     } else {
                         None
                     };
@@ -357,7 +366,7 @@ impl Parser<'_> {
             if self.eat(Punct::RParen) {
                 ExprKind::Lit(Lit::Unit)
             } else {
-                let mut values = vec![self.expression(true)?];
+                let mut values = vec![self.nested_expression()?];
                 if !self.eat(Punct::Comma) {
                     self.expect(Punct::RParen)?;
                     let mut inner = values.pop().unwrap();
@@ -365,7 +374,7 @@ impl Parser<'_> {
                     return Ok(inner);
                 }
                 while !self.at(Punct::RParen) {
-                    values.push(self.expression(true)?);
+                    values.push(self.nested_expression()?);
                     if !self.eat(Punct::Comma) {
                         break;
                     }
@@ -396,6 +405,7 @@ impl Parser<'_> {
                             tokens,
                             pos: 0,
                             last_span: Span::new(self.file, span.start, span.start),
+                            expr_stops: Vec::new(),
                             diags: self.diags,
                         };
                         hole.newlines();
@@ -435,7 +445,19 @@ impl Parser<'_> {
         self.bump();
         Some(lit)
     }
+    fn nested_expression(&mut self) -> Parsed<Expr> {
+        let stops = std::mem::take(&mut self.expr_stops);
+        let result = self.expression(true);
+        self.expr_stops = stops;
+        result
+    }
     fn arguments(&mut self, close: Punct) -> Parsed<Vec<Expr>> {
+        let stops = std::mem::take(&mut self.expr_stops);
+        let result = self.argument_contents(close);
+        self.expr_stops = stops;
+        result
+    }
+    fn argument_contents(&mut self, close: Punct) -> Parsed<Vec<Expr>> {
         let mut args = vec![];
         while !self.at(close) {
             args.push(self.expression(true)?);
@@ -462,6 +484,12 @@ impl Parser<'_> {
         }
     }
     pub(super) fn block(&mut self) -> Parsed<Block> {
+        let stops = std::mem::take(&mut self.expr_stops);
+        let result = self.block_contents();
+        self.expr_stops = stops;
+        result
+    }
+    fn block_contents(&mut self) -> Parsed<Block> {
         let start = self.span();
         self.expect(Punct::LBrace)?;
         self.newlines();

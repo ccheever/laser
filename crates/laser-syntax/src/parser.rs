@@ -101,6 +101,7 @@ pub fn parse_file(
         tokens,
         pos: 0,
         last_span: Span::new(file, 0, 0),
+        expr_stops: Vec::new(),
         diags,
     };
     let mut ast = File {
@@ -143,6 +144,7 @@ struct Parser<'a> {
     tokens: Vec<Token>,
     pos: usize,
     last_span: Span,
+    expr_stops: Vec<Punct>,
     diags: &'a mut Diagnostics,
 }
 

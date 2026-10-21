@@ -248,7 +248,7 @@ pub enum VariantPayload {
     Record(Vec<Field>),
 }
 
-/// `trait A: B { type Item  fn f(self) -> Self::Item  fn g(x: i53) -> i53 { … } }`
+/// `trait A: B { type Item  fn f(self) -> Self.Item  fn g(x: i53) -> i53 { … } }`
 /// @ref LLP 0001.002#46-generics-and-traits
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TraitDecl {
