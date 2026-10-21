@@ -188,7 +188,7 @@ pub(super) fn invoke(
                     );
                     if !world.is_open(to) {
                         // A refused transfer hands the obligation back: `Err(self)`.
-                        // @ref LLP 0007#second-iteration — P25
+                        // @ref LLP 0007#second-iteration--folding-in-the-2026-10-21-amendments — P25
                         return Ok(Value::err(arg(args, 0)?.clone()));
                     }
                     let pending = world
