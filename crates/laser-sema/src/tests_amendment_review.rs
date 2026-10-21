@@ -129,3 +129,19 @@ fn refinement_constructors_participate_in_totality_cycles() {
         &[],
     );
 }
+
+#[test]
+fn old_operands_resolve_only_entry_bindings() {
+    for predicate in [
+        "{ let y = x\n old(y) == result }",
+        "{ old(result) == result }",
+        "{ { old(result) == result } }",
+    ] {
+        let (_, d) = checked(&format!("fn f(x: i53) -> i53 ensures {predicate} {{ x }}"));
+        has(&d, "E_UNRESOLVED_NAME");
+    }
+    errors(
+        "fn f(x: i53) -> i53 ensures { let x = \"shadow\"\n old(x) == result } { x }",
+        &[],
+    );
+}

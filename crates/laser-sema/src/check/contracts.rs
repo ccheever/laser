@@ -207,6 +207,7 @@ impl Checker<'_> {
         ));
         let flow = self.flow.clone();
         // Assertions observe entry/exit bindings; consuming one would invalidate the body or return.
+        self.contract_entry_scopes = Some(self.scopes.clone());
         let parameters = self
             .tables
             .defs
@@ -242,6 +243,7 @@ impl Checker<'_> {
             self.tables.defs[index].mutable = mutable;
         }
         self.contract_context = None;
+        self.contract_entry_scopes = None;
         self.flow = flow;
         self.effect(Effect::Trap);
     }
@@ -260,14 +262,14 @@ impl Checker<'_> {
         };
         let previous = self.contract_old;
         self.contract_old = true;
-        // The result does not exist at entry. Shadowing is restored after the snapshot.
-        let result = self.scopes.last_mut().and_then(|s| s.remove("result"));
+        // @ref LLP 0001.002#12-tests-contracts-and-examples — snapshots run before postcondition locals or result exist
+        let exit_scopes = self
+            .contract_entry_scopes
+            .clone()
+            .map(|entry| std::mem::replace(&mut self.scopes, entry));
         let ty = self.expr(arg, None);
-        if let Some(result) = result {
-            self.scopes
-                .last_mut()
-                .unwrap()
-                .insert("result".into(), result);
+        if let Some(scopes) = exit_scopes {
+            self.scopes = scopes;
         }
         self.contract_old = previous;
         if !self.copyable(&ty) {
