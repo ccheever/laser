@@ -7,6 +7,15 @@ use crate::{
 use std::cmp::Ordering;
 
 pub(super) fn invoke(heap: &Heap, name: &str, args: &mut [Value]) -> RuntimeResult<Value> {
+    if name.ends_with(".from_entries") || name.ends_with(".from_list") {
+        return from_sequence(heap, name, args);
+    }
+    if name == "hashmap.empty" {
+        return Ok(Value::HashMap(vec![]));
+    }
+    if name == "hashset.empty" {
+        return Ok(Value::HashSet(vec![]));
+    }
     if matches!(name, "list.empty" | "map.empty" | "set.empty") {
         return Ok(match name {
             "list.empty" => Value::List(vec![]),
@@ -20,6 +29,8 @@ pub(super) fn invoke(heap: &Heap, name: &str, args: &mut [Value]) -> RuntimeResu
         .ok_or_else(|| Trap::type_error("collection receiver"))?;
     match receiver {
         Value::List(xs) => list(heap, name, xs, &tail),
+        Value::HashMap(xs) => hash_map(heap, name, xs, &tail),
+        Value::HashSet(xs) => hash_set(heap, name, xs, &tail),
         Value::Map(xs) => map(heap, name, xs, &tail),
         Value::Set(xs) => set(heap, name, xs, &tail),
         _ => Err(Trap::type_error("collection")),
@@ -30,6 +41,25 @@ fn bounds() -> Trap {
 }
 fn list(heap: &Heap, name: &str, xs: &mut Vec<Value>, args: &[Value]) -> RuntimeResult<Value> {
     Ok(match name {
+        "list.zip" => {
+            let Value::List(other) = arg(args, 0)? else {
+                return Err(Trap::type_error("List"));
+            };
+            Value::List(
+                xs.iter()
+                    .zip(other)
+                    .map(|(a, b)| Value::Tuple(vec![a.clone(), b.clone()]))
+                    .collect(),
+            )
+        }
+        "list.enumerate" => Value::List(
+            xs.iter()
+                .enumerate()
+                .map(|(i, x)| Value::Tuple(vec![Value::size(i), x.clone()]))
+                .collect(),
+        ),
+        "list.take" => Value::List(xs.iter().take(arg(args, 0)?.as_index()?).cloned().collect()),
+        "list.skip" => Value::List(xs.iter().skip(arg(args, 0)?.as_index()?).cloned().collect()),
         "list.len" => Value::size(xs.len()),
         "list.is_empty" => Value::Bool(xs.is_empty()),
         "list.push" => {
@@ -123,6 +153,11 @@ fn map(
     args: &[Value],
 ) -> RuntimeResult<Value> {
     Ok(match name {
+        "map.entries" => Value::List(
+            xs.iter()
+                .map(|(k, v)| Value::Tuple(vec![k.clone(), v.clone()]))
+                .collect(),
+        ),
         "map.len" => Value::size(xs.len()),
         "map.is_empty" => Value::Bool(xs.is_empty()),
         "map.insert" => {
@@ -220,4 +255,117 @@ mod tests {
             .is_err()
         );
     }
+}
+
+fn hash_map(
+    heap: &Heap,
+    name: &str,
+    xs: &mut Vec<(Value, Value)>,
+    args: &[Value],
+) -> RuntimeResult<Value> {
+    let method = name.strip_prefix("hashmap.").unwrap_or(name);
+    if matches!(
+        method,
+        "entries" | "keys" | "values" | "len" | "is_empty" | "clear"
+    ) {
+        return map(heap, &format!("map.{method}"), xs, args);
+    }
+    let key = arg(args, 0)?;
+    let index = xs.iter().position(|(k, _)| heap.equal(k, key));
+    Ok(match method {
+        "contains" => Value::Bool(index.is_some()),
+        "get" => index
+            .map(|i| Value::some(xs[i].1.clone()))
+            .unwrap_or_else(Value::none),
+        "remove" => index
+            .map(|i| Value::some(xs.remove(i).1))
+            .unwrap_or_else(Value::none),
+        "insert" => {
+            let value = arg(args, 1)?.clone();
+            if let Some(i) = index {
+                Value::some(std::mem::replace(&mut xs[i].1, value))
+            } else {
+                xs.push((key.clone(), value));
+                Value::none()
+            }
+        }
+        _ => return Err(Trap::unsupported(name)),
+    })
+}
+fn hash_set(heap: &Heap, name: &str, xs: &mut Vec<Value>, args: &[Value]) -> RuntimeResult<Value> {
+    match name {
+        "hashset.len" => return Ok(Value::size(xs.len())),
+        "hashset.to_list" => return Ok(Value::List(xs.clone())),
+        _ => {}
+    }
+    let key = arg(args, 0)?;
+    let index = xs.iter().position(|k| heap.equal(k, key));
+    Ok(match name {
+        "hashset.contains" => Value::Bool(index.is_some()),
+        "hashset.remove" => {
+            if let Some(i) = index {
+                xs.remove(i);
+            }
+            Value::Bool(index.is_some())
+        }
+        "hashset.insert" => {
+            if index.is_none() {
+                xs.push(key.clone());
+            }
+            Value::Bool(index.is_none())
+        }
+        _ => return Err(Trap::unsupported(name)),
+    })
+}
+// @ref LLP 0001.002#42-composite-types — every bulk constructor must explicitly choose duplicate handling
+fn from_sequence(heap: &Heap, name: &str, args: &[Value]) -> RuntimeResult<Value> {
+    let Value::List(items) = arg(args, 0)? else {
+        return Err(Trap::type_error("List"));
+    };
+    let Value::Enum {
+        variant: policy, ..
+    } = arg(args, 1)?
+    else {
+        return Err(Trap::type_error("CollisionPolicy"));
+    };
+    if *policy > 2 {
+        return Err(Trap::type_error("CollisionPolicy"));
+    }
+    let prefix = name.split('.').next().unwrap();
+    let mut collection = invoke(heap, &format!("{prefix}.empty"), &mut [])?;
+    for item in items {
+        let (key, value) = if name.ends_with("from_entries") {
+            let Value::Tuple(pair) = item else {
+                return Err(Trap::type_error("entry tuple"));
+            };
+            (arg(pair, 0)?.clone(), Some(arg(pair, 1)?.clone()))
+        } else {
+            (item.clone(), None)
+        };
+        let duplicate = invoke(
+            heap,
+            &format!("{prefix}.contains"),
+            &mut [collection.clone(), key.clone()],
+        )?
+        .as_bool()?;
+        if duplicate {
+            if *policy == 0 {
+                return Ok(Value::err(Value::Enum {
+                    def: crate::value::COLLISION_ERROR,
+                    variant: 0,
+                    payload: vec![key],
+                }));
+            }
+            if *policy == 1 {
+                continue;
+            }
+        }
+        let mut insert = vec![collection, key];
+        if let Some(value) = value {
+            insert.push(value);
+        }
+        invoke(heap, &format!("{prefix}.insert"), &mut insert)?;
+        collection = insert.remove(0);
+    }
+    Ok(Value::ok(collection))
 }

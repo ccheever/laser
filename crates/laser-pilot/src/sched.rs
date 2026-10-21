@@ -16,9 +16,27 @@ use std::{
 #[derive(Clone, Debug)]
 pub enum Wait {
     Yield,
+    Timer {
+        resource: ResRef,
+        cap: CapRef,
+        due: i128,
+        order: u64,
+    },
+    Resolution {
+        cap: CapRef,
+        resource: ResRef,
+    },
+    ScopeCancel(ResRef),
     Fetch(u64),
-    Sleep { cap: CapRef, due: i128, order: u64 },
-    Join { task: TaskId, drain: bool },
+    Sleep {
+        cap: CapRef,
+        due: i128,
+        order: u64,
+    },
+    Join {
+        task: TaskId,
+        drain: bool,
+    },
 }
 
 #[derive(Clone, Debug)]
@@ -159,16 +177,26 @@ impl World {
         let state = task.state.clone();
         self.task_event(by, id, "cancel");
         if let TaskState::Parked(wait) = state {
-            if let Wait::Fetch(op) = wait {
-                self.detach_fetch(op);
-            }
             if !matches!(wait, Wait::Join { drain: true, .. }) {
-                self.schedule
-                    .wake(id, Value::cancelled(matches!(wait, Wait::Fetch(_))));
+                let value = self.cancel_wait(&wait);
+                self.schedule.wake(id, value);
             }
         }
     }
     pub fn cancel_scope(&mut self, by: TaskId, scope: ResRef) -> RuntimeResult<()> {
+        self.cancelled_scopes.insert(scope);
+        let waiters: Vec<_> = self
+            .schedule
+            .tasks
+            .iter()
+            .filter_map(|(id, t)| {
+                matches!(t.state,TaskState::Parked(Wait::ScopeCancel(r)) if r == scope)
+                    .then_some(*id)
+            })
+            .collect();
+        for id in waiters {
+            self.schedule.wake(id, Value::cancelled(false));
+        }
         let ids = self.heap.resource(scope)?.children.clone();
         for id in ids {
             self.cancel(by, id);
@@ -244,6 +272,18 @@ impl TaskContext {
         roots: Vec<HeapRef>,
     ) -> RuntimeResult<Value> {
         let id = self.task;
+        if self.world().schedule.tasks[&id].cancelled {
+            let write = matches!(&request, Value::Record {fields,..} if fields.iter().any(|(n,v)| n == "method" && v.as_str().is_ok_and(|m| m != "GET")));
+            return Ok(if write {
+                Value::err(Value::Enum {
+                    def: OP_ERROR,
+                    variant: 1,
+                    payload: vec![],
+                })
+            } else {
+                Value::cancelled(true)
+            });
+        }
         let op = self.world_mut().submit_fetch(id, cap, request);
         self.suspend(Wait::Fetch(op), roots)
     }
@@ -268,6 +308,7 @@ impl TaskContext {
     }
     pub fn close_resource(&mut self, r: ResRef, roots: Vec<HeapRef>) -> RuntimeResult<()> {
         let task = self.task;
+        self.world_mut().check_resource_close(task, r)?;
         let resource = self.world().heap.resource(r)?;
         if resource.closed {
             return Ok(());
@@ -391,14 +432,21 @@ impl Scheduler {
         let record = world.schedule.tasks.get_mut(&task).expect("selected task");
         record.state = TaskState::Running;
         let mut value = record.delivery.take().unwrap_or(Ok(Value::Unit));
-        if record.cancelled {
-            if let Some(wait) = &record.waiting {
-                if !matches!(wait, Wait::Join { drain: true, .. }) {
-                    value = Ok(Value::cancelled(matches!(wait, Wait::Fetch(_))));
+        let waiting = record.waiting.take();
+        let cancelled = record.cancelled;
+        if cancelled {
+            if let Some(wait) = waiting {
+                // A submitted write's delivered commitment knowledge is final. Cancellation
+                // cannot turn a receipt into noncommitment or create a second obligation.
+                let preserve = matches!(
+                    wait,
+                    Wait::Join { drain: true, .. } | Wait::Resolution { .. }
+                ) || matches!(wait,Wait::Fetch(op) if world.operations[&op].write);
+                if !preserve {
+                    value = Ok(world.cancel_wait(&wait));
                 }
             }
         }
-        record.waiting = None;
         world.task_event(task, task, "resume");
         if let Err(e) = self.threads[&task].send.send(Grant { world, value }) {
             self.world = Some(e.0.world);
@@ -422,9 +470,8 @@ impl Scheduler {
         record.waiting = Some(wait.clone());
         record.state = TaskState::Parked(wait.clone());
         if world.schedule.tasks[&id].cancelled && !matches!(wait, Wait::Join { drain: true, .. }) {
-            world
-                .schedule
-                .wake(id, Value::cancelled(matches!(wait, Wait::Fetch(_))));
+            let value = world.cancel_wait(&wait);
+            world.schedule.wake(id, value);
             if let Wait::Fetch(op) = wait {
                 world.detach_fetch(op);
                 world.release_queued_response(op);
@@ -434,9 +481,15 @@ impl Scheduler {
         match wait {
             Wait::Yield => world.schedule.wake(id, Value::ok(Value::Unit)),
             Wait::Fetch(op) => world.release_queued_response(op),
-            Wait::Sleep { cap, due, .. } => {
+            Wait::Sleep { cap, due, .. } | Wait::Timer { cap, due, .. } => {
                 if due <= world.clock_now(cap.set) {
                     world.schedule.wake(id, Value::ok(Value::Unit));
+                }
+            }
+            Wait::Resolution { cap, .. } => world.resolve_ready(cap.set),
+            Wait::ScopeCancel(r) => {
+                if world.cancelled_scopes.contains(&r) || !world.is_open(r) {
+                    world.schedule.wake(id, Value::cancelled(false));
                 }
             }
             Wait::Join { task, .. } => {
@@ -521,11 +574,9 @@ impl Scheduler {
                 .tasks
                 .values()
                 .filter_map(|t| match t.state {
-                    TaskState::Parked(Wait::Sleep { cap, due, .. })
-                        if self.world().caps[cap.set].host_epoch.is_some() =>
-                    {
-                        Some((due, cap))
-                    }
+                    TaskState::Parked(
+                        Wait::Sleep { cap, due, .. } | Wait::Timer { cap, due, .. },
+                    ) if self.world().caps[cap.set].host_epoch.is_some() => Some((due, cap)),
                     _ => None,
                 })
                 .min_by_key(|(due, _)| *due);

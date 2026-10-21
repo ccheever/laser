@@ -271,7 +271,10 @@ test "epilogue" { trace_census("explicit") }
         Some("after-drain")
     );
     assert_eq!(tail[1].get("reachable").and_then(Json::as_i64), Some(0));
-    assert_eq!(tail[1].get("orphan_cycles").and_then(Json::as_i64), Some(0));
+    assert_eq!(
+        tail[1].get("unreachable_cycles").and_then(Json::as_i64),
+        Some(0)
+    );
     for (seq, record) in a.trace.iter().enumerate() {
         assert_eq!(record.get("seq").and_then(Json::as_i64), Some(seq as i64));
     }

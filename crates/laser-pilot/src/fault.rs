@@ -1,10 +1,11 @@
 use laser_core::{FileId, Span};
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Trap {
     pub code: &'static str,
     pub message: String,
     pub span: Span,
+    pub subexpressions: Vec<laser_core::Json>,
 }
 
 pub type RuntimeResult<T> = Result<T, Trap>;
@@ -15,6 +16,7 @@ impl Trap {
             code,
             message: message.into(),
             span: Span::new(FileId(0), 0, 0),
+            subexpressions: vec![],
         }
     }
 

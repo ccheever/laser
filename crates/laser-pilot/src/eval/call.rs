@@ -9,7 +9,7 @@ use crate::{
 use laser_core::NodeId;
 use laser_sema::{DefId, Ty, is_copyable, tables::ItemState};
 use laser_syntax::ast::*;
-use std::{collections::BTreeMap, sync::Arc};
+use std::collections::BTreeMap;
 
 #[derive(Clone)]
 struct Argument {
@@ -239,6 +239,11 @@ impl Evaluator<'_> {
                 .and_then(|d| self.program.tables.fn_sigs.get(&d))
                 .is_none()
         {
+            if matches!(builtin.as_str(), "json.print" | "json.encode") {
+                if let Some(mode) = modes.get_mut(1) {
+                    *mode = ParamMode::Inout;
+                }
+            }
             for index in builtin_owned_args(&builtin) {
                 if let Some(mode) = modes.get_mut(*index) {
                     *mode = ParamMode::Own;
@@ -321,6 +326,9 @@ impl Evaluator<'_> {
                     from,
                 ));
             }
+            if let Some(result) = self.newtype_call(name, &values) {
+                return result;
+            }
             let mut values = values;
             if builtin == "int.try_from" {
                 let kind = name
@@ -345,11 +353,12 @@ impl Evaluator<'_> {
             self.temp_push(Value::Tuple(values));
             let value = self.intrinsic_rooted(&builtin, operand)?;
             if builtins::mutates(&builtin) {
+                let index = usize::from(matches!(builtin.as_str(), "json.print" | "json.encode"));
                 let place = prepared
-                    .first()
+                    .get(index)
                     .and_then(|a| a.place.as_ref())
                     .ok_or_else(|| Trap::type_error("mutable receiver place"))?;
-                let receiver = self.intrinsic_arg(operand, 0)?.clone();
+                let receiver = self.intrinsic_arg(operand, index)?.clone();
                 self.cx.world_mut().write(place, receiver, true)?;
             }
             Ok(value)
@@ -491,24 +500,14 @@ impl Evaluator<'_> {
             frame.insert("Self".into(), self.cx.world_mut().heap.cell(value));
         }
         if function.decl.is_async {
-            return match function.decl.body {
-                FnBody::Block(block) => Ok(self.future(FutureKind::Body {
-                    block: Arc::new(block),
-                    env: vec![frame],
-                })),
-                FnBody::Todo(span) => Ok(self.future(FutureKind::Hole(span))),
-                FnBody::None => Err(Trap::unsupported("function has no body").into()),
-            };
+            return Ok(self.future(FutureKind::Function {
+                decl: Box::new(function.decl),
+                env: vec![frame],
+            }));
         }
         self.depth += 1;
         self.enter_env(vec![frame]);
-        let result = match function.decl.body {
-            FnBody::Block(block) => self.block(&block),
-            FnBody::Todo(span) => Err(Trap::new("E_HOLE_REACHED", "function body is todo")
-                .at(span)
-                .into()),
-            FnBody::None => Err(Trap::unsupported("function has no body").into()),
-        };
+        let result = self.contracted_body(&function.decl);
         self.exit_env();
         self.depth -= 1;
         match result {
@@ -602,6 +601,18 @@ impl Evaluator<'_> {
     }
     fn await_kind(&mut self, kind: FutureKind) -> EvalResult {
         match kind {
+            FutureKind::Function { decl, env } => {
+                self.depth += 1;
+                self.enter_env(env);
+                let result = self.contracted_body(&decl);
+                self.exit_env();
+                self.depth -= 1;
+                result
+            }
+            FutureKind::Runtime {
+                resource,
+                operation,
+            } => self.await_runtime(resource, &operation),
             FutureKind::Hole(span) => {
                 Err(Trap::new("E_HOLE_REACHED", "async function body is todo")
                     .at(span)
@@ -667,7 +678,11 @@ impl Evaluator<'_> {
             }
         }
     }
-    fn intrinsic_arg(&self, operand: usize, index: usize) -> crate::fault::RuntimeResult<&Value> {
+    pub(super) fn intrinsic_arg(
+        &self,
+        operand: usize,
+        index: usize,
+    ) -> crate::fault::RuntimeResult<&Value> {
         let Value::Tuple(args) = self.operand(operand) else {
             unreachable!()
         };
@@ -737,6 +752,11 @@ impl Evaluator<'_> {
                 } else {
                     value
                 })
+            }
+            "json.decode" | "json.decode_in" | "json.encode" | "json.from_value"
+            | "json.to_value" => self.json_intrinsic(name, operand),
+            "list.fold" | "list.each" | "list.find" | "list.sort_by" => {
+                self.list_callback(name, operand)
             }
             "list.map" | "list.filter" | "list.any" | "list.all" => {
                 let Value::List(xs) = self.intrinsic_arg(operand, 0)? else {
@@ -830,8 +850,13 @@ impl Evaluator<'_> {
     }
     fn method_name(&self, value: &Value, method: &str) -> String {
         let prefix = match value {
+            Value::HttpClient { .. } => "http",
+            Value::Dir { .. } => "dir",
+            Value::Enum { def: PATCH, .. } => "patch",
             Value::List(_) => "list",
             Value::Map(_) => "map",
+            Value::HashMap(_) => "hashmap",
+            Value::HashSet(_) => "hashset",
             Value::Set(_) => "set",
             Value::Str(_) => "string",
             Value::Bytes(_) => "bytes",
@@ -839,10 +864,20 @@ impl Evaluator<'_> {
             Value::Float(_) => "float",
             Value::Enum { def: OPTION, .. } => "option",
             Value::Enum { def: RESULT, .. } => "result",
-            Value::Frozen(_) => "frozen",
+            Value::Frozen(r) => {
+                if let Ok(Value::Record { def, .. }) = self.cx.world().read(&Place::root(*r)) {
+                    if def == NUMBER {
+                        return format!("number.{method}");
+                    }
+                }
+                "frozen"
+            }
             Value::Region(_) => "region",
             Value::Cap(cap) => match cap.kind {
                 CapKind::Clock => "clock",
+                CapKind::Random => "random",
+                CapKind::Env => "env",
+                CapKind::Fs => "fs",
                 CapKind::Net => "net",
                 CapKind::Console => "console",
             },
@@ -862,6 +897,12 @@ impl Evaluator<'_> {
                         }
                     } else if resource.task.is_some() {
                         "task"
+                    } else if self.cx.world().obligations.contains_key(r) {
+                        "unresolved"
+                    } else if self.cx.world().resolvers.contains_key(r) {
+                        "resolver"
+                    } else if self.cx.world().timers.contains_key(r) {
+                        "timer"
                     } else if let Some(info) = self.program.records.get(&resource.def) {
                         return format!("{}.{method}", info.name);
                     } else {
@@ -883,6 +924,10 @@ impl Evaluator<'_> {
                 "derive"
             }
             Value::Record { def, .. } | Value::Enum { def, .. } => {
+                if let Some((name, _)) = self.program.newtypes.iter().find(|(_, (id, _))| id == def)
+                {
+                    return format!("{name}.{method}");
+                }
                 if let Some(name) = self.program.def_name(*def) {
                     let name = format!("{name}.{method}");
                     if self.program.names.contains_key(&name) {
@@ -910,6 +955,9 @@ fn canonical(name: &str) -> String {
     let prefix = match prefix {
         "List" => "list",
         "Map" => "map",
+        "HashMap" => "hashmap",
+        "HashSet" => "hashset",
+        "Patch" => "patch",
         "Set" => "set",
         "Option" => "option",
         "Result" => "result",
@@ -917,6 +965,8 @@ fn canonical(name: &str) -> String {
         "Box" => "box",
         "Region" => "region",
         "Scope" => "scope",
+        "Resolver" => "resolver",
+        "Number" => "number",
         "Caps" => "caps",
         "Clock" => "clock",
         "Net" => "net",

@@ -1,10 +1,13 @@
 mod call;
 mod capture;
+mod contracts;
 mod derive;
 mod expr;
 mod pattern;
 mod places;
 pub mod program;
+mod runtime;
+mod schema;
 mod stmt;
 
 use crate::{
@@ -36,6 +39,8 @@ pub struct Evaluator<'a> {
     pub program: Arc<Program>,
     pub cx: &'a mut TaskContext,
     pub(crate) depth: usize,
+    captures: Vec<Vec<laser_core::Json>>,
+    schema_types: Vec<laser_syntax::ast::Type>,
 }
 impl<'a> Evaluator<'a> {
     pub fn new(program: Arc<Program>, cx: &'a mut TaskContext) -> Self {
@@ -55,6 +60,8 @@ impl<'a> Evaluator<'a> {
             program,
             cx,
             depth: 0,
+            captures: vec![],
+            schema_types: vec![],
         }
     }
     pub fn run_block(&mut self, block: &Block) -> RuntimeResult<Value> {
@@ -236,7 +243,7 @@ impl<'a> Evaluator<'a> {
                     .collect::<Vec<_>>()
                     .join(", ")
             ),
-            Value::List(xs) | Value::Set(xs) => format!(
+            Value::List(xs) | Value::Set(xs) | Value::HashSet(xs) => format!(
                 "[{}]",
                 xs.iter()
                     .map(|v| self.display(v))

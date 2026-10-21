@@ -53,6 +53,26 @@ pub(super) fn invoke(name: &str, args: &[Value]) -> RuntimeResult<Value> {
                     .map(Value::string)
                     .collect(),
             ),
+            "string.pad_start" | "string.pad_end" => {
+                let width = arg(args, 1)?.as_index()?;
+                let fill = arg(args, 2)?.as_str()?;
+                let count = width.saturating_sub(s.chars().count());
+                let pad: String = fill.chars().cycle().take(count).collect();
+                Value::string(if name == "string.pad_start" {
+                    format!("{pad}{s}")
+                } else {
+                    format!("{s}{pad}")
+                })
+            }
+            "string.to_upper" => {
+                Value::string(s.chars().flat_map(char::to_uppercase).collect::<String>())
+            }
+            "string.to_lower" => {
+                Value::string(s.chars().flat_map(char::to_lowercase).collect::<String>())
+            }
+            "string.replace" => {
+                Value::string(s.replace(arg(args, 1)?.as_str()?, arg(args, 2)?.as_str()?))
+            }
             "string.trim" => Value::string(s.trim()),
             "string.repeat" => {
                 let n = arg(args, 1)?.as_index()?;

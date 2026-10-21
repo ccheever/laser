@@ -55,7 +55,7 @@ impl World {
                 j.set("open", self.is_open(*r));
                 j
             }
-            Value::List(xs) | Value::Tuple(xs) | Value::Set(xs) => {
+            Value::List(xs) | Value::Tuple(xs) | Value::Set(xs) | Value::HashSet(xs) => {
                 let take = xs.len().min(256).min(*budget);
                 let array = Json::Array(
                     xs.iter()
@@ -89,7 +89,7 @@ impl World {
                     object
                 }
             }
-            Value::Map(xs) => {
+            Value::Map(xs) | Value::HashMap(xs) => {
                 let take = xs.len().min(256).min(*budget / 2);
                 let entries = Json::Array(
                     xs.iter()

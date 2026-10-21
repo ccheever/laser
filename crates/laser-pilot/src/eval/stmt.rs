@@ -159,14 +159,16 @@ impl Evaluator<'_> {
                 Ok(Value::Unit)
             }
             StmtKind::Assert { cond, message } => {
-                if !self.expr(cond)?.as_bool()? {
-                    let message = if let Some(message) = message {
+                if let Err(mut failure) =
+                    self.predicate(cond, "E_ASSERT_FAILED", "assertion failed".into())
+                {
+                    if let Some(message) = message {
                         let value = self.expr(message)?;
-                        self.display(&value)
-                    } else {
-                        "assertion failed".into()
-                    };
-                    return Err(Trap::new("E_ASSERT_FAILED", message).at(stmt.span).into());
+                        if let Flow::Trap(trap) = &mut failure {
+                            trap.message = format!("{}; {}", self.display(&value), trap.message);
+                        }
+                    }
+                    return Err(failure);
                 }
                 Ok(Value::Unit)
             }

@@ -22,6 +22,9 @@ pub type TaskId = u64;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum CapKind {
     Clock,
+    Random,
+    Env,
+    Fs,
     Net,
     Console,
 }
@@ -43,6 +46,25 @@ pub const CAPS: DefId = DefId(u32::MAX - 7);
 pub const RESPONSE: DefId = DefId(u32::MAX - 8);
 pub const BOX: DefId = DefId(u32::MAX - 9);
 pub const REQUEST: DefId = DefId(u32::MAX - 12);
+
+pub const COLLISION_ERROR: DefId = DefId(u32::MAX - 20);
+pub const PATCH: DefId = DefId(u32::MAX - 21);
+pub const COLLISION_POLICY: DefId = DefId(u32::MAX - 22);
+pub const OP_ERROR: DefId = DefId(u32::MAX - 23);
+pub const RESOLUTION: DefId = DefId(u32::MAX - 24);
+pub const STATUS_QUERY: DefId = DefId(u32::MAX - 25);
+pub const UNCERTAINTY: DefId = DefId(u32::MAX - 26);
+pub const UNRESOLVED: DefId = DefId(u32::MAX - 27);
+pub const RESOLVER: DefId = DefId(u32::MAX - 28);
+pub const TIMER: DefId = DefId(u32::MAX - 29);
+pub const RECEIPT: DefId = DefId(u32::MAX - 30);
+pub const RECOVERY_ID: DefId = DefId(u32::MAX - 31);
+pub const METADATA: DefId = DefId(u32::MAX - 32);
+pub const FS_ERROR: DefId = DefId(u32::MAX - 33);
+pub const JSON_VALUE: DefId = DefId(u32::MAX - 34);
+pub const JSON_ERROR: DefId = DefId(u32::MAX - 35);
+pub const NUMBER: DefId = DefId(u32::MAX - 36);
+pub const LIMITS: DefId = DefId(u32::MAX - 37);
 
 #[derive(Clone, Debug)]
 pub enum Value {
@@ -68,7 +90,9 @@ pub enum Value {
     },
     List(Vec<Value>),
     Map(Vec<(Value, Value)>),
+    HashMap(Vec<(Value, Value)>),
     Set(Vec<Value>),
+    HashSet(Vec<Value>),
     Range {
         lo: i128,
         hi: i128,
@@ -84,6 +108,15 @@ pub enum Value {
     Task(ResRef),
     Region(RegionId),
     Cap(CapRef),
+    HttpClient {
+        cap: CapRef,
+        origin: String,
+    },
+    Dir {
+        cap: CapRef,
+        path: String,
+        write: bool,
+    },
     Function {
         name: String,
         def: Option<DefId>,
@@ -227,6 +260,8 @@ impl Value {
             | Self::Frozen(_)
             | Self::Handle(_)
             | Self::Region(_)
+            | Self::HttpClient { .. }
+            | Self::Dir { .. }
             | Self::Cap(_)
             | Self::Function { .. }
             | Self::Closure(_)
@@ -241,11 +276,13 @@ impl Value {
             out.push(r);
         }
         match self {
-            Self::Tuple(xs) | Self::List(xs) | Self::Set(xs) | Self::Enum { payload: xs, .. } => {
-                xs.iter().for_each(|x| x.references(out))
-            }
+            Self::Tuple(xs)
+            | Self::List(xs)
+            | Self::Set(xs)
+            | Self::HashSet(xs)
+            | Self::Enum { payload: xs, .. } => xs.iter().for_each(|x| x.references(out)),
             Self::Record { fields, .. } => fields.iter().for_each(|(_, v)| v.references(out)),
-            Self::Map(xs) => xs.iter().for_each(|(k, v)| {
+            Self::Map(xs) | Self::HashMap(xs) => xs.iter().for_each(|(k, v)| {
                 k.references(out);
                 v.references(out);
             }),
@@ -256,11 +293,13 @@ impl Value {
         match self {
             Self::Str(s) => s.len(),
             Self::Bytes(b) => b.len(),
-            Self::Tuple(xs) | Self::List(xs) | Self::Set(xs) | Self::Enum { payload: xs, .. } => {
-                xs.iter().map(Self::estimated_bytes).sum()
-            }
+            Self::Tuple(xs)
+            | Self::List(xs)
+            | Self::Set(xs)
+            | Self::HashSet(xs)
+            | Self::Enum { payload: xs, .. } => xs.iter().map(Self::estimated_bytes).sum(),
             Self::Record { fields, .. } => fields.iter().map(|(_, v)| v.estimated_bytes()).sum(),
-            Self::Map(xs) => xs
+            Self::Map(xs) | Self::HashMap(xs) => xs
                 .iter()
                 .map(|(k, v)| k.estimated_bytes() + v.estimated_bytes())
                 .sum(),
@@ -277,7 +316,7 @@ impl Value {
             Self::Float(v) => v.to_string().into(),
             Self::Str(v) => v.to_string().into(),
             Self::Bytes(v) => Json::Array(v.iter().map(|b| Json::from(*b as i64)).collect()),
-            Self::Tuple(xs) | Self::List(xs) | Self::Set(xs) => {
+            Self::Tuple(xs) | Self::List(xs) | Self::Set(xs) | Self::HashSet(xs) => {
                 Json::Array(xs.iter().map(Self::plain_json).collect())
             }
             Self::Record { fields, .. } => Json::Object(
@@ -300,7 +339,7 @@ impl Value {
                 );
                 j
             }
-            Self::Map(xs) => Json::Array(
+            Self::Map(xs) | Self::HashMap(xs) => Json::Array(
                 xs.iter()
                     .map(|(k, v)| Json::Array(vec![k.plain_json(), v.plain_json()]))
                     .collect(),
@@ -317,7 +356,7 @@ impl Value {
             Self::Float(v) => v.to_string(),
             Self::Str(s) => s.to_string(),
             Self::Bytes(b) => format!("{b:?}"),
-            Self::Tuple(xs) | Self::List(xs) | Self::Set(xs) => format!(
+            Self::Tuple(xs) | Self::List(xs) | Self::Set(xs) | Self::HashSet(xs) => format!(
                 "[{}]",
                 xs.iter().map(Self::display).collect::<Vec<_>>().join(", ")
             ),
@@ -343,7 +382,7 @@ impl Value {
                     .collect::<Vec<_>>()
                     .join(", ")
             ),
-            Self::Map(xs) => format!(
+            Self::Map(xs) | Self::HashMap(xs) => format!(
                 "{{{}}}",
                 xs.iter()
                     .map(|(k, v)| format!("{}: {}", k.display(), v.display()))
@@ -358,6 +397,10 @@ impl Value {
             Self::Closure(r) => format!("closure#{}@{}", r.index, r.generation),
             Self::Future(r) => format!("future#{}@{}", r.index, r.generation),
             Self::Region(r) => format!("region#{r}"),
+            Self::HttpClient { cap, origin } => format!("http#{}:{origin}", cap.set),
+            Self::Dir { cap, path, write } => {
+                format!("dir#{}:{path}:{}", cap.set, if *write { "rw" } else { "r" })
+            }
             Self::Cap(r) => format!("{:?}#{}", r.kind, r.set),
             Self::Function { name, .. } => name.clone(),
             Self::Range {
@@ -403,6 +446,7 @@ impl PartialOrd for Value {
             (Self::Bytes(a), Self::Bytes(b)) => Some(a.cmp(b)),
             (Self::Tuple(a), Self::Tuple(b))
             | (Self::List(a), Self::List(b))
+            | (Self::HashSet(a), Self::HashSet(b))
             | (Self::Set(a), Self::Set(b)) => a.partial_cmp(b),
             (Self::Record { def: a, fields: x }, Self::Record { def: b, fields: y }) if a == b => {
                 x.partial_cmp(y)
@@ -425,7 +469,7 @@ impl PartialOrd for Value {
                     Some(x.cmp(y))
                 }
             }
-            (Self::Map(a), Self::Map(b)) => a.partial_cmp(b),
+            (Self::Map(a), Self::Map(b)) | (Self::HashMap(a), Self::HashMap(b)) => a.partial_cmp(b),
             (Self::Object(a), Self::Object(b))
             | (Self::Frozen(a), Self::Frozen(b))
             | (Self::Handle(a), Self::Handle(b)) => Some(a.cmp(b)),

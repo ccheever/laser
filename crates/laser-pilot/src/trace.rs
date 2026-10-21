@@ -10,11 +10,13 @@
 //! then emits its result `value`; test runs have no implicit result observation.
 //! Both runners emit a `retention` census labelled `after-drain` if all tasks
 //! ended, or `stopped` otherwise. A fatal trap skips root close but still emits
-//! the census. A valid drained run with orphan cycles appends a second
-//! `retention` record carrying `status: "failed"` and a diagnostic `message`.
+//! the census. Unreachable managed graphs are garbage, including cycles.
+//! `unreachable_cycles` and `unreachable_cycle_objects` describe what explicit-break
+//! reference counting would retain and what the v0.2 collector reclaims; they
+//! are observations, never automatic test failures.
 //!
 //! Explicit `trace.census(label)` uses the same census fields: `label`, `live`,
-//! `collectable`, `orphan_cycles`, `orphan_objects`, `reachable`, `pending_ops`,
+//! `collectable`, `unreachable_cycles`, `unreachable_cycle_objects`, `reachable`, `pending_ops`,
 //! `pending_retained`, and `root_sets`. `root_sets.fake_net_pending` is distinct
 //! from task roots; detached operations retain their buffer and fenced token.
 //! Heap IDs, root names, and pending operation IDs are walked in ordered

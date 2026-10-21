@@ -32,6 +32,8 @@ pub struct Program {
     pub enums: BTreeMap<DefId, EnumDecl>,
     pub constants: BTreeMap<DefId, Expr>,
     pub tests: Vec<(String, Block, DefId)>,
+    pub newtypes: BTreeMap<String, (DefId, Option<Expr>)>,
+    pub newtype_types: BTreeMap<String, Type>,
 }
 
 impl Program {
@@ -44,6 +46,8 @@ impl Program {
             enums: BTreeMap::new(),
             constants: BTreeMap::new(),
             tests: vec![],
+            newtypes: BTreeMap::new(),
+            newtype_types: BTreeMap::new(),
         };
         p.library_records();
         for file in files {
@@ -106,7 +110,12 @@ impl Program {
             (
                 "Request",
                 REQUEST,
-                vec![("method", "string"), ("url", "string"), ("body", "bytes")],
+                vec![
+                    ("method", "string"),
+                    ("origin", "string"),
+                    ("path", "string"),
+                    ("body", "bytes"),
+                ],
             ),
             (
                 "Response",
@@ -175,6 +184,27 @@ impl Program {
                 );
             }
             ItemKind::Type(decl) => {
+                // LANE-STUB: replace alias predicate extraction with Tables.refinements.
+                if let TypeDef::Alias(ty) = &decl.def {
+                    fn predicate(ty: &Type) -> Option<Option<Expr>> {
+                        match &ty.kind {
+                            TypeKind::Newtype(inner) => Some(predicate(inner).flatten()),
+                            TypeKind::Refined { pred, .. } => Some(Some(*pred.clone())),
+                            _ => None,
+                        }
+                    }
+                    if let Some(pred) = predicate(ty) {
+                        self.newtypes.insert(decl.name.name.clone(), (def, pred));
+                        let mut inner = ty;
+                        while let TypeKind::Newtype(t) | TypeKind::Refined { inner: t, .. } =
+                            &inner.kind
+                        {
+                            inner = t;
+                        }
+                        self.newtype_types
+                            .insert(decl.name.name.clone(), inner.clone());
+                    }
+                }
                 if let TypeDef::Record(fields) = &decl.def {
                     let form = self
                         .tables
@@ -315,7 +345,32 @@ impl Program {
             let (def, names) = match prefix {
                 "NetError" => (
                     NET_ERROR,
-                    &["Timeout", "Refused", "Cancelled", "Closed", "Failed"][..],
+                    &[
+                        "Timeout",
+                        "Refused",
+                        "Cancelled",
+                        "Closed",
+                        "BadOrigin",
+                        "Failed",
+                    ][..],
+                ),
+                "Patch" => (PATCH, &["Unchanged", "Set"][..]),
+                "CollisionPolicy" => (COLLISION_POLICY, &["Reject", "KeepFirst", "KeepLast"][..]),
+                "CollisionError" => (COLLISION_ERROR, &["DuplicateKey"][..]),
+                "OpError" => (OP_ERROR, &["Failed", "Cancelled", "Unknown"][..]),
+                "Resolution" => (RESOLUTION, &["Committed", "NotCommitted"][..]),
+                "StatusQuery" => (STATUS_QUERY, &["Ask"][..]),
+                "Uncertainty" => (UNCERTAINTY, &["Accepted"][..]),
+                "FsError" => (
+                    FS_ERROR,
+                    &[
+                        "NotFound",
+                        "Denied",
+                        "Exists",
+                        "Escapes",
+                        "NotADirectory",
+                        "Io",
+                    ][..],
                 ),
                 "Ordering" => (ORDERING, &["Less", "Equal", "Greater"][..]),
                 "Utf8Error" => (UTF8_ERROR, &["InvalidAt"][..]),
@@ -354,7 +409,14 @@ impl Program {
         let names: &[&str] = match def {
             OPTION => &["None", "Some"],
             RESULT => &["Ok", "Err"],
-            NET_ERROR => &["Timeout", "Refused", "Cancelled", "Closed", "Failed"],
+            NET_ERROR => &[
+                "Timeout",
+                "Refused",
+                "Cancelled",
+                "Closed",
+                "BadOrigin",
+                "Failed",
+            ],
             CLOSED => &["Closed"],
             CANCELLED => &["Cancelled"],
             ORDERING => &["Less", "Equal", "Greater"],

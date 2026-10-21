@@ -19,6 +19,14 @@ pub enum FutureKind {
         env: Environment,
     },
     Hole(laser_core::Span),
+    Function {
+        decl: Box<laser_syntax::ast::FnDecl>,
+        env: Environment,
+    },
+    Runtime {
+        resource: ResRef,
+        operation: String,
+    },
     Yield,
     Sleep {
         cap: CapRef,
@@ -42,11 +50,12 @@ pub enum FutureKind {
 impl FutureKind {
     pub fn references(&self, out: &mut Vec<HeapRef>) {
         match self {
-            Self::Body { env, .. } => {
+            Self::Body { env, .. } | Self::Function { env, .. } => {
                 for place in env.iter().flat_map(|f| f.values()) {
                     place.references(out);
                 }
             }
+            Self::Runtime { resource, .. } => out.push(*resource),
             Self::Fetch { request, .. } => request.references(out),
             Self::Join { resource, .. } => out.push(*resource),
             Self::Close {
@@ -272,6 +281,7 @@ impl Heap {
             (Value::Float(x), Value::Float(y)) => x == y,
             (Value::List(a), Value::List(b))
             | (Value::Tuple(a), Value::Tuple(b))
+            | (Value::HashSet(a), Value::HashSet(b))
             | (Value::Set(a), Value::Set(b)) => {
                 a.len() == b.len() && a.iter().zip(b).all(|(x, y)| self.equal(x, y))
             }
@@ -299,7 +309,7 @@ impl Heap {
                     && x.len() == y.len()
                     && x.iter().zip(y).all(|(v, w)| self.equal(v, w))
             }
-            (Value::Map(a), Value::Map(b)) => {
+            (Value::Map(a), Value::Map(b)) | (Value::HashMap(a), Value::HashMap(b)) => {
                 a.len() == b.len()
                     && a.iter()
                         .zip(b)
@@ -343,6 +353,7 @@ impl Heap {
             }
             (Value::List(a), Value::List(b))
             | (Value::Tuple(a), Value::Tuple(b))
+            | (Value::HashSet(a), Value::HashSet(b))
             | (Value::Set(a), Value::Set(b)) => seq(self, a, b),
             (Value::Record { def: a, fields: x }, Value::Record { def: b, fields: y })
                 if a == b =>
@@ -371,7 +382,7 @@ impl Heap {
                     Ok(i.cmp(j))
                 }
             }
-            (Value::Map(a), Value::Map(b)) => {
+            (Value::Map(a), Value::Map(b)) | (Value::HashMap(a), Value::HashMap(b)) => {
                 for ((k, v), (l, w)) in a.iter().zip(b) {
                     let c = self.compare(k, l)?;
                     if c != Ordering::Equal {
@@ -398,10 +409,10 @@ impl Heap {
                 }) => self.structural_json(v),
                 _ => Json::Null,
             },
-            Value::Tuple(xs) | Value::List(xs) | Value::Set(xs) => {
+            Value::Tuple(xs) | Value::List(xs) | Value::Set(xs) | Value::HashSet(xs) => {
                 Json::Array(xs.iter().map(|v| self.structural_json(v)).collect())
             }
-            Value::Map(xs) => Json::Array(
+            Value::Map(xs) | Value::HashMap(xs) => Json::Array(
                 xs.iter()
                     .map(|(k, v)| {
                         Json::Array(vec![self.structural_json(k), self.structural_json(v)])
@@ -532,7 +543,7 @@ impl Heap {
                 }
             }
         }
-        // Count cyclic components, retaining their downstream garbage in orphan_objects.
+        // Count cyclic components, retaining their downstream garbage in unreachable_cycle_objects.
         let cycles = cyclic_components(self, &remaining);
         let mut j = Json::object();
         j.set("live", live.len() as i64);
@@ -540,8 +551,8 @@ impl Heap {
             "collectable",
             (self.slots.len() - live.len() - remaining.len()) as i64,
         );
-        j.set("orphan_cycles", cycles as i64);
-        j.set("orphan_objects", self.descriptions(&remaining));
+        j.set("unreachable_cycles", cycles as i64);
+        j.set("unreachable_cycle_objects", self.descriptions(&remaining));
         j
     }
 }
@@ -606,7 +617,11 @@ fn cyclic_components(heap: &Heap, remaining: &BTreeSet<usize>) -> usize {
 fn ensure_initialized(value: &Value) -> RuntimeResult<()> {
     match value {
         Value::Moved => return Err(Trap::new("E_USE_AFTER_MOVE", "value has moved")),
-        Value::Tuple(xs) | Value::List(xs) | Value::Set(xs) | Value::Enum { payload: xs, .. } => {
+        Value::Tuple(xs)
+        | Value::List(xs)
+        | Value::Set(xs)
+        | Value::HashSet(xs)
+        | Value::Enum { payload: xs, .. } => {
             for v in xs {
                 ensure_initialized(v)?;
             }
@@ -616,7 +631,7 @@ fn ensure_initialized(value: &Value) -> RuntimeResult<()> {
                 ensure_initialized(v)?;
             }
         }
-        Value::Map(xs) => {
+        Value::Map(xs) | Value::HashMap(xs) => {
             for (k, v) in xs {
                 ensure_initialized(k)?;
                 ensure_initialized(v)?;
@@ -651,7 +666,9 @@ fn project(value: &Value, path: &[Projection]) -> RuntimeResult<Value> {
             fields.iter().find(|(k, _)| k == n).map(|(_, v)| v)
         }
         (Value::Tuple(xs) | Value::List(xs), Projection::Index(i)) => xs.get(*i),
-        (Value::Map(xs), Projection::Key(key)) => xs.iter().find(|(k, _)| k == key).map(|(_, v)| v),
+        (Value::Map(xs) | Value::HashMap(xs), Projection::Key(key)) => {
+            xs.iter().find(|(k, _)| k == key).map(|(_, v)| v)
+        }
         _ => None,
     }
     .ok_or_else(|| Trap::new("E_INDEX_OUT_OF_RANGE", "missing field, index, or map key"))?;
@@ -666,7 +683,7 @@ fn project_mut<'a>(value: &'a mut Value, path: &[Projection]) -> RuntimeResult<&
             fields.iter_mut().find(|(k, _)| k == n).map(|(_, v)| v)
         }
         (Value::Tuple(xs) | Value::List(xs), Projection::Index(i)) => xs.get_mut(*i),
-        (Value::Map(xs), Projection::Key(key)) => {
+        (Value::Map(xs) | Value::HashMap(xs), Projection::Key(key)) => {
             xs.iter_mut().find(|(k, _)| k == key).map(|(_, v)| v)
         }
         _ => None,
@@ -702,18 +719,22 @@ mod tests {
         };
         heap.write(&p, closure).unwrap();
         assert_eq!(
-            heap.census(&[]).get("orphan_cycles").and_then(Json::as_i64),
+            heap.census(&[])
+                .get("unreachable_cycles")
+                .and_then(Json::as_i64),
             Some(1)
         );
         assert_eq!(
             heap.census(&[root])
-                .get("orphan_cycles")
+                .get("unreachable_cycles")
                 .and_then(Json::as_i64),
             Some(0)
         );
         heap.write(&p, Value::Unit).unwrap();
         assert_eq!(
-            heap.census(&[]).get("orphan_cycles").and_then(Json::as_i64),
+            heap.census(&[])
+                .get("unreachable_cycles")
+                .and_then(Json::as_i64),
             Some(0)
         );
     }
