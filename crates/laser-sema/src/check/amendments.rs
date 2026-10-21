@@ -254,7 +254,13 @@ impl Checker<'_> {
                     if c.must_discharge(ty) {
                         return true;
                     }
-                    if c.adt_name(ty) == Some("Handle") || !seen.insert(*def) {
+                    if c.adt_name(ty) == Some("Handle") {
+                        return false;
+                    }
+                    if args.iter().any(|t| visit(c, t, seen)) {
+                        return true;
+                    }
+                    if !seen.insert(*def) {
                         return false;
                     }
                     let vars = c
@@ -266,11 +272,11 @@ impl Checker<'_> {
                         .copied()
                         .zip(args.iter().cloned())
                         .collect();
-                    let found = args.iter().any(|t| visit(c, t, seen))
-                        || c.tables
-                            .newtype_inners
-                            .get(def)
-                            .is_some_and(|t| visit(c, &substitute(t, &vars), seen))
+                    let found = c
+                        .tables
+                        .newtype_inners
+                        .get(def)
+                        .is_some_and(|t| visit(c, &substitute(t, &vars), seen))
                         || c.tables
                             .fields
                             .get(def)
@@ -298,14 +304,43 @@ impl Checker<'_> {
     }
 
     pub fn check_obligation_intrinsic(&mut self, builtin: &str, receiver: Option<&Ty>, span: Span) {
-        let lost = match (builtin, receiver) {
+        let receiver = receiver.map(|ty| self.infer.resolve(ty));
+        let lost = match (builtin, receiver.as_ref()) {
             ("result.ok" | "result.unwrap", Some(Ty::Adt { args, .. })) => args.get(1),
             ("result.err", Some(Ty::Adt { args, .. })) => args.first(),
             ("list.clear" | "map.clear" | "hashmap.clear", receiver) => receiver,
+            (
+                "map.remove" | "hashmap.remove" | "set.remove" | "hashset.remove",
+                Some(Ty::Adt { args, .. }),
+            ) => args.first(),
             _ => None,
         };
         if lost.is_some_and(|t| self.contains_obligation(t)) {
             self.error("E_RESOURCE_UNCLOSED", span, "this operation can discard an obligation; it must be resolved, transferred, or accepted");
+        }
+    }
+
+    // @ref LLP 0001.002#88-resources — a conditional discard is still a lost obligation
+    pub fn check_obligation_argument(&mut self, builtin: &str, index: usize, ty: &Ty, span: Span) {
+        if index == 0
+            && matches!(
+                builtin,
+                "map.from_entries"
+                    | "hashmap.from_entries"
+                    | "set.from_list"
+                    | "hashset.from_list"
+                    | "option.unwrap_or"
+                    | "option.ok_or"
+                    | "patch.apply"
+                    | "map.insert"
+                    | "hashmap.insert"
+                    | "set.insert"
+                    | "hashset.insert"
+                    | "list.fold"
+            )
+            && self.contains_obligation(&self.infer.resolve(ty))
+        {
+            self.error("E_RESOURCE_UNCLOSED", span, "this argument can be discarded; its obligation must be resolved, transferred, or accepted");
         }
     }
 

@@ -515,6 +515,17 @@ impl Checker<'_> {
                     "integer try_from requires a numeric primitive",
                 );
             }
+            if builtin == "newtype.try_new"
+                && n == 0
+                && self
+                    .tables
+                    .def(sig.def)
+                    .parent
+                    .is_some_and(|d| self.tables.refinements.contains_key(&d))
+                && self.contains_obligation(&ty)
+            {
+                self.error("E_RESOURCE_UNCLOSED", a.span, "a rejected refinement constructor can discard this obligation; use an ownership-preserving result");
+            }
             if let Ty::Fn { effects, .. } = &ty {
                 if !builtin.is_empty() {
                     callback_effects = callback_effects.union(effects);
@@ -568,13 +579,7 @@ impl Checker<'_> {
             if matches!(builtin.as_str(), "scope.spawn" | "scope_handle.spawn") {
                 self.latent_call(a);
             }
-            if (builtin.ends_with(".from_entries")
-                || builtin.ends_with(".from_list")
-                || builtin == "option.unwrap_or")
-                && self.contains_obligation(&ty)
-            {
-                self.error("E_RESOURCE_UNCLOSED", a.span, "a collision or unused fallback can discard an obligation; it must be resolved, transferred, or accepted");
-            }
+            self.check_obligation_argument(&builtin, n, &ty, a.span);
             if builtin == "box.new" {
                 self.object_field(&ty, a.span, false);
             }

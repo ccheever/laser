@@ -58,3 +58,20 @@ fn generic_calls_cannot_retain_borrowed_callbacks() {
         &[],
     );
 }
+
+#[test]
+fn consuming_helpers_preserve_all_obligations() {
+    for source in [
+        "fn bad(own p: Patch<Unresolved>, own current: Unresolved) -> Unresolved { p.apply(current) }",
+        "fn bad(own x: Option<i53>, own e: Unresolved) -> Result<i53, Unresolved> { x.ok_or(e) }",
+        "fn bad(own p: Patch<List<List<Unresolved>>>, own current: List<List<Unresolved>>) -> List<List<Unresolved>> { p.apply(current) }",
+        "type R = List<List<Unresolved>> where false\nfn bad(own rows: List<List<Unresolved>>) -> Option<R> { R.try_new(rows) }",
+    ] {
+        let (_, d) = checked(source);
+        has(&d, "E_RESOURCE_UNCLOSED");
+    }
+    errors(
+        "fn good(own p: Patch<i53>, own x: Option<i53>) -> Result<i53, string> { x.ok_or(\"missing\") }\nfn apply(own p: Patch<i53>) -> i53 { p.apply(1) }",
+        &[],
+    );
+}
