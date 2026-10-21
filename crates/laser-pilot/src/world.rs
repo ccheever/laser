@@ -13,7 +13,7 @@ use std::{
     time::Instant,
 };
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct FakeCaps {
     pub now_ms: i128,
     pub requests: Vec<Value>,
@@ -43,6 +43,9 @@ pub struct Operation {
 
 pub struct World {
     pub heap: Heap,
+    pub(crate) instances: BTreeMap<ResRef, crate::instances::Instance>,
+    pub instance_traces: BTreeMap<u64, Vec<Json>>,
+    pub(crate) next_instance: u64,
     pub schedule: ScheduleState,
     pub trace: Trace,
     pub generation: u64,
@@ -62,6 +65,9 @@ pub struct World {
     pub type_defs: BTreeMap<String, DefId>,
     pub regions: BTreeMap<RegionId, usize>,
     pub reservations: Vec<Reservation>,
+    pub(crate) view_loans: std::collections::BTreeSet<u64>,
+    pub(crate) read_scopes: BTreeMap<u64, BTreeMap<HeapRef, u64>>,
+    pub(crate) next_read_scope: u64,
     pub stdout: String,
     pub call_limit: usize,
     next_reservation: u64,
@@ -79,6 +85,9 @@ impl World {
     pub fn new(domain: impl Into<String>, test_mode: bool) -> Self {
         let mut world = Self {
             heap: Heap::default(),
+            instances: Default::default(),
+            instance_traces: Default::default(),
+            next_instance: 0,
             schedule: ScheduleState::default(),
             trace: Trace::new(),
             generation: 0,
@@ -98,6 +107,9 @@ impl World {
             type_defs: BTreeMap::new(),
             regions: BTreeMap::new(),
             reservations: vec![],
+            view_loans: Default::default(),
+            read_scopes: Default::default(),
+            next_read_scope: 0,
             stdout: String::new(),
             call_limit: 10_000,
             next_reservation: 0,

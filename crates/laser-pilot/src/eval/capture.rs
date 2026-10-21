@@ -22,7 +22,9 @@ impl Evaluator<'_> {
                         .ok_or_else(|| Trap::new("E_UNRESOLVED_NAME", "capture definition missing"))
                 })
                 .collect::<Result<Vec<_>, _>>()?
-        } else if cfg!(test) && self.program.tables.defs.is_empty() {
+        } else if self.program.generated_closures.contains(&node)
+            || (cfg!(test) && self.program.tables.defs.is_empty())
+        {
             // Deliberately unchecked runtime fixtures have no checker identities.
             // Production and partially checked programs must never infer missing captures.
             let bound = params.iter().map(|p| p.name.name.clone()).collect();
@@ -34,7 +36,9 @@ impl Evaluator<'_> {
                     let value = self.cx.world().read(&place)?;
                     Ok((
                         name,
-                        if value.copyable() {
+                        if self.program.generated_closures.contains(&node) {
+                            CaptureMode::View
+                        } else if value.copyable() {
                             CaptureMode::Copy
                         } else {
                             CaptureMode::Move

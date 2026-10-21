@@ -186,15 +186,11 @@ fn derived_object_clone_copies_the_handle_and_preserves_identity() {
 }
 
 #[test]
-fn local_view_binding_is_explicitly_unsupported() {
-    let file = parsed("test \"view\" {\nlet xs = [1]\nlet v: []i53 = xs\n}");
+fn local_view_binding_lends_the_backing_until_last_use() {
+    // P27 replaces the former unsupported local view with a real reservation.
+    let file = parsed("test \"view\" {\nlet xs = [1]\nlet v: []i53 = xs\nassert v[0] == 1\n}");
     let report = run_tests(&[file], &Tables::default(), None).remove(0);
-    assert!(
-        report
-            .message
-            .unwrap()
-            .contains("E_UNSUPPORTED: local-view-binding")
-    );
+    assert_eq!(report.status, "passed", "{:?}", report.message);
 }
 
 #[test]

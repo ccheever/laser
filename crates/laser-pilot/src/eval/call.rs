@@ -53,7 +53,7 @@ impl Evaluator<'_> {
             Value::Function { name, def } => self.named_call(&name, def, None, args, None),
             Value::Closure(r) => {
                 let temp_mark = self.temp_len();
-                let guard_mark = self.cx.world().reservations.len();
+                let guard_mark = self.cx.world().reservation_mark();
                 self.temp_push(Value::Closure(r));
                 let result = (|| {
                     let mut prepared = vec![];
@@ -76,7 +76,7 @@ impl Evaluator<'_> {
                 })();
                 self.temp_truncate(temp_mark);
                 if let Some(world) = self.cx.world.as_mut() {
-                    world.reservations.truncate(guard_mark);
+                    world.release_call_reservations(guard_mark);
                 }
                 result
             }
@@ -108,6 +108,13 @@ impl Evaluator<'_> {
             let field = self.project(place, Projection::Field(method.name.clone()))?;
             let callable = self.cx.world().read(&field)?;
             return self.call_expression_value(callable, args);
+        }
+        if let Value::Record { fields, .. } = &value {
+            if let Some((_, callable)) = fields.iter().find(|(name, value)| {
+                name == &method.name && matches!(value, Value::Closure(_) | Value::Function { .. })
+            }) {
+                return self.call_expression_value(callable.clone(), args);
+            }
         }
         let method = method.name.as_str();
         if (method != "clone" || resolution.as_ref().is_some_and(|r| r.self_mode.is_none()))
@@ -262,7 +269,7 @@ impl Evaluator<'_> {
                 }
             }
         }
-        let guard_mark = self.cx.world().reservations.len();
+        let guard_mark = self.cx.world().reservation_mark();
         let temp_mark = self.temp_len();
         let result = (|| {
             let mut prepared = Vec::new();
@@ -289,6 +296,33 @@ impl Evaluator<'_> {
                 let arg = self.expression_argument(expr, value, place);
                 let arg = self.prepare(arg, mode)?;
                 prepared.push(arg);
+            }
+            if let Some(first) = prepared.first() {
+                let source = match self.operand(first.operand) {
+                    Value::Record { def, .. } | Value::Enum { def, .. } => Some(*def),
+                    Value::Object(r) | Value::Frozen(r) => {
+                        match self.cx.world().heap.read(&Place::root(*r))? {
+                            Value::Record { def, .. } => Some(def),
+                            _ => None,
+                        }
+                    }
+                    _ => None,
+                };
+                if let Some(source) = source {
+                    let generated = self
+                        .program
+                        .factories
+                        .get(&(name.to_owned(), source))
+                        .copied()
+                        .or_else(|| {
+                            let target = self.program.names.get(name.strip_suffix(".from")?)?;
+                            self.program.froms.get(&(*target, source)).copied()
+                        });
+                    if let Some(def) = generated {
+                        let function = self.program.functions[&def].clone();
+                        return self.invoke_function(def, function, prepared);
+                    }
+                }
             }
             if let (Some(def), Some(function)) = (def, function) {
                 if function.intrinsic.is_none() && self.program.builtin(def).is_none() {
@@ -359,8 +393,16 @@ impl Evaluator<'_> {
             }
             let operand = self.temp_len();
             self.temp_push(Value::Tuple(values));
-            let value = self.intrinsic_rooted(&builtin, operand)?;
-            if builtins::mutates(&builtin) {
+            let backing = prepared.first().and_then(|a| a.place.clone());
+            if let Some(place) = &backing {
+                self.hold_place(place.clone());
+            }
+            let outcome = self.intrinsic_rooted(&builtin, operand);
+            if backing.is_some() {
+                self.take_place();
+            }
+            let value = outcome?;
+            if builtins::mutates(&builtin) && builtin != "cursor.take" {
                 let index = usize::from(matches!(builtin.as_str(), "json.print" | "json.encode"));
                 let place = prepared
                     .get(index)
@@ -373,7 +415,7 @@ impl Evaluator<'_> {
         })();
         self.temp_truncate(temp_mark);
         if let Some(world) = self.cx.world.as_mut() {
-            world.reservations.truncate(guard_mark);
+            world.release_call_reservations(guard_mark);
         }
         result
     }
@@ -412,6 +454,26 @@ impl Evaluator<'_> {
             return Err(Trap::type_error("inout place").into());
         }
         Ok(arg)
+    }
+    pub(crate) fn run_instance_handler(
+        &mut self,
+        def: DefId,
+        owner: Place,
+        request: Value,
+    ) -> crate::fault::RuntimeResult<Value> {
+        self.enter()?;
+        let result = (|| {
+            let function =
+                self.program.functions.get(&def).cloned().ok_or_else(|| {
+                    Trap::new("E_UNRESOLVED_NAME", "instance handler unavailable")
+                })?;
+            let value = self.cx.world().read(&owner)?;
+            let argument = self.argument(value, Some(owner));
+            let state = self.prepare(argument, ParamMode::Inout)?;
+            let request = self.argument(request, None);
+            self.invoke_function(def, function, vec![state, request])
+        })();
+        self.finish_entry(super::finish(result))
     }
     pub(crate) fn call_function_values(&mut self, def: DefId, values: Vec<Value>) -> EvalResult {
         let function = self
@@ -468,18 +530,34 @@ impl Evaluator<'_> {
         if params.len() != args.len() {
             return Err(Trap::type_error("function argument count").into());
         }
+        let read_scope = params
+            .iter()
+            .any(|(_, mode)| *mode == ParamMode::Read)
+            .then(|| self.cx.world_mut().begin_read());
         let mut frame = BTreeMap::new();
         for ((name, mode), arg) in params.into_iter().zip(args) {
             let value = std::mem::replace(&mut self.task_mut().operands[arg.operand], Value::Unit);
-            let mut place =
-                if mode == ParamMode::Inout || (mode == ParamMode::Default && !arg.copyable) {
-                    arg.place
-                        .unwrap_or_else(|| self.cx.world_mut().heap.cell(value))
-                } else {
-                    self.cx.world_mut().heap.cell(value)
-                };
-            if mode == ParamMode::Default {
+            let inherited = arg
+                .place
+                .as_ref()
+                .map(|p| p.read_scopes.clone())
+                .unwrap_or_default();
+            let mut place = if mode == ParamMode::Inout
+                || (matches!(mode, ParamMode::Default | ParamMode::Read) && !arg.copyable)
+            {
+                arg.place
+                    .unwrap_or_else(|| self.cx.world_mut().heap.cell(value))
+            } else {
+                self.cx.world_mut().heap.cell(value)
+            };
+            place.read_scopes.extend(inherited);
+            place.read_scopes.sort_unstable();
+            place.read_scopes.dedup();
+            if matches!(mode, ParamMode::Default | ParamMode::Read) {
                 place.readonly = true;
+            }
+            if mode == ParamMode::Read {
+                place.read_scopes.push(read_scope.unwrap());
             }
             frame.insert(name, place);
         }
@@ -520,6 +598,13 @@ impl Evaluator<'_> {
         let result = self.contracted_body(def, &function.decl);
         self.exit_env();
         self.depth -= 1;
+        if let Some(scope) = read_scope {
+            self.cx.world_mut().end_read(scope);
+        }
+        let result = match result {
+            Ok(value) | Err(Flow::Return(value)) => self.result_view(&function.decl, value),
+            other => other,
+        };
         match result {
             Err(Flow::Return(value)) => Ok(value),
             other => other,
@@ -617,6 +702,10 @@ impl Evaluator<'_> {
     }
     fn await_kind(&mut self, kind: FutureKind) -> EvalResult {
         match kind {
+            FutureKind::InstanceCall { resource, request } => {
+                let task = self.cx.task;
+                Ok(self.cx.world_mut().instance_call(task, resource, request)?)
+            }
             FutureKind::Function {
                 def,
                 decl,
@@ -724,6 +813,52 @@ impl Evaluator<'_> {
         result
     }
     fn intrinsic_rooted(&mut self, name: &str, operand: usize) -> EvalResult {
+        if name == "bytes.view" || name.starts_with("slice.") || name.starts_with("cursor.") {
+            return self.buffer_intrinsic(name, operand);
+        }
+        if name.starts_with("instance.") {
+            let task = self.cx.task;
+            let first = self.intrinsic_arg(operand, 0)?.clone();
+            return match name {
+                "instance.spawn" => {
+                    let handler = self.intrinsic_arg(operand, 1)?.clone();
+                    let caps = self.intrinsic_arg(operand, 2)?.clone();
+                    let program = self.program.clone();
+                    Ok(self
+                        .cx
+                        .world_mut()
+                        .instance_spawn(program, task, first, handler, caps)?)
+                }
+                _ => {
+                    let resource = builtins::resource(&first)?;
+                    match name {
+                        "instance.call" => {
+                            let request = self.intrinsic_arg(operand, 1)?.clone();
+                            Ok(self.future(FutureKind::InstanceCall { resource, request }))
+                        }
+                        "instance.restart" => {
+                            let program = self.program.clone();
+                            Ok(self
+                                .cx
+                                .world_mut()
+                                .instance_restart(program, task, resource)?)
+                        }
+                        "instance.faulted" => Ok(Value::Bool(
+                            self.cx
+                                .world()
+                                .instances
+                                .get(&resource)
+                                .is_some_and(|i| i.faulted),
+                        )),
+                        "instance.close" => {
+                            self.cx.world_mut().close_instance(task, resource)?;
+                            Ok(Value::Unit)
+                        }
+                        _ => Err(Trap::unsupported(name).into()),
+                    }
+                }
+            };
+        }
         match name {
             "scope.close" | "task.close" | "resource.close" => {
                 let value = self.intrinsic_arg(operand, 0)?.clone();
@@ -837,6 +972,11 @@ impl Evaluator<'_> {
                 let Value::Tuple(mut args) = self.operand(operand).clone() else {
                     unreachable!()
                 };
+                for arg in &mut args {
+                    if matches!(arg, Value::View { .. }) {
+                        *arg = self.materialize_view(arg)?;
+                    }
+                }
                 let result = builtins::invoke(self.cx.world_mut(), task, name, &mut args);
                 self.task_mut().operands[operand] = Value::Tuple(args);
                 Ok(result?)
@@ -846,6 +986,11 @@ impl Evaluator<'_> {
     pub(crate) fn close_value(&mut self, value: Value) -> EvalResult {
         let resource = builtins::resource(&value)?;
         drop(value);
+        if self.cx.world().instances.contains_key(&resource) {
+            let task = self.cx.task;
+            self.cx.world_mut().close_instance(task, resource)?;
+            return Ok(Value::Unit);
+        }
         let data = self.cx.world().heap.resource(resource)?;
         if data.closed {
             return Ok(Value::Unit);
@@ -882,6 +1027,8 @@ impl Evaluator<'_> {
             Value::Dir { .. } => "dir",
             Value::Enum { def: PATCH, .. } => "patch",
             Value::List(_) => "list",
+            Value::Slice { .. } => "slice",
+            Value::View { .. } => "view",
             Value::Map(_) => "map",
             Value::HashMap(_) => "hashmap",
             Value::HashSet(_) => "hashset",
@@ -925,6 +1072,8 @@ impl Evaluator<'_> {
                         }
                     } else if resource.task.is_some() {
                         "task"
+                    } else if self.cx.world().instances.contains_key(r) {
+                        "instance"
                     } else if self.cx.world().obligations.contains_key(r) {
                         "unresolved"
                     } else if self.cx.world().resolvers.contains_key(r) {
@@ -951,6 +1100,7 @@ impl Evaluator<'_> {
                 }
                 "derive"
             }
+            Value::Record { def: CURSOR, .. } => "cursor",
             Value::Record { def, .. } | Value::Enum { def, .. } => {
                 if let Some((name, _)) = self.program.newtypes.iter().find(|(_, (id, _))| id == def)
                 {
@@ -996,6 +1146,9 @@ fn canonical(name: &str) -> String {
         "Resolver" => "resolver",
         "Number" => "number",
         "Caps" => "caps",
+        "Slice" => "slice",
+        "Cursor" => "cursor",
+        "Instance" => "instance",
         "Clock" => "clock",
         "Net" => "net",
         "Console" => "console",

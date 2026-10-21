@@ -11,6 +11,8 @@
 pub mod fault;
 pub mod heap;
 mod inspect;
+mod instance_message;
+mod instances;
 pub mod numbers;
 mod outcomes;
 pub mod place;

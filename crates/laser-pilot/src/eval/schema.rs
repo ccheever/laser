@@ -346,7 +346,62 @@ impl Evaluator<'_> {
                                 .1
                                 .clone();
                             let ty = self.schema_substitute(*def, args, &ty);
-                            let v = self.encode_at(&ty, v, &field_path(path, &name), active)?;
+                            let v = if self.program.patches.contains(def) {
+                                let Value::Enum {
+                                    def: PATCH,
+                                    variant,
+                                    mut payload,
+                                } = v
+                                else {
+                                    return Err(Trap::type_error("Patch field").into());
+                                };
+                                if variant == 0 {
+                                    continue;
+                                }
+                                let Ty::Adt {
+                                    args: field_args, ..
+                                } = &ty
+                                else {
+                                    return Err(Trap::type_error("Patch type").into());
+                                };
+                                let inner = field_args
+                                    .first()
+                                    .ok_or_else(|| Trap::type_error("Patch payload type"))?;
+                                let value = payload.remove(0);
+                                if let Ty::Adt { def, args } = inner {
+                                    if self.program.tables.def(*def).name == "Option" {
+                                        let Value::Enum {
+                                            variant,
+                                            mut payload,
+                                            ..
+                                        } = value
+                                        else {
+                                            return Err(Trap::type_error("Option").into());
+                                        };
+                                        if variant == 0 {
+                                            node(0, vec![])
+                                        } else {
+                                            self.encode_at(
+                                                &args[0],
+                                                payload.remove(0),
+                                                &field_path(path, &name),
+                                                active,
+                                            )?
+                                        }
+                                    } else {
+                                        self.encode_at(
+                                            inner,
+                                            value,
+                                            &field_path(path, &name),
+                                            active,
+                                        )?
+                                    }
+                                } else {
+                                    self.encode_at(inner, value, &field_path(path, &name), active)?
+                                }
+                            } else {
+                                self.encode_at(&ty, v, &field_path(path, &name), active)?
+                            };
                             entries.push(Value::Tuple(vec![Value::string(name), v]));
                         }
                         node(5, vec![Value::List(entries)])
@@ -563,14 +618,57 @@ impl Evaluator<'_> {
             let mut fields = vec![];
             for (name, ty) in declared {
                 let p = field_path(path, &name);
-                let v = input
-                    .iter()
-                    .find(|(n, _)| *n == name)
-                    .ok_or_else(|| Failure::shape(&p, "required field"))?
-                    .1
-                    .clone();
+                let entry = input.iter().find(|(n, _)| *n == name);
                 let ty = self.schema_substitute(def, args, &ty);
-                fields.push((name, self.decode_at(&ty, v, &p)?));
+                // @ref LLP 0001.019#3-data-shaping-two-generated-declaration-forms-and-one-derive — omission and explicit null are distinct patch states
+                if self.program.patches.contains(&def) {
+                    let value = if let Some((_, v)) = entry {
+                        let Ty::Adt { args, .. } = &ty else {
+                            return Err(Trap::type_error("Patch type").into());
+                        };
+                        let inner = args
+                            .first()
+                            .ok_or_else(|| Trap::type_error("Patch payload type"))?;
+                        let value = if let Ty::Adt { def, args } = inner {
+                            if self.program.tables.def(*def).name == "Option" {
+                                if matches!(
+                                    v.unjson(),
+                                    Value::Enum {
+                                        def: JSON_VALUE,
+                                        variant: 0,
+                                        ..
+                                    }
+                                ) {
+                                    Value::none()
+                                } else {
+                                    Value::some(self.decode_at(&args[0], v.clone(), &p)?)
+                                }
+                            } else {
+                                self.decode_at(inner, v.clone(), &p)?
+                            }
+                        } else {
+                            self.decode_at(inner, v.clone(), &p)?
+                        };
+                        Value::Enum {
+                            def: PATCH,
+                            variant: 1,
+                            payload: vec![value],
+                        }
+                    } else {
+                        Value::Enum {
+                            def: PATCH,
+                            variant: 0,
+                            payload: vec![],
+                        }
+                    };
+                    fields.push((name, value));
+                } else {
+                    let v = entry
+                        .ok_or_else(|| Failure::shape(&p, "required field"))?
+                        .1
+                        .clone();
+                    fields.push((name, self.decode_at(&ty, v, &p)?));
+                }
             }
             return Ok(match info.form.unwrap_or(Form::Value) {
                 Form::Object => self.cx.world_mut().heap.object(def, fields),

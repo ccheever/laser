@@ -39,6 +39,7 @@ pub fn mutates(name: &str) -> bool {
             | "map.clear"
             | "set.insert"
             | "set.remove"
+            | "cursor.take"
     )
 }
 

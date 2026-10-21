@@ -150,6 +150,9 @@ impl Evaluator<'_> {
                 }
                 Ok(Value::Function { name, def })
             }
+            ExprKind::Index { base, index } if matches!(index.kind, ExprKind::Range { .. }) => {
+                self.slice_expression(base, index)
+            }
             ExprKind::Field { .. } | ExprKind::Index { .. } => {
                 if self.is_place(e) {
                     return self.read_expr_place(e);

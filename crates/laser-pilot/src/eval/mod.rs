@@ -1,8 +1,11 @@
+mod access;
+mod buffers;
 mod call;
 mod capture;
 mod contracts;
 mod derive;
 mod expr;
+mod generated;
 mod pattern;
 mod places;
 pub mod program;

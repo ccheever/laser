@@ -65,6 +65,10 @@ pub const JSON_VALUE: DefId = DefId(u32::MAX - 34);
 pub const JSON_ERROR: DefId = DefId(u32::MAX - 35);
 pub const NUMBER: DefId = DefId(u32::MAX - 36);
 pub const LIMITS: DefId = DefId(u32::MAX - 37);
+pub const SLICE: DefId = DefId(u32::MAX - 38);
+pub const CURSOR: DefId = DefId(u32::MAX - 39);
+pub const INSTANCE: DefId = DefId(u32::MAX - 40);
+pub const FAULT: DefId = DefId(u32::MAX - 41);
 
 #[derive(Clone, Debug)]
 pub enum Value {
@@ -84,6 +88,16 @@ pub enum Value {
     Float(f64),
     Str(Arc<str>),
     Bytes(Arc<[u8]>),
+    Slice {
+        backing: Arc<[u8]>,
+        start: usize,
+        len: usize,
+    },
+    View {
+        place: Box<crate::place::Place>,
+        start: usize,
+        len: usize,
+    },
     Tuple(Vec<Value>),
     Record {
         def: DefId,
@@ -265,6 +279,7 @@ impl Value {
     pub fn copyable(&self) -> bool {
         match self {
             Self::JsonSource { value, .. } => value.copyable(),
+            Self::Slice { .. } | Self::View { .. } => true,
             Self::Unit
             | Self::Bool(_)
             | Self::Int { .. }
@@ -295,6 +310,7 @@ impl Value {
             out.push(r);
         }
         match self {
+            Self::View { place, .. } => place.references(out),
             Self::Tuple(xs)
             | Self::List(xs)
             | Self::Set(xs)
@@ -372,6 +388,14 @@ impl Value {
         match self {
             Self::JsonSource { value, .. } => value.display(),
             Self::Moved => "<moved>".into(),
+            Self::Slice {
+                backing,
+                start,
+                len,
+            } => format!("{:?}", &backing[*start..*start + *len]),
+            Self::View { place, start, len } => {
+                format!("view#{}[{start}..{}]", place.root.index, start + len)
+            }
             Self::Unit => "()".into(),
             Self::Bool(v) => v.to_string(),
             Self::Int { value, .. } => value.to_string(),
@@ -451,6 +475,7 @@ pub fn enum_name(def: DefId) -> &'static str {
         FS_ERROR => "FsError",
         JSON_VALUE => "Value",
         JSON_ERROR => "JsonError",
+        FAULT => "Fault",
         _ => "enum",
     }
 }

@@ -237,3 +237,7 @@ mod wire_tests;
 #[cfg(test)]
 #[path = "eval/schema_tests.rs"]
 mod schema_tests;
+
+#[cfg(test)]
+#[path = "eval/composition_tests.rs"]
+mod composition_tests;
