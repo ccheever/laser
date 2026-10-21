@@ -38,10 +38,13 @@ impl<'a> Output<'a> {
             let source = sources.get(diagnostic.span.file);
             let pos = source.pos(diagnostic.span.start);
             self.text(&format!("  {}", source.line_text(pos.line)));
-            self.text(&format!(
-                "  {}^",
-                " ".repeat(pos.col.saturating_sub(1) as usize)
-            ));
+            let padding = source
+                .line_text(pos.line)
+                .chars()
+                .take(pos.col.saturating_sub(1) as usize)
+                .map(|c| if c == '\t' { '\t' } else { ' ' })
+                .collect::<String>();
+            self.text(&format!("  {}^", padding));
         } else {
             self.emit(diagnostic.to_json(sources, revision));
         }

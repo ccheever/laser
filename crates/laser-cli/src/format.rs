@@ -10,6 +10,7 @@ pub(crate) fn execute(paths: &[String], check: bool, out: &mut Output<'_>) -> Re
     let mut c = Compilation::load(paths, false)?;
     c.diagnostics(out);
     let mut failed = c.errors() != 0;
+    let mut write_errors = Vec::new();
     for file in &mut c.files {
         if c.parse_diags
             .items
@@ -32,7 +33,10 @@ pub(crate) fn execute(paths: &[String], check: bool, out: &mut Output<'_>) -> Re
         };
         let changed = printed != source.text;
         if changed && !check {
-            std::fs::write(&source.path, printed).map_err(|e| format!("{}: {e}", source.path))?;
+            if let Err(error) = std::fs::write(&source.path, printed) {
+                write_errors.push(format!("{}: {error}", source.path));
+                continue;
+            }
         }
         failed |= check && changed;
         let mut r = record("fmt", &c.inputs.revision);
@@ -41,7 +45,11 @@ pub(crate) fn execute(paths: &[String], check: bool, out: &mut Output<'_>) -> Re
         r.set("ids_assigned", count);
         out.emit(r);
     }
-    Ok(i32::from(failed))
+    if write_errors.is_empty() {
+        Ok(i32::from(failed))
+    } else {
+        Err(write_errors.join("\n"))
+    }
 }
 
 // @ref LLP 0001.002#32-stable-identities-and-layout — assign once and preserve thereafter
@@ -55,7 +63,7 @@ fn assign_ids(items: &mut [Item], namespace: &str, count: &mut i64) {
                 _ => format!("item{ordinal}"),
             });
         let key = format!("{namespace}/{name}/{ordinal}");
-        if item.attr("id").is_none() && !matches!(item.kind, ItemKind::Import(_)) {
+        if item.attr("id").is_none() {
             let hash = laser_core::revision_of(&[key.as_bytes()]);
             let span = Span::new(item.span.file, item.span.start, item.span.start);
             item.attrs.push(Attr {
