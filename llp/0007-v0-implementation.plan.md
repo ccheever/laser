@@ -418,6 +418,69 @@ traces, never promised away.
 `i3-wire` and `i3-corpus` (the §7.2 fixtures the RFC adds, the field-evolution
 example, the instance falsifier). Blind two-family reviews follow as before.
 
+### Status — 2026-10-21, end of the third iteration
+
+[observed] LLP 0001.019 items 1–5 run in the Pilot toolchain and item 6 is
+written into the specs; the iteration landed on `main` the same day. 566
+workspace tests pass; 133 conformance fixtures (all verified against
+inspected goldens) and 12 subscription counterexamples pass; five example
+packages pass (`subscription` 15/15, `key_encoder` 4/4, `data_module` 7/7
+with projections, a patch, and a derived `From` error enum,
+`field_evolution` 4/4, `worker` 4/4); 79 why pages; a 34-entry divergence
+ledger; `npm run check` passes. The covering specs carry every amendment the
+RFC's §7 map names (LLP 0001.002 gained §9.5 "Interface summary"; LLP
+0001.018 decisions 5, 13, 14, 16, 17, 28 and §§3.2–3.12, 4.3, 4.6, 6, 7.0–7.2,
+9; LLP 0001.004 §§1.1, 5; LLP 0001.005 D.2, D.6), each marked `[inferred]`
+with its RFC section and the panel pass.
+
+[observed] What exists: `read` parameters with static `E_READ_WRITE`/
+`E_READ_ESCAPE`, `W_READ_REDUNDANT` rewritten by `laser fmt`, inferred
+`read self` for private methods, and first-touch shared reservations in Pilot
+checked in both directions; `@p` view results with the origin rule
+(`E_VIEW_ORIGIN`, including derivations across an object handle), reservations
+that belong to the view and survive the call's return queue, range-precise
+loans, `bytes.view`, `Slice`, and `Cursor`; projections `A.{ … }`, patches
+`A.patch { … }` with the JSON omission/null mapping, `#[derive(From)]` with
+`E_AMBIGUOUS_FROM`, `?` through derived `From` only, and `laser query expand`;
+`uses` bounds on function types with `E_CAPTURE_AUTHORITY`, declaration-only
+footprints, `Trait.of`, `laser query interface` with the seven facets and a
+presentation hash, purity in `query context`, and `laser check --stub-bodies`
+whose completeness test passes on every file of the three original packages;
+child instances on their own World and thread with brokered retirement,
+`Fault.Trapped { abandoned }` listing a submitted write's recovery id (P20),
+`Fault.Closed` until `restart`, and `instance_trace` in the session. The RFC
+§5 falsifier runs as a verified fixture (`instances/pending_fault`).
+
+[observed] Blind two-family reviews (Sol and Grok) of each crate's diff and
+of the corpus produced 48 findings; fix lanes `i3-cli-fix` (12), `i3-pilot-fix`
+(13), `i3-sema-fix` (13), and `i3-origin-fix` carry one commit per finding
+with a regression each; two findings were rejected with a reason (static
+loan enforcement, which v0 keeps dynamic under LLP 0001.018 §3.5, and a
+build claim made against an older checkout). Reviewers of this iteration read
+the diffs statically against the previous checkout for two of the four
+crates, which is recorded in their artifacts.
+
+[inferred] Decisions beyond P26–P31 taken during the iteration: P30's handler
+is `async fn` (a call can leave I/O pending when it traps); a `bytes` field
+of an object is not the parameter's own storage for `@p` (another handle
+could replace it); `Cursor` and `Slice` are handle-bearing for `read` and the
+instance boundary; `Trait.Fns` contracts come from the trait declaration with
+authority bounds joined per receiver; the `uses` list on an ungrouped
+function type ends at a comma inside a type or parameter list, so a callback
+with several capabilities is grouped in parentheses; the completeness test
+covers the three original packages and is presentation evidence only, as the
+v0 spec now says. Field-evolution evidence: the LLP 0001.011 §6 task touched
+three type declarations and two function declarations (five, against the
+RFC's target of three), with the old-client test unchanged; the RFC's count
+is counterevidence-bearing and recorded in `examples/field_evolution`.
+
+[observed] Not done: item 6 (the Rust bridge: reverse shim, contract file,
+leases) beyond its specification; the `#[scoped]` aggregates of views; the
+in-process child arena and native subprocess; Sunfish keying on the summary
+hash; the store or partition reservation of LLP 0001.006 §2; measurement of
+first-touch reservations against a frozen snapshot at exact2's scene sizes;
+everything in the earlier "not planned" lists.
+
 ## What this displaces and unblocks
 
 [inferred] This moves "a compiler, runtime, or backend" and "claims that
