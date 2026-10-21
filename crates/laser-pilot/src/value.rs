@@ -46,6 +46,7 @@ pub const REQUEST: DefId = DefId(u32::MAX - 12);
 
 #[derive(Clone, Debug)]
 pub enum Value {
+    Moved,
     Unit,
     Bool(bool),
     Int {
@@ -303,6 +304,7 @@ impl Value {
     }
     pub fn display(&self) -> String {
         match self {
+            Self::Moved => "<moved>".into(),
             Self::Unit => "()".into(),
             Self::Bool(v) => v.to_string(),
             Self::Int { value, .. } => value.to_string(),

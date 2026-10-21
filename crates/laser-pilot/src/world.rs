@@ -43,6 +43,7 @@ pub struct World {
     pub caps: Vec<FakeCaps>,
     pub operations: BTreeMap<u64, Operation>,
     pub roots: BTreeMap<String, Value>,
+    pub constants: BTreeMap<DefId, Value>,
     pub type_defs: BTreeMap<String, DefId>,
     pub regions: BTreeMap<RegionId, usize>,
     pub reservations: Vec<Reservation>,
@@ -72,6 +73,7 @@ impl World {
             caps: vec![],
             operations: BTreeMap::new(),
             roots: BTreeMap::new(),
+            constants: BTreeMap::new(),
             type_defs: BTreeMap::new(),
             regions: BTreeMap::new(),
             reservations: vec![],
@@ -199,9 +201,6 @@ impl World {
         );
     }
     pub fn reserve(&mut self, place: &Place, kind: ReservationKind) -> Option<u64> {
-        if !matches!(self.heap.get(place.root).ok()?.payload, Payload::Object(_)) {
-            return None;
-        }
         let id = self.next_reservation;
         self.next_reservation += 1;
         self.reservations.push(Reservation {
@@ -216,9 +215,23 @@ impl World {
             self.reservations.retain(|r| r.id != id);
         }
     }
+    pub fn read(&self, place: &Place) -> RuntimeResult<Value> {
+        for r in &self.reservations {
+            if r.kind == ReservationKind::Exclusive
+                && r.place.overlaps(place)
+                && !place.loans.contains(&r.id)
+            {
+                return Err(Trap::new(
+                    "E_ACCESS_CONFLICT",
+                    "read conflicts with an exclusive view",
+                ));
+            }
+        }
+        self.heap.read(place)
+    }
     pub fn check_write(&self, place: &Place, structural: bool) -> RuntimeResult<()> {
         for r in &self.reservations {
-            if r.place.overlaps(place) {
+            if r.place.overlaps(place) && !place.loans.contains(&r.id) {
                 if r.kind == ReservationKind::Iteration
                     && !structural
                     && place.path.len() > r.place.path.len()
@@ -230,10 +243,7 @@ impl World {
                 } else {
                     "E_ACCESS_CONFLICT"
                 };
-                return Err(Trap::new(
-                    code,
-                    "write conflicts with an active object-rooted view",
-                ));
+                return Err(Trap::new(code, "write conflicts with an active view"));
             }
         }
         Ok(())

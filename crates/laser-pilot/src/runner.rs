@@ -168,3 +168,7 @@ fn run(scheduler: &mut Scheduler, root: RuntimeResult<u64>) -> RuntimeResult<Val
 #[cfg(test)]
 #[path = "eval/tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "eval/review_tests.rs"]
+mod review_tests;

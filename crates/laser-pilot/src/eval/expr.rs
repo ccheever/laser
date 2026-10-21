@@ -32,7 +32,7 @@ impl Evaluator<'_> {
             ExprKind::Path(path) => {
                 if path.segments.len() > 1 {
                     if let Some(place) = self.lookup(&path.segments[0].name.name) {
-                        if let Value::Function { name, .. } = self.cx.world().heap.read(&place)? {
+                        if let Value::Function { name, .. } = self.cx.world().read(&place)? {
                             let name = format!(
                                 "{name}.{}",
                                 path.segments[1..]
@@ -59,12 +59,17 @@ impl Evaluator<'_> {
                     .or_else(|| self.program.names.get(&name).copied());
                 if let Some(def) = def {
                     if let Some(value) = self.program.constants.get(&def).cloned() {
-                        return self.expr(&value);
+                        if let Some(cached) = self.cx.world().constants.get(&def) {
+                            return Ok(cached.clone());
+                        }
+                        let result = self.expr(&value)?;
+                        self.cx.world_mut().constants.insert(def, result.clone());
+                        return Ok(result);
                     }
                     if self.program.is_local(def) {
                         if let Some(name) = self.program.def_name(def) {
                             if let Some(place) = self.lookup(name) {
-                                return Ok(self.cx.world().heap.read(&place)?);
+                                return Ok(self.cx.world().read(&place)?);
                             }
                         }
                     }
@@ -84,7 +89,7 @@ impl Evaluator<'_> {
                     return self.read_expr_place(e);
                 }
                 let place = self.place(e)?;
-                Ok(self.cx.world().heap.read(&place)?)
+                Ok(self.cx.world().read(&place)?)
             }
             ExprKind::Tuple(exprs) => Ok(Value::Tuple(self.expressions(exprs)?)),
             ExprKind::List(exprs) => Ok(Value::List(self.expressions(exprs)?)),
@@ -448,7 +453,7 @@ impl Evaluator<'_> {
                 let place = self
                     .lookup(&field.name.name)
                     .ok_or_else(|| Trap::new("E_UNRESOLVED_NAME", &field.name.name))?;
-                self.cx.world().heap.read(&place)?
+                self.cx.world().read(&place)?
             };
             self.temporaries.push(value.clone());
             values.push((field.name.name.clone(), value));
@@ -530,7 +535,11 @@ impl Evaluator<'_> {
         } else {
             None
         };
-        let value = self.expr(iter)?;
+        let value = if let Some(place) = &place {
+            self.cx.world().read(place)?
+        } else {
+            self.expr(iter)?
+        };
         let guard = place
             .as_ref()
             .and_then(|p| self.cx.world_mut().reserve(p, ReservationKind::Iteration));

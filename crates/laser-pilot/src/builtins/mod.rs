@@ -246,7 +246,16 @@ pub fn invoke(
             world.trace.emit(task, "retention", [("report", report)]);
             Ok(Value::Unit)
         }
-        "derive.clone" => Ok(arg(args, 0)?.clone()),
+        // @ref LLP 0001.002#86-transitions — clone the outer object; nested handles keep identity
+        "derive.clone" => {
+            let value = arg(args, 0)?;
+            if let Value::Object(r) = value {
+                let payload = world.heap.read(&Place::root(*r))?;
+                Ok(Value::Object(world.heap.alloc(Payload::Object(payload))))
+            } else {
+                Ok(value.clone())
+            }
+        }
         "derive.eq" => Ok(Value::Bool(world.heap.equal(arg(args, 0)?, arg(args, 1)?))),
         "derive.cmp" => Ok(Value::ordering(
             world.heap.compare(arg(args, 0)?, arg(args, 1)?)?,

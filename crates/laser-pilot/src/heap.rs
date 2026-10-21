@@ -156,7 +156,9 @@ impl Heap {
             },
             _ => return Err(Trap::type_error("place")),
         };
-        project(&value, &place.path).cloned()
+        let value = project(&value, &place.path)?;
+        ensure_initialized(value)?;
+        Ok(value.clone())
     }
     pub fn write(&mut self, place: &Place, value: Value) -> RuntimeResult<()> {
         if place.readonly {
@@ -196,9 +198,6 @@ impl Heap {
     }
     pub fn take(&mut self, place: &Place) -> RuntimeResult<Value> {
         let value = self.read(place)?;
-        if value.copyable() {
-            return Ok(value);
-        }
         if place.readonly {
             return Err(Trap::new(
                 "E_ACCESS_CONFLICT",
@@ -212,7 +211,7 @@ impl Heap {
                     .ok_or_else(|| Trap::new("E_USE_AFTER_MOVE", "value already moved"));
             }
         }
-        self.write(place, Value::Unit)?;
+        self.write(place, Value::Moved)?;
         Ok(value)
     }
     pub fn equal(&self, a: &Value, b: &Value) -> bool {
@@ -551,6 +550,30 @@ fn cyclic_components(heap: &Heap, remaining: &BTreeSet<usize>) -> usize {
     count
 }
 
+fn ensure_initialized(value: &Value) -> RuntimeResult<()> {
+    match value {
+        Value::Moved => return Err(Trap::new("E_USE_AFTER_MOVE", "value has moved")),
+        Value::Tuple(xs) | Value::List(xs) | Value::Set(xs) | Value::Enum { payload: xs, .. } => {
+            for v in xs {
+                ensure_initialized(v)?;
+            }
+        }
+        Value::Record { fields, .. } => {
+            for (_, v) in fields {
+                ensure_initialized(v)?;
+            }
+        }
+        Value::Map(xs) => {
+            for (k, v) in xs {
+                ensure_initialized(k)?;
+                ensure_initialized(v)?;
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
 fn project<'a>(value: &'a Value, path: &[Projection]) -> RuntimeResult<&'a Value> {
     let Some((first, rest)) = path.split_first() else {
         return Ok(value);
@@ -607,6 +630,7 @@ mod tests {
             root,
             path: vec![Projection::Field("value".into())],
             readonly: false,
+            loans: vec![],
         };
         heap.write(&p, closure).unwrap();
         assert_eq!(

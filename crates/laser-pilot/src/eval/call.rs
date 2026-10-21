@@ -35,7 +35,7 @@ impl Evaluator<'_> {
                             None
                         };
                         let value = if let Some(place) = &place {
-                            self.cx.world().heap.read(place)?
+                            self.cx.world().read(place)?
                         } else {
                             self.expr(expr)?
                         };
@@ -68,7 +68,7 @@ impl Evaluator<'_> {
             None
         };
         let value = if let Some(place) = &place {
-            self.cx.world().heap.read(place)?
+            self.cx.world().read(place)?
         } else {
             self.expr(receiver)?
         };
@@ -225,7 +225,7 @@ impl Evaluator<'_> {
                     None
                 };
                 let value = if let Some(place) = &place {
-                    self.cx.world().heap.read(place)?
+                    self.cx.world().read(place)?
                 } else {
                     self.expr(expr)?
                 };
@@ -258,7 +258,7 @@ impl Evaluator<'_> {
                             .program
                             .def_name(*region)
                             .and_then(|n| self.lookup(n))
-                            .and_then(|p| self.cx.world().heap.read(&p).ok())
+                            .and_then(|p| self.cx.world().read(&p).ok())
                             .and_then(|v| {
                                 if let Value::Region(r) = v {
                                     Some(r)
@@ -293,7 +293,7 @@ impl Evaluator<'_> {
         }
         result
     }
-    fn prepare(&mut self, arg: Argument, mode: ParamMode) -> Result<Argument, Flow> {
+    fn prepare(&mut self, mut arg: Argument, mode: ParamMode) -> Result<Argument, Flow> {
         if let Some(place) = &arg.place {
             match mode {
                 ParamMode::Inout => {
@@ -303,6 +303,12 @@ impl Evaluator<'_> {
                         );
                     }
                     self.cx.world().check_write(place, true)?;
+                    let id = self
+                        .cx
+                        .world_mut()
+                        .reserve(place, ReservationKind::Exclusive)
+                        .unwrap();
+                    arg.place.as_mut().unwrap().loans.push(id);
                 }
                 ParamMode::Own => {
                     self.cx.world().check_write(place, true)?;
@@ -405,7 +411,7 @@ impl Evaluator<'_> {
                     format!("capability {provided} not provided"),
                 )
             })?;
-            let value = self.cx.world().heap.read(&place)?;
+            let value = self.cx.world().read(&place)?;
             frame.insert(provided, self.cx.world_mut().heap.cell(value));
         }
         if let Some(owner) = &function.owner {
@@ -720,7 +726,7 @@ impl Evaluator<'_> {
                 }
             }
             Value::Object(r) => {
-                if let Ok(Value::Record { def, .. }) = self.cx.world().heap.read(&Place::root(*r)) {
+                if let Ok(Value::Record { def, .. }) = self.cx.world().read(&Place::root(*r)) {
                     if let Some(info) = self.program.records.get(&def) {
                         let name = format!("{}.{method}", info.name);
                         if self.program.names.contains_key(&name) {

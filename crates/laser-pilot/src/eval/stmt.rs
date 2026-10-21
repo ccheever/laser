@@ -40,7 +40,7 @@ impl Evaluator<'_> {
             return result;
         }
         for place in cleanups.into_iter().rev() {
-            if let Ok(value) = self.cx.world().heap.read(&place) {
+            if let Ok(value) = self.cx.world().read(&place) {
                 if let Some(resource) = value.reference() {
                     let cleanup = if matches!(result, Err(Flow::Trap(_))) {
                         // @ref LLP 0001.002#10-errors-assertions-and-traps — never run application cleanup in damaged state
@@ -73,7 +73,17 @@ impl Evaluator<'_> {
     }
     fn stmt(&mut self, stmt: &Stmt, cleanups: &mut Vec<Place>) -> EvalResult {
         let result = match &stmt.kind {
-            StmtKind::Let { pat, init, .. } => {
+            StmtKind::Let { pat, init, ty, .. } => {
+                if ty
+                    .as_ref()
+                    .is_some_and(|t| matches!(t.kind, TypeKind::View { .. }))
+                    || matches!(
+                        self.program.tables.ty(pat.id),
+                        Some(laser_sema::Ty::View { .. })
+                    )
+                {
+                    return Err(Trap::unsupported("local-view-binding").at(stmt.span).into());
+                }
                 let value = self.expr(init)?;
                 self.bind_pattern(pat, value)?;
                 Ok(Value::Unit)
@@ -89,7 +99,7 @@ impl Evaluator<'_> {
                 let place = self.place(target)?;
                 self.cx.world().check_write(&place, false)?;
                 let old = if op.is_some() {
-                    Some(self.cx.world().heap.read(&place)?)
+                    Some(self.cx.world().read(&place)?)
                 } else {
                     None
                 };
