@@ -129,7 +129,12 @@ impl Evaluator<'_> {
         let name = tables.def(def).builtin.as_deref()?;
         if !matches!(
             name,
-            "json.encode" | "json.to_value" | "json.decode" | "json.decode_in" | "json.from_value"
+            "json.encode"
+                | "json.to_value"
+                | "json.decode"
+                | "json.decode_in"
+                | "json.from_value"
+                | "derive.schema_name"
         ) {
             return None;
         }
@@ -149,6 +154,49 @@ impl Evaluator<'_> {
             Ty::Adt { args, .. } => args.first().map(|t| substitute(t, &self.type_args)),
             _ => None,
         }
+    }
+
+    pub(super) fn schema_name(&self) -> EvalResult {
+        fn name(tables: &laser_sema::Tables, ty: &Ty) -> String {
+            match ty {
+                Ty::Bool => "bool".into(),
+                Ty::Int(kind) => kind.name().into(),
+                Ty::Float(FloatKind::F32) => "f32".into(),
+                Ty::Float(FloatKind::F64) => "f64".into(),
+                Ty::Str => "string".into(),
+                Ty::Bytes => "bytes".into(),
+                Ty::Unit => "()".into(),
+                Ty::Adt { def, args } => {
+                    let base = &tables.def(*def).name;
+                    if args.is_empty() {
+                        base.clone()
+                    } else {
+                        format!(
+                            "{base}<{}>",
+                            args.iter()
+                                .map(|t| name(tables, t))
+                                .collect::<Vec<_>>()
+                                .join(", ")
+                        )
+                    }
+                }
+                Ty::Tuple(types) => format!(
+                    "({})",
+                    types
+                        .iter()
+                        .map(|t| name(tables, t))
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ),
+                Ty::Array(n, elem) => format!("[{n}]{}", name(tables, elem)),
+                _ => format!("{ty:?}"),
+            }
+        }
+        let ty = self
+            .schema_types
+            .last()
+            .ok_or_else(|| Trap::unsupported("checked Schema type missing"))?;
+        Ok(Value::string(name(&self.program.tables, ty)))
     }
 
     pub(super) fn json_intrinsic(&mut self, name: &str, operand: usize) -> EvalResult {

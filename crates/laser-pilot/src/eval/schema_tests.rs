@@ -229,3 +229,21 @@ test "nominal schema" {
 "#,
     );
 }
+
+#[test]
+fn derived_schema_name_executes_for_records_and_generic_calls() {
+    passes(
+        r#"
+#[derive(Schema)] value type Data = { n: i53 }
+#[derive(Schema)] enum Event { Idle, Data(Data) }
+fn name<T: Schema>(x: T) -> string { x.schema_name() }
+test "schema names" {
+    let data = Data { n: 1 }
+    assert data.schema_name() == "Data"
+    assert name(data) == "Data"
+    assert name(Event.Idle) == "Event"
+    assert name([1]) == "List<i53>"
+}
+"#,
+    );
+}
