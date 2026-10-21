@@ -87,13 +87,12 @@ impl Evaluator<'_> {
     // Only checked read-valued expressions propagate permissions. In particular,
     // computing a fresh object from a scalar read must not taint the new object.
     pub(super) fn read_binding_scopes(&self, expr: &Expr) -> Vec<u64> {
-        let unchecked = cfg!(test) && self.program.tables.defs.is_empty();
-        if !unchecked && !self.program.tables.read_paths.contains(&expr.id) {
+        if !self.program.tables.read_paths.contains(&expr.id) {
             return vec![];
         }
         let mut scopes = vec![];
         super::contracts::visit(expr, &mut |e| {
-            if !unchecked && !self.program.tables.read_paths.contains(&e.id) {
+            if !self.program.tables.read_paths.contains(&e.id) {
                 return;
             }
             if let ExprKind::Path(p) = &e.kind {

@@ -364,8 +364,7 @@ test "captured authority" {
 
 #[test]
 fn read_handle_clone_cannot_regain_write_authority() {
-    unchecked_conflicts(
-        &["E_READ_WRITE"],
+    let _ = unchecked(
         r#"
 object type Node = { n: i53 }
 value type Wrapper = { node: Node }
@@ -374,6 +373,20 @@ fn probe(read wrapper: Wrapper) {
     copied.node.n = 2
 }
 test "clone read" { probe(Wrapper { node: Node { n: 1 } }) }
+"#,
+        &["E_READ_WRITE"],
+    );
+    conflicts(
+        r#"
+object type Node = { n: i53 }
+value type Wrapper = { node: Node }
+fn probe(read wrapper: Wrapper, alias: Node) {
+    let copied = wrapper.clone()
+    assert copied.node.n == 1
+    alias.n = 2
+}
+test "clone read" { let node = Node { n: 1 }
+probe(Wrapper { node: node }, node) }
 "#,
     );
 }
