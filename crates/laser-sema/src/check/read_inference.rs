@@ -141,17 +141,37 @@ impl Checker<'_> {
     ) -> bool {
         b.stmts.iter().all(|s| match &s.kind {
             StmtKind::Assign { target, value, .. } => {
-                !mentions(target, aliases) && self.read_expr_safe(value, aliases, candidates)
+                if mentions(target, aliases) || !self.read_expr_safe(value, aliases, candidates) {
+                    return false;
+                }
+                if mentions(value, aliases) {
+                    if let ExprKind::Path(p) = &target.kind {
+                        if let Some(s) = p.segments.first() {
+                            aliases.insert(s.name.name.clone());
+                        }
+                    }
+                }
+                true
             }
             StmtKind::Let { pat, init, .. } => {
+                if !self.read_expr_safe(init, aliases, candidates) {
+                    return false;
+                }
                 if mentions(init, aliases) {
                     bind_names(pat, aliases);
                 }
-                self.read_expr_safe(init, aliases, candidates)
+                true
             }
-            StmtKind::Using { init, .. } | StmtKind::Expr(init) => {
-                self.read_expr_safe(init, aliases, candidates)
+            StmtKind::Using { name, init } => {
+                if !self.read_expr_safe(init, aliases, candidates) {
+                    return false;
+                }
+                if mentions(init, aliases) {
+                    aliases.insert(name.name.clone());
+                }
+                true
             }
+            StmtKind::Expr(init) => self.read_expr_safe(init, aliases, candidates),
             StmtKind::Assert { cond, message } => {
                 self.read_expr_safe(cond, aliases, candidates)
                     && message
@@ -168,7 +188,7 @@ impl Checker<'_> {
     fn read_expr_safe(
         &self,
         e: &Expr,
-        aliases: &HashSet<String>,
+        aliases: &mut HashSet<String>,
         candidates: &HashSet<DefId>,
     ) -> bool {
         match &e.kind {
@@ -178,46 +198,111 @@ impl Checker<'_> {
                 args,
                 ..
             } => {
-                let known = self
+                let methods = self
                     .tables
                     .fn_sigs
                     .iter()
                     .filter(|(d, _)| self.tables.def(**d).name == method.name)
-                    .all(|(d, s)| {
+                    .collect::<Vec<_>>();
+                let known = !methods.is_empty()
+                    && methods.iter().all(|(d, s)| {
                         s.self_mode == Some(ParamMode::Read)
-                            || (candidates.contains(d) && !self.tables.def(*d).is_pub)
+                            || (candidates.contains(d) && !self.tables.def(**d).is_pub)
                     });
                 (!mentions(receiver, aliases) || known || method.name == "clone")
                     && args.iter().all(|e| !mentions(e, aliases))
+                    && self.read_expr_safe(receiver, aliases, candidates)
+                    && args
+                        .iter()
+                        .all(|e| self.read_expr_safe(e, aliases, candidates))
             }
-            ExprKind::Call { args, .. } => args.iter().all(|e| !mentions(e, aliases)),
-            ExprKind::Record { fields, .. } | ExprKind::RecordUpdate { fields, .. } => fields
-                .iter()
-                .all(|f| f.value.as_ref().is_none_or(|e| !mentions(e, aliases))),
+            ExprKind::Call { callee, args } => {
+                !mentions(callee, aliases)
+                    && args.iter().all(|e| !mentions(e, aliases))
+                    && self.read_expr_safe(callee, aliases, candidates)
+                    && args
+                        .iter()
+                        .all(|e| self.read_expr_safe(e, aliases, candidates))
+            }
+            ExprKind::RecordUpdate { base, fields } => {
+                self.read_expr_safe(base, aliases, candidates)
+                    && fields.iter().all(|f| {
+                        f.value
+                            .as_ref()
+                            .map_or(!aliases.contains(&f.name.name), |e| {
+                                !mentions(e, aliases) && self.read_expr_safe(e, aliases, candidates)
+                            })
+                    })
+            }
+            ExprKind::Record { fields, .. } => fields.iter().all(|f| {
+                f.value
+                    .as_ref()
+                    .map_or(!aliases.contains(&f.name.name), |e| {
+                        !mentions(e, aliases) && self.read_expr_safe(e, aliases, candidates)
+                    })
+            }),
             ExprKind::Closure { .. } | ExprKind::Async(_) => !mentions(e, aliases),
-            ExprKind::Block(b) => self.read_block_safe(b, &mut aliases.clone(), candidates),
+            ExprKind::Unsafe(_) => false,
+            ExprKind::Block(b) => self.read_block_safe(b, aliases, candidates),
             ExprKind::If { cond, then, else_ } => {
                 self.read_expr_safe(cond, aliases, candidates)
-                    && self.read_block_safe(then, &mut aliases.clone(), candidates)
+                    && self.read_block_safe(then, aliases, candidates)
                     && else_
                         .as_ref()
                         .is_none_or(|e| self.read_expr_safe(e, aliases, candidates))
             }
             ExprKind::Match { scrutinee, arms } => {
+                let derived = mentions(scrutinee, aliases);
                 self.read_expr_safe(scrutinee, aliases, candidates)
-                    && arms
-                        .iter()
-                        .all(|a| self.read_expr_safe(&a.body, aliases, candidates))
+                    && arms.iter().all(|a| {
+                        if derived {
+                            bind_names(&a.pat, aliases);
+                        }
+                        a.guard
+                            .as_ref()
+                            .is_none_or(|e| self.read_expr_safe(e, aliases, candidates))
+                            && self.read_expr_safe(&a.body, aliases, candidates)
+                    })
             }
-            ExprKind::For { body, .. }
-            | ExprKind::While { body, .. }
-            | ExprKind::Loop { body, .. } => {
-                self.read_block_safe(body, &mut aliases.clone(), candidates)
+            ExprKind::For {
+                pat, iter, body, ..
+            } => {
+                if !self.read_expr_safe(iter, aliases, candidates) {
+                    return false;
+                }
+                if mentions(iter, aliases) {
+                    bind_names(pat, aliases);
+                }
+                self.read_loop_safe(None, body, aliases, candidates)
             }
+            ExprKind::While { cond, body, .. } => {
+                self.read_loop_safe(Some(cond), body, aliases, candidates)
+            }
+            ExprKind::Loop { body, .. } => self.read_loop_safe(None, body, aliases, candidates),
             ExprKind::Return(Some(e)) => !mentions(e, aliases),
             _ => children(e)
                 .into_iter()
                 .all(|e| self.read_expr_safe(e, aliases, candidates)),
+        }
+    }
+    fn read_loop_safe(
+        &self,
+        cond: Option<&Expr>,
+        body: &Block,
+        aliases: &mut HashSet<String>,
+        candidates: &HashSet<DefId>,
+    ) -> bool {
+        // A later iteration can use an alias established by an earlier one.
+        loop {
+            let previous = aliases.clone();
+            if !cond.is_none_or(|e| self.read_expr_safe(e, aliases, candidates))
+                || !self.read_block_safe(body, aliases, candidates)
+            {
+                return false;
+            }
+            if *aliases == previous {
+                return true;
+            }
         }
     }
 }
@@ -247,15 +332,32 @@ fn bind_names(p: &Pattern, names: &mut HashSet<String>) {
                 bind_names(p, names);
             }
         }
-        PatternKind::Tuple(ps) => {
+        PatternKind::Tuple(ps) | PatternKind::TupleStruct { fields: ps, .. } => {
             for p in ps {
                 bind_names(p, names);
+            }
+        }
+        PatternKind::Record { fields, .. } => {
+            for f in fields {
+                if let Some(p) = &f.pat {
+                    bind_names(p, names);
+                } else {
+                    names.insert(f.name.name.clone());
+                }
             }
         }
         _ => {}
     }
 }
 fn mentions(e: &Expr, names: &HashSet<String>) -> bool {
+    if let ExprKind::Record { fields, .. } | ExprKind::RecordUpdate { fields, .. } = &e.kind {
+        if fields
+            .iter()
+            .any(|f| f.value.is_none() && names.contains(&f.name.name))
+        {
+            return true;
+        }
+    }
     if let ExprKind::Path(p) = &e.kind {
         return p
             .segments

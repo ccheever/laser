@@ -259,3 +259,31 @@ fn opaque_storage_types_keep_read_and_instance_restrictions() {
     assert!(!codes(&d).contains(&"W_READ_REDUNDANT"));
     assert_eq!(sig(&t, "f").params[0].1, ParamMode::Read);
 }
+
+#[test]
+fn read_inference_tracks_pattern_and_assignment_aliases() {
+    let sources = [
+        "impl Cell {fn bump(self) {match self {c=>{c.n=1}}}}",
+        "object type Group={cells:List<Cell>}\nimpl Group {fn bump(self) {for c in self.cells {c.n=1}}}",
+        "object type Group={cell:Cell}\nimpl Group {fn bump(self) {let {cell}=self\n cell.n=1}}",
+        "object type Group={cell:Cell}\nimpl Group {fn bump(self) {let {cell:c}=self\n c.n=1}}",
+        "object type Group={cell:Option<Cell>}\nimpl Group {fn bump(self) {match self.cell {Some(c)=>{c.n=1},None=>()}}}",
+        "impl Cell {fn bump(self) {match self {c if {c.n=1\n true}=>(),_=>()}}}",
+        "impl Cell {fn bump(self,other:Cell) {let mut c=other\n c=self\n c.n=1}}",
+        "impl Cell {fn bump(self,other:Cell,b:bool) {let mut c=other\n if b {c=self}\n c.n=1}}",
+        "impl Cell {fn bump(self,other:Cell,b:bool) {let mut c=other\n while b {c.n=1\n c=self}}}",
+    ];
+    for source in sources {
+        let (t, d) = checked(&format!("object type Cell={{n:i53}}\n{source}"));
+        clean(&d);
+        assert_eq!(
+            sig(&t, "bump").self_mode,
+            Some(ParamMode::Default),
+            "{source}"
+        );
+    }
+    let (t, d) =
+        checked("object type Cell={n:i53}\nimpl Cell {fn get(self)->i53 {match self {c=>c.n}}}");
+    clean(&d);
+    assert_eq!(sig(&t, "get").self_mode, Some(ParamMode::Read));
+}
