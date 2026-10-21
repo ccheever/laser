@@ -365,11 +365,10 @@ fn capability(world: &mut World, task: TaskId, name: &str, args: &[Value]) -> Ru
         "net.requests" => Ok(Value::List(world.caps[cap.set].requests.clone())),
         "console.print" => {
             let s = arg(args, 1)?.as_str()?;
+            // Buffered only: the CLI owns stdout and may hold its lock while
+            // the task thread runs, so printing here from a task deadlocks.
             world.stdout.push_str(s);
             world.caps[cap.set].output.push(s.into());
-            if world.caps[cap.set].host_epoch.is_some() {
-                print!("{s}");
-            }
             Ok(Value::Unit)
         }
         "console.output" => Ok(Value::List(
