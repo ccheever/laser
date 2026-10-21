@@ -342,9 +342,6 @@ impl Checker<'_> {
                     && authority.capabilities.is_empty(),
             );
             self.tables.footprints.insert(d, authority.clone());
-            if !self.tables.def(d).is_pub {
-                continue;
-            }
             let bounds = sig
                 .generics
                 .iter()
@@ -437,7 +434,19 @@ impl Checker<'_> {
         for i in 0..self.tables.defs.len() {
             let d = DefId(i as u32);
             let info = self.tables.def(d);
-            if !info.is_pub || self.tables.summaries.contains_key(&d) {
+            if self.tables.summaries.contains_key(&d)
+                || (!info.is_pub
+                    && !matches!(
+                        info.kind,
+                        DefKind::Record
+                            | DefKind::Enum
+                            | DefKind::Trait
+                            | DefKind::Resource
+                            | DefKind::Newtype
+                            | DefKind::Refinement
+                            | DefKind::Const
+                    ))
+            {
                 continue;
             }
             let fields = self.tables.fields.get(&d).cloned().unwrap_or_default();

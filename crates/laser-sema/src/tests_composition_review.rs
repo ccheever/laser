@@ -168,3 +168,49 @@ fn enum_from_honors_explicit_and_inferred_type_arguments() {
     );
     has(&d, "E_AMBIGUOUS_FROM");
 }
+
+#[test]
+fn stubbing_preserves_inferred_receiver_declarations() {
+    let sources = [
+        "object type Cell={n:i53}\nimpl Cell {fn get(self)->i53 {self.n}}",
+        "fn use_read(read c:Cell)->i53 {c.get()}",
+    ];
+    let mut files = vec![];
+    let mut next = 0;
+    let mut parse = Diagnostics::new();
+    for (n, source) in sources.iter().enumerate() {
+        let (file, end) = laser_syntax::parse_file(FileId(n as u32), source, next, &mut parse);
+        files.push(file);
+        next = end;
+    }
+    clean(&parse);
+    let mut normal = Diagnostics::new();
+    let normal_tables = check_package(&files, &mut normal);
+    clean(&normal);
+    let mut stubbed = Diagnostics::new();
+    let t = check_package_with_stubs(&files, FileId(1), &[], &mut stubbed);
+    let local = |d: Diagnostics| {
+        d.items
+            .into_iter()
+            .filter(|d| d.span.file == FileId(1))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(local(normal), local(stubbed));
+    assert_eq!(
+        sig(&t, "get").self_mode,
+        sig(&normal_tables, "get").self_mode
+    );
+    assert!(t.inferred_read_self.contains(&decl(&t, "get")));
+}
+
+#[test]
+fn interface_queries_include_private_inferred_declarations() {
+    let (t, d) = checked("object type Cell={n:i53}\nimpl Cell {fn get(self)->i53 {self.n}}");
+    clean(&d);
+    assert!(
+        t.summaries[&decl(&t, "get")]
+            .ownership_and_access
+            .contains("Read")
+    );
+    assert!(t.summaries.contains_key(&decl(&t, "Cell")));
+}

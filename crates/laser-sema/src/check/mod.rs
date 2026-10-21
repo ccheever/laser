@@ -229,7 +229,15 @@ impl<'a> Checker<'a> {
             callable_erasures: vec![],
         }
     }
-    pub fn package(mut self, files: &[File], paths: &[(FileId, String)]) -> Tables {
+    pub fn read_declarations(mut self, files: &[File], paths: &[(FileId, String)]) -> Tables {
+        self.prepare_declarations(files, paths);
+        self.tables
+    }
+    fn prepare_declarations(
+        &mut self,
+        files: &[File],
+        paths: &[(FileId, String)],
+    ) -> HashMap<FileId, DefId> {
         let mut modules = HashMap::new();
         for f in files {
             let dir = paths
@@ -279,6 +287,10 @@ impl<'a> Checker<'a> {
         self.finish_shapes();
         self.finalize_read_parameters(files);
         self.infer_read_methods(files);
+        modules
+    }
+    pub fn package(mut self, files: &[File], paths: &[(FileId, String)]) -> Tables {
+        let modules = self.prepare_declarations(files, paths);
         self.finish_adapters();
         self.finish_nominal_modes();
         self.check_containment();
