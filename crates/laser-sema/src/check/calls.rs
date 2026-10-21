@@ -143,6 +143,7 @@ impl Checker<'_> {
                         let t = self.expr(a, want.as_ref());
                         self.consume(a, &t);
                         self.storable(&strip_region(&t), a.span, false);
+                        self.escape_closure(a);
                     }
                     let ct = Ty::Fn {
                         is_async: false,
@@ -175,7 +176,14 @@ impl Checker<'_> {
         {
             self.arity(params.len(), args.len(), e.span);
             for (n, a) in args.iter().enumerate() {
-                self.expr(a, params.get(n));
+                let t = if let Some(want @ Ty::View { .. }) = params.get(n) {
+                    self.view_argument(a, want)
+                } else {
+                    self.expr(a, params.get(n))
+                };
+                if matches!(t, Ty::Fn { .. }) {
+                    self.escape_closure(a);
+                }
             }
             if let Some(d) = self.current {
                 let row = self.direct.entry(d).or_default();
@@ -547,6 +555,9 @@ impl Checker<'_> {
                         self.escape_closure(a);
                     }
                     ParamMode::Inout => self.mutable_place(a, &ty),
+                    ParamMode::Default if matches!(ty, Ty::Fn { .. }) && builtin.is_empty() => {
+                        self.escape_closure(a)
+                    }
                     _ => {}
                 }
             }
@@ -580,7 +591,9 @@ impl Checker<'_> {
             );
         }
         if matches!(builtin.as_str(), "trace.notify" | "trace.census") && !self.test {
-            self.unsupported(e.span, &format!("{builtin} outside tests"));
+            if let Some(owner) = self.current {
+                self.test_probes.push((owner, e.span, builtin.clone()));
+            }
         }
         self.builtin_bounds(&builtin, receiver.map(|(_, t)| t), e.span);
         if let Some(d) = self.current {
@@ -689,20 +702,29 @@ impl Checker<'_> {
         }
     }
     pub fn latent_call(&mut self, e: &Expr) {
-        let callee = self
+        let mut callees = self
             .closure_origin(e)
-            .and_then(|n| self.closure_functions.get(&n).copied())
-            .or_else(|| {
-                self.place_def(e)
-                    .filter(|d| self.tables.def(*d).kind == DefKind::Fn)
-            });
-        if let (Some(caller), Some(callee)) = (self.current, callee) {
-            self.calls.entry(caller).or_default().push(CallEdge {
-                callee,
-                span: e.span,
-                provided: self.provided.clone(),
-                effect_args: HashMap::new(),
-            });
+            .into_iter()
+            .flat_map(|n| self.closure_leaves(n))
+            .filter_map(|n| self.closure_functions.get(&n).copied())
+            .collect::<Vec<_>>();
+        if let Some(d) = self
+            .place_def(e)
+            .filter(|d| self.tables.def(*d).kind == DefKind::Fn)
+        {
+            callees.push(d);
+        }
+        callees.sort();
+        callees.dedup();
+        if let Some(caller) = self.current {
+            for callee in callees {
+                self.calls.entry(caller).or_default().push(CallEdge {
+                    callee,
+                    span: e.span,
+                    provided: self.provided.clone(),
+                    effect_args: HashMap::new(),
+                });
+            }
         }
     }
     pub fn arity(&mut self, want: usize, got: usize, span: Span) {

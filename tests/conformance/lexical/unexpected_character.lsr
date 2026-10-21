@@ -1,6 +1,6 @@
 //! mode: check
-//! expect: error E_UNEXPECTED_CHARACTER@6:13
+//! expect: error E_UNEXPECTED_CHARACTER@6:23
 //! note: LLP 0001.002 §2: an illegal token has an exact one-based position.
-//! status: unverified
+//! note: P12: main takes Caps and may return unit.
 
-fn main() { $ }
+fn main(caps: Caps) { $ }

@@ -1,6 +1,6 @@
 //! mode: check
 //! expect: error E_RESOURCE_IN_REGION
 //! note: LLP 0007 item 11; LLP 0001.002 §8.5: region reclamation cannot close resources.
-//! status: unverified
+//! note: P12: main takes Caps and may return unit.
 
-fn main() { region scratch { let scope = scratch.new(Scope.new()) } }
+fn main(caps: Caps) { region scratch { let scope = scratch.new(Scope.new()) } }

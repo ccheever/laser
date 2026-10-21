@@ -165,6 +165,9 @@ impl Checker<'_> {
             Ty::Adt { def, args } => {
                 let info = self.tables.def(*def);
                 let builtin = info.span.is_none();
+                if self.adt_name(t) == Some("Future") {
+                    return false;
+                }
                 if info.form == Some(Form::Object) && matches!(name, "Clone" | "Eq") {
                     return true;
                 }
@@ -414,7 +417,11 @@ impl Checker<'_> {
         if self.projecting {
             return;
         }
-        if let Some((d, path)) = self.field_place(e) {
+        let place = match &e.kind {
+            ExprKind::Index { base, .. } => base,
+            _ => e,
+        };
+        if let Some((d, path)) = self.field_place(place) {
             if self.flow.partial_moves.iter().any(|(root, moved)| {
                 *root == d && (path.starts_with(moved) || moved.starts_with(&path))
             }) {
@@ -450,7 +457,7 @@ impl Checker<'_> {
             _ => false,
         }
     }
-    fn resource_remainders(&self, d: DefId, t: &Ty, path: Vec<String>, out: &mut Vec<String>) {
+    fn resource_remainders(&self, d: DefId, t: &Ty, path: Vec<String>, out: &mut Vec<Vec<String>>) {
         if self.flow.moved.contains(&d)
             || self
                 .flow
@@ -497,11 +504,23 @@ impl Checker<'_> {
                 self.resource_remainders(d, &ty, child, out);
             }
         } else {
-            out.push(if path.is_empty() {
-                self.tables.def(d).name.clone()
-            } else {
-                format!("{}.{}", self.tables.def(d).name, path.join("."))
-            });
+            out.push(path);
+        }
+    }
+    pub fn register_resource(&mut self, d: DefId, ty: &Ty) {
+        let mut paths = vec![];
+        self.resource_remainders(d, ty, vec![], &mut paths);
+        for path in paths {
+            self.flow.resources.insert(d);
+            self.flow.resource_fields.insert((d, path));
+        }
+    }
+    pub fn move_resource_place(&mut self, d: DefId, path: &[String]) {
+        self.flow
+            .resource_fields
+            .retain(|(root, field)| *root != d || !field.starts_with(path));
+        if !self.flow.resource_fields.iter().any(|(root, _)| *root == d) {
+            self.flow.resources.remove(&d);
         }
     }
     pub fn use_def(&mut self, d: DefId, span: Span) {
@@ -527,14 +546,8 @@ impl Checker<'_> {
         }
         if matches!(e.kind, ExprKind::Field { .. }) && self.owned_field_place(e) {
             if let Some((d, path)) = self.field_place(e) {
+                self.move_resource_place(d, &path);
                 self.flow.partial_moves.insert((d, path));
-                if let Some(ty) = self.tables.def_types.get(&d) {
-                    let mut remaining = vec![];
-                    self.resource_remainders(d, ty, vec![], &mut remaining);
-                    if remaining.is_empty() {
-                        self.flow.resources.remove(&d);
-                    }
-                }
                 self.tables.moves.insert(e.id);
             }
             return;
@@ -563,7 +576,7 @@ impl Checker<'_> {
                 return;
             }
             self.flow.moved.insert(d);
-            self.flow.resources.remove(&d);
+            self.move_resource_place(d, &[]);
         }
         self.tables.moves.insert(e.id);
     }
@@ -587,22 +600,27 @@ impl Checker<'_> {
         }
     }
     pub fn check_live_resources(&mut self, span: Span) {
-        let mut ds = self.flow.resources.iter().copied().collect::<Vec<_>>();
-        ds.sort();
-        for d in ds {
-            let mut remaining = vec![];
-            if let Some(ty) = self.tables.def_types.get(&d) {
-                self.resource_remainders(d, ty, vec![], &mut remaining);
-            }
-            for name in remaining {
-                self.error(
-                    "E_RESOURCE_UNCLOSED",
-                    span,
-                    format!("resource {name} is not closed on this path"),
-                );
-            }
+        let mut fields = self
+            .flow
+            .resource_fields
+            .iter()
+            .cloned()
+            .collect::<Vec<_>>();
+        fields.sort();
+        for (d, path) in fields {
+            let name = if path.is_empty() {
+                self.tables.def(d).name.clone()
+            } else {
+                format!("{}.{}", self.tables.def(d).name, path.join("."))
+            };
+            self.error(
+                "E_RESOURCE_UNCLOSED",
+                span,
+                format!("resource {name} is not closed on this path"),
+            );
         }
         self.flow.resources.clear();
+        self.flow.resource_fields.clear();
     }
     pub fn merge_flow(&self, a: &Flow, b: &Flow) -> Flow {
         if a.terminated && !b.terminated {
@@ -615,6 +633,11 @@ impl Checker<'_> {
             moved: a.moved.union(&b.moved).copied().collect(),
             partial_moves: a.partial_moves.union(&b.partial_moves).cloned().collect(),
             resources: a.resources.union(&b.resources).copied().collect(),
+            resource_fields: a
+                .resource_fields
+                .union(&b.resource_fields)
+                .cloned()
+                .collect(),
             terminated: a.terminated && b.terminated,
         }
     }
@@ -653,9 +676,15 @@ impl Checker<'_> {
         }
         self.ret = ret.clone();
         self.async_ok = false;
-        let t = self.expr(body, Some(&ret));
-        self.consume(body, &t);
-        self.escape_closure(body);
+        let t = if ret == Ty::Unit {
+            self.discard_expr(body)
+        } else {
+            self.expr(body, Some(&ret))
+        };
+        if ret != Ty::Unit {
+            self.consume(body, &t);
+            self.escape_closure(body);
+        }
         let effects = self.end_closure(e, saved);
         Ty::Fn {
             is_async: false,
@@ -694,8 +723,12 @@ impl Checker<'_> {
             async_ok: self.async_ok,
             flow: self.flow.clone(),
             loops: std::mem::take(&mut self.loops),
+            await_barrier: self.await_barrier,
+            closing_self: self.closing_self,
         };
         self.current = Some(d);
+        self.await_barrier = 0;
+        self.closing_self = None;
         self.flow = Flow::default();
         saved
     }
@@ -726,6 +759,8 @@ impl Checker<'_> {
         self.ret = saved.ret;
         self.async_ok = saved.async_ok;
         self.loops = saved.loops;
+        self.await_barrier = saved.await_barrier;
+        self.closing_self = saved.closing_self;
         self.flow = saved.flow;
         self.scopes.pop();
         let (_, captures) = self.capture_stack.pop().unwrap_or_default();
@@ -750,7 +785,7 @@ impl Checker<'_> {
                     CaptureMode::Copy
                 } else {
                     self.flow.moved.insert(d);
-                    self.flow.resources.remove(&d);
+                    self.move_resource_place(d, &[]);
                     CaptureMode::Move
                 };
                 (d, mode)
@@ -767,11 +802,52 @@ impl Checker<'_> {
         effects
     }
     pub fn closure_origin(&self, e: &Expr) -> Option<NodeId> {
-        if self.tables.closures.contains_key(&e.id) {
+        if self.tables.closures.contains_key(&e.id) || self.closure_sources.contains_key(&e.id) {
             Some(e.id)
         } else {
             self.place_def(e)
                 .and_then(|d| self.closure_origins.get(&d).copied())
+        }
+    }
+    pub fn closure_leaves(&self, origin: NodeId) -> Vec<NodeId> {
+        self.closure_sources
+            .get(&origin)
+            .cloned()
+            .unwrap_or_else(|| vec![origin])
+    }
+    pub fn record_closure_sources(&mut self, e: &Expr) {
+        fn block_origin(c: &Checker<'_>, b: &Block) -> Option<NodeId> {
+            match &b.stmts.last()?.kind {
+                StmtKind::Expr(e) => c.closure_origin(e),
+                StmtKind::Provide { body, .. } | StmtKind::Region { body, .. } => {
+                    block_origin(c, body)
+                }
+                _ => None,
+            }
+        }
+        let origins = match &e.kind {
+            ExprKind::Block(b) => block_origin(self, b).into_iter().collect::<Vec<_>>(),
+            ExprKind::If { then, else_, .. } => block_origin(self, then)
+                .into_iter()
+                .chain(else_.as_ref().and_then(|e| self.closure_origin(e)))
+                .collect(),
+            ExprKind::Match { arms, .. } => arms
+                .iter()
+                .filter_map(|a| self.closure_origin(&a.body))
+                .collect(),
+            ExprKind::MethodCall {
+                receiver, method, ..
+            } if method.name == "clone" => self.closure_origin(receiver).into_iter().collect(),
+            _ => vec![],
+        };
+        let mut sources = origins
+            .into_iter()
+            .flat_map(|n| self.closure_leaves(n))
+            .collect::<Vec<_>>();
+        sources.sort();
+        sources.dedup();
+        if !sources.is_empty() {
+            self.closure_sources.insert(e.id, sources);
         }
     }
     pub fn escape_block_result(&mut self, b: &Block) {
@@ -812,6 +888,14 @@ impl Checker<'_> {
             }
         }
         if let Some(n) = self.closure_origin(e) {
+            self.escape_origin(n, e.span, &mut HashSet::new());
+        }
+    }
+    fn escape_origin(&mut self, origin: NodeId, span: Span, seen: &mut HashSet<NodeId>) {
+        for n in self.closure_leaves(origin) {
+            if !seen.insert(n) || !self.checked_escapes.insert((n, span)) {
+                continue;
+            }
             let captures = self
                 .tables
                 .closures
@@ -823,21 +907,15 @@ impl Checker<'_> {
             }
             for (d, mode) in captures {
                 if mode == CaptureMode::View {
-                    self.error("E_CLOSURE_CAPTURES_VIEW",e.span,format!("escaping closure captures view {}; clone, share, or pass as a parameter",self.tables.def(d).name));
+                    self.error("E_CLOSURE_CAPTURES_VIEW", span, format!("escaping closure captures view {}; clone, share, or pass as a parameter", self.tables.def(d).name));
                 }
                 if let Some(t) = self.tables.def_types.get(&d).cloned() {
-                    self.escape_region(&t, None, e.span);
+                    self.escape_region(&t, None, span);
+                }
+                if let Some(nested) = self.closure_origins.get(&d).copied() {
+                    self.escape_origin(nested, span, seen);
                 }
             }
-        } else if self
-            .tables
-            .ty(e.id)
-            .is_some_and(|t| matches!(t, Ty::Fn { .. }))
-            && self
-                .place_def(e)
-                .is_some_and(|d| self.tables.def(d).kind != DefKind::Fn)
-        {
-            self.unsupported(e.span, "general-closure-escape");
         }
     }
 }
@@ -847,6 +925,8 @@ struct ClosureSaved {
     async_ok: bool,
     flow: Flow,
     loops: Vec<crate::check::Loop>,
+    await_barrier: usize,
+    closing_self: Option<DefId>,
 }
 fn collect_regions(t: &Ty, out: &mut Vec<DefId>) {
     if let Ty::Region { region, .. } = t {

@@ -1,7 +1,7 @@
 //! mode: check
 //! expect: ok
 //! note: LLP 0007 item 10; LLP 0001.002 §8.3: a view stays inside its call.
-//! status: unverified
+//! note: P12: main takes Caps and may return unit.
 
 fn first(xs: []i53) -> i53 { xs[0] }
-fn main() { assert first([1]) == 1 }
+fn main(caps: Caps) { assert first([1]) == 1 }

@@ -18,6 +18,7 @@ pub(crate) struct Flow {
     pub moved: HashSet<DefId>,
     pub partial_moves: HashSet<(DefId, Vec<String>)>,
     pub resources: HashSet<DefId>,
+    pub resource_fields: HashSet<(DefId, Vec<String>)>,
     pub terminated: bool,
 }
 #[derive(Clone)]
@@ -58,9 +59,14 @@ pub(crate) struct Checker<'a> {
     pub effect_checks: Vec<(NodeId, EffectSet, DefId, Span)>,
     pub closure_origins: HashMap<DefId, NodeId>,
     pub closure_functions: HashMap<NodeId, DefId>,
+    pub closure_sources: HashMap<NodeId, Vec<NodeId>>,
+    pub checked_escapes: HashSet<(NodeId, Span)>,
     pub allowed_awaits: HashSet<NodeId>,
     pub projecting: bool,
     pub closing_self: Option<DefId>,
+    pub await_barrier: usize,
+    pub cleanup_checks: Vec<(DefId, DefId, Span, String)>,
+    pub test_probes: Vec<(DefId, Span, String)>,
 }
 impl<'a> Checker<'a> {
     pub fn new(diags: &'a mut Diagnostics) -> Self {
@@ -127,9 +133,14 @@ impl<'a> Checker<'a> {
             effect_checks: vec![],
             closure_origins: HashMap::new(),
             closure_functions: HashMap::new(),
+            closure_sources: HashMap::new(),
+            checked_escapes: HashSet::new(),
             allowed_awaits: HashSet::new(),
             projecting: false,
             closing_self: None,
+            await_barrier: 0,
+            cleanup_checks: vec![],
+            test_probes: vec![],
         }
     }
     pub fn package(mut self, files: &[File], paths: &[(FileId, String)]) -> Tables {
@@ -276,16 +287,27 @@ impl<'a> Checker<'a> {
         } else {
             "E_TYPE_MISMATCH"
         };
-        self.error(
-            code,
-            span,
-            format!("expected {}, found {}", self.show(&b), self.show(&a)),
-        );
+        let expected = self.show(&b);
+        let found = self.show(&a);
+        let message = if expected == found {
+            format!(
+                "incompatible types named {expected}; their declarations or type structure differ"
+            )
+        } else {
+            format!("expected {expected}, found {found}")
+        };
+        self.error(code, span, message);
         Ty::Error
     }
     pub fn join_types(&mut self, a: &Ty, b: &Ty, span: Span) -> Ty {
         let a = self.infer.resolve(a);
         let b = self.infer.resolve(b);
+        if a == Ty::Never {
+            return b;
+        }
+        if b == Ty::Never {
+            return a;
+        }
         if let (
             Ty::Fn {
                 is_async: aa,
@@ -389,9 +411,10 @@ impl<'a> Checker<'a> {
                 params,
                 ret,
                 effects,
-                ..
+                is_async,
             } => format!(
-                "fn({}) -> {} ! {{{}}}",
+                "{}fn({}) -> {} ! {{{}}}",
+                if *is_async { "async " } else { "" },
                 params
                     .iter()
                     .map(|t| self.show(t))

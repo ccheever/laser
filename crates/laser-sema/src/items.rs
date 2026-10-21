@@ -512,14 +512,19 @@ impl Checker<'_> {
                                 .get(&id)
                                 .is_some_and(|ty| self.accountable(ty))
                         {
-                            self.flow.resources.insert(id);
+                            let ty = self.tables.def_types[&id].clone();
+                            self.register_resource(id, &ty);
                         }
                     }
                     self.provided = sig.uses;
                 }
                 if let FnBody::Block(b) = &f.body {
                     let want = self.ret.clone();
-                    let got = self.block(b, Some(&want));
+                    let got = if want == Ty::Unit {
+                        self.discard_block(b)
+                    } else {
+                        self.block(b, Some(&want))
+                    };
                     self.expect(&got, &want, b.span);
                     self.escape_region(&got, None, b.span);
                     if want != Ty::Unit {
@@ -531,7 +536,7 @@ impl Checker<'_> {
                 }
             }
             ItemKind::Test(t) => {
-                self.block(&t.body, Some(&Ty::Unit));
+                self.discard_block(&t.body);
                 self.check_live_resources(t.body.span);
             }
             ItemKind::Const(c) => {

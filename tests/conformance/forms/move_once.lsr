@@ -1,8 +1,8 @@
 //! mode: check
 //! expect: ok
 //! note: LLP 0007 item 9; LLP 0001.002 §8.1: an owned List moves once.
-//! status: unverified
+//! note: P12: main takes Caps and may return unit.
 
 fn consume(own xs: List<i53>) {}
-fn main() { let xs = [1]
+fn main(caps: Caps) { let xs = [1]
  consume(xs) }

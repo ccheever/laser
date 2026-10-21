@@ -47,9 +47,10 @@ fn parsed_prelude_agrees_in_names_arity_modes_effects() {
         &mut diags,
     );
     clean(&diags);
-    let mut tables = Tables::default();
-    crate::builtins::register(&mut tables);
-    fn visit(i: &Item, t: &Tables) {
+    let mut checker_diags = Diagnostics::new();
+    let checker = crate::check::Checker::new(&mut checker_diags);
+    fn visit(i: &Item, checker: &crate::check::Checker<'_>) {
+        let t = &checker.tables;
         if let ItemKind::Fn(f) = &i.kind {
             if let Some(a) = i.attr("intrinsic") {
                 if let Some(AttrArg::Str(_, name)) = a.args.first() {
@@ -63,9 +64,32 @@ fn parsed_prelude_agrees_in_names_arity_modes_effects() {
                     assert_eq!(f.name.name, t.def(d).name);
                     assert_eq!(f.params.len(), s.params.len());
                     assert_eq!(f.self_param.as_ref().map(|p| p.mode), s.self_mode);
-                    for (p, (_, mode, _)) in f.params.iter().zip(&s.params) {
+                    let source = include_str!("../../../std/prelude.lsr");
+                    let normalized = |s: &str| {
+                        s.chars()
+                            .filter(|c| !c.is_whitespace())
+                            .collect::<String>()
+                            .replace("!{}", "")
+                    };
+                    let syntax_type = |ty: &Type| {
+                        normalized(&source[ty.span.start as usize..ty.span.end as usize])
+                    };
+                    for (p, (_, mode, ty)) in f.params.iter().zip(&s.params) {
                         assert_eq!(p.mode, *mode);
+                        assert_eq!(
+                            syntax_type(&p.ty),
+                            normalized(&checker.show(ty)),
+                            "{name} parameter"
+                        );
                     }
+                    assert_eq!(
+                        f.ret
+                            .as_ref()
+                            .map(syntax_type)
+                            .unwrap_or_else(|| "()".into()),
+                        normalized(&checker.show(&s.ret)),
+                        "{name} result"
+                    );
                     let mut effects = f
                         .effects
                         .as_ref()
@@ -87,19 +111,19 @@ fn parsed_prelude_agrees_in_names_arity_modes_effects() {
             ItemKind::Impl(im) => {
                 for m in &im.items {
                     if let ImplItem::Fn(i) = m {
-                        visit(i, t);
+                        visit(i, checker);
                     }
                 }
             }
             ItemKind::Resource(r) => {
                 for i in &r.signatures {
-                    visit(i, t);
+                    visit(i, checker);
                 }
             }
             _ => {}
         }
     }
     for item in &file.items {
-        visit(item, &tables);
+        visit(item, &checker);
     }
 }

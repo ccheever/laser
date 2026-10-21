@@ -187,6 +187,9 @@ fn owned(own xs: List<u8>) {
  view(xs)
  view([1, 2])
  view(b"abc")
+ let f: fn([]u8) -> size = |view: []u8| view.len()
+ f(xs)
+ f(b"abc")
 }
 "#,
         &[],
@@ -325,6 +328,103 @@ fn await_and_async_cleanup_match_pilot_boundaries() {
     errors("fn bad() { trace_census(\"bad\") }", &["E_UNSUPPORTED"]);
     errors(
         "test \"trace\" { trace_census(\"pending\")\n trace_notify(1, \"row\") }",
+        &[],
+    );
+}
+
+#[test]
+fn resource_fields_must_be_closed_on_every_branch() {
+    errors(
+        r#"
+resource Child { fn close(own self) }
+impl Child { fn close(own self) {} }
+resource Parent { child: Child, flag: bool, fn close(own self) }
+impl Parent { fn close(own self) { if self.flag { self.child.close() } } }
+"#,
+        &["E_RESOURCE_UNCLOSED"],
+    );
+    errors(
+        r#"
+resource Child { fn close(own self) }
+impl Child { fn close(own self) {} }
+resource Parent { child: Child, flag: bool, fn close(own self) }
+impl Parent { fn close(own self) {
+ if self.flag { self.child.close() } else { self.child.close() }
+} }
+"#,
+        &[],
+    );
+}
+
+#[test]
+fn nested_statement_await_cannot_hide_live_operands() {
+    errors(
+        "test \"nested\" { let n = 1 + { let result = await yield_now()\n 2 } }",
+        &["E_UNSUPPORTED"],
+    );
+    errors(
+        "test \"nested\" { let result = { let result = await yield_now()\n result } }",
+        &[],
+    );
+}
+
+#[test]
+fn probes_allow_test_helpers_but_reject_production_reachability() {
+    let helper = "fn helper() { trace_notify(1, \"row\") }\n";
+    errors(&format!("{helper}test \"helper\" {{ helper() }}"), &[]);
+    errors(
+        &format!("{helper}fn main(caps: Caps) {{ helper() }}\ntest \"helper\" {{ helper() }}"),
+        &["E_UNSUPPORTED"],
+    );
+}
+#[test]
+fn async_cleanup_is_checked_after_private_effect_inference() {
+    errors(
+        "resource R { fn close(own self) }\nimpl R { fn close(own self) { using scope = Scope.new() } }\nfn bad() { using r = R {} }",
+        &["E_AWAIT_OUTSIDE_ASYNC", "E_AWAIT_OUTSIDE_ASYNC"],
+    );
+}
+
+#[test]
+fn copied_function_handles_preserve_view_capture_checks() {
+    errors(
+        "fn identity(f: fn() -> i53) -> fn() -> i53 { let copy = f\n copy }",
+        &[],
+    );
+    let callback = "type Callback = fn() -> i53 ! {trap}\n";
+    errors(
+        &format!(
+            "{callback}fn bad(xs: []i53, flag: bool) -> Callback {{ let f = if flag {{ || xs[0] }} else {{ || 0 }}\n f }}"
+        ),
+        &["E_CLOSURE_CAPTURES_VIEW"],
+    );
+    errors(
+        &format!("{callback}fn bad(xs: []i53) -> Callback {{ let f = || xs[0]\n || f() }}"),
+        &["E_CLOSURE_CAPTURES_VIEW"],
+    );
+    errors(
+        &format!(
+            "{callback}fn identity(f: Callback) -> Callback {{ f }}\nfn bad(xs: []i53) {{ identity(|| xs[0]) }}"
+        ),
+        &["E_CLOSURE_CAPTURES_VIEW"],
+    );
+    errors(
+        &format!(
+            "{callback}enum Wrapper {{ Callback(Callback) }}\nfn bad(xs: []i53) -> Wrapper {{ Wrapper.Callback(|| xs[0]) }}"
+        ),
+        &["E_CLOSURE_CAPTURES_VIEW"],
+    );
+    errors(
+        &format!("{callback}fn bad(xs: []i53) -> (Callback, i53) {{ (|| xs[0], 0) }}"),
+        &["E_CLOSURE_CAPTURES_VIEW"],
+    );
+}
+
+#[test]
+fn consumed_unit_blocks_still_require_unit_and_callback_branches_join_effects() {
+    errors("fn bad() { let value: () = { 1 } }", &["E_TYPE_MISMATCH"]);
+    errors(
+        "fn good(flag: bool, x: i53) { let callback = match flag { true => || 0, false => || x + 1 }\n callback() }",
         &[],
     );
 }

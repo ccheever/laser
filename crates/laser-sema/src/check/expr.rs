@@ -15,6 +15,23 @@ impl Checker<'_> {
         self.expr_context(e, None, true)
     }
     fn expr_context(&mut self, e: &Expr, expected: Option<&Ty>, discard: bool) -> Ty {
+        let barrier = self.await_barrier;
+        // A nested statement cannot suspend while its enclosing expression retains operands.
+        if !matches!(
+            e.kind,
+            ExprKind::Block(_)
+                | ExprKind::If { .. }
+                | ExprKind::Match { .. }
+                | ExprKind::For { .. }
+                | ExprKind::While { .. }
+                | ExprKind::Loop { .. }
+                | ExprKind::Try(_)
+                | ExprKind::Await(_)
+                | ExprKind::Async(_)
+                | ExprKind::Closure { .. }
+        ) {
+            self.await_barrier += 1;
+        }
         let expected = expected.map(|t| self.infer.resolve(t));
         let ty = match &e.kind {
             ExprKind::Lit(l) => self.literal(l, expected.as_ref(), e.span),
@@ -41,6 +58,8 @@ impl Checker<'_> {
                     .map(|(i, e)| {
                         let t = self.expr(e, ts.get(i));
                         self.consume(e, &t);
+                        self.storable(&super::calls::strip_region(&t), e.span, false);
+                        self.escape_closure(e);
                         t
                     })
                     .collect::<Vec<_>>();
@@ -258,7 +277,9 @@ impl Checker<'_> {
             ExprKind::Cast { expr, ty } => {
                 let a = self.expr(expr, None);
                 let b = self.type_node(ty);
-                if !numeric(&a) || !numeric(&b) {
+                if a.is_error() || b.is_error() {
+                    Ty::Error
+                } else if !numeric(&a) || !numeric(&b) {
                     self.error(
                         "E_TYPE_MISMATCH",
                         e.span,
@@ -270,14 +291,13 @@ impl Checker<'_> {
                     b
                 }
             }
-            ExprKind::Block(b) => self.block(
-                b,
+            ExprKind::Block(b) => {
                 if discard {
-                    Some(&Ty::Unit)
+                    self.discard_block(b)
                 } else {
-                    expected.as_ref()
-                },
-            ),
+                    self.block(b, expected.as_ref())
+                }
+            }
             ExprKind::If { cond, then, else_ } => {
                 self.expr(cond, Some(&Ty::Bool));
                 let initial = self.flow.clone();
@@ -287,7 +307,11 @@ impl Checker<'_> {
                 } else {
                     expected.as_ref()
                 };
-                let a = self.block(then, want);
+                let a = if discard || else_.is_none() {
+                    self.discard_block(then)
+                } else {
+                    self.block(then, want)
+                };
                 let left = self.flow.clone();
                 self.flow = initial;
                 let b = else_
@@ -462,6 +486,8 @@ impl Checker<'_> {
             }
         }
         self.record(e.id, &ty);
+        self.record_closure_sources(e);
+        self.await_barrier = barrier;
         ty
     }
     fn numeric_pair(&mut self, lhs: &Expr, rhs: &Expr, expected: Option<&Ty>) -> (Ty, Ty) {
@@ -599,7 +625,7 @@ impl Checker<'_> {
             has_break: false,
         });
         let initial = self.flow.clone();
-        self.block(body, Some(&Ty::Unit));
+        self.discard_block(body);
         let mut after = self.flow.clone();
         after.terminated = initial.terminated;
         self.flow = self.merge_flow(&initial, &after);

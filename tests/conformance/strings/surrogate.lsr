@@ -1,6 +1,6 @@
 //! mode: check
 //! expect: error E_LONE_SURROGATE
 //! note: LLP 0001.002 §7: strings contain scalar values, not lone surrogates.
-//! status: unverified
+//! note: P12: main takes Caps and may return unit.
 
-fn main() { "\u{D800}" }
+fn main(caps: Caps) { "\u{D800}" }
