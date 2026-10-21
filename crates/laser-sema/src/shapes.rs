@@ -455,19 +455,23 @@ impl Checker<'_> {
                     .copied();
             }
         }
-        let matches = self
+        let candidates = self
             .tables
             .variants
             .get(def)
             .into_iter()
             .flatten()
-            .filter(|(_, ts)| ts.len() == 1 && substitute(&ts[0], &vars) == *source)
+            .filter(|(_, ts)| ts.len() == 1)
             .filter_map(|(_, ts)| {
                 self.tables
                     .from_impls
                     .get(&(ts[0].clone(), template.clone()))
-                    .copied()
+                    .map(|d| (*d, substitute(&ts[0], &vars)))
             })
+            .collect::<Vec<_>>();
+        let matches = candidates
+            .into_iter()
+            .filter(|(_, input)| self.infer.can_unify(input, source))
             .collect::<Vec<_>>();
         if matches.len() > 1 {
             self.error(
@@ -477,7 +481,9 @@ impl Checker<'_> {
             );
             return None;
         }
-        matches.first().copied()
+        let (method, input) = matches.first()?;
+        self.infer.unify(input, source);
+        Some(*method)
     }
     pub fn try_convert(&mut self, node: NodeId, source: &Ty, target: &Ty, span: Span) {
         if self.infer.unify(source, target) {

@@ -143,3 +143,28 @@ fn record_update_keeps_base_borrow_during_local_rebinding() {
     );
     has(&d, "E_INOUT_OVERLAP");
 }
+
+#[test]
+fn enum_from_honors_explicit_and_inferred_type_arguments() {
+    let prefix = "#[derive(From)] enum Wrapped<T> {Value(T)}\n";
+    let (_, d) = checked(&format!(
+        "{prefix}fn wrong()->Wrapped<i53> {{Wrapped.from<string>(1)}}"
+    ));
+    has(&d, "E_TYPE_MISMATCH");
+    for body in [
+        "let x=Wrapped.from<i53>(1)\n x",
+        "let x=Wrapped.from(1)\n x",
+        "Wrapped.from<i53>(1)",
+    ] {
+        let (_, d) = checked(&format!("{prefix}fn good()->Wrapped<i53> {{{body}}}"));
+        clean(&d);
+    }
+    let (_, d) = checked(&format!(
+        "{prefix}fn wrong() {{let _=Wrapped.from<i53,string>(1)}}"
+    ));
+    has(&d, "E_ARITY");
+    let (_, d) = checked(
+        "#[derive(From)] enum Ambiguous<T> {First(T),Second(i53)}\nfn bad() {let _=Ambiguous.from<i53>(1)}",
+    );
+    has(&d, "E_AMBIGUOUS_FROM");
+}

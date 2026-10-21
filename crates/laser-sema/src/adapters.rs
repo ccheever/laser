@@ -199,10 +199,11 @@ impl Checker<'_> {
         &mut self,
         e: &Expr,
         owner: DefId,
-        name: &str,
+        path: &Path,
         args: &[Expr],
         expected: Option<&Ty>,
     ) -> Option<Ty> {
+        let name = path.segments.last()?.name.name.as_str();
         if !matches!(name, "from" | "of") {
             return None;
         }
@@ -230,16 +231,13 @@ impl Checker<'_> {
         self.arity(1, args.len(), e.span);
         let arg = args.first()?;
         let source = self.expr(arg, None);
-        let template = self
-            .tables
-            .def_types
-            .get(&owner)
-            .cloned()
-            .unwrap_or(Ty::Error);
-        let target = expected
-            .filter(|t| matches!(t,Ty::Adt {def,..} if *def==owner))
-            .cloned()
-            .unwrap_or(template);
+        // @ref LLP 0001.019#3-data-shaping-two-generated-declaration-forms-and-one-derive — generated calls instantiate declarations like ordinary generic calls
+        let (target, _) = self.instantiate_adt(owner, path, expected);
+        if name == "from" {
+            if let Some(want) = expected {
+                self.expect(&target, want, e.span);
+            }
+        }
         let method = if name == "of" {
             self.tables
                 .trait_adapters
@@ -278,7 +276,7 @@ impl Checker<'_> {
         } else {
             signature.ret
         };
-        Some(ret)
+        Some(self.infer.resolve(&ret))
     }
 }
 fn replace_self(ty: &Ty, receiver: &Ty) -> Ty {
