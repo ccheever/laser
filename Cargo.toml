@@ -1,0 +1,29 @@
+[workspace]
+resolver = "3"
+members = [
+  "crates/laser-core",
+  "crates/laser-syntax",
+  "crates/laser-sema",
+  "crates/laser-pilot",
+  "crates/laser-cli",
+]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2024"
+license = "MIT"
+publish = false
+
+# Zero external crates: builds need no network, compile in seconds, and keep
+# derive machinery out of the hub crates. @ref LLP 0007#summary — decisions
+[workspace.dependencies]
+laser-core = { path = "crates/laser-core" }
+laser-syntax = { path = "crates/laser-syntax" }
+laser-sema = { path = "crates/laser-sema" }
+laser-pilot = { path = "crates/laser-pilot" }
+
+[profile.dev]
+opt-level = 1
+
+[profile.release]
+debug = 1

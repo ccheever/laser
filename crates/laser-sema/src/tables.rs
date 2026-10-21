@@ -1,0 +1,198 @@
+//! What sema knows after checking a package, keyed by `NodeId` and `DefId`.
+//!
+//! Pilot reads these tables beside the AST and never re-derives a fact sema
+//! already established. Queries answer from them. Unknown entries mean the
+//! node did not check; Pilot refuses to execute a closure containing one.
+//! @ref LLP 0001.003#2-diagnostics-and-the-query-service — queries answer from checked facts
+
+use std::collections::{HashMap, HashSet};
+
+use laser_core::{NodeId, Span};
+use laser_syntax::ast::{Form, ParamMode};
+
+use crate::types::{EffectSet, Ty};
+
+/// Identity of one declaration: an item, a parameter, a local, a field, a
+/// variant, a generic parameter, a method, a module, or a builtin.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct DefId(pub u32);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum DefKind {
+    Module,
+    Fn,
+    /// A record type; `form` is in `DefInfo::form`.
+    Record,
+    Enum,
+    Variant,
+    Trait,
+    Impl,
+    Resource,
+    Newtype,
+    Refinement,
+    /// An opaque builtin type (`List`, `Map`, `Clock`, …).
+    Builtin,
+    Const,
+    Test,
+    Field,
+    Param,
+    Local,
+    Generic,
+    /// A capability bound by `provide … as name`.
+    Provided,
+    /// A region bound by `region name { }`.
+    Region,
+    /// A loop label.
+    Label,
+}
+
+/// Item completeness. @ref LLP 0001.002#33-item-states-and-holes
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ItemState {
+    Complete,
+    /// Body is `todo`, or a callee in its closure is.
+    Incomplete,
+    /// Diagnostics were reported on it.
+    Invalid,
+}
+
+#[derive(Clone, Debug)]
+pub struct DefInfo {
+    pub kind: DefKind,
+    pub name: String,
+    /// `None` for builtins that have no source.
+    pub span: Option<Span>,
+    /// The declaring node, when there is one.
+    pub node: Option<NodeId>,
+    /// Enclosing module, impl, fn, or block declaration.
+    pub parent: Option<DefId>,
+    pub is_pub: bool,
+    /// For records: the resolved sharing form after the profile default.
+    pub form: Option<Form>,
+    /// For `#[builtin("…")]` types and `#[intrinsic("…")]` functions: the
+    /// name Pilot dispatches on.
+    pub builtin: Option<String>,
+    /// For params: the mode. Locals bound by `let mut` have `mutable`.
+    pub param_mode: Option<ParamMode>,
+    pub mutable: bool,
+    /// For items with bodies.
+    pub state: Option<ItemState>,
+}
+
+/// What a path or name resolved to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Res {
+    Def(DefId),
+    /// `self` inside a method, bound to this param def.
+    SelfValue(DefId),
+    /// A primitive type name (`i53`, `string`, …) used as a type.
+    Primitive,
+}
+
+/// A function's checked signature, for calls and for queries.
+#[derive(Clone, Debug)]
+pub struct FnSig {
+    pub def: DefId,
+    pub is_async: bool,
+    pub generics: Vec<DefId>,
+    pub self_mode: Option<ParamMode>,
+    pub params: Vec<(DefId, ParamMode, Ty)>,
+    pub ret: Ty,
+    /// Declared row, or inferred row for a private item.
+    pub effects: EffectSet,
+    /// Whether `effects` was declared in source or inferred.
+    pub effects_declared: bool,
+    pub uses: Vec<String>,
+    pub uses_declared: bool,
+}
+
+/// How a method call resolved: which function, and the instantiation of
+/// its generics (and of the receiver type's generics) at this call.
+#[derive(Clone, Debug)]
+pub struct MethodRes {
+    pub fn_def: DefId,
+    pub generic_args: Vec<Ty>,
+    /// `true` when the receiver is passed `own`, `inout`, or by view.
+    pub self_mode: Option<ParamMode>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum CaptureMode {
+    /// Copyable value duplicated into the closure.
+    Copy,
+    /// Owned value moved into the closure.
+    Move,
+    /// A view of the enclosing local; only legal in a non-escaping closure.
+    View,
+}
+
+#[derive(Clone, Debug)]
+pub struct ClosureInfo {
+    pub captures: Vec<(DefId, CaptureMode)>,
+    /// Stored, returned, or passed to an owned function type: must not
+    /// capture views. @ref LLP 0001.002#45-functions-closures-and-effects
+    pub escaping: bool,
+    pub effects: EffectSet,
+}
+
+/// One rule and how v0 enforces it, reported on every run.
+/// @ref LLP 0001.003#3-pilot — enforcement records
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Enforcement {
+    pub rule: &'static str,
+    pub mode: EnforcementMode,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum EnforcementMode {
+    Static,
+    Dynamic,
+    /// Pilot refuses programs that need this rule; `E_UNSUPPORTED` names it.
+    Unsupported,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Tables {
+    pub defs: Vec<DefInfo>,
+    /// Every path, name, and `self` occurrence.
+    pub resolutions: HashMap<NodeId, Res>,
+    /// Every expression, pattern, parameter, field, and type node.
+    pub types: HashMap<NodeId, Ty>,
+    pub fn_sigs: HashMap<DefId, FnSig>,
+    pub methods: HashMap<NodeId, MethodRes>,
+    /// Record and enum field types by (type def, field name), after substitution
+    /// is the caller's job; these are the declared types.
+    pub fields: HashMap<DefId, Vec<(String, Ty)>>,
+    /// Enum variants in declaration order: (variant def, payload types).
+    pub variants: HashMap<DefId, Vec<(DefId, Vec<Ty>)>>,
+    pub closures: HashMap<NodeId, ClosureInfo>,
+    /// Expression nodes whose evaluation moves an owned value out of a place.
+    pub moves: HashSet<NodeId>,
+    /// `using` and resource bindings that must be closed at block end, by block.
+    pub cleanups: HashMap<NodeId, Vec<DefId>>,
+    pub item_states: HashMap<DefId, ItemState>,
+    /// The `main` function, when the package has one.
+    pub main: Option<DefId>,
+    pub tests: Vec<DefId>,
+    pub enforcement: Vec<Enforcement>,
+}
+
+impl Tables {
+    pub fn def(&self, id: DefId) -> &DefInfo {
+        &self.defs[id.0 as usize]
+    }
+
+    pub fn add_def(&mut self, info: DefInfo) -> DefId {
+        let id = DefId(self.defs.len() as u32);
+        self.defs.push(info);
+        id
+    }
+
+    pub fn ty(&self, node: NodeId) -> Option<&Ty> {
+        self.types.get(&node)
+    }
+
+    pub fn res(&self, node: NodeId) -> Option<Res> {
+        self.resolutions.get(&node).copied()
+    }
+}

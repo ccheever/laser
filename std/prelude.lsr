@@ -1,0 +1,335 @@
+// The Laser prelude: every builtin type and function the v0 checker and
+// Pilot know, written as Laser signatures. Bodies are intrinsics the
+// evaluator implements by name. Items here are in scope in every module
+// without an import.
+//
+// This file is the contract for the library. The checker's Rust-side
+// builtin table mirrors it until the checker can read this file directly;
+// a test asserts the two agree.
+// @ref LLP 0007#summary — library decision
+// @ref LLP 0001.002#42-composite-types — library types with language support
+
+// ---------------------------------------------------------------------------
+// Core enums. `Option` and `Result` are ordinary enums with intrinsic helpers.
+
+pub enum Option<T> { None, Some(T) }
+
+impl Option<T> {
+  #[intrinsic("option.is_some")] fn is_some(self) -> bool
+  #[intrinsic("option.is_none")] fn is_none(self) -> bool
+  /// Traps with `E_UNWRAP_NONE` on `None`.
+  #[intrinsic("option.unwrap")] fn unwrap(own self) -> T ! {trap}
+  #[intrinsic("option.unwrap_or")] fn unwrap_or(own self, own default: T) -> T
+  #[intrinsic("option.ok_or")] fn ok_or<E>(own self, own err: E) -> Result<T, E>
+}
+
+pub enum Result<T, E> { Ok(T), Err(E) }
+
+impl Result<T, E> {
+  #[intrinsic("result.is_ok")] fn is_ok(self) -> bool
+  #[intrinsic("result.is_err")] fn is_err(self) -> bool
+  /// Traps with `E_UNWRAP_ERR` on `Err`.
+  #[intrinsic("result.unwrap")] fn unwrap(own self) -> T ! {trap}
+  #[intrinsic("result.ok")] fn ok(own self) -> Option<T>
+  #[intrinsic("result.err")] fn err(own self) -> Option<E>
+}
+
+// ---------------------------------------------------------------------------
+// Traits the compiler knows. v0 derives them for records and enums whose
+// members implement them; user `impl`s of these traits are conditional work.
+// @ref LLP 0001.002#46-generics-and-traits — the derivable set
+
+pub trait Eq { fn eq(self, other: Self) -> bool }
+pub trait Ord: Eq { fn cmp(self, other: Self) -> Ordering }
+pub trait Clone { fn clone(self) -> Self ! {alloc} }
+pub trait Debug { fn debug(self) -> string ! {alloc} }
+pub trait Display { fn display(self) -> string ! {alloc} }
+pub trait Default { fn default() -> Self }
+pub trait Hash { fn hash(self) -> u64 }
+
+pub enum Ordering { Less, Equal, Greater }
+
+// ---------------------------------------------------------------------------
+// Collections. `List`, `Map`, and `Set` are values: one owner, moved on
+// assignment, mutated through the owner or an `inout` view. Indexing yields
+// a place, never an owned copy; `.clone()` copies.
+// @ref LLP 0001.002#81-sharing-discipline — collections are values
+// @ref LLP 0001.002#5-expressions-and-statements — iteration order
+
+#[builtin("list")] pub value type List<T>
+
+impl List<T> {
+  #[intrinsic("list.empty")] fn empty() -> List<T>
+  #[intrinsic("list.len")] fn len(self) -> size
+  #[intrinsic("list.is_empty")] fn is_empty(self) -> bool
+  #[intrinsic("list.push")] fn push(inout self, own x: T) ! {alloc}
+  #[intrinsic("list.pop")] fn pop(inout self) -> Option<T>
+  #[intrinsic("list.insert")] fn insert(inout self, i: size, own x: T) ! {alloc, trap}
+  #[intrinsic("list.remove")] fn remove(inout self, i: size) -> T ! {trap}
+  #[intrinsic("list.clear")] fn clear(inout self)
+  #[intrinsic("list.extend")] fn extend(inout self, own other: List<T>) ! {alloc}
+  /// Copies the element out; `T: Clone`.
+  #[intrinsic("list.get")] fn get(self, i: size) -> Option<T> ! {alloc}
+  #[intrinsic("list.first")] fn first(self) -> Option<T> ! {alloc}
+  #[intrinsic("list.last")] fn last(self) -> Option<T> ! {alloc}
+  #[intrinsic("list.contains")] fn contains(self, x: T) -> bool
+  #[intrinsic("list.index_of")] fn index_of(self, x: T) -> Option<size>
+  #[intrinsic("list.slice")] fn slice(self, start: size, end: size) -> List<T> ! {alloc, trap}
+  #[intrinsic("list.reverse")] fn reverse(inout self)
+  /// Stable sort by `Ord`.
+  #[intrinsic("list.sort")] fn sort(inout self)
+  #[intrinsic("list.map")] fn map<U>(self, f: fn(T) -> U) -> List<U> ! {alloc}
+  #[intrinsic("list.filter")] fn filter(self, f: fn(T) -> bool) -> List<T> ! {alloc}
+  #[intrinsic("list.any")] fn any(self, f: fn(T) -> bool) -> bool
+  #[intrinsic("list.all")] fn all(self, f: fn(T) -> bool) -> bool
+  #[intrinsic("list.join")] fn join(self, sep: string) -> string ! {alloc}
+}
+
+/// Ordered by `K: Ord`; iteration is in key order.
+#[builtin("map")] pub value type Map<K, V>
+
+impl Map<K, V> {
+  #[intrinsic("map.empty")] fn empty() -> Map<K, V>
+  #[intrinsic("map.len")] fn len(self) -> size
+  #[intrinsic("map.is_empty")] fn is_empty(self) -> bool
+  /// Returns the previous value for the key.
+  #[intrinsic("map.insert")] fn insert(inout self, own k: K, own v: V) -> Option<V> ! {alloc}
+  #[intrinsic("map.remove")] fn remove(inout self, k: K) -> Option<V>
+  #[intrinsic("map.contains")] fn contains(self, k: K) -> bool
+  /// Copies the value out; `V: Clone`. Use `m[k]` for in-place access.
+  #[intrinsic("map.get")] fn get(self, k: K) -> Option<V> ! {alloc}
+  #[intrinsic("map.keys")] fn keys(self) -> List<K> ! {alloc}
+  #[intrinsic("map.values")] fn values(self) -> List<V> ! {alloc}
+  #[intrinsic("map.clear")] fn clear(inout self)
+}
+
+#[builtin("set")] pub value type Set<T>
+
+impl Set<T> {
+  #[intrinsic("set.empty")] fn empty() -> Set<T>
+  #[intrinsic("set.len")] fn len(self) -> size
+  #[intrinsic("set.insert")] fn insert(inout self, own x: T) -> bool ! {alloc}
+  #[intrinsic("set.remove")] fn remove(inout self, x: T) -> bool
+  #[intrinsic("set.contains")] fn contains(self, x: T) -> bool
+  #[intrinsic("set.to_list")] fn to_list(self) -> List<T> ! {alloc}
+}
+
+/// `a..b` and `a..=b` produce ranges over `i53` or `size`.
+#[builtin("range")] pub value type Range<T>
+
+// ---------------------------------------------------------------------------
+// Sharing forms and storage.
+// @ref LLP 0001.002#86-transitions — the transition table
+
+/// Immutable, shared, structural equality. Payload is deeply immutable data.
+#[builtin("frozen")] pub frozen type Frozen<T>
+
+impl Frozen<T> {
+  #[intrinsic("frozen.new")] fn new(own x: T) -> Frozen<T> ! {alloc}
+  /// A read-only view of the payload, valid in the enclosing access scope.
+  #[intrinsic("frozen.get")] fn get(self) -> []T
+  /// A fresh owned copy of the payload.
+  #[intrinsic("frozen.clone_payload")] fn clone_payload(self) -> T ! {alloc}
+}
+
+/// The library object with one field, for boxing a value.
+#[builtin("box")] pub object type Box<T> = { value: T }
+
+impl Box<T> {
+  #[intrinsic("box.new")] fn new(own x: T) -> Box<T> ! {alloc}
+}
+
+/// A region is bound by `region name { }`; `r.new(x)` stores a value in it
+/// and `promote(x)` deep-copies a region value into owned storage.
+#[builtin("region")] pub value type Region
+
+impl Region {
+  #[intrinsic("region.new")] fn new<T>(self, own x: T) -> T @self ! {alloc}
+  #[intrinsic("region.bytes")] fn bytes(self) -> size
+}
+
+#[intrinsic("promote")] pub fn promote<T>(x: T) -> T ! {alloc}
+
+/// A copyable, storable reference to a resource whose owner stays
+/// accountable. Every operation after the owner closes returns `Err(Closed)`.
+/// @ref LLP 0001.002#88-resources
+#[builtin("handle")] pub value type Handle<R>
+
+impl Handle<R> {
+  #[intrinsic("handle.is_open")] fn is_open(self) -> bool
+}
+
+/// The error every closed-resource operation returns.
+pub enum Closed { Closed }
+
+// ---------------------------------------------------------------------------
+// Async. Tasks exist only inside a `Scope`; closing the scope cancels and
+// awaits every child, then closes its resources, before the block ends.
+// @ref LLP 0001.002#11-async-tasks-and-cancellation
+
+/// The value of an `async` block or an `async fn` call before it is awaited.
+/// Must be awaited or spawned; it is not copyable.
+#[builtin("future")] pub value type Future<T>
+
+#[builtin("scope")] pub resource Scope {
+  #[intrinsic("scope.close")] fn close(own self) ! {async}
+}
+
+impl Scope {
+  #[intrinsic("scope.new")] fn new() -> Scope ! {alloc}
+  #[intrinsic("scope.handle")] fn handle(self) -> Handle<Scope>
+  /// Spawns a child task. The future must capture only owned values,
+  /// object/frozen handles, resource handles, and capability values.
+  #[intrinsic("scope.spawn")] fn spawn<T>(self, own body: Future<T>) -> Task<T> ! {alloc, async}
+  /// Requests cooperative cancellation of every child.
+  #[intrinsic("scope.cancel")] fn cancel(self)
+}
+
+impl Handle<Scope> {
+  /// `Err(Closed)` once the owning scope has closed.
+  #[intrinsic("scope_handle.spawn")] fn spawn<T>(self, own body: Future<T>) -> Result<Task<T>, Closed> ! {alloc, async}
+}
+
+pub enum Cancelled { Cancelled }
+
+/// A spawned task. Awaiting it yields its result or `Err(Cancelled)`.
+#[builtin("task")] pub resource Task<T> {
+  #[intrinsic("task.close")] fn close(own self) ! {async}
+}
+
+impl Task<T> {
+  #[intrinsic("task.join")] fn join(own self) -> Future<Result<T, Cancelled>> ! {async}
+  #[intrinsic("task.cancel")] fn cancel(self)
+  #[intrinsic("task.is_done")] fn is_done(self) -> bool
+}
+
+/// Lets other runnable tasks run before this one continues.
+#[intrinsic("yield_now")] pub fn yield_now() -> Future<()> ! {async}
+
+// ---------------------------------------------------------------------------
+// Capabilities. Opaque, copyable values that only trusted host primitives
+// construct. `main(caps: Caps)` receives the approved root; tests call
+// `Caps.fake()` for deterministic fakes.
+// @ref LLP 0001.002#91-capabilities-as-values
+
+#[builtin("caps")] pub value type Caps = {
+  clock: Clock,
+  net: Net,
+  console: Console,
+}
+
+impl Caps {
+  /// Test-only: deterministic fakes, fresh per call. `E_FORGED_CAPABILITY`
+  /// outside a `test` block.
+  #[intrinsic("caps.fake")] fn fake() -> Caps
+}
+
+#[builtin("clock")] pub value type Clock
+
+impl Clock {
+  /// Milliseconds since the program's epoch (0 under the fake).
+  #[intrinsic("clock.now")] fn now(self) -> i53 ! {io}
+  /// Resolves when the clock reaches `now + ms`; the fake advances only
+  /// through `advance` or the session's `clock` operation.
+  #[intrinsic("clock.sleep")] fn sleep(self, ms: i53) -> Future<()> ! {io, async}
+  /// Fake only: advance simulated time, delivering due sleeps in order.
+  #[intrinsic("clock.advance")] fn advance(self, ms: i53) ! {io}
+}
+
+pub frozen type Request = { method: string, url: string, body: bytes }
+pub frozen type Response = { status: i53, body: bytes }
+pub enum NetError { Timeout, Refused, Cancelled, Closed, Failed { message: string } }
+
+#[builtin("net")] pub value type Net
+
+impl Net {
+  /// Submits a request. Completion arrives when the host (or the fake's
+  /// `respond`) delivers it; cancellation yields `Err(NetError.Cancelled)`.
+  #[intrinsic("net.fetch")] fn fetch(self, req: Request) -> Future<Result<Response, NetError>> ! {io, async}
+  /// Fake only: completes the oldest pending fetch with this response, or
+  /// queues it for the next fetch. Delivery happens when the awaiting task
+  /// is next scheduled.
+  #[intrinsic("net.respond")] fn respond(self, status: i53, body: bytes) ! {io}
+  /// Fake only: completes the oldest pending fetch with this error.
+  #[intrinsic("net.fail")] fn fail(self, err: NetError) ! {io}
+  /// Fake only: the number of fetches submitted and not yet completed.
+  #[intrinsic("net.pending")] fn pending(self) -> size ! {io}
+  /// Fake only: requests seen so far, in submission order.
+  #[intrinsic("net.requests")] fn requests(self) -> List<Request> ! {io, alloc}
+}
+
+#[builtin("console")] pub value type Console
+
+impl Console {
+  #[intrinsic("console.print")] fn print(self, s: string) ! {io}
+  /// Fake only: everything printed so far.
+  #[intrinsic("console.output")] fn output(self) -> List<string> ! {io, alloc}
+}
+
+// ---------------------------------------------------------------------------
+// Strings and bytes.
+// @ref LLP 0001.002#7-strings-and-bytes
+
+impl string {
+  #[intrinsic("string.scalar_len")] fn scalar_len(self) -> size
+  #[intrinsic("string.byte_len")] fn byte_len(self) -> size
+  #[intrinsic("string.is_empty")] fn is_empty(self) -> bool
+  #[intrinsic("string.scalars")] fn scalars(self) -> List<u32> ! {alloc}
+  #[intrinsic("string.bytes")] fn bytes(self) -> bytes
+  #[intrinsic("string.concat")] fn concat(self, other: string) -> string ! {alloc}
+  #[intrinsic("string.contains")] fn contains(self, needle: string) -> bool
+  #[intrinsic("string.starts_with")] fn starts_with(self, prefix: string) -> bool
+  #[intrinsic("string.ends_with")] fn ends_with(self, suffix: string) -> bool
+  #[intrinsic("string.split")] fn split(self, sep: string) -> List<string> ! {alloc}
+  #[intrinsic("string.trim")] fn trim(self) -> string ! {alloc}
+  #[intrinsic("string.repeat")] fn repeat(self, n: size) -> string ! {alloc}
+  /// Validates UTF-8; `Err` names the first bad offset.
+  #[intrinsic("string.from_utf8")] fn from_utf8(b: bytes) -> Result<string, Utf8Error>
+  #[intrinsic("string.parse_i53")] fn parse_i53(self) -> Option<i53>
+}
+
+pub enum Utf8Error { InvalidAt { offset: size } }
+
+impl bytes {
+  #[intrinsic("bytes.len")] fn len(self) -> size
+  #[intrinsic("bytes.get")] fn get(self, i: size) -> Option<u8>
+  #[intrinsic("bytes.slice")] fn slice(self, start: size, end: size) -> bytes ! {alloc, trap}
+  #[intrinsic("bytes.concat")] fn concat(self, other: bytes) -> bytes ! {alloc}
+  #[intrinsic("bytes.to_list")] fn to_list(self) -> List<u8> ! {alloc}
+  #[intrinsic("bytes.from_list")] fn from_list(xs: List<u8>) -> bytes ! {alloc}
+}
+
+// ---------------------------------------------------------------------------
+// Numbers. Arithmetic operators trap on overflow; these are the explicit
+// alternatives. Every integer type has the same family.
+// @ref LLP 0001.002#6-numeric-semantics
+
+impl i53 {
+  #[intrinsic("int.wrapping_add")] fn wrapping_add(self, other: i53) -> i53
+  #[intrinsic("int.wrapping_sub")] fn wrapping_sub(self, other: i53) -> i53
+  #[intrinsic("int.wrapping_mul")] fn wrapping_mul(self, other: i53) -> i53
+  #[intrinsic("int.saturating_add")] fn saturating_add(self, other: i53) -> i53
+  #[intrinsic("int.saturating_sub")] fn saturating_sub(self, other: i53) -> i53
+  #[intrinsic("int.checked_add")] fn checked_add(self, other: i53) -> Option<i53>
+  #[intrinsic("int.checked_sub")] fn checked_sub(self, other: i53) -> Option<i53>
+  #[intrinsic("int.checked_mul")] fn checked_mul(self, other: i53) -> Option<i53>
+  #[intrinsic("int.checked_div")] fn checked_div(self, other: i53) -> Option<i53>
+  #[intrinsic("int.div_floor")] fn div_floor(self, other: i53) -> i53 ! {trap}
+  #[intrinsic("int.rem_euclid")] fn rem_euclid(self, other: i53) -> i53 ! {trap}
+  #[intrinsic("int.abs")] fn abs(self) -> i53 ! {trap}
+  #[intrinsic("int.min")] fn min(self, other: i53) -> i53
+  #[intrinsic("int.max")] fn max(self, other: i53) -> i53
+  #[intrinsic("int.to_string")] fn to_string(self) -> string ! {alloc}
+}
+
+impl f64 {
+  #[intrinsic("float.total_cmp")] fn total_cmp(self, other: f64) -> Ordering
+  #[intrinsic("float.is_nan")] fn is_nan(self) -> bool
+  #[intrinsic("float.floor")] fn floor(self) -> f64
+  #[intrinsic("float.ceil")] fn ceil(self) -> f64
+  #[intrinsic("float.sqrt")] fn sqrt(self) -> f64
+  #[intrinsic("float.to_string")] fn to_string(self) -> string ! {alloc}
+}
+
+/// Traps with `E_UNREACHABLE`.
+#[intrinsic("unreachable")] pub fn unreachable() -> Never ! {trap}

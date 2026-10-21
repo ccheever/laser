@@ -1,0 +1,9 @@
+[package]
+name = "laser-syntax"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+laser-core.workspace = true

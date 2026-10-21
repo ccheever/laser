@@ -76,3 +76,16 @@ replacement, device operations, and an OS port remain unassigned; compiler
 implementation and the existing deferred infrastructure remain deferred.
 High implementation cost alone is not a reason to discard a research idea
 with an interesting property or large potential benefit.
+
+## Scope movement — v0 implementation, 2026-10-21
+
+ccheever asked for the first working version of Laser to be built from the
+LLPs, delegating decisions to the orchestrating agent. [LLP 0007](../llp/0007-v0-implementation.plan.md)
+assigns that implementation: a `laser` executable that checks, formats,
+runs, and tests the subscription slice of LLP 0001 §8.2 under Pilot. This
+moves "a compiler, runtime, or backend" and "claims that sample syntax is
+accepted" off the list for the v0 subset only, and displaces the link to
+LLP 0006.039 in the working set. It unblocks M1 evidence and the M0 oracle.
+A compiler build/test gate joins `caps` only inside the 60-second budget.
+C lowering, Wasm, JavaScript emit, caching, the registry, and verification
+stay deferred.

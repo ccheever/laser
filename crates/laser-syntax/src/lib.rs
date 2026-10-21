@@ -1,0 +1,18 @@
+//! Lexing, parsing, and canonical printing of Laser source.
+//!
+//! Entry points: [`parse_file`] returns an AST plus every diagnostic the
+//! parser found, recovering at item boundaries so one bad item does not hide
+//! the rest; [`print_file`] writes the one canonical spelling that
+//! `laser fmt` enforces.
+//! @ref LLP 0001.003#1-the-laser-command — `laser fmt` is the canonical writer
+
+pub mod ast;
+pub mod lexer;
+pub mod parser;
+pub mod printer;
+pub mod token;
+
+pub use ast::File;
+pub use lexer::lex;
+pub use parser::parse_file;
+pub use printer::print_file;
