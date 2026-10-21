@@ -23,6 +23,7 @@ pub enum FutureKind {
         def: DefId,
         decl: Box<laser_syntax::ast::FnDecl>,
         env: Environment,
+        type_args: std::collections::HashMap<DefId, laser_sema::Ty>,
     },
     Runtime {
         resource: ResRef,

@@ -1,0 +1,21 @@
+//! mode: test
+//! expect: ok
+//! note: Inspected enforcement, test task lifecycle, region enter/promote/exit (38 bytes), root close, retention with no pending operations, passed test and summary. Handwritten JSON pins declaration order, tagged Some and decimal-string i64.
+#[derive(Schema)] value type Row = { name: string, wide: i64, maybe: Option<i53>, data: bytes }
+fn as_bytes(buf: []u8) -> bytes { buf.to_bytes() }
+test "record mapping has declaration order and owns its result" {
+  let input = b"{\"data\":\"eHl6\",\"maybe\":{\"tag\":\"Some\",\"payload\":[7]},\"wide\":\"9223372036854775807\",\"name\":\"row\"}"
+  let row = json.decode<Row>(input, json.limits()).unwrap()
+  assert row.name == "row"
+  assert row.wide == 9223372036854775807
+  assert row.data == b"xyz"
+  let dynamic = json.to_value(row)
+  assert json.from_value<Row>(dynamic).unwrap() == row
+  let mut out = List.empty()
+  json.encode(row, out)
+  assert as_bytes(out) == b"{\"name\":\"row\",\"wide\":\"9223372036854775807\",\"maybe\":{\"tag\":\"Some\",\"payload\":[7]},\"data\":\"eHl6\"}"
+  region r {
+    let in_region = json.decode_in<Row>(r, out, json.limits()).unwrap()
+    assert promote(in_region) == row
+  }
+}

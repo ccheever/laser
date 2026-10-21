@@ -44,9 +44,64 @@ pub(crate) fn field(world: &World, v: &Value, name: &str) -> RuntimeResult<Value
         .map(|(_, v)| v)
         .ok_or_else(|| Trap::type_error("record field"))
 }
+fn number_len(text: &str) -> Option<usize> {
+    let bytes = text.as_bytes();
+    let mut pos = 0;
+    if bytes.get(pos) == Some(&b'-') {
+        pos += 1;
+    }
+    match bytes.get(pos) {
+        Some(b'0') => pos += 1,
+        Some(b'1'..=b'9') => {
+            pos += 1;
+            while bytes.get(pos).is_some_and(u8::is_ascii_digit) {
+                pos += 1;
+            }
+        }
+        _ => return None,
+    }
+    if bytes.get(pos) == Some(&b'.') {
+        pos += 1;
+        let p = pos;
+        while bytes.get(pos).is_some_and(u8::is_ascii_digit) {
+            pos += 1;
+        }
+        if p == pos {
+            return None;
+        }
+    }
+    if matches!(bytes.get(pos), Some(b'e' | b'E')) {
+        pos += 1;
+        if matches!(bytes.get(pos), Some(b'+' | b'-')) {
+            pos += 1;
+        }
+        let p = pos;
+        while bytes.get(pos).is_some_and(u8::is_ascii_digit) {
+            pos += 1;
+        }
+        if p == pos {
+            return None;
+        }
+    }
+    Some(pos)
+}
+fn valid_number(text: &str) -> bool {
+    number_len(text) == Some(text.len())
+}
+
 pub(crate) fn exact_integer(text: &str) -> Option<i128> {
+    if !valid_number(text) {
+        return None;
+    }
     let (mantissa, exp) = text.split_once(['e', 'E']).unwrap_or((text, "0"));
-    let exp = exp.parse::<i64>().ok()?;
+    // Saturation bounds the work even for an exponent longer than a machine integer.
+    let exp = exp.parse::<i64>().unwrap_or_else(|_| {
+        if exp.starts_with('-') {
+            i64::MIN
+        } else {
+            i64::MAX
+        }
+    });
     let negative = mantissa.starts_with('-');
     let unsigned = mantissa.trim_start_matches('-');
     let (whole, frac) = unsigned.split_once('.').unwrap_or((unsigned, ""));
@@ -55,16 +110,16 @@ pub(crate) fn exact_integer(text: &str) -> Option<i128> {
     if digits.is_empty() {
         return Some(0);
     }
-    let scale = exp.checked_sub(frac.len() as i64)?;
+    let scale = exp.saturating_sub(frac.len() as i64);
     let integer = if scale < 0 {
-        let remove = usize::try_from(-scale).ok()?;
+        let remove = usize::try_from(scale.checked_neg()?).ok()?;
         let keep = digits.len().checked_sub(remove)?;
         if !digits[keep..].bytes().all(|b| b == b'0') {
             return None;
         }
         digits[..keep].to_string()
     } else {
-        if digits.len() as i64 + scale > 39 {
+        if scale > 39 || digits.len() > 39 - scale as usize {
             return None;
         }
         format!("{digits}{}", "0".repeat(scale as usize))
@@ -80,6 +135,9 @@ pub(super) fn invoke(world: &mut World, name: &str, args: &mut [Value]) -> Runti
             let lexeme = field(world, arg(args, 0)?, "lexeme")?;
             let lexeme = lexeme.as_str()?;
             if name == "number.to_f64" {
+                if !valid_number(lexeme) {
+                    return Err(Trap::type_error("JSON number"));
+                }
                 return Ok(Value::Float(
                     lexeme
                         .parse()
@@ -95,7 +153,7 @@ pub(super) fn invoke(world: &mut World, name: &str, args: &mut [Value]) -> Runti
             def: world.type_def("Limits", LIMITS),
             fields: vec![
                 ("max_bytes".into(), Value::size(1 << 20)),
-                ("max_depth".into(), Value::size(128)),
+                ("max_depth".into(), Value::size(64)),
             ],
         })),
         "json.parse" => {
@@ -124,7 +182,6 @@ pub(super) fn invoke(world: &mut World, name: &str, args: &mut [Value]) -> Runti
             };
             let mut parser = Parser {
                 text,
-                source: std::sync::Arc::from(text),
                 pos: 0,
                 depth: max_depth,
             };
@@ -137,13 +194,7 @@ pub(super) fn invoke(world: &mut World, name: &str, args: &mut [Value]) -> Runti
                 }
             });
             Ok(match result {
-                Ok(mut v) => {
-                    if let Value::JsonSource { start, end, .. } = &mut v {
-                        *start = 0;
-                        *end = text.len();
-                    }
-                    Value::ok(v)
-                }
+                Ok(v) => Value::ok(v),
                 Err(e) => Value::err(e),
             })
         }
@@ -165,7 +216,6 @@ pub(super) fn invoke(world: &mut World, name: &str, args: &mut [Value]) -> Runti
 }
 struct Parser<'a> {
     text: &'a str,
-    source: std::sync::Arc<str>,
     pos: usize,
     depth: usize,
 }
@@ -186,7 +236,21 @@ impl Parser<'_> {
         let b = self.text.as_bytes();
         while self.pos < b.len() {
             match b[self.pos] {
-                b'\\' => self.pos += 2,
+                b'\\' => {
+                    self.pos += 1;
+                    match b.get(self.pos) {
+                        Some(b'"' | b'\\' | b'/' | b'b' | b'f' | b'n' | b'r' | b't') => {
+                            self.pos += 1
+                        }
+                        Some(b'u')
+                            if b.get(self.pos + 1..self.pos + 5)
+                                .is_some_and(|hex| hex.iter().all(u8::is_ascii_hexdigit)) =>
+                        {
+                            self.pos += 5
+                        }
+                        _ => return Err(error(0, vec![Value::size(self.pos)])),
+                    }
+                }
                 b'"' => {
                     self.pos += 1;
                     return match Json::parse(&self.text[start..self.pos]) {
@@ -194,27 +258,17 @@ impl Parser<'_> {
                         _ => Err(error(0, vec![Value::size(start)])),
                     };
                 }
+                0..=0x1f => return Err(error(0, vec![Value::size(self.pos)])),
                 _ => self.pos += 1,
             }
         }
         Err(error(0, vec![Value::size(start)]))
     }
     fn value(&mut self, world: &mut World, depth: usize) -> Result<Value, Value> {
-        self.space();
-        let start = self.pos;
-        let value = self.value_inner(world, depth)?;
-        Ok(Value::JsonSource {
-            value: Box::new(value),
-            source: self.source.clone(),
-            start,
-            end: self.pos,
-        })
+        self.value_inner(world, depth)
     }
     fn value_inner(&mut self, world: &mut World, depth: usize) -> Result<Value, Value> {
         self.space();
-        if depth > self.depth {
-            return Err(error(1, vec![Value::string("max_depth")]));
-        }
         let start = self.pos;
         let bytes = self.text.as_bytes();
         match bytes.get(start) {
@@ -232,6 +286,10 @@ impl Parser<'_> {
             }
             Some(b'"') => Ok(node(3, vec![Value::string(self.string()?)])),
             Some(b'[') | Some(b'{') => {
+                // Depth counts containers, including an empty root container.
+                if depth >= self.depth {
+                    return Err(error(1, vec![Value::string("max_depth")]));
+                }
                 let object = bytes[start] == b'{';
                 let end = if object { b'}' } else { b']' };
                 self.pos += 1;
@@ -276,42 +334,8 @@ impl Parser<'_> {
                 Ok(node(if object { 5 } else { 4 }, vec![Value::List(entries)]))
             }
             Some(b'-' | b'0'..=b'9') => {
-                if bytes.get(self.pos) == Some(&b'-') {
-                    self.pos += 1;
-                }
-                match bytes.get(self.pos) {
-                    Some(b'0') => self.pos += 1,
-                    Some(b'1'..=b'9') => {
-                        self.pos += 1;
-                        while bytes.get(self.pos).is_some_and(u8::is_ascii_digit) {
-                            self.pos += 1;
-                        }
-                    }
-                    _ => return Err(error(0, vec![Value::size(start)])),
-                }
-                if bytes.get(self.pos) == Some(&b'.') {
-                    self.pos += 1;
-                    let p = self.pos;
-                    while bytes.get(self.pos).is_some_and(u8::is_ascii_digit) {
-                        self.pos += 1;
-                    }
-                    if p == self.pos {
-                        return Err(error(0, vec![Value::size(start)]));
-                    }
-                }
-                if matches!(bytes.get(self.pos), Some(b'e' | b'E')) {
-                    self.pos += 1;
-                    if matches!(bytes.get(self.pos), Some(b'+' | b'-')) {
-                        self.pos += 1;
-                    }
-                    let p = self.pos;
-                    while bytes.get(self.pos).is_some_and(u8::is_ascii_digit) {
-                        self.pos += 1;
-                    }
-                    if p == self.pos {
-                        return Err(error(0, vec![Value::size(start)]));
-                    }
-                }
+                self.pos += number_len(&self.text[start..])
+                    .ok_or_else(|| error(0, vec![Value::size(start)]))?;
                 Ok(node(
                     2,
                     vec![number(world, self.text[start..self.pos].into())],
@@ -322,12 +346,7 @@ impl Parser<'_> {
     }
 }
 pub(crate) fn print(world: &World, value: &Value) -> RuntimeResult<String> {
-    if let Value::JsonSource {
-        source, start, end, ..
-    } = value
-    {
-        return Ok(source[*start..*end].into());
-    }
+    let value = value.unjson();
     let Value::Enum {
         variant, payload, ..
     } = value
@@ -337,8 +356,15 @@ pub(crate) fn print(world: &World, value: &Value) -> RuntimeResult<String> {
     Ok(match variant {
         0 => "null".into(),
         1 => arg(payload, 0)?.as_bool()?.to_string(),
-        2 => field(world, arg(payload, 0)?, "lexeme")?.as_str()?.into(),
-        3 => Json::from(arg(payload, 0)?.as_str()?).to_string_compact(),
+        2 => {
+            let lexeme = field(world, arg(payload, 0)?, "lexeme")?;
+            let text = lexeme.as_str()?;
+            if !valid_number(text) {
+                return Err(Trap::type_error("JSON number"));
+            }
+            text.into()
+        }
+        3 => quote(arg(payload, 0)?.as_str()?),
         4 | 5 => {
             let Value::List(xs) = arg(payload, 0)? else {
                 return Err(Trap::type_error("JSON array/object"));
@@ -353,7 +379,7 @@ pub(crate) fn print(world: &World, value: &Value) -> RuntimeResult<String> {
                     };
                     parts.push(format!(
                         "{}:{}",
-                        Json::from(arg(pair, 0)?.as_str()?).to_string_compact(),
+                        quote(arg(pair, 0)?.as_str()?),
                         print(world, arg(pair, 1)?)?
                     ));
                 }
@@ -368,3 +394,29 @@ pub(crate) fn print(world: &World, value: &Value) -> RuntimeResult<String> {
         _ => return Err(Trap::type_error("JSON Value tag")),
     })
 }
+
+pub(crate) fn quote(text: &str) -> String {
+    use std::fmt::Write;
+    let mut out = String::from("\"");
+    for ch in text.chars() {
+        match ch {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\u{8}' => out.push_str("\\b"),
+            '\u{c}' => out.push_str("\\f"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if c < '\u{20}' => {
+                let _ = write!(out, "\\u{:04x}", c as u32);
+            }
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+
+#[cfg(test)]
+#[path = "json_tests.rs"]
+mod tests;

@@ -242,6 +242,7 @@ impl Checker<'_> {
                     found
                 }
                 Ty::Tuple(ts) => ts.iter().any(|t| visit(c, t, seen)),
+                Ty::Array(_, elem) => visit(c, elem, seen),
                 Ty::Region { inner, .. } => visit(c, inner, seen),
                 _ => false,
             }

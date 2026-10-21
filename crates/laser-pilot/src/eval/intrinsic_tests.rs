@@ -33,6 +33,10 @@ fn every_prelude_intrinsic_has_a_dispatch_path() {
         let task = scheduler
             .spawn_root(Box::new(move |cx| {
                 let mut evaluator = Evaluator::new(program, cx);
+                // Typed codecs require the checked instantiation in addition to dispatch.
+                evaluator
+                    .schema_types
+                    .push(laser_sema::Ty::Int(laser_sema::types::IntKind::I53));
                 let args = arguments(&mut evaluator, &name);
                 match evaluator.intrinsic(&name, args) {
                     Ok(value) => Ok(value),

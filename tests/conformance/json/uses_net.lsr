@@ -1,0 +1,12 @@
+//! mode: check
+//! expect: error E_CAPABILITY_NOT_PROVIDED@10:24
+//! note: Inspected the independent static diagnostic: the portable data seam cannot call a uses-net function without provide.
+async fn fetch() -> Result<Response, NetError> uses net {
+  let client = net.https_origin("https://api.realworld.show")?
+  let response = await client.get("/api/articles")
+  response
+}
+test "net must be provided" {
+  let response = await fetch()
+  let _ = response
+}
