@@ -278,6 +278,7 @@ impl Checker<'_> {
             }
         }
         self.finish_callable_contracts();
+        self.finish_read_capability_transfers();
         self.check_test_probes();
         self.current = None;
     }

@@ -17,6 +17,20 @@ impl Checker<'_> {
             }
         }
         self.self_ty = old;
+        let receiver_dependent = self
+            .tables
+            .fn_sigs
+            .iter()
+            .filter(|(m, _)| self.tables.def(**m).parent == Some(d))
+            .any(|(_, sig)| {
+                let ty = self.sig_ty(sig);
+                replace_self(&ty, &Ty::Error) != ty
+            });
+        if receiver_dependent {
+            // @ref LLP 0001.019#4-reusable-interfaces-seven-facets-hashed-with-authority-on-function-types — a shared record needs receiver-independent argument and result contracts
+            self.unsupported(span, "trait adapter with Self in an argument or result; the fixed Fns record cannot vary by receiver");
+            return;
+        }
         let mut info = builtins::info(DefKind::Record, "Fns", Some(d));
         info.form = Some(Form::Value);
         info.is_pub = self.tables.def(d).is_pub;
@@ -27,6 +41,26 @@ impl Checker<'_> {
         self.trait_records.insert(d, fns);
     }
     pub fn finish_adapters(&mut self) {
+        // Generated constructors are parented on the trait too. Freeze the source
+        // requirements before creating any constructor for any implementation.
+        let requirements = self
+            .trait_records
+            .keys()
+            .map(|trait_| {
+                let mut methods = self
+                    .tables
+                    .fn_sigs
+                    .keys()
+                    .copied()
+                    .filter(|d| {
+                        self.tables.def(*d).parent == Some(*trait_)
+                            && !self.tables.generated_bodies.contains_key(d)
+                    })
+                    .collect::<Vec<_>>();
+                methods.sort();
+                (*trait_, methods)
+            })
+            .collect::<std::collections::HashMap<_, _>>();
         for (trait_, receiver, methods, span) in self.trait_impls.clone() {
             let Some(fns) = self.trait_records.get(&trait_).copied() else {
                 continue;
@@ -39,15 +73,7 @@ impl Checker<'_> {
             }
             let mut fields = vec![];
             let mut chosen = vec![];
-            let mut requirements = self
-                .tables
-                .fn_sigs
-                .keys()
-                .copied()
-                .filter(|d| self.tables.def(*d).parent == Some(trait_))
-                .collect::<Vec<_>>();
-            requirements.sort();
-            for required in requirements {
+            for &required in &requirements[&trait_] {
                 let name = self.tables.def(required).name.clone();
                 let Some(method) = methods
                     .iter()
@@ -105,7 +131,8 @@ impl Checker<'_> {
                     capabilities: signature.uses.clone(),
                     unknown: false,
                 });
-                let mut ty = self.sig_ty(&signature);
+                // @ref LLP 0001.019#4-reusable-interfaces-seven-facets-hashed-with-authority-on-function-types — every receiver shares the trait's callable contract
+                let mut ty = required_type;
                 if let Ty::Fn { uses, .. } = &mut ty {
                     *uses = (!footprint.unknown).then_some(footprint.capabilities);
                 }
@@ -186,10 +213,11 @@ impl Checker<'_> {
         &mut self,
         e: &Expr,
         owner: DefId,
-        name: &str,
+        path: &Path,
         args: &[Expr],
         expected: Option<&Ty>,
     ) -> Option<Ty> {
+        let name = path.segments.last()?.name.name.as_str();
         if !matches!(name, "from" | "of") {
             return None;
         }
@@ -217,16 +245,13 @@ impl Checker<'_> {
         self.arity(1, args.len(), e.span);
         let arg = args.first()?;
         let source = self.expr(arg, None);
-        let template = self
-            .tables
-            .def_types
-            .get(&owner)
-            .cloned()
-            .unwrap_or(Ty::Error);
-        let target = expected
-            .filter(|t| matches!(t,Ty::Adt {def,..} if *def==owner))
-            .cloned()
-            .unwrap_or(template);
+        // @ref LLP 0001.019#3-data-shaping-two-generated-declaration-forms-and-one-derive — generated calls instantiate declarations like ordinary generic calls
+        let (target, _) = self.instantiate_adt(owner, path, expected);
+        if name == "from" {
+            if let Some(want) = expected {
+                self.expect(&target, want, e.span);
+            }
+        }
         let method = if name == "of" {
             self.tables
                 .trait_adapters
@@ -259,26 +284,13 @@ impl Checker<'_> {
             },
         );
         let signature = self.tables.fn_sigs[&method].clone();
-        for effect in &signature.effects.effects {
-            self.effect(*effect);
-        }
-        if let Some(caller) = self.current {
-            self.calls
-                .entry(caller)
-                .or_default()
-                .push(crate::check::CallEdge {
-                    callee: method,
-                    span: e.span,
-                    provided: self.provided.clone(),
-                    effect_args: std::collections::HashMap::new(),
-                });
-        }
+        self.record_generated_call(method, e.span);
         let ret = if name == "from" {
             target
         } else {
             signature.ret
         };
-        Some(ret)
+        Some(self.infer.resolve(&ret))
     }
 }
 fn replace_self(ty: &Ty, receiver: &Ty) -> Ty {

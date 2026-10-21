@@ -14,6 +14,7 @@ impl Checker<'_> {
         sig: &FnSig,
         vars: &HashMap<DefId, Ty>,
     ) {
+        self.read_capability_transfer(sig.def, span);
         self.record(node, &self.sig_ty(sig));
         let builtin = self.tables.def(sig.def).builtin.as_deref();
         let test_only = builtin

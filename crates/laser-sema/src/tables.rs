@@ -205,6 +205,9 @@ pub enum GeneratedBody {
     Patch {
         target: Ty,
         fields: Vec<String>,
+        // LANE-STUB: Pilot's generated patch evaluator must use operations for
+        // patch-name/target-name mapping, Set cloning, and nested conversions.
+        operations: Vec<ProjectionField>,
     },
     Variant {
         variant: DefId,

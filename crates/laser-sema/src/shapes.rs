@@ -163,7 +163,9 @@ impl Checker<'_> {
             *count -= 1;
             if let Some(t) = source_fields.get(&f.source) {
                 f.clone = !self.copyable(t)
-                    && (self.tables.def(source_def).form == Some(Form::Frozen) || *count > 0);
+                    && (patch
+                        || self.tables.def(source_def).form == Some(Form::Frozen)
+                        || *count > 0);
                 if f.clone {
                     self.require_trait(t, "Clone", path.span);
                 }
@@ -206,6 +208,7 @@ impl Checker<'_> {
                 GeneratedBody::Patch {
                     target: source.clone(),
                     fields: selected.iter().map(|f| f.source.clone()).collect(),
+                    operations: selected.clone(),
                 },
             );
             let frozen = self.tables.def(source_def).form == Some(Form::Frozen);
@@ -238,7 +241,8 @@ impl Checker<'_> {
             }
         } else {
             for (name, ty) in &source_fields {
-                if !selected.iter().any(|f| &f.source == name) && self.accountable(ty) {
+                // @ref LLP 0001.019#3-data-shaping-two-generated-declaration-forms-and-one-derive — an omitted generic payload may later own an obligation
+                if !selected.iter().any(|f| &f.source == name) && self.contains_obligation(ty) {
                     self.error(
                         "E_RESOURCE_UNCLOSED",
                         path.span,
@@ -454,19 +458,23 @@ impl Checker<'_> {
                     .copied();
             }
         }
-        let matches = self
+        let candidates = self
             .tables
             .variants
             .get(def)
             .into_iter()
             .flatten()
-            .filter(|(_, ts)| ts.len() == 1 && substitute(&ts[0], &vars) == *source)
+            .filter(|(_, ts)| ts.len() == 1)
             .filter_map(|(_, ts)| {
                 self.tables
                     .from_impls
                     .get(&(ts[0].clone(), template.clone()))
-                    .copied()
+                    .map(|d| (*d, substitute(&ts[0], &vars)))
             })
+            .collect::<Vec<_>>();
+        let matches = candidates
+            .into_iter()
+            .filter(|(_, input)| self.infer.can_unify(input, source))
             .collect::<Vec<_>>();
         if matches.len() > 1 {
             self.error(
@@ -476,7 +484,9 @@ impl Checker<'_> {
             );
             return None;
         }
-        matches.first().copied()
+        let (method, input) = matches.first()?;
+        self.infer.unify(input, source);
+        Some(*method)
     }
     pub fn try_convert(&mut self, node: NodeId, source: &Ty, target: &Ty, span: Span) {
         if self.infer.unify(source, target) {
@@ -485,6 +495,8 @@ impl Checker<'_> {
         let source = self.infer.resolve(source);
         let target = self.infer.resolve(target);
         if let Some(d) = self.derived_from(&source, &target, span) {
+            // @ref LLP 0001.019#3-data-shaping-two-generated-declaration-forms-and-one-derive — implicit From performs the same work as an explicit conversion
+            self.record_generated_call(d, span);
             self.tables.try_conversions.insert(node, d);
             if let Ty::Adt { args, .. } = target {
                 self.tables.try_conversion_args.insert(node, args);
@@ -499,6 +511,24 @@ impl Checker<'_> {
                     self.show(&target)
                 ),
             );
+        }
+    }
+    pub fn record_generated_call(&mut self, method: DefId, span: Span) {
+        let signature = self.tables.fn_sigs[&method].clone();
+        self.read_capability_transfer(method, span);
+        for effect in &signature.effects.effects {
+            self.effect(*effect);
+        }
+        if let Some(caller) = self.current {
+            self.calls
+                .entry(caller)
+                .or_default()
+                .push(crate::check::CallEdge {
+                    callee: method,
+                    span,
+                    provided: self.provided.clone(),
+                    effect_args: std::collections::HashMap::new(),
+                });
         }
     }
 }

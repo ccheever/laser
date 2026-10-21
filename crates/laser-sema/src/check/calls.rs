@@ -133,13 +133,8 @@ impl Checker<'_> {
             }
             if path.segments.len() == 2 {
                 if let Some(owner) = self.lookup(&path.segments[0].name.name) {
-                    if let Some(ty) = self.generated_conversion_call(
-                        e,
-                        owner,
-                        &path.segments[1].name.name,
-                        args,
-                        expected,
-                    ) {
+                    if let Some(ty) = self.generated_conversion_call(e, owner, path, args, expected)
+                    {
                         return ty;
                     }
                 }
@@ -201,8 +196,13 @@ impl Checker<'_> {
         if let ExprKind::Path(p) = &receiver.kind {
             if let Some(first) = p.segments.first() {
                 if let Some(owner) = self.lookup(&first.name.name) {
+                    let mut path = p.clone();
+                    path.segments.push(PathSegment {
+                        name: name.clone(),
+                        args: type_args.to_vec(),
+                    });
                     if let Some(ty) =
-                        self.generated_conversion_call(e, owner, &name.name, args, expected)
+                        self.generated_conversion_call(e, owner, &path, args, expected)
                     {
                         return ty;
                     }
@@ -479,6 +479,7 @@ impl Checker<'_> {
         expected: Option<&Ty>,
     ) -> Ty {
         let builtin = self.tables.def(sig.def).builtin.clone().unwrap_or_default();
+        self.read_capability_transfer(sig.def, e.span);
         self.check_obligation_intrinsic(&builtin, receiver.map(|(_, t)| t), e.span);
         if builtin == "unresolved.close" {
             self.error(

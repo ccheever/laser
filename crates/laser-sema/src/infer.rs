@@ -126,6 +126,14 @@ impl Infer {
             _ => false,
         }
     }
+    pub fn can_unify(&mut self, a: &Ty, b: &Ty) -> bool {
+        // Candidate selection must not constrain the next candidate. Keep fuel
+        // spent on every attempt so speculative work remains bounded.
+        let values = self.values.clone();
+        let matches = self.unify(a, b);
+        self.values = values;
+        matches
+    }
     // @ref LLP 0007#checker-policy-decisions-taken-during-integration--2026-10-21 — P4 is directional, unlike inference equality
     pub fn assignable(&mut self, got: &Ty, want: &Ty) -> bool {
         if !self.work() {

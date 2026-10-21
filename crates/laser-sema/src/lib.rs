@@ -50,10 +50,25 @@ pub fn check_package_with_stubs(
     paths: &[(FileId, String)],
     diags: &mut Diagnostics,
 ) -> Tables {
-    use laser_syntax::ast::{FnBody, ImplItem, Item, ItemKind, TraitItem};
-    fn stub(item: &mut Item) {
+    use laser_syntax::ast::{FnBody, ImplItem, Item, ItemKind, ParamMode, TraitItem};
+    use std::collections::HashSet;
+    // Finalize inferred declaration access before removing its source body. This
+    // prepass exports receiver modes only; caller body checking still uses holes.
+    let mut declaration_diags = Diagnostics::new();
+    let declarations = check::Checker::new(&mut declaration_diags).read_declarations(files, paths);
+    let inferred = declarations
+        .inferred_read_self
+        .iter()
+        .filter_map(|d| declarations.def(*d).node)
+        .collect::<HashSet<_>>();
+    fn stub(item: &mut Item, inferred: &HashSet<laser_core::NodeId>) {
         match &mut item.kind {
             ItemKind::Fn(f) => {
+                if inferred.contains(&item.id) {
+                    if let Some(receiver) = &mut f.self_param {
+                        receiver.mode = ParamMode::Read;
+                    }
+                }
                 if matches!(f.body, FnBody::Block(_)) {
                     f.body = FnBody::Todo(item.span);
                 }
@@ -61,20 +76,20 @@ pub fn check_package_with_stubs(
             ItemKind::Impl(im) => {
                 for m in &mut im.items {
                     if let ImplItem::Fn(i) = m {
-                        stub(i);
+                        stub(i, inferred);
                     }
                 }
             }
             ItemKind::Trait(t) => {
                 for m in &mut t.items {
                     if let TraitItem::Fn(i) = m {
-                        stub(i);
+                        stub(i, inferred);
                     }
                 }
             }
             ItemKind::Resource(r) => {
                 for i in &mut r.signatures {
-                    stub(i);
+                    stub(i, inferred);
                 }
             }
             _ => {}
@@ -84,9 +99,15 @@ pub fn check_package_with_stubs(
     for file in &mut files {
         if file.file != keep {
             for item in &mut file.items {
-                stub(item);
+                stub(item, &inferred);
             }
         }
     }
-    check_package_with_paths(&files, paths, diags)
+    let mut tables = check_package_with_paths(&files, paths, diags);
+    for (n, info) in tables.defs.iter().enumerate() {
+        if info.node.is_some_and(|n| inferred.contains(&n)) {
+            tables.inferred_read_self.insert(DefId(n as u32));
+        }
+    }
+    tables
 }

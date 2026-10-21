@@ -2,7 +2,7 @@
 // @ref LLP 0001.019#4-reusable-interfaces-seven-facets-hashed-with-authority-on-function-types — unknown is not empty
 use super::Checker;
 use crate::{infer::substitute, tables::*, types::*};
-use laser_core::NodeId;
+use laser_core::{NodeId, Span};
 use laser_syntax::ast::*;
 use std::collections::HashSet;
 
@@ -15,6 +15,38 @@ impl Footprint {
     }
 }
 impl Checker<'_> {
+    pub fn read_capability_transfer(&mut self, callee: DefId, span: Span) {
+        if let Some(owner) = self.current {
+            let read = self
+                .provided
+                .iter()
+                .filter(|name| {
+                    self.lookup(name)
+                        .is_some_and(|d| self.flow.read.contains(&d))
+                })
+                .cloned()
+                .collect::<Vec<_>>();
+            if !read.is_empty() {
+                self.read_capability_transfers
+                    .push((owner, callee, read, span));
+            }
+        }
+    }
+    pub fn finish_read_capability_transfers(&mut self) {
+        // @ref LLP 0001.019#2-read-only-access-a-read-mode-enforced-by-what-the-scope-touched — implicit uses arguments have unrestricted capability contracts
+        for (owner, callee, read, span) in self.read_capability_transfers.clone() {
+            self.current = Some(owner);
+            let uses = self
+                .tables
+                .fn_sigs
+                .get(&callee)
+                .map(|s| s.uses.clone())
+                .unwrap_or_default();
+            for cap in uses.iter().filter(|cap| read.contains(cap)) {
+                self.error("E_READ_ESCAPE", span, format!("read capability {cap} cannot be passed through unrestricted uses; pass it to an explicit read parameter"));
+            }
+        }
+    }
     pub fn footprint(&self, ty: &Ty, seen: &mut HashSet<DefId>) -> Footprint {
         let mut out = Footprint::default();
         match ty {
@@ -90,26 +122,39 @@ impl Checker<'_> {
     }
     // @ref LLP 0001.019#5-failure-isolation-a-child-instance-as-a-library-construct — no parent pointers cross the boundary
     pub fn check_instance(&mut self, e: &Expr, sig: &FnSig, args: &[Expr]) {
+        let mut valid = true;
         for arg in args.iter().take(2) {
             let item = matches!(arg.kind, ExprKind::Path(_))
                 && self
                     .place_def(arg)
                     .is_some_and(|d| self.tables.def(d).kind == DefKind::Fn);
             if !item {
+                valid = false;
                 self.error("E_OBJECT_ACROSS_INSTANCE",arg.span,"Instance.spawn requires function items for init and handle; closures and function-valued bindings may retain parent state");
             }
         }
-        let result = self.infer.resolve(&sig.ret);
-        if let Ty::Adt { args: result, .. } = result {
-            if let Some(Ty::Adt { args: messages, .. }) = result.first() {
-                for (name, ty) in ["Req", "Resp"].iter().zip(messages) {
-                    if let Some(path) = self.forbidden_path(ty, name, true, &mut HashSet::new()) {
-                        self.error("E_OBJECT_ACROSS_INSTANCE",e.span,format!("instance message {path} contains an object, view, resource, capability, or function; send handle-free data"));
+        self.pending_instances
+            .push((e.id, sig.ret.clone(), e.span, valid));
+    }
+    pub fn finish_instances(&mut self) {
+        // @ref LLP 0001.019#5-failure-isolation-a-child-instance-as-a-library-construct — later body constraints can reveal forbidden message storage
+        for (node, result, span, mut valid) in std::mem::take(&mut self.pending_instances) {
+            let result = self.infer.resolve(&result);
+            if let Ty::Adt { args: result, .. } = result {
+                if let Some(Ty::Adt { args: messages, .. }) = result.first() {
+                    for (name, ty) in ["Req", "Resp"].iter().zip(messages) {
+                        if let Some(path) = self.forbidden_path(ty, name, true, &mut HashSet::new())
+                        {
+                            valid = false;
+                            self.error("E_OBJECT_ACROSS_INSTANCE",span,format!("instance message {path} contains an object, view, resource, capability, function, or unresolved type; send handle-free data"));
+                        }
                     }
                 }
             }
+            if valid {
+                self.tables.recoverable.insert(node);
+            }
         }
-        self.tables.recoverable.insert(e.id);
     }
     fn effect_summary(&self, row: &EffectSet) -> String {
         let mut names = row
@@ -297,9 +342,6 @@ impl Checker<'_> {
                     && authority.capabilities.is_empty(),
             );
             self.tables.footprints.insert(d, authority.clone());
-            if !self.tables.def(d).is_pub {
-                continue;
-            }
             let bounds = sig
                 .generics
                 .iter()
@@ -392,7 +434,19 @@ impl Checker<'_> {
         for i in 0..self.tables.defs.len() {
             let d = DefId(i as u32);
             let info = self.tables.def(d);
-            if !info.is_pub || self.tables.summaries.contains_key(&d) {
+            if self.tables.summaries.contains_key(&d)
+                || (!info.is_pub
+                    && !matches!(
+                        info.kind,
+                        DefKind::Record
+                            | DefKind::Enum
+                            | DefKind::Trait
+                            | DefKind::Resource
+                            | DefKind::Newtype
+                            | DefKind::Refinement
+                            | DefKind::Const
+                    ))
+            {
                 continue;
             }
             let fields = self.tables.fields.get(&d).cloned().unwrap_or_default();

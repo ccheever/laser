@@ -13,6 +13,12 @@ mod expr;
 mod numeric;
 mod read_inference;
 
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum StorageOrigin {
+    Input { root: DefId, crossed: bool },
+    Unknown,
+}
+
 #[derive(Clone)]
 pub(crate) struct CallEdge {
     pub callee: DefId,
@@ -24,7 +30,7 @@ pub(crate) struct CallEdge {
 pub(crate) struct Flow {
     pub result_views: HashSet<DefId>,
     pub read: HashSet<DefId>,
-    pub origins: HashMap<DefId, Vec<(DefId, bool)>>,
+    pub origins: HashMap<DefId, Vec<StorageOrigin>>,
     pub moved: HashSet<DefId>,
     pub partial_moves: HashSet<(DefId, Vec<String>)>,
     pub resources: HashSet<DefId>,
@@ -55,13 +61,15 @@ pub(crate) struct Checker<'a> {
     pub contract_exits: HashMap<DefId, Vec<Flow>>,
     pub update_borrows: Vec<(DefId, Vec<String>)>,
     pub pending_trait_bounds: Vec<(Option<DefId>, Ty, String, Span)>,
+    pub pending_instances: Vec<(NodeId, Ty, Span, bool)>,
+    pub read_capability_transfers: Vec<(DefId, DefId, Vec<String>, Span)>,
     pub collection_types: Vec<(Option<DefId>, Ty, Span)>,
     pub non_total: HashSet<DefId>,
     pub refinement_checks: Vec<(DefId, Span)>,
     pub trait_records: HashMap<DefId, DefId>,
     pub trait_impls: Vec<(DefId, Ty, Vec<DefId>, Span)>,
     pub pending_shapes: HashMap<DefId, (Path, Vec<ShapeField>, bool)>,
-    pub storage_origins: HashMap<NodeId, Vec<(DefId, bool)>>,
+    pub storage_origins: HashMap<NodeId, Vec<StorageOrigin>>,
     pub tables: Tables,
     pub diags: &'a mut Diagnostics,
     pub prelude: DefId,
@@ -159,6 +167,8 @@ impl<'a> Checker<'a> {
             contract_exits: HashMap::new(),
             update_borrows: vec![],
             pending_trait_bounds: vec![],
+            pending_instances: vec![],
+            read_capability_transfers: vec![],
             collection_types: vec![],
             non_total: HashSet::new(),
             refinement_checks: vec![],
@@ -219,7 +229,15 @@ impl<'a> Checker<'a> {
             callable_erasures: vec![],
         }
     }
-    pub fn package(mut self, files: &[File], paths: &[(FileId, String)]) -> Tables {
+    pub fn read_declarations(mut self, files: &[File], paths: &[(FileId, String)]) -> Tables {
+        self.prepare_declarations(files, paths);
+        self.tables
+    }
+    fn prepare_declarations(
+        &mut self,
+        files: &[File],
+        paths: &[(FileId, String)],
+    ) -> HashMap<FileId, DefId> {
         let mut modules = HashMap::new();
         for f in files {
             let dir = paths
@@ -269,6 +287,10 @@ impl<'a> Checker<'a> {
         self.finish_shapes();
         self.finalize_read_parameters(files);
         self.infer_read_methods(files);
+        modules
+    }
+    pub fn package(mut self, files: &[File], paths: &[(FileId, String)]) -> Tables {
+        let modules = self.prepare_declarations(files, paths);
         self.finish_adapters();
         self.finish_nominal_modes();
         self.check_containment();
