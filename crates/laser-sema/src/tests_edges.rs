@@ -6,7 +6,11 @@ fn nested_builtin_types_and_numeric_method_families() {
         "numbers",
         vec![
             b.let_("x", Some("size"), b.int(1)),
-            b.es(b.method(b.name("x"), "checked_add", vec![b.int(2)])),
+            b.let_(
+                "checked",
+                None,
+                b.method(b.name("x"), "checked_add", vec![b.int(2)]),
+            ),
         ],
     )]);
     clean(&d);

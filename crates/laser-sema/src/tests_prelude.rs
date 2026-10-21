@@ -78,6 +78,8 @@ fn parsed_prelude_agrees_in_names_arity_modes_effects() {
                             .filter(|c| !c.is_whitespace())
                             .collect::<String>()
                             .replace("!{}", "")
+                            // Omitted callback returns mean unit in the prelude.
+                            .replace("->()", "")
                     };
                     let syntax_type = |ty: &Type| {
                         normalized(&source[ty.span.start as usize..ty.span.end as usize])

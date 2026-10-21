@@ -29,7 +29,7 @@ fn rejects(source: &str, code: &str) -> Diagnostics {
 #[test]
 fn branch_closure_captures_are_checked_at_await() {
     errors(
-        "async fn work(xs: []i53, flag: bool) { let f = if flag { || xs[0] } else { || 0 }\n await yield_now()\n assert f() == 1 }",
+        "async fn work(xs: []i53, flag: bool) { let f = if flag { || xs[0] } else { || 0 }\n let _ = await yield_now()\n assert f() == 1 }",
         &["E_CLOSURE_CAPTURES_VIEW", "E_UNSUPPORTED"],
     );
     for branch in [
@@ -38,7 +38,7 @@ fn branch_closure_captures_are_checked_at_await() {
         "if flag { if flag { || xs[0] } else { || 0 } } else { || ys[0] }",
     ] {
         let source = format!(
-            "async fn work(xs: []i53, ys: []i53, flag: bool) {{ let f = {branch}\n let alias = f.clone()\n let nested = || alias()\n await yield_now()\n assert nested() == 1 }}"
+            "async fn work(xs: []i53, ys: []i53, flag: bool) {{ let f = {branch}\n let alias = f.clone()\n let nested = || alias()\n let _ = await yield_now()\n assert nested() == 1 }}"
         );
         errors(
             &source,
@@ -82,11 +82,11 @@ fn local_and_owned_closures_remain_valid() {
         &[],
     );
     errors(
-        "async fn work(flag: bool) { let xs = [1]\n let f = if flag { || xs[0] } else { || 0 }\n await yield_now()\n assert f() == 1 }",
+        "async fn work(flag: bool) { let xs = [1]\n let f = if flag { || xs[0] } else { || 0 }\n let _ = await yield_now()\n assert f() == 1 }",
         &[],
     );
     errors(
-        "async fn work(xs: []i53, flag: bool) { { let f = if flag { || xs[0] } else { || 0 }\n assert f() == 1 }\n await yield_now() }",
+        "async fn work(xs: []i53, flag: bool) { { let f = if flag { || xs[0] } else { || 0 }\n assert f() == 1 }\n let _ = await yield_now() }",
         &["E_UNSUPPORTED"],
     );
 }
@@ -467,5 +467,8 @@ fn byte(n: i64, high: bool) -> u8 ! {trap} {
             &[],
         );
     }
-    errors("fn bad() { i53.try_from(true) }", &["E_TYPE_MISMATCH"]);
+    errors(
+        "fn bad() { let _ = i53.try_from(true) }",
+        &["E_TYPE_MISMATCH"],
+    );
 }

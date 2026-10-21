@@ -308,6 +308,9 @@ impl Checker<'_> {
             "net" => "Net",
             "clock" => "Clock",
             "console" => "Console",
+            "random" => "Random",
+            "env" => "Env",
+            "fs" => "Fs",
             _ => return None,
         };
         Some(self.builtin_ty(ty, vec![]))
@@ -337,6 +340,7 @@ impl Checker<'_> {
                             | DefKind::Resource
                             | DefKind::Builtin
                             | DefKind::Newtype
+                            | DefKind::Refinement
                     ) {
                         let args = p
                             .segments
@@ -433,6 +437,13 @@ impl Checker<'_> {
                 }
             }
         };
+        if matches!(
+            self.adt_name(&ty),
+            Some("Map" | "Set" | "HashMap" | "HashSet")
+        ) {
+            self.collection_types
+                .push((self.current, ty.clone(), t.span));
+        }
         if matches!(ty, Ty::Adt { .. }) {
             self.storable(&crate::check::calls::strip_region(&ty), t.span, false);
         }

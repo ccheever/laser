@@ -2,9 +2,11 @@ use crate::{builtins, infer::Infer, tables::*, types::*};
 use laser_core::{FileId, NodeId, Span, diag::Diagnostics};
 use laser_syntax::ast::*;
 use std::collections::{HashMap, HashSet};
+mod amendments;
 mod blocks;
 mod callable;
 pub(crate) mod calls;
+mod contracts;
 mod expr;
 mod numeric;
 
@@ -37,6 +39,13 @@ pub(crate) struct Loop {
     pub exits: Vec<Flow>,
 }
 pub(crate) struct Checker<'a> {
+    #[cfg(test)]
+    pub inference_budget: usize,
+    pub contract_context: Option<bool>,
+    pub contract_old: bool,
+    pub collection_types: Vec<(Option<DefId>, Ty, Span)>,
+    pub non_total: HashSet<DefId>,
+    pub refinement_checks: Vec<(DefId, Span)>,
     pub tables: Tables,
     pub diags: &'a mut Diagnostics,
     pub prelude: DefId,
@@ -119,6 +128,13 @@ impl<'a> Checker<'a> {
             }
         }
         Self {
+            #[cfg(test)]
+            inference_budget: crate::infer::INFERENCE_BUDGET,
+            contract_context: None,
+            contract_old: false,
+            collection_types: vec![],
+            non_total: HashSet::new(),
+            refinement_checks: vec![],
             tables,
             diags,
             prelude,
@@ -214,6 +230,7 @@ impl<'a> Checker<'a> {
                 }
             }
         }
+        self.finish_nominal_modes();
         self.check_containment();
         self.constants(files);
         for f in files {
@@ -224,7 +241,9 @@ impl<'a> Checker<'a> {
                 }
             }
         }
+        self.check_collection_types();
         self.finish_effects();
+        self.finish_refinements();
         self.finish_states();
         for rule in [
             "types",
@@ -266,7 +285,9 @@ impl<'a> Checker<'a> {
         self.tables
     }
     pub fn error(&mut self, code: &'static str, span: Span, msg: impl Into<String>) {
-        self.diags.error(code, span, msg);
+        let msg = msg.into();
+        self.diags.error(code, span, &msg);
+        self.divergence_hint(code, span, &msg);
         if let Some(d) = self.current {
             self.state(d, ItemState::Invalid);
         }
@@ -296,6 +317,9 @@ impl<'a> Checker<'a> {
         }
     }
     pub fn expect(&mut self, got: &Ty, want: &Ty, span: Span) -> Ty {
+        if self.infer.exhausted {
+            return Ty::Error;
+        }
         let a = self.infer.resolve(got);
         let b = self.infer.resolve(want);
         if self.infer.assignable(&a, &b) {
@@ -306,6 +330,9 @@ impl<'a> Checker<'a> {
                 } else {
                     &b
                 });
+        }
+        if self.infer.exhausted {
+            return Ty::Error;
         }
         let code = if matches!(a, Ty::Region { .. }) && !matches!(b, Ty::Region { .. }) {
             "E_REGION_ESCAPE"

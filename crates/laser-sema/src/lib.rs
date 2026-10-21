@@ -13,6 +13,7 @@ mod items;
 mod ownership;
 mod patterns;
 mod resolve;
+mod schema;
 pub mod tables;
 #[cfg(test)]
 mod tests;

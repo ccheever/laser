@@ -5,11 +5,38 @@ use crate::{
 };
 use std::collections::HashMap;
 
-#[derive(Default)]
+// @ref LLP 0001.018#34-functions-generics-and-dispatch — deterministic per-item fuel
+pub(crate) const INFERENCE_BUDGET: usize = 100_000;
 pub(crate) struct Infer {
     values: Vec<Option<Ty>>,
+    remaining: usize,
+    pub exhausted: bool,
+}
+impl Default for Infer {
+    fn default() -> Self {
+        Self {
+            values: vec![],
+            remaining: INFERENCE_BUDGET,
+            exhausted: false,
+        }
+    }
 }
 impl Infer {
+    pub fn with_budget(budget: usize) -> Self {
+        Self {
+            remaining: budget,
+            ..Self::default()
+        }
+    }
+    pub fn work(&mut self) -> bool {
+        if self.remaining == 0 {
+            self.exhausted = true;
+            false
+        } else {
+            self.remaining -= 1;
+            true
+        }
+    }
     pub fn fresh(&mut self) -> Ty {
         let id = self.values.len() as u32;
         self.values.push(None);
@@ -27,6 +54,9 @@ impl Infer {
         }
     }
     pub fn unify(&mut self, a: &Ty, b: &Ty) -> bool {
+        if !self.work() {
+            return false;
+        }
         let a = self.resolve(a);
         let b = self.resolve(b);
         if a == b || matches!(a, Ty::Error | Ty::Never) || matches!(b, Ty::Error | Ty::Never) {
@@ -92,6 +122,9 @@ impl Infer {
     }
     // @ref LLP 0007#checker-policy-decisions-taken-during-integration--2026-10-21 — P4 is directional, unlike inference equality
     pub fn assignable(&mut self, got: &Ty, want: &Ty) -> bool {
+        if !self.work() {
+            return false;
+        }
         let got = self.resolve(got);
         let want = self.resolve(want);
         match (&got, &want) {
@@ -126,6 +159,9 @@ impl Infer {
         self.combine(a, b, true)
     }
     fn combine(&mut self, a: &Ty, b: &Ty, upper: bool) -> Option<Ty> {
+        if !self.work() {
+            return None;
+        }
         let a = self.resolve(a);
         let b = self.resolve(b);
         if a == Ty::Never {
