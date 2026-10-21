@@ -2,7 +2,7 @@
 //! @ref LLP 0001.002#85-legal-combinations — storage containment matrix
 use crate::{
     builtins,
-    check::{Checker, Flow},
+    check::{Checker, Flow, StorageOrigin},
     infer::{map_ty, substitute},
     tables::*,
     types::*,
@@ -779,12 +779,17 @@ impl Checker<'_> {
             joined.sort();
             joined.dedup();
         }
-        let mut origins = a.origins.clone();
-        for (d, os) in &b.origins {
-            let entry = origins.entry(*d).or_default();
-            entry.extend(os);
+        let mut origins = HashMap::new();
+        for d in a.origins.keys().chain(b.origins.keys()) {
+            let original = vec![StorageOrigin::Input {
+                root: *d,
+                crossed: false,
+            }];
+            let mut entry = a.origins.get(d).unwrap_or(&original).clone();
+            entry.extend(b.origins.get(d).unwrap_or(&original));
             entry.sort();
             entry.dedup();
+            origins.insert(*d, entry);
         }
         Flow {
             result_views: a.result_views.union(&b.result_views).copied().collect(),

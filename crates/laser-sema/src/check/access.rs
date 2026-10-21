@@ -1,7 +1,7 @@
 //! Read permissions and single-owner view provenance are flow facts, not nominal types.
 // @ref LLP 0001.019#2-read-only-access-a-read-mode-enforced-by-what-the-scope-touched — clones retain handle permissions
 // @ref LLP 0001.019#1-zero-copy-apis-a-view-result-with-exactly-one-origin — a call's loan and its result's loan differ
-use super::Checker;
+use super::{Checker, StorageOrigin};
 use crate::{infer::substitute, tables::*, types::*};
 use laser_core::{Diagnostic, NodeId, Rewrite, RewriteEdit, Span};
 use laser_syntax::ast::*;
@@ -150,11 +150,17 @@ impl Checker<'_> {
         } else {
             self.flow.read.remove(&d);
         }
-        if let Some(origins) = self.storage_origins.get(&e.id).cloned() {
-            self.flow.origins.insert(d, origins);
-        } else {
-            self.flow.origins.remove(&d);
-        }
+        self.bind_storage_origin(d, e);
+    }
+    pub fn bind_storage_origin(&mut self, d: DefId, e: &Expr) {
+        // @ref LLP 0001.019#1-zero-copy-apis-a-view-result-with-exactly-one-origin — a fresh alternative must survive a branch union
+        let origins = self
+            .storage_origins
+            .get(&e.id)
+            .cloned()
+            .filter(|os| !os.is_empty())
+            .unwrap_or_else(|| vec![StorageOrigin::Unknown]);
+        self.flow.origins.insert(d, origins);
     }
     pub fn pattern_access(&mut self, p: &Pattern, source: &Expr) {
         let mut ids = vec![p.id];
@@ -223,12 +229,12 @@ impl Checker<'_> {
         }
         if let ExprKind::Path(_) = &e.kind {
             if let Some(d) = self.place_def(e) {
-                let origins = self
-                    .flow
-                    .origins
-                    .get(&d)
-                    .cloned()
-                    .unwrap_or_else(|| vec![(d, false)]);
+                let origins = self.flow.origins.get(&d).cloned().unwrap_or_else(|| {
+                    vec![StorageOrigin::Input {
+                        root: d,
+                        crossed: false,
+                    }]
+                });
                 self.storage_origins.insert(e.id, origins);
             }
         } else if !matches!(e.kind, ExprKind::RecordUpdate { .. })
@@ -243,14 +249,16 @@ impl Checker<'_> {
                         .get(n)
                         .filter(|os| !os.is_empty())
                         .cloned()
-                        .unwrap_or_else(|| vec![(DefId(u32::MAX), true)])
+                        .unwrap_or_else(|| vec![StorageOrigin::Unknown])
                 })
                 .collect::<Vec<_>>();
             if matches!(e.kind, ExprKind::Field { .. } | ExprKind::Index { .. })
                 && matches!(ty,Ty::Adt {def,..} if self.tables.def(*def).form==Some(Form::Object))
             {
-                for (_, crossed) in &mut origins {
-                    *crossed = true;
+                for origin in &mut origins {
+                    if let StorageOrigin::Input { crossed, .. } = origin {
+                        *crossed = true;
+                    }
                 }
             }
             origins.sort();
@@ -334,7 +342,7 @@ impl Checker<'_> {
         let valid = self
             .storage_origins
             .get(&e.id)
-            .is_some_and(|os| !os.is_empty() && os.iter().all(|(r, c)| Some(*r) == root && !*c));
+            .is_some_and(|os| !os.is_empty() && os.iter().all(|o| matches!(o, StorageOrigin::Input { root: r, crossed: false } if Some(*r) == root)));
         self.mark_view_return(e, d);
         if !valid {
             self.error("E_VIEW_ORIGIN",e.span,"returned view is not derived solely from storage the named input owns; return an index and let the caller slice, or copy");

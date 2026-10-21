@@ -302,6 +302,7 @@ impl Checker<'_> {
                     self.replace_place(target, &t);
                     if matches!(target.kind, ExprKind::Path(_)) {
                         self.bind_callable(d, value);
+                        self.bind_storage_origin(d, value);
                     }
                     if matches!(target.kind, ExprKind::Path(_)) {
                         self.bind_closure(d, value);

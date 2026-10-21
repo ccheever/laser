@@ -13,6 +13,12 @@ mod expr;
 mod numeric;
 mod read_inference;
 
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum StorageOrigin {
+    Input { root: DefId, crossed: bool },
+    Unknown,
+}
+
 #[derive(Clone)]
 pub(crate) struct CallEdge {
     pub callee: DefId,
@@ -24,7 +30,7 @@ pub(crate) struct CallEdge {
 pub(crate) struct Flow {
     pub result_views: HashSet<DefId>,
     pub read: HashSet<DefId>,
-    pub origins: HashMap<DefId, Vec<(DefId, bool)>>,
+    pub origins: HashMap<DefId, Vec<StorageOrigin>>,
     pub moved: HashSet<DefId>,
     pub partial_moves: HashSet<(DefId, Vec<String>)>,
     pub resources: HashSet<DefId>,
@@ -62,7 +68,7 @@ pub(crate) struct Checker<'a> {
     pub trait_records: HashMap<DefId, DefId>,
     pub trait_impls: Vec<(DefId, Ty, Vec<DefId>, Span)>,
     pub pending_shapes: HashMap<DefId, (Path, Vec<ShapeField>, bool)>,
-    pub storage_origins: HashMap<NodeId, Vec<(DefId, bool)>>,
+    pub storage_origins: HashMap<NodeId, Vec<StorageOrigin>>,
     pub tables: Tables,
     pub diags: &'a mut Diagnostics,
     pub prelude: DefId,

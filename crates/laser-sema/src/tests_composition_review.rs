@@ -31,3 +31,18 @@ fn generic_projections_cannot_discard_potential_obligations() {
     );
     clean(&d);
 }
+
+#[test]
+fn fresh_storage_is_preserved_in_origin_branch_unions() {
+    for body in [
+        "let mut x=p\n if b {x=bytes.from_list([1])}\n x.view()",
+        "let mut x=bytes.from_list([1])\n if b {x=p}\n x.view()",
+        "let mut x=p\n if b {x=p} else {x=bytes.from_list([1])}\n x.view()",
+        "let x=if b {p} else {bytes.from_list([1])}\n x.view()",
+    ] {
+        let (_, d) = checked(&format!("fn bad(p:bytes,b:bool)->[]u8 @p {{{body}}}"));
+        has(&d, "E_VIEW_ORIGIN");
+    }
+    let (_, d) = checked("fn good(p:bytes,b:bool)->[]u8 @p {let mut x=p\n if b {x=p}\n x.view()}");
+    clean(&d);
+}
