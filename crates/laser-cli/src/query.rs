@@ -22,11 +22,7 @@ pub(crate) fn execute_budget(
         let mut r = record("query", &laser_core::revision_of(&[]));
         r.set("query", kind);
         r.set("items", Json::Array(crate::divergences::items()));
-        r.set("status", "unknown");
-        r.set(
-            "reason",
-            "core divergence ledger has not landed in this lane",
-        );
+        r.set("version", 1i64);
         out.emit(r);
         return Ok(0);
     }

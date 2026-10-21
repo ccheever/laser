@@ -1,13 +1,6 @@
 //! Boundary to the syntax lane's versioned Rust/Laser divergence ledger.
 use laser_core::Json;
-pub(crate) struct Divergence {
-    pub id: &'static str,
-    pub rust: &'static str,
-    pub laser: &'static str,
-    pub reason: &'static str,
-}
-// LANE-STUB: use laser_core::divergence::LEDGER once the core API is available.
-const LEDGER: &[Divergence] = &[];
+use laser_core::divergence::LEDGER;
 pub(crate) fn items() -> Vec<Json> {
     LEDGER
         .iter()
@@ -24,6 +17,6 @@ pub(crate) fn items() -> Vec<Json> {
 pub(crate) fn human(id: &str) -> String {
     match LEDGER.iter().find(|d| d.id == id) {
         Some(d) => format!("(divergence {id}: {})", d.laser),
-        None => format!("(divergence {id}: Laser form unavailable; ledger not installed)"),
+        None => format!("(divergence {id}: not in the ledger)"),
     }
 }

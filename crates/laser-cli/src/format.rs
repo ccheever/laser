@@ -20,7 +20,7 @@ pub(crate) fn execute(paths: &[String], check: bool, out: &mut Output<'_>) -> Re
         let source = c.inputs.sources.get(file.file);
         // @ref LLP 0001.002#32-stable-identities-and-layout — syntax owns identity assignment
         let count = laser_syntax::assign_ids(file, &source.path);
-        assign_forms(file);
+        laser_syntax::assign_forms(file);
         let duplicates = laser_syntax::duplicate_ids(file);
         if !duplicates.is_empty() {
             for (span, id) in duplicates {
@@ -67,49 +67,6 @@ pub(crate) fn execute(paths: &[String], check: bool, out: &mut Output<'_>) -> Re
     }
 }
 
-// LANE-STUB: replace with laser_syntax::assign_forms when the syntax lane lands.
-// @ref LLP 0001.018#32-lexical-structure-and-grammar — canonical records expose their profile default
-fn assign_forms(file: &mut laser_syntax::ast::File) {
-    use laser_syntax::ast::*;
-    fn items(declarations: &mut [Item], default: Form) {
-        for item in declarations {
-            match &mut item.kind {
-                ItemKind::Type(t) if matches!(t.def, TypeDef::Record(_)) => {
-                    t.form.get_or_insert(default);
-                }
-                ItemKind::Impl(i) => {
-                    for member in &mut i.items {
-                        if let ImplItem::Fn(i) | ImplItem::Type(i) = member {
-                            items_one(i, default);
-                        }
-                    }
-                }
-                ItemKind::Trait(t) => {
-                    for member in &mut t.items {
-                        if let TraitItem::Fn(i) | TraitItem::Type(i) = member {
-                            items_one(i, default);
-                        }
-                    }
-                }
-                ItemKind::Resource(r) => items(&mut r.signatures, default),
-                _ => (),
-            }
-        }
-    }
-    fn items_one(item: &mut Item, default: Form) {
-        items(std::slice::from_mut(item), default);
-    }
-    let systems = file.profile.as_ref().is_some_and(|attr| {
-        attr.args
-            .iter()
-            .any(|arg| matches!(arg, AttrArg::Ident(i) if i.name == "systems"))
-    });
-    items(
-        &mut file.items,
-        if systems { Form::Value } else { Form::Object },
-    );
-}
-
 // @ref LLP 0001.002#3-modules-packages-and-visibility — materialization preserves existing item identities
 pub(crate) fn package(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
     use std::{fs, path::Path};
@@ -135,7 +92,7 @@ pub(crate) fn package(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
     }
     let file = &mut c.files[0];
     let assigned = laser_syntax::assign_ids(file, path);
-    assign_forms(file);
+    laser_syntax::assign_forms(file);
     let duplicates = laser_syntax::duplicate_ids(file);
     if !duplicates.is_empty() {
         for (span, id) in duplicates {
