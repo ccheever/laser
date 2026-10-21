@@ -2,7 +2,23 @@ use crate::{check::Checker, tables::*, types::*};
 use laser_syntax::ast::*;
 use std::collections::HashMap;
 impl Checker<'_> {
+    fn allow_statement_await(&mut self, e: &Expr) {
+        let e = if let ExprKind::Try(inner) = &e.kind {
+            inner
+        } else {
+            e
+        };
+        if self.await_barrier == 0 && matches!(e.kind, ExprKind::Await(_)) {
+            self.allowed_awaits.insert(e.id);
+        }
+    }
     pub fn block(&mut self, b: &Block, expected: Option<&Ty>) -> Ty {
+        self.block_context(b, expected, false)
+    }
+    pub fn discard_block(&mut self, b: &Block) -> Ty {
+        self.block_context(b, None, true)
+    }
+    fn block_context(&mut self, b: &Block, expected: Option<&Ty>, discard: bool) -> Ty {
         self.scopes.push(HashMap::new());
         let old_block = self.current_block;
         self.current_block = b.id;
@@ -10,7 +26,7 @@ impl Checker<'_> {
         let mut diverged = self.flow.terminated;
         for (n, s) in b.stmts.iter().enumerate() {
             let last = n + 1 == b.stmts.len();
-            result = self.stmt(s, if last { expected } else { None });
+            result = self.stmt(s, if last { expected } else { None }, last && !discard);
             if self.flow.terminated {
                 diverged = true;
             }
@@ -19,30 +35,36 @@ impl Checker<'_> {
         let scope = self.scopes.pop().unwrap_or_default();
         let cleanups = self.tables.cleanups.get(&b.id).cloned().unwrap_or_default();
         for d in cleanups {
-            self.flow.resources.remove(&d);
+            self.move_resource_place(d, &[]);
         }
         let mut locals = scope.values().copied().collect::<Vec<_>>();
         locals.sort();
         for d in &locals {
             if self.flow.resources.remove(d) {
+                self.move_resource_place(*d, &[]);
                 self.error("E_RESOURCE_UNCLOSED",b.span,format!("resource {} must be closed, returned, consumed by own, or bound with using",self.tables.def(*d).name));
             }
         }
         self.current_block = old_block;
         if diverged {
             result = Ty::Never;
+        } else if discard {
+            result = Ty::Unit;
         }
         self.record(b.id, &result);
         result
     }
-    fn stmt(&mut self, s: &Stmt, expected: Option<&Ty>) -> Ty {
+    fn stmt(&mut self, s: &Stmt, expected: Option<&Ty>, value_used: bool) -> Ty {
         match &s.kind {
             StmtKind::Expr(e) => {
-                let t = self.expr(e, expected);
-                if expected.is_some() {
+                self.allow_statement_await(e);
+                let t = if value_used {
+                    self.expr(e, expected)
+                } else {
+                    self.discard_expr(e)
+                };
+                if value_used {
                     self.consume(e, &t);
-                    self.escape_region(&t, None, e.span);
-                    self.escape_closure(e);
                 }
                 t
             }
@@ -53,6 +75,7 @@ impl Checker<'_> {
                 init,
             } => {
                 let want = ty.as_ref().map(|t| self.type_node(t));
+                self.allow_statement_await(init);
                 let got = self.expr(init, want.as_ref());
                 self.consume(init, &got);
                 self.pattern(pat, &got, *mutable);
@@ -77,6 +100,10 @@ impl Checker<'_> {
                     if let Some(close) = self.members.get(def).and_then(|m| m.get("close")).copied()
                     {
                         if let Some(caller) = self.current {
+                            if !self.async_ok {
+                                self.cleanup_checks
+                                    .push((caller, close, s.span, self.show(&ty)));
+                            }
                             self.calls.entry(caller).or_default().push(super::CallEdge {
                                 callee: close,
                                 span: s.span,
@@ -138,7 +165,7 @@ impl Checker<'_> {
                     }
                     self.flow.moved.remove(&d);
                     if self.accountable(&t) {
-                        self.flow.resources.insert(d);
+                        self.register_resource(d, &t);
                     }
                     if let Some(origin) = self.closure_origin(value) {
                         self.closure_origins.insert(d, origin);
@@ -173,7 +200,11 @@ impl Checker<'_> {
                     self.tables.resolutions.insert(b.id, Res::Def(d));
                     self.provided.push(b.name.name.clone());
                 }
-                let ty = self.block(body, expected);
+                let ty = if value_used {
+                    self.block(body, expected)
+                } else {
+                    self.discard_block(body)
+                };
                 self.provided.truncate(old);
                 self.scopes.pop();
                 ty
@@ -188,7 +219,11 @@ impl Checker<'_> {
                     None,
                 );
                 self.regions.push(d);
-                let t = self.block(body, expected);
+                let t = if value_used {
+                    self.block(body, expected)
+                } else {
+                    self.discard_block(body)
+                };
                 if self.contains_region(&t, d) {
                     self.error(
                         "E_REGION_ESCAPE",

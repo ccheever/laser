@@ -1,6 +1,5 @@
 //! mode: check
 //! expect: error E_TYPE_MISMATCH
 //! note: LLP 0001.002 §4.5: a function result matches its signature.
-//! status: unverified
 
 fn answer() -> i53 { true }

@@ -1,7 +1,7 @@
 //! mode: check
 //! expect: error E_UNTERMINATED_STRING
 //! note: LLP 0001.002 §2: a string needs a closing quote.
-//! status: unverified
+//! note: P12: main takes Caps and may return unit.
 
-fn main() { "unfinished
+fn main(caps: Caps) { "unfinished
 }

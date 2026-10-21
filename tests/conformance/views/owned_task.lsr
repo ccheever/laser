@@ -1,7 +1,6 @@
 //! mode: check
 //! expect: ok
 //! note: LLP 0007 item 10; LLP 0001.002 §4.5: a spawned task captures owned data.
-//! status: unverified
 
 fn work(scope: Handle<Scope>, own xs: List<i53>) {
  match scope.spawn(async { assert xs[0] == 1 }) { Ok(task) => task.close(), Err(_) => () }

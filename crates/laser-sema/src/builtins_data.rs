@@ -73,14 +73,14 @@ pub(crate) fn register_functions(b: &mut Builder<'_>) {
     b.function("Scope", "spawn", "T", Some(Default), &[("body", Own, "Future<T>")], "Task<T>", &[Alloc, Async], "scope.spawn");
     b.function("Scope", "cancel", "", Some(Default), &[], "()", &[], "scope.cancel");
     b.function("Handle<Scope>", "spawn", "T", Some(Default), &[("body", Own, "Future<T>")], "Result<Task<T>, Closed>", &[Alloc, Async], "scope_handle.spawn");
-    b.function("Task<T>", "close", "", Some(Own), &[], "()", &[Async], "task.close");
+    b.function("Task<T>", "close", "", Some(Own), &[], "()", &[], "task.close");
     b.function("Task<T>", "join", "", Some(Own), &[], "Future<Result<T, Cancelled>>", &[Async], "task.join");
     b.function("Task<T>", "cancel", "", Some(Default), &[], "()", &[], "task.cancel");
     b.function("Task<T>", "is_done", "", Some(Default), &[], "bool", &[], "task.is_done");
-    b.function("", "yield_now", "", None, &[], "Future<()>", &[Async], "yield_now");
+    b.function("", "yield_now", "", None, &[], "Future<Result<(), Cancelled>>", &[Async], "yield_now");
     b.function("Caps", "fake", "", None, &[], "Caps", &[], "caps.fake");
     b.function("Clock", "now", "", Some(Default), &[], "i53", &[Io], "clock.now");
-    b.function("Clock", "sleep", "", Some(Default), &[("ms", Default, "i53")], "Future<()>", &[Io, Async], "clock.sleep");
+    b.function("Clock", "sleep", "", Some(Default), &[("ms", Default, "i53")], "Future<Result<(), Cancelled>>", &[Io, Async], "clock.sleep");
     b.function("Clock", "advance", "", Some(Default), &[("ms", Default, "i53")], "()", &[Io], "clock.advance");
     b.function("Net", "fetch", "", Some(Default), &[("req", Default, "Request")], "Future<Result<Response, NetError>>", &[Io, Async], "net.fetch");
     b.function("Net", "respond", "", Some(Default), &[("status", Default, "i53"), ("body", Default, "bytes")], "()", &[Io], "net.respond");
@@ -130,5 +130,12 @@ pub(crate) fn register_functions(b: &mut Builder<'_>) {
     b.function("f64", "ceil", "", Some(Default), &[], "f64", &[], "float.ceil");
     b.function("f64", "sqrt", "", Some(Default), &[], "f64", &[], "float.sqrt");
     b.function("f64", "to_string", "", Some(Default), &[], "string", &[Alloc], "float.to_string");
+    b.function("[]T", "len", "T", Some(Default), &[], "size", &[], "view.len");
+    b.function("[]T", "is_empty", "T", Some(Default), &[], "bool", &[], "view.is_empty");
+    b.function("[]T", "get", "T", Some(Default), &[("i", Default, "size")], "Option<T>", &[], "view.get");
+    b.function("[]T", "to_list", "T", Some(Default), &[], "List<T>", &[Alloc], "view.to_list");
+    b.function("[]u8", "to_bytes", "", Some(Default), &[], "bytes", &[Alloc], "view.to_bytes");
+    b.function("", "trace_notify", "", None, &[("listener", Default, "i53"), ("payload", Default, "string")], "()", &[Io], "trace.notify");
+    b.function("", "trace_census", "", None, &[("label", Default, "string")], "()", &[Io], "trace.census");
     b.function("", "unreachable", "", None, &[], "Never", &[Trap], "unreachable");
 }

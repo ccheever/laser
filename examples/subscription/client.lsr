@@ -38,7 +38,7 @@ pub resource Subscription {
   watch: Watch,
   listener: Listener,
   task: Task<()>,
-  fn close(own self) ! {alloc, async, trap}
+  fn close(own self) ! {alloc, trap}
 }
 
 // @ref LLP 0001.002#11-async-tasks-and-cancellation — task-local cleanup owns cancellation
@@ -92,7 +92,7 @@ impl Registration {
 }
 
 impl Subscription {
-  fn close(own self) ! {alloc, async, trap} {
+  fn close(own self) ! {alloc, trap} {
     detach(self.client, self.watch, self.listener)
     self.task.cancel()
     self.task.close()

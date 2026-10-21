@@ -1,6 +1,5 @@
 //! mode: check
 //! expect: error E_REGION_ESCAPE
 //! note: LLP 0007 item 11; LLP 0001.002 §8.4: region storage cannot escape.
-//! status: unverified
 
 fn escaped() -> List<i53> { region scratch { return scratch.new([1]) } }

@@ -1,6 +1,6 @@
 //! mode: check
 //! expect: error E_FORGED_CAPABILITY
 //! note: LLP 0001.002 §9.1: fake roots are test-only.
-//! status: unverified
+//! note: P12: main takes Caps and may return unit.
 
-fn main() { let caps = Caps.fake() }
+fn main(caps: Caps) { let caps = Caps.fake() }

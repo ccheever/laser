@@ -1,7 +1,7 @@
 //! mode: check
 //! expect: ok
 //! note: LLP 0007 item 11; LLP 0001.002 §8.5: resources stay owned outside regions.
-//! status: unverified
+//! note: Pass-2 async cleanup requires async main; P12: main takes Caps and may return unit.
 
-fn main() { using scope = Scope.new()
+async fn main(caps: Caps) { using scope = Scope.new()
  region scratch { let data = scratch.new([1]) } }

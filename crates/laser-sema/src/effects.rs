@@ -2,7 +2,7 @@
 //! @ref LLP 0001.002#9-effects-and-capabilities — private inference, public contracts
 use crate::{check::Checker, tables::*, types::*};
 use laser_core::{Diagnostic, Rewrite, RewriteEdit};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 impl Checker<'_> {
     pub fn finish_effects(&mut self) {
         let mut inferred = self.direct.clone();
@@ -197,11 +197,29 @@ impl Checker<'_> {
                 *effects = inferred.get(&d).cloned().unwrap_or_default();
             }
         }
+        for (node, sources) in self.closure_sources.clone() {
+            let row = sources
+                .iter()
+                .filter_map(|n| self.tables.closures.get(n))
+                .fold(EffectSet::empty(), |row, c| row.union(&c.effects));
+            if let Some(Ty::Fn { effects, .. }) = self.tables.types.get_mut(&node) {
+                *effects = row;
+            }
+        }
         for (local, node) in self.closure_origins.clone() {
-            if let Some(c) = self.tables.closures.get(&node) {
-                if let Some(Ty::Fn { effects, .. }) = self.tables.def_types.get_mut(&local) {
-                    *effects = c.effects.clone();
-                }
+            let row = self
+                .tables
+                .closures
+                .get(&node)
+                .map(|c| c.effects.clone())
+                .or_else(|| match self.tables.ty(node) {
+                    Some(Ty::Fn { effects, .. }) => Some(effects.clone()),
+                    _ => None,
+                });
+            if let (Some(row), Some(Ty::Fn { effects, .. })) =
+                (row, self.tables.def_types.get_mut(&local))
+            {
+                *effects = row;
             }
         }
         for (node, res) in self.tables.resolutions.clone() {
@@ -242,7 +260,82 @@ impl Checker<'_> {
                 }
             }
         }
+        for (owner, close, span, resource) in self.cleanup_checks.clone() {
+            if self
+                .tables
+                .fn_sigs
+                .get(&close)
+                .is_some_and(|sig| sig.is_async || sig.effects.contains(Effect::Async))
+            {
+                self.current = Some(owner);
+                self.error(
+                    "E_AWAIT_OUTSIDE_ASYNC",
+                    span,
+                    format!("using requires an async context to close {resource}"),
+                );
+                if let Some(diag) = self.diags.items.last_mut() {
+                    diag.related.push(laser_core::diag::Related {
+                        span: self.tables.def(close).span.unwrap_or(span),
+                        note: format!("resource {resource} has asynchronous cleanup"),
+                    });
+                }
+            }
+        }
+        self.check_test_probes();
         self.current = None;
+    }
+    fn check_test_probes(&mut self) {
+        let mut test = HashSet::new();
+        let mut production = HashSet::new();
+        let mut edges = self
+            .calls
+            .iter()
+            .flat_map(|(owner, calls)| calls.iter().map(|call| (*owner, call.callee)))
+            .collect::<Vec<_>>();
+        for (n, info) in self.tables.defs.iter().enumerate() {
+            let d = DefId(n as u32);
+            if info.kind == DefKind::Test {
+                test.insert(d);
+            }
+            if info.span.is_some()
+                && info.kind == DefKind::Fn
+                && (info.is_pub || self.tables.main == Some(d))
+            {
+                production.insert(d);
+            }
+            if info.kind == DefKind::Fn && info.name.starts_with("closure#") {
+                if let Some(parent) = info.parent {
+                    edges.push((parent, d));
+                }
+            }
+        }
+        // A test listener may call probes through a private helper or a stored callback.
+        for (node, owner) in &self.node_owner {
+            if let Some(Res::Def(d)) = self.tables.res(*node) {
+                if self.tables.def(d).kind == DefKind::Fn {
+                    edges.push((*owner, d));
+                }
+            }
+        }
+        for reachable in [&mut test, &mut production] {
+            loop {
+                let mut changed = false;
+                for (owner, callee) in &edges {
+                    if reachable.contains(owner) {
+                        changed |= reachable.insert(*callee);
+                    }
+                }
+                if !changed {
+                    break;
+                }
+            }
+        }
+        for (owner, span, name) in self.test_probes.clone() {
+            if !test.contains(&owner) || production.contains(&owner) {
+                self.current = Some(owner);
+                self.unsupported(span, &format!("{name} outside tests"));
+            }
+        }
     }
     pub fn finish_states(&mut self) {
         loop {

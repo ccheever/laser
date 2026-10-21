@@ -142,7 +142,8 @@ impl Checker<'_> {
                         let want = fields.get(n).map(|(_, t)| substitute(t, &vars));
                         let t = self.expr(a, want.as_ref());
                         self.consume(a, &t);
-                        self.storable(&t, a.span, false);
+                        self.storable(&strip_region(&t), a.span, false);
+                        self.escape_closure(a);
                     }
                     let ct = Ty::Fn {
                         is_async: false,
@@ -162,6 +163,10 @@ impl Checker<'_> {
             }
         }
         let ty = self.expr(callee, None);
+        self.latent_call(callee);
+        self.function_value_call(e, &ty, args)
+    }
+    fn function_value_call(&mut self, e: &Expr, ty: &Ty, args: &[Expr]) -> Ty {
         if let Ty::Fn {
             is_async,
             params,
@@ -171,9 +176,15 @@ impl Checker<'_> {
         {
             self.arity(params.len(), args.len(), e.span);
             for (n, a) in args.iter().enumerate() {
-                self.expr(a, params.get(n));
+                let t = if let Some(want @ Ty::View { .. }) = params.get(n) {
+                    self.view_argument(a, want)
+                } else {
+                    self.expr(a, params.get(n))
+                };
+                if matches!(t, Ty::Fn { .. }) {
+                    self.escape_closure(a);
+                }
             }
-            self.latent_call(callee);
             if let Some(d) = self.current {
                 let row = self.direct.entry(d).or_default();
                 *row = row.union(effects);
@@ -190,7 +201,7 @@ impl Checker<'_> {
             if !ty.is_error() {
                 self.error(
                     "E_NOT_CALLABLE",
-                    callee.span,
+                    e.span,
                     format!("{} is not callable", self.show(&ty)),
                 );
             }
@@ -216,7 +227,10 @@ impl Checker<'_> {
                         DefKind::Record | DefKind::Enum | DefKind::Builtin | DefKind::Resource
                     )
                 });
-                if nominal || crate::builtins::primitive(&first.name.name).is_some() {
+                if nominal
+                    || (self.lookup(&first.name.name).is_none()
+                        && crate::builtins::primitive(&first.name.name).is_some())
+                {
                     let mut p = p.clone();
                     p.segments.push(PathSegment {
                         name: name.clone(),
@@ -254,6 +268,16 @@ impl Checker<'_> {
         } else {
             receiver_ty.clone()
         };
+        if let Ty::Adt { def, .. } = &plain {
+            if self.tables.fields.get(def).is_some_and(|fs| {
+                fs.iter()
+                    .any(|(n, t)| n == &name.name && matches!(t, Ty::Fn { .. }))
+            }) {
+                let ty = self.field(&plain, &name.name, name.span);
+                self.record(name.id, &ty);
+                return self.function_value_call(e, &ty, args);
+            }
+        }
         let mut candidates = self
             .tables
             .method_receivers
@@ -419,6 +443,35 @@ impl Checker<'_> {
         }
         Ty::Error
     }
+    fn view_argument(&mut self, e: &Expr, want: &Ty) -> Ty {
+        let Ty::View { mutable, elem } = want else {
+            return self.expr(e, Some(want));
+        };
+        let hint = if matches!(e.kind, ExprKind::List(_)) {
+            Some(self.builtin_ty("List", vec![*elem.clone()]))
+        } else {
+            None
+        };
+        let ty = self.expr(e, hint.as_ref());
+        let actual = match &ty {
+            Ty::Adt { args, .. } if self.adt_name(&ty) == Some("List") => args.first().cloned(),
+            Ty::Bytes if !mutable => Some(Ty::Int(IntKind::U8)),
+            Ty::View {
+                mutable: actual_mut,
+                elem,
+            } if !mutable || *actual_mut => Some(*elem.clone()),
+            _ => None,
+        };
+        if let Some(actual) = actual {
+            self.expect(&actual, elem, e.span);
+            if *mutable {
+                self.mutable_place(e, &ty);
+            }
+        } else {
+            self.expect(&ty, want, e.span);
+        }
+        ty
+    }
     fn apply_call(
         &mut self,
         e: &Expr,
@@ -455,13 +508,13 @@ impl Checker<'_> {
             let want = sig.params.get(n).map(|(_, _, t)| self.infer.resolve(t));
             let ty = if builtin == "promote" {
                 self.expr(a, None)
-            } else if matches!(a.kind, ExprKind::List(_)) && matches!(want, Some(Ty::View { .. })) {
-                if let Some(Ty::View { elem, .. }) = &want {
-                    let list = self.builtin_ty("List", vec![*elem.clone()]);
-                    self.expr(a, Some(&list))
-                } else {
-                    Ty::Error
-                }
+            } else if sig
+                .params
+                .get(n)
+                .is_some_and(|(_, mode, _)| *mode == ParamMode::Default)
+                && matches!(want, Some(Ty::View { .. }))
+            {
+                self.view_argument(a, want.as_ref().unwrap())
             } else if !builtin.is_empty()
                 && matches!(&a.kind, ExprKind::Closure { .. })
                 && matches!(&want, Some(Ty::Fn { .. }))
@@ -502,11 +555,13 @@ impl Checker<'_> {
                         self.escape_closure(a);
                     }
                     ParamMode::Inout => self.mutable_place(a, &ty),
+                    ParamMode::Default if matches!(ty, Ty::Fn { .. }) && builtin.is_empty() => {
+                        self.escape_closure(a)
+                    }
                     _ => {}
                 }
             }
             if matches!(builtin.as_str(), "scope.spawn" | "scope_handle.spawn") {
-                self.escape_closure(a);
                 self.latent_call(a);
             }
             if builtin == "frozen.new" {
@@ -534,6 +589,11 @@ impl Checker<'_> {
                 e.span,
                 "Caps.fake() is legal only in a test body",
             );
+        }
+        if matches!(builtin.as_str(), "trace.notify" | "trace.census") && !self.test {
+            if let Some(owner) = self.current {
+                self.test_probes.push((owner, e.span, builtin.clone()));
+            }
         }
         self.builtin_bounds(&builtin, receiver.map(|(_, t)| t), e.span);
         if let Some(d) = self.current {
@@ -612,6 +672,11 @@ impl Checker<'_> {
         self.infer.resolve(&result)
     }
     fn builtin_bounds(&mut self, name: &str, receiver: Option<&Ty>, span: Span) {
+        if let Some(Ty::View { elem, .. }) = receiver {
+            if matches!(name, "view.get" | "view.to_list") {
+                self.require_trait(elem, "Clone", span);
+            }
+        }
         let Some(Ty::Adt { args, .. }) = receiver else {
             return;
         };
@@ -637,20 +702,29 @@ impl Checker<'_> {
         }
     }
     pub fn latent_call(&mut self, e: &Expr) {
-        let callee = self
+        let mut callees = self
             .closure_origin(e)
-            .and_then(|n| self.closure_functions.get(&n).copied())
-            .or_else(|| {
-                self.place_def(e)
-                    .filter(|d| self.tables.def(*d).kind == DefKind::Fn)
-            });
-        if let (Some(caller), Some(callee)) = (self.current, callee) {
-            self.calls.entry(caller).or_default().push(CallEdge {
-                callee,
-                span: e.span,
-                provided: self.provided.clone(),
-                effect_args: HashMap::new(),
-            });
+            .into_iter()
+            .flat_map(|n| self.closure_leaves(n))
+            .filter_map(|n| self.closure_functions.get(&n).copied())
+            .collect::<Vec<_>>();
+        if let Some(d) = self
+            .place_def(e)
+            .filter(|d| self.tables.def(*d).kind == DefKind::Fn)
+        {
+            callees.push(d);
+        }
+        callees.sort();
+        callees.dedup();
+        if let Some(caller) = self.current {
+            for callee in callees {
+                self.calls.entry(caller).or_default().push(CallEdge {
+                    callee,
+                    span: e.span,
+                    provided: self.provided.clone(),
+                    effect_args: HashMap::new(),
+                });
+            }
         }
     }
     pub fn arity(&mut self, want: usize, got: usize, span: Span) {
@@ -766,6 +840,16 @@ fn receiver_match(template: &Ty, actual: &Ty, vars: &mut HashMap<DefId, Ty>) -> 
                 true
             }
         }
+        (
+            Ty::View {
+                mutable: a,
+                elem: aa,
+            },
+            Ty::View {
+                mutable: b,
+                elem: bb,
+            },
+        ) => (!a || *b) && receiver_match(aa, bb, vars),
         (Ty::Adt { def: a, args: aa }, Ty::Adt { def: b, args: bb }) => {
             a == b
                 && aa.len() == bb.len()
@@ -774,7 +858,7 @@ fn receiver_match(template: &Ty, actual: &Ty, vars: &mut HashMap<DefId, Ty>) -> 
         (a, b) => a == b,
     }
 }
-fn strip_region(ty: &Ty) -> Ty {
+pub(crate) fn strip_region(ty: &Ty) -> Ty {
     if let Ty::Region { inner, .. } = ty {
         strip_region(inner)
     } else {

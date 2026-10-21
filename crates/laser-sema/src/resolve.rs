@@ -85,7 +85,9 @@ impl Checker<'_> {
             self.error("E_UNRESOLVED_NAME", path.span, "empty path has no name");
             return None;
         };
-        if builtins::primitive(&first.name.name).is_some() {
+        if builtins::primitive(&first.name.name).is_some()
+            && self.lookup(&first.name.name).is_none()
+        {
             self.tables
                 .resolutions
                 .insert(first.name.id, Res::Primitive);
@@ -201,6 +203,22 @@ impl Checker<'_> {
                 Res::Def(d)
             },
         );
+        Some(d)
+    }
+    pub fn resolve_value_path(&mut self, path: &Path) -> Option<DefId> {
+        let mut d = self.resolve_path(path)?;
+        if path.segments.len() == 1
+            && self.tables.def(d).parent == Some(self.prelude)
+            && matches!(self.tables.def(d).name.as_str(), "Closed" | "Cancelled")
+        {
+            if let Some((variant, _)) = self.tables.variants.get(&d).and_then(|vs| vs.first()) {
+                d = *variant;
+                self.tables.resolutions.insert(path.id, Res::Def(d));
+                self.tables
+                    .resolutions
+                    .insert(path.segments[0].name.id, Res::Def(d));
+            }
+        }
         Some(d)
     }
     fn default_method(&self) -> Option<DefId> {
@@ -406,7 +424,7 @@ impl Checker<'_> {
             }
         };
         if matches!(ty, Ty::Adt { .. }) {
-            self.storable(&ty, t.span, false);
+            self.storable(&crate::check::calls::strip_region(&ty), t.span, false);
         }
         self.record(t.id, &ty);
         ty

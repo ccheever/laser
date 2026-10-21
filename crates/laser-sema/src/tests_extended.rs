@@ -335,7 +335,7 @@ fn v0_rejects_each_unimplemented_ast_surface() {
     assert!(t.item_states.values().any(|s| *s == ItemState::Invalid));
 }
 #[test]
-fn views_across_await_and_general_escape_are_refused() {
+fn views_across_await_are_refused_but_function_handles_copy() {
     let b = B::default();
     let mut f = b.fun(
         "awaiting",
@@ -349,7 +349,8 @@ fn views_across_await_and_general_escape_are_refused() {
     cb.ty = b.ft(vec![], b.ty("i53"));
     let mut f = b.fun("escape", vec![cb], "i53", vec![b.es(b.name("f"))]);
     function(&mut f).ret = Some(b.ft(vec![], b.ty("i53")));
-    has(&b.run(vec![f]).1, "E_UNSUPPORTED");
+    // P2: a function parameter is already a copyable managed handle.
+    clean(&b.run(vec![f]).1);
 }
 #[test]
 fn subscription_declarations_from_spec_17_1() {

@@ -19,7 +19,7 @@ impl Checker<'_> {
                 );
                 self.tables.resolutions.insert(p.id, Res::Def(d));
                 if self.accountable(&ty) && !self.pattern_view {
-                    self.flow.resources.insert(d);
+                    self.register_resource(d, &ty);
                 }
                 if let Some(sub) = sub {
                     self.pattern(sub, &ty, mutable);
@@ -156,7 +156,7 @@ impl Checker<'_> {
         self.record(p.id, &ty);
     }
     fn pattern_constructor(&mut self, path: &Path, ty: &Ty) -> Vec<(String, Ty)> {
-        let Some(d) = self.resolve_path(path) else {
+        let Some(d) = self.resolve_value_path(path) else {
             return vec![];
         };
         let parent = if self.tables.def(d).kind == DefKind::Variant {
@@ -180,6 +180,7 @@ impl Checker<'_> {
         arms: &[Arm],
         expected: Option<&Ty>,
         span: Span,
+        discard: bool,
     ) -> Ty {
         let ty = self.expr(scrutinee, None);
         let borrowed = self
@@ -192,7 +193,7 @@ impl Checker<'_> {
         if !borrowed {
             self.consume(scrutinee, &ty);
         }
-        let result = expected.cloned().unwrap_or_else(|| self.infer.fresh());
+        let mut result = expected.cloned().unwrap_or(Ty::Never);
         let initial = self.flow.clone();
         let mut flows = vec![];
 
@@ -207,8 +208,15 @@ impl Checker<'_> {
             if let Some(g) = &arm.guard {
                 self.expr(g, Some(&Ty::Bool));
             }
-            let t = self.expr(&arm.body, Some(&result));
-            self.consume(&arm.body, &t);
+            let t = if discard {
+                self.discard_expr(&arm.body)
+            } else {
+                self.expr(&arm.body, expected)
+            };
+            if !discard {
+                self.consume(&arm.body, &t);
+                result = self.join_types(&result, &t, arm.body.span);
+            }
             all_never &= t == Ty::Never;
             flows.push(self.flow.clone());
             self.scopes.pop();
@@ -228,6 +236,8 @@ impl Checker<'_> {
             .unwrap_or(initial);
         if all_never {
             Ty::Never
+        } else if discard {
+            Ty::Unit
         } else {
             self.infer.resolve(&result)
         }

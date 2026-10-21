@@ -3,7 +3,7 @@ use laser_core::{FileId, NodeId, Span, diag::Diagnostics};
 use laser_syntax::ast::*;
 use std::collections::{HashMap, HashSet};
 mod blocks;
-mod calls;
+pub(crate) mod calls;
 mod expr;
 
 #[derive(Clone)]
@@ -16,7 +16,9 @@ pub(crate) struct CallEdge {
 #[derive(Clone, Default)]
 pub(crate) struct Flow {
     pub moved: HashSet<DefId>,
+    pub partial_moves: HashSet<(DefId, Vec<String>)>,
     pub resources: HashSet<DefId>,
+    pub resource_fields: HashSet<(DefId, Vec<String>)>,
     pub terminated: bool,
 }
 #[derive(Clone)]
@@ -57,6 +59,14 @@ pub(crate) struct Checker<'a> {
     pub effect_checks: Vec<(NodeId, EffectSet, DefId, Span)>,
     pub closure_origins: HashMap<DefId, NodeId>,
     pub closure_functions: HashMap<NodeId, DefId>,
+    pub closure_sources: HashMap<NodeId, Vec<NodeId>>,
+    pub checked_escapes: HashSet<(NodeId, Span)>,
+    pub allowed_awaits: HashSet<NodeId>,
+    pub projecting: bool,
+    pub closing_self: Option<DefId>,
+    pub await_barrier: usize,
+    pub cleanup_checks: Vec<(DefId, DefId, Span, String)>,
+    pub test_probes: Vec<(DefId, Span, String)>,
 }
 impl<'a> Checker<'a> {
     pub fn new(diags: &'a mut Diagnostics) -> Self {
@@ -123,6 +133,14 @@ impl<'a> Checker<'a> {
             effect_checks: vec![],
             closure_origins: HashMap::new(),
             closure_functions: HashMap::new(),
+            closure_sources: HashMap::new(),
+            checked_escapes: HashSet::new(),
+            allowed_awaits: HashSet::new(),
+            projecting: false,
+            closing_self: None,
+            await_barrier: 0,
+            cleanup_checks: vec![],
+            test_probes: vec![],
         }
     }
     pub fn package(mut self, files: &[File], paths: &[(FileId, String)]) -> Tables {
@@ -196,7 +214,11 @@ impl<'a> Checker<'a> {
                 mode: EnforcementMode::Static,
             });
         }
-        for rule in ["view-across-await", "general-closure-escape"] {
+        for rule in [
+            "view-across-await",
+            "general-closure-escape",
+            "await-in-expression",
+        ] {
             self.tables.enforcement.push(Enforcement {
                 rule,
                 mode: EnforcementMode::Unsupported,
@@ -265,12 +287,56 @@ impl<'a> Checker<'a> {
         } else {
             "E_TYPE_MISMATCH"
         };
-        self.error(
-            code,
-            span,
-            format!("expected {}, found {}", self.show(&b), self.show(&a)),
-        );
+        let expected = self.show(&b);
+        let found = self.show(&a);
+        let message = if expected == found {
+            format!(
+                "incompatible types named {expected}; their declarations or type structure differ"
+            )
+        } else {
+            format!("expected {expected}, found {found}")
+        };
+        self.error(code, span, message);
         Ty::Error
+    }
+    pub fn join_types(&mut self, a: &Ty, b: &Ty, span: Span) -> Ty {
+        let a = self.infer.resolve(a);
+        let b = self.infer.resolve(b);
+        if a == Ty::Never {
+            return b;
+        }
+        if b == Ty::Never {
+            return a;
+        }
+        if let (
+            Ty::Fn {
+                is_async: aa,
+                params: ap,
+                ret: ar,
+                effects: ae,
+            },
+            Ty::Fn {
+                is_async: ba,
+                params: bp,
+                ret: br,
+                effects: be,
+            },
+        ) = (&a, &b)
+        {
+            if aa == ba
+                && ap.len() == bp.len()
+                && ap.iter().zip(bp).all(|(a, b)| self.infer.unify(a, b))
+                && self.infer.unify(ar, br)
+            {
+                return Ty::Fn {
+                    is_async: *aa,
+                    params: ap.iter().map(|t| self.infer.resolve(t)).collect(),
+                    ret: Box::new(self.infer.resolve(ar)),
+                    effects: ae.union(be),
+                };
+            }
+        }
+        self.expect(&a, &b, span)
     }
     pub fn effect(&mut self, e: Effect) {
         if let Some(d) = self.current {
@@ -341,14 +407,32 @@ impl<'a> Checker<'a> {
                 if *mutable { "mut " } else { "" },
                 self.show(elem)
             ),
-            Ty::Fn { params, ret, .. } => format!(
-                "fn({}) -> {}",
+            Ty::Fn {
+                params,
+                ret,
+                effects,
+                is_async,
+            } => format!(
+                "{}fn({}) -> {} ! {{{}}}",
+                if *is_async { "async " } else { "" },
                 params
                     .iter()
                     .map(|t| self.show(t))
                     .collect::<Vec<_>>()
                     .join(", "),
-                self.show(ret)
+                self.show(ret),
+                effects
+                    .effects
+                    .iter()
+                    .map(|e| e.name().to_string())
+                    .chain(
+                        effects
+                            .vars
+                            .iter()
+                            .map(|d| self.tables.def(*d).name.clone())
+                    )
+                    .collect::<Vec<_>>()
+                    .join(", ")
             ),
             Ty::Infer(_) => "unknown".into(),
             Ty::Error => "<error>".into(),

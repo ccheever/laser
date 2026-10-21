@@ -430,12 +430,13 @@ impl Checker<'_> {
         let sig = &self.tables.fn_sigs[&d];
         let valid = sig.params.len() == 1
             && self.adt_name(&sig.params[0].2) == Some("Caps")
-            && matches!(&sig.ret,Ty::Adt{args,..} if self.adt_name(&sig.ret)==Some("Result")&&args.len()==2&&args[0]==Ty::Unit);
+            && (sig.ret == Ty::Unit
+                || matches!(&sig.ret,Ty::Adt{args,..} if self.adt_name(&sig.ret)==Some("Result")&&args.len()==2&&args[0]==Ty::Unit));
         if !valid {
             self.error(
                 "E_TYPE_MISMATCH",
                 span,
-                "main must have signature fn main(caps: Caps) -> Result<(), E>",
+                "main must take caps: Caps and return () or Result<(), E>",
             );
         }
     }
@@ -473,6 +474,8 @@ impl Checker<'_> {
         self.test = matches!(i.kind, ItemKind::Test(_));
         self.async_ok = self.test;
         self.ret = Ty::Unit;
+        self.closing_self = None;
+        self.projecting = false;
         match &i.kind {
             ItemKind::Fn(f) => {
                 if let Some(sig) = self.tables.fn_sigs.get(&d).cloned() {
@@ -485,11 +488,20 @@ impl Checker<'_> {
                         .enumerate()
                         .filter(|(_, i)| {
                             i.parent == Some(d)
-                                && matches!(i.kind, DefKind::Param | DefKind::Provided)
+                                && (f.self_param.as_ref().is_some_and(|s| i.node == Some(s.id))
+                                    || f.params.iter().any(|p| i.node == Some(p.name.id))
+                                    || f.uses.iter().any(|n| i.node == Some(n.id)))
                         })
                         .map(|(n, i)| (i.name.clone(), DefId(n as u32)))
                         .collect::<Vec<_>>();
                     for (n, id) in defs {
+                        if n == "self"
+                            && f.name.name == "close"
+                            && sig.self_mode == Some(ParamMode::Own)
+                            && self.self_ty.as_ref().is_some_and(|t| self.resource(t))
+                        {
+                            self.closing_self = Some(id);
+                        }
                         if let Some(s) = self.scopes.last_mut() {
                             s.insert(n, id);
                         }
@@ -500,22 +512,31 @@ impl Checker<'_> {
                                 .get(&id)
                                 .is_some_and(|ty| self.accountable(ty))
                         {
-                            self.flow.resources.insert(id);
+                            let ty = self.tables.def_types[&id].clone();
+                            self.register_resource(id, &ty);
                         }
                     }
                     self.provided = sig.uses;
                 }
                 if let FnBody::Block(b) = &f.body {
                     let want = self.ret.clone();
-                    let got = self.block(b, Some(&want));
+                    let got = if want == Ty::Unit {
+                        self.discard_block(b)
+                    } else {
+                        self.block(b, Some(&want))
+                    };
                     self.expect(&got, &want, b.span);
+                    self.escape_region(&got, None, b.span);
+                    if want != Ty::Unit {
+                        self.escape_block_result(b);
+                    }
                     self.check_live_resources(b.span);
                 } else if matches!(f.body, FnBody::None) && self.self_ty.is_none() {
                     self.unsupported(i.span, "bodyless user function");
                 }
             }
             ItemKind::Test(t) => {
-                self.block(&t.body, None);
+                self.discard_block(&t.body);
                 self.check_live_resources(t.body.span);
             }
             ItemKind::Const(c) => {
