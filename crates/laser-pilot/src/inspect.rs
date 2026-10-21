@@ -1,0 +1,173 @@
+use crate::{place::Place, value::Value, world::World};
+use laser_core::Json;
+
+impl World {
+    pub fn state(&self, path: &str) -> Json {
+        let mut parts = path.split('.');
+        let first = parts.next().unwrap_or("");
+        let Some(mut value) = self.roots.get(first).cloned() else {
+            return Json::Null;
+        };
+        for part in parts {
+            if let Value::Object(r) | Value::Frozen(r) | Value::Resource(r) | Value::Handle(r) =
+                value
+            {
+                value = self.heap.read(&Place::root(r)).unwrap_or(Value::Unit);
+            }
+            value = match value {
+                Value::Record { fields, .. } => fields
+                    .into_iter()
+                    .find(|(k, _)| k == part)
+                    .map(|(_, v)| v)
+                    .unwrap_or(Value::Unit),
+                Value::List(xs) | Value::Tuple(xs) => part
+                    .parse::<usize>()
+                    .ok()
+                    .and_then(|i| xs.get(i).cloned())
+                    .unwrap_or(Value::Unit),
+                _ => Value::Unit,
+            };
+        }
+        self.snapshot(&value, 0)
+    }
+    // @ref LLP 0001.003#31-the-session-protocol — inspection is bounded and invokes no user code
+    pub fn snapshot(&self, value: &Value, depth: usize) -> Json {
+        self.bounded(value, depth, &mut 1024)
+    }
+    fn bounded(&self, value: &Value, depth: usize, budget: &mut usize) -> Json {
+        if depth >= 16 || *budget == 0 {
+            return truncated();
+        }
+        *budget -= 1;
+        match value {
+            Value::Object(r) | Value::Frozen(r) => {
+                let mut j = Json::object();
+                j.set("id", r.index as i64);
+                j.set("generation", r.generation as i64);
+                if let Ok(v) = self.heap.read(&Place::root(*r)) {
+                    j.set("fields", self.bounded(&v, depth + 1, budget));
+                }
+                j
+            }
+            Value::Resource(r) | Value::Handle(r) | Value::Task(r) => {
+                let mut j = Json::object();
+                j.set("id", r.index as i64);
+                j.set("open", self.is_open(*r));
+                j
+            }
+            Value::List(xs) | Value::Tuple(xs) | Value::Set(xs) => {
+                let take = xs.len().min(256).min(*budget);
+                let array = Json::Array(
+                    xs.iter()
+                        .take(take)
+                        .map(|v| self.bounded(v, depth + 1, budget))
+                        .collect(),
+                );
+                if take < xs.len() {
+                    let mut j = truncated();
+                    j.set("items", array);
+                    j.set("total", xs.len() as i64);
+                    j
+                } else {
+                    array
+                }
+            }
+            Value::Record { fields, .. } => {
+                let take = fields.len().min(256).min(*budget);
+                let object = Json::Object(
+                    fields
+                        .iter()
+                        .take(take)
+                        .map(|(k, v)| (k.clone(), self.bounded(v, depth + 1, budget)))
+                        .collect(),
+                );
+                if take < fields.len() {
+                    let mut j = truncated();
+                    j.set("fields", object);
+                    j
+                } else {
+                    object
+                }
+            }
+            Value::Map(xs) => {
+                let take = xs.len().min(256).min(*budget / 2);
+                let entries = Json::Array(
+                    xs.iter()
+                        .take(take)
+                        .map(|(k, v)| {
+                            Json::Array(vec![
+                                self.bounded(k, depth + 1, budget),
+                                self.bounded(v, depth + 1, budget),
+                            ])
+                        })
+                        .collect(),
+                );
+                if take < xs.len() {
+                    let mut j = truncated();
+                    j.set("entries", entries);
+                    j.set("total", xs.len() as i64);
+                    j
+                } else {
+                    entries
+                }
+            }
+            Value::Enum {
+                def,
+                variant,
+                payload,
+            } => {
+                let mut j = Json::object();
+                j.set("type", crate::value::enum_name(*def));
+                j.set("variant", *variant as i64);
+                j.set(
+                    "payload",
+                    self.bounded(&Value::Tuple(payload.clone()), depth + 1, budget),
+                );
+                j
+            }
+            Value::Str(s) if s.len() > 4096 => {
+                let mut end = 4096;
+                while !s.is_char_boundary(end) {
+                    end -= 1;
+                }
+                let mut j = truncated();
+                j.set("text", &s[..end]);
+                j.set("bytes", s.len() as i64);
+                j
+            }
+            Value::Bytes(b) if b.len() > 256 => {
+                let mut j = truncated();
+                j.set(
+                    "bytes",
+                    Json::Array(b.iter().take(256).map(|v| Json::from(*v as i64)).collect()),
+                );
+                j.set("length", b.len() as i64);
+                j
+            }
+            _ => value.plain_json(),
+        }
+    }
+}
+fn truncated() -> Json {
+    let mut j = Json::object();
+    j.set("truncated", true);
+    j
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn inspection_limits_are_explicit_and_do_not_create_roots() {
+        let mut world = World::default();
+        world
+            .roots
+            .insert("xs".into(), Value::List((0..300).map(Value::int).collect()));
+        let before = world.census();
+        let state = world.state("xs");
+        assert_eq!(state.get("truncated").and_then(Json::as_bool), Some(true));
+        assert_eq!(state.get("total").and_then(Json::as_i64), Some(300));
+        assert_eq!(world.census(), before);
+        assert_eq!(world.state("xs.1"), Json::from(1i64));
+    }
+}

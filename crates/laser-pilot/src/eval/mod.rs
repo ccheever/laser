@@ -1,5 +1,6 @@
 mod call;
 mod capture;
+mod derive;
 mod expr;
 mod pattern;
 mod places;
@@ -61,20 +62,42 @@ impl<'a> Evaluator<'a> {
         }
     }
     pub fn run_block(&mut self, block: &Block) -> RuntimeResult<Value> {
-        finish(self.block(block))
+        self.enter()?;
+        let result = finish(self.block(block));
+        self.finish_entry(result)
     }
     pub fn run_future(&mut self, value: Value) -> RuntimeResult<Value> {
-        finish(self.await_value(value))
+        self.enter()?;
+        let result = finish(self.await_value(value));
+        self.finish_entry(result)
     }
     pub fn run_expr(&mut self, expr: &Expr) -> RuntimeResult<Value> {
-        finish(self.expr(expr))
+        self.enter()?;
+        let result = finish(self.expr(expr));
+        self.finish_entry(result)
     }
     pub fn run_function(
         &mut self,
         def: laser_sema::DefId,
         args: Vec<Value>,
     ) -> RuntimeResult<Value> {
-        finish(self.call_function_values(def, args))
+        self.enter()?;
+        let result = finish(self.call_function_values(def, args));
+        self.finish_entry(result)
+    }
+    fn enter(&mut self) -> RuntimeResult<()> {
+        let task = self.cx.task;
+        self.cx.world_mut().enter(task)
+    }
+    fn finish_entry(&mut self, result: RuntimeResult<Value>) -> RuntimeResult<Value> {
+        if let Err(trap) = &result {
+            if trap.code != "E_HOLE_REACHED" {
+                if let Some(world) = self.cx.world.as_mut() {
+                    world.trap(self.cx.task, trap);
+                }
+            }
+        }
+        result
     }
     pub(crate) fn roots(&self) -> Vec<HeapRef> {
         let mut roots: Vec<_> = self

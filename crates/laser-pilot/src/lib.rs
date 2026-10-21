@@ -10,6 +10,7 @@
 
 pub mod fault;
 pub mod heap;
+mod inspect;
 pub mod numbers;
 pub mod place;
 pub mod sched;

@@ -256,3 +256,70 @@ fn trap_invalidates_shared_domain_and_fences_entry() {
             .any(|s| matches!(s.payload, Payload::Cell(_)))
     );
 }
+
+#[test]
+fn cancellation_wins_over_a_completion_that_has_not_been_delivered() {
+    let mut world = World::default();
+    let cap = net(&mut world);
+    let mut scheduler = Scheduler::new(world);
+    let task = scheduler
+        .spawn_root(Box::new(move |cx| cx.fetch(cap, Value::Unit, vec![])))
+        .unwrap();
+    scheduler.run_until_idle().unwrap();
+    scheduler
+        .world_mut()
+        .respond(cap, Value::ok(Value::int(200)));
+    scheduler.world_mut().cancel(0, task);
+    scheduler.run_until_idle().unwrap();
+    assert_eq!(scheduler.result(task), Some(&Ok(Value::cancelled(true))));
+}
+
+#[test]
+fn scope_retains_unjoined_results_and_close_releases_them() {
+    let mut world = World::default();
+    let scope = world.open_resource(0, DefId(1), vec![], true);
+    world.roots.insert("scope".into(), Value::Resource(scope));
+    let mut scheduler = Scheduler::new(world);
+    let task = scheduler
+        .world_mut()
+        .spawn(
+            0,
+            Some(scope),
+            vec![],
+            Box::new(|cx| Ok(cx.world_mut().heap.object(DefId(2), vec![]))),
+        )
+        .unwrap();
+    scheduler.run_until_idle().unwrap();
+    let object = scheduler
+        .result(task)
+        .unwrap()
+        .as_ref()
+        .unwrap()
+        .reference()
+        .unwrap();
+    let report = scheduler.world().retention(&Value::Resource(scope));
+    assert!(
+        report
+            .get("objects")
+            .and_then(Json::as_array)
+            .unwrap()
+            .iter()
+            .any(|j| j.get("id").and_then(Json::as_i64) == Some(object.index as i64))
+    );
+    scheduler
+        .spawn_root(Box::new(move |cx| {
+            cx.close_resource(scope, vec![])?;
+            Ok(Value::Unit)
+        }))
+        .unwrap();
+    scheduler.run_until_idle().unwrap();
+    let report = scheduler.world().retention(&Value::Resource(scope));
+    assert!(
+        !report
+            .get("objects")
+            .and_then(Json::as_array)
+            .unwrap()
+            .iter()
+            .any(|j| j.get("id").and_then(Json::as_i64) == Some(object.index as i64))
+    );
+}

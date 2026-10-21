@@ -42,6 +42,7 @@ pub const UTF8_ERROR: DefId = DefId(u32::MAX - 6);
 pub const CAPS: DefId = DefId(u32::MAX - 7);
 pub const RESPONSE: DefId = DefId(u32::MAX - 8);
 pub const BOX: DefId = DefId(u32::MAX - 9);
+pub const REQUEST: DefId = DefId(u32::MAX - 12);
 
 #[derive(Clone, Debug)]
 pub enum Value {

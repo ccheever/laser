@@ -15,10 +15,11 @@ use std::{
 #[derive(Clone, Debug)]
 pub enum FutureKind {
     Body { block: Arc<Block>, env: Environment },
+    Hole(laser_core::Span),
     Yield,
     Sleep { cap: CapRef, ms: i128 },
     Fetch { cap: CapRef, request: Value },
-    Join(TaskId),
+    Join { task: TaskId, resource: ResRef },
 }
 
 #[derive(Clone, Debug)]
@@ -30,6 +31,7 @@ pub struct Resource {
     pub owner: TaskId,
     pub children: Vec<TaskId>,
     pub resources: Vec<ResRef>,
+    pub retained: Vec<HeapRef>,
     pub task: Option<TaskId>,
     pub is_scope: bool,
 }
@@ -76,6 +78,7 @@ impl Slot {
                     v.references(&mut out);
                 }
                 out.extend(r.resources.iter().copied());
+                out.extend(r.retained.iter().copied());
             }
             Payload::Closure { env, .. } | Payload::Future(Some(FutureKind::Body { env, .. })) => {
                 out.extend(env.iter().flat_map(|f| f.values().map(|p| p.root)))
@@ -83,6 +86,7 @@ impl Slot {
             Payload::Future(Some(FutureKind::Fetch { request, .. })) => {
                 request.references(&mut out)
             }
+            Payload::Future(Some(FutureKind::Join { resource, .. })) => out.push(*resource),
             _ => {}
         }
         out
@@ -315,9 +319,64 @@ impl Heap {
                     Ok(i.cmp(j))
                 }
             }
+            (Value::Map(a), Value::Map(b)) => {
+                for ((k, v), (l, w)) in a.iter().zip(b) {
+                    let c = self.compare(k, l)?;
+                    if c != Ordering::Equal {
+                        return Ok(c);
+                    }
+                    let c = self.compare(v, w)?;
+                    if c != Ordering::Equal {
+                        return Ok(c);
+                    }
+                }
+                Ok(a.len().cmp(&b.len()))
+            }
             _ => a
                 .partial_cmp(b)
                 .ok_or_else(|| Trap::type_error("matching Ord values")),
+        }
+    }
+    pub fn structural_json(&self, value: &Value) -> Json {
+        match value {
+            Value::Frozen(r) => match self.get(*r) {
+                Ok(Slot {
+                    payload: Payload::Frozen(v),
+                    ..
+                }) => self.structural_json(v),
+                _ => Json::Null,
+            },
+            Value::Tuple(xs) | Value::List(xs) | Value::Set(xs) => {
+                Json::Array(xs.iter().map(|v| self.structural_json(v)).collect())
+            }
+            Value::Map(xs) => Json::Array(
+                xs.iter()
+                    .map(|(k, v)| {
+                        Json::Array(vec![self.structural_json(k), self.structural_json(v)])
+                    })
+                    .collect(),
+            ),
+            Value::Record { fields, .. } => Json::Object(
+                fields
+                    .iter()
+                    .map(|(n, v)| (n.clone(), self.structural_json(v)))
+                    .collect(),
+            ),
+            Value::Enum {
+                def,
+                variant,
+                payload,
+            } => {
+                let mut j = Json::object();
+                j.set("type", def.0 as i64);
+                j.set("variant", *variant as i64);
+                j.set(
+                    "payload",
+                    Json::Array(payload.iter().map(|v| self.structural_json(v)).collect()),
+                );
+                j
+            }
+            _ => value.plain_json(),
         }
     }
     pub fn search(

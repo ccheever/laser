@@ -30,6 +30,24 @@ impl Evaluator<'_> {
         match &e.kind {
             ExprKind::Lit(lit) => Ok(self.literal(lit, e.id)?),
             ExprKind::Path(path) => {
+                if path.segments.len() > 1 {
+                    if let Some(place) = self.lookup(&path.segments[0].name.name) {
+                        if let Value::Function { name, .. } = self.cx.world().heap.read(&place)? {
+                            let name = format!(
+                                "{name}.{}",
+                                path.segments[1..]
+                                    .iter()
+                                    .map(|s| s.name.name.as_str())
+                                    .collect::<Vec<_>>()
+                                    .join(".")
+                            );
+                            return Ok(Value::Function {
+                                def: self.program.names.get(&name).copied(),
+                                name,
+                            });
+                        }
+                    }
+                }
                 if self.is_place(e) {
                     return self.read_expr_place(e);
                 }
@@ -80,7 +98,12 @@ impl Evaluator<'_> {
                 }
                 Ok(Value::string(result))
             }
-            ExprKind::Record { path, fields } => self.record(path, fields),
+            ExprKind::Record { path, fields } => {
+                let mark = self.temporaries.len();
+                let result = self.record(path, fields);
+                self.temporaries.truncate(mark);
+                result
+            }
             ExprKind::Unary {
                 op: UnOp::Neg,
                 expr,
@@ -103,7 +126,14 @@ impl Evaluator<'_> {
                 expr,
             } => match self.expr(expr)? {
                 Value::Bool(v) => Ok(Value::Bool(!v)),
-                Value::Int { kind, value } => Ok(numbers::checked(kind, !value)?),
+                Value::Int { kind, value } => Ok(numbers::checked(
+                    kind,
+                    if kind.is_signed() {
+                        !value
+                    } else {
+                        !value & kind.range().1
+                    },
+                )?),
                 _ => Err(Trap::type_error("bool or integer").into()),
             },
             ExprKind::Binary { op, lhs, rhs } => {
@@ -417,6 +447,7 @@ impl Evaluator<'_> {
                     .ok_or_else(|| Trap::new("E_UNRESOLVED_NAME", &field.name.name))?;
                 self.cx.world().heap.read(&place)?
             };
+            self.temporaries.push(value.clone());
             values.push((field.name.name.clone(), value));
         }
         let name = path_name(path);
@@ -544,7 +575,9 @@ impl Evaluator<'_> {
             Ok(Value::Unit)
         })();
         self.temporaries.pop();
-        self.cx.world_mut().release(guard);
+        if let Some(world) = self.cx.world.as_mut() {
+            world.release(guard);
+        }
         result
     }
 }

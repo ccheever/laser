@@ -171,7 +171,7 @@ impl World {
                 .map(|v| match v {
                     Value::Str(s) => redacted(s.as_bytes()),
                     Value::Bytes(b) => redacted(b),
-                    _ => redacted(v.plain_json().to_string_compact().as_bytes()),
+                    _ => redacted(self.heap.structural_json(v).to_string_compact().as_bytes()),
                 })
                 .collect(),
         );
@@ -182,6 +182,7 @@ impl World {
                 ("effect", "io".into()),
                 ("capability", format!("{:?}#{}", cap.kind, cap.set).into()),
                 ("operation", operation.into()),
+                ("host", self.caps[cap.set].host_epoch.is_some().into()),
                 ("args", args),
             ],
         );
@@ -245,6 +246,7 @@ impl World {
             owner: task,
             children: vec![],
             resources: vec![],
+            retained: vec![],
             task: None,
             is_scope,
         }));
@@ -284,7 +286,18 @@ impl World {
         slot.fenced = true;
         slot.fields.clear();
         slot.resources.clear();
+        slot.retained.clear();
         let owner = slot.owner;
+        let completed_task = slot.task;
+        if let Some(scope) = completed_task
+            .and_then(|id| self.schedule.tasks.get(&id))
+            .and_then(|t| t.scope)
+        {
+            self.heap
+                .resource_mut(scope)?
+                .resources
+                .retain(|child| *child != r);
+        }
         self.trace.emit(
             task,
             "resource",
@@ -382,6 +395,7 @@ impl World {
             && self.schedule.tasks.get(&task).is_some_and(|t| {
                 matches!(t.state,TaskState::Parked(crate::sched::Wait::Fetch(id)) if id==op)
                     && !t.cancelled
+                    && self.is_open(t.resource)
             });
         if deliver {
             self.schedule.wake(task, result);
@@ -435,70 +449,6 @@ impl World {
             .map(|t| t.elapsed().as_millis() as i128)
             .unwrap_or(self.caps[set].now_ms)
     }
-    pub fn state(&self, path: &str) -> Json {
-        let mut parts = path.split('.');
-        let first = parts.next().unwrap_or("");
-        let Some(mut value) = self.roots.get(first).cloned() else {
-            return Json::Null;
-        };
-        for part in parts {
-            if let Value::Object(r) | Value::Frozen(r) = value {
-                value = self.heap.read(&Place::root(r)).unwrap_or(Value::Unit);
-            }
-            value = match value {
-                Value::Record { fields, .. } => fields
-                    .into_iter()
-                    .find(|(k, _)| k == part)
-                    .map(|(_, v)| v)
-                    .unwrap_or(Value::Unit),
-                Value::List(xs) | Value::Tuple(xs) => part
-                    .parse::<usize>()
-                    .ok()
-                    .and_then(|i| xs.get(i).cloned())
-                    .unwrap_or(Value::Unit),
-                _ => Value::Unit,
-            };
-        }
-        self.snapshot(&value, 0)
-    }
-    pub fn snapshot(&self, value: &Value, depth: usize) -> Json {
-        if depth >= 16 {
-            let mut j = Json::object();
-            j.set("truncated", true);
-            return j;
-        }
-        match value {
-            Value::Object(r) | Value::Frozen(r) => {
-                let mut j = Json::object();
-                j.set("id", r.index as i64);
-                j.set("generation", r.generation as i64);
-                if let Ok(v) = self.heap.read(&Place::root(*r)) {
-                    j.set("fields", self.snapshot(&v, depth + 1));
-                }
-                j
-            }
-            Value::Resource(r) | Value::Handle(r) | Value::Task(r) => {
-                let mut j = Json::object();
-                j.set("id", r.index as i64);
-                j.set("open", self.is_open(*r));
-                j
-            }
-            Value::List(xs) | Value::Tuple(xs) | Value::Set(xs) => Json::Array(
-                xs.iter()
-                    .take(256)
-                    .map(|v| self.snapshot(v, depth + 1))
-                    .collect(),
-            ),
-            Value::Record { fields, .. } => Json::Object(
-                fields
-                    .iter()
-                    .take(256)
-                    .map(|(k, v)| (k.clone(), self.snapshot(v, depth + 1)))
-                    .collect(),
-            ),
-            _ => value.plain_json(),
-        }
-    }
     pub fn retention(&self, root: &Value) -> Json {
         self.heap.retention(root, 1024)
     }
@@ -515,6 +465,11 @@ impl World {
         for op in self.operations.values() {
             if !op.retired {
                 op.request.references(&mut roots);
+            }
+        }
+        for caps in &self.caps {
+            for value in caps.requests.iter().chain(&caps.responses) {
+                value.references(&mut roots);
             }
         }
         self.heap.census(&roots)

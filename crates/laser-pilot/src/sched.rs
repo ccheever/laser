@@ -34,6 +34,7 @@ pub struct TaskRecord {
     pub state: TaskState,
     pub cancelled: bool,
     pub delivery: Option<Value>,
+    pub waiting: Option<Wait>,
     pub roots: Vec<HeapRef>,
 }
 
@@ -82,8 +83,11 @@ impl World {
         self.schedule.next += 1;
         let resource = self.open_resource(owner, DefId(u32::MAX - 11), vec![], false);
         self.heap.resource_mut(resource)?.task = Some(id);
+        self.heap.resource_mut(resource)?.retained = roots.clone();
         if let Some(scope) = scope {
-            self.heap.resource_mut(scope)?.children.push(id);
+            let scope = self.heap.resource_mut(scope)?;
+            scope.children.push(id);
+            scope.resources.push(resource);
         }
         self.schedule.tasks.insert(
             id,
@@ -93,6 +97,7 @@ impl World {
                 state: TaskState::Runnable,
                 cancelled: false,
                 delivery: None,
+                waiting: None,
                 roots,
             },
         );
@@ -181,12 +186,10 @@ impl TaskContext {
     pub fn suspend(&mut self, wait: Wait, roots: Vec<HeapRef>) -> RuntimeResult<Value> {
         let id = self.task;
         let mut world = self.world.take().expect("task owns baton");
-        world
-            .schedule
-            .tasks
-            .get_mut(&id)
-            .expect("running task")
-            .roots = roots;
+        let record = world.schedule.tasks.get_mut(&id).expect("running task");
+        record.roots = roots.clone();
+        let resource = record.resource;
+        world.heap.resource_mut(resource)?.retained = roots;
         self.send
             .send(Event {
                 task: id,
@@ -334,7 +337,15 @@ impl Scheduler {
         world.schedule.runnable.retain(|id| *id != task);
         let record = world.schedule.tasks.get_mut(&task).expect("selected task");
         record.state = TaskState::Running;
-        let value = record.delivery.take().unwrap_or(Value::Unit);
+        let mut value = record.delivery.take().unwrap_or(Value::Unit);
+        if record.cancelled {
+            if let Some(wait) = &record.waiting {
+                if !matches!(wait, Wait::Join { drain: true, .. }) {
+                    value = Value::cancelled(matches!(wait, Wait::Fetch(_)));
+                }
+            }
+        }
+        record.waiting = None;
         world.task_event(task, task, "resume");
         if let Err(e) = self.threads[&task].send.send(Grant { world, value }) {
             self.world = Some(e.0.world);
@@ -354,16 +365,16 @@ impl Scheduler {
     fn park(&mut self, id: TaskId, wait: Wait) -> RuntimeResult<()> {
         let world = self.world_mut();
         world.task_event(id, id, "suspend");
-        world
-            .schedule
-            .tasks
-            .get_mut(&id)
-            .expect("task exists")
-            .state = TaskState::Parked(wait.clone());
+        let record = world.schedule.tasks.get_mut(&id).expect("task exists");
+        record.waiting = Some(wait.clone());
+        record.state = TaskState::Parked(wait.clone());
         if world.schedule.tasks[&id].cancelled && !matches!(wait, Wait::Join { drain: true, .. }) {
             world
                 .schedule
                 .wake(id, Value::cancelled(matches!(wait, Wait::Fetch(_))));
+            if let Wait::Fetch(op) = wait {
+                world.release_queued_response(op);
+            }
             return Ok(());
         }
         match wait {
@@ -415,6 +426,13 @@ impl Scheduler {
         record.roots.clear();
         record.state = TaskState::Done(result.clone());
         let cancelled = record.cancelled;
+        let resource = record.resource;
+        if let Ok(slot) = world.heap.resource_mut(resource) {
+            slot.retained.clear();
+            if let Ok(value) = &result {
+                slot.fields = vec![("result".into(), value.clone())];
+            }
+        }
         world.task_event(id, id, "end");
         let waiters: Vec<_> = world
             .schedule

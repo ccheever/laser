@@ -139,10 +139,7 @@ pub fn run_tests(files: &[File], tables: &Tables, filter: Option<&str>) -> Vec<T
 fn run(scheduler: &mut Scheduler, root: RuntimeResult<u64>) -> RuntimeResult<Value> {
     let root = root?;
     scheduler.run_until_idle()?;
-    if let Some(result) = scheduler.result(root) {
-        return result.clone();
-    }
-    if !scheduler.world().valid {
+    if !scheduler.world().valid || scheduler.result(root).is_none() {
         if let Some(trap) = scheduler
             .world()
             .schedule
@@ -155,6 +152,9 @@ fn run(scheduler: &mut Scheduler, root: RuntimeResult<u64>) -> RuntimeResult<Val
         {
             return Err(trap);
         }
+    }
+    if let Some(result) = scheduler.result(root) {
+        return result.clone();
     }
     let trap = Trap::new(
         "E_ASYNC_STALLED",

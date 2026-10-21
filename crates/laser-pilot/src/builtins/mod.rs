@@ -192,7 +192,13 @@ pub fn invoke(
                 .resource(r)?
                 .task
                 .ok_or_else(|| Trap::type_error("Task"))?;
-            Ok(future(world, FutureKind::Join(id)))
+            Ok(future(
+                world,
+                FutureKind::Join {
+                    task: id,
+                    resource: r,
+                },
+            ))
         }
         "yield_now" => Ok(future(world, FutureKind::Yield)),
         "caps.fake" => {
@@ -232,6 +238,13 @@ pub fn invoke(
                 [
                     ("listener", laser_core::Json::Number(listener as f64)),
                     ("payload", redacted(payload.as_bytes())),
+                    (
+                        "payload_digest",
+                        redacted(payload.as_bytes())
+                            .get("digest")
+                            .cloned()
+                            .unwrap_or(laser_core::Json::Null),
+                    ),
                 ],
             );
             Ok(Value::Unit)
@@ -255,7 +268,13 @@ pub fn invoke(
         "derive.debug" | "derive.display" => Ok(Value::string(arg(args, 0)?.display())),
         "derive.hash" => {
             let mut h = Sha256::new();
-            h.update(arg(args, 0)?.plain_json().to_string_compact().as_bytes());
+            h.update(
+                world
+                    .heap
+                    .structural_json(arg(args, 0)?)
+                    .to_string_compact()
+                    .as_bytes(),
+            );
             let hash = h.finish();
             Ok(Value::Int {
                 kind: laser_sema::types::IntKind::U64,

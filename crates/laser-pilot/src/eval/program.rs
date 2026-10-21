@@ -45,6 +45,7 @@ impl Program {
             constants: BTreeMap::new(),
             tests: vec![],
         };
+        p.library_records();
         for file in files {
             let systems = file.profile.as_ref().is_some_and(|a| {
                 a.args
@@ -56,6 +57,72 @@ impl Program {
             }
         }
         p
+    }
+    fn library_records(&mut self) {
+        let span = laser_core::Span::new(laser_core::FileId(0), 0, 0);
+        for (index, def) in self.tables.defs.iter().enumerate() {
+            if !matches!(
+                def.kind,
+                DefKind::Record
+                    | DefKind::Resource
+                    | DefKind::Builtin
+                    | DefKind::Enum
+                    | DefKind::Fn
+            ) {
+                continue;
+            }
+            let id = DefId(index as u32);
+            self.names.entry(def.name.clone()).or_insert(id);
+            if let Some(fields) = self.tables.fields.get(&id) {
+                let fields = fields
+                    .iter()
+                    .map(|(name, ty)| Field {
+                        id: NodeId::DUMMY,
+                        span,
+                        name: synthetic_ident(name),
+                        ty: source_type(ty, &self.tables),
+                    })
+                    .collect();
+                self.records.insert(
+                    id,
+                    RecordInfo {
+                        name: def.name.clone(),
+                        fields,
+                        form: def.form.unwrap_or(Form::Value),
+                        resource: def.kind == DefKind::Resource,
+                    },
+                );
+            }
+        }
+        // LANE-STUB: these two prelude records are needed before lane 2 registers their fields.
+        for (name, fallback, fields) in [
+            (
+                "Request",
+                REQUEST,
+                vec![("method", "string"), ("url", "string"), ("body", "bytes")],
+            ),
+            (
+                "Response",
+                RESPONSE,
+                vec![("status", "i53"), ("body", "bytes")],
+            ),
+        ] {
+            let id = *self.names.entry(name.into()).or_insert(fallback);
+            self.records.entry(id).or_insert_with(|| RecordInfo {
+                name: name.into(),
+                form: Form::Frozen,
+                resource: false,
+                fields: fields
+                    .into_iter()
+                    .map(|(name, ty)| Field {
+                        id: NodeId::DUMMY,
+                        span,
+                        name: synthetic_ident(name),
+                        ty: named_type(ty),
+                    })
+                    .collect(),
+            });
+        }
     }
     fn def_for(&self, item: &Item) -> DefId {
         self.tables
@@ -283,5 +350,59 @@ pub fn type_name(ty: &Type) -> String {
         | TypeKind::Newtype(inner)
         | TypeKind::Refined { inner, .. } => type_name(inner),
         _ => String::new(),
+    }
+}
+
+fn synthetic_ident(name: &str) -> Ident {
+    Ident {
+        id: NodeId::DUMMY,
+        span: laser_core::Span::new(laser_core::FileId(0), 0, 0),
+        name: name.into(),
+    }
+}
+fn named_type(name: &str) -> Type {
+    let span = laser_core::Span::new(laser_core::FileId(0), 0, 0);
+    Type {
+        id: NodeId::DUMMY,
+        span,
+        kind: TypeKind::Path(Path {
+            id: NodeId::DUMMY,
+            span,
+            segments: vec![PathSegment {
+                name: synthetic_ident(name),
+                args: vec![],
+            }],
+        }),
+    }
+}
+fn source_type(ty: &laser_sema::Ty, tables: &Tables) -> Type {
+    use laser_sema::Ty;
+    match ty {
+        Ty::Int(k) => named_type(k.name()),
+        Ty::Bool => named_type("bool"),
+        Ty::Str => named_type("string"),
+        Ty::Bytes => named_type("bytes"),
+        Ty::Float(_) => named_type("f64"),
+        Ty::Unit => named_type("()"),
+        Ty::Tuple(xs) => Type {
+            id: NodeId::DUMMY,
+            span: laser_core::Span::new(laser_core::FileId(0), 0, 0),
+            kind: TypeKind::Tuple(xs.iter().map(|t| source_type(t, tables)).collect()),
+        },
+        Ty::Adt { def, args } => {
+            let mut ty = named_type(
+                tables
+                    .defs
+                    .get(def.0 as usize)
+                    .map(|d| d.name.as_str())
+                    .unwrap_or("<unknown>"),
+            );
+            if let TypeKind::Path(p) = &mut ty.kind {
+                p.segments[0].args = args.iter().map(|t| source_type(t, tables)).collect();
+            }
+            ty
+        }
+        Ty::Region { inner, .. } => source_type(inner, tables),
+        _ => named_type("<unsupported>"),
     }
 }

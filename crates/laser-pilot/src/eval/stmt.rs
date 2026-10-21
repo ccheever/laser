@@ -13,10 +13,31 @@ impl Evaluator<'_> {
             }
             Ok(value)
         })();
+        if let Some(defs) = self.program.tables.cleanups.get(&block.id) {
+            for def in defs {
+                if let Some(place) = self
+                    .program
+                    .def_name(*def)
+                    .and_then(|name| self.lookup(name))
+                {
+                    if !cleanups
+                        .iter()
+                        .any(|p| p.root == place.root && p.path == place.path)
+                    {
+                        cleanups.push(place);
+                    }
+                }
+            }
+        }
         if let Ok(v) | Err(Flow::Return(v)) | Err(Flow::Break(_, v)) = &result {
             self.temporaries.push(v.clone());
         } else {
             self.temporaries.push(Value::Unit);
+        }
+        if self.cx.world.is_none() {
+            self.temporaries.pop();
+            self.env.pop();
+            return result;
         }
         for place in cleanups.into_iter().rev() {
             if let Ok(value) = self.cx.world().heap.read(&place) {
@@ -66,7 +87,7 @@ impl Evaluator<'_> {
             StmtKind::Expr(expr) => self.expr(expr),
             StmtKind::Assign { target, op, value } => {
                 let place = self.place(target)?;
-                self.cx.world().check_write(&place, true)?;
+                self.cx.world().check_write(&place, false)?;
                 let old = if op.is_some() {
                     Some(self.cx.world().heap.read(&place)?)
                 } else {
@@ -78,7 +99,7 @@ impl Evaluator<'_> {
                 } else {
                     value
                 };
-                self.cx.world_mut().write(&place, value, true)?;
+                self.cx.world_mut().write(&place, value, false)?;
                 Ok(Value::Unit)
             }
             StmtKind::Assert { cond, message } => {
@@ -113,7 +134,9 @@ impl Evaluator<'_> {
                 self.bind(name.name.clone(), Value::Region(region));
                 let result = self.block(body);
                 self.env.pop();
-                self.cx.world_mut().region_exit(task, region);
+                if let Some(world) = self.cx.world.as_mut() {
+                    world.region_exit(task, region);
+                }
                 result
             }
         };
