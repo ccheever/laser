@@ -240,3 +240,7 @@ mod lifecycle_tests;
 #[cfg(test)]
 #[path = "eval/checked_tests.rs"]
 mod checked_tests;
+
+#[cfg(test)]
+#[path = "eval/pass2_tests.rs"]
+mod pass2_tests;

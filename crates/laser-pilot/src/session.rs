@@ -291,22 +291,22 @@ impl Session {
         Ok(())
     }
     fn deliver(&mut self) {
+        // Old-generation fakes retire in their own pass; a new script belongs
+        // only to operations submitted in the current generation.
+        while let Some(old) = self.retirements.pop_front() {
+            let _owned_until_completion = (old.buffer, old.token);
+            self.scheduler.world_mut().trace.emit(
+                0,
+                "retire",
+                [
+                    ("op", (old.operation as i64).into()),
+                    ("generation", (old.generation as i64).into()),
+                    ("outcome", "completed-after-reset".into()),
+                    ("released", true.into()),
+                ],
+            );
+        }
         while !self.script.is_empty() {
-            if let Some(old) = self.retirements.pop_front() {
-                self.script.pop_front();
-                let _owned_until_completion = (old.buffer, old.token);
-                self.scheduler.world_mut().trace.emit(
-                    0,
-                    "retire",
-                    [
-                        ("op", (old.operation as i64).into()),
-                        ("generation", (old.generation as i64).into()),
-                        ("outcome", "completed-after-reset".into()),
-                        ("released", true.into()),
-                    ],
-                );
-                continue;
-            }
             let Some((op, cap)) = self
                 .world()
                 .operations

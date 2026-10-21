@@ -32,7 +32,10 @@ impl Evaluator<'_> {
             ExprKind::Path(path) => {
                 if path.segments.len() > 1 {
                     if let Some(place) = self.lookup(&path.segments[0].name.name) {
-                        if let Value::Function { name, .. } = self.cx.world().read(&place)? {
+                        if let Value::Function { name, .. } =
+                            self.cx.world().heap.inspect_place(&place)?
+                        {
+                            self.cx.world().read(&place)?;
                             let name = format!(
                                 "{name}.{}",
                                 path.segments[1..]
@@ -559,6 +562,10 @@ impl Evaluator<'_> {
                     Value::List(xs) | Value::Set(xs) | Value::Tuple(xs) => {
                         xs.get(index as usize).cloned()
                     }
+                    Value::Bytes(xs) => xs.get(index as usize).map(|v| Value::Int {
+                        kind: IntKind::U8,
+                        value: *v as i128,
+                    }),
                     Value::Map(xs) => xs
                         .get(index as usize)
                         .map(|(k, v)| Value::Tuple(vec![k.clone(), v.clone()])),

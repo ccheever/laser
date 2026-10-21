@@ -41,8 +41,14 @@ impl Evaluator<'_> {
                 let n = value.as_int()?;
                 n >= *lo && if *inclusive { n <= *hi } else { n < *hi }
             }
-            // `-1` in a pattern: compare against the negated magnitude.
-            PatternKind::NegativeInt(magnitude) => value.as_int()? == -(*magnitude as i128),
+            PatternKind::NegativeInt(magnitude) => {
+                let negative = if *magnitude == 1u128 << 127 {
+                    Some(i128::MIN)
+                } else {
+                    i128::try_from(*magnitude).ok().map(|n| -n)
+                };
+                negative.is_some_and(|n| value.as_int().is_ok_and(|v| v == n))
+            }
             PatternKind::Tuple(patterns) => {
                 if let Value::Tuple(values) = value {
                     self.patterns(patterns, values, out)?

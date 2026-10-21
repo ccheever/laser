@@ -137,7 +137,13 @@ impl Evaluator<'_> {
                 self.cx.world().check_write(place, true)?;
             }
             let result = self.close_value(value);
-            if result.as_ref().is_ok_and(|v| !v.is_err()) {
+            if let Ok(Value::Future(r)) = &result {
+                if let Payload::Future(Some(FutureKind::Close { owner, .. })) =
+                    &mut self.cx.world_mut().heap.get_mut(*r)?.payload
+                {
+                    *owner = place;
+                }
+            } else if result.as_ref().is_ok_and(|v| !v.is_err()) {
                 if let Some(place) = place {
                     let _ = self.cx.world_mut().heap.take(&place)?;
                 }
@@ -620,21 +626,44 @@ impl Evaluator<'_> {
             FutureKind::Yield => Ok(self.cx.suspend(crate::sched::Wait::Yield, self.roots())?),
             FutureKind::Sleep { cap, ms } => Ok(self.cx.sleep(cap, ms, self.roots())?),
             FutureKind::Fetch { cap, request } => Ok(self.cx.fetch(cap, request, self.roots())?),
-            FutureKind::Join { task: id, .. } => {
-                let value = self.cx.join(id, false, self.roots())?;
-                if let Some(task) = self
-                    .cx
-                    .world()
-                    .schedule
-                    .tasks
-                    .get(&id)
-                    .filter(|t| matches!(t.state, crate::sched::TaskState::Done(_)))
-                {
-                    let resource = task.resource;
-                    let task = self.cx.task;
-                    self.cx.world_mut().mark_closed(task, resource)?;
+            FutureKind::Join { task: id, resource } => {
+                self.hold_place(Place::root(resource));
+                let result = self.cx.join(id, false, self.roots());
+                self.take_place();
+                if self.cx.world.is_some() {
+                    self.cx.world_mut().release_join(id)?;
+                    // An interrupted await did not consume the target's outcome,
+                    // even when the body completed before this task resumed.
+                    if result.as_ref().is_ok_and(|v| !v.is_err()) {
+                        let task = self.cx.task;
+                        self.cx.world_mut().mark_closed(task, resource)?;
+                    }
                 }
-                Ok(value)
+                Ok(result?)
+            }
+            FutureKind::Close {
+                resource,
+                future,
+                owner,
+            } => {
+                let mark = self.temp_len();
+                self.temp_push(Value::Resource(resource));
+                self.temp_push(Value::Future(future));
+                let has_owner = owner.is_some();
+                if let Some(owner) = owner {
+                    self.hold_place(owner);
+                }
+                let outcome = self.await_value(Value::Future(future));
+                let owner = if has_owner { self.take_place() } else { None };
+                self.temp_truncate(mark);
+                let outcome = outcome?;
+                if !outcome.is_err() {
+                    self.cx.close_resource(resource, self.roots())?;
+                    if let Some(owner) = owner {
+                        self.cx.world_mut().heap.take(&owner)?;
+                    }
+                }
+                Ok(outcome)
             }
         }
     }
@@ -775,6 +804,7 @@ impl Evaluator<'_> {
         }
         let custom = !data.is_scope && data.task.is_none();
         let def = data.def;
+        let mut outcome = Value::Unit;
         if custom {
             let method = self
                 .program
@@ -782,10 +812,13 @@ impl Evaluator<'_> {
                 .get(&def)
                 .map(|r| format!("{}.close", r.name));
             if let Some(def) = method.and_then(|name| self.program.names.get(&name).copied()) {
-                let mut outcome =
-                    self.call_function_values(def, vec![Value::Resource(resource)])?;
-                if matches!(outcome, Value::Future(_)) {
-                    outcome = self.await_value(outcome)?;
+                outcome = self.call_function_values(def, vec![Value::Resource(resource)])?;
+                if let Value::Future(future) = outcome {
+                    return Ok(self.future(FutureKind::Close {
+                        resource,
+                        future,
+                        owner: None,
+                    }));
                 }
                 if outcome.is_err() {
                     return Ok(outcome);
@@ -793,7 +826,7 @@ impl Evaluator<'_> {
             }
         }
         self.cx.close_resource(resource, self.roots())?;
-        Ok(Value::Unit)
+        Ok(outcome)
     }
     fn method_name(&self, value: &Value, method: &str) -> String {
         let prefix = match value {

@@ -32,7 +32,7 @@ impl Evaluator<'_> {
             }
             ExprKind::Index { base, index } => {
                 let place = self.base_place(base)?;
-                let value = self.cx.world().read(&place)?;
+                let value = self.cx.world().heap.inspect_place(&place)?;
                 self.temp_push(value);
                 self.hold_place(place);
                 let key = self.expr(index);
@@ -72,15 +72,19 @@ impl Evaluator<'_> {
         }
     }
     pub(super) fn project(&self, mut place: Place, projection: Projection) -> RuntimeResult<Place> {
-        let value = self.cx.world().read(&place)?;
-        match value {
-            Value::Object(r) => place = Place::root(r),
-            Value::Frozen(r) => {
-                place = Place::root(r);
-                place.readonly = true;
-            }
-            Value::Resource(r) | Value::Handle(r) | Value::Task(r) => place = Place::root(r),
-            _ => {}
+        // @ref LLP 0007#checker-policy-decisions-taken-during-integration--2026-10-21 — P9 permits reading an unmoved sibling
+        let value = self.cx.world().heap.inspect_place(&place)?;
+        if let Value::Object(r)
+        | Value::Frozen(r)
+        | Value::Resource(r)
+        | Value::Handle(r)
+        | Value::Task(r) = value
+        {
+            // Crossing a handle reads that handle, never the whole target record.
+            self.cx.world().read(&place)?;
+            place.root = r;
+            place.path.clear();
+            place.readonly = matches!(value, Value::Frozen(_));
         }
         place.path.push(projection);
         Ok(place)
