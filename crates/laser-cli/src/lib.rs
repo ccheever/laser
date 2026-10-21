@@ -3,13 +3,18 @@ mod args;
 mod backend;
 mod commands;
 pub mod conformance;
+mod context;
+mod divergences;
 mod format;
 mod input;
 mod nodes;
+mod obligations;
 mod output;
 mod query;
+mod query_support;
 pub mod session;
 mod session_compile;
+mod session_fakes;
 mod session_names;
 mod session_types;
 mod test_support;
@@ -19,19 +24,79 @@ pub use backend::install_stub_panic_filter;
 use std::io::{BufRead, Write};
 
 pub fn run(args: &[String], stdin: &mut dyn BufRead, stdout: &mut dyn Write) -> i32 {
+    run_with_io(args, stdin, stdout, &mut std::io::stderr())
+}
+
+/// Explicit streams let embedders preserve the same stdout contract as the executable.
+pub fn run_with_io(
+    args: &[String],
+    stdin: &mut dyn BufRead,
+    stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
+) -> i32 {
     let human = args.iter().any(|a| a == "--human");
-    let mut out = output::Output::new(stdout, human);
-    let result = args::parse(args).and_then(|command| commands::execute(command, stdin, &mut out));
+    let is_run = args
+        .iter()
+        .find(|a| a.as_str() != "--human")
+        .is_some_and(|a| a == "run");
+    let parsed = args::parse(args);
+    let mut records = match &parsed {
+        Ok(args::Command::Run(_, _, Some(path))) if path != "/dev/stderr" => {
+            match std::fs::OpenOptions::new()
+                .create(true)
+                .write(true)
+                .truncate(path != "/dev/stderr")
+                .open(path)
+            {
+                Ok(file) => Some(file),
+                Err(error) => {
+                    let mut out = output::Output::new(stderr, human);
+                    emit_error(&mut out, &format!("{path}: {error}"));
+                    return 2;
+                }
+            }
+        }
+        _ => None,
+    };
+    // @ref LLP 0001.003#1-the-laser-command — application bytes and records have separate streams
+    let mut out = if is_run {
+        output::Output::for_run(
+            stdout,
+            stderr,
+            records.as_mut().map(|f| f as &mut dyn Write),
+            human,
+            matches!(&parsed, Ok(args::Command::Run(_, _, Some(path))) if path == "/dev/stderr"),
+        )
+    } else {
+        output::Output::new(stdout, human)
+    };
+    let result = parsed.and_then(|command| commands::execute(command, stdin, &mut out));
     let code = match result {
         Ok(code) => code,
         Err(message) => {
-            let mut record = output::record("error", &laser_core::revision_of(&[]));
-            record.set("message", message);
-            out.emit(record);
+            if is_run {
+                let mut record = output::record("error", &laser_core::revision_of(&[]));
+                record.set("message", &*message);
+                out.run_error(&if human {
+                    format!("error: {message}")
+                } else {
+                    record.to_string_compact()
+                });
+                out.flush();
+                return 2;
+            }
+            emit_error(&mut out, &message);
             2
         }
     };
+    out.flush();
     if out.failed() { 2 } else { code }
+}
+
+fn emit_error(out: &mut output::Output<'_>, message: &str) {
+    let mut record = output::record("error", &laser_core::revision_of(&[]));
+    record.set("message", message);
+    out.emit(record);
 }
 
 #[cfg(test)]

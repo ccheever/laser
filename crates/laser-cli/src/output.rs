@@ -7,40 +7,100 @@ pub(crate) fn record(kind: &str, revision: &str) -> Json {
     record
 }
 pub(crate) struct Output<'a> {
-    writer: &'a mut dyn Write,
+    writer: Option<&'a mut dyn Write>,
+    application: Option<&'a mut dyn Write>,
+    errors: Option<&'a mut dyn Write>,
     pub human: bool,
+    records_to_stderr: bool,
     failed: bool,
 }
 impl<'a> Output<'a> {
     pub fn new(writer: &'a mut dyn Write, human: bool) -> Self {
         Self {
-            writer,
+            writer: Some(writer),
+            application: None,
+            errors: None,
             human,
+            records_to_stderr: false,
             failed: false,
+        }
+    }
+    pub fn for_run(
+        application: &'a mut dyn Write,
+        errors: &'a mut dyn Write,
+        records: Option<&'a mut dyn Write>,
+        human: bool,
+        records_to_stderr: bool,
+    ) -> Self {
+        Self {
+            writer: records,
+            application: Some(application),
+            errors: Some(errors),
+            human,
+            records_to_stderr,
+            failed: false,
+        }
+    }
+    pub fn program(&mut self, bytes: &str) {
+        if let Some(writer) = &mut self.application {
+            self.failed |= writer.write_all(bytes.as_bytes()).is_err();
+        }
+    }
+    pub fn run_error(&mut self, message: &str) {
+        if let Some(writer) = &mut self.errors {
+            self.failed |= writeln!(writer, "{message}").is_err();
+        } else {
+            self.text(message);
         }
     }
     pub fn failed(&self) -> bool {
         self.failed
     }
     pub fn flush(&mut self) {
-        self.failed |= self.writer.flush().is_err();
+        for writer in [&mut self.writer, &mut self.application, &mut self.errors]
+            .into_iter()
+            .flatten()
+        {
+            self.failed |= writer.flush().is_err();
+        }
     }
     pub fn text(&mut self, text: &str) {
-        self.failed |= writeln!(self.writer, "{text}").is_err();
-    }
-    pub fn raw(&mut self, text: &str) {
-        self.failed |= self.writer.write_all(text.as_bytes()).is_err();
+        if let Some(writer) = &mut self.writer {
+            self.failed |= writeln!(writer, "{text}").is_err();
+        }
     }
     pub fn emit(&mut self, value: Json) {
-        if self.human {
+        if self.records_to_stderr {
+            if let Some(writer) = &mut self.errors {
+                self.failed |= writeln!(writer, "{}", value.to_string_compact()).is_err();
+            }
+            return;
+        }
+        if self.human && self.application.is_none() {
             self.text(&human_record(&value));
         } else {
             self.text(&value.to_string_compact());
         }
     }
     pub fn diagnostic(&mut self, diagnostic: &Diagnostic, sources: &SourceMap, revision: &str) {
+        if let Some(writer) = &mut self.errors {
+            let mut out = Output::new(*writer, self.human);
+            out.diagnostic(diagnostic, sources, revision);
+            self.failed |= out.failed();
+            return;
+        }
         if self.human {
-            self.text(&diagnostic.to_human(sources));
+            let mut message = diagnostic.to_human(sources);
+            // Read the record so this also builds before core adds the typed field.
+            if let Some(id) = diagnostic
+                .to_json(sources, revision)
+                .get("divergence")
+                .and_then(Json::as_str)
+            {
+                message.push(' ');
+                message.push_str(&crate::divergences::human(id));
+            }
+            self.text(&message);
             let source = sources.get(diagnostic.span.file);
             let pos = source.pos(diagnostic.span.start);
             self.text(&format!("  {}", source.line_text(pos.line)));

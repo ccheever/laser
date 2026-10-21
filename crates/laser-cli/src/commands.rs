@@ -174,10 +174,13 @@ pub(crate) fn execute(
             c.summary("check", started, out);
             Ok(i32::from(c.errors() != 0))
         }
-        Command::Run(path, target) => run_program(&path, &target, out),
+        Command::Run(path, target, _) => run_program(&path, &target, out),
         Command::Test(path, filter) => test_program(&path, filter.as_deref(), out),
         Command::Fmt(paths, check) => format::execute(&paths, check, out),
-        Command::Query(kind, subject) => query::execute(&kind, &subject, out),
+        Command::Query(kind, subject, budget) => {
+            query::execute_budget(&kind, &subject, budget, out)
+        }
+        Command::FmtPackage(path) => format::package(&path, out),
         Command::Session => crate::session::serve(stdin, out),
         Command::Fixtures(path) => {
             let default = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/conformance");
@@ -216,6 +219,7 @@ fn run_program(path: &str, target: &str, out: &mut Output<'_>) -> Result<i32, St
     }
     let mut status = "error".to_string();
     let mut stdout = String::new();
+    let mut entry_error = false;
     if c.errors() == 0 && target == "pilot" {
         if let Some(tables) = &c.tables {
             let mut diags = Diagnostics::new();
@@ -224,6 +228,24 @@ fn run_program(path: &str, target: &str, out: &mut Output<'_>) -> Result<i32, St
             }) {
                 Ok(report) => {
                     status = report.status;
+                    if status == "error" {
+                        // LANE-STUB: Pilot RunReport lacks the returned error; use its root value snapshot.
+                        if let Some(value) = report
+                            .trace
+                            .iter()
+                            .rev()
+                            .find(|event| {
+                                event.get("kind").and_then(Json::as_str) == Some("value")
+                                    && event.get("task").and_then(Json::as_i64) == Some(0)
+                            })
+                            .and_then(|event| event.get("value"))
+                        {
+                            out.run_error(&format!(
+                                "main returned Err: {}",
+                                value.to_string_compact()
+                            ));
+                        }
+                    }
                     for mut event in report.trace {
                         event.set("revision", c.inputs.revision.as_str());
                         out.emit(event);
@@ -232,6 +254,7 @@ fn run_program(path: &str, target: &str, out: &mut Output<'_>) -> Result<i32, St
                 }
                 Err(message) => diags.error("E_UNSUPPORTED", c.files[0].span, message),
             }
+            entry_error = status == "error" && diags.has_errors();
             diags.sort();
             for d in &diags.items {
                 out.diagnostic(d, &c.inputs.sources, &c.inputs.revision);
@@ -244,10 +267,14 @@ fn run_program(path: &str, target: &str, out: &mut Output<'_>) -> Result<i32, St
     let mut r = record("run", &c.inputs.revision);
     r.set("status", status.as_str());
     out.emit(r);
-    if out.human && !stdout.is_empty() {
-        out.raw(&stdout);
-    }
-    Ok(i32::from(status != "ok"))
+    out.program(&stdout);
+    Ok(match status.as_str() {
+        "ok" => 0,
+        "trap" => 101,
+        "incomplete" => 102,
+        "error" if c.errors() > 0 || target != "pilot" || entry_error => 2,
+        _ => 1,
+    })
 }
 
 fn test_program(path: &str, filter: Option<&str>, out: &mut Output<'_>) -> Result<i32, String> {

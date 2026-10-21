@@ -153,7 +153,7 @@ let second = await caps.net.fetch(Request { method: "GET", url: "/2", body: b"" 
         report(&pending).get("pending_retained"),
         Some(&Json::Array(vec!["buffer".into(), "token".into()]))
     );
-    assert_eq!(num(report(&pending), "orphan_cycles"), 0);
+    assert_eq!(num(report(&pending), "unreachable_cycles"), 0);
     p.ok(r#"{"op":"fakes","net":[{"error":"Timeout"}]}"#);
     let repeat = p.ok(r#"{"op":"retention","root":"*"}"#);
     assert_eq!(
@@ -166,7 +166,7 @@ let second = await caps.net.fetch(Request { method: "GET", url: "/2", body: b"" 
     let after = p.ok(r#"{"op":"retention","root":"*"}"#);
     assert_eq!(num(report(&after), "pending_ops"), 0);
     assert_eq!(num(report(&after), "reachable"), 0);
-    assert_eq!(num(report(&after), "orphan_cycles"), 0);
+    assert_eq!(num(report(&after), "unreachable_cycles"), 0);
     let tests = p.ok(r#"{"op":"test","filter":"no matching test"}"#);
     assert_eq!(tests.get("results"), Some(&Json::Array(vec![])));
     let reset = p.ok(r#"{"op":"reset"}"#);

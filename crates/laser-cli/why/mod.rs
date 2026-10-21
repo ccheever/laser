@@ -1,5 +1,9 @@
 //! @ref LLP 0001.003#21-the-diagnostic-record — every stable code has an embedded explanation
 pub const PAGES: &[(&str, &str)] = &[
+    ("E_RESULT_DISCARDED", include_str!("E_RESULT_DISCARDED.md")),
+    ("E_INFERENCE_BUDGET", include_str!("E_INFERENCE_BUDGET.md")),
+    ("E_CONTRACT", include_str!("E_CONTRACT.md")),
+    ("E_REFINEMENT", include_str!("E_REFINEMENT.md")),
     ("E_ASYNC_STALLED", include_str!("E_ASYNC_STALLED.md")),
     ("E_DOMAIN_INVALID", include_str!("E_DOMAIN_INVALID.md")),
     ("E_UNEXPECTED_TOKEN", include_str!("E_UNEXPECTED_TOKEN.md")),
