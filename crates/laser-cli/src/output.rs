@@ -76,6 +76,9 @@ impl<'a> Output<'a> {
             }
             return;
         }
+        if self.writer.is_none() {
+            return;
+        }
         if self.human && self.application.is_none() {
             self.text(&human_record(&value));
         } else {

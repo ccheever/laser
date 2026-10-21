@@ -41,11 +41,19 @@ pub fn run_with_io(
         .is_some_and(|a| a == "run");
     let parsed = args::parse(args);
     let mut records = match &parsed {
-        Ok(args::Command::Run(_, _, Some(path))) if path != "/dev/stderr" => {
+        Ok(args::Command::Run(source, _, Some(path))) if path != "/dev/stderr" => {
+            if records_overlap_source(source, path) {
+                let mut out = output::Output::new(stderr, human);
+                emit_error(
+                    &mut out,
+                    "records path would overwrite a program source file",
+                );
+                return 2;
+            }
             match std::fs::OpenOptions::new()
                 .create(true)
                 .write(true)
-                .truncate(path != "/dev/stderr")
+                .truncate(true)
                 .open(path)
             {
                 Ok(file) => Some(file),
@@ -91,6 +99,27 @@ pub fn run_with_io(
     };
     out.flush();
     if out.failed() { 2 } else { code }
+}
+
+fn records_overlap_source(source: &str, records: &str) -> bool {
+    use std::path::Path;
+    let Ok(source) = Path::new(source).canonicalize() else {
+        return false;
+    };
+    let records = Path::new(records);
+    let resolved = records.canonicalize().ok().or_else(|| {
+        let parent = records
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(Path::new("."));
+        Some(parent.canonicalize().ok()?.join(records.file_name()?))
+    });
+    resolved.is_some_and(|records| {
+        records == source
+            || source.is_dir()
+                && records.starts_with(&source)
+                && records.extension().is_some_and(|ext| ext == "lsr")
+    })
 }
 
 fn emit_error(out: &mut output::Output<'_>, message: &str) {

@@ -374,3 +374,26 @@ fn due_timers_resume_in_deadline_order() {
         10
     );
 }
+
+#[test]
+fn unavailable_new_fake_apis_refuse_atomically_over_a_live_pipe() {
+    let mut p = Pipe::new();
+    p.ok(r#"{"op":"load","files":[{"path":"main.lsr","text":"fn main(caps: Caps) {}"}]}"#);
+    p.ok(r#"{"op":"fakes","net":[{"status":200,"body":"original"}]}"#);
+    let response = p.send(r#"{"op":"fakes","net":[{"status":201,"body":"replacement"},{"lose_acknowledgement":true},{"resolve_as":"Committed"}],"random":{"seed":7},"env":{"MODE":"test"},"fs":[{"path":"input","data":"seed"}]}"#);
+    assert_eq!(response.get("ok"), Some(&false.into()));
+    assert_eq!(
+        response.get("code").and_then(Json::as_str),
+        Some("E_UNSUPPORTED")
+    );
+    let completed = p.eval(
+        "let reply = await caps.net.fetch(Request { method: \"GET\", url: \"/rows\", body: b\"\" })\nstring.from_utf8(reply.unwrap().body).unwrap()",
+        "response",
+    );
+    assert_eq!(completed.get("status").and_then(Json::as_str), Some("done"));
+    let state = p.ok(r#"{"op":"state","path":"response"}"#);
+    assert!(state.to_string_compact().contains("original"));
+    let retention = p.ok(r#"{"op":"retention","root":"*"}"#);
+    assert!(report(&retention).get("unreachable_cycles").is_some());
+    assert!(report(&retention).get("orphan_cycles").is_none());
+}

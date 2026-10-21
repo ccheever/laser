@@ -30,12 +30,24 @@ pub(crate) fn execute(kind: &str, subject: &str, out: &mut Output<'_>) -> Result
     };
     c.diagnostics(out);
     let mut items = Vec::new();
-    for (name, item) in q::items(&c) {
+    let declarations = q::items(&c);
+    for (name, item) in &declarations {
         if !matches!(item.kind, ItemKind::Fn(_))
-            || selected.is_some_and(|s| s != name)
+            || selected.is_some_and(|s| s != name.as_str())
             || file.is_some_and(|f| f != item.span.file.0 as usize)
         {
             continue;
+        }
+        if matches!(&item.kind, ItemKind::Fn(f) if matches!(f.body, FnBody::None)) {
+            let definition = c.tables.as_ref().and_then(|t| q::definition(t, item));
+            if definition.is_some()
+                && declarations.iter().any(|(_, other)| {
+                    matches!(&other.kind, ItemKind::Fn(f) if !matches!(f.body, FnBody::None))
+                        && c.tables.as_ref().and_then(|t| q::definition(t, other)) == definition
+                })
+            {
+                continue;
+            }
         }
         let mut r = q::base(&c, &name, item);
         r.set(
@@ -180,13 +192,8 @@ pub(crate) fn storage(c: &Compilation, item: &Item) -> Json {
                 }
                 if let Some(ty) = t.types.get(&e.id) {
                     let (storage, sharing) = query::type_forms(ty, t);
-                    if matches!(
-                        e.kind,
-                        ExprKind::Record { .. }
-                            | ExprKind::Call { .. }
-                            | ExprKind::MethodCall { .. }
-                    ) && sharing.as_str() == Some("object")
-                        && matches!(e.kind, ExprKind::Record { .. })
+                    if matches!(e.kind, ExprKind::Record { .. })
+                        && sharing.as_str() == Some("object")
                     {
                         let mut r = site(c, e.span, "object");
                         r.set("type", query::type_name(ty, t));
@@ -296,6 +303,14 @@ fn parameter(c: &Compilation, t: &Tables, id: DefId, mode_: ParamMode, ty: &Ty) 
     r.set("name", d.name.clone());
     r.set("type", query::type_name(ty, t));
     r.set("mode", mode(mode_));
+    if matches!(ty, Ty::Error | Ty::Infer(_)) {
+        r.set("access", "unknown");
+        r.set("resource_obligation", "unknown");
+        r.set("storage", Json::Null);
+        r.set("sharing", Json::Null);
+        r.set("origin", "unknown");
+        return r;
+    }
     r.set(
         "access",
         match mode_ {
@@ -349,15 +364,21 @@ fn parameter(c: &Compilation, t: &Tables, id: DefId, mode_: ParamMode, ty: &Ty) 
 pub(crate) fn signature_obligations(c: &Compilation, item: &Item) -> Json {
     let mut r = Json::object();
     if let (Some(t), Some(sig)) = (&c.tables, q::signature(c, item)) {
-        r.set(
-            "parameters",
-            sorted(
-                sig.params
-                    .iter()
-                    .map(|(id, m, ty)| parameter(c, t, *id, *m, ty))
-                    .collect(),
-            ),
-        );
+        let mut parameters = sig
+            .params
+            .iter()
+            .map(|(id, mode, ty)| parameter(c, t, *id, *mode, ty))
+            .collect::<Vec<_>>();
+        if let ItemKind::Fn(f) = &item.kind {
+            if let Some(self_param) = &f.self_param {
+                if let Some(laser_sema::Res::SelfValue(id)) = t.res(self_param.id) {
+                    if let Some(ty) = t.def_types.get(&id) {
+                        parameters.push(parameter(c, t, id, self_param.mode, ty));
+                    }
+                }
+            }
+        }
+        r.set("parameters", sorted(parameters));
         if let Some(mode_) = sig.self_mode {
             r.set("self_mode", mode(mode_));
             if let Some(id) = q::definition(t, item) {
@@ -462,7 +483,9 @@ pub(crate) fn access(c: &Compilation, item: &Item) -> Json {
                         .map(|(_, n)| n.as_str());
                     r.set(
                         "accountable_owner",
-                        owner.unwrap_or("function result or consuming expression"),
+                        owner.unwrap_or_else(|| {
+                            item.name().map(|n| n.name.as_str()).unwrap_or("<item>")
+                        }),
                     );
                     r.set("obligation", "resolve, transfer, or explicitly accept");
                     r.set("status", "potential");

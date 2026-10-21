@@ -45,7 +45,7 @@ pub(crate) fn execute(subject: &str, budget: usize, out: &mut Output<'_>) -> Res
     } else {
         None
     };
-    let candidates = q::items(&c)
+    let mut candidates = q::items(&c)
         .into_iter()
         .filter(|(n, item)| {
             if let Some(name) = name {
@@ -58,6 +58,16 @@ pub(crate) fn execute(subject: &str, budget: usize, out: &mut Output<'_>) -> Res
             }
         })
         .collect::<Vec<_>>();
+    if candidates.len() > 1 {
+        let bodies = candidates.iter().filter(|(_, item)| matches!(&item.kind, ItemKind::Fn(f) if !matches!(f.body, FnBody::None))).cloned().collect::<Vec<_>>();
+        let definitions = candidates
+            .iter()
+            .filter_map(|(_, item)| c.tables.as_ref().and_then(|t| q::definition(t, item)))
+            .collect::<BTreeSet<_>>();
+        if bodies.len() == 1 && definitions.len() == 1 {
+            candidates = bodies;
+        }
+    }
     if candidates.len() != 1 {
         return Err(format!(
             "item `{subject}` matched {} declarations",
@@ -107,38 +117,84 @@ fn type_dependencies(ty: &Ty, defs: &mut BTreeSet<DefId>) {
         _ => (),
     }
 }
+fn generic_parameters(t: &Tables, defs: &[DefId]) -> String {
+    if defs.is_empty() {
+        return String::new();
+    }
+    format!(
+        "<{}>",
+        defs.iter()
+            .map(|id| {
+                let name = &t.def(*id).name;
+                match t.bounds.get(id).filter(|bounds| !bounds.is_empty()) {
+                    Some(bounds) => format!("{name}: {}", bounds.join(" + ")),
+                    None => name.clone(),
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
+}
 fn interface(t: &Tables, id: DefId) -> Json {
     let info = t.def(id);
     let mut r = Json::object();
-    r.set("name", info.name.clone());
+    let receiver = t
+        .method_receivers
+        .get(&id)
+        .map(|ty| query::type_name(ty, t));
+    let name = receiver
+        .as_ref()
+        .map(|receiver| format!("{receiver}.{}", info.name))
+        .unwrap_or_else(|| info.name.clone());
+    r.set("name", name);
     if let Some(sig) = t.fn_sigs.get(&id) {
+        let mut params = Vec::new();
+        if let Some(mode) = sig.self_mode {
+            params.push(format!(
+                "{}self",
+                match mode {
+                    ParamMode::Own => "own ",
+                    ParamMode::Inout => "inout ",
+                    _ => "",
+                }
+            ));
+        }
+        params.extend(sig.params.iter().map(|(id, mode, ty)| {
+            format!(
+                "{}{}: {}",
+                match mode {
+                    ParamMode::Own => "own ",
+                    ParamMode::Inout => "inout ",
+                    _ => "",
+                },
+                t.def(*id).name,
+                query::type_name(ty, t)
+            )
+        }));
+        let mut row = sig
+            .effects
+            .effects
+            .iter()
+            .map(|e| e.name())
+            .collect::<Vec<_>>();
+        row.sort();
+        let variables = sig
+            .effects
+            .vars
+            .iter()
+            .map(|id| format!(" + {}", t.def(*id).name))
+            .collect::<String>();
         r.set(
             "signature",
             format!(
-                "{}fn {}({}) -> {} ! {{{}}}{}",
+                "{}fn {}{}({}) -> {} ! {{{}}}{}{}",
                 if sig.is_async { "async " } else { "" },
                 info.name,
-                sig.params
-                    .iter()
-                    .map(|(id, m, ty)| format!(
-                        "{}{}: {}",
-                        match m {
-                            ParamMode::Own => "own ",
-                            ParamMode::Inout => "inout ",
-                            _ => "",
-                        },
-                        t.def(*id).name,
-                        query::type_name(ty, t)
-                    ))
-                    .collect::<Vec<_>>()
-                    .join(", "),
+                generic_parameters(t, &sig.generics),
+                params.join(", "),
                 query::type_name(&sig.ret, t),
-                sig.effects
-                    .effects
-                    .iter()
-                    .map(|e| e.name())
-                    .collect::<Vec<_>>()
-                    .join(", "),
+                row.join(", "),
+                variables,
                 if sig.uses.is_empty() {
                     String::new()
                 } else {
@@ -154,11 +210,27 @@ fn interface(t: &Tables, id: DefId) -> Json {
                 "inferred"
             },
         );
-        if let Some(m) = sig.self_mode {
-            r.set("self_mode", obligations::mode(m));
+        if let Some(mode) = sig.self_mode {
+            r.set("self_mode", obligations::mode(mode));
         }
     } else {
-        r.set("signature", info.name.clone());
+        let generics = t
+            .generics
+            .get(&id)
+            .map(|ids| generic_parameters(t, ids))
+            .unwrap_or_default();
+        let prefix = match info.kind {
+            laser_sema::DefKind::Resource => "resource",
+            laser_sema::DefKind::Enum => "enum",
+            laser_sema::DefKind::Trait => "trait",
+            laser_sema::DefKind::Generic => "type parameter",
+            _ => match info.form {
+                Some(Form::Object) => "object type",
+                Some(Form::Frozen) => "frozen type",
+                _ => "value type",
+            },
+        };
+        r.set("signature", format!("{prefix} {}{generics}", info.name));
         r.set("origin", "declared");
     }
     r
@@ -387,7 +459,7 @@ pub(crate) fn build(c: &Compilation, name: &str, item: &Item, budget: usize) -> 
         laser_core::diag::span_json(&c.inputs.sources, item.span),
     );
     r.set("budget_tokens", budget);
-    let diagnostics = c
+    let mut diagnostics = c
         .parse_diags
         .items
         .iter()
@@ -395,6 +467,7 @@ pub(crate) fn build(c: &Compilation, name: &str, item: &Item, budget: usize) -> 
         .filter(|d| q::contains(item.span, d.span))
         .map(|d| d.to_json(&c.inputs.sources, &c.inputs.revision))
         .collect::<Vec<_>>();
+    diagnostics.sort_by_key(Json::to_string_compact);
     let sections = [
         (
             "obligations",
@@ -436,7 +509,7 @@ pub(crate) fn build(c: &Compilation, name: &str, item: &Item, budget: usize) -> 
                 candidate.set(key, Json::Array(entries));
             }
             set_omitted(&mut candidate, &omitted);
-            if candidate.to_string_compact().len().div_ceil(4) <= budget {
+            if (candidate.to_string_compact().len() + 1).div_ceil(4) <= budget {
                 r = candidate;
                 chosen.push(value);
             } else {
@@ -445,9 +518,16 @@ pub(crate) fn build(c: &Compilation, name: &str, item: &Item, budget: usize) -> 
         }
     }
     set_omitted(&mut r, &omitted);
-    let minimum = r.to_string_compact().len().div_ceil(4);
+    let minimum = (r.to_string_compact().len() + 1).div_ceil(4);
     if minimum > budget {
         r.set("minimum_required_tokens", minimum);
+        loop {
+            let actual = (r.to_string_compact().len() + 1).div_ceil(4);
+            if r.get("minimum_required_tokens").and_then(Json::as_i64) == Some(actual as i64) {
+                break;
+            }
+            r.set("minimum_required_tokens", actual);
+        }
     }
     r
 }

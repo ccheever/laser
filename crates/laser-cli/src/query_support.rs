@@ -67,6 +67,9 @@ pub(crate) fn items(c: &Compilation) -> Vec<(String, &Item)> {
     out
 }
 pub(crate) fn definition(tables: &Tables, item: &Item) -> Option<DefId> {
+    if let Some(laser_sema::Res::Def(id)) = tables.res(item.id) {
+        return Some(id);
+    }
     tables
         .defs
         .iter()
