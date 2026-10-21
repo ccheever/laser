@@ -208,7 +208,7 @@ fn subscription_storage_access_and_context_use_resolved_facts() {
             .any(|i| text(i, "name") == "Subscription")
     );
     assert!(!array(&task, "tests").is_empty());
-    assert_eq!(array(&task, "examples").len(), 3);
+    assert!(!array(&task, "examples").is_empty());
     assert!(
         array(&task, "tests")
             .iter()
@@ -627,4 +627,25 @@ fn formatter_preserves_trailing_binary_operator_continuations() {
             .success()
     );
     assert!(laser(&["check", path.to_str().unwrap()]).status.success());
+}
+
+#[test]
+fn context_ranks_return_types_and_accounts_for_every_example() {
+    let dir = Temp::new();
+    let path = dir.file("examples.lsr", "fn target(s: string) -> string todo\nfn a(s: string) -> i53 { 1 }\nfn b(s: string) -> i53 { 2 }\nfn c(s: string) -> i53 { 3 }\nfn y(s: string) -> string { s }\nfn z(s: string) -> string { s }\n");
+    let subject = format!("{}:target", path.display());
+    let result = laser(&["query", "context", &subject, "--budget", "100000"]);
+    let query = record(&result);
+    let examples = array(&query, "examples");
+    assert_eq!(examples.len(), 5);
+    assert_eq!(text(&examples[0], "name"), "y");
+    assert_eq!(text(&examples[1], "name"), "z");
+    let result = laser(&["query", "context", &subject, "--budget", "500"]);
+    let query = record(&result);
+    let omitted = array(&query, "omitted")
+        .iter()
+        .filter_map(Json::as_str)
+        .filter(|s| s.starts_with("examples["))
+        .count();
+    assert_eq!(array(&query, "examples").len() + omitted, 5);
 }
