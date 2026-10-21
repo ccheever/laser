@@ -133,11 +133,22 @@ pub(crate) fn load_file_package(path: &str) -> Result<Compilation, String> {
     let root = file
         .parent()
         .and_then(|parent| parent.ancestors().find(|p| crate::input::laser_package(p)));
-    let paths = match root {
+    let mut paths = match root {
         Some(root) => source_paths(root, true)?,
         None => vec![file.to_string_lossy().into_owned()],
     };
-    Compilation::load(&paths, true)
+    // Excluded fixtures are independent programs. Selecting one explicitly
+    // must never silently check its enclosing positive package instead.
+    if !paths.iter().any(|path| FsPath::new(path) == file) {
+        paths = vec![file.to_string_lossy().into_owned()];
+    }
+    let c = Compilation::load(&paths, true)?;
+    if !c.inputs.canonical_paths.contains(&file) {
+        return Err(format!(
+            "requested source file {path} is not in the loaded compilation"
+        ));
+    }
+    Ok(c)
 }
 // Negative conformance fixtures are separate packages, not imported source.
 pub(crate) fn source_paths(root: &FsPath, package: bool) -> Result<Vec<String>, String> {

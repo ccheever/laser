@@ -122,3 +122,40 @@ value type Article = { title: string }
     assert_eq!(ambiguous.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&ambiguous.stdout).contains("matched 2 files"));
 }
+
+#[test]
+fn explicitly_selected_negative_fixtures_are_standalone_compilations() {
+    let dir = Temp::new();
+    dir.file("package.json", r#"{"laser":{}}"#);
+    dir.file("positive.lsr", "fn neighbor() { missing_neighbor() }\n");
+    std::fs::create_dir(dir.0.join("negative")).unwrap();
+    dir.file(
+        "negative/unclosed.lsr",
+        "fn unclosed() ! {alloc} { let scope = Scope.new() }\n",
+    );
+    dir.file(
+        "negative/independent.lsr",
+        "fn unrelated() { missing_fixture() }\n",
+    );
+    let output = dir.laser(&["check", "--stub-bodies", "negative/unclosed.lsr"]);
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let diagnostics = records(&output)
+        .into_iter()
+        .filter(|r| text(r, "kind") == "diagnostic")
+        .collect::<Vec<_>>();
+    assert_eq!(diagnostics.len(), 1, "{output:?}");
+    assert_eq!(text(&diagnostics[0], "code"), "E_RESOURCE_UNCLOSED");
+    let queried = dir.laser(&["query", "type", "negative/unclosed.lsr:1:42"]);
+    assert_eq!(queried.status.code(), Some(1), "{queried:?}");
+    assert!(!String::from_utf8_lossy(&queried.stdout).contains("not in the package"));
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../examples/subscription/negative/resource_unclosed.lsr");
+    let real = dir.laser(&["check", "--stub-bodies", path.to_str().unwrap()]);
+    assert_eq!(real.status.code(), Some(1), "{real:?}");
+    assert!(
+        records(&real)
+            .iter()
+            .any(|r| text(r, "code") == "E_RESOURCE_UNCLOSED"),
+        "{real:?}"
+    );
+}
