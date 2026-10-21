@@ -632,7 +632,8 @@ impl Number {
 pub enum Value { Null, Bool(bool), Number(Number), String(string), Array(List<Value>), Object(List<(string, Value)>) }
 
 /// Limits enforced before allocation: input bytes, nesting depth, and work.
-pub frozen type Limits = { max_bytes: size, max_depth: size }
+/// Work counts input bytes, parse nodes, decoded nodes, and collection comparisons.
+pub frozen type Limits = { max_bytes: size, max_depth: size, max_work: size }
 
 #[builtin("json")] pub value type json
 

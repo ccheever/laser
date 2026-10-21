@@ -1,6 +1,6 @@
 //! mode: test
-//! expect: ok
-//! note: P16: updates borrow their base, clone omitted values, evaluate replacements once, and give objects fresh identity.
+//! expect: trap E_ACCESS_CONFLICT
+//! note: P16 holds the base borrowed throughout field evaluation. Inspected E_ACCESS_CONFLICT at next(counter): it mutates counter while the update borrows it. The prior success expectation allowed this invalid mutation.
 
 #[id("a8a2c557217c")]
 value type Row = {

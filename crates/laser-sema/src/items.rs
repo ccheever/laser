@@ -500,19 +500,7 @@ impl Checker<'_> {
                         .map(|(n, i)| (i.name.clone(), DefId(n as u32)))
                         .collect::<Vec<_>>();
                     for (n, id) in defs {
-                        if self.borrowed_callback(id).is_some() {
-                            if let Some(node) = self.tables.def(id).node {
-                                self.tables.closures.insert(
-                                    node,
-                                    ClosureInfo {
-                                        captures: vec![(id, CaptureMode::View)],
-                                        escaping: false,
-                                        effects: EffectSet::empty(),
-                                    },
-                                );
-                                self.flow.closure_origins.insert(id, vec![node]);
-                            }
-                        }
+                        self.initialize_borrowed_callback(id);
                         if n == "self"
                             && f.name.name == "close"
                             && sig.self_mode == Some(ParamMode::Own)
@@ -550,6 +538,10 @@ impl Checker<'_> {
                         self.escape_block_result(b);
                     }
                     self.check_live_resources(b.span);
+                    if got != Ty::Never {
+                        self.contract_exit();
+                    }
+                    self.check_postcondition_exits(d);
                 } else if matches!(f.body, FnBody::None) && self.self_ty.is_none() {
                     self.unsupported(i.span, "bodyless user function");
                 }
@@ -590,6 +582,7 @@ impl Checker<'_> {
             _ => {}
         }
         self.finish_callable_bounds();
+        self.finish_trait_bounds();
         let mut owned = std::collections::HashSet::from([d]);
         for (n, info) in self.tables.defs.iter().enumerate() {
             if info.parent.is_some_and(|p| owned.contains(&p)) {

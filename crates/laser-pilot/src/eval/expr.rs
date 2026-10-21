@@ -60,9 +60,27 @@ impl Evaluator<'_> {
                     .copied()
                     .ok_or_else(|| Trap::unsupported("checked record update missing"))?;
                 let mark = self.temp_len();
+                let guard_mark = self.cx.world().reservations.len();
                 let result = (|| {
-                    let base = self.expr(base)?;
-                    self.temp_push(base);
+                    let place = if self.is_place(base) {
+                        Some(self.place(base)?)
+                    } else {
+                        None
+                    };
+                    let value = if let Some(place) = &place {
+                        self.cx.world().read(place)?
+                    } else {
+                        self.expr(base)?
+                    };
+                    if let Some(place) = &place {
+                        self.cx.world_mut().reserve(place, ReservationKind::Read);
+                    }
+                    if let Value::Object(r) = &value {
+                        self.cx
+                            .world_mut()
+                            .reserve(&crate::place::Place::root(*r), ReservationKind::Read);
+                    }
+                    self.temp_push(value);
                     for field in fields {
                         let value = if let Some(expr) = &field.value {
                             self.expr(expr)?
@@ -89,6 +107,9 @@ impl Evaluator<'_> {
                     self.record_update(def, base, updates)
                 })();
                 self.temp_truncate(mark);
+                if let Some(world) = self.cx.world.as_mut() {
+                    world.reservations.truncate(guard_mark);
+                }
                 result
             }
             ExprKind::Lit(lit) => Ok(self.literal(lit, e.id)?),

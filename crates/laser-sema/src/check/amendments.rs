@@ -58,8 +58,55 @@ impl Checker<'_> {
     pub fn borrowed_callback(&self, d: DefId) -> Option<DefId> {
         (self.tables.def(d).kind == DefKind::Param
             && self.tables.def(d).param_mode != Some(ParamMode::Own)
-            && matches!(self.tables.def_types.get(&d), Some(Ty::Fn { .. })))
+            && self
+                .tables
+                .def_types
+                .get(&d)
+                .is_some_and(|ty| matches!(self.infer.resolve(ty), Ty::Fn { .. })))
         .then_some(d)
+    }
+    pub fn initialize_borrowed_callback(&mut self, d: DefId) {
+        if self.borrowed_callback(d).is_none() || self.flow.closure_origins.contains_key(&d) {
+            return;
+        }
+        if let Some(node) = self.tables.def(d).node {
+            self.tables.closures.insert(
+                node,
+                ClosureInfo {
+                    captures: vec![(d, CaptureMode::View)],
+                    escaping: false,
+                    effects: Default::default(),
+                },
+            );
+            self.flow.closure_origins.insert(d, vec![node]);
+        }
+    }
+
+    pub fn closure_borrows(&self, e: &Expr) -> bool {
+        let mut pending = self.closure_origin(e).into_iter().collect::<Vec<_>>();
+        let mut seen = HashSet::new();
+        while let Some(origin) = pending.pop() {
+            for node in self.closure_leaves(origin) {
+                if !seen.insert(node) {
+                    continue;
+                }
+                if self.tables.closures.get(&node).is_some_and(|c| {
+                    c.captures
+                        .iter()
+                        .any(|(_, mode)| *mode == CaptureMode::View)
+                }) {
+                    return true;
+                }
+                pending.extend(
+                    self.captured_closures
+                        .get(&node)
+                        .into_iter()
+                        .flatten()
+                        .copied(),
+                );
+            }
+        }
+        false
     }
     pub fn callback_escape(&mut self, d: DefId, span: Span) {
         if let Some(origin) = self.borrowed_callback(d) {
@@ -92,8 +139,6 @@ impl Checker<'_> {
     }
 
     // @ref LLP 0001.018#32-lexical-structure-and-grammar — update borrows the base and clones omitted fields
-    // LANE-STUB: tested directly until the syntax lane supplies RecordUpdate.
-    #[allow(dead_code)]
     pub fn record_update(
         &mut self,
         e: &Expr,
@@ -137,6 +182,13 @@ impl Checker<'_> {
         let declared = self.tables.fields.get(def).cloned().unwrap_or_default();
         let frozen = self.tables.def(*def).form == Some(Form::Frozen);
         let mut seen = HashSet::new();
+        let borrow_mark = self.update_borrows.len();
+        if let Some(place) = self
+            .field_place(base)
+            .or_else(|| self.place_def(base).map(|d| (d, vec![])))
+        {
+            self.update_borrows.push(place);
+        }
         for f in fields {
             if !seen.insert(f.name.name.clone()) {
                 self.error(
@@ -195,19 +247,51 @@ impl Checker<'_> {
         ) {
             self.effect(Effect::Alloc);
         }
+        self.update_borrows.truncate(borrow_mark);
         plain
+    }
+
+    pub fn check_update_borrow(&mut self, root: DefId, path: &[String], span: Span) {
+        if self.update_borrows.iter().any(|(d, borrowed)| {
+            *d == root && (borrowed.starts_with(path) || path.starts_with(borrowed))
+        }) {
+            self.error(
+                "E_INOUT_OVERLAP",
+                span,
+                "record update borrows its base until every field has been evaluated and cloned",
+            );
+        }
+    }
+
+    pub fn check_update_place(&mut self, e: &Expr) {
+        if let Some((d, path)) = self
+            .field_place(e)
+            .or_else(|| self.place_def(e).map(|d| (d, vec![])))
+        {
+            self.check_update_borrow(d, &path, e.span);
+        }
     }
 }
 
 impl Checker<'_> {
     pub fn contains_obligation(&self, ty: &Ty) -> bool {
         fn visit(c: &Checker<'_>, ty: &Ty, seen: &mut HashSet<DefId>) -> bool {
+            let resolved = c.infer.resolve(ty);
+            let ty = &resolved;
             match ty {
+                // A generic body is checked once; an unknown payload can later be Unresolved.
+                Ty::Param(_) | Ty::Infer(_) => true,
                 Ty::Adt { def, args } => {
                     if c.must_discharge(ty) {
                         return true;
                     }
-                    if c.adt_name(ty) == Some("Handle") || !seen.insert(*def) {
+                    if c.adt_name(ty) == Some("Handle") {
+                        return false;
+                    }
+                    if args.iter().any(|t| visit(c, t, seen)) {
+                        return true;
+                    }
+                    if !seen.insert(*def) {
                         return false;
                     }
                     let vars = c
@@ -219,11 +303,11 @@ impl Checker<'_> {
                         .copied()
                         .zip(args.iter().cloned())
                         .collect();
-                    let found = args.iter().any(|t| visit(c, t, seen))
-                        || c.tables
-                            .newtype_inners
-                            .get(def)
-                            .is_some_and(|t| visit(c, &substitute(t, &vars), seen))
+                    let found = c
+                        .tables
+                        .newtype_inners
+                        .get(def)
+                        .is_some_and(|t| visit(c, &substitute(t, &vars), seen))
                         || c.tables
                             .fields
                             .get(def)
@@ -251,14 +335,43 @@ impl Checker<'_> {
     }
 
     pub fn check_obligation_intrinsic(&mut self, builtin: &str, receiver: Option<&Ty>, span: Span) {
-        let lost = match (builtin, receiver) {
+        let receiver = receiver.map(|ty| self.infer.resolve(ty));
+        let lost = match (builtin, receiver.as_ref()) {
             ("result.ok" | "result.unwrap", Some(Ty::Adt { args, .. })) => args.get(1),
             ("result.err", Some(Ty::Adt { args, .. })) => args.first(),
             ("list.clear" | "map.clear" | "hashmap.clear", receiver) => receiver,
+            (
+                "map.remove" | "hashmap.remove" | "set.remove" | "hashset.remove",
+                Some(Ty::Adt { args, .. }),
+            ) => args.first(),
             _ => None,
         };
         if lost.is_some_and(|t| self.contains_obligation(t)) {
             self.error("E_RESOURCE_UNCLOSED", span, "this operation can discard an obligation; it must be resolved, transferred, or accepted");
+        }
+    }
+
+    // @ref LLP 0001.002#88-resources — a conditional discard is still a lost obligation
+    pub fn check_obligation_argument(&mut self, builtin: &str, index: usize, ty: &Ty, span: Span) {
+        if index == 0
+            && matches!(
+                builtin,
+                "map.from_entries"
+                    | "hashmap.from_entries"
+                    | "set.from_list"
+                    | "hashset.from_list"
+                    | "option.unwrap_or"
+                    | "option.ok_or"
+                    | "patch.apply"
+                    | "map.insert"
+                    | "hashmap.insert"
+                    | "set.insert"
+                    | "hashset.insert"
+                    | "list.fold"
+            )
+            && self.contains_obligation(&self.infer.resolve(ty))
+        {
+            self.error("E_RESOURCE_UNCLOSED", span, "this argument can be discarded; its obligation must be resolved, transferred, or accepted");
         }
     }
 
@@ -283,5 +396,22 @@ impl Checker<'_> {
             }
         }
         self.current = None;
+    }
+
+    // @ref LLP 0001.018#34-functions-generics-and-dispatch — unresolved evidence is deferred until body-local inference finishes
+    pub fn finish_trait_bounds(&mut self) {
+        let owner = self.current;
+        for (current, ty, bound, span) in std::mem::take(&mut self.pending_trait_bounds) {
+            self.current = current;
+            let ty = self.infer.resolve(&ty);
+            if !self.has_trait(&ty, &bound, &mut HashSet::new()) {
+                self.error(
+                    "E_MISSING_BOUND",
+                    span,
+                    format!("{} requires trait bound {bound}", self.show(&ty)),
+                );
+            }
+        }
+        self.current = owner;
     }
 }

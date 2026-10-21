@@ -6,6 +6,65 @@ use laser_syntax::ast::*;
 use std::collections::HashSet;
 
 impl Checker<'_> {
+    pub fn postcondition_read(&mut self, root: DefId, path: Vec<String>, span: laser_core::Span) {
+        if self.contract_context == Some(true)
+            && !self.contract_old
+            && self.predicate_owner == self.current
+        {
+            if let Some(owner) = self.current {
+                self.postcondition_reads
+                    .entry(owner)
+                    .or_default()
+                    .push((root, path, span));
+            }
+        }
+    }
+
+    pub fn contract_exit(&mut self) {
+        if self.contract_context.is_none() && !self.flow.terminated {
+            if let Some(owner) = self
+                .current
+                .filter(|d| self.tables.contracts.contains_key(d))
+            {
+                self.contract_exits
+                    .entry(owner)
+                    .or_default()
+                    .push(self.flow.clone());
+            }
+        }
+    }
+
+    // @ref LLP 0001.002#12-tests-contracts-and-examples — ensures observes every completed exit; old observes entry
+    pub fn check_postcondition_exits(&mut self, owner: DefId) {
+        let exits = self.contract_exits.remove(&owner).unwrap_or_default();
+        for (root, path, span) in self.postcondition_reads.remove(&owner).unwrap_or_default() {
+            if exits.iter().any(|flow| {
+                flow.moved.contains(&root)
+                    || flow.partial_moves.iter().any(|(d, moved)| {
+                        *d == root && (moved.starts_with(&path) || path.starts_with(moved))
+                    })
+            }) {
+                self.error("E_USE_AFTER_MOVE", span, format!("postcondition reads {} after it is moved on an exit; use old(...) for an entry observation", self.tables.def(root).name));
+            }
+        }
+    }
+
+    // @ref LLP 0001.002#12-tests-contracts-and-examples — an assertion produces a Boolean, never a function exit
+    fn predicate(&mut self, pred: &Expr) {
+        let ret = std::mem::replace(&mut self.ret, Ty::Bool);
+        let loops = std::mem::take(&mut self.loops);
+        let flow = self.flow.clone();
+        let owner = self.predicate_owner;
+        self.predicate_owner = self.current;
+        let async_ok = std::mem::replace(&mut self.async_ok, false);
+        self.expr(pred, Some(&Ty::Bool));
+        self.async_ok = async_ok;
+        self.predicate_owner = owner;
+        self.flow = flow;
+        self.loops = loops;
+        self.ret = ret;
+    }
+
     // @ref LLP 0001.002#44-refinements — wrappers remain nominal; construction checks the predicate
     pub fn nominal_signature(&mut self, d: DefId, inner: &Type, pred: Option<&Expr>) {
         let inner = self.type_node(inner);
@@ -44,6 +103,15 @@ impl Checker<'_> {
             info.builtin = Some(format!("newtype.{name}"));
             info.state = Some(ItemState::Complete);
             let method = self.tables.add_def(info);
+            if let Some(pred) = pred.filter(|_| mode.is_none()) {
+                // @ref LLP 0007#second-iteration--folding-in-the-2026-10-21-amendments — P17 includes the predicate invoked by synthesized constructors
+                self.calls.entry(method).or_default().push(super::CallEdge {
+                    callee: d,
+                    span: pred.span,
+                    provided: vec![],
+                    effect_args: Default::default(),
+                });
+            }
             self.members
                 .entry(d)
                 .or_default()
@@ -118,8 +186,7 @@ impl Checker<'_> {
         }
         self.tables.def_types.insert(param, inner);
         self.scopes.last_mut().unwrap().insert("self".into(), param);
-        self.ret = Ty::Bool;
-        self.expr(pred, Some(&Ty::Bool));
+        self.predicate(pred);
         self.refinement_checks.push((d, pred.span));
     }
 
@@ -183,6 +250,7 @@ impl Checker<'_> {
         ));
         let flow = self.flow.clone();
         // Assertions observe entry/exit bindings; consuming one would invalidate the body or return.
+        self.contract_entry_scopes = Some(self.scopes.clone());
         let parameters = self
             .tables
             .defs
@@ -197,7 +265,7 @@ impl Checker<'_> {
         }
         self.contract_context = Some(false);
         for e in &f.requires {
-            self.expr(e, Some(&Ty::Bool));
+            self.predicate(e);
         }
         self.scopes.push(Default::default());
         let mut info = builtins::info(DefKind::Param, "result", Some(d));
@@ -210,7 +278,7 @@ impl Checker<'_> {
             .insert("result".into(), result);
         self.contract_context = Some(true);
         for e in &f.ensures {
-            self.expr(e, Some(&Ty::Bool));
+            self.predicate(e);
         }
         self.scopes.pop();
         for (index, mode, mutable) in parameters {
@@ -218,6 +286,7 @@ impl Checker<'_> {
             self.tables.defs[index].mutable = mutable;
         }
         self.contract_context = None;
+        self.contract_entry_scopes = None;
         self.flow = flow;
         self.effect(Effect::Trap);
     }
@@ -236,14 +305,14 @@ impl Checker<'_> {
         };
         let previous = self.contract_old;
         self.contract_old = true;
-        // The result does not exist at entry. Shadowing is restored after the snapshot.
-        let result = self.scopes.last_mut().and_then(|s| s.remove("result"));
+        // @ref LLP 0001.002#12-tests-contracts-and-examples — snapshots run before postcondition locals or result exist
+        let exit_scopes = self
+            .contract_entry_scopes
+            .clone()
+            .map(|entry| std::mem::replace(&mut self.scopes, entry));
         let ty = self.expr(arg, None);
-        if let Some(result) = result {
-            self.scopes
-                .last_mut()
-                .unwrap()
-                .insert("result".into(), result);
+        if let Some(scopes) = exit_scopes {
+            self.scopes = scopes;
         }
         self.contract_old = previous;
         if !self.copyable(&ty) {

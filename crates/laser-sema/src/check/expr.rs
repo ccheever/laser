@@ -18,7 +18,25 @@ impl Checker<'_> {
         if !self.infer.work() {
             return Ty::Error;
         }
-        if matches!(e.kind, ExprKind::While { .. } | ExprKind::Loop { .. }) {
+        if self.predicate_owner.is_some() && self.predicate_owner == self.current {
+            match &e.kind {
+                ExprKind::Return(_) => self.error(
+                    "E_TYPE_MISMATCH",
+                    e.span,
+                    "return cannot exit a predicate; produce a Boolean value",
+                ),
+                ExprKind::Try(_) => self.error(
+                    "E_INVALID_TRY",
+                    e.span,
+                    "? cannot propagate out of a predicate",
+                ),
+                _ => {}
+            }
+        }
+        if matches!(
+            e.kind,
+            ExprKind::For { .. } | ExprKind::While { .. } | ExprKind::Loop { .. }
+        ) {
             if let Some(d) = self.current {
                 self.non_total.insert(d);
             }
@@ -299,6 +317,7 @@ impl Checker<'_> {
             ExprKind::Try(value) => {
                 let t = self.expr(value, None);
                 self.consume(value, &t);
+                self.contract_exit();
                 let continuing = self.flow.clone();
                 self.check_live_resources(e.span);
                 self.flow = continuing;
@@ -551,6 +570,7 @@ impl Checker<'_> {
                     })
                     .unwrap_or(Ty::Unit);
                 self.expect(&ty, &ret, e.span);
+                self.contract_exit();
                 self.check_live_resources(e.span);
                 self.flow.terminated = true;
                 Ty::Never
@@ -665,6 +685,7 @@ impl Checker<'_> {
             return Ty::Error;
         };
         self.use_def(d, p.span);
+        self.initialize_borrowed_callback(d);
         match self.tables.def(d).kind {
             DefKind::Fn => {
                 let (vars, sig) = self.instantiate(d, p);
