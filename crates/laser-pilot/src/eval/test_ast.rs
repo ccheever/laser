@@ -5,6 +5,14 @@ use std::cell::Cell;
 #[derive(Default)]
 pub(super) struct Ast(Cell<u32>);
 impl Ast {
+    pub fn http_get(&self, net: Expr, path: &str) -> Expr {
+        let client = self.method(
+            self.method(net, "https_origin", vec![self.s("https://fake.invalid")]),
+            "unwrap",
+            vec![],
+        );
+        self.method(client, "get", vec![self.s(path)])
+    }
     pub fn id(&self) -> NodeId {
         let id = self.0.get();
         self.0.set(id + 1);

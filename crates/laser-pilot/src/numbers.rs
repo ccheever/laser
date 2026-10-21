@@ -80,6 +80,19 @@ pub fn intrinsic(name: &str, args: &[Value]) -> RuntimeResult<Value> {
             .map(Value::some)
             .unwrap_or_else(|_| Value::none()));
     }
+    // @ref LLP 0001.002#6-numeric-semantics — bit counts use the value's 64-bit two's-complement form, including i53
+    if matches!(name, "popcount" | "ctz" | "clz") {
+        let bits = a as u64;
+        let value = match name {
+            "popcount" => bits.count_ones(),
+            "ctz" => bits.trailing_zeros(),
+            _ => bits.leading_zeros(),
+        };
+        return Ok(Value::Int {
+            kind: IntKind::U32,
+            value: value as i128,
+        });
+    }
     let b = args.get(1).map(Value::as_int).transpose()?.unwrap_or(0);
     let (lo, hi) = kind.range();
     let op = name.rsplit('_').next().unwrap_or(name);

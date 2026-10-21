@@ -39,7 +39,7 @@ impl World {
             return truncated();
         }
         *budget -= 1;
-        match value {
+        match value.unjson() {
             Value::Object(r) | Value::Frozen(r) => {
                 let mut j = Json::object();
                 j.set("id", r.index as i64);
@@ -55,7 +55,7 @@ impl World {
                 j.set("open", self.is_open(*r));
                 j
             }
-            Value::List(xs) | Value::Tuple(xs) | Value::Set(xs) => {
+            Value::List(xs) | Value::Tuple(xs) | Value::Set(xs) | Value::HashSet(xs) => {
                 let take = xs.len().min(256).min(*budget);
                 let array = Json::Array(
                     xs.iter()
@@ -89,7 +89,7 @@ impl World {
                     object
                 }
             }
-            Value::Map(xs) => {
+            Value::Map(xs) | Value::HashMap(xs) => {
                 let take = xs.len().min(256).min(*budget / 2);
                 let entries = Json::Array(
                     xs.iter()

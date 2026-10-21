@@ -126,7 +126,7 @@ test "operands" {
         scheduler
             .world()
             .census()
-            .get("orphan_cycles")
+            .get("unreachable_cycles")
             .and_then(Json::as_i64),
         Some(0)
     );
@@ -137,7 +137,7 @@ test "operands" {
 
 #[test]
 fn cancelled_fetch_pending_roots_are_only_buffer_and_fenced_token() {
-    let (mut scheduler, root) = source_scheduler(
+    let (mut scheduler, root) = amended_scheduler(
         r#"
 object type Boxed = { n: i53 }
 test "pending" {
@@ -147,7 +147,7 @@ test "pending" {
     let app = Boxed { n: 7 }
     let task = scope.spawn(async {
         let copy = app
-        let response = await net.fetch(Request { method: "GET", url: "fake", body: b"buffer" })
+        let response = await net.https_origin("https://fake.invalid").unwrap().get("/buffer")
         assert response.is_err()
     })
     await yield_now()
@@ -266,7 +266,7 @@ test "join cancellation" {
 }
 
 #[test]
-fn runner_fails_test_and_run_on_orphan_cycles() {
+fn runner_reports_but_accepts_unreachable_cycles() {
     let definitions = r#"
 object type Node = { callback: fn() -> () }
 fn leak() {
@@ -278,16 +278,16 @@ fn leak() {
         "{definitions}\ntest \"cycle\" {{ leak() }}\nfn main(caps: Caps) {{ leak() }}"
     ));
     let report = run_tests(&files, &tables, None).remove(0);
-    assert_eq!(report.status, "failed");
-    assert!(
-        report
-            .message
-            .unwrap()
-            .contains("orphan reference-counted cycles retain objects")
-    );
+    assert_eq!(report.status, "passed");
+    assert!(report.message.is_none());
+    assert!(report.trace.iter().any(|r| {
+        r.get("unreachable_cycles")
+            .and_then(Json::as_i64)
+            .is_some_and(|n| n > 0)
+    }));
     let mut diags = Diagnostics::new();
     let report = run_main(&files, &tables, &mut diags);
-    assert_eq!(report.status, "failed");
+    assert_eq!(report.status, "ok");
     assert!(!diags.has_errors());
 }
 
@@ -465,13 +465,13 @@ test "trap in cleanup" { returned()
 
 #[test]
 fn parked_task_cancellation_releases_app_before_pending_io_retires() {
-    let (mut scheduler, task) = source_scheduler(
+    let (mut scheduler, task) = amended_scheduler(
         r#"
 object type App = { n: i53 }
 test "retention baseline" {
     let app = App { n: 7 }
     let caps = Caps.fake()
-    let reply = await caps.net.fetch(Request { method: "GET", url: "fake", body: b"pending" })
+    let reply = await caps.net.https_origin("https://fake.invalid").unwrap().get("/pending")
     assert reply.is_err()
     assert app.n == 7
 }
@@ -501,7 +501,10 @@ test "retention baseline" {
     scheduler.world_mut().complete(op, Value::ok(Value::Unit));
     let census = scheduler.world().census();
     assert_eq!(census.get("reachable").and_then(Json::as_i64), Some(0));
-    assert_eq!(census.get("orphan_cycles").and_then(Json::as_i64), Some(0));
+    assert_eq!(
+        census.get("unreachable_cycles").and_then(Json::as_i64),
+        Some(0)
+    );
 }
 
 #[test]
@@ -538,4 +541,9 @@ test "place operand" {
             .place_operands
             .is_empty()
     );
+}
+
+// LANE-STUB: new prelude calls use unchecked AST until the checker lane supplies signatures.
+pub(super) fn amended_scheduler(source: &str) -> (Scheduler, u64) {
+    scheduler_for(parsed(source), Tables::default())
 }

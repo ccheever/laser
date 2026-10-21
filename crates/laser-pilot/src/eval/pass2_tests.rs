@@ -221,16 +221,16 @@ test "negative patterns" {
 #[test]
 fn reset_retirements_do_not_consume_the_next_generations_script() {
     use crate::session::{Completion, Session};
-    let (files, tables) = checked(
+    let files = vec![super::review_tests::parsed(
         r#"
 test "fetch" {
     let caps = Caps.fake()
-    let response = await caps.net.fetch(Request { method: "GET", url: "fake", body: b"buffer" })
+    let response = await caps.net.https_origin("https://fake.invalid").unwrap().get("/buffer")
     assert response.unwrap().status == 200
 }
 "#,
-    );
-    let program = Arc::new(Program::new(&files, &tables));
+    )];
+    let program = Arc::new(Program::new(&files, &Tables::default()));
     let block = program.tests[0].1.clone();
     let mut session = Session::new();
     session.trace_on = true;

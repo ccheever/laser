@@ -15,7 +15,25 @@ use std::sync::Arc;
 
 impl Evaluator<'_> {
     pub(crate) fn expr(&mut self, expr: &Expr) -> EvalResult {
+        let generic = match &expr.kind {
+            ExprKind::Call { callee, .. } => match &callee.kind {
+                ExprKind::Path(p) => p.segments.last().and_then(|s| s.args.first()).cloned(),
+                _ => None,
+            },
+            ExprKind::MethodCall { turbofish, .. } => turbofish.first().cloned(),
+            _ => None,
+        };
+        let has_generic = generic.is_some();
+        if let Some(ty) = generic {
+            self.schema_types.push(ty);
+        }
         let result = self.expr_inner(expr);
+        if has_generic {
+            self.schema_types.pop();
+        }
+        if let Ok(value) = &result {
+            self.capture_expression(expr, value);
+        }
         result.map_err(|flow| match flow {
             Flow::Trap(mut t) => {
                 if t.span.is_empty() {
@@ -27,6 +45,14 @@ impl Evaluator<'_> {
         })
     }
     fn expr_inner(&mut self, e: &Expr) -> EvalResult {
+        if let ExprKind::Call { callee, .. } = &e.kind {
+            if matches!(&callee.kind,ExprKind::Path(p) if path_name(p)=="old") {
+                let place = self
+                    .lookup(&format!("$old{}", e.id.0))
+                    .ok_or_else(|| Trap::type_error("old snapshot in ensures"))?;
+                return Ok(self.cx.world().read(&place)?);
+            }
+        }
         match &e.kind {
             // LANE-STUB: record update is handled by lane i2-sema/i2-pilot
             ExprKind::RecordUpdate { .. } => Err(Trap::unsupported("record update").into()),
@@ -443,9 +469,14 @@ impl Evaluator<'_> {
         match *def {
             OPTION => *variant == 0,
             RESULT => false,
-            NET_ERROR => *variant != 4,
+            NET_ERROR => *variant != 5,
             UTF8_ERROR => false,
-            CANCELLED | CLOSED | ORDERING => true,
+            JSON_VALUE => *variant == 0,
+            JSON_ERROR => *variant == 3,
+            PATCH => *variant == 0,
+            OP_ERROR => *variant == 1,
+            FS_ERROR => *variant != 5,
+            CANCELLED | CLOSED | ORDERING | COLLISION_POLICY | RESOLUTION | STATUS_QUERY => true,
             _ => self
                 .program
                 .enums
@@ -561,14 +592,14 @@ impl Evaluator<'_> {
             let mut index = 0u128;
             loop {
                 let value = match self.operand(operand) {
-                    Value::List(xs) | Value::Set(xs) | Value::Tuple(xs) => {
+                    Value::List(xs) | Value::Set(xs) | Value::HashSet(xs) | Value::Tuple(xs) => {
                         xs.get(index as usize).cloned()
                     }
                     Value::Bytes(xs) => xs.get(index as usize).map(|v| Value::Int {
                         kind: IntKind::U8,
                         value: *v as i128,
                     }),
-                    Value::Map(xs) => xs
+                    Value::Map(xs) | Value::HashMap(xs) => xs
                         .get(index as usize)
                         .map(|(k, v)| Value::Tuple(vec![k.clone(), v.clone()])),
                     Value::Range {

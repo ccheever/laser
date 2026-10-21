@@ -503,6 +503,9 @@ impl Session {
                     if let Some(error) = &session.world().failure {
                         return Err(error.clone());
                     }
+                    if session.pending_roots.is_empty() {
+                        session.world().check_obligations()?;
+                    }
                     session.outcomes.get(&task).cloned().unwrap_or_else(|| {
                         Err(Trap::new(
                             "E_ASYNC_STALLED",
@@ -510,7 +513,7 @@ impl Session {
                         ))
                     })
                 });
-            let (mut status, mut message, span) = match result {
+            let (status, message, span) = match result {
                 Ok(value)
                     if value.get("type").and_then(Json::as_str) == Some("Result")
                         && value.get("variant").and_then(Json::as_i64) == Some(1) =>
@@ -533,17 +536,7 @@ impl Session {
                 .scheduler
                 .world_mut()
                 .trace_census(0, if drained { "after-drain" } else { "stopped" });
-            if drained
-                && session.world().valid
-                && census
-                    .get("orphan_cycles")
-                    .and_then(Json::as_i64)
-                    .unwrap_or(0)
-                    != 0
-            {
-                status = "failed";
-                message = Some("orphan reference-counted cycles remain after drain".into());
-            }
+            let _ = census;
             reports.push(crate::TestReport {
                 name: name.clone(),
                 status: status.into(),

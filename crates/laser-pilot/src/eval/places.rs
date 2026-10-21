@@ -46,6 +46,13 @@ impl Evaluator<'_> {
                         Err(_) => key,
                     };
                     Projection::Key(key)
+                } else if let Value::HashMap(xs) = &value {
+                    Projection::Key(
+                        xs.iter()
+                            .find(|(k, _)| self.cx.world().heap.equal(k, &key))
+                            .map(|(k, _)| k.clone())
+                            .unwrap_or(key),
+                    )
                 } else {
                     Projection::Index(key.as_index()?)
                 };

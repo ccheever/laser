@@ -1,4 +1,7 @@
+mod capabilities;
 mod collections;
+mod filesystem;
+pub(crate) mod json;
 mod text;
 mod views;
 
@@ -11,7 +14,6 @@ use crate::{
     value::*,
     world::World,
 };
-use laser_core::sha256::Sha256;
 
 pub fn mutates(name: &str) -> bool {
     matches!(
@@ -24,6 +26,14 @@ pub fn mutates(name: &str) -> bool {
             | "list.extend"
             | "list.reverse"
             | "list.sort"
+            | "list.sort_by"
+            | "json.print"
+            | "json.encode"
+            | "hashmap.insert"
+            | "hashmap.remove"
+            | "hashmap.clear"
+            | "hashset.insert"
+            | "hashset.remove"
             | "map.insert"
             | "map.remove"
             | "map.clear"
@@ -38,10 +48,40 @@ pub fn invoke(
     name: &str,
     args: &mut [Value],
 ) -> RuntimeResult<Value> {
+    if name.starts_with("json.") || name.starts_with("number.") {
+        return json::invoke(world, name, args);
+    }
+    if name.starts_with("fs.") || name.starts_with("dir.") {
+        return filesystem::invoke(world, task, name, args);
+    }
+    if name.starts_with("random.")
+        || name.starts_with("env.")
+        || name.starts_with("http.")
+        || name.starts_with("unresolved.")
+        || name.starts_with("resolver.")
+        || name.starts_with("timer.")
+        || matches!(
+            name,
+            "net.https_origin"
+                | "net.lose_acknowledgement"
+                | "net.resolve_as"
+                | "clock.timer"
+                | "scope.deadline"
+                | "scope.drain"
+                | "scope.run_until_cancelled"
+        )
+    {
+        return capabilities::invoke(world, task, name, args);
+    }
     if name.starts_with("view.") {
         return views::invoke(name, args);
     }
-    if name.starts_with("list.") || name.starts_with("map.") || name.starts_with("set.") {
+    if name.starts_with("list.")
+        || name.starts_with("map.")
+        || name.starts_with("set.")
+        || name.starts_with("hashmap.")
+        || name.starts_with("hashset.")
+    {
         return collections::invoke(&world.heap, name, args);
     }
     if name.starts_with("string.") || name.starts_with("bytes.") {
@@ -54,6 +94,15 @@ pub fn invoke(
         return float(method, args);
     }
     match name {
+        "patch.is_set" => Ok(Value::Bool(enum_parts(arg(args, 0)?)?.1 == 1)),
+        "patch.apply" => {
+            let (_, tag, payload) = enum_parts(arg(args, 0)?)?;
+            Ok(if tag == 0 {
+                arg(args, 1)?.clone()
+            } else {
+                arg(payload, 0)?.clone()
+            })
+        }
         "option.is_some" => Ok(Value::Bool(enum_parts(arg(args, 0)?)?.1 == 1)),
         "option.is_none" => Ok(Value::Bool(enum_parts(arg(args, 0)?)?.1 == 0)),
         "option.unwrap" => {
@@ -206,16 +255,6 @@ pub fn invoke(
             let ms = arg(args, 1)?.as_int()?;
             Ok(future(world, FutureKind::Sleep { cap, ms }))
         }
-        "net.fetch" => {
-            let cap = cap(arg(args, 0)?, CapKind::Net)?;
-            Ok(future(
-                world,
-                FutureKind::Fetch {
-                    cap,
-                    request: arg(args, 1)?.clone(),
-                },
-            ))
-        }
         "clock.now" | "clock.advance" | "net.respond" | "net.fail" | "net.pending"
         | "net.requests" | "console.print" | "console.output" => {
             capability(world, task, name, args)
@@ -268,21 +307,10 @@ pub fn invoke(
             world.heap.compare(arg(args, 0)?, arg(args, 1)?)?,
         )),
         "derive.debug" | "derive.display" => Ok(Value::string(arg(args, 0)?.display())),
-        "derive.hash" => {
-            let mut h = Sha256::new();
-            h.update(
-                world
-                    .heap
-                    .structural_json(arg(args, 0)?)
-                    .to_string_compact()
-                    .as_bytes(),
-            );
-            let hash = h.finish();
-            Ok(Value::Int {
-                kind: laser_sema::types::IntKind::U64,
-                value: u64::from_le_bytes(hash[..8].try_into().expect("hash prefix")) as i128,
-            })
-        }
+        "derive.hash" => Ok(Value::Int {
+            kind: laser_sema::types::IntKind::U64,
+            value: world.heap.structural_hash(arg(args, 0)?) as i128,
+        }),
         "unreachable" => Err(Trap::new("E_UNREACHABLE", "unreachable code executed")),
         _ => Err(Trap::unsupported(format!("intrinsic {name}"))),
     }
@@ -413,6 +441,22 @@ fn float(name: &str, args: &[Value]) -> RuntimeResult<Value> {
                 return Err(Trap::type_error("float"));
             };
             Value::ordering(a.total_cmp(b))
+        }
+        "to_fixed" => {
+            let places = arg(args, 1)?.as_index()?;
+            if places > 1_000_000 {
+                return Err(Trap::new(
+                    "E_OVERFLOW",
+                    "fixed precision exceeds Pilot output budget",
+                ));
+            }
+            Value::string(format!("{a:.places$}"))
+        }
+        "fma" => {
+            let (Value::Float(b), Value::Float(c)) = (arg(args, 1)?, arg(args, 2)?) else {
+                return Err(Trap::type_error("float"));
+            };
+            Value::Float(a.mul_add(*b, *c))
         }
         "is_nan" => Value::Bool(a.is_nan()),
         "floor" => Value::Float(a.floor()),
