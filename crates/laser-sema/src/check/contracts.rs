@@ -6,6 +6,22 @@ use laser_syntax::ast::*;
 use std::collections::HashSet;
 
 impl Checker<'_> {
+    // @ref LLP 0001.002#12-tests-contracts-and-examples — an assertion produces a Boolean, never a function exit
+    fn predicate(&mut self, pred: &Expr) {
+        let ret = std::mem::replace(&mut self.ret, Ty::Bool);
+        let loops = std::mem::take(&mut self.loops);
+        let flow = self.flow.clone();
+        let owner = self.predicate_owner;
+        self.predicate_owner = self.current;
+        let async_ok = std::mem::replace(&mut self.async_ok, false);
+        self.expr(pred, Some(&Ty::Bool));
+        self.async_ok = async_ok;
+        self.predicate_owner = owner;
+        self.flow = flow;
+        self.loops = loops;
+        self.ret = ret;
+    }
+
     // @ref LLP 0001.002#44-refinements — wrappers remain nominal; construction checks the predicate
     pub fn nominal_signature(&mut self, d: DefId, inner: &Type, pred: Option<&Expr>) {
         let inner = self.type_node(inner);
@@ -118,8 +134,7 @@ impl Checker<'_> {
         }
         self.tables.def_types.insert(param, inner);
         self.scopes.last_mut().unwrap().insert("self".into(), param);
-        self.ret = Ty::Bool;
-        self.expr(pred, Some(&Ty::Bool));
+        self.predicate(pred);
         self.refinement_checks.push((d, pred.span));
     }
 
@@ -197,7 +212,7 @@ impl Checker<'_> {
         }
         self.contract_context = Some(false);
         for e in &f.requires {
-            self.expr(e, Some(&Ty::Bool));
+            self.predicate(e);
         }
         self.scopes.push(Default::default());
         let mut info = builtins::info(DefKind::Param, "result", Some(d));
@@ -210,7 +225,7 @@ impl Checker<'_> {
             .insert("result".into(), result);
         self.contract_context = Some(true);
         for e in &f.ensures {
-            self.expr(e, Some(&Ty::Bool));
+            self.predicate(e);
         }
         self.scopes.pop();
         for (index, mode, mutable) in parameters {

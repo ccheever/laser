@@ -18,6 +18,21 @@ impl Checker<'_> {
         if !self.infer.work() {
             return Ty::Error;
         }
+        if self.predicate_owner.is_some() && self.predicate_owner == self.current {
+            match &e.kind {
+                ExprKind::Return(_) => self.error(
+                    "E_TYPE_MISMATCH",
+                    e.span,
+                    "return cannot exit a predicate; produce a Boolean value",
+                ),
+                ExprKind::Try(_) => self.error(
+                    "E_INVALID_TRY",
+                    e.span,
+                    "? cannot propagate out of a predicate",
+                ),
+                _ => {}
+            }
+        }
         if matches!(e.kind, ExprKind::While { .. } | ExprKind::Loop { .. }) {
             if let Some(d) = self.current {
                 self.non_total.insert(d);
