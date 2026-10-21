@@ -97,9 +97,9 @@ pub(crate) fn type_text(t: &Type) -> String {
         TypeKind::View { mutable, elem } => format!(
             "[]{}{}",
             if *mutable { "mut " } else { "" },
-            type_text(elem)
+            type_operand_text(elem)
         ),
-        TypeKind::Array { len, elem } => format!("[{len}]{}", type_text(elem)),
+        TypeKind::Array { len, elem } => format!("[{len}]{}", type_operand_text(elem)),
         TypeKind::Tuple(ts) => format!(
             "({}{})",
             joined(ts, type_text),
@@ -124,11 +124,32 @@ pub(crate) fn type_text(t: &Type) -> String {
             }
             out
         }
-        TypeKind::Region { inner, region } => format!("{} @{}", type_text(inner), region.name),
-        TypeKind::Refined { inner, pred } => {
-            format!("{} where ({})", type_text(inner), expression(pred, 0, 0))
+        TypeKind::Region { inner, region } => {
+            format!("{} @{}", type_operand_text(inner), region.name)
         }
-        TypeKind::Newtype(t) => format!("{} as newtype", type_text(t)),
+        TypeKind::Refined { inner, pred } => {
+            format!(
+                "{} where ({})",
+                type_operand_text(inner),
+                expression(pred, 0, 0)
+            )
+        }
+        TypeKind::Newtype(t) => format!("{} as newtype", type_operand_text(t)),
+    }
+}
+fn type_operand_text(t: &Type) -> String {
+    // @ref LLP 0001.002#16-grammar-sketch — recursive types can absorb an outer suffix.
+    let text = type_text(t);
+    if matches!(
+        t.kind,
+        TypeKind::Fn { .. }
+            | TypeKind::View { .. }
+            | TypeKind::Array { .. }
+            | TypeKind::Refined { .. }
+    ) {
+        format!("({text})")
+    } else {
+        text
     }
 }
 fn return_type_text(t: &Type) -> String {
@@ -699,9 +720,13 @@ fn contains_cast(e: &Expr) -> bool {
         ExprKind::Cast { .. } => true,
         ExprKind::Binary { lhs, rhs, .. } => contains_cast(lhs) || contains_cast(rhs),
         ExprKind::Range { lo, hi, .. } => contains_cast(lo) || contains_cast(hi),
-        ExprKind::Unary { expr, .. } | ExprKind::Try(expr) | ExprKind::Await(expr) => {
-            contains_cast(expr)
-        }
+        ExprKind::Unary { expr, .. }
+        | ExprKind::Try(expr)
+        | ExprKind::Await(expr)
+        | ExprKind::Return(Some(expr))
+        | ExprKind::Break {
+            value: Some(expr), ..
+        } => contains_cast(expr),
         _ => false,
     }
 }

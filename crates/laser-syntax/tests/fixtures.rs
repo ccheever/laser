@@ -1,6 +1,6 @@
 //! Fixture discovery stays live as other implementation lanes add their corpus.
 
-use laser_core::{FileId, diag::Diagnostics};
+use laser_core::{FileId, SourceMap, diag::Diagnostics};
 use laser_syntax::{parse_file, print_file};
 use std::path::{Path, PathBuf};
 
@@ -44,38 +44,17 @@ fn conformance_and_examples_roundtrip() {
     let mut failures = Vec::new();
     for path in files {
         let source = std::fs::read_to_string(&path).unwrap();
-        // A fixture whose header expects a lexical or syntax error must
-        // produce exactly that code; every other fixture must parse cleanly.
-        // @ref LLP 0007#acceptance-list — item 3, every negative fixture emits its code
-        let expected_syntax_errors: Vec<&str> = source
-            .lines()
-            .take_while(|l| l.starts_with("//!"))
-            .filter_map(|l| l.strip_prefix("//! expect:"))
-            .flat_map(|l| l.split(" error ").skip(1))
-            .map(|code| code.split(['@', ' ']).next().unwrap_or(""))
-            .filter(|code| SYNTAX_CODES.contains(code))
-            .collect();
         let mut d = Diagnostics::new();
         let (ast, _) = parse_file(FileId(0), &source, 0, &mut d);
-        let got: Vec<&str> = d
-            .items
-            .iter()
-            .filter(|x| x.is_error())
-            .map(|x| x.code)
-            .collect();
-        if expected_syntax_errors.is_empty() {
-            if d.has_errors() {
-                failures.push(format!("{}: {:?}", path.display(), d.items));
+        let expected = expected_syntax_errors(&source);
+        if !expected.is_empty() {
+            if let Some(mismatch) = syntax_mismatch(&source, &expected, &d) {
+                failures.push(format!("{}: {mismatch}", path.display()));
             }
-        } else if got != expected_syntax_errors {
-            failures.push(format!(
-                "{}: expected syntax errors {:?}, got {:?}",
-                path.display(),
-                expected_syntax_errors,
-                got
-            ));
             continue;
-        } else {
+        }
+        if d.has_errors() {
+            failures.push(format!("{}: {:?}", path.display(), d.items));
             continue;
         }
         let printed = print_file(&ast);
@@ -90,4 +69,77 @@ fn conformance_and_examples_roundtrip() {
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+fn expected_syntax_errors(source: &str) -> Vec<&str> {
+    source
+        .lines()
+        .take_while(|line| line.starts_with("//!"))
+        .filter_map(|line| line.strip_prefix("//! expect:"))
+        .flat_map(|line| line.split(" error ").skip(1))
+        .map(|error| error.split(' ').next().unwrap_or(""))
+        .filter(|error| SYNTAX_CODES.contains(&error.split('@').next().unwrap()))
+        .collect()
+}
+
+fn syntax_mismatch(source: &str, expected: &[&str], diagnostics: &Diagnostics) -> Option<String> {
+    // @ref LLP 0001.003#21-the-diagnostic-record — fixture locations are one-based scalar positions.
+    let mut sources = SourceMap::new();
+    let file = sources.add("fixture.lsr", source);
+    let got = diagnostics
+        .items
+        .iter()
+        .filter(|d| d.is_error())
+        .collect::<Vec<_>>();
+    let locations = got
+        .iter()
+        .map(|d| {
+            let pos = sources.pos(file, d.span.start);
+            format!("{}@{}:{}", d.code, pos.line, pos.col)
+        })
+        .collect::<Vec<_>>();
+    let matches = expected.len() == got.len()
+        && expected
+            .iter()
+            .zip(&got)
+            .zip(&locations)
+            .all(|((expected, d), located)| {
+                if expected.contains('@') {
+                    *expected == located
+                } else {
+                    *expected == d.code
+                }
+            });
+    (!matches).then(|| format!("expected syntax errors {expected:?}, got {locations:?}"))
+}
+
+#[test]
+fn negative_fixture_positions_are_checked() {
+    let source = "//! expect: error E_UNEXPECTED_TOKEN@2:8\nfn bad(123) {}";
+    let mut diagnostics = Diagnostics::new();
+    parse_file(FileId(0), source, 0, &mut diagnostics);
+    assert!(syntax_mismatch(source, &expected_syntax_errors(source), &diagnostics).is_none());
+    assert!(syntax_mismatch(source, &["E_UNEXPECTED_TOKEN"], &diagnostics).is_none());
+    for wrong in ["E_UNEXPECTED_TOKEN@1:8", "E_UNEXPECTED_TOKEN@2:9"] {
+        assert!(
+            syntax_mismatch(source, &[wrong], &diagnostics).is_some(),
+            "accepted {wrong}"
+        );
+    }
+}
+
+#[test]
+fn negative_fixture_positions_count_unicode_scalars() {
+    let source = "//! expect: error E_UNEXPECTED_TOKEN@2:17 error E_UNEXPECTED_TOKEN@3:8\nconst X = \"λ\" + )\nfn bad(123) {}";
+    let mut diagnostics = Diagnostics::new();
+    parse_file(FileId(0), source, 0, &mut diagnostics);
+    assert!(syntax_mismatch(source, &expected_syntax_errors(source), &diagnostics).is_none());
+    assert!(
+        syntax_mismatch(
+            source,
+            &["E_UNEXPECTED_TOKEN@2:18", "E_UNEXPECTED_TOKEN@3:8"],
+            &diagnostics
+        )
+        .is_some()
+    );
 }

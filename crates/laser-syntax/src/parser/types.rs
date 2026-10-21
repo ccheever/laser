@@ -37,17 +37,139 @@ impl Parser<'_> {
     fn type_close(&self) -> bool {
         self.at(Punct::Gt) || self.at(Punct::Shr) || self.at(Punct::Ge)
     }
-    pub(super) fn refinement_type_close(&self) -> bool {
-        // Refinements share `>` and `>>` with generic closers. An expression
-        // operand after either token keeps it in the predicate; `>=` is always
-        // a predicate operator and never enters the expression stop set.
-        let next = self.pos + 1;
-        matches!(
+    pub(super) fn refinement_type_close(&self, saw_comparison: bool) -> bool {
+        // @ref LLP 0001.002#16-grammar-sketch — type arguments and predicates share `>`.
+        // `>=` may be a closer plus assignment even after a grouped predicate;
+        // an operator interpretation needs a later closer in this argument list.
+        if self.at(Punct::Ge) {
+            return saw_comparison || !self.later_refinement_close(self.pos + 1);
+        }
+        self.refinement_close_at(self.pos)
+    }
+    fn next_non_newline(&self, mut next: usize) -> usize {
+        while matches!(
             self.tokens.get(next).map(|t| &t.kind),
-            Some(TokenKind::Punct(
-                Punct::Comma | Punct::Gt | Punct::Shr | Punct::RParen | Punct::Eq | Punct::LBrace
-            )) | Some(TokenKind::Newline | TokenKind::Eof | TokenKind::Keyword("where"))
-        ) || (next < self.tokens.len() && self.starts_item(next))
+            Some(TokenKind::Newline)
+        ) {
+            next += 1;
+        }
+        next
+    }
+    fn refinement_close_at(&self, pos: usize) -> bool {
+        let next = self.next_non_newline(pos + 1);
+        let Some(token) = self.tokens.get(next) else {
+            return true;
+        };
+        // Blocks, grouping/call parentheses, and `!` can start an operand or
+        // follow a type. Keep an operand when its expression has a later closer.
+        if matches!(
+            token.kind,
+            TokenKind::Punct(Punct::LBrace | Punct::LParen | Punct::Bang)
+        ) || (self.type_args_in_expr
+            && matches!(
+                token.kind,
+                TokenKind::Punct(Punct::Minus | Punct::Pipe | Punct::PipePipe)
+            ))
+        {
+            return !self.later_refinement_close(next);
+        }
+        self.type_follower(next) || (next > pos + 1 && !self.later_refinement_close(next))
+    }
+    fn type_follower(&self, next: usize) -> bool {
+        let Some(token) = self.tokens.get(next) else {
+            return true;
+        };
+        matches!(
+            token.kind,
+            TokenKind::Punct(
+                Punct::Comma
+                    | Punct::Gt
+                    | Punct::Shr
+                    | Punct::Ge
+                    | Punct::RParen
+                    | Punct::RBracket
+                    | Punct::RBrace
+                    | Punct::Eq
+                    | Punct::At
+                    | Punct::Dot
+                    | Punct::ColonColon
+                    | Punct::LBrace
+                    | Punct::LParen
+                    | Punct::Bang
+            ) | TokenKind::Eof
+                | TokenKind::Keyword(
+                    "where" | "as" | "uses" | "todo" | "requires" | "ensures" | "for"
+                )
+        ) || self.starts_item(next)
+            || (self.type_args_in_expr
+                && (super::expr::binary(&token.kind).is_some()
+                    || matches!(
+                        token.kind,
+                        TokenKind::Punct(
+                            Punct::LBracket | Punct::Question | Punct::DotDot | Punct::DotDotEq
+                        ) | TokenKind::Keyword("else")
+                    )))
+    }
+    fn later_refinement_close(&self, from: usize) -> bool {
+        // Scan only this expression's delimiter level. A `>` inside a block
+        // or parenthesized comparison cannot close the surrounding type list.
+        let mut groups = Vec::new();
+        let mut operand = true;
+        for next in from..self.tokens.len() {
+            let kind = &self.tokens[next].kind;
+            if groups.is_empty() {
+                match kind {
+                    TokenKind::Punct(Punct::Gt | Punct::Shr) if !operand => {
+                        // A brace/call follower is sufficient here: the caller
+                        // decides whether that group itself needs to be scanned.
+                        if self.type_follower(self.next_non_newline(next + 1)) {
+                            return true;
+                        }
+                    }
+                    TokenKind::Punct(Punct::Ge) if !operand => return true,
+                    TokenKind::Newline if !operand => {
+                        let after = self.next_non_newline(next);
+                        return matches!(
+                            self.tokens[after].kind,
+                            TokenKind::Punct(Punct::Gt | Punct::Shr | Punct::Ge)
+                        );
+                    }
+                    TokenKind::Eof
+                    | TokenKind::Punct(
+                        Punct::RParen
+                        | Punct::RBracket
+                        | Punct::RBrace
+                        | Punct::Eq
+                        | Punct::At
+                        | Punct::Colon,
+                    ) => return false,
+                    TokenKind::Punct(Punct::LBrace) if !operand => return false,
+                    TokenKind::Keyword("uses" | "todo" | "requires" | "ensures") => return false,
+                    _ => {}
+                }
+                if !operand && self.starts_item(next) {
+                    return false;
+                }
+            }
+            match kind {
+                TokenKind::Punct(Punct::LParen) => groups.push(Punct::RParen),
+                TokenKind::Punct(Punct::LBracket) => groups.push(Punct::RBracket),
+                TokenKind::Punct(Punct::LBrace) => groups.push(Punct::RBrace),
+                TokenKind::Punct(p @ (Punct::RParen | Punct::RBracket | Punct::RBrace)) => {
+                    if groups.pop() != Some(*p) {
+                        return false;
+                    }
+                    operand = false;
+                }
+                TokenKind::Newline => {}
+                _ if groups.is_empty() => {
+                    operand = super::expr::binary(kind).is_some()
+                        || matches!(kind, TokenKind::Punct(Punct::Bang | Punct::Comma));
+                }
+                _ => {}
+            }
+        }
+        false
     }
     fn close_type(&mut self) -> Parsed<()> {
         // Nested generic closers share a lexer token with shifts; split only in a type context.
@@ -67,7 +189,7 @@ impl Parser<'_> {
             self.expect(Punct::Gt)
         }
     }
-    pub(super) fn type_args(&mut self) -> Parsed<Vec<Type>> {
+    pub(super) fn type_args(&mut self, in_expr: bool) -> Parsed<Vec<Type>> {
         if !self.eat(Punct::Lt) {
             return Ok(vec![]);
         }
@@ -75,8 +197,11 @@ impl Parser<'_> {
         let mut args = vec![];
         while !self.type_close() {
             let saved = self.expr_stops.len();
-            self.expr_stops.extend([Punct::Gt, Punct::Shr]);
+            self.expr_stops.extend([Punct::Gt, Punct::Shr, Punct::Ge]);
+            let saved_context = self.type_args_in_expr;
+            self.type_args_in_expr = in_expr;
             let arg = self.ty();
+            self.type_args_in_expr = saved_context;
             self.expr_stops.truncate(saved);
             args.push(arg?);
             self.newlines();
@@ -93,7 +218,7 @@ impl Parser<'_> {
         let mut segments = vec![];
         loop {
             let name = self.ident()?;
-            let args = self.type_args()?;
+            let args = self.type_args(false)?;
             segments.push(PathSegment { name, args });
             if !self.eat(Punct::Dot) && !self.eat(Punct::ColonColon) {
                 break;
@@ -107,6 +232,27 @@ impl Parser<'_> {
     }
     pub(super) fn ty(&mut self) -> Parsed<Type> {
         self.type_with_effects(true)
+    }
+    fn parenthesized_types(&mut self) -> Parsed<(Vec<Type>, bool)> {
+        // A surrounding generic cannot close inside a grouped type or a
+        // function parameter list, just as it cannot close inside an expression.
+        let stops = std::mem::take(&mut self.expr_stops);
+        let result = self.type_list_contents();
+        self.expr_stops = stops;
+        result
+    }
+    fn type_list_contents(&mut self) -> Parsed<(Vec<Type>, bool)> {
+        let mut types = Vec::new();
+        let mut comma = false;
+        while !self.at(Punct::RParen) {
+            types.push(self.ty()?);
+            if !self.eat(Punct::Comma) {
+                break;
+            }
+            comma = true;
+        }
+        self.expect(Punct::RParen)?;
+        Ok((types, comma))
     }
     pub(super) fn type_with_effects(&mut self, allow_effects: bool) -> Parsed<Type> {
         // @ref LLP 0001.002#45-functions-closures-and-effects — the declaration owns its row.
@@ -137,16 +283,7 @@ impl Parser<'_> {
                 }
             }
         } else if self.eat(Punct::LParen) {
-            let mut types = Vec::new();
-            let mut comma = false;
-            while !self.at(Punct::RParen) {
-                types.push(self.ty()?);
-                if !self.eat(Punct::Comma) {
-                    break;
-                }
-                comma = true;
-            }
-            self.expect(Punct::RParen)?;
+            let (mut types, comma) = self.parenthesized_types()?;
             if types.len() == 1 && !comma {
                 types.pop().unwrap().kind
             } else {
@@ -156,14 +293,7 @@ impl Parser<'_> {
             let is_async = self.eat_kw("async");
             self.expect_kw("fn")?;
             self.expect(Punct::LParen)?;
-            let mut params = Vec::new();
-            while !self.at(Punct::RParen) {
-                params.push(self.ty()?);
-                if !self.eat(Punct::Comma) {
-                    break;
-                }
-            }
-            self.expect(Punct::RParen)?;
+            let (params, _) = self.parenthesized_types()?;
             let ret = if self.eat(Punct::Arrow) {
                 Some(Box::new(self.type_with_effects(false)?))
             } else {

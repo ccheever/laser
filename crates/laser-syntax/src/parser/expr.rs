@@ -21,9 +21,13 @@ impl Parser<'_> {
         let mut saw_comparison = false;
         let mut saw_range = false;
         loop {
+            if binary(self.kind()).is_some_and(|op| op.precedence() * 2 < min) {
+                break;
+            }
             if let TokenKind::Punct(p) = self.kind() {
                 if self.expr_stops.contains(p)
-                    && (!matches!(p, Punct::Gt | Punct::Shr) || self.refinement_type_close())
+                    && (!matches!(p, Punct::Gt | Punct::Shr | Punct::Ge)
+                        || self.refinement_type_close(saw_comparison))
                 {
                     break;
                 }
@@ -187,7 +191,7 @@ impl Parser<'_> {
         let saved_span = self.last_span;
         let saved_tokens = self.tokens.clone();
         let saved_diagnostics = self.diags.items.len();
-        let args = self.type_args();
+        let args = self.type_args(true);
         if let Ok(args) = args {
             let split_operator = matches!(self.kind(), TokenKind::Punct(Punct::Gt | Punct::Eq))
                 && self.span().start == self.last_span.end;
@@ -423,6 +427,7 @@ impl Parser<'_> {
                             pos: 0,
                             last_span: Span::new(self.file, span.start, span.start),
                             expr_stops: Vec::new(),
+                            type_args_in_expr: false,
                             diags: self.diags,
                         };
                         hole.newlines();
@@ -654,7 +659,7 @@ fn record_path(expr: &Expr) -> Option<Path> {
     }
 }
 
-fn binary(token: &TokenKind) -> Option<BinOp> {
+pub(super) fn binary(token: &TokenKind) -> Option<BinOp> {
     use Punct::*;
     Some(match token {
         TokenKind::Punct(p) => match p {

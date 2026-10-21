@@ -28,7 +28,7 @@ pub(super) fn roundtrip(src: &str) {
 // Span and id changes are expected after formatting; all other AST data must
 // survive. This compares the complete derived representation without teaching
 // the test a second, potentially incomplete list of AST variants.
-fn structure(file: &File) -> String {
+pub(super) fn structure(file: &File) -> String {
     let debug = format!("{file:?}");
     let mut rest = debug.as_str();
     let mut result = String::new();
