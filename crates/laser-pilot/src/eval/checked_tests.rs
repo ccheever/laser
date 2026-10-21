@@ -52,13 +52,17 @@ fn default_copyable_arguments_snapshot_fields_before_callbacks() {
         r#"
 value type Pair = { n: i53 }
 object type Holder = { pair: Pair }
-fn read(p: Pair, callback: fn() -> ()) -> i53 { callback()
-    p.n }
+fn read(p: Pair, callback: fn() -> ()) -> i53 {
+    callback()
+    p.n
+}
 test "snapshot" {
     let holder = Holder { pair: Pair { n: 1 } }
     assert read(holder.pair, || { holder.pair = Pair { n: 9 } }) == 1
-    let read_closure = |p: Pair, callback: fn() -> ()| { callback()
-    p.n }
+    let read_closure = |p: Pair, callback: fn() -> ()| {
+        callback()
+        p.n
+    }
     assert read_closure(holder.pair, || { holder.pair = Pair { n: 10 } }) == 9
     assert holder.pair.n == 10
 }
@@ -89,14 +93,22 @@ fn checked_moves_leave_holes_while_copies_survive_in_world_frames() {
     let (files, tables) = checked(
         r#"
 value type Pair = { n: i53 }
+enum Choice { Empty, Rows(List<i53>) }
+fn transfer(own rows: List<i53>) -> List<i53> { rows }
+fn discard(own c: Choice) {}
 test "places" {
     let source = [1, 2]
-    let destination = source
+    let destination = transfer(source)
+    let empty = Choice.Empty
+    discard(empty)
+    let local = [3]
+    let moved = local
     let copy = Pair { n: 7 }
     let duplicate = copy
     await yield_now()
     assert destination.len() == 2
     assert copy == duplicate
+    assert moved.len() == 1
 }
 "#,
     );
@@ -111,10 +123,13 @@ test "places" {
     scheduler.step(task).unwrap();
     let frames = &scheduler.world().schedule.tasks[&task].frames;
     let binding = |name: &str| frames.iter().flatten().find_map(|f| f.get(name)).unwrap();
-    assert_eq!(
-        scheduler.world().read(binding("source")).unwrap_err().code,
-        "E_USE_AFTER_MOVE"
-    );
+    for name in ["source", "empty", "local"] {
+        assert_eq!(
+            scheduler.world().read(binding(name)).unwrap_err().code,
+            "E_USE_AFTER_MOVE",
+            "{name}"
+        );
+    }
     assert!(scheduler.world().read(binding("destination")).is_ok());
     assert!(scheduler.world().read(binding("copy")).is_ok());
     scheduler.run_until_idle().unwrap();
@@ -207,8 +222,10 @@ fn make(counter: Counter) -> Listener {
     counter.n += 1
     Listener { callback: identity }
 }
-fn next(counter: Counter) -> i53 { counter.n += 1
-    counter.n }
+fn next(counter: Counter) -> i53 {
+    counter.n += 1
+    counter.n
+}
 test "callable fields" {
     let listener = Listener { callback: |n: i53| n + 1 }
     assert listener.callback(replace(listener)) == 2
