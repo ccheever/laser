@@ -1,7 +1,13 @@
 use laser_core::SourceMap;
-use std::{collections::BTreeMap, fs, path::Path};
+use std::{
+    collections::BTreeMap,
+    fs,
+    path::{Path, PathBuf},
+};
 pub(crate) struct Inputs {
     pub sources: SourceMap,
+    pub paths: Vec<PathBuf>,
+    pub canonical_paths: Vec<PathBuf>,
     pub revision: String,
 }
 impl Inputs {
@@ -24,17 +30,30 @@ impl Inputs {
         }
         let parts = files
             .iter()
-            .flat_map(|(p, t)| [p.as_bytes(), t.as_bytes()])
+            .flat_map(|(p, (_, t))| [p.as_os_str().as_encoded_bytes(), t.as_bytes()])
             .collect::<Vec<_>>();
         let revision = laser_core::revision_of(&parts);
         let mut sources = SourceMap::new();
-        for (path, text) in files {
-            sources.add(path, text);
+        let mut paths = Vec::new();
+        let mut canonical_paths = Vec::new();
+        for (canonical, (path, text)) in files {
+            sources.add(path.to_string_lossy(), text);
+            paths.push(path);
+            canonical_paths.push(canonical);
         }
-        Ok(Self { sources, revision })
+        Ok(Self {
+            sources,
+            paths,
+            canonical_paths,
+            revision,
+        })
     }
 }
-fn collect(path: &Path, files: &mut BTreeMap<String, String>, errors: &mut Vec<String>) {
+fn collect(
+    path: &Path,
+    files: &mut BTreeMap<PathBuf, (PathBuf, String)>,
+    errors: &mut Vec<String>,
+) {
     let metadata = match fs::symlink_metadata(path) {
         Ok(m) => m,
         Err(e) => {
@@ -69,9 +88,20 @@ fn collect(path: &Path, files: &mut BTreeMap<String, String>, errors: &mut Vec<S
         }
     } else if metadata.is_file() && path.extension().is_some_and(|s| s == "lsr") {
         match fs::read_to_string(path) {
-            Ok(text) => {
-                files.insert(path.to_string_lossy().replace('\\', "/"), text);
-            }
+            Ok(text) => match path.canonicalize() {
+                Ok(canonical) => {
+                    if let Some((previous, _)) = files.get(&canonical) {
+                        errors.push(format!(
+                            "{}: same source file given twice (also {})",
+                            path.display(),
+                            previous.display()
+                        ));
+                    } else {
+                        files.insert(canonical, (path.to_path_buf(), text));
+                    }
+                }
+                Err(e) => errors.push(format!("{}: {e}", path.display())),
+            },
             Err(e) => errors.push(format!("{}: {e}", path.display())),
         }
     }

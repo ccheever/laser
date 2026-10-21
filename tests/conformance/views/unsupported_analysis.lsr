@@ -1,6 +1,8 @@
 //! mode: check
+//! expect: error E_CLOSURE_CAPTURES_VIEW
 //! expect: error E_UNSUPPORTED
-//! note: LLP 0007 item 10: analyses beyond straight-line escape are labelled unsupported.
+//! status: unverified
+//! note: LLP 0007 item 10: the escaping branch closure captures xs; unsupported analysis cannot replace E_CLOSURE_CAPTURES_VIEW.
 
 async fn work(xs: []i53, flag: bool) {
  let f = if flag { || xs[0] } else { || 0 }

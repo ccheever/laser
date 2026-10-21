@@ -1,7 +1,7 @@
 //! mode: test
 //! expect: trap E_ASSERT_FAILED
 //! note: LLP 0007 item 19: a deliberately reversed listener implementation must fail.
-//! status: unverified
+//! note: Inspected B then A print digests, E_ASSERT_FAILED trap and failed test; this seeded body must be rejected.
 
 test "seeded reversed listener fails" {
   let caps = Caps.fake()

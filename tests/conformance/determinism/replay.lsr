@@ -1,9 +1,9 @@
 //! mode: run
 //! expect: ok
 //! note: LLP 0007 item 18; LLP 0001.002 §15: evaluation and ordered iteration replay identically.
-//! status: unverified
+//! note: Inspected task end, unit value and run ok after ordered-map and decimal-fold assertions; raw replay must match.
 
-fn main() {
+fn main(caps: Caps) {
   let mut map: Map<string, i53> = Map.empty()
   map.insert("b", 2)
   map.insert("a", 1)

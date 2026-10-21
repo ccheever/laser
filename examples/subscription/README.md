@@ -1,43 +1,48 @@
 # Subscription oracle
 
-[inferred] This is the independent M0 program of LLP 0001.002 §17.1, written
-against `std/prelude.lsr` before any checker accepts it. It uses a line protocol:
-`seq=3\nrow=a\nrow=b\n`. The first line is a nonnegative i53 sequence; each
-remaining nonempty row line holds a UTF-8 key. A final newline is mandatory.
-Malformed UTF-8, headers, sequences, or rows are refused. Decode allocates in
-`scratch`; retained rows cross the boundary through explicit `promote`.
+[observed] This M0 program implements LLP 0001.002 §17.1 with the line protocol
+`seq=3\nrow=a\nrow=b\n`. The sequence is a nonnegative i53, row keys are
+nonempty UTF-8, and the final newline is mandatory. Decode allocates in scratch;
+`promote` copies retained rows out of the region.
 
-[inferred] Each registration owns a polling task. Watches share a sequence and
-generation fence. Listener delivery snapshots the registration list and checks
-the open flag immediately before calling each listener. Listener close disables
-delivery and replaces its callback; unsubscribe removes closed entries and
-cancels/drains its task. A task-local resource detaches the registration during
-scope cancellation. Empty watches are removed by identity so an older cleanup cannot remove a
-replacement watch. No listener or subscriber capture remains after unsubscribe
-and drain.
+Each observation owns a distinct `Registration` and `Task` in its
+`Subscription`. A `Listener` is reusable across queries; closing one
+registration clears only its callback copy. Delivery copies the registration
+handles into a temporary list, then checks both watch generation and the
+registration's open flag immediately before each callback. A closing B or
+changing generation suppresses B in the same delivery.
 
-[observed] `tests.lsr` specifies registration order, repeated updates, close
-while pending, A closing B, generation fencing, scope cancellation, `Err(Closed)`,
-and listener/pending-request counts after drain. `retention.session.jsonl`
-specifies the additional heap inspection. `negative/` contains ten independent
-counterexamples with conformance headers; each is currently unverified.
-`orphan_cycle` normally returns successfully: its failure belongs to the session
-census, not a fabricated language assertion. `noop_mutator` normally succeeds,
-but differs from the real mutator's independently specified post-state trace.
-The reversed-listener test deliberately fails its registration-order assertion.
+`Subscription.close(own self) ! {io}` disables and detaches its registration,
+then closes the task. The spawning scope owns the eventual drain. A task-local
+`RegistrationGuard` handles scope cancellation. Empty watches are removed;
+old cleanup is fenced before a replacement can be installed. Closed entries
+remaining in a live watch hold empty callbacks and are excluded from counts.
+The explicit snapshot loop avoids Pilot's currently unsupported `clone`
+dispatch without changing the delivery order or sharing behavior.
 
-[observed] A directory argument to the CLI includes **every** `.lsr` below it,
-as required by the lane brief. Consequently this directory also includes its
-intentional negatives. To run positive tests after integration, copy only
-`package.json`, `client.lsr`, and `tests.lsr` into a temporary package directory
-and run `laser test <that-directory>`. `laser check` also accepts both positive
-file paths explicitly. No manifest exclusion semantics have been invented.
+[observed] `laser check examples/subscription/client.lsr
+examples/subscription/tests.lsr` passes. `laser run` of a package containing
+only those files passes. Its ten tests produce nine passes and one trap:
+`retention census at pending point and after drain` reaches unsupported
+`trace.census`. The nine passing tests cover registration order, repeated
+updates, late completion, A closing B, old generations, ended scopes, explicit
+completion retirement, independent shared-listener registrations and generation
+changes during delivery. Heap-retention correctness remains unverified.
 
-[inferred] Pending integration: parser/checker acceptance; generic/function
-clone support; closure ownership through task-local cleanup; task close/drain
-semantics; concrete trace goldens and session root selection. `Net.respond`
-completes the oldest request (or queues a future response), so generation fencing
-is tested directly through `apply_update` for a late generation with a higher
-sequence. A true out-of-order host completion needs the scripted session fake.
-A queued response after task close does not by itself establish host retirement;
-require the corresponding `retire` event in the session trace.
+[observed] A directory argument includes every `.lsr` below it, including
+intentional negatives. To run the positive package, copy `package.json`,
+`client.lsr` and `tests.lsr` into an isolated directory and run `laser test`
+there. No manifest exclusion rules have been added. The negative corpus runner
+executes all ten counterexamples: nine verified passing expectations, one
+unverified orphan-cycle census. The no-op mutator returns successfully but
+prints the wrong post-state digest. The reversed listener must fail its test.
+The late-completion negative explicitly cancels the task, releases its host
+completion later and checks the `retire` trace.
+
+[observed] Two Pilot limitations matter for integration: `trace.census` is
+missing, and current task close suspends to join even though its prelude
+signature is synchronous. The source follows the pass-2 contract; these runtime
+gaps are recorded in `REPORT.md`. The paired session script remains unverified
+because the public Pilot session API is absent. Pending operations must retain
+only their buffer/token before completion; after drain the census must return
+to baseline without orphan cycles. Listener counts alone cannot establish that.

@@ -3,7 +3,7 @@
 //! note: LLP 0007 item 13; LLP 0001.002 §5: iterating a copy avoids invalidation.
 //! status: unverified
 
-fn main() { let mut xs = [1]
+fn main(caps: Caps) { let mut xs = [1]
  let copy = xs.clone()
  for x in copy { xs.push(x) }
  assert xs.len() == 2 }

@@ -1,7 +1,7 @@
 //! mode: test
 //! expect: ok
 //! note: LLP 0007 item 19: a newer generation wins even when the stale sequence is higher.
-//! status: unverified
+//! note: Inspected task end and passed test after new and stale writes; the source asserts the retained value is new.
 
 object type State = { generation: i53, value: string }
 fn update(state: State, generation: i53, value: string) {

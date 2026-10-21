@@ -1,7 +1,7 @@
 //! mode: run
 //! expect: ok
 //! note: LLP 0007 item 12; LLP 0001.002 §8.8: using closes exactly once.
-//! status: unverified
+//! note: Inspected exactly one close for the Scope resource after its open-handle assertion, then run ok.
 
-fn main() { using scope = Scope.new()
+async fn main(caps: Caps) { using scope = Scope.new()
  assert scope.handle().is_open() }

@@ -1,7 +1,7 @@
 //! mode: run
 //! expect: trap E_OVERFLOW
 //! note: LLP 0001.002 §6: i53 arithmetic traps outside the exact range.
-//! status: unverified
+//! note: Inspected E_OVERFLOW trap at n + 1, matching runtime diagnostic after trace and run trap.
 
-fn main() { let n: i53 = 9007199254740991
+fn main(caps: Caps) { let n: i53 = 9007199254740991
  n + 1 }

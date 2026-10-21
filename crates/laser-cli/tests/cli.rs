@@ -135,3 +135,356 @@ fn all_runtime_goldens_are_json_objects_and_counterexamples_have_headers() {
         }
     }
 }
+
+struct Temp(PathBuf);
+impl Temp {
+    fn new() -> Self {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        loop {
+            let path = std::env::temp_dir().join(format!(
+                "laser-cli-review-{}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            ));
+            match std::fs::create_dir(&path) {
+                Ok(()) => return Self(path),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(e) => panic!("{e}"),
+            }
+        }
+    }
+    fn file(&self, name: &str, text: &str) -> PathBuf {
+        let path = self.0.join(name);
+        std::fs::write(&path, text).unwrap();
+        path
+    }
+}
+impl Drop for Temp {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+fn field<'a>(record: &'a Json, key: &str) -> &'a str {
+    record.get(key).and_then(Json::as_str).unwrap_or("")
+}
+
+#[test]
+fn test_runs_every_test_with_filter_trace_span_and_summary() {
+    let dir = Temp::new();
+    let path = dir.file(
+        "tests.lsr",
+        r#"
+fn hole() todo
+test "pass" { assert true }
+test "assertion" { assert false }
+test "trap" { let n = 1 / 0 }
+test "hole" { hole() }
+"#,
+    );
+    let result = laser(&["test", path.to_str().unwrap()]);
+    assert_eq!(result.status.code(), Some(1));
+    let records = lines(&result.stdout);
+    let tests = records
+        .iter()
+        .filter(|r| field(r, "kind") == "test")
+        .collect::<Vec<_>>();
+    assert_eq!(
+        tests
+            .iter()
+            .map(|r| (field(r, "name"), field(r, "status")))
+            .collect::<Vec<_>>(),
+        [
+            ("pass", "passed"),
+            ("assertion", "failed"),
+            ("trap", "trap"),
+            ("hole", "incomplete")
+        ]
+    );
+    for record in &tests {
+        assert!(record.get("revision").is_some());
+        assert!(record.get("message").is_some());
+        assert!(record.get("span").is_some());
+    }
+    assert_eq!(
+        tests[1]
+            .get("span")
+            .unwrap()
+            .get("file")
+            .and_then(Json::as_str),
+        path.to_str()
+    );
+    for (index, record) in records.iter().enumerate() {
+        if field(record, "kind") == "test" {
+            assert!(
+                records[index - 1].get("seq").is_some(),
+                "trace must precede its result"
+            );
+        }
+    }
+    let summary = records.last().unwrap();
+    assert_eq!(field(summary, "kind"), "summary");
+    assert_eq!(summary.get("passed").and_then(Json::as_i64), Some(1));
+    assert_eq!(summary.get("failed").and_then(Json::as_i64), Some(3));
+    let result = laser(&["test", path.to_str().unwrap(), "pass"]);
+    assert!(
+        result.status.success(),
+        "{}",
+        String::from_utf8_lossy(&result.stdout)
+    );
+    assert_eq!(
+        lines(&result.stdout)
+            .iter()
+            .filter(|r| field(r, "kind") == "test")
+            .count(),
+        1
+    );
+    let empty = laser(&["test", path.to_str().unwrap(), "absent"]);
+    assert!(empty.status.success());
+    assert!(
+        !lines(&empty.stdout)
+            .iter()
+            .any(|r| field(r, "kind") == "test")
+    );
+}
+
+#[test]
+fn run_preserves_trap_incomplete_and_err_with_runtime_diagnostics() {
+    let dir = Temp::new();
+    for (source, status, diagnostic) in [
+        (
+            "fn main(caps: Caps) { assert false }",
+            "trap",
+            Some("E_ASSERT_FAILED"),
+        ),
+        (
+            "fn missing() todo\nfn main(caps: Caps) { missing() }",
+            "incomplete",
+            Some("E_HOLE_REACHED"),
+        ),
+        (
+            "enum Failure { Bad }\nfn main(caps: Caps) -> Result<(), Failure> { Err(Failure.Bad) }",
+            "error",
+            None,
+        ),
+        ("fn other() {}", "error", Some("E_UNRESOLVED_NAME")),
+    ] {
+        let path = dir.file("main.lsr", source);
+        let result = laser(&["run", path.to_str().unwrap()]);
+        assert_eq!(result.status.code(), Some(1));
+        let records = lines(&result.stdout);
+        assert_eq!(
+            field(records.last().unwrap(), "status"),
+            status,
+            "{records:?}"
+        );
+        if let Some(code) = diagnostic {
+            let index = records
+                .iter()
+                .position(|r| field(r, "kind") == "diagnostic" && field(r, "code") == code)
+                .unwrap();
+            assert_eq!(
+                records[index]
+                    .get("span")
+                    .unwrap()
+                    .get("file")
+                    .and_then(Json::as_str),
+                path.to_str()
+            );
+            assert!(!records[index + 1..].iter().any(|r| r.get("seq").is_some()));
+        }
+    }
+}
+
+#[test]
+fn host_console_is_json_effect_and_follows_human_run_record() {
+    let dir = Temp::new();
+    let path = dir.file(
+        "main.lsr",
+        "fn main(caps: Caps) { caps.console.print(\"hello\\n\") }",
+    );
+    let result = laser(&["run", path.to_str().unwrap()]);
+    assert!(result.status.success());
+    let records = lines(&result.stdout);
+    assert!(records.iter().any(|r| field(r, "kind") == "effect"
+        && field(r, "operation") == "print"
+        && field(r, "capability") == "Console#0"));
+    let result = laser(&["run", path.to_str().unwrap(), "--human"]);
+    assert!(result.status.success());
+    assert!(
+        String::from_utf8(result.stdout)
+            .unwrap()
+            .ends_with("run: ok\nhello\n")
+    );
+}
+
+#[test]
+fn formatter_uses_syntax_ids_avoids_renamed_collisions_and_refuses_duplicates() {
+    let dir = Temp::new();
+    let path = dir.file("ids.lsr", "fn old() {}\n");
+    assert!(laser(&["fmt", path.to_str().unwrap()]).status.success());
+    let original = std::fs::read_to_string(&path).unwrap();
+    let extended = format!(
+        "{}\nfn old() {{}}\n",
+        original.replace("fn old", "fn renamed")
+    );
+    std::fs::write(&path, extended).unwrap();
+    assert!(laser(&["fmt", path.to_str().unwrap()]).status.success());
+    let text = std::fs::read_to_string(&path).unwrap();
+    let mut d = laser_core::diag::Diagnostics::new();
+    let file = laser_syntax::parse_file(laser_core::FileId(0), &text, 0, &mut d).0;
+    assert!(laser_syntax::duplicate_ids(&file).is_empty());
+    assert!(
+        laser(&["fmt", path.to_str().unwrap(), "--check"])
+            .status
+            .success()
+    );
+    let duplicate = "#[id(\"same\")] fn a() {}\nimpl A { #[id(\"same\")] fn b(self) {} }\n";
+    std::fs::write(&path, duplicate).unwrap();
+    for args in [
+        vec!["fmt", path.to_str().unwrap()],
+        vec!["fmt", path.to_str().unwrap(), "--check"],
+    ] {
+        let result = laser(&args);
+        assert_eq!(result.status.code(), Some(1));
+        assert!(
+            lines(&result.stdout)
+                .iter()
+                .any(|r| field(r, "code") == "E_IDENTITY_DUPLICATE")
+        );
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), duplicate);
+    }
+}
+
+#[test]
+fn duplicate_path_aliases_are_usage_errors() {
+    let dir = Temp::new();
+    let path = dir.file("a.lsr", "fn main(caps: Caps) {}\n");
+    std::fs::create_dir(dir.0.join("nested")).unwrap();
+    for alias in [
+        dir.0.join("./a.lsr"),
+        dir.0.join("nested/../a.lsr"),
+        path.clone(),
+    ] {
+        let result = laser(&["check", path.to_str().unwrap(), alias.to_str().unwrap()]);
+        assert_eq!(result.status.code(), Some(2));
+        assert_eq!(field(&lines(&result.stdout)[0], "kind"), "error");
+        assert!(field(&lines(&result.stdout)[0], "message").contains("same source file"));
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn backslash_filename_roundtrips_through_format_and_check() {
+    let dir = Temp::new();
+    let path = dir.file("a\\b.lsr", "fn main(caps: Caps) {}\n");
+    assert!(laser(&["fmt", path.to_str().unwrap()]).status.success());
+    assert!(std::fs::read_to_string(&path).unwrap().contains("#[id("));
+    assert!(laser(&["check", path.to_str().unwrap()]).status.success());
+    assert!(!dir.0.join("a/b.lsr").exists());
+}
+
+#[test]
+fn type_query_loads_neighbors_and_chooses_checked_node() {
+    let dir = Temp::new();
+    dir.file("a.lsr", "fn other() -> i53 { 42 }\n");
+    let source = "fn main(caps: Caps) { let answer = other() }\nobject type Cell = { n: i53 }\nimpl Cell { fn read(self) -> i53 { self.n } }\nfn identity() { let f = |x: i53| x }\n";
+    let path = dir.file("b.lsr", source);
+    for (needle, advance, expected) in [
+        ("other()", 0, "fn() -> i53 ! {}"),
+        ("self)", 0, "Cell"),
+        ("x: i53", 0, "i53"),
+    ] {
+        let offset = source.find(needle).unwrap() + advance;
+        let prefix = &source[..offset];
+        let line = prefix.bytes().filter(|b| *b == b'\n').count() + 1;
+        let col = prefix.rsplit('\n').next().unwrap().chars().count() + 1;
+        let subject = format!("{}:{line}:{col}", path.display());
+        let result = laser(&["query", "type", &subject]);
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stdout)
+        );
+        let records = lines(&result.stdout);
+        assert_eq!(
+            field(records.last().unwrap(), "type"),
+            expected,
+            "{subject}: {records:?}"
+        );
+    }
+}
+
+#[test]
+fn subscription_regressions_keep_registrations_independent_and_recheck_delivery() {
+    let dir = Temp::new();
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/subscription");
+    for name in ["client.lsr", "tests.lsr", "package.json"] {
+        std::fs::copy(root.join(name), dir.0.join(name)).unwrap();
+    }
+    for filter in [
+        "same listener has independent registrations",
+        "delivery rechecks generation",
+        "listener A closes B",
+    ] {
+        let result = laser(&["test", dir.0.to_str().unwrap(), filter]);
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stdout)
+        );
+        let records = lines(&result.stdout);
+        assert_eq!(
+            records
+                .iter()
+                .filter(|r| field(r, "kind") == "test" && field(r, "status") == "passed")
+                .count(),
+            1
+        );
+    }
+}
+
+#[test]
+fn partial_mutation_fixtures_use_local_state_and_trap() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for name in [
+        "tests/conformance/traps/partial_mutation.lsr",
+        "examples/subscription/negative/trap_after_mutation.lsr",
+    ] {
+        let path = root.join(name);
+        let text = std::fs::read_to_string(&path).unwrap();
+        let mut d = laser_core::diag::Diagnostics::new();
+        let file = laser_syntax::parse_file(laser_core::FileId(0), &text, 0, &mut d).0;
+        assert!(
+            !file
+                .items
+                .iter()
+                .any(|i| matches!(i.kind, laser_syntax::ast::ItemKind::Const(_)))
+        );
+        let result = laser(&["run", path.to_str().unwrap()]);
+        let records = lines(&result.stdout);
+        assert_eq!(result.status.code(), Some(1));
+        assert_eq!(field(records.last().unwrap(), "status"), "trap");
+        assert!(records.iter().any(|r| field(r, "kind") == "trap"
+            && field(r, "code") == "E_ASSERT_FAILED"
+            && field(r, "domain") == "program"));
+    }
+}
+
+#[test]
+fn failed_test_compilation_reports_errors_and_summary() {
+    let dir = Temp::new();
+    let path = dir.file("bad.lsr", "test \"invalid\" { missing() }\n");
+    let result = laser(&["test", path.to_str().unwrap()]);
+    assert_eq!(result.status.code(), Some(1));
+    let records = lines(&result.stdout);
+    assert!(
+        records
+            .iter()
+            .any(|r| field(r, "code") == "E_UNRESOLVED_NAME")
+    );
+    assert!(!records.iter().any(|r| field(r, "kind") == "test"));
+    let summary = records.last().unwrap();
+    assert_eq!(field(summary, "kind"), "summary");
+    assert_eq!(summary.get("errors").and_then(Json::as_i64), Some(1));
+}

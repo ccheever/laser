@@ -1,6 +1,6 @@
 //! mode: run
 //! expect: ok
 //! note: LLP 0001.002 §6: checked_add reports absence without overflowing.
-//! status: unverified
+//! note: Inspected task end, unit value and run ok after the overflow checked_add result is asserted None.
 
-fn main() { assert 9007199254740991.checked_add(1).is_none() }
+fn main(caps: Caps) { assert 9007199254740991.checked_add(1).is_none() }

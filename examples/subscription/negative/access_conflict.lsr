@@ -1,14 +1,14 @@
 //! mode: run
 //! expect: trap E_ACCESS_CONFLICT
 //! note: LLP 0001.002 §§8.3, 17.1: a second handle mutates a reserved buffer.
-//! status: unverified
+//! note: Inspected E_ACCESS_CONFLICT before the reserved view can be invalidated, matching diagnostic and run trap.
 
 object type Buffer = { rows: List<i53> }
 fn invoke(rows: []i53, callback: fn() ! {alloc}) {
   callback()
   assert rows[0] == 1
 }
-fn main() {
+fn main(caps: Caps) {
   let buffer = Buffer { rows: [1] }
   let second = buffer
   invoke(buffer.rows, || second.rows.push(2))

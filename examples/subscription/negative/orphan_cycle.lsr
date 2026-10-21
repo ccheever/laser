@@ -8,4 +8,4 @@ fn orphan() {
   let node = Node { callback: None }
   node.callback = Some(|| { let retained = node })
 }
-fn main() { orphan() }
+fn main(caps: Caps) { orphan() }

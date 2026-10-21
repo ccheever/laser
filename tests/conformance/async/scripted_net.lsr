@@ -1,7 +1,7 @@
 //! mode: test
 //! expect: ok
 //! note: LLP 0007 items 7–8; LLP 0001.002 §11: explicit completions and child join.
-//! status: unverified
+//! note: Inspected fetch, pending check, respond(200), child resume/end and passed nested Result/status assertions.
 
 test "scripted fetch" {
   let caps = Caps.fake()

@@ -1,7 +1,7 @@
 //! mode: test
 //! expect: ok
 //! note: LLP 0007 item 15: A closing B suppresses B in the current delivery.
-//! status: unverified
+//! note: Inspected only A (independent SHA-256), no B print, and passed output assertion after closing B.
 
 object type Listener = { open: bool, callback: fn() ! {io} }
 test "close B" {
@@ -11,6 +11,7 @@ test "close B" {
   let a = Listener { open: true, callback: || { console.print("A")
     b.open = false } }
   let snapshot = [a, b]
-  for listener in snapshot { if listener.open { listener.callback() } }
+  for listener in snapshot { if listener.open { let callback = listener.callback
+    callback() } }
   assert caps.console.output() == ["A"]
 }

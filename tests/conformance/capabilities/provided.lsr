@@ -1,7 +1,7 @@
 //! mode: test
 //! expect: ok
 //! note: LLP 0007 items 6–7; LLP 0001.002 §9.2: lexical provision and test fakes.
-//! status: unverified
+//! note: Inspected Console.print with the SHA-256 of hello, Console.output and passed equality assertion.
 
 fn hello() ! {io} uses console { console.print("hello") }
 test "provided console" {

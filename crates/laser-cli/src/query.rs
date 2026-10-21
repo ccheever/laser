@@ -6,6 +6,7 @@ use crate::{
 use laser_core::{Json, SourceMap, Span};
 use laser_sema::{Tables, Ty, types::FloatKind};
 use laser_syntax::ast::*;
+use std::path::Path;
 
 pub(crate) fn execute(kind: &str, subject: &str, out: &mut Output<'_>) -> Result<i32, String> {
     let (path, position) = if kind == "type" {
@@ -24,7 +25,15 @@ pub(crate) fn execute(kind: &str, subject: &str, out: &mut Output<'_>) -> Result
     } else {
         (subject, None)
     };
-    let c = Compilation::load(&[path.into()], kind != "symbols")?;
+    let package = if position.is_some() {
+        Path::new(path)
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(Path::new("."))
+    } else {
+        Path::new(path)
+    };
+    let c = Compilation::load(&[package.to_string_lossy().into_owned()], kind != "symbols")?;
     c.diagnostics(out);
     let mut r = record("query", &c.inputs.revision);
     r.set("query", kind);
@@ -39,7 +48,16 @@ pub(crate) fn execute(kind: &str, subject: &str, out: &mut Output<'_>) -> Result
         "effects" => r.set("items", Json::Array(effects(&c))),
         "type" => {
             let (line, col) = position.unwrap();
-            let source = &c.inputs.sources.files()[0];
+            let canonical = Path::new(path)
+                .canonicalize()
+                .map_err(|e| format!("{path}: {e}"))?;
+            let index = c
+                .inputs
+                .canonical_paths
+                .iter()
+                .position(|p| p == &canonical)
+                .ok_or("query file is not in the package")?;
+            let source = &c.inputs.sources.files()[index];
             if line as usize > source.line_count() {
                 return Err("line is outside the file".into());
             }
@@ -61,8 +79,11 @@ pub(crate) fn execute(kind: &str, subject: &str, out: &mut Output<'_>) -> Result
                     .unwrap_or(text.len());
             let node = nodes::locations(&c.files)
                 .into_iter()
-                .filter(|(_, s)| {
-                    s.file == source.id && s.start as usize <= offset && offset < s.end as usize
+                .filter(|(id, s)| {
+                    c.tables.as_ref().is_some_and(|t| t.types.contains_key(id))
+                        && s.file == source.id
+                        && s.start as usize <= offset
+                        && offset < s.end as usize
                 })
                 .min_by_key(|(_, s)| s.len());
             let ty = node.and_then(|(id, _)| c.tables.as_ref()?.types.get(&id));
@@ -386,6 +407,8 @@ mod tests {
         let c = Compilation {
             inputs: Inputs {
                 sources: sm,
+                paths: vec!["query.lsr".into()],
+                canonical_paths: vec!["query.lsr".into()],
                 revision: "test".into(),
             },
             files: vec![ast],
