@@ -30,7 +30,7 @@ impl Evaluator<'_> {
             free.into_iter()
                 .filter_map(|name| self.lookup(&name).map(|p| (name, p)))
                 .map(|(name, place)| {
-                    let value = self.cx.world().heap.read(&place)?;
+                    let value = self.cx.world().read(&place)?;
                     Ok((
                         name,
                         if value.copyable() {
@@ -50,7 +50,7 @@ impl Evaluator<'_> {
             let captured = match mode {
                 CaptureMode::View => place,
                 CaptureMode::Copy => {
-                    let value = self.cx.world().heap.read(&place)?;
+                    let value = self.cx.world().read(&place)?;
                     self.cx.world_mut().heap.cell(value)
                 }
                 CaptureMode::Move => {

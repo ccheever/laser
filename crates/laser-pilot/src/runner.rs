@@ -67,7 +67,7 @@ pub fn run_main(files: &[File], tables: &Tables, diags: &mut Diagnostics) -> Run
     }));
     let result = run(&mut scheduler, root);
     let task = 0;
-    let status = match result {
+    let mut status = match result {
         Ok(value) => {
             let snapshot = scheduler.world().snapshot(&value, 0);
             scheduler
@@ -85,6 +85,9 @@ pub fn run_main(files: &[File], tables: &Tables, diags: &mut Diagnostics) -> Run
             }
         }
     };
+    if retention_failure(&mut scheduler).is_some() {
+        status = "failed";
+    }
     let world = scheduler.into_world();
     RunReport {
         trace: world.trace.records,
@@ -109,7 +112,7 @@ pub fn run_tests(files: &[File], tables: &Tables, filter: Option<&str>) -> Vec<T
             Evaluator::new(p, cx).run_block(&block)
         }));
         let result = run(&mut scheduler, root);
-        let (status, message, span) = match result {
+        let (mut status, mut message, span) = match result {
             Ok(value) if value.is_err() => (
                 "failed",
                 Some(format!("test returned {}", value.display())),
@@ -126,6 +129,13 @@ pub fn run_tests(files: &[File], tables: &Tables, filter: Option<&str>) -> Vec<T
                 Some(trap.span),
             ),
         };
+        if let Some(failure) = retention_failure(&mut scheduler) {
+            status = "failed";
+            message = Some(match message {
+                Some(m) => format!("{m}; {failure}"),
+                None => failure,
+            });
+        }
         reports.push(TestReport {
             name: name.clone(),
             status: status.into(),
@@ -140,6 +150,9 @@ pub fn run_tests(files: &[File], tables: &Tables, filter: Option<&str>) -> Vec<T
 fn run(scheduler: &mut Scheduler, root: RuntimeResult<u64>) -> RuntimeResult<Value> {
     let root = root?;
     scheduler.run_until_idle()?;
+    if let Some(trap) = &scheduler.world().failure {
+        return Err(trap.clone());
+    }
     if !scheduler.world().valid || scheduler.result(root).is_none() {
         if let Some(trap) = scheduler
             .world()
@@ -154,8 +167,18 @@ fn run(scheduler: &mut Scheduler, root: RuntimeResult<u64>) -> RuntimeResult<Val
             return Err(trap);
         }
     }
-    if let Some(result) = scheduler.result(root) {
-        return result.clone();
+    if let Some(result) = scheduler.result(root).cloned() {
+        if scheduler
+            .world()
+            .schedule
+            .tasks
+            .values()
+            .all(|t| matches!(t.state, crate::sched::TaskState::Done(_)))
+        {
+            let resource = scheduler.world().schedule.tasks[&root].resource;
+            scheduler.world_mut().mark_closed(root, resource)?;
+            return result;
+        }
     }
     let trap = Trap::new(
         "E_ASYNC_STALLED",
@@ -165,6 +188,51 @@ fn run(scheduler: &mut Scheduler, root: RuntimeResult<u64>) -> RuntimeResult<Val
     Err(trap)
 }
 
+fn retention_failure(scheduler: &mut Scheduler) -> Option<String> {
+    let drained = scheduler
+        .world()
+        .schedule
+        .tasks
+        .values()
+        .all(|t| matches!(t.state, crate::sched::TaskState::Done(_)));
+    let census = scheduler
+        .world_mut()
+        .trace_census(0, if drained { "after-drain" } else { "stopped" });
+    if !drained || !scheduler.world().valid {
+        return None;
+    }
+    if census
+        .get("orphan_cycles")
+        .and_then(Json::as_i64)
+        .unwrap_or(0)
+        == 0
+    {
+        return None;
+    }
+    let objects = census.get("orphan_objects").cloned().unwrap_or(Json::Null);
+    let message = format!(
+        "orphan reference-counted cycles retain objects: {}",
+        objects.to_string_compact()
+    );
+    scheduler.world_mut().trace.emit(
+        0,
+        "retention",
+        [
+            ("message", message.clone().into()),
+            ("status", "failed".into()),
+        ],
+    );
+    Some(message)
+}
+
 #[cfg(test)]
 #[path = "eval/tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "eval/review_tests.rs"]
+mod review_tests;
+
+#[cfg(test)]
+#[path = "eval/lifecycle_tests.rs"]
+mod lifecycle_tests;

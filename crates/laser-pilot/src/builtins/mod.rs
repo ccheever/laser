@@ -1,5 +1,6 @@
 mod collections;
 mod text;
+mod views;
 
 use crate::{
     fault::{RuntimeResult, Trap},
@@ -37,6 +38,9 @@ pub fn invoke(
     name: &str,
     args: &mut [Value],
 ) -> RuntimeResult<Value> {
+    if name.starts_with("view.") {
+        return views::invoke(name, args);
+    }
     if name.starts_with("list.") || name.starts_with("map.") || name.starts_with("set.") {
         return collections::invoke(&world.heap, name, args);
     }
@@ -215,7 +219,17 @@ pub fn invoke(
         | "net.requests" | "console.print" | "console.output" => {
             capability(world, task, name, args)
         }
+        "trace.census" | "trace_census" => {
+            if !world.test_mode {
+                return Err(Trap::unsupported("trace.census outside tests"));
+            }
+            world.trace_census(task, arg(args, 0)?.as_str()?);
+            Ok(Value::Unit)
+        }
         "trace.notify" | "trace_notify" => {
+            if !world.test_mode {
+                return Err(Trap::unsupported("trace.notify outside tests"));
+            }
             let listener = arg(args, 0)?.as_int()?;
             let payload = arg(args, 1)?.as_str()?;
             world.trace.emit(
@@ -246,7 +260,16 @@ pub fn invoke(
             world.trace.emit(task, "retention", [("report", report)]);
             Ok(Value::Unit)
         }
-        "derive.clone" => Ok(arg(args, 0)?.clone()),
+        // @ref LLP 0001.002#86-transitions — clone the outer object; nested handles keep identity
+        "derive.clone" => {
+            let value = arg(args, 0)?;
+            if let Value::Object(r) = value {
+                let payload = world.heap.read(&Place::root(*r))?;
+                Ok(Value::Object(world.heap.alloc(Payload::Object(payload))))
+            } else {
+                Ok(value.clone())
+            }
+        }
         "derive.eq" => Ok(Value::Bool(world.heap.equal(arg(args, 0)?, arg(args, 1)?))),
         "derive.cmp" => Ok(Value::ordering(
             world.heap.compare(arg(args, 0)?, arg(args, 1)?)?,
@@ -362,7 +385,12 @@ fn capability(world: &mut World, task: TaskId, name: &str, args: &[Value]) -> Ru
             Ok(Value::Unit)
         }
         "net.pending" => Ok(Value::size(world.caps[cap.set].pending.len())),
-        "net.requests" => Ok(Value::List(world.caps[cap.set].requests.clone())),
+        "net.requests" => {
+            let requests = world.caps[cap.set].requests.clone();
+            Ok(Value::List(
+                requests.into_iter().map(|v| world.heap.frozen(v)).collect(),
+            ))
+        }
         "console.print" => {
             let s = arg(args, 1)?.as_str()?;
             // Buffered only: the CLI owns stdout and may hold its lock while

@@ -4,15 +4,20 @@ use laser_syntax::ast::*;
 
 impl Evaluator<'_> {
     pub(crate) fn block(&mut self, block: &Block) -> EvalResult {
-        self.env.push(Default::default());
+        self.push_frame();
         let mut cleanups = Vec::<Place>::new();
         let mut result = (|| {
-            let mut value = Value::Unit;
-            for stmt in &block.stmts {
-                value = self.stmt(stmt, &mut cleanups)?;
+            for (i, stmt) in block.stmts.iter().enumerate() {
+                let value = self.stmt(stmt, &mut cleanups)?;
+                if i + 1 == block.stmts.len() {
+                    return Ok(value);
+                }
             }
-            Ok(value)
+            Ok(Value::Unit)
         })();
+        if self.cx.world.is_none() {
+            return result;
+        }
         if let Some(defs) = self.program.tables.cleanups.get(&block.id) {
             for def in defs {
                 if let Some(place) = self
@@ -29,51 +34,93 @@ impl Evaluator<'_> {
                 }
             }
         }
-        if let Ok(v) | Err(Flow::Return(v)) | Err(Flow::Break(_, v)) = &result {
-            self.temporaries.push(v.clone());
+        let mut preserve_flow = result.is_err() || result.as_ref().is_ok_and(Value::is_err);
+        // A return/break operand must remain visible while asynchronous cleanup runs.
+        if let Ok(v) | Err(Flow::Return(v)) | Err(Flow::Break(_, v)) = &mut result {
+            self.temp_push(std::mem::replace(v, Value::Unit));
         } else {
-            self.temporaries.push(Value::Unit);
-        }
-        if self.cx.world.is_none() {
-            self.temporaries.pop();
-            self.env.pop();
-            return result;
+            self.temp_push(Value::Unit);
         }
         for place in cleanups.into_iter().rev() {
-            if let Ok(value) = self.cx.world().heap.read(&place) {
+            if let Ok(value) = self.cx.world().read(&place) {
                 if let Some(resource) = value.reference() {
-                    let cleanup = if matches!(result, Err(Flow::Trap(_))) {
-                        // @ref LLP 0001.002#10-errors-assertions-and-traps — never run application cleanup in damaged state
-                        let task = self.cx.task;
-                        self.cx
-                            .world_mut()
-                            .mark_closed(task, resource)
-                            .map_err(Flow::from)
-                    } else {
-                        self.close_value(value).map(|_| ())
+                    let fatal = matches!(&result, Err(Flow::Trap(t)) if t.code != "E_HOLE_REACHED");
+                    // @ref LLP 0001.002#10-errors-assertions-and-traps — never re-enter a damaged domain
+                    if fatal || !self.cx.world().valid {
+                        continue;
+                    }
+                    let cleanup = self.close_value(value);
+                    if self.cx.world.is_none() {
+                        return cleanup;
+                    }
+                    let failure = match cleanup {
+                        Ok(value) if value.is_err() => Some(Flow::Return(value)),
+                        Err(error) => Some(error),
+                        _ => None,
                     };
-                    if let Err(error) = cleanup {
-                        if result.is_ok()
-                            || matches!(
-                                result,
-                                Err(Flow::Return(_))
-                                    | Err(Flow::Break(_, _))
-                                    | Err(Flow::Continue(_))
-                            )
-                        {
+                    if let Some(error) = failure {
+                        let task = self.cx.task;
+                        if let Flow::Trap(trap) = &error {
+                            if trap.code != "E_HOLE_REACHED" {
+                                self.cx.world_mut().trap(task, trap);
+                            }
+                        }
+                        let detail = match &error {
+                            Flow::Trap(t) => format!("{}: {}", t.code, t.message),
+                            Flow::Return(v) => v.display(),
+                            _ => "cleanup control flow".into(),
+                        };
+                        self.cx.world_mut().trace.emit(
+                            task,
+                            "error",
+                            [
+                                ("phase", "cleanup".into()),
+                                ("message", detail.into()),
+                                ("resource", (resource.index as i64).into()),
+                            ],
+                        );
+                        if self.cx.world().is_open(resource) {
+                            self.cx.world_mut().roots.insert(
+                                format!("refused_cleanup:{}", resource.index),
+                                Value::Resource(resource),
+                            );
+                        }
+                        // @ref LLP 0001.002#88-resources — a refusal accompanies existing control flow
+                        if !preserve_flow {
+                            preserve_flow = true;
+                            self.temp_pop();
+                            self.temp_push(Value::Unit);
                             result = Err(error);
+                            if let Err(Flow::Return(v)) = &mut result {
+                                self.temp_pop();
+                                self.temp_push(std::mem::replace(v, Value::Unit));
+                            }
                         }
                     }
                 }
             }
         }
-        self.temporaries.pop();
-        self.env.pop();
+        if let Some(value) = self.temp_pop() {
+            if let Ok(v) | Err(Flow::Return(v)) | Err(Flow::Break(_, v)) = &mut result {
+                *v = value;
+            }
+        }
+        self.pop_frame();
         result
     }
     fn stmt(&mut self, stmt: &Stmt, cleanups: &mut Vec<Place>) -> EvalResult {
         let result = match &stmt.kind {
-            StmtKind::Let { pat, init, .. } => {
+            StmtKind::Let { pat, init, ty, .. } => {
+                if ty
+                    .as_ref()
+                    .is_some_and(|t| matches!(t.kind, TypeKind::View { .. }))
+                    || matches!(
+                        self.program.tables.ty(pat.id),
+                        Some(laser_sema::Ty::View { .. })
+                    )
+                {
+                    return Err(Trap::unsupported("local-view-binding").at(stmt.span).into());
+                }
                 let value = self.expr(init)?;
                 self.bind_pattern(pat, value)?;
                 Ok(Value::Unit)
@@ -89,13 +136,19 @@ impl Evaluator<'_> {
                 let place = self.place(target)?;
                 self.cx.world().check_write(&place, false)?;
                 let old = if op.is_some() {
-                    Some(self.cx.world().heap.read(&place)?)
+                    Some(self.cx.world().read(&place)?)
                 } else {
                     None
                 };
-                let value = self.expr(value)?;
+                self.temp_push(old.unwrap_or(Value::Unit));
+                self.hold_place(place);
+                let value = self.expr(value);
+                let place = self.take_place();
+                let old = self.temp_pop().unwrap_or(Value::Unit);
+                let value = value?;
+                let place = place.expect("assignment target in world");
                 let value = if let Some(op) = op {
-                    self.binary(*op, old.expect("compound operand"), value)?
+                    self.binary(*op, old, value)?
                 } else {
                     value
                 };
@@ -115,25 +168,31 @@ impl Evaluator<'_> {
                 Ok(Value::Unit)
             }
             StmtKind::Provide { bindings, body } => {
-                let mut values = vec![];
+                let mark = self.temp_len();
                 for binding in bindings {
-                    values.push((binding.name.name.clone(), self.expr(&binding.value)?));
+                    match self.expr(&binding.value) {
+                        Ok(value) => self.temp_push(value),
+                        Err(flow) => {
+                            self.temp_truncate(mark);
+                            return Err(flow);
+                        }
+                    }
                 }
-                self.env.push(Default::default());
-                for (name, value) in values {
-                    self.bind(name, value);
+                self.push_frame();
+                for (binding, value) in bindings.iter().zip(self.take_operands(mark)) {
+                    self.bind(binding.name.name.clone(), value);
                 }
                 let result = self.block(body);
-                self.env.pop();
+                self.pop_frame();
                 result
             }
             StmtKind::Region { name, body } => {
                 let task = self.cx.task;
                 let region = self.cx.world_mut().region_enter(task);
-                self.env.push(Default::default());
+                self.push_frame();
                 self.bind(name.name.clone(), Value::Region(region));
                 let result = self.block(body);
-                self.env.pop();
+                self.pop_frame();
                 if let Some(world) = self.cx.world.as_mut() {
                     world.region_exit(task, region);
                 }

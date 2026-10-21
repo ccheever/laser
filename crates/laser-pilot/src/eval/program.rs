@@ -259,16 +259,41 @@ impl Program {
             return None;
         }
         let parent = info.parent.or_else(|| {
-            self.tables
-                .variants
-                .iter()
-                .find(|(_, vs)| vs.iter().any(|(v, _)| *v == def))
-                .map(|(d, _)| *d)
+            self.tables.defs.iter().enumerate().find_map(|(i, _)| {
+                let parent = DefId(i as u32);
+                self.tables
+                    .variants
+                    .get(&parent)?
+                    .iter()
+                    .any(|(v, _)| *v == def)
+                    .then_some(parent)
+            })
         })?;
-        let parent = self.def_name(parent)?;
-        let variant = info.name.rsplit('.').next()?;
-        self.constructor(&format!("{parent}.{variant}"), payload)
+        let variant = self
+            .tables
+            .variants
+            .get(&parent)
+            .and_then(|vs| vs.iter().position(|(v, _)| *v == def))
+            .or_else(|| {
+                self.enums
+                    .get(&parent)?
+                    .variants
+                    .iter()
+                    .position(|v| Some(v.name.name.as_str()) == info.name.rsplit('.').next())
+            })?;
+        if self.enums.contains_key(&parent) {
+            return Some(Value::Enum {
+                def: parent,
+                variant,
+                payload,
+            });
+        }
+        // Only prelude enums use Pilot's builtin identities; user enums stay nominal.
+        let name = self.def_name(parent)?;
+        let variant_name = info.name.rsplit('.').next()?;
+        self.constructor(&format!("{name}.{variant_name}"), payload)
     }
+
     pub fn constructor_path(&self, path: &Path, payload: Vec<Value>) -> Option<Value> {
         self.resolved(path.id)
             .and_then(|def| self.constructor_def(def, payload.clone()))

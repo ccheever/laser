@@ -205,6 +205,7 @@ fn aliases_cannot_mutate_a_reserved_collection() {
         root: object.reference().unwrap(),
         path: vec![Projection::Field("rows".into())],
         readonly: false,
+        loans: vec![],
     };
     let guard = world.reserve(&place, ReservationKind::Read);
     assert_eq!(
@@ -322,4 +323,89 @@ fn scope_retains_unjoined_results_and_close_releases_them() {
             .iter()
             .any(|j| j.get("id").and_then(Json::as_i64) == Some(object.index as i64))
     );
+}
+
+#[test]
+fn public_complete_removes_pending_operation() {
+    let mut world = World::default();
+    let cap = net(&mut world);
+    let op = world.submit_fetch(0, cap, Value::Unit);
+    world.complete(op, Value::ok(Value::Unit));
+    assert!(world.caps[cap.set].pending.is_empty());
+    world.respond(cap, Value::ok(Value::int(9)));
+    assert_eq!(world.caps[cap.set].responses.len(), 1);
+}
+
+#[test]
+fn completed_body_result_survives_cancellation() {
+    let mut scheduler = Scheduler::new(World::default());
+    let target = scheduler
+        .spawn_root(Box::new(|cx| {
+            cx.yield_now()?;
+            Ok(Value::int(7))
+        }))
+        .unwrap();
+    scheduler.step(target).unwrap();
+    scheduler.world_mut().cancel(0, target);
+    let waiter = scheduler
+        .spawn_root(Box::new(move |cx| cx.join(target, false, vec![])))
+        .unwrap();
+    scheduler.step(waiter).unwrap();
+    scheduler.run_until_idle().unwrap();
+    assert_eq!(
+        scheduler.result(waiter),
+        Some(&Ok(Value::ok(Value::int(7))))
+    );
+    scheduler.world_mut().cancel(0, target);
+    let late = scheduler
+        .spawn_root(Box::new(move |cx| cx.join(target, false, vec![])))
+        .unwrap();
+    scheduler.run_until_idle().unwrap();
+    assert_eq!(scheduler.result(late), Some(&Ok(Value::ok(Value::int(7)))));
+}
+
+#[test]
+fn child_closing_its_scope_never_joins_itself() {
+    let mut world = World::default();
+    let scope = world.open_resource(0, DefId(0), vec![], true);
+    let child = world
+        .spawn(
+            0,
+            Some(scope),
+            vec![],
+            Box::new(move |cx| {
+                cx.close_resource(scope, vec![])?;
+                Ok(Value::Unit)
+            }),
+        )
+        .unwrap();
+    let mut scheduler = Scheduler::new(world);
+    scheduler.run_until_idle().unwrap();
+    assert!(scheduler.result(child).is_some());
+}
+
+#[test]
+fn hole_and_trap_wake_waiters_with_the_original_outcome() {
+    for code in ["E_HOLE_REACHED", "E_ASSERT_FAILED"] {
+        let mut scheduler = Scheduler::new(World::default());
+        let target = scheduler
+            .spawn_root(Box::new(move |_| Err(Trap::new(code, "body failed"))))
+            .unwrap();
+        let waiter = scheduler
+            .spawn_root(Box::new(move |cx| cx.join(target, false, vec![])))
+            .unwrap();
+        scheduler.step(waiter).unwrap();
+        scheduler.step(target).unwrap();
+        assert!(matches!(
+            scheduler.world().schedule.tasks[&waiter].state,
+            TaskState::Runnable
+        ));
+        if code == "E_HOLE_REACHED" {
+            scheduler.run_until_idle().unwrap();
+            assert_eq!(
+                scheduler.result(waiter).unwrap().as_ref().unwrap_err().code,
+                code
+            );
+        }
+    }
 }

@@ -22,6 +22,21 @@ pub enum FutureKind {
     Join { task: TaskId, resource: ResRef },
 }
 
+impl FutureKind {
+    pub fn references(&self, out: &mut Vec<HeapRef>) {
+        match self {
+            Self::Body { env, .. } => {
+                for place in env.iter().flat_map(|f| f.values()) {
+                    place.references(out);
+                }
+            }
+            Self::Fetch { request, .. } => request.references(out),
+            Self::Join { resource, .. } => out.push(*resource),
+            _ => {}
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Resource {
     pub def: DefId,
@@ -38,6 +53,10 @@ pub struct Resource {
 
 #[derive(Clone, Debug)]
 pub enum Payload {
+    OperationBuffer(Value),
+    CompletionToken {
+        fenced: bool,
+    },
     Object(Value),
     Frozen(Value),
     Resource(Resource),
@@ -59,6 +78,8 @@ pub struct Slot {
 impl Slot {
     pub fn kind(&self) -> &'static str {
         match self.payload {
+            Payload::OperationBuffer(_) => "buffer",
+            Payload::CompletionToken { .. } => "token",
             Payload::Object(_) => "object",
             Payload::Frozen(_) => "frozen",
             Payload::Resource(_) => "resource",
@@ -70,9 +91,10 @@ impl Slot {
     pub fn references(&self) -> Vec<HeapRef> {
         let mut out = Vec::new();
         match &self.payload {
-            Payload::Object(v) | Payload::Frozen(v) | Payload::Cell(Some(v)) => {
-                v.references(&mut out)
-            }
+            Payload::OperationBuffer(v)
+            | Payload::Object(v)
+            | Payload::Frozen(v)
+            | Payload::Cell(Some(v)) => v.references(&mut out),
             Payload::Resource(r) => {
                 for (_, v) in &r.fields {
                     v.references(&mut out);
@@ -81,7 +103,9 @@ impl Slot {
                 out.extend(r.retained.iter().copied());
             }
             Payload::Closure { env, .. } | Payload::Future(Some(FutureKind::Body { env, .. })) => {
-                out.extend(env.iter().flat_map(|f| f.values().map(|p| p.root)))
+                for place in env.iter().flat_map(|f| f.values()) {
+                    place.references(&mut out);
+                }
             }
             Payload::Future(Some(FutureKind::Fetch { request, .. })) => {
                 request.references(&mut out)
@@ -156,7 +180,9 @@ impl Heap {
             },
             _ => return Err(Trap::type_error("place")),
         };
-        project(&value, &place.path).cloned()
+        let value = project(&value, &place.path)?;
+        ensure_initialized(value)?;
+        Ok(value.clone())
     }
     pub fn write(&mut self, place: &Place, value: Value) -> RuntimeResult<()> {
         if place.readonly {
@@ -196,9 +222,6 @@ impl Heap {
     }
     pub fn take(&mut self, place: &Place) -> RuntimeResult<Value> {
         let value = self.read(place)?;
-        if value.copyable() {
-            return Ok(value);
-        }
         if place.readonly {
             return Err(Trap::new(
                 "E_ACCESS_CONFLICT",
@@ -212,7 +235,7 @@ impl Heap {
                     .ok_or_else(|| Trap::new("E_USE_AFTER_MOVE", "value already moved"));
             }
         }
-        self.write(place, Value::Unit)?;
+        self.write(place, Value::Moved)?;
         Ok(value)
     }
     pub fn equal(&self, a: &Value, b: &Value) -> bool {
@@ -551,6 +574,30 @@ fn cyclic_components(heap: &Heap, remaining: &BTreeSet<usize>) -> usize {
     count
 }
 
+fn ensure_initialized(value: &Value) -> RuntimeResult<()> {
+    match value {
+        Value::Moved => return Err(Trap::new("E_USE_AFTER_MOVE", "value has moved")),
+        Value::Tuple(xs) | Value::List(xs) | Value::Set(xs) | Value::Enum { payload: xs, .. } => {
+            for v in xs {
+                ensure_initialized(v)?;
+            }
+        }
+        Value::Record { fields, .. } => {
+            for (_, v) in fields {
+                ensure_initialized(v)?;
+            }
+        }
+        Value::Map(xs) => {
+            for (k, v) in xs {
+                ensure_initialized(k)?;
+                ensure_initialized(v)?;
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
 fn project<'a>(value: &'a Value, path: &[Projection]) -> RuntimeResult<&'a Value> {
     let Some((first, rest)) = path.split_first() else {
         return Ok(value);
@@ -607,6 +654,7 @@ mod tests {
             root,
             path: vec![Projection::Field("value".into())],
             readonly: false,
+            loans: vec![],
         };
         heap.write(&p, closure).unwrap();
         assert_eq!(

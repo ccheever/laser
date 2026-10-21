@@ -15,11 +15,11 @@ impl Trace {
             ..Self::default()
         }
     }
-    pub fn emit(
+    pub fn emit<'a>(
         &mut self,
         task: TaskId,
         kind: &str,
-        fields: impl IntoIterator<Item = (&'static str, Json)>,
+        fields: impl IntoIterator<Item = (&'a str, Json)>,
     ) {
         if !self.enabled {
             return;

@@ -35,30 +35,25 @@ pub(crate) type EvalResult = Result<Value, Flow>;
 pub struct Evaluator<'a> {
     pub program: Arc<Program>,
     pub cx: &'a mut TaskContext,
-    pub env: Environment,
-    pub(crate) active_envs: Vec<Environment>,
-    pub(crate) temporaries: Vec<Value>,
     pub(crate) depth: usize,
 }
 impl<'a> Evaluator<'a> {
     pub fn new(program: Arc<Program>, cx: &'a mut TaskContext) -> Self {
         program.configure_world(cx.world_mut());
-        Self {
-            program,
-            cx,
-            env: vec![BTreeMap::new()],
-            active_envs: vec![],
-            temporaries: vec![],
-            depth: 0,
-        }
+        Self::with_env(program, cx, vec![BTreeMap::new()])
     }
     pub fn with_env(program: Arc<Program>, cx: &'a mut TaskContext, env: Environment) -> Self {
+        let task = cx.task;
+        cx.world_mut()
+            .schedule
+            .tasks
+            .get_mut(&task)
+            .unwrap()
+            .frames
+            .push(env);
         Self {
             program,
             cx,
-            env,
-            active_envs: vec![],
-            temporaries: vec![],
             depth: 0,
         }
     }
@@ -100,26 +95,91 @@ impl<'a> Evaluator<'a> {
         }
         result
     }
-    pub(crate) fn roots(&self) -> Vec<HeapRef> {
-        let mut roots: Vec<_> = self
-            .env
-            .iter()
-            .chain(self.active_envs.iter().flatten())
-            .flat_map(|f| f.values().map(|p| p.root))
-            .collect();
-        for value in &self.temporaries {
-            value.references(&mut roots);
+    // @ref LLP 0007#summary — the world owns lexical and call frames even before suspension
+    fn task(&self) -> &crate::sched::TaskRecord {
+        &self.cx.world().schedule.tasks[&self.cx.task]
+    }
+    fn task_mut(&mut self) -> &mut crate::sched::TaskRecord {
+        let task = self.cx.task;
+        self.cx.world_mut().schedule.tasks.get_mut(&task).unwrap()
+    }
+    fn push_frame(&mut self) {
+        self.task_mut()
+            .frames
+            .last_mut()
+            .unwrap()
+            .push(BTreeMap::new());
+    }
+    fn pop_frame(&mut self) {
+        if self.cx.world.is_some() {
+            self.task_mut().frames.last_mut().unwrap().pop();
         }
-        roots
+    }
+    fn enter_env(&mut self, env: Environment) {
+        self.task_mut().frames.push(env);
+    }
+    fn exit_env(&mut self) {
+        if self.cx.world.is_some() {
+            self.task_mut().frames.pop();
+        }
+    }
+    fn hold_place(&mut self, place: Place) {
+        self.task_mut().place_operands.push(place);
+    }
+    fn take_place(&mut self) -> Option<Place> {
+        if self.cx.world.is_some() {
+            self.task_mut().place_operands.pop()
+        } else {
+            None
+        }
+    }
+    fn operand(&self, index: usize) -> &Value {
+        &self.task().operands[index]
+    }
+    fn take_operands(&mut self, index: usize) -> Vec<Value> {
+        if self.cx.world.is_some() {
+            self.task_mut().operands.split_off(index)
+        } else {
+            vec![]
+        }
+    }
+    fn temp_len(&self) -> usize {
+        self.task().operands.len()
+    }
+    fn temp_push(&mut self, value: Value) {
+        self.task_mut().operands.push(value);
+    }
+    fn temp_pop(&mut self) -> Option<Value> {
+        if self.cx.world.is_some() {
+            self.task_mut().operands.pop()
+        } else {
+            None
+        }
+    }
+    fn temp_truncate(&mut self, len: usize) {
+        if self.cx.world.is_some() {
+            self.task_mut().operands.truncate(len);
+        }
+    }
+    pub(crate) fn roots(&self) -> Vec<HeapRef> {
+        vec![]
     }
     pub(crate) fn lookup(&self, name: &str) -> Option<Place> {
-        self.env.iter().rev().find_map(|f| f.get(name).cloned())
+        self.task()
+            .frames
+            .last()?
+            .iter()
+            .rev()
+            .find_map(|f| f.get(name).cloned())
     }
     pub(crate) fn bind(&mut self, name: String, value: Value) {
         let place = self.cx.world_mut().heap.cell(value);
-        self.env
+        self.task_mut()
+            .frames
             .last_mut()
-            .expect("lexical frame")
+            .unwrap()
+            .last_mut()
+            .unwrap()
             .insert(name, place);
     }
     pub(crate) fn future(&mut self, kind: crate::heap::FutureKind) -> Value {

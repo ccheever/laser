@@ -75,7 +75,7 @@ impl Evaluator<'_> {
                 | Value::Resource(r)
                 | Value::Handle(r) = value
                 {
-                    self.cx.world().heap.read(&Place::root(*r))?
+                    self.cx.world().read(&Place::root(*r))?
                 } else {
                     value.clone()
                 };

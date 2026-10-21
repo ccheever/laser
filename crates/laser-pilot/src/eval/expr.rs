@@ -32,7 +32,7 @@ impl Evaluator<'_> {
             ExprKind::Path(path) => {
                 if path.segments.len() > 1 {
                     if let Some(place) = self.lookup(&path.segments[0].name.name) {
-                        if let Value::Function { name, .. } = self.cx.world().heap.read(&place)? {
+                        if let Value::Function { name, .. } = self.cx.world().read(&place)? {
                             let name = format!(
                                 "{name}.{}",
                                 path.segments[1..]
@@ -59,12 +59,17 @@ impl Evaluator<'_> {
                     .or_else(|| self.program.names.get(&name).copied());
                 if let Some(def) = def {
                     if let Some(value) = self.program.constants.get(&def).cloned() {
-                        return self.expr(&value);
+                        if let Some(cached) = self.cx.world().constants.get(&def) {
+                            return Ok(cached.clone());
+                        }
+                        let result = self.expr(&value)?;
+                        self.cx.world_mut().constants.insert(def, result.clone());
+                        return Ok(result);
                     }
                     if self.program.is_local(def) {
                         if let Some(name) = self.program.def_name(def) {
                             if let Some(place) = self.lookup(name) {
-                                return Ok(self.cx.world().heap.read(&place)?);
+                                return Ok(self.cx.world().read(&place)?);
                             }
                         }
                     }
@@ -84,7 +89,7 @@ impl Evaluator<'_> {
                     return self.read_expr_place(e);
                 }
                 let place = self.place(e)?;
-                Ok(self.cx.world().heap.read(&place)?)
+                Ok(self.cx.world().read(&place)?)
             }
             ExprKind::Tuple(exprs) => Ok(Value::Tuple(self.expressions(exprs)?)),
             ExprKind::List(exprs) => Ok(Value::List(self.expressions(exprs)?)),
@@ -102,9 +107,9 @@ impl Evaluator<'_> {
                 Ok(Value::string(result))
             }
             ExprKind::Record { path, fields } => {
-                let mark = self.temporaries.len();
+                let mark = self.temp_len();
                 let result = self.record(path, fields);
-                self.temporaries.truncate(mark);
+                self.temp_truncate(mark);
                 result
             }
             ExprKind::Unary {
@@ -147,14 +152,17 @@ impl Evaluator<'_> {
                 if *op == BinOp::Or && left.as_bool()? {
                     return Ok(Value::Bool(true));
                 }
-                self.temporaries.push(left.clone());
+                self.temp_push(left);
                 let right = self.expr(rhs);
-                self.temporaries.pop();
+                let left = self.temp_pop().unwrap_or(Value::Unit);
                 self.binary(*op, left, right?)
             }
             ExprKind::Range { lo, hi, inclusive } => {
                 let lo = self.expr(lo)?;
-                let hi = self.expr(hi)?;
+                self.temp_push(lo);
+                let hi = self.expr(hi);
+                let lo = self.temp_pop().unwrap_or(Value::Unit);
+                let hi = hi?;
                 let kind = if let Value::Int { kind, .. } = lo {
                     kind
                 } else {
@@ -186,11 +194,14 @@ impl Evaluator<'_> {
             }
             ExprKind::Match { scrutinee, arms } => {
                 let value = self.expr(scrutinee)?;
-                self.temporaries.push(value.clone());
+                let operand = self.temp_len();
+                self.temp_push(value);
                 let result = (|| {
                     for arm in arms {
-                        if let Some(bindings) = self.match_pattern(&arm.pat, &value)? {
-                            self.env.push(Default::default());
+                        if let Some(bindings) =
+                            self.match_pattern(&arm.pat, self.operand(operand))?
+                        {
+                            self.push_frame();
                             for (name, value) in bindings {
                                 self.bind(name, value);
                             }
@@ -202,7 +213,7 @@ impl Evaluator<'_> {
                                 }
                                 self.expr(&arm.body).map(Some)
                             })();
-                            self.env.pop();
+                            self.pop_frame();
                             if let Some(value) = result? {
                                 return Ok(value);
                             }
@@ -210,7 +221,7 @@ impl Evaluator<'_> {
                     }
                     Err(Trap::new("E_NONEXHAUSTIVE_MATCH", "no match arm accepted value").into())
                 })();
-                self.temporaries.pop();
+                self.temp_pop();
                 result
             }
             ExprKind::For {
@@ -364,18 +375,17 @@ impl Evaluator<'_> {
         }
     }
     pub(crate) fn expressions(&mut self, exprs: &[Expr]) -> Result<Vec<Value>, Flow> {
-        let mark = self.temporaries.len();
-        let result = (|| {
-            let mut out = vec![];
-            for expr in exprs {
-                let value = self.expr(expr)?;
-                self.temporaries.push(value.clone());
-                out.push(value);
+        let mark = self.temp_len();
+        for expr in exprs {
+            match self.expr(expr) {
+                Ok(value) => self.temp_push(value),
+                Err(flow) => {
+                    self.temp_truncate(mark);
+                    return Err(flow);
+                }
             }
-            Ok(out)
-        })();
-        self.temporaries.truncate(mark);
-        result
+        }
+        Ok(self.take_operands(mark))
     }
     pub(crate) fn binary(&self, op: BinOp, a: Value, b: Value) -> EvalResult {
         use BinOp::*;
@@ -440,7 +450,8 @@ impl Evaluator<'_> {
         }
     }
     fn record(&mut self, path: &Path, fields: &[FieldInit]) -> EvalResult {
-        let mut values = Vec::new();
+        let mark = self.temp_len();
+        let mut names = Vec::new();
         for field in fields {
             let value = if let Some(expr) = &field.value {
                 self.expr(expr)?
@@ -448,11 +459,12 @@ impl Evaluator<'_> {
                 let place = self
                     .lookup(&field.name.name)
                     .ok_or_else(|| Trap::new("E_UNRESOLVED_NAME", &field.name.name))?;
-                self.cx.world().heap.read(&place)?
+                self.cx.world().read(&place)?
             };
-            self.temporaries.push(value.clone());
-            values.push((field.name.name.clone(), value));
+            self.temp_push(value);
+            names.push(field.name.name.clone());
         }
+        let values: Vec<_> = names.into_iter().zip(self.take_operands(mark)).collect();
         let name = path_name(path);
         if let Some(Value::Enum { def, variant, .. }) = self.program.constructor_path(path, vec![])
         {
@@ -530,43 +542,56 @@ impl Evaluator<'_> {
         } else {
             None
         };
-        let value = self.expr(iter)?;
+        let value = if let Some(place) = &place {
+            self.cx.world().read(place)?
+        } else {
+            self.expr(iter)?
+        };
         let guard = place
             .as_ref()
             .and_then(|p| self.cx.world_mut().reserve(p, ReservationKind::Iteration));
-        self.temporaries.push(value.clone());
+        let operand = self.temp_len();
+        self.temp_push(value);
         let result = (|| {
-            let values: Box<dyn Iterator<Item = Value>> = match value {
-                Value::List(xs) | Value::Set(xs) | Value::Tuple(xs) => Box::new(xs.into_iter()),
-                Value::Map(xs) => Box::new(xs.into_iter().map(|(k, v)| Value::Tuple(vec![k, v]))),
-                Value::Range {
-                    lo,
-                    hi,
-                    inclusive,
-                    kind,
-                } => Box::new(
-                    (lo..hi)
-                        .chain(if inclusive && hi >= lo {
-                            Some(hi)
-                        } else {
-                            None
+            let mut index = 0u128;
+            loop {
+                let value = match self.operand(operand) {
+                    Value::List(xs) | Value::Set(xs) | Value::Tuple(xs) => {
+                        xs.get(index as usize).cloned()
+                    }
+                    Value::Map(xs) => xs
+                        .get(index as usize)
+                        .map(|(k, v)| Value::Tuple(vec![k.clone(), v.clone()])),
+                    Value::Range {
+                        lo,
+                        hi,
+                        inclusive,
+                        kind,
+                    } => {
+                        let n = *lo + index as i128;
+                        (n < *hi || (*inclusive && n == *hi)).then_some(Value::Int {
+                            kind: *kind,
+                            value: n,
                         })
-                        .map(move |value| Value::Int { kind, value }),
-                ),
-                _ => return Err(Trap::type_error("iterable").into()),
-            };
-            for value in values {
-                self.env.push(Default::default());
+                    }
+                    _ => return Err(Trap::type_error("iterable").into()),
+                };
+                let Some(value) = value else {
+                    break;
+                };
+                index += 1;
+                let bindings = self
+                    .match_pattern(pat, &value)?
+                    .ok_or_else(|| Trap::type_error("loop binding pattern"))?;
+                drop(value);
+                self.push_frame();
                 let result = (|| {
-                    let bindings = self
-                        .match_pattern(pat, &value)?
-                        .ok_or_else(|| Trap::type_error("loop binding pattern"))?;
                     for (name, value) in bindings {
                         self.bind(name, value);
                     }
                     self.block(body)
                 })();
-                self.env.pop();
+                self.pop_frame();
                 match result {
                     Ok(_) => {}
                     Err(Flow::Continue(target)) if matches_label(&target, label) => {}
@@ -578,7 +603,7 @@ impl Evaluator<'_> {
             }
             Ok(Value::Unit)
         })();
-        self.temporaries.pop();
+        self.temp_pop();
         if let Some(world) = self.cx.world.as_mut() {
             world.release(guard);
         }

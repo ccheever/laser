@@ -32,11 +32,14 @@ impl Evaluator<'_> {
             }
             ExprKind::Index { base, index } => {
                 let place = self.base_place(base)?;
-                let value = self.cx.world().heap.read(&place)?;
-                self.temporaries.push(value.clone());
+                let value = self.cx.world().read(&place)?;
+                self.temp_push(value);
+                self.hold_place(place);
                 let key = self.expr(index);
-                self.temporaries.pop();
+                let place = self.take_place();
+                let value = self.temp_pop().unwrap_or(Value::Unit);
                 let key = key?;
+                let place = place.expect("index base in world");
                 let projection = if let Value::Map(xs) = &value {
                     let key = match self.cx.world().heap.search(xs, &key)? {
                         Ok(i) => xs[i].0.clone(),
@@ -69,7 +72,7 @@ impl Evaluator<'_> {
         }
     }
     fn project(&self, mut place: Place, projection: Projection) -> RuntimeResult<Place> {
-        let value = self.cx.world().heap.read(&place)?;
+        let value = self.cx.world().read(&place)?;
         match value {
             Value::Object(r) => place = Place::root(r),
             Value::Frozen(r) => {
@@ -88,7 +91,7 @@ impl Evaluator<'_> {
             self.cx.world().check_write(&place, true)?;
             Ok(self.cx.world_mut().heap.take(&place)?)
         } else {
-            Ok(self.cx.world().heap.read(&place)?)
+            Ok(self.cx.world().read(&place)?)
         }
     }
 }

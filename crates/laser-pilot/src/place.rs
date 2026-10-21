@@ -13,6 +13,7 @@ pub struct Place {
     pub root: HeapRef,
     pub path: Vec<Projection>,
     pub readonly: bool,
+    pub loans: Vec<u64>,
 }
 
 impl Place {
@@ -21,6 +22,15 @@ impl Place {
             root,
             path: Vec::new(),
             readonly: false,
+            loans: vec![],
+        }
+    }
+    pub fn references(&self, out: &mut Vec<HeapRef>) {
+        out.push(self.root);
+        for projection in &self.path {
+            if let Projection::Key(value) = projection {
+                value.references(out);
+            }
         }
     }
     pub fn overlaps(&self, other: &Self) -> bool {
@@ -33,6 +43,7 @@ pub type Environment = Vec<BTreeMap<String, Place>>;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ReservationKind {
     Read,
+    Exclusive,
     Iteration,
 }
 
