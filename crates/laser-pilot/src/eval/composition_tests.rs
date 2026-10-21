@@ -1071,3 +1071,22 @@ test "stored view defense" {{
         );
     }
 }
+
+#[test]
+fn generated_patch_updates_noncopyable_record_in_place() {
+    passes(
+        r#"
+value type Article = { title: string, tags: List<i53> }
+value type Edit = Article.patch { title }
+test "noncopyable patch" {
+    let mut article = Article { title: "before", tags: [1, 2] }
+    let edit = Edit { title: Patch.Set("after") }
+    edit.apply(article)
+    assert article.title == "after"
+    assert article.tags == [1, 2]
+    let replacement = Patch.Set([3]).apply([4])
+    assert replacement == [3]
+}
+"#,
+    );
+}
