@@ -8,6 +8,18 @@ use laser_syntax::ast::*;
 use std::collections::HashSet;
 
 impl Checker<'_> {
+    fn shared_storage_handle(&self, ty: &Ty) -> bool {
+        match ty {
+            Ty::Adt { def, .. } => {
+                self.tables.def(*def).form == Some(Form::Object)
+                    || self.tables.def(*def).kind == DefKind::Resource
+                    || self.capability(ty)
+                    || matches!(self.tables.def(*def).name.as_str(), "Handle" | "Future")
+            }
+            Ty::Region { inner, .. } => self.shared_storage_handle(inner),
+            _ => false,
+        }
+    }
     pub fn handle_bearing(&self, ty: &Ty) -> bool {
         self.forbidden_path(ty, "", false, &mut HashSet::new())
             .is_some()
@@ -252,9 +264,17 @@ impl Checker<'_> {
                         .unwrap_or_else(|| vec![StorageOrigin::Unknown])
                 })
                 .collect::<Vec<_>>();
-            if matches!(e.kind, ExprKind::Field { .. } | ExprKind::Index { .. })
-                && matches!(ty,Ty::Adt {def,..} if self.tables.def(*def).form==Some(Form::Object))
-            {
+            // @ref LLP 0001.019#1-zero-copy-apis-a-view-result-with-exactly-one-origin — the containing shared owner matters even when the selected field is plain bytes
+            let crossed = match &e.kind {
+                ExprKind::Field { base, .. } | ExprKind::Index { base, .. } => {
+                    self.tables
+                        .ty(base.id)
+                        .is_some_and(|t| self.shared_storage_handle(t))
+                        || self.shared_storage_handle(ty)
+                }
+                _ => false,
+            };
+            if crossed {
                 for origin in &mut origins {
                     if let StorageOrigin::Input { crossed, .. } = origin {
                         *crossed = true;

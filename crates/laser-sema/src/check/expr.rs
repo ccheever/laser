@@ -174,9 +174,16 @@ impl Checker<'_> {
                 {
                     let range = self.builtin_ty("Range", vec![key]);
                     self.expr(index, Some(&range));
-                    let mutable = matches!(expected, Some(Ty::View { mutable: true, .. }));
-                    if mutable {
+                    let requested_mutable =
+                        matches!(expected, Some(Ty::View { mutable: true, .. }));
+                    let writable_buffer = self.adt_name(&t) == Some("List")
+                        || matches!(t, Ty::View { mutable: true, .. });
+                    let mutable = requested_mutable && writable_buffer;
+                    if requested_mutable {
                         self.mutable_place(base, &t);
+                        if !writable_buffer {
+                            self.error("E_ASSIGN_IMMUTABLE", base.span, "a mutable range requires a mutable List or mutable view; bytes and shared-read views are immutable");
+                        }
                     }
                     Ty::View {
                         mutable,

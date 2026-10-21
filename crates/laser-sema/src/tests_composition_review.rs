@@ -214,3 +214,31 @@ fn interface_queries_include_private_inferred_declarations() {
     );
     assert!(t.summaries.contains_key(&decl(&t, "Cell")));
 }
+
+#[test]
+fn views_cannot_claim_storage_reached_through_a_shared_owner() {
+    for source in [
+        "object type Buf={data:bytes}\nfn share(p:Buf)->[]u8 @p {p.data.view()}",
+        "resource Buf {data:bytes}\nfn share(p:Buf)->[]u8 @p {p.data.view()}",
+        "object type Buf={data:bytes}\nfn share(p:Buf)->[]u8 @p {p.data[0..1]}",
+    ] {
+        let (_, d) = checked(source);
+        has(&d, "E_VIEW_ORIGIN");
+    }
+    let (_, d) = checked("value type Buf={data:bytes}\nfn share(p:Buf)->[]u8 @p {p.data.view()}");
+    clean(&d);
+}
+
+#[test]
+fn mutable_ranges_require_mutable_buffer_storage() {
+    for source in [
+        "object type Buf={data:bytes}\nfn edit(inout p:Buf)->[]mut u8 @p {p.data[0..1]}",
+        "fn edit(inout p:bytes)->[]mut u8 @p {p[0..1]}",
+        "fn edit(inout p:[]u8)->[]mut u8 @p {p[0..1]}",
+    ] {
+        let (_, d) = checked(source);
+        has(&d, "E_ASSIGN_IMMUTABLE");
+    }
+    let (_, d) = checked("fn edit(inout p:List<u8>)->[]mut u8 @p {p[0..1]}");
+    clean(&d);
+}
