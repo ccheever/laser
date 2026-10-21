@@ -136,16 +136,6 @@ impl Evaluator<'_> {
         let result = match &stmt.kind {
             StmtKind::Let { pat, init, ty, .. } => {
                 let inherited = self.read_binding_scopes(init);
-                let before: std::collections::BTreeSet<_> = self
-                    .task()
-                    .frames
-                    .last()
-                    .unwrap()
-                    .last()
-                    .unwrap()
-                    .keys()
-                    .cloned()
-                    .collect();
                 let view_mode = ty
                     .as_ref()
                     .and_then(|t| match t.kind {
@@ -172,23 +162,8 @@ impl Evaluator<'_> {
                 } else {
                     self.expr(init)?
                 };
-                self.bind_pattern(pat, value)?;
+                self.bind_pattern(pat, value, &inherited)?;
                 self.remember_view_bindings(pat);
-                if !inherited.is_empty() {
-                    for (name, place) in self
-                        .task_mut()
-                        .frames
-                        .last_mut()
-                        .unwrap()
-                        .last_mut()
-                        .unwrap()
-                        .iter_mut()
-                    {
-                        if !before.contains(name) {
-                            place.read_scopes.extend(inherited.iter().copied());
-                        }
-                    }
-                }
                 Ok(Value::Unit)
             }
             StmtKind::Using { name, init } => {

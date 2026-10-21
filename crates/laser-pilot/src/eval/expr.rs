@@ -81,7 +81,7 @@ impl Evaluator<'_> {
                     .copied()
                     .ok_or_else(|| Trap::unsupported("checked record update missing"))?;
                 let mark = self.temp_len();
-                let guard_mark = self.cx.world().reservations.len();
+                let guard_mark = self.cx.world().reservation_mark();
                 let result = (|| {
                     let place = if self.is_place(base) {
                         Some(self.place(base)?)
@@ -129,7 +129,7 @@ impl Evaluator<'_> {
                 })();
                 self.temp_truncate(mark);
                 if let Some(world) = self.cx.world.as_mut() {
-                    world.reservations.truncate(guard_mark);
+                    world.release_call_reservations(guard_mark);
                 }
                 result
             }
@@ -304,17 +304,17 @@ impl Evaluator<'_> {
                 }
             }
             ExprKind::Match { scrutinee, arms } => {
+                let scopes = self.read_binding_scopes(scrutinee);
                 let value = self.expr(scrutinee)?;
                 let operand = self.temp_len();
                 self.temp_push(value);
                 let result = (|| {
                     for arm in arms {
-                        if let Some(bindings) =
-                            self.match_pattern(&arm.pat, self.operand(operand))?
-                        {
+                        let value = self.operand(operand).clone();
+                        if let Some(bindings) = self.match_pattern(&arm.pat, &value, &scopes)? {
                             self.push_frame();
                             for (name, value) in bindings {
-                                self.bind(name, value);
+                                self.bind_read_value(name, value, &scopes);
                             }
                             let result = (|| {
                                 if let Some(guard) = &arm.guard {
@@ -686,6 +686,7 @@ impl Evaluator<'_> {
         iter: &Expr,
         body: &Block,
     ) -> EvalResult {
+        let scopes = self.read_binding_scopes(iter);
         let place = if self.is_place(iter) {
             Some(self.place(iter)?)
         } else {
@@ -739,13 +740,13 @@ impl Evaluator<'_> {
                 };
                 index += 1;
                 let bindings = self
-                    .match_pattern(pat, &value)?
+                    .match_pattern(pat, &value, &scopes)?
                     .ok_or_else(|| Trap::type_error("loop binding pattern"))?;
                 drop(value);
                 self.push_frame();
                 let result = (|| {
                     for (name, value) in bindings {
-                        self.bind(name, value);
+                        self.bind_read_value(name, value, &scopes);
                     }
                     self.block(body)
                 })();

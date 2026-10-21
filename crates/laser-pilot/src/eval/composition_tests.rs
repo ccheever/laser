@@ -870,3 +870,52 @@ test "output" {
     );
     assert_eq!(world.stdout, "init\ncall\ncall\ninit\n");
 }
+
+#[test]
+fn record_update_keeps_first_touch_read_reservation() {
+    conflicts(
+        r#"
+object type Cell = { n: i53 }
+value type Row = { n: i53 }
+fn probe(read cell: Cell, alias: Cell) {
+    let base = Row { n: 0 }
+    let updated = { ..base, n: cell.n }
+    assert updated.n == 1
+    alias.n = 2
+}
+test "record update loan" { let cell = Cell { n: 1 }
+probe(cell, cell) }
+"#,
+    );
+}
+
+#[test]
+fn object_destructuring_acquires_first_touch_read_reservation() {
+    conflicts(
+        r#"
+object type Cell = { n: i53 }
+fn probe(read cell: Cell, alias: Cell) {
+    match cell { Cell { n } => { assert n == 1
+        alias.n = 2 } }
+}
+test "destructure read" { let cell = Cell { n: 1 }
+probe(cell, cell) }
+"#,
+    );
+}
+
+#[test]
+fn inner_read_binding_does_not_attach_unrelated_outer_scope() {
+    passes(
+        r#"
+object type Cell = { n: i53 }
+fn inner(read alias: Cell, read cell: Cell) { assert cell.n == 1 }
+fn outer(read cell: Cell) {
+    let other = Cell { n: 1 }
+    inner(cell, other)
+    other.n = 3
+}
+test "scope ownership" { outer(Cell { n: 0 }) }
+"#,
+    );
+}
