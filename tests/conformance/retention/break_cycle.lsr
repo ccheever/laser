@@ -4,7 +4,7 @@
 //! status: unverified
 
 object type Node = { next: Option<fn()> }
-fn main() {
+fn main(caps: Caps) {
   let node = Node { next: None }
   node.next = Some(|| { let same = node })
   node.next = None

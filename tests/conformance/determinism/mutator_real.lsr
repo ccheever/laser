@@ -1,7 +1,7 @@
 //! mode: run
 //! expect: ok
 //! note: LLP 0001.003 §3.2: a unit-returning mutator changes observable post-state.
-//! status: unverified
+//! note: Inspected host Console.print with the independently computed SHA-256 of 1, task end, unit value and run ok.
 
 object type State = { count: i53 }
 fn mutate(state: State) { state.count += 1 }

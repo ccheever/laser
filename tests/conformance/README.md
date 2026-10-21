@@ -1,35 +1,45 @@
 # Conformance fixtures
 
-[observed] `cargo test -p laser-cli --test conformance -- --nocapture` discovers
-all `.lsr` fixtures under this directory. `laser --list-fixtures` returns one
-JSON query record with the area/name/mode/expect inventory and aggregate counts.
-An optional directory argument lists another fixture directory.
+[observed] `cargo test -p laser-cli --test conformance -- --nocapture` executes
+all 59 `.lsr` fixtures under this directory: 53 verified passing, six unverified,
+zero verified failures. Unverified fixtures execute and their full mismatches
+are printed together at the end. They never count as verified passes.
+`laser --list-fixtures` returns the area/name/mode/expect inventory and counts.
 
 Every fixture begins with `//! mode:`, repeatable `//! expect:`, and `//! note:`.
 Only error expectations may repeat. `error CODE@line:col` checks one-based
-Unicode scalar coordinates. Error expectations are a multiset: missing,
-extra, and repeated independent error diagnostics are checked. Warnings do
-not satisfy an error expectation. Usage exit 2 never satisfies an error fixture.
+Unicode scalar coordinates. Errors are a multiset: missing, extra and repeated
+diagnostics are checked. Position-constrained expectations match first.
+Warnings cannot satisfy an error expectation; usage exit 2 cannot satisfy one.
 
-For `run` and `test`, the sibling `.expected.jsonl` is compared as ordered
-JSON records, with object key order ignored. Normalization recursively erases
-only `revision` and `elapsed_ms`. Other fields and events must agree exactly.
-Fixtures in `determinism` also run a second time and compare raw stdout and
-exit status byte for byte. The runner collects failures before asserting.
+For `run` and `test`, the sibling `.expected.jsonl` compares all ordered records,
+ignoring object key order and only top-level `revision` and `elapsed_ms`.
+Nested application fields with those names remain significant. The process
+runner invokes each fixture by basename from its containing directory, keeping
+source spans independent of the checkout path. Every runtime golden must agree
+with its own `expect:` header, even when the fixture is unverified.
+Fixtures in `determinism` also replay raw stdout and exit status byte for byte.
 
-[observed] All 59 language fixtures are `//! status: unverified`: the parser,
-sema, and evaluator are `todo!()` in the initial lane worktree. These are
-reported separately and never counted as passed. Headers and golden JSON are
-validated by the CLI tests even while execution is unverified. The synthetic
-runner tests execute passing and failing fixtures, including an actual process,
-so a completely unverified corpus is not evidence of language conformance.
+[observed] Completed goldens include enforcement records, full Pilot traces,
+runtime diagnostics, terminal results and test summaries. Each verified runtime
+fixture names the records inspected in its note. Assertions remain independent
+of the implementation: for example, the mutator's print digest must be SHA-256
+of `1`, while its no-op counterexample prints the digest of `0`. The comparator
+regression rejects that difference although both functions return unit. The
+seeded reversed-listener fixture prints B then A and must fail its assertion.
 
-[inferred] The initial runtime goldens specify terminal results and a few
-independent observations. They are deliberately unfinished trace oracles:
-trace-site IDs, resource/task IDs, enforcement records, and exact event fields
-need reconciliation with lane 3 before removing `status: unverified`.
-Do not replace them automatically with current output. Retain the independent
-assertions and hand-computed observations when completing the goldens.
+[observed] These fixtures remain unverified:
+
+| Fixture | Missing evidence or observed mismatch |
+| --- | --- |
+| `listeners/registration_order` | Pilot traps on `clone` before delivering listeners. |
+| `traps/iteration_safe` | Pilot traps on `clone` before independent-list mutation. |
+| `views/unsupported_analysis` | Checker emits `E_UNSUPPORTED` but misses required `E_CLOSURE_CAPTURES_VIEW`. |
+| `retention/break_cycle` | No heap census establishing cycle reclamation. |
+| `retention/detach` | Source assertions pass, but no census of released captures. |
+| `retention/orphan_cycle` | Run succeeds, but no census establishing an orphan cycle. |
+
+Their unfinished goldens are retained instead of accepting incomplete evidence.
 
 The acceptance items of LLP 0007 covered here are:
 
@@ -49,15 +59,12 @@ The acceptance items of LLP 0007 covered here are:
 | 18 | `determinism/*` |
 | 19 | `listeners/generation_fence`, `wrong_order`, subscription example tests |
 
-[observed] The independent mutation oracle compares
-`determinism/mutator_real.expected.jsonl` with the no-op counterexample's
-expected trace; the Rust comparator test must reject the difference in
-post-state output although both mutators return unit.
-
-[inferred] `.session.jsonl` files are separate, unverified protocol scripts,
-not ordinary `run` goldens. The automatic `.lsr` runner does not execute them.
-The session API has not landed. Script assumption: `retention {root:"last"}`
-inspects the last eval's result; retention without a root includes the census.
-Lane 3 must settle these selectors and concrete responses. A root walk alone
-cannot certify an orphan cycle was reclaimed. Inspect `orphaned_cycles` and
-`truncated`, and require the post-drain baseline, before accepting item 16.
+[observed] `.session.jsonl` files remain separate, unverified protocol scripts.
+The CLI session adapter still reports unsupported because Pilot exports no
+session API. The partial-mutation program now owns its object locally; its
+script attempts another function call after trapping, which must be refused
+before evaluation regardless of that call's arguments. Reset must establish a
+fresh generation. Orphan-cycle and subscription retention scripts still need
+concrete census responses, including orphan cycles and both pending and
+post-drain measurements. Successful ordinary execution establishes none of
+those retention or session guarantees.

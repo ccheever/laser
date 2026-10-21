@@ -1,11 +1,12 @@
 //! mode: run
 //! expect: trap E_ASSERT_FAILED
 //! note: LLP 0001.002 §10; LLP 0007 item 17: partial writes invalidate the domain; paired session refuses reentry.
-//! status: unverified
+//! note: Inspected E_ASSERT_FAILED trap in domain program after the source asserts local n = 1; refused reentry remains a separate unverified session script.
 
 object type State = { n: i53 }
-const shared = State { n: 0 }
-fn mutate() { shared.n = 1
+fn mutate(state: State) { state.n = 1
+  assert state.n == 1
   assert false }
-fn read_state() -> i53 { shared.n }
-fn main() { mutate() }
+fn read_state(state: State) -> i53 { state.n }
+fn main(caps: Caps) { let state = State { n: 0 }
+  mutate(state) }

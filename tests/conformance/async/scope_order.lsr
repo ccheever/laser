@@ -1,7 +1,7 @@
 //! mode: test
 //! expect: ok
 //! note: LLP 0007 item 8; LLP 0001.002 §11: child cancellation precedes scope close.
-//! status: unverified
+//! note: Inspected child cancel and end before its task resource and scope resource close, then passed handle assertion.
 
 test "scope exit order" {
   let caps = Caps.fake()

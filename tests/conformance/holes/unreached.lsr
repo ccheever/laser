@@ -1,7 +1,7 @@
 //! mode: run
 //! expect: ok
 //! note: LLP 0007 item 14; LLP 0001.002 §3.3: an independent complete closure can run.
-//! status: unverified
+//! note: Inspected task end, unit value and run ok without E_HOLE_REACHED; the unrelated todo remains uncalled.
 
 fn missing() -> i53 todo
-fn main() { assert 1 == 1 }
+fn main(caps: Caps) { assert 1 == 1 }

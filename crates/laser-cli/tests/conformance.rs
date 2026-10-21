@@ -120,7 +120,7 @@ fn independent_post_state_oracle_rejects_noop_mutator() {
     .unwrap();
     let error = conformance::compare(&fixture, 0, &noop).unwrap_err();
     assert!(error.contains("stdout differs"));
-    assert!(error.contains("arguments"));
+    assert!(error.contains("args"));
 }
 
 #[test]
@@ -171,4 +171,43 @@ fn unverified_golden_header_disagreement_fails_without_skipping_execution() {
     assert_eq!(report.failures.len(), 1);
     assert!(report.failures[0].contains("golden disagrees with expect header"));
     assert_eq!(report.unverified_mismatches.len(), 1);
+}
+
+#[test]
+fn branch_closure_fixture_requires_the_capture_diagnostic() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/conformance");
+    let path = root.join("views/unsupported_analysis.lsr");
+    let fixture =
+        conformance::parse_fixture(path.clone(), &root, &std::fs::read_to_string(path).unwrap())
+            .unwrap();
+    assert!(fixture.expect.contains(&conformance::Expectation::Error(
+        "E_CLOSURE_CAPTURES_VIEW".into(),
+        None
+    )));
+    let unsupported_only =
+        "{\"kind\":\"diagnostic\",\"severity\":\"error\",\"code\":\"E_UNSUPPORTED\"}\n";
+    assert!(
+        conformance::compare(&fixture, 1, unsupported_only)
+            .unwrap_err()
+            .contains("missing error E_CLOSURE_CAPTURES_VIEW")
+    );
+}
+
+#[test]
+fn subscription_negative_corpus() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/subscription/negative");
+    let report = conformance::run_directory(Path::new(env!("CARGO_BIN_EXE_laser")), &root).unwrap();
+    eprintln!(
+        "subscription negatives: {} passed, {} unverified, {} failed\nunverified mismatches ({}):\n{}",
+        report.passed,
+        report.unverified,
+        report.failures.len(),
+        report.unverified_mismatches.len(),
+        report.unverified_mismatches.join("\n\n")
+    );
+    assert!(
+        report.failures.is_empty(),
+        "{}",
+        report.failures.join("\n\n")
+    );
 }

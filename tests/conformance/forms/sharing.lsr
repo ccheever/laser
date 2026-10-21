@@ -1,10 +1,10 @@
 //! mode: run
 //! expect: ok
 //! note: LLP 0007 item 9; LLP 0001.002 §8.1: object aliases share mutation.
-//! status: unverified
+//! note: Inspected task end, unit value and run ok after the assertion that the first alias observes n = 2.
 
 object type Cell = { n: i53 }
-fn main() { let a = Cell { n: 1 }
+fn main(caps: Caps) { let a = Cell { n: 1 }
  let b = a
  b.n = 2
  assert a.n == 2 }

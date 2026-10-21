@@ -41,11 +41,7 @@ impl Compilation {
             match backend::call("semantic checker", || {
                 // @ref LLP 0001.002#3-modules-packages-and-visibility — directories are modules
                 let sources = inputs.sources.files();
-                let paths = inputs
-                    .paths
-                    .iter()
-                    .map(|p| p.canonicalize().unwrap())
-                    .collect::<Vec<_>>();
+                let paths = &inputs.canonical_paths;
                 let mut root = paths[0].parent().unwrap_or(Path::new(""));
                 while paths.iter().any(|p| !p.starts_with(root)) {
                     root = root.parent().unwrap_or(Path::new(""));
@@ -56,7 +52,7 @@ impl Compilation {
                     .unwrap_or(root);
                 let paths = sources
                     .iter()
-                    .zip(&paths)
+                    .zip(paths)
                     .map(|(s, path)| {
                         (
                             s.id,

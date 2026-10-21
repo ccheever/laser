@@ -10,14 +10,20 @@ frozen type PendingWrite = { key: string, generation: i53 }
 
 pub object type Listener = {
   on_change: fn(Frozen<List<Row>>) ! {io},
+}
+
+// @ref LLP 0001.002#11-async-tasks-and-cancellation — open belongs to each registration
+pub object type Registration = {
+  on_change: fn(Frozen<List<Row>>) ! {io},
   open: bool,
+  detached: bool,
 }
 
 pub object type Watch = {
   query: string,
   generation: i53,
   sequence: i53,
-  listeners: List<Listener>,
+  listeners: List<Registration>,
 }
 
 pub object type ClientState = {
@@ -36,18 +42,18 @@ pub object type Client = {
 pub resource Subscription {
   client: Client,
   watch: Watch,
-  listener: Listener,
+  registration: Registration,
   task: Task<()>,
-  fn close(own self) ! {alloc, trap}
+  fn close(own self) ! {io}
 }
 
 // @ref LLP 0001.002#11-async-tasks-and-cancellation — task-local cleanup owns cancellation
 // Cancellation unwinds this task-local owner even when its fetch is pending.
-resource Registration {
+resource RegistrationGuard {
   client: Client,
   watch: Watch,
-  listener: Listener,
-  fn close(own self) ! {alloc, trap}
+  registration: Registration,
+  fn close(own self) ! {io}
 }
 
 pub fn create_client(scope: Handle<Scope>, net: Net, clock: Clock) -> Client ! {alloc} {
@@ -59,7 +65,7 @@ pub fn create_client(scope: Handle<Scope>, net: Net, clock: Clock) -> Client ! {
   Client { state, scope, net, clock }
 }
 
-impl Listener {
+impl Registration {
   pub fn close(self) ! {} {
     self.open = false
     self.on_change = |rows: Frozen<List<Row>>| ()
@@ -67,56 +73,53 @@ impl Listener {
 }
 
 // @ref LLP 0001.002#171-the-m0-slice-one-live-subscription — close detaches captures before drain
-fn detach(client: Client, watch: Watch, listener: Listener) {
-  listener.close()
-  // Drop captured subscriber state immediately, independently of I/O retirement.
-  let mut remaining: List<Listener> = List.empty()
-  for candidate in watch.listeners {
-    if candidate.open { remaining.push(candidate) }
-  }
-  watch.listeners = remaining
-  if watch.listeners.is_empty() {
-    watch.generation += 1
-    // An older task's cleanup must not remove a replacement watch for this key.
-    match client.state.watches.get(watch.query) {
-      Some(current) => { if current == watch { client.state.watches.remove(watch.query) } },
-      None => (),
-    }
+fn detach(client: Client, watch: Watch, registration: Registration) {
+  if registration.detached { return }
+  registration.detached = true
+  registration.close()
+  let mut any_open = false
+  for candidate in watch.listeners { if candidate.open { any_open = true } }
+  if !any_open {
+    // Fence every old cleanup before a later observe can replace this map entry.
+    for candidate in watch.listeners { candidate.detached = true }
+    client.state.watches.remove(watch.query)
   }
 }
 
-impl Registration {
-  fn close(own self) ! {alloc, trap} {
-    detach(self.client, self.watch, self.listener)
+impl RegistrationGuard {
+  fn close(own self) ! {io} {
+    detach(self.client, self.watch, self.registration)
   }
 }
 
 impl Subscription {
-  fn close(own self) ! {alloc, trap} {
-    detach(self.client, self.watch, self.listener)
-    self.task.cancel()
+  fn close(own self) ! {io} {
+    detach(self.client, self.watch, self.registration)
     self.task.close()
   }
 }
 
-pub fn unsubscribe(own sub: Subscription) ! {alloc, async, trap} {
+pub fn unsubscribe(own sub: Subscription) ! {io} {
   sub.close()
 }
 
 pub fn listener_count(client: Client) -> size ! {alloc, trap} {
   let mut count: size = 0
-  for watch in client.state.watches.values() { count += watch.listeners.len() }
+  for watch in client.state.watches.values() {
+    for registration in watch.listeners { if registration.open { count += 1 } }
+  }
   count
 }
 
 // A copied delivery list prevents callbacks that close other registrations from
 // invalidating iteration. Check open immediately before each callback.
 // @ref LLP 0001.002#83-borrows-are-second-class-the-one-rule — callbacks cannot invalidate the delivery list
-fn deliver(watch: Watch, rows: Frozen<List<Row>>) {
-  let delivery = watch.listeners.clone()
-  for listener in delivery {
-    if listener.open {
-      let callback = listener.on_change.clone()
+fn deliver(watch: Watch, generation: i53, rows: Frozen<List<Row>>) {
+  let mut delivery: List<Registration> = List.empty()
+  for registration in watch.listeners { delivery.push(registration) }
+  for registration in delivery {
+    if generation == watch.generation && registration.open {
+      let callback = registration.on_change
       callback(rows)
     }
   }
@@ -126,7 +129,7 @@ fn deliver(watch: Watch, rows: Frozen<List<Row>>) {
 pub fn apply_update(watch: Watch, generation: i53, seq: i53, rows: Frozen<List<Row>>) ! {alloc, io, trap} {
   if generation != watch.generation || seq <= watch.sequence { return }
   watch.sequence = seq
-  deliver(watch, rows)
+  deliver(watch, generation, rows)
 }
 
 pub fn observe(client: Client, own query: string, listener: Listener) -> Result<Subscription, Closed> ! {alloc, io, async, trap} {
@@ -134,23 +137,23 @@ pub fn observe(client: Client, own query: string, listener: Listener) -> Result<
   let watch = match client.state.watches.get(query) {
     Some(watch) => watch,
     None => {
-      let watch = Watch { query: query.clone(), generation: 0, sequence: -1, listeners: List.empty() }
-      client.state.watches.insert(query.clone(), watch)
+      let watch = Watch { query: query, generation: 0, sequence: -1, listeners: List.empty() }
+      client.state.watches.insert(query, watch)
       watch
     },
   }
-  listener.open = true
-  watch.listeners.push(listener)
+  let registration = Registration { open: true, detached: false, on_change: listener.on_change }
+  watch.listeners.push(registration)
   // Starting a newer observation supersedes reads already submitted for it.
   watch.generation += 1
   let net = client.net
   let task = client.scope.spawn(async {
-    using registration = Registration { client, watch, listener }
-    while listener.open {
+    using cleanup = RegistrationGuard { client, watch, registration }
+    while registration.open {
       let generation = watch.generation
       let request = Request { method: "GET", url: watch.query, body: b"" }
       let response = await net.fetch(request)
-      if !listener.open { break }
+      if !registration.open { break }
       if generation != watch.generation { continue }
       match response {
         Err(NetError.Cancelled) => break,
@@ -175,8 +178,8 @@ pub fn observe(client: Client, own query: string, listener: Listener) -> Result<
     }
   })
   match task {
-    Ok(task) => Ok(Subscription { client, watch, listener, task }),
-    Err(_) => { detach(client, watch, listener)
+    Ok(task) => Ok(Subscription { client, watch, registration, task }),
+    Err(_) => { detach(client, watch, registration)
       Err(Closed) },
   }
 }
@@ -212,7 +215,6 @@ pub async fn main(caps: Caps) ! {alloc, io, async, trap} {
   let client = create_client(scope.handle(), caps.net, caps.clock)
   let console = caps.console
   let listener = Listener {
-    open: true,
     on_change: |rows: Frozen<List<Row>>| console.print("subscription update"),
   }
   using subscription = observe(client, "https://example.com/rows", listener).unwrap()

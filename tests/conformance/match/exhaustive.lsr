@@ -1,7 +1,7 @@
 //! mode: run
 //! expect: ok
 //! note: LLP 0001.002 §5: both boolean cases are handled.
-//! status: unverified
+//! note: Inspected task end, unit value and run ok after the exhaustive boolean-match result assertion.
 
 fn bit(x: bool) -> i53 { match x { true => 1, false => 0 } }
-fn main() { assert bit(false) == 0 }
+fn main(caps: Caps) { assert bit(false) == 0 }

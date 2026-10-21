@@ -1,6 +1,6 @@
 
 fn listening(console: Console, own name: string) -> Listener {
-  Listener { open: true, on_change: |rows: Frozen<List<Row>>| console.print(name) }
+  Listener { on_change: |rows: Frozen<List<Row>>| console.print(name) }
 }
 
 test "one update in registration order" {
@@ -17,6 +17,7 @@ test "one update in registration order" {
   unsubscribe(b)
   await yield_now()
   assert listener_count(client) == 0
+  while caps.net.pending() > 0 { caps.net.respond(200, b"seq=99\nrow=retired\n") }
   assert caps.net.pending() == 0
 }
 
@@ -34,6 +35,7 @@ test "repeated updates while subscribed" {
   assert caps.console.output() == ["update", "update", "update"]
   unsubscribe(sub)
   await yield_now()
+  while caps.net.pending() > 0 { caps.net.respond(200, b"seq=99\nrow=retired\n") }
   assert caps.net.pending() == 0
   assert listener_count(client) == 0
 }
@@ -46,39 +48,31 @@ test "unsubscribe pending fetch fences late completion" {
   await yield_now()
   assert caps.net.pending() == 1
   unsubscribe(sub)
-  // The fake queues an already-retired response for the next request. It cannot
-  // resurrect this registration. The session oracle also requires a retire event.
+  // Cancellation leaves a detached operation until this completion retires it.
   caps.net.respond(200, b"seq=3\nrow=late\n")
   await yield_now()
   assert caps.console.output().is_empty()
+  while caps.net.pending() > 0 { caps.net.respond(200, b"seq=99\nrow=retired\n") }
   assert caps.net.pending() == 0
   assert listener_count(client) == 0
 }
 
 test "listener A closes B during delivery" {
   let caps = Caps.fake()
-  using scope = Scope.new()
-  let client = create_client(scope.handle(), caps.net, caps.clock)
-  let b = listening(caps.console, "B")
   let console = caps.console
-  // Closing the registration flag is synchronous; the resource is drained below.
-  let a = Listener { open: true, on_change: |rows: Frozen<List<Row>>| {
+  let b = Registration { open: true, detached: false, on_change: |rows: Frozen<List<Row>>| console.print("B") }
+  let a = Registration { open: true, detached: false, on_change: |rows: Frozen<List<Row>>| {
     console.print("A")
     b.close()
   } }
-  let first = observe(client, "/rows", a).unwrap()
-  let second = observe(client, "/rows", b).unwrap()
-  await yield_now()
-  caps.net.respond(200, b"seq=1\nrow=a\n")
-  await yield_now()
+  let watch = Watch { query: "/rows", generation: 1, sequence: -1, listeners: [a, b] }
+  apply_update(watch, 1, 1, Frozen.new([Row { key: "a" }]))
   assert caps.console.output() == ["A"]
-  unsubscribe(first)
-  unsubscribe(second)
 }
 
 test "older generation cannot replace a newer response" {
   let caps = Caps.fake()
-  let listener = listening(caps.console, "new")
+  let listener = Registration { open: true, detached: false, on_change: listening(caps.console, "new").on_change }
   let watch = Watch { query: "/rows", generation: 2, sequence: -1, listeners: [listener] }
   apply_update(watch, 2, 20, Frozen.new([Row { key: "new" }]))
   apply_update(watch, 1, 21, Frozen.new([Row { key: "stale" }]))
@@ -95,7 +89,7 @@ test "scope cancellation closes subscription and ends its handle" {
   await yield_now()
   scope.close()
   assert !handle.is_open()
-  assert !sub.listener.open
+  assert !sub.registration.open
   match handle.spawn(async { () }) { Err(Closed) => (), Ok(task) => { task.close()
     assert false } }
   match observe(client, "/rows", listening(caps.console, "closed")) {
@@ -104,6 +98,7 @@ test "scope cancellation closes subscription and ends its handle" {
   }
   unsubscribe(sub)
   assert listener_count(client) == 0
+  while caps.net.pending() > 0 { caps.net.respond(200, b"seq=99\nrow=retired\n") }
   assert caps.net.pending() == 0
 }
 
@@ -113,11 +108,65 @@ test "unsubscribe releases listener captures after drain" {
   let client = create_client(scope.handle(), caps.net, caps.clock)
   let listener = listening(caps.console, "retained")
   let sub = observe(client, "/rows", listener).unwrap()
+  let registration = sub.registration
   await yield_now()
   unsubscribe(sub)
   await yield_now()
-  assert !listener.open
+  assert !registration.open
   assert listener_count(client) == 0
+  while caps.net.pending() > 0 { caps.net.respond(200, b"seq=99\nrow=retired\n") }
   assert caps.net.pending() == 0
-  // No language-level object census: retention.session.jsonl observes the heap.
+  // The separate census test measures the pending point and the post-drain baseline.
+}
+
+test "same listener has independent registrations for two queries" {
+  let caps = Caps.fake()
+  using scope = Scope.new()
+  let client = create_client(scope.handle(), caps.net, caps.clock)
+  let listener = listening(caps.console, "shared")
+  let first = observe(client, "/first", listener).unwrap()
+  let second = observe(client, "/second", listener).unwrap()
+  unsubscribe(first)
+  assert second.registration.open
+  assert listener_count(client) == 1
+  apply_update(second.watch, second.watch.generation, 1, Frozen.new([Row { key: "second" }]))
+  assert caps.console.output() == ["shared"]
+  unsubscribe(second)
+  assert listener_count(client) == 0
+}
+
+test "delivery rechecks generation before each callback" {
+  let caps = Caps.fake()
+  let watch = Watch { query: "/rows", generation: 1, sequence: -1, listeners: List.empty() }
+  let console = caps.console
+  let first = Registration { open: true, detached: false, on_change: |rows: Frozen<List<Row>>| {
+    console.print("A")
+    watch.generation = 2
+  } }
+  let second = Registration { open: true, detached: false, on_change: |rows: Frozen<List<Row>>| console.print("B") }
+  watch.listeners.push(first)
+  watch.listeners.push(second)
+  apply_update(watch, 1, 1, Frozen.new([Row { key: "a" }]))
+  assert caps.console.output() == ["A"]
+  first.close()
+  second.close()
+}
+
+test "retention census at pending point and after drain" {
+  let caps = Caps.fake()
+  trace_census("baseline")
+  {
+    using scope = Scope.new()
+    let client = create_client(scope.handle(), caps.net, caps.clock)
+    let sub = observe(client, "/rows", listening(caps.console, "retained")).unwrap()
+    await yield_now()
+    unsubscribe(sub)
+    await yield_now()
+    assert listener_count(client) == 0
+    trace_census("pending")
+    caps.net.respond(200, b"seq=1\nrow=retired\n")
+    await yield_now()
+    assert caps.net.pending() == 0
+  }
+  trace_census("after-drain")
 }

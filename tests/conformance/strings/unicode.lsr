@@ -1,7 +1,7 @@
 //! mode: run
 //! expect: ok
 //! note: LLP 0001.002 §7: scalar and UTF-8 lengths are distinct.
-//! status: unverified
+//! note: Inspected task end, unit value and run ok after independent Unicode scalar/byte length assertions.
 
-fn main() { assert "λ".scalar_len() == 1
+fn main(caps: Caps) { assert "λ".scalar_len() == 1
  assert "λ".byte_len() == 2 }

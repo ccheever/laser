@@ -56,6 +56,12 @@ impl<'a> Output<'a> {
 fn human_record(value: &Json) -> String {
     let field = |key| value.get(key).and_then(Json::as_str).unwrap_or("");
     match field("kind") {
+        "summary" if field("command") == "test" => format!(
+            "test: {} passed, {} failed, {} error(s)",
+            value.get("passed").and_then(Json::as_i64).unwrap_or(0),
+            value.get("failed").and_then(Json::as_i64).unwrap_or(0),
+            value.get("errors").and_then(Json::as_i64).unwrap_or(0),
+        ),
         "summary" => format!(
             "{}: {} error(s), {} warning(s)",
             field("command"),

@@ -1,7 +1,6 @@
 //! mode: check
 //! expect: error E_REGION_ESCAPE
 //! note: LLP 0001.002 §§8.4, 17.1: retain scratch storage beyond its block.
-//! status: unverified
 
 fn retained() -> List<i53> {
  region scratch { return scratch.new([1]) }

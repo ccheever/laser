@@ -1,10 +1,10 @@
 //! mode: run
 //! expect: ok
 //! note: LLP 0007 item 13; LLP 0001.002 §8.3: mutation after a read is safe.
-//! status: unverified
+//! note: Inspected task end, unit value and run ok after the nonoverlapping object access assertion.
 
 object type Buffer = { xs: List<i53> }
-fn main() { let b = Buffer { xs: [1] }
+fn main(caps: Caps) { let b = Buffer { xs: [1] }
  let first = b.xs[0]
  b.xs.push(2)
  assert first == 1 }

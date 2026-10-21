@@ -1,2 +1,28 @@
-{"kind":"trap","code":"E_ASSERT_FAILED"}
-{"kind":"test","name":"seeded reversed listener fails","status":"failed","message":""}
+{"kind":"enforcement","rule":"types","mode":"static"}
+{"kind":"enforcement","rule":"declared-effects","mode":"static"}
+{"kind":"enforcement","rule":"capability-provision","mode":"static"}
+{"kind":"enforcement","rule":"straight-line-moves","mode":"static"}
+{"kind":"enforcement","rule":"containment","mode":"static"}
+{"kind":"enforcement","rule":"region-escape","mode":"static"}
+{"kind":"enforcement","rule":"resource-cleanup","mode":"static"}
+{"kind":"enforcement","rule":"straight-line-closure-captures","mode":"static"}
+{"kind":"enforcement","rule":"view-across-await","mode":"unsupported"}
+{"kind":"enforcement","rule":"general-closure-escape","mode":"unsupported"}
+{"kind":"enforcement","rule":"await-in-expression","mode":"unsupported"}
+{"kind":"enforcement","rule":"shared-access-reservation","mode":"dynamic"}
+{"kind":"enforcement","rule":"iterator-invalidation","mode":"dynamic"}
+{"kind":"enforcement","rule":"integer-traps","mode":"dynamic"}
+{"kind":"enforcement","rule":"closed-resource-handles","mode":"dynamic"}
+{"kind":"enforcement","rule":"retention","mode":"dynamic"}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null}
+{"kind":"effect","task":0,"seq":5,"effect":"io","capability":"Console#0","operation":"print","host":false,"args":[{"length":1,"digest":"sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c"}]}
+{"kind":"effect","task":0,"seq":6,"effect":"io","capability":"Console#0","operation":"print","host":false,"args":[{"length":1,"digest":"sha256:559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"}]}
+{"kind":"effect","task":0,"seq":7,"effect":"io","capability":"Console#0","operation":"output","host":false,"args":[]}
+{"kind":"trap","task":0,"seq":8,"site":{"file":0,"start":502,"end":544},"code":"E_ASSERT_FAILED","message":"assertion failed","domain":"test:seeded reversed listener fails","generation":0}
+{"kind":"task","task":0,"seq":9,"id":0,"action":"end","scope":null}
+{"kind":"test","name":"seeded reversed listener fails","status":"failed","message":"E_ASSERT_FAILED: assertion failed","span":{"file":"wrong_order.lsr","start":[12,3],"end":[12,45]}}
+{"kind":"summary","command":"test","passed":0,"failed":1,"errors":0}

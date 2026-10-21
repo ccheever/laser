@@ -53,9 +53,9 @@ pub(crate) fn execute(kind: &str, subject: &str, out: &mut Output<'_>) -> Result
                 .map_err(|e| format!("{path}: {e}"))?;
             let index = c
                 .inputs
-                .paths
+                .canonical_paths
                 .iter()
-                .position(|p| p.canonicalize().ok().as_ref() == Some(&canonical))
+                .position(|p| p == &canonical)
                 .ok_or("query file is not in the package")?;
             let source = &c.inputs.sources.files()[index];
             if line as usize > source.line_count() {
@@ -408,6 +408,7 @@ mod tests {
             inputs: Inputs {
                 sources: sm,
                 paths: vec!["query.lsr".into()],
+                canonical_paths: vec!["query.lsr".into()],
                 revision: "test".into(),
             },
             files: vec![ast],

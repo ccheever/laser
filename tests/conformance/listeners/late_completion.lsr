@@ -1,7 +1,7 @@
 //! mode: test
 //! expect: ok
 //! note: LLP 0007 item 15: the completion checks logical close before delivery.
-//! status: unverified
+//! note: Inspected fetch/respond, child end and no Console.print after logical close; passed empty-output assertion.
 
 object type Listener = { open: bool }
 test "late completion" {
@@ -17,6 +17,7 @@ test "late completion" {
   await yield_now()
   listener.open = false
   caps.net.respond(200, b"seq=3\nrow=a\n")
-  assert (await task.join()).is_ok()
+  let joined = await task.join()
+  assert joined.is_ok()
   assert caps.console.output().is_empty()
 }

@@ -425,7 +425,13 @@ pub fn run_directory(binary: &Path, root: &Path) -> Result<Report, String> {
     let binary = binary.canonicalize().map_err(|e| e.to_string())?;
     run_directory_with(root, |fixture| {
         let result = Command::new(&binary)
-            .current_dir(fixture.path.parent().unwrap_or(Path::new(".")))
+            .current_dir(
+                fixture
+                    .path
+                    .parent()
+                    .filter(|p| !p.as_os_str().is_empty())
+                    .unwrap_or(Path::new(".")),
+            )
             .arg(&fixture.mode)
             .arg(fixture.path.file_name().unwrap())
             .output()

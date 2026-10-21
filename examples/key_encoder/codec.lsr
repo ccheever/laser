@@ -1,7 +1,7 @@
 #[profile(systems)]
 
-// Conditional oracle for LLP 0001.002 §17.2. This example has not been accepted
-// by the v0 parser/checker yet. Tags define Null < Bool < Int < String.
+// Conditional oracle for LLP 0001.002 §17.2. Tags define
+// Null < Bool < Int < String.
 // Int: eight big-endian two's-complement bytes, with the high sign bit flipped.
 // String: UTF-8, zero escaped as 00 FF, terminated by 00 00. Concatenating atoms
 // preserves tuple lexicographic order, including proper-prefix tuples.
@@ -17,7 +17,7 @@ pub fn encode(values: []Value, inout out: List<u8>) ! {alloc, trap} {
       Value.Int(n) => {
         out.push(0x02)
         for i in 0..8 {
-          let shift = (7 - i) * 8
+          let shift = ((7 - i) * 8) as i64
           let byte = (n >> shift) & 255
           // Masking establishes the range for this narrowing cast.
           out.push((if i == 0 { byte ^ 128 } else { byte }) as u8)

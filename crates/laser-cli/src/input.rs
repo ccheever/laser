@@ -7,6 +7,7 @@ use std::{
 pub(crate) struct Inputs {
     pub sources: SourceMap,
     pub paths: Vec<PathBuf>,
+    pub canonical_paths: Vec<PathBuf>,
     pub revision: String,
 }
 impl Inputs {
@@ -34,13 +35,16 @@ impl Inputs {
         let revision = laser_core::revision_of(&parts);
         let mut sources = SourceMap::new();
         let mut paths = Vec::new();
-        for (_, (path, text)) in files {
+        let mut canonical_paths = Vec::new();
+        for (canonical, (path, text)) in files {
             sources.add(path.to_string_lossy(), text);
             paths.push(path);
+            canonical_paths.push(canonical);
         }
         Ok(Self {
             sources,
             paths,
+            canonical_paths,
             revision,
         })
     }
