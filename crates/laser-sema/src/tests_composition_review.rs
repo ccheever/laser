@@ -125,3 +125,21 @@ fn try_conversion_records_effects_and_call_edges() {
     clean(&d);
     assert!(sig(&t, "convert").effects.contains(Effect::Alloc));
 }
+
+#[test]
+fn path_assignment_transfers_read_facts_to_writes_and_captures() {
+    for (body, code) in [("y.n=1", "E_READ_WRITE"), ("keep(||y.n)", "E_READ_ESCAPE")] {
+        let (_, d) = checked(&format!(
+            "object type Cell={{n:i53}}\nfn keep(own f:fn()->i53) {{}}\nfn f(read x:Cell) {{let mut y=Cell {{n:0}}\n y=x\n {body}}}"
+        ));
+        has(&d, code);
+    }
+}
+
+#[test]
+fn record_update_keeps_base_borrow_during_local_rebinding() {
+    let (_, d) = checked(
+        "value type Row={a:i53,b:i53}\nfn change()->Row {let mut x=Row {a:1,b:2}\n {..x,a:{x=Row {a:3,b:4}\n 5}}}",
+    );
+    has(&d, "E_INOUT_OVERLAP");
+}

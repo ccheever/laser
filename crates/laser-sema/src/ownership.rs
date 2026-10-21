@@ -672,6 +672,10 @@ impl Checker<'_> {
         self.tables.moves.insert(e.id);
     }
     pub fn mutable_place(&mut self, e: &Expr, t: &Ty) {
+        self.check_update_place(e);
+        self.check_mutable_access(e, t);
+    }
+    pub fn check_mutable_access(&mut self, e: &Expr, t: &Ty) {
         if self.read_path(e) {
             self.error(
                 "E_READ_WRITE",
@@ -680,7 +684,6 @@ impl Checker<'_> {
             );
             return;
         }
-        self.check_update_place(e);
         let allowed = self.place_mutable(e);
         if !allowed && !t.is_error() {
             self.error(

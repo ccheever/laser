@@ -273,8 +273,11 @@ impl Checker<'_> {
                     && self.place_def(target).is_some_and(|d| {
                         self.tables.def(d).kind == DefKind::Local && self.tables.def(d).mutable
                     });
+                // Rebinding changes an alias's permissions, but still conflicts
+                // with a record update borrowing the destination's storage.
+                self.check_update_place(target);
                 if !rebind {
-                    self.mutable_place(target, &ty);
+                    self.check_mutable_access(target, &ty);
                 }
                 let t = self.expr(value, Some(&ty));
                 self.consume(value, &t);
@@ -302,7 +305,7 @@ impl Checker<'_> {
                     self.replace_place(target, &t);
                     if matches!(target.kind, ExprKind::Path(_)) {
                         self.bind_callable(d, value);
-                        self.bind_storage_origin(d, value);
+                        self.bind_access(d, value);
                     }
                     if matches!(target.kind, ExprKind::Path(_)) {
                         self.bind_closure(d, value);
