@@ -170,3 +170,15 @@ fn postcondition_reads_observe_every_exit_move_state() {
         &[],
     );
 }
+
+#[test]
+fn refinement_totality_rejects_direct_and_transitive_for_loops() {
+    for source in [
+        "type R = i53 where { for _ in 0..self { () }\n true }",
+        "fn scan() -> bool { for x in 0..1000000000 { () }\n true }\ntype R = i53 where scan()",
+    ] {
+        let (_, d) = checked(source);
+        has(&d, "E_TYPE_MISMATCH");
+    }
+    errors("fn scan() -> bool { for x in 0..3 { () }\n true }", &[]);
+}

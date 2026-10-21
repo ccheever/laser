@@ -33,7 +33,10 @@ impl Checker<'_> {
                 _ => {}
             }
         }
-        if matches!(e.kind, ExprKind::While { .. } | ExprKind::Loop { .. }) {
+        if matches!(
+            e.kind,
+            ExprKind::For { .. } | ExprKind::While { .. } | ExprKind::Loop { .. }
+        ) {
             if let Some(d) = self.current {
                 self.non_total.insert(d);
             }
