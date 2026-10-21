@@ -278,7 +278,7 @@ impl Parser<'_> {
         // `fn f() -> fn() ! {io}` declares f's effects. Grouping resets that
         // boundary: `fn f() -> (fn() ! {io}) ! {alloc}` gives each its own row.
         let start = self.span();
-        if self.at(Punct::Amp) {
+        if self.at(Punct::Amp) || self.at(Punct::AmpAmp) {
             self.divergence("D004", self.span());
             self.bump();
             if self.at(Punct::Apostrophe) {
