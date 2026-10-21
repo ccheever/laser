@@ -431,14 +431,17 @@ impl Parser<'_> {
         } else if self.eat_kw("inout") {
             ParamMode::Inout
         } else if self.rust_word("read")
-            && !matches!(
+            && matches!(
                 self.tokens.get(self.pos + 1).map(|t| &t.kind),
-                Some(TokenKind::Punct(
-                    Punct::Colon | Punct::Comma | Punct::RParen
-                ))
+                Some(
+                    TokenKind::Ident(_)
+                        | TokenKind::Keyword("self" | "Self" | "value" | "fn" | "async")
+                        | TokenKind::Punct(Punct::LParen | Punct::LBracket)
+                )
             )
         {
-            // Contextual so existing methods and bindings named `read` stay legal.
+            // A mode starts another type/binding; `<`, `.`, `@`, and suffix
+            // keywords continue a type named `read` instead.
             self.bump();
             ParamMode::Read
         } else {

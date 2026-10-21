@@ -251,6 +251,42 @@ fn patch_paths_remain_ordinary_in_impls_and_record_patterns() {
 }
 
 #[test]
+fn contextual_read_preserves_type_names_and_mode_prefixes() {
+    for ty in [
+        "read<i53>",
+        "read.Inner",
+        "read @r",
+        "read where true",
+        "read as newtype",
+        "read",
+        "read read<i53>",
+        "read Graph",
+        "read fn()",
+        "read async fn()",
+        "read []u8",
+        "read (Graph, Graph)",
+    ] {
+        roundtrip(&format!("type T = fn({ty})"));
+    }
+    roundtrip("value type read<T> = { value: T }\ntype F = fn((read<i53>))");
+    roundtrip("fn read(read: read<i53>, read value: read.Inner) todo");
+    let mut diagnostics = Diagnostics::new();
+    let (file, _) = parse_file(FileId(0), "type T = fn(read::Inner)", 0, &mut diagnostics);
+    assert_eq!(diagnostics.items.len(), 1, "{diagnostics:?}");
+    assert_eq!(diagnostics.items[0].divergence, Some("D002"));
+    let ItemKind::Type(TypeDecl {
+        def: TypeDef::Alias(ty),
+        ..
+    }) = &file.items[0].kind
+    else {
+        panic!()
+    };
+    assert!(
+        matches!(&ty.kind, TypeKind::Fn { param_modes, .. } if param_modes == &[ParamMode::Default])
+    );
+}
+
+#[test]
 fn enum_payload_fields_preserve_bounded_callbacks() {
     let source = "enum E { V((fn() uses clock), i53) }";
     roundtrip(source);
