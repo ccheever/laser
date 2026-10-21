@@ -305,8 +305,9 @@ fn expectation_errors(fixture: &Fixture, exit: i32, actual: &[Json]) -> Vec<Stri
         .iter()
         .all(|e| matches!(e, Expectation::Error(..)))
     {
-        if exit != 1 {
-            errors.push(format!("expected exit 1, got {exit}"));
+        let expected_exit = if fixture.mode == "run" { 2 } else { 1 };
+        if exit != expected_exit {
+            errors.push(format!("expected exit {expected_exit}, got {exit}"));
         }
         let mut diags = actual
             .iter()
@@ -342,7 +343,7 @@ fn expectation_errors(fixture: &Fixture, exit: i32, actual: &[Json]) -> Vec<Stri
         }
     } else {
         let expected = &fixture.expect[0];
-        let expected_exit = if *expected == Expectation::Ok { 0 } else { 1 };
+        let expected_exit = expected_exit(fixture);
         if exit != expected_exit {
             errors.push(format!("expected exit {expected_exit}, got {exit}"));
         }
@@ -410,12 +411,22 @@ fn expectation_errors(fixture: &Fixture, exit: i32, actual: &[Json]) -> Vec<Stri
     errors
 }
 
+fn expected_exit(fixture: &Fixture) -> i32 {
+    match (&fixture.expect[0], fixture.mode.as_str()) {
+        (Expectation::Ok, _) => 0,
+        (Expectation::Trap(_), "run") => 101,
+        (Expectation::Incomplete, "run") => 102,
+        (Expectation::Error(..), "run") => 2,
+        _ => 1,
+    }
+}
+
 fn validate_golden(fixture: &Fixture) -> Result<(), String> {
     if fixture.mode == "check" {
         return Ok(());
     }
     let expected = golden(fixture)?;
-    let exit = i32::from(fixture.expect != [Expectation::Ok]);
+    let exit = expected_exit(fixture);
     let errors = expectation_errors(fixture, exit, &expected);
     if errors.is_empty() {
         Ok(())
@@ -437,7 +448,8 @@ pub struct Report {
 pub fn run_directory(binary: &Path, root: &Path) -> Result<Report, String> {
     let binary = binary.canonicalize().map_err(|e| e.to_string())?;
     run_directory_with(root, |fixture| {
-        let result = Command::new(&binary)
+        let mut command = Command::new(&binary);
+        command
             .current_dir(
                 fixture
                     .path
@@ -446,10 +458,17 @@ pub fn run_directory(binary: &Path, root: &Path) -> Result<Report, String> {
                     .unwrap_or(Path::new(".")),
             )
             .arg(&fixture.mode)
-            .arg(fixture.path.file_name().unwrap())
-            .output()
-            .map_err(|e| e.to_string())?;
-        let stdout = String::from_utf8(result.stdout).map_err(|e| e.to_string())?;
+            .arg(fixture.path.file_name().unwrap());
+        if fixture.mode == "run" {
+            command.args(["--records", "/dev/stderr"]);
+        }
+        let result = command.output().map_err(|e| e.to_string())?;
+        let records = if fixture.mode == "run" {
+            result.stderr
+        } else {
+            result.stdout
+        };
+        let stdout = String::from_utf8(records).map_err(|e| e.to_string())?;
         Ok((result.status.code().unwrap_or(-1), stdout))
     })
 }

@@ -8,7 +8,35 @@ use laser_sema::{Tables, Ty, types::FloatKind};
 use laser_syntax::ast::*;
 use std::path::Path;
 
+#[cfg(test)]
 pub(crate) fn execute(kind: &str, subject: &str, out: &mut Output<'_>) -> Result<i32, String> {
+    execute_budget(kind, subject, 4000, out)
+}
+pub(crate) fn execute_budget(
+    kind: &str,
+    subject: &str,
+    budget: usize,
+    out: &mut Output<'_>,
+) -> Result<i32, String> {
+    if kind == "divergences" {
+        let mut r = record("query", &laser_core::revision_of(&[]));
+        r.set("query", kind);
+        r.set("items", Json::Array(crate::divergences::items()));
+        r.set("status", "unknown");
+        r.set(
+            "reason",
+            "core divergence ledger has not landed in this lane",
+        );
+        out.emit(r);
+        return Ok(0);
+    }
+    if kind == "context" {
+        return crate::context::execute(subject, budget, out);
+    }
+    if matches!(kind, "storage" | "access") {
+        return crate::obligations::execute(kind, subject, out);
+    }
+
     let (path, position) = if kind == "type" {
         let (file_line, col) = subject
             .rsplit_once(':')
@@ -141,7 +169,7 @@ pub(crate) fn execute(kind: &str, subject: &str, out: &mut Output<'_>) -> Result
     Ok(i32::from(c.errors() != 0))
 }
 
-fn symbols(items: &[Item], prefix: &str, sm: &SourceMap, out: &mut Vec<Json>) {
+pub(crate) fn symbols(items: &[Item], prefix: &str, sm: &SourceMap, out: &mut Vec<Json>) {
     for item in items {
         let (name, kind, _end) = match &item.kind {
             ItemKind::Fn(f) => (
@@ -201,7 +229,7 @@ fn symbols(items: &[Item], prefix: &str, sm: &SourceMap, out: &mut Vec<Json>) {
     }
 }
 
-fn signature(item: &Item) -> String {
+pub(crate) fn signature(item: &Item) -> String {
     let mut item = item.clone();
     item.docs.clear();
     item.attrs.clear();
@@ -220,7 +248,7 @@ fn signature(item: &Item) -> String {
     laser_syntax::print_file(&file).trim().to_string()
 }
 
-fn mark_states(c: &Compilation, items: &mut Vec<Json>) {
+pub(crate) fn mark_states(c: &Compilation, items: &mut Vec<Json>) {
     for item in items.iter_mut() {
         let span = item.get("span").cloned().unwrap_or(Json::Null);
         let overlaps = |s: Span| {
@@ -408,7 +436,7 @@ fn capabilities(c: &Compilation, out: &mut Json) {
     out.set("aggregate_capture_authority", "unknown");
 }
 
-fn effects(c: &Compilation) -> Vec<Json> {
+pub(crate) fn effects(c: &Compilation) -> Vec<Json> {
     let mut symbols_found = Vec::new();
     for f in &c.files {
         symbols(&f.items, "", &c.inputs.sources, &mut symbols_found);
@@ -501,7 +529,7 @@ fn effects(c: &Compilation) -> Vec<Json> {
 }
 
 // @ref LLP 0001.002#84-storage-policies — storage and sharing are independent query facts
-fn type_forms(ty: &Ty, tables: &Tables) -> (Json, Json) {
+pub(crate) fn type_forms(ty: &Ty, tables: &Tables) -> (Json, Json) {
     if let Ty::Region { inner, region } = ty {
         return (
             Json::from(format!("region:{}", tables.def(*region).name)),
