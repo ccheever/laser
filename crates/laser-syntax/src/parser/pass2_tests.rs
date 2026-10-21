@@ -165,3 +165,13 @@ fn dyn_is_an_ordinary_identifier_except_in_trait_object_shape() {
     assert_eq!(file.items.len(), 1);
     assert!(d.items.iter().any(|d| d.divergence == Some("D011")));
 }
+
+#[test]
+fn recovery_words_remain_operands_in_refinement_comparisons() {
+    for name in ["use", "struct"] {
+        equivalent(
+            &format!("const {name} = 0\ntype X = List<i53 where self > {name}>"),
+            &format!("const {name} = 0\ntype X = List<(i53 where self > {name})>"),
+        );
+    }
+}
