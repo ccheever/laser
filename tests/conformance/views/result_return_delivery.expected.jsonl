@@ -1,30 +1,30 @@
-{"kind":"enforcement","revision":"sha256:6e91cc0ced6a18e5265b4f54d70ec8f4c17574460ee7ae2a8a297b8a375d0a81","rule":"types","mode":"static"}
-{"kind":"enforcement","revision":"sha256:6e91cc0ced6a18e5265b4f54d70ec8f4c17574460ee7ae2a8a297b8a375d0a81","rule":"declared-effects","mode":"static"}
-{"kind":"enforcement","revision":"sha256:6e91cc0ced6a18e5265b4f54d70ec8f4c17574460ee7ae2a8a297b8a375d0a81","rule":"capability-provision","mode":"static"}
-{"kind":"enforcement","revision":"sha256:6e91cc0ced6a18e5265b4f54d70ec8f4c17574460ee7ae2a8a297b8a375d0a81","rule":"straight-line-moves","mode":"static"}
-{"kind":"enforcement","revision":"sha256:6e91cc0ced6a18e5265b4f54d70ec8f4c17574460ee7ae2a8a297b8a375d0a81","rule":"containment","mode":"static"}
-{"kind":"enforcement","revision":"sha256:6e91cc0ced6a18e5265b4f54d70ec8f4c17574460ee7ae2a8a297b8a375d0a81","rule":"region-escape","mode":"static"}
-{"kind":"enforcement","revision":"sha256:6e91cc0ced6a18e5265b4f54d70ec8f4c17574460ee7ae2a8a297b8a375d0a81","rule":"resource-cleanup","mode":"static"}
-{"kind":"enforcement","revision":"sha256:6e91cc0ced6a18e5265b4f54d70ec8f4c17574460ee7ae2a8a297b8a375d0a81","rule":"straight-line-closure-captures","mode":"static"}
-{"kind":"enforcement","revision":"sha256:6e91cc0ced6a18e5265b4f54d70ec8f4c17574460ee7ae2a8a297b8a375d0a81","rule":"view-across-await","mode":"unsupported"}
-{"kind":"enforcement","revision":"sha256:6e91cc0ced6a18e5265b4f54d70ec8f4c17574460ee7ae2a8a297b8a375d0a81","rule":"general-closure-escape","mode":"unsupported"}
-{"kind":"enforcement","revision":"sha256:6e91cc0ced6a18e5265b4f54d70ec8f4c17574460ee7ae2a8a297b8a375d0a81","rule":"await-in-expression","mode":"unsupported"}
-{"kind":"enforcement","revision":"sha256:6e91cc0ced6a18e5265b4f54d70ec8f4c17574460ee7ae2a8a297b8a375d0a81","rule":"shared-access-reservation","mode":"dynamic"}
-{"kind":"enforcement","revision":"sha256:6e91cc0ced6a18e5265b4f54d70ec8f4c17574460ee7ae2a8a297b8a375d0a81","rule":"iterator-invalidation","mode":"dynamic"}
-{"kind":"enforcement","revision":"sha256:6e91cc0ced6a18e5265b4f54d70ec8f4c17574460ee7ae2a8a297b8a375d0a81","rule":"integer-traps","mode":"dynamic"}
-{"kind":"enforcement","revision":"sha256:6e91cc0ced6a18e5265b4f54d70ec8f4c17574460ee7ae2a8a297b8a375d0a81","rule":"closed-resource-handles","mode":"dynamic"}
-{"kind":"enforcement","revision":"sha256:6e91cc0ced6a18e5265b4f54d70ec8f4c17574460ee7ae2a8a297b8a375d0a81","rule":"retention","mode":"dynamic"}
-{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:6e91cc0ced6a18e5265b4f54d70ec8f4c17574460ee7ae2a8a297b8a375d0a81"}
-{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:6e91cc0ced6a18e5265b4f54d70ec8f4c17574460ee7ae2a8a297b8a375d0a81"}
-{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:6e91cc0ced6a18e5265b4f54d70ec8f4c17574460ee7ae2a8a297b8a375d0a81"}
-{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:6e91cc0ced6a18e5265b4f54d70ec8f4c17574460ee7ae2a8a297b8a375d0a81"}
-{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:6e91cc0ced6a18e5265b4f54d70ec8f4c17574460ee7ae2a8a297b8a375d0a81"}
-{"kind":"resource","task":0,"seq":5,"id":6,"action":"open","owner":0,"revision":"sha256:6e91cc0ced6a18e5265b4f54d70ec8f4c17574460ee7ae2a8a297b8a375d0a81"}
-{"kind":"reservation","task":0,"seq":6,"action":"acquire","mode":"view","owner":1,"loan":0,"revision":"sha256:6e91cc0ced6a18e5265b4f54d70ec8f4c17574460ee7ae2a8a297b8a375d0a81"}
-{"kind":"notify","task":0,"seq":7,"listener":1,"payload":{"length":15,"digest":"sha256:e5bc3d26d7b3eb12e022304e0aeb312f49d4d07997bf4568e62a5d84248d1ad6"},"payload_digest":"sha256:e5bc3d26d7b3eb12e022304e0aeb312f49d4d07997bf4568e62a5d84248d1ad6","revision":"sha256:6e91cc0ced6a18e5265b4f54d70ec8f4c17574460ee7ae2a8a297b8a375d0a81"}
-{"kind":"trap","task":0,"seq":8,"site":{"file":0,"start":634,"end":709},"code":"E_ACCESS_CONFLICT","message":"write conflicts with an active view","domain":"test:queued before first use","generation":0,"revision":"sha256:6e91cc0ced6a18e5265b4f54d70ec8f4c17574460ee7ae2a8a297b8a375d0a81"}
-{"kind":"error","task":0,"seq":9,"phase":"cleanup","message":"E_ACCESS_CONFLICT: write conflicts with an active view","resource":6,"propagating":"view#1[0..1]","revision":"sha256:6e91cc0ced6a18e5265b4f54d70ec8f4c17574460ee7ae2a8a297b8a375d0a81"}
-{"kind":"task","task":0,"seq":10,"id":0,"action":"end","scope":null,"revision":"sha256:6e91cc0ced6a18e5265b4f54d70ec8f4c17574460ee7ae2a8a297b8a375d0a81"}
-{"kind":"retention","task":0,"seq":11,"label":"after-drain","live":1,"collectable":10,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":1,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:6e91cc0ced6a18e5265b4f54d70ec8f4c17574460ee7ae2a8a297b8a375d0a81"}
-{"kind":"test","revision":"sha256:6e91cc0ced6a18e5265b4f54d70ec8f4c17574460ee7ae2a8a297b8a375d0a81","name":"queued before first use","status":"trap","message":"E_ACCESS_CONFLICT: write conflicts with an active view","span":{"file":"result_return_delivery.lsr","start":[30,52],"end":[33,4]}}
-{"kind":"summary","revision":"sha256:6e91cc0ced6a18e5265b4f54d70ec8f4c17574460ee7ae2a8a297b8a375d0a81","command":"test","passed":0,"failed":1,"errors":0,"elapsed_ms":2}
+{"kind":"enforcement","revision":"sha256:2032c7dedc986bc329a48a474f6879bc910e477851cd51d0368ed3be3e789a76","rule":"types","mode":"static"}
+{"kind":"enforcement","revision":"sha256:2032c7dedc986bc329a48a474f6879bc910e477851cd51d0368ed3be3e789a76","rule":"declared-effects","mode":"static"}
+{"kind":"enforcement","revision":"sha256:2032c7dedc986bc329a48a474f6879bc910e477851cd51d0368ed3be3e789a76","rule":"capability-provision","mode":"static"}
+{"kind":"enforcement","revision":"sha256:2032c7dedc986bc329a48a474f6879bc910e477851cd51d0368ed3be3e789a76","rule":"straight-line-moves","mode":"static"}
+{"kind":"enforcement","revision":"sha256:2032c7dedc986bc329a48a474f6879bc910e477851cd51d0368ed3be3e789a76","rule":"containment","mode":"static"}
+{"kind":"enforcement","revision":"sha256:2032c7dedc986bc329a48a474f6879bc910e477851cd51d0368ed3be3e789a76","rule":"region-escape","mode":"static"}
+{"kind":"enforcement","revision":"sha256:2032c7dedc986bc329a48a474f6879bc910e477851cd51d0368ed3be3e789a76","rule":"resource-cleanup","mode":"static"}
+{"kind":"enforcement","revision":"sha256:2032c7dedc986bc329a48a474f6879bc910e477851cd51d0368ed3be3e789a76","rule":"straight-line-closure-captures","mode":"static"}
+{"kind":"enforcement","revision":"sha256:2032c7dedc986bc329a48a474f6879bc910e477851cd51d0368ed3be3e789a76","rule":"view-across-await","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:2032c7dedc986bc329a48a474f6879bc910e477851cd51d0368ed3be3e789a76","rule":"general-closure-escape","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:2032c7dedc986bc329a48a474f6879bc910e477851cd51d0368ed3be3e789a76","rule":"await-in-expression","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:2032c7dedc986bc329a48a474f6879bc910e477851cd51d0368ed3be3e789a76","rule":"shared-access-reservation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:2032c7dedc986bc329a48a474f6879bc910e477851cd51d0368ed3be3e789a76","rule":"iterator-invalidation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:2032c7dedc986bc329a48a474f6879bc910e477851cd51d0368ed3be3e789a76","rule":"integer-traps","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:2032c7dedc986bc329a48a474f6879bc910e477851cd51d0368ed3be3e789a76","rule":"closed-resource-handles","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:2032c7dedc986bc329a48a474f6879bc910e477851cd51d0368ed3be3e789a76","rule":"retention","mode":"dynamic"}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:2032c7dedc986bc329a48a474f6879bc910e477851cd51d0368ed3be3e789a76"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:2032c7dedc986bc329a48a474f6879bc910e477851cd51d0368ed3be3e789a76"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:2032c7dedc986bc329a48a474f6879bc910e477851cd51d0368ed3be3e789a76"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:2032c7dedc986bc329a48a474f6879bc910e477851cd51d0368ed3be3e789a76"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:2032c7dedc986bc329a48a474f6879bc910e477851cd51d0368ed3be3e789a76"}
+{"kind":"resource","task":0,"seq":5,"id":6,"action":"open","owner":0,"revision":"sha256:2032c7dedc986bc329a48a474f6879bc910e477851cd51d0368ed3be3e789a76"}
+{"kind":"reservation","task":0,"seq":6,"action":"acquire","mode":"view","owner":1,"loan":1,"revision":"sha256:2032c7dedc986bc329a48a474f6879bc910e477851cd51d0368ed3be3e789a76"}
+{"kind":"notify","task":0,"seq":7,"listener":1,"payload":{"length":15,"digest":"sha256:e5bc3d26d7b3eb12e022304e0aeb312f49d4d07997bf4568e62a5d84248d1ad6"},"payload_digest":"sha256:e5bc3d26d7b3eb12e022304e0aeb312f49d4d07997bf4568e62a5d84248d1ad6","revision":"sha256:2032c7dedc986bc329a48a474f6879bc910e477851cd51d0368ed3be3e789a76"}
+{"kind":"trap","task":0,"seq":8,"site":{"file":0,"start":718,"end":799},"code":"E_ACCESS_CONFLICT","message":"write conflicts with an active view","domain":"test:queued before first use","generation":0,"revision":"sha256:2032c7dedc986bc329a48a474f6879bc910e477851cd51d0368ed3be3e789a76"}
+{"kind":"error","task":0,"seq":9,"phase":"cleanup","message":"E_ACCESS_CONFLICT: write conflicts with an active view","resource":6,"propagating":"view#1[0..1]","revision":"sha256:2032c7dedc986bc329a48a474f6879bc910e477851cd51d0368ed3be3e789a76"}
+{"kind":"task","task":0,"seq":10,"id":0,"action":"end","scope":null,"revision":"sha256:2032c7dedc986bc329a48a474f6879bc910e477851cd51d0368ed3be3e789a76"}
+{"kind":"retention","task":0,"seq":11,"label":"after-drain","live":1,"collectable":10,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":1,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:2032c7dedc986bc329a48a474f6879bc910e477851cd51d0368ed3be3e789a76"}
+{"kind":"test","revision":"sha256:2032c7dedc986bc329a48a474f6879bc910e477851cd51d0368ed3be3e789a76","name":"queued before first use","status":"trap","message":"E_ACCESS_CONFLICT: write conflicts with an active view","span":{"file":"result_return_delivery.lsr","start":[35,52],"end":[38,4]}}
+{"kind":"summary","revision":"sha256:2032c7dedc986bc329a48a474f6879bc910e477851cd51d0368ed3be3e789a76","command":"test","passed":0,"failed":1,"errors":0,"elapsed_ms":3}
