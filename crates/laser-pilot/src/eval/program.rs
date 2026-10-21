@@ -31,6 +31,7 @@ pub struct Program {
     pub records: BTreeMap<DefId, RecordInfo>,
     pub enums: BTreeMap<DefId, EnumDecl>,
     pub constants: BTreeMap<DefId, Expr>,
+    pub contract_exprs: BTreeMap<NodeId, Expr>,
     pub tests: Vec<(String, Block, DefId)>,
     pub newtypes: BTreeMap<String, (DefId, Option<Expr>)>,
     pub newtype_types: BTreeMap<String, Type>,
@@ -45,6 +46,7 @@ impl Program {
             records: BTreeMap::new(),
             enums: BTreeMap::new(),
             constants: BTreeMap::new(),
+            contract_exprs: BTreeMap::new(),
             tests: vec![],
             newtypes: BTreeMap::new(),
             newtype_types: BTreeMap::new(),
@@ -120,40 +122,6 @@ impl Program {
                 );
             }
         }
-        // LANE-STUB: these two prelude records are needed before lane 2 registers their fields.
-        for (name, fallback, fields) in [
-            (
-                "Request",
-                REQUEST,
-                vec![
-                    ("method", "string"),
-                    ("origin", "string"),
-                    ("path", "string"),
-                    ("body", "bytes"),
-                ],
-            ),
-            (
-                "Response",
-                RESPONSE,
-                vec![("status", "i53"), ("body", "bytes")],
-            ),
-        ] {
-            let id = *self.names.entry(name.into()).or_insert(fallback);
-            self.records.entry(id).or_insert_with(|| RecordInfo {
-                name: name.into(),
-                form: Form::Frozen,
-                resource: false,
-                fields: fields
-                    .into_iter()
-                    .map(|(name, ty)| Field {
-                        id: NodeId::DUMMY,
-                        span,
-                        name: synthetic_ident(name),
-                        ty: named_type(ty),
-                    })
-                    .collect(),
-            });
-        }
     }
     fn def_for(&self, item: &Item) -> DefId {
         self.tables
@@ -179,6 +147,11 @@ impl Program {
         }
         match &item.kind {
             ItemKind::Fn(decl) => {
+                for clause in decl.requires.iter().chain(&decl.ensures) {
+                    super::contracts::visit(clause, &mut |expr| {
+                        self.contract_exprs.insert(expr.id, expr.clone());
+                    });
+                }
                 let intrinsic = item
                     .attr("intrinsic")
                     .and_then(|a| a.args.first())
@@ -199,26 +172,27 @@ impl Program {
                 );
             }
             ItemKind::Type(decl) => {
-                // LANE-STUB: replace alias predicate extraction with Tables.refinements.
-                if let TypeDef::Alias(ty) = &decl.def {
-                    fn predicate(ty: &Type) -> Option<Option<Expr>> {
-                        match &ty.kind {
-                            TypeKind::Newtype(inner) => Some(predicate(inner).flatten()),
-                            TypeKind::Refined { pred, .. } => Some(Some(*pred.clone())),
-                            _ => None,
+                if let Some(inner) = self.tables.newtype_inners.get(&def) {
+                    let predicate = self.tables.refinements.get(&def).and_then(|node| {
+                        let TypeDef::Alias(mut ty) = decl.def.clone() else {
+                            return None;
+                        };
+                        loop {
+                            match ty.kind {
+                                TypeKind::Refined { pred, .. } if pred.id == *node => {
+                                    return Some(*pred);
+                                }
+                                TypeKind::Newtype(inner) | TypeKind::Refined { inner, .. } => {
+                                    ty = *inner
+                                }
+                                _ => return None,
+                            }
                         }
-                    }
-                    if let Some(pred) = predicate(ty) {
-                        self.newtypes.insert(decl.name.name.clone(), (def, pred));
-                        let mut inner = ty;
-                        while let TypeKind::Newtype(t) | TypeKind::Refined { inner: t, .. } =
-                            &inner.kind
-                        {
-                            inner = t;
-                        }
-                        self.newtype_types
-                            .insert(decl.name.name.clone(), inner.clone());
-                    }
+                    });
+                    self.newtypes
+                        .insert(decl.name.name.clone(), (def, predicate));
+                    self.newtype_types
+                        .insert(decl.name.name.clone(), source_type(inner, &self.tables));
                 }
                 if let TypeDef::Record(fields) = &decl.def {
                     let form = self
@@ -477,6 +451,23 @@ impl Program {
                     .find(|(_, d)| **d == def)
                     .map(|(n, _)| n.as_str())
             })
+    }
+    pub fn synthetic_param(&self, parent: DefId, name: &str) -> Option<DefId> {
+        self.tables.defs.iter().enumerate().find_map(|(i, d)| {
+            (d.kind == DefKind::Param
+                && d.node.is_none()
+                && d.parent == Some(parent)
+                && d.name == name)
+                .then_some(DefId(i as u32))
+        })
+    }
+    pub fn binding_name(&self, def: DefId) -> Option<String> {
+        let info = self.tables.defs.get(def.0 as usize)?;
+        Some(if info.kind == DefKind::Param && info.node.is_none() {
+            format!("$def{}", def.0)
+        } else {
+            info.name.clone()
+        })
     }
     pub fn is_local(&self, def: DefId) -> bool {
         self.tables.defs.get(def.0 as usize).is_some_and(|d| {

@@ -86,41 +86,31 @@ impl Evaluator<'_> {
         trap.subexpressions = subexpressions;
         Err(trap.into())
     }
-    pub(super) fn contracted_body(&mut self, decl: &FnDecl) -> EvalResult {
-        // LANE-STUB: FnDecl clauses replace Tables.contracts until the checker lane lands.
-        for clause in &decl.requires {
-            self.predicate(clause, "E_CONTRACT", "requires failed".into())?;
-        }
-        if decl.ensures.is_empty() {
-            return match &decl.body {
-                FnBody::Block(block) => match self.block(block) {
-                    Err(Flow::Return(v)) => Ok(v),
-                    other => other,
-                },
-                FnBody::Todo(span) => Err(Trap::new("E_HOLE_REACHED", "function body is todo")
-                    .at(*span)
-                    .into()),
-                FnBody::None => Err(Trap::unsupported("function has no body").into()),
-            };
+    pub(super) fn contracted_body(&mut self, def: laser_sema::DefId, decl: &FnDecl) -> EvalResult {
+        let contract = self
+            .program
+            .tables
+            .contracts
+            .get(&def)
+            .cloned()
+            .unwrap_or_default();
+        for node in &contract.requires {
+            let clause = self.contract_expr(*node)?;
+            self.predicate(&clause, "E_CONTRACT", "requires failed".into())?;
         }
         self.push_frame();
         let result = (|| {
-            for clause in &decl.ensures {
-                let mut old = vec![];
-                visit(clause, &mut |e| {
-                    if let ExprKind::Call { callee, args } = &e.kind {
-                        if matches!(&callee.kind,ExprKind::Path(p) if super::program::path_name(p)=="old")
-                            && args.len() == 1
-                        {
-                            old.push((e.id, args[0].clone()));
-                        }
-                    }
-                });
-                for (id, expr) in old {
-                    let value = self.expr(&expr)?;
-                    let value = self.snapshot_old(value, &mut std::collections::BTreeMap::new())?;
-                    self.bind(format!("$old{}", id.0), value);
-                }
+            for node in &contract.olds {
+                let call = self.contract_expr(*node)?;
+                let ExprKind::Call { args, .. } = &call.kind else {
+                    return Err(Trap::unsupported("checked old call missing").into());
+                };
+                let [expr] = args.as_slice() else {
+                    return Err(Trap::type_error("old snapshot operand").into());
+                };
+                let value = self.expr(expr)?;
+                let value = self.snapshot_old(value, &mut std::collections::BTreeMap::new())?;
+                self.bind(format!("$old{}", node.0), value);
             }
             let result = match &decl.body {
                 FnBody::Block(block) => self.block(block),
@@ -133,14 +123,37 @@ impl Evaluator<'_> {
                 Ok(v) | Err(Flow::Return(v)) => v,
                 Err(e) => return Err(e),
             };
-            self.bind("result".into(), value.clone());
-            for clause in &decl.ensures {
-                self.predicate(clause, "E_CONTRACT", "ensures failed".into())?;
+            if !contract.ensures.is_empty() {
+                self.bind_synthetic(def, "result", value.clone())?;
+            }
+            for node in &contract.ensures {
+                let clause = self.contract_expr(*node)?;
+                self.predicate(&clause, "E_CONTRACT", "ensures failed".into())?;
             }
             Ok(value)
         })();
         self.pop_frame();
         result
+    }
+    fn contract_expr(&self, node: laser_core::NodeId) -> Result<Expr, Flow> {
+        self.program
+            .contract_exprs
+            .get(&node)
+            .cloned()
+            .ok_or_else(|| Trap::unsupported("checked contract expression missing").into())
+    }
+    fn bind_synthetic(
+        &mut self,
+        parent: laser_sema::DefId,
+        name: &str,
+        value: Value,
+    ) -> Result<(), Flow> {
+        let def = self
+            .program
+            .synthetic_param(parent, name)
+            .ok_or_else(|| Trap::unsupported(format!("checked {name} parameter missing")))?;
+        self.bind(self.program.binding_name(def).unwrap(), value);
+        Ok(())
     }
     fn snapshot_old(
         &mut self,
@@ -232,10 +245,19 @@ impl Evaluator<'_> {
             other => other,
         })
     }
-    pub(super) fn newtype_call(&mut self, name: &str, args: &[Value]) -> Option<EvalResult> {
-        let (ty, method) = name.rsplit_once('.')?;
-        let (def, pred) = self.program.newtypes.get(ty)?.clone();
-        Some((|| {
+    pub(super) fn newtype_call(
+        &mut self,
+        def: laser_sema::DefId,
+        method: &str,
+        args: &[Value],
+    ) -> EvalResult {
+        let ty = self.program.def_name(def).unwrap_or("newtype").to_owned();
+        let pred = self
+            .program
+            .newtypes
+            .get(&ty)
+            .and_then(|(_, pred)| pred.clone());
+        (|| {
             let value = crate::builtins::arg(args, 0)?.clone();
             if method == "inner" {
                 let Value::Record { fields, .. } = value else {
@@ -244,11 +266,13 @@ impl Evaluator<'_> {
                 return Ok(fields[0].1.clone());
             }
             if !matches!(method, "new" | "try_new") {
-                return Err(Trap::unsupported(name).into());
+                return Err(Trap::unsupported(format!("{ty}.{method}")).into());
             }
-            if let Some(pred) = pred {
+            if self.program.tables.refinements.contains_key(&def) {
+                let pred =
+                    pred.ok_or_else(|| Trap::unsupported("checked refinement predicate missing"))?;
                 self.push_frame();
-                self.bind("self".into(), value.clone());
+                self.bind_synthetic(def, "self", value.clone())?;
                 let result =
                     self.predicate(&pred, "E_REFINEMENT", format!("refinement failed for {ty}"));
                 self.pop_frame();
@@ -269,12 +293,12 @@ impl Evaluator<'_> {
             } else {
                 result
             })
-        })())
+        })()
     }
-    // LANE-STUB: wire ExprKind::RecordUpdate and Tables.record_updates here after the syntax lane lands.
-    #[allow(dead_code)] // The syntax lane supplies the expression variant at integration.
+    // @ref LLP 0007#second-iteration--folding-in-the-2026-10-21-amendments — P16 clones omitted fields and preserves nominal form
     pub(crate) fn record_update(
         &mut self,
+        expected: laser_sema::DefId,
         base: Value,
         updates: Vec<(String, Value)>,
     ) -> EvalResult {
@@ -286,6 +310,9 @@ impl Evaluator<'_> {
         let Value::Record { def, mut fields } = record else {
             return Err(Trap::type_error("record update base").into());
         };
+        if def != expected {
+            return Err(Trap::type_error("checked record update type").into());
+        }
         for (name, value) in updates {
             let field = fields
                 .iter_mut()
@@ -304,7 +331,7 @@ impl Evaluator<'_> {
         })
     }
 }
-fn visit(e: &Expr, f: &mut impl FnMut(&Expr)) {
+pub(super) fn visit(e: &Expr, f: &mut impl FnMut(&Expr)) {
     f(e);
     match &e.kind {
         ExprKind::Call { callee, args } => {
@@ -340,7 +367,10 @@ fn visit(e: &Expr, f: &mut impl FnMut(&Expr)) {
                 visit(e, f);
             }
         }
-        ExprKind::Record { fields, .. } => {
+        ExprKind::Record { fields, .. } | ExprKind::RecordUpdate { fields, .. } => {
+            if let ExprKind::RecordUpdate { base, .. } = &e.kind {
+                visit(base, f);
+            }
             for field in fields {
                 if let Some(e) = &field.value {
                     visit(e, f);
@@ -367,6 +397,16 @@ fn visit(e: &Expr, f: &mut impl FnMut(&Expr)) {
                 visit(&arm.body, f);
             }
         }
+        ExprKind::While { cond, body, .. } => {
+            visit(cond, f);
+            visit_block(body, f);
+        }
+        ExprKind::For { iter, body, .. } => {
+            visit(iter, f);
+            visit_block(body, f);
+        }
+        ExprKind::Closure { body, .. } => visit(body, f),
+        ExprKind::Return(Some(e)) | ExprKind::Break { value: Some(e), .. } => visit(e, f),
         ExprKind::Template(parts) => {
             for p in parts {
                 if let TemplatePart::Expr(e) = p {
@@ -389,7 +429,17 @@ fn visit_block(b: &Block, f: &mut impl FnMut(&Expr)) {
                     visit(e, f);
                 }
             }
-            _ => {}
+            StmtKind::Assign { target, value, .. } => {
+                visit(target, f);
+                visit(value, f);
+            }
+            StmtKind::Region { body, .. } => visit_block(body, f),
+            StmtKind::Provide { bindings, body } => {
+                for binding in bindings {
+                    visit(&binding.value, f);
+                }
+                visit_block(body, f);
+            }
         }
     }
 }

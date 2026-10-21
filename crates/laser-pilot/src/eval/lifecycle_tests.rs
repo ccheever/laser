@@ -1,4 +1,4 @@
-use super::review_tests::{checked, parsed};
+use super::review_tests::checked;
 use super::*;
 use crate::{heap::Payload, sched::TaskState, value::*};
 
@@ -8,28 +8,8 @@ pub(super) fn source_scheduler(source: &str) -> (Scheduler, u64) {
 }
 
 pub(super) fn unchecked_scheduler(source: &str, expected: &[&str]) -> (Scheduler, u64) {
-    let file = parsed(source);
-    let mut diags = Diagnostics::new();
-    laser_sema::check_package(std::slice::from_ref(&file), &mut diags);
-    let mut codes: Vec<_> = diags
-        .items
-        .iter()
-        .filter(|d| d.is_error())
-        .map(|d| d.code)
-        .collect();
-    codes.sort();
-    let mut expected = expected.to_vec();
-    expected.sort();
-    assert_eq!(
-        codes, expected,
-        "unchecked fixture diagnostics: {:?}",
-        diags.items
-    );
-    assert!(
-        !expected.is_empty(),
-        "accepted fixtures must use source_scheduler"
-    );
-    scheduler_for(file, Tables::default())
+    let (mut files, tables) = super::review_tests::unchecked(source, expected);
+    scheduler_for(files.remove(0), tables)
 }
 
 fn scheduler_for(file: laser_syntax::ast::File, tables: Tables) -> (Scheduler, u64) {
@@ -52,7 +32,7 @@ object type Boxed = { n: i53 }
 test "frames" {
     let local = Boxed { n: 1 }
     trace_census("running")
-    await yield_now()
+    let _ = await yield_now()
     assert local.n == 1
 }
 "#,
@@ -107,7 +87,7 @@ fn nested_await_keeps_operands_in_world() {
         r#"
 object type Boxed = { n: i53 }
 test "operands" {
-    let pair = [Boxed { n: 7 }, await async { await yield_now()
+    let pair = [Boxed { n: 7 }, await async { let _ = await yield_now()
         Boxed { n: 8 } }]
     assert pair[0].n == 7
     assert pair[1].n == 8
@@ -150,10 +130,10 @@ test "pending" {
         let response = await net.https_origin("https://fake.invalid").unwrap().get("/buffer")
         assert response.is_err()
     })
-    await yield_now()
+    let _ = await yield_now()
     task.close()
     trace_notify(1, "close returned")
-    await yield_now()
+    let _ = await yield_now()
     trace_census("pending")
     net.respond(200, b"late")
     trace_census("drained")
@@ -236,15 +216,15 @@ fn interrupted_join_leaves_target_open_for_scope_drain() {
         r#"
 test "join cancellation" {
     using scope = Scope.new()
-    let target = scope.spawn(async { await yield_now()
-        await yield_now()
+    let target = scope.spawn(async { let _ = await yield_now()
+        let _ = await yield_now()
         7 })
     let future = target.join()
     using joiner = scope.spawn(async { let result = await future
         assert result.is_err() })
-    await yield_now()
+    let _ = await yield_now()
     joiner.cancel()
-    await yield_now()
+    let _ = await yield_now()
 }
 "#,
         &["E_UNSUPPORTED"],
@@ -347,7 +327,7 @@ fn cleanup_refusal_traps_on_normal_return_break_and_existing_error() {
             r#"{REFUSING_RESOURCE}
 fn f() -> {signature} {{ {using}
     {body} }}
-test "cleanup refusal" {{ f()
+test "cleanup refusal" {{ let _ = f()
     trace_notify(1, "must not run") }}
 "#
         );
@@ -514,7 +494,7 @@ fn temporary_assignment_target_is_rooted_across_await() {
 object type App = { n: i53 }
 fn make() -> App { App { n: 1 } }
 test "place operand" {
-    make().n = await async { await yield_now()
+    make().n = await async { let _ = await yield_now()
         9 }
 }
 "#,
@@ -543,7 +523,6 @@ test "place operand" {
     );
 }
 
-// LANE-STUB: new prelude calls use unchecked AST until the checker lane supplies signatures.
 pub(super) fn amended_scheduler(source: &str) -> (Scheduler, u64) {
-    scheduler_for(parsed(source), Tables::default())
+    source_scheduler(source)
 }

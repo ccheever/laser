@@ -154,13 +154,10 @@ impl Evaluator<'_> {
             return result;
         }
         let name = if let Some(def) = def {
-            self.program.builtin(def).map(str::to_owned).or_else(|| {
-                if method == "clone" && !self.program.functions.contains_key(&def) {
-                    Some("derive.clone".into())
-                } else {
-                    self.program.def_name(def).map(str::to_owned)
-                }
-            })
+            self.program
+                .builtin(def)
+                .map(str::to_owned)
+                .or_else(|| self.program.def_name(def).map(str::to_owned))
         } else {
             None
         }
@@ -342,8 +339,11 @@ impl Evaluator<'_> {
                     from,
                 ));
             }
-            if let Some(result) = self.newtype_call(name, &values) {
-                return result;
+            if let Some(method) = builtin.strip_prefix("newtype.") {
+                let owner = def
+                    .and_then(|d| self.program.tables.def(d).parent)
+                    .ok_or_else(|| Trap::unsupported("checked newtype owner missing"))?;
+                return self.newtype_call(owner, method, &values);
             }
             let mut values = values;
             if builtin == "int.try_from" {
@@ -517,13 +517,14 @@ impl Evaluator<'_> {
         }
         if function.decl.is_async {
             return Ok(self.future(FutureKind::Function {
+                def,
                 decl: Box::new(function.decl),
                 env: vec![frame],
             }));
         }
         self.depth += 1;
         self.enter_env(vec![frame]);
-        let result = self.contracted_body(&function.decl);
+        let result = self.contracted_body(def, &function.decl);
         self.exit_env();
         self.depth -= 1;
         match result {
@@ -559,6 +560,12 @@ impl Evaluator<'_> {
                     .and_then(|d| self.program.builtin(d))
                     .map(str::to_owned)
                     .unwrap_or_else(|| canonical(&name));
+                if let Some(method) = name.strip_prefix("newtype.") {
+                    let owner = def
+                        .and_then(|d| self.program.tables.def(d).parent)
+                        .ok_or_else(|| Trap::unsupported("checked newtype owner missing"))?;
+                    return self.newtype_call(owner, method, &args);
+                }
                 self.intrinsic(&name, args)
             }
             _ => Err(Trap::type_error("callback").into()),
@@ -617,7 +624,7 @@ impl Evaluator<'_> {
     }
     fn await_kind(&mut self, kind: FutureKind) -> EvalResult {
         match kind {
-            FutureKind::Function { decl, env } => {
+            FutureKind::Function { def, decl, env } => {
                 if self.depth >= self.cx.world().call_limit {
                     return Err(
                         Trap::new("E_STACK_OVERFLOW", "Pilot call depth limit reached").into(),
@@ -625,7 +632,7 @@ impl Evaluator<'_> {
                 }
                 self.depth += 1;
                 self.enter_env(env);
-                let result = self.contracted_body(&decl);
+                let result = self.contracted_body(def, &decl);
                 self.exit_env();
                 self.depth -= 1;
                 result

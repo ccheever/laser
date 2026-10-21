@@ -54,8 +54,46 @@ impl Evaluator<'_> {
             }
         }
         match &e.kind {
-            // LANE-STUB: record update is handled by lane i2-sema/i2-pilot
-            ExprKind::RecordUpdate { .. } => Err(Trap::unsupported("record update").into()),
+            ExprKind::RecordUpdate { base, fields } => {
+                let def = self
+                    .program
+                    .tables
+                    .record_updates
+                    .get(&e.id)
+                    .copied()
+                    .ok_or_else(|| Trap::unsupported("checked record update missing"))?;
+                let mark = self.temp_len();
+                let result = (|| {
+                    let base = self.expr(base)?;
+                    self.temp_push(base);
+                    for field in fields {
+                        let value = if let Some(expr) = &field.value {
+                            self.expr(expr)?
+                        } else {
+                            let place = self
+                                .lookup(&field.name.name)
+                                .ok_or_else(|| Trap::new("E_UNRESOLVED_NAME", &field.name.name))?;
+                            if self.program.tables.moves.contains(&field.id) {
+                                self.cx.world().check_write(&place, true)?;
+                                self.cx.world_mut().heap.take(&place)?
+                            } else {
+                                self.cx.world().read(&place)?
+                            }
+                        };
+                        self.temp_push(value);
+                    }
+                    let mut values = self.take_operands(mark).into_iter();
+                    let base = values.next().unwrap();
+                    let updates = fields
+                        .iter()
+                        .map(|f| f.name.name.clone())
+                        .zip(values)
+                        .collect();
+                    self.record_update(def, base, updates)
+                })();
+                self.temp_truncate(mark);
+                result
+            }
             ExprKind::Lit(lit) => Ok(self.literal(lit, e.id)?),
             ExprKind::Path(path) => {
                 if path.segments.len() > 1 {

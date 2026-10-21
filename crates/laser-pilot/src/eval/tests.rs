@@ -669,7 +669,12 @@ fn default_derive_region_promotion_and_request_prelude_shape() {
             a.assert_eq(a.field(a.name("request"), "method"), a.s("GET")),
         ],
     );
-    let reports = passed(&[a.file(vec![record, test])]);
+    // This hand-built AST predates source fixtures; prelude shapes come from sema.
+    let mut diags = Diagnostics::new();
+    let tables = laser_sema::check_package(&[], &mut diags);
+    assert!(!diags.has_errors());
+    let reports = run_tests(&[a.file(vec![record, test])], &tables, None);
+    assert_eq!(reports[0].status, "passed", "{:?}", reports[0].message);
     assert!(
         reports[0]
             .trace
