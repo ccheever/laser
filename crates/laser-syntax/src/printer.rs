@@ -382,7 +382,7 @@ impl Printer<'_> {
                         VariantPayload::Unit => {}
                         VariantPayload::Tuple(ts) => out.push_str(&format!(
                             "({})",
-                            self.joined(ts, |value| self.type_text(value))
+                            self.joined(ts, |value| self.list_type_text(value))
                         )),
                         VariantPayload::Record(fs) => {
                             out.push_str(&format!(" {}", self.record_fields(fs, depth + 1)))

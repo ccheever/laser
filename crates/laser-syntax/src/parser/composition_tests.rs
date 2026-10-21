@@ -238,6 +238,23 @@ fn patch_in_an_expression_is_an_ordinary_record_path() {
 }
 
 #[test]
+fn enum_payload_fields_preserve_bounded_callbacks() {
+    let source = "enum E { V((fn() uses clock), i53) }";
+    roundtrip(source);
+    let formatted = crate::print_file(&parse(source));
+    let file = parse(&formatted);
+    let ItemKind::Enum(e) = &file.items[0].kind else {
+        panic!()
+    };
+    let VariantPayload::Tuple(fields) = &e.variants[0].payload else {
+        panic!()
+    };
+    assert_eq!(fields.len(), 2, "{formatted}");
+    assert!(matches!(&fields[0].kind, TypeKind::Fn { uses: Some(caps), .. } if caps.len() == 1));
+    assert!(matches!(&fields[1].kind, TypeKind::Path(p) if p.segments[0].name.name == "i53"));
+}
+
+#[test]
 fn composition_nodes_participate_in_identity_traversal() {
     let mut file = parse(include_str!("../../tests/fixtures/composition.lsr"));
     let mut ids = Vec::new();
