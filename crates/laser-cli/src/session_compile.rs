@@ -1,4 +1,4 @@
-use crate::{commands::Compilation, input::Inputs, query::type_name};
+use crate::{commands::Compilation, input::Inputs, session_types::RootTypes};
 use laser_core::{Json, SourceMap, diag::Diagnostics};
 use laser_pilot::eval::program::Program;
 use laser_sema::{DefId, Tables, Ty};
@@ -22,9 +22,9 @@ pub(crate) fn inputs(files: BTreeMap<String, String>) -> Inputs {
     let mut sources = SourceMap::new();
     let mut paths = Vec::new();
     for (path, text) in files {
-        // Session files may exist only in memory, so the supplied spelling is
-        // also the canonical identity.
-        paths.push(std::path::PathBuf::from(&path));
+        // Virtual sources have no filesystem identity; their module paths use
+        // normalized components while diagnostics retain the supplied spelling.
+        paths.push(crate::input::normalize(Path::new(&path)));
         sources.add(path, text);
     }
     Inputs {
@@ -61,30 +61,35 @@ pub(crate) fn expression(
             "unknown evaluation module",
         )]);
     };
-    let mut candidates = c.module_paths.iter().filter(|(_, path)| {
-        path.rsplit_once('/')
-            .map(|(d, _)| d)
-            .unwrap_or("")
-            .replace('/', ".")
-            == module
-    });
-    let Some((source_id, source_path)) = candidates.next() else {
-        return Err(vec![error(
-            "E_UNRESOLVED_NAME",
-            "evaluation module has no source files",
-        )]);
+    let candidates = c
+        .module_paths
+        .iter()
+        .flat_map(|(_, p)| Path::new(p).parent().unwrap_or(Path::new("")).ancestors())
+        .filter(|dir| dir.to_string_lossy().replace('/', ".") == module)
+        .collect::<std::collections::BTreeSet<_>>();
+    let directory = match candidates.len() {
+        1 => *candidates.first().unwrap(),
+        _ => {
+            return Err(vec![error(
+                "E_UNRESOLVED_NAME",
+                "ambiguous evaluation module",
+            )]);
+        }
     };
-    // Dotted directory spellings must identify exactly one physical module.
-    let directory = Path::new(source_path).parent().unwrap_or(Path::new(""));
-    if candidates.any(|(_, p)| Path::new(p).parent().unwrap_or(Path::new("")) != directory) {
-        return Err(vec![error(
-            "E_UNRESOLVED_NAME",
-            "ambiguous evaluation module",
-        )]);
-    }
+    let source_id = c
+        .module_paths
+        .iter()
+        .find(|(_, p)| Path::new(p).parent() == Some(directory))
+        .map(|(id, _)| *id);
     let mut parse_diags = Diagnostics::new();
     let preliminary = format!("test \"__session_eval\" {{\n{expr}\n}}\n");
-    let preliminary = laser_syntax::parse_file(*source_id, &preliminary, 0, &mut parse_diags).0;
+    let preliminary = laser_syntax::parse_file(
+        source_id.unwrap_or(laser_core::FileId(0)),
+        &preliminary,
+        0,
+        &mut parse_diags,
+    )
+    .0;
     let free = match preliminary.items.first().map(|i| &i.kind) {
         Some(ItemKind::Test(test)) => crate::session_names::free_names(&test.body),
         _ => Default::default(),
@@ -93,7 +98,7 @@ pub(crate) fn expression(
         .iter()
         .filter(|(name, _)| free.contains(*name))
         .collect::<BTreeMap<_, _>>();
-    let mut imports = BTreeMap::new();
+    let mut types = RootTypes::new(c);
     let mut bindings = vec!["caps".to_string()];
     let mut text = String::from("test \"__session_eval\" {\nlet caps = Caps.fake()\n");
     for (i, (name, _)) in roots.iter().enumerate() {
@@ -103,7 +108,7 @@ pub(crate) fn expression(
     text.push_str(expr);
     text.push_str("\n}\n");
     for (i, (_, ty)) in roots.iter().enumerate() {
-        let ty = root_type(ty, checked, module_id, &mut imports);
+        let ty = types.render(ty, module_id);
         text.push_str(&format!("fn __session_root_{i}() -> ({ty}) ! {{}} todo\n"));
     }
     let mut sm = c.inputs.sources.clone();
@@ -120,7 +125,7 @@ pub(crate) fn expression(
         .saturating_add(100_000)
         .max(next_node);
     let mut diags = Diagnostics::new();
-    let (mut file, next_node) = laser_syntax::parse_file(file_id, &text, next, &mut diags);
+    let (mut file, mut next_node) = laser_syntax::parse_file(file_id, &text, next, &mut diags);
     if file.items.len() != roots.len() + 1
         || !matches!(file.items.first().map(|i| &i.kind), Some(ItemKind::Test(_)))
     {
@@ -141,7 +146,7 @@ pub(crate) fn expression(
     file.profile = c
         .files
         .iter()
-        .find(|f| f.file == *source_id)
+        .find(|f| Some(f.file) == source_id)
         .and_then(|f| f.profile.clone());
     let ItemKind::Test(test) = &mut file.items[0].kind else {
         unreachable!()
@@ -154,15 +159,10 @@ pub(crate) fn expression(
     {
         let original = expr.clone();
         let span = expr.span;
-        let name = Ident {
+        let pat = Pattern {
             id: laser_core::NodeId(next_node),
             span,
-            name: "__session_result".into(),
-        };
-        let pat = Pattern {
-            id: laser_core::NodeId(next_node + 1),
-            span,
-            kind: PatternKind::Binding { name, sub: None },
+            kind: PatternKind::Wild,
         };
         let last = test.body.stmts.last_mut().unwrap();
         last.kind = StmtKind::Let {
@@ -175,34 +175,10 @@ pub(crate) fn expression(
     } else {
         None
     };
-    for (alias, module) in imports {
-        let span = file.span;
-        let name = Ident {
-            id: laser_core::NodeId(next_node + 2 + file.items.len() as u32),
-            span,
-            name: alias,
-        };
-        file.items.push(Item {
-            id: name.id,
-            span,
-            docs: vec![],
-            attrs: vec![],
-            is_pub: false,
-            kind: ItemKind::Import(ImportDecl {
-                module: module
-                    .split('.')
-                    .filter(|s| !s.is_empty())
-                    .map(|s| Ident {
-                        name: s.into(),
-                        ..name.clone()
-                    })
-                    .collect(),
-                kind: ImportKind::Alias(name),
-            }),
-        });
-    }
-    files.push(file);
+    next_node += 2;
     let mut paths = c.module_paths.clone();
+    types.append(&mut files, &mut sm, &mut paths, &mut next_node, &mut diags);
+    files.push(file);
     paths.push((file_id, synthetic_path));
     let tables = laser_sema::check_package_with_paths(&files, &paths, &mut diags);
     for (i, (_, expected)) in roots.iter().enumerate() {
@@ -249,77 +225,6 @@ fn error(code: &str, message: &str) -> Json {
     j.set("code", code);
     j.set("message", message);
     j
-}
-
-// @ref LLP 0001.002#3-modules-packages-and-visibility — retained nominal identities do not depend on the next eval's scope
-fn root_type(
-    ty: &Ty,
-    tables: &Tables,
-    module: DefId,
-    imports: &mut BTreeMap<String, String>,
-) -> String {
-    let recurse = |t, imports: &mut BTreeMap<String, String>| root_type(t, tables, module, imports);
-    match ty {
-        Ty::Adt { def, args } => {
-            let info = tables.def(*def);
-            let mut name = info.name.clone();
-            if info.span.is_some() && info.parent != Some(module) {
-                if let Some((path, parent)) = tables
-                    .module_paths
-                    .iter()
-                    .find(|(_, d)| Some(**d) == info.parent)
-                {
-                    let alias = format!("__session_module_{}", parent.0);
-                    imports.insert(alias.clone(), path.clone());
-                    name = format!("{alias}.{name}");
-                }
-            }
-            if !args.is_empty() {
-                name.push_str(&format!(
-                    "<{}>",
-                    args.iter()
-                        .map(|t| recurse(t, imports))
-                        .collect::<Vec<_>>()
-                        .join(", ")
-                ));
-            }
-            name
-        }
-        Ty::Tuple(ts) => format!(
-            "({})",
-            ts.iter()
-                .map(|t| recurse(t, imports))
-                .collect::<Vec<_>>()
-                .join(", ")
-        ),
-        Ty::View { mutable, elem } => format!(
-            "[]{}{}",
-            if *mutable { "mut " } else { "" },
-            recurse(elem, imports)
-        ),
-        Ty::Fn {
-            is_async,
-            params,
-            ret,
-            effects,
-        } => format!(
-            "{}fn({}) -> {} ! {{{}}}",
-            if *is_async { "async " } else { "" },
-            params
-                .iter()
-                .map(|t| recurse(t, imports))
-                .collect::<Vec<_>>()
-                .join(", "),
-            recurse(ret, imports),
-            effects
-                .effects
-                .iter()
-                .map(|e| e.name())
-                .collect::<Vec<_>>()
-                .join(", ")
-        ),
-        _ => type_name(ty, tables),
-    }
 }
 
 fn canonical_type(ty: &Ty, from: &Tables, loaded: &Tables) -> Ty {

@@ -375,6 +375,15 @@ impl Protocol {
                 if task < 0 {
                     return Err(malformed("task must be nonnegative"));
                 }
+                if !self
+                    .runtime
+                    .world()
+                    .schedule
+                    .tasks
+                    .contains_key(&(task as u64))
+                {
+                    return Err(Trap::new("E_UNSUPPORTED", "unknown task"));
+                }
                 self.deliver_net();
                 r.set("ran", self.runtime.step(task as u64)?);
             }

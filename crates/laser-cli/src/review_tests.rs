@@ -48,8 +48,8 @@ fn review2_nominal_roots_keep_their_module_and_type_arguments() {
     load(
         &mut p,
         &[
-            ("a/x.lsr", "pub object type A<T> = { n: T }"),
-            ("b/x.lsr", "pub object type A<T> = { n: T }"),
+            ("a/x.lsr", "object type A<T> = { n: T }"),
+            ("b/x.lsr", "object type A<T> = { n: T }"),
         ],
     );
     ok(&eval(&mut p, "A<i53> { n: 42 }", "x", Some("a")));
@@ -227,4 +227,109 @@ fn review2_session_tests_keep_clean_closures_with_unrelated_errors() {
         ["passed", "incomplete", "incomplete"]
     );
     assert!(!r.get("diagnostics").unwrap().as_array().unwrap().is_empty());
+}
+
+#[test]
+fn review2_private_generic_arguments_keep_identity_across_three_modules() {
+    let mut p = Protocol::new();
+    load(
+        &mut p,
+        &[
+            ("a/types.lsr", "pub object type Outer<T> = { n: T }"),
+            (
+                "b/types.lsr",
+                "import a.{Outer}\nobject type Hidden = { k: i53 }\npub fn make() -> Outer<Hidden> ! {alloc} { Outer<Hidden> { n: Hidden { k: 42 } } }",
+            ),
+            ("c/types.lsr", "object type Hidden = { k: string }"),
+        ],
+    );
+    ok(&eval(&mut p, "make()", "x", Some("b")));
+    let r = eval(&mut p, "x.n.k + 1", "answer", Some("c"));
+    ok(&r);
+    assert_eq!(r.get("value"), Some(&43i64.into()));
+    let r = eval(&mut p, "x.n.k = \"wrong\"", "wrong", Some("c"));
+    assert_eq!(r.get("ok"), Some(&false.into()));
+    assert!(r.to_string_compact().contains("E_TYPE_MISMATCH"));
+}
+
+#[test]
+fn review2_implicit_root_modules_normalized_components_and_ambiguous_directories() {
+    let mut p = Protocol::new();
+    load(
+        &mut p,
+        &[("a/b/types.lsr", "object type State = { n: i53 }")],
+    );
+    let r = eval(&mut p, "42", "answer", None);
+    ok(&r);
+    assert_eq!(r.get("value"), Some(&42i64.into()));
+    ok(&eval(&mut p, "State { n: 7 }", "state", Some("a.b")));
+    let r = eval(&mut p, "state.n", "answer", Some("a"));
+    ok(&r);
+    assert_eq!(r.get("value"), Some(&7i64.into()));
+    let mut p = Protocol::new();
+    load(
+        &mut p,
+        &[("./nested/../a\\b.lsr", "fn answer() -> i53 { 42 }")],
+    );
+    let r = eval(&mut p, "answer()", "answer", None);
+    ok(&r);
+    assert_eq!(r.get("value"), Some(&42i64.into()));
+    let mut p = Protocol::new();
+    load(
+        &mut p,
+        &[
+            ("a.b/x.lsr", "fn one() -> i53 { 1 }"),
+            ("a/b/x.lsr", "fn two() -> i53 { 2 }"),
+        ],
+    );
+    let r = eval(&mut p, "42", "answer", Some("a.b"));
+    assert_eq!(r.get("ok"), Some(&false.into()));
+    assert!(r.to_string_compact().contains("ambiguous"));
+}
+
+#[test]
+fn review2_failed_step_does_not_commit_the_old_fake_script() {
+    let mut p = Protocol::new();
+    load(&mut p, &[("main.lsr", "fn main(caps: Caps) {}")]);
+    let r = eval(
+        &mut p,
+        "let r = await caps.net.fetch(Request { method: \"GET\", url: \"/\", body: b\"\" })\nr.unwrap().status",
+        "response",
+        None,
+    );
+    ok(&r);
+    ok(&send(
+        &mut p,
+        r#"{"op":"fakes","net":[{"status":200,"body":"old"}]}"#,
+    ));
+    assert_eq!(
+        send(&mut p, r#"{"op":"step","task":999,"generation":0}"#).get("ok"),
+        Some(&false.into())
+    );
+    ok(&send(
+        &mut p,
+        r#"{"op":"fakes","net":[{"status":201,"body":"new"}]}"#,
+    ));
+    ok(&send(&mut p, r#"{"op":"step","task":0,"generation":0}"#));
+    let r = eval(&mut p, "response", "answer", None);
+    ok(&r);
+    assert_eq!(r.get("value"), Some(&201i64.into()));
+}
+
+#[test]
+fn review2_result_context_does_not_introduce_a_shadowing_binding() {
+    let mut p = Protocol::new();
+    load(&mut p, &[("main.lsr", "fn main(caps: Caps) {}")]);
+    ok(&eval(&mut p, "42", "__session_result", None));
+    let r = eval(&mut p, "__session_result + 1", "answer", None);
+    ok(&r);
+    assert_eq!(r.get("value"), Some(&43i64.into()));
+    let r = eval(
+        &mut p,
+        "let __session_result = 40\n{ __session_result + 2 }",
+        "answer",
+        None,
+    );
+    ok(&r);
+    assert_eq!(r.get("value"), Some(&42i64.into()));
 }

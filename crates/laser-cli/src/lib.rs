@@ -11,6 +11,7 @@ mod query;
 pub mod session;
 mod session_compile;
 mod session_names;
+mod session_types;
 mod test_support;
 #[path = "../why/mod.rs"]
 pub mod why;

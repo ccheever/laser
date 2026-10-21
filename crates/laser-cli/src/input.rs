@@ -108,3 +108,20 @@ fn collect(
         }
     }
 }
+
+// Components preserve a literal backslash on Unix; text replacement does not.
+pub(crate) fn normalize(path: &Path) -> PathBuf {
+    let mut normalized = PathBuf::new();
+    for component in path.components() {
+        match component {
+            std::path::Component::CurDir => (),
+            std::path::Component::ParentDir
+                if normalized.file_name().is_some_and(|p| p != "..") =>
+            {
+                normalized.pop();
+            }
+            _ => normalized.push(component.as_os_str()),
+        }
+    }
+    normalized
+}
