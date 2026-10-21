@@ -145,7 +145,7 @@ pub(crate) fn register_functions(b: &mut Builder<'_>) {
     b.function("Unresolved", "close", "", Some(Own), &[], "()", &[Trap], "unresolved.close");
     b.function("Unresolved", "recovery_id", "", Some(Default), &[], "RecoveryId", &[], "unresolved.recovery_id");
     b.function("Unresolved", "resolve", "", Some(Own), &[("status", Default, "StatusQuery")], "Future<Result<Resolution, Unresolved>>", &[Io, Async], "unresolved.resolve");
-    b.function("Unresolved", "transfer", "", Some(Own), &[("to", Default, "Handle<Resolver>")], "Result<(), Closed>", &[], "unresolved.transfer");
+    b.function("Unresolved", "transfer", "", Some(Own), &[("to", Default, "Handle<Resolver>")], "Result<(), Unresolved>", &[], "unresolved.transfer");
     b.function("Unresolved", "accept", "", Some(Own), &[("policy", Default, "Uncertainty")], "()", &[Io], "unresolved.accept");
     b.function("Resolver", "close", "", Some(Own), &[], "()", &[Trap], "resolver.close");
     b.function("Resolver", "new", "", None, &[], "Resolver", &[Alloc], "resolver.new");

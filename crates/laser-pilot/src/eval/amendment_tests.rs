@@ -150,7 +150,8 @@ test "obligations" {
     using resolver = Resolver.new()
     caps.net.lose_acknowledgement()
     let transferred = await client.delete("/write")
-    match transferred { Err(OpError.Unknown(u)) => { assert u.transfer(resolver.handle()).is_ok() }, Ok(_) => { assert false }, Err(OpError.Failed(_)) => { assert false }, Err(OpError.Cancelled) => { assert false } }
+    match transferred { Err(OpError.Unknown(u)) => { match u.transfer(resolver.handle()) { Ok(_) => {}, Err(refused) => { refused.accept(Uncertainty.Accepted("refused"))
+        assert false } } }, Ok(_) => { assert false }, Err(OpError.Failed(_)) => { assert false }, Err(OpError.Cancelled) => { assert false } }
     assert resolver.pending() == 1 as size
     caps.net.resolve_as(Resolution.Committed)
     let answers = await resolver.drain()
@@ -429,9 +430,9 @@ test "not submitted" {
 }
 #[test]
 fn refused_transfer_keeps_ownership_and_resolver_close_names_pending() {
-    // The transfer signature cannot return a refused owner. Verify the runtime's
-    // defensive restoration while pinning the checker's use-after-move rejection.
-    let (files, tables) = unchecked(
+    // A closed resolver refuses the transfer and the obligation comes back as
+    // `Err(self)`, so the caller stays accountable on the checked path (P25).
+    let outcomes = reports(
         r#"
 test "refused transfer" {
     let caps = Caps.fake()
@@ -442,14 +443,14 @@ test "refused transfer" {
     caps.net.lose_acknowledgement()
     let outcome = await client.delete("/")
     match outcome { Err(OpError.Unknown(u)) => {
-        assert u.transfer(handle).is_err()
-        u.accept(Uncertainty.Accepted("closed resolver"))
+        match u.transfer(handle) {
+            Err(again) => { again.accept(Uncertainty.Accepted("closed resolver")) },
+            Ok(_) => { assert false },
+        }
     }, Ok(_) => {assert false}, Err(OpError.Failed(_)) => {assert false}, Err(OpError.Cancelled) => {assert false} }
 }
 "#,
-        &["E_USE_AFTER_MOVE"],
     );
-    let outcomes = run_tests(&files, &tables, None);
     assert_eq!(outcomes[0].status, "passed", "{:?}", outcomes[0].message);
 
     let report=reports(r#"
@@ -459,7 +460,8 @@ test "pending close" {
     let resolver = Resolver.new()
     caps.net.lose_acknowledgement()
     let outcome = await client.delete("/")
-    match outcome { Err(OpError.Unknown(u)) => { assert u.transfer(resolver.handle()).is_ok() }, Ok(_) => {assert false}, Err(OpError.Failed(_)) => {assert false}, Err(OpError.Cancelled) => {assert false} }
+    match outcome { Err(OpError.Unknown(u)) => { match u.transfer(resolver.handle()) { Ok(_) => {}, Err(refused) => { refused.accept(Uncertainty.Accepted("refused"))
+        assert false } } }, Ok(_) => {assert false}, Err(OpError.Failed(_)) => {assert false}, Err(OpError.Cancelled) => {assert false} }
     resolver.close()
 }
 "#).remove(0);
@@ -488,7 +490,8 @@ test "resolution ownership" {
             let answer = await u.resolve(StatusQuery.Ask)
             match answer {Err(again) => {
                 assert again.recovery_id() == id
-                assert again.transfer(resolver_handle).is_ok()
+                match again.transfer(resolver_handle) { Ok(_) => {}, Err(refused) => { refused.accept(Uncertainty.Accepted("refused"))
+        assert false } }
             }, Ok(_) => {assert false}}
         }, Ok(_) => {assert false}, Err(OpError.Failed(_)) => {assert false}, Err(OpError.Cancelled) => {assert false} }
     })
@@ -498,7 +501,8 @@ test "resolution ownership" {
     assert done.is_ok()
     caps.net.lose_acknowledgement()
     let second = await client.put("/", b"x")
-    match second {Err(OpError.Unknown(u)) => {assert u.transfer(resolver.handle()).is_ok()}, Ok(_) => {assert false}, Err(OpError.Failed(_)) => {assert false}, Err(OpError.Cancelled) => {assert false}}
+    match second {Err(OpError.Unknown(u)) => {match u.transfer(resolver.handle()) { Ok(_) => {}, Err(refused) => { refused.accept(Uncertainty.Accepted("refused"))
+        assert false } }}, Ok(_) => {assert false}, Err(OpError.Failed(_)) => {assert false}, Err(OpError.Cancelled) => {assert false}}
     caps.net.resolve_as(Resolution.NotCommitted)
     caps.net.resolve_as(Resolution.Committed)
     let answers = await resolver.drain()

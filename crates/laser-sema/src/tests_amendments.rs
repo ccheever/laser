@@ -194,7 +194,7 @@ fn obligations_survive_enum_payloads_tuples_and_scope_exit() {
         &[],
     );
     errors(
-        "fn good(own u: Unresolved, owner: Handle<Resolver>) -> Result<(), Closed> { u.transfer(owner) }",
+        "fn good(own u: Unresolved, owner: Handle<Resolver>) -> Result<(), Unresolved> { u.transfer(owner) }",
         &[],
     );
     errors(

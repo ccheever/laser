@@ -349,6 +349,7 @@ caching, the evidence record, `laser edit`, and everything in v0.2.
 | P22 | `json` is a namespace type with associated functions; untyped numbers are `Number { lexeme }` with explicit checked conversions |
 | P23 | The census reports unreachable cycles as information (`unreachable_cycles`), never as a run or test failure; retention fails only through a test's own assertions and the subscriber-reachability oracle |
 | P24 | Filesystem paths in v0 are `string` values resolved under a directory capability with anchored resolution; bytes-backed `OsPath` values are deferred with the `Process` capability to v0.2 |
+| P25 | `Unresolved.transfer(own self, to: Handle<Resolver>) -> Result<(), Unresolved>`: a closed resolver refuses the transfer and the obligation comes back as `Err(self)`, so a refused transfer never loses accountability; LLP 0001.018 §3.6 writes `transfer(own self, to) ! {}` and leaves the closed-resolver case unstated, so this is the smallest total answer [inferred] |
 
 ## What this displaces and unblocks
 

@@ -187,7 +187,9 @@ pub(super) fn invoke(
                         ],
                     );
                     if !world.is_open(to) {
-                        return Ok(world.closed_result(task, to));
+                        // A refused transfer hands the obligation back: `Err(self)`.
+                        // @ref LLP 0007#second-iteration — P25
+                        return Ok(Value::err(arg(args, 0)?.clone()));
                     }
                     let pending = world
                         .resolvers

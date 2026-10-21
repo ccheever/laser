@@ -164,9 +164,6 @@ impl Evaluator<'_> {
         .unwrap_or_else(|| self.method_name(&value, method));
         let def = def.or_else(|| self.program.names.get(&name).copied());
         let mark = self.temp_len();
-        // transfer's Err(Closed) leaves the caller accountable: restore the consumed owner.
-        let transfer_owner =
-            (name == "unresolved.transfer").then(|| (place.clone(), value.clone()));
         let receiver = self.expression_argument(receiver, value, place);
         let result = self.named_call(
             &name,
@@ -175,11 +172,6 @@ impl Evaluator<'_> {
             args,
             resolution.and_then(|r| r.self_mode),
         );
-        if result.as_ref().is_ok_and(Value::is_err) {
-            if let Some((Some(place), value)) = transfer_owner {
-                self.cx.world_mut().heap.write(&place, value)?;
-            }
-        }
         self.temp_truncate(mark);
         result
     }

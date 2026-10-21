@@ -423,8 +423,10 @@ impl Unresolved {
   #[intrinsic("unresolved.recovery_id")] fn recovery_id(self) -> RecoveryId
   /// Asks the adapter; the fake answers from `resolve_as`.
   #[intrinsic("unresolved.resolve")] fn resolve(own self, status: StatusQuery) -> Future<Result<Resolution, Unresolved>> ! {io, async}
-  /// Hands the obligation to an accountable owner outside this scope.
-  #[intrinsic("unresolved.transfer")] fn transfer(own self, to: Handle<Resolver>) -> Result<(), Closed>
+  /// Hands the obligation to an accountable owner outside this scope. A closed
+  /// resolver refuses it and the obligation comes back as `Err(self)`: a
+  /// refused transfer never loses accountability.
+  #[intrinsic("unresolved.transfer")] fn transfer(own self, to: Handle<Resolver>) -> Result<(), Unresolved>
   /// Records that uncertainty is tolerated; an observable `effect` record.
   #[intrinsic("unresolved.accept")] fn accept(own self, policy: Uncertainty) ! {io}
 }
