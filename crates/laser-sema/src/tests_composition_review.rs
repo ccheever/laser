@@ -106,3 +106,22 @@ fn provision_keeps_read_facts_on_direct_and_implicit_capabilities() {
     );
     clean(&d);
 }
+
+#[test]
+fn try_conversion_records_effects_and_call_edges() {
+    let prefix = "value type A={n:i53}\nfrozen type B=A.{n}\nfn source()->Result<(),A> ! {} {Err(A {n:1})}\n";
+    let (_, d) = checked(&format!(
+        "{prefix}fn convert()->Result<(),B> ! {{}} {{source()?\n Ok(())}}"
+    ));
+    has(&d, "E_EFFECT_NOT_DECLARED");
+    assert!(d.items.iter().any(|d| {
+        d.related
+            .iter()
+            .any(|r| r.note.contains("from contributes alloc"))
+    }));
+    let (t, d) = checked(&format!(
+        "{prefix}fn convert()->Result<(),B> {{source()?\n Ok(())}}"
+    ));
+    clean(&d);
+    assert!(sig(&t, "convert").effects.contains(Effect::Alloc));
+}

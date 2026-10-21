@@ -272,21 +272,7 @@ impl Checker<'_> {
             },
         );
         let signature = self.tables.fn_sigs[&method].clone();
-        self.read_capability_transfer(method, e.span);
-        for effect in &signature.effects.effects {
-            self.effect(*effect);
-        }
-        if let Some(caller) = self.current {
-            self.calls
-                .entry(caller)
-                .or_default()
-                .push(crate::check::CallEdge {
-                    callee: method,
-                    span: e.span,
-                    provided: self.provided.clone(),
-                    effect_args: std::collections::HashMap::new(),
-                });
-        }
+        self.record_generated_call(method, e.span);
         let ret = if name == "from" {
             target
         } else {

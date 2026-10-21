@@ -486,6 +486,8 @@ impl Checker<'_> {
         let source = self.infer.resolve(source);
         let target = self.infer.resolve(target);
         if let Some(d) = self.derived_from(&source, &target, span) {
+            // @ref LLP 0001.019#3-data-shaping-two-generated-declaration-forms-and-one-derive — implicit From performs the same work as an explicit conversion
+            self.record_generated_call(d, span);
             self.tables.try_conversions.insert(node, d);
             if let Ty::Adt { args, .. } = target {
                 self.tables.try_conversion_args.insert(node, args);
@@ -500,6 +502,24 @@ impl Checker<'_> {
                     self.show(&target)
                 ),
             );
+        }
+    }
+    pub fn record_generated_call(&mut self, method: DefId, span: Span) {
+        let signature = self.tables.fn_sigs[&method].clone();
+        self.read_capability_transfer(method, span);
+        for effect in &signature.effects.effects {
+            self.effect(*effect);
+        }
+        if let Some(caller) = self.current {
+            self.calls
+                .entry(caller)
+                .or_default()
+                .push(crate::check::CallEdge {
+                    callee: method,
+                    span,
+                    provided: self.provided.clone(),
+                    effect_args: std::collections::HashMap::new(),
+                });
         }
     }
 }
