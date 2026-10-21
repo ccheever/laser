@@ -95,6 +95,11 @@ impl Checker<'_> {
     }
     pub fn require_trait(&mut self, t: &Ty, name: &str, span: Span) {
         let t = self.infer.resolve(t);
+        if crate::infer::unresolved(&t) {
+            self.pending_trait_bounds
+                .push((self.current, t, name.into(), span));
+            return;
+        }
         if !self.has_trait(&t, name, &mut HashSet::new()) {
             self.error(
                 "E_MISSING_BOUND",
@@ -109,7 +114,7 @@ impl Checker<'_> {
         name: &str,
         visited: &mut HashSet<(DefId, String)>,
     ) -> bool {
-        if matches!(t, Ty::Error | Ty::Infer(_) | Ty::Never) {
+        if matches!(t, Ty::Error | Ty::Never) {
             return true;
         }
         if name == "Schema" {

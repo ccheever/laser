@@ -7,7 +7,7 @@ use std::collections::HashSet;
 impl Checker<'_> {
     pub(crate) fn has_schema(&self, ty: &Ty, seen: &mut HashSet<DefId>) -> bool {
         match ty {
-            Ty::Error | Ty::Infer(_) | Ty::Never => true,
+            Ty::Error | Ty::Never => true,
             Ty::Bool | Ty::Int(_) | Ty::Float(_) | Ty::Str | Ty::Bytes | Ty::Unit => true,
             Ty::Param(d) => self
                 .tables

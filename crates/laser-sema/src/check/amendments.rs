@@ -397,4 +397,21 @@ impl Checker<'_> {
         }
         self.current = None;
     }
+
+    // @ref LLP 0001.018#34-functions-generics-and-dispatch — unresolved evidence is deferred until body-local inference finishes
+    pub fn finish_trait_bounds(&mut self) {
+        let owner = self.current;
+        for (current, ty, bound, span) in std::mem::take(&mut self.pending_trait_bounds) {
+            self.current = current;
+            let ty = self.infer.resolve(&ty);
+            if !self.has_trait(&ty, &bound, &mut HashSet::new()) {
+                self.error(
+                    "E_MISSING_BOUND",
+                    span,
+                    format!("{} requires trait bound {bound}", self.show(&ty)),
+                );
+            }
+        }
+        self.current = owner;
+    }
 }

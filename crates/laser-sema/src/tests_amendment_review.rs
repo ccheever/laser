@@ -200,3 +200,18 @@ fn record_update_borrows_base_through_field_evaluation() {
         &[],
     );
 }
+
+#[test]
+fn inferred_trait_bounds_are_rechecked_after_later_constraints() {
+    for source in [
+        "fn bad(caps: Caps) { let mut xs = List.empty()\n let _ = json.to_value(xs)\n xs.push(caps.clock) }",
+        "fn bad() { let mut xs = List.empty()\n xs.sort()\n xs.push(1.0) }",
+    ] {
+        let (_, d) = checked(source);
+        has(&d, "E_MISSING_BOUND");
+    }
+    errors(
+        "fn good() { let mut xs = List.empty()\n let _ = json.to_value(xs)\n xs.sort()\n xs.push(1) }",
+        &[],
+    );
+}
