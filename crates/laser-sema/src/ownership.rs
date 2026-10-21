@@ -386,7 +386,7 @@ impl Checker<'_> {
         self.projecting = old;
         ty
     }
-    fn field_place(&self, e: &Expr) -> Option<(DefId, Vec<String>)> {
+    pub fn field_place(&self, e: &Expr) -> Option<(DefId, Vec<String>)> {
         match &e.kind {
             ExprKind::Path(_) => self.place_def(e).map(|d| (d, vec![])),
             ExprKind::Field { base, name } => {
@@ -492,8 +492,11 @@ impl Checker<'_> {
         }
     }
     pub fn register_resource(&mut self, d: DefId, ty: &Ty) {
+        self.register_resource_at(d, ty, vec![]);
+    }
+    pub fn register_resource_at(&mut self, d: DefId, ty: &Ty, path: Vec<String>) {
         let mut paths = vec![];
-        self.resource_remainders(d, ty, vec![], &mut paths);
+        self.resource_remainders(d, ty, path, &mut paths);
         for path in paths {
             self.flow.resources.insert(d);
             self.flow.resource_fields.insert((d, path));
@@ -660,6 +663,13 @@ impl Checker<'_> {
         if b.terminated && !a.terminated {
             return a.clone();
         }
+        let mut closure_origins = a.closure_origins.clone();
+        for (d, sources) in &b.closure_origins {
+            let joined = closure_origins.entry(*d).or_default();
+            joined.extend(sources);
+            joined.sort();
+            joined.dedup();
+        }
         Flow {
             moved: a.moved.union(&b.moved).copied().collect(),
             partial_moves: a.partial_moves.union(&b.partial_moves).cloned().collect(),
@@ -675,6 +685,7 @@ impl Checker<'_> {
                 .chain(&b.temporaries)
                 .map(|(n, t)| (*n, t.clone()))
                 .collect(),
+            closure_origins,
             terminated: a.terminated && b.terminated,
         }
     }
@@ -766,7 +777,10 @@ impl Checker<'_> {
         self.current = Some(d);
         self.await_barrier = 0;
         self.closing_self = None;
-        self.flow = Flow::default();
+        self.flow = Flow {
+            closure_origins: saved.flow.closure_origins.clone(),
+            ..Flow::default()
+        };
         saved
     }
     fn end_closure(&mut self, e: &Expr, saved: ClosureSaved) -> EffectSet {
@@ -805,6 +819,18 @@ impl Checker<'_> {
         let (_, captures) = self.capture_stack.pop().unwrap_or_default();
         let mut captures = captures.into_iter().collect::<Vec<_>>();
         captures.sort();
+        let captured_sources = captures
+            .iter()
+            .flat_map(|d| {
+                self.flow
+                    .closure_origins
+                    .get(d)
+                    .into_iter()
+                    .flatten()
+                    .copied()
+            })
+            .collect();
+        self.captured_closures.insert(e.id, captured_sources);
         let captures = captures
             .into_iter()
             .map(|d| {
@@ -841,13 +867,21 @@ impl Checker<'_> {
         );
         effects
     }
+    pub fn bind_closure(&mut self, d: DefId, e: &Expr) {
+        let sources = self
+            .closure_origin(e)
+            .map(|n| self.closure_leaves(n))
+            .unwrap_or_default();
+        self.flow.closure_origins.insert(d, sources.clone());
+        // Declaration queries summarize assignments; checking uses the flow snapshot at each read.
+        let all = self.closure_origins.entry(d).or_default();
+        all.extend(sources);
+        all.sort();
+        all.dedup();
+    }
     pub fn closure_origin(&self, e: &Expr) -> Option<NodeId> {
-        if self.tables.closures.contains_key(&e.id) || self.closure_sources.contains_key(&e.id) {
-            Some(e.id)
-        } else {
-            self.place_def(e)
-                .and_then(|d| self.closure_origins.get(&d).copied())
-        }
+        (self.tables.closures.contains_key(&e.id) || self.closure_sources.contains_key(&e.id))
+            .then_some(e.id)
     }
     pub fn closure_leaves(&self, origin: NodeId) -> Vec<NodeId> {
         self.closure_sources
@@ -866,6 +900,10 @@ impl Checker<'_> {
             }
         }
         let origins = match &e.kind {
+            ExprKind::Path(_) => self
+                .place_def(e)
+                .and_then(|d| self.flow.closure_origins.get(&d).cloned())
+                .unwrap_or_default(),
             ExprKind::Block(b) => block_origin(self, b).into_iter().collect::<Vec<_>>(),
             ExprKind::If { then, else_, .. } => block_origin(self, then)
                 .into_iter()
@@ -927,9 +965,14 @@ impl Checker<'_> {
                 if let Some(ty) = self.tables.def_types.get(&d).cloned() {
                     self.escape_region(&ty, destination, span);
                 }
-                if let Some(origin) = self.closure_origins.get(&d).copied() {
-                    self.capture_regions(origin, destination, span, seen);
-                }
+            }
+            for origin in self
+                .captured_closures
+                .get(&node)
+                .cloned()
+                .unwrap_or_default()
+            {
+                self.capture_regions(origin, destination, span, seen);
             }
         }
     }
@@ -982,7 +1025,14 @@ impl Checker<'_> {
             .iter()
             .flat_map(|scope| scope.values())
             .filter(|d| !self.flow.moved.contains(d))
-            .filter_map(|d| self.closure_origins.get(d).copied())
+            .flat_map(|d| {
+                self.flow
+                    .closure_origins
+                    .get(d)
+                    .into_iter()
+                    .flatten()
+                    .copied()
+            })
             .collect::<Vec<_>>();
         origins.sort();
         origins.dedup();
@@ -1012,9 +1062,9 @@ impl Checker<'_> {
                 if let Some(t) = self.tables.def_types.get(&d).cloned() {
                     self.escape_region(&t, None, span);
                 }
-                if let Some(nested) = self.closure_origins.get(&d).copied() {
-                    self.escape_origin(nested, span, seen);
-                }
+            }
+            for nested in self.captured_closures.get(&n).cloned().unwrap_or_default() {
+                self.escape_origin(nested, span, seen);
             }
         }
     }

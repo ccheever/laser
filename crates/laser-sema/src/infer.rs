@@ -1,5 +1,8 @@
 //! Bounded body-local inference; no constraints escape into another item.
-use crate::{tables::DefId, types::Ty};
+use crate::{
+    tables::DefId,
+    types::{EffectSet, Ty},
+};
 use std::collections::HashMap;
 
 #[derive(Default)]
@@ -82,9 +85,108 @@ impl Infer {
                 a == b
                     && self.list(ap, bp)
                     && self.unify(ar, br)
-                    && (ae.minus(be).is_empty() || !ae.vars.is_empty() || !be.vars.is_empty())
+                    && (ae == be || !ae.vars.is_empty() || !be.vars.is_empty())
             }
             _ => false,
+        }
+    }
+    // @ref LLP 0007#checker-policy-decisions-taken-during-integration--2026-10-21 — P4 is directional, unlike inference equality
+    pub fn assignable(&mut self, got: &Ty, want: &Ty) -> bool {
+        let got = self.resolve(got);
+        let want = self.resolve(want);
+        match (&got, &want) {
+            (
+                Ty::Fn {
+                    is_async: ga,
+                    params: gp,
+                    ret: gr,
+                    effects: ge,
+                },
+                Ty::Fn {
+                    is_async: wa,
+                    params: wp,
+                    ret: wr,
+                    effects: we,
+                },
+            ) => {
+                ga == wa
+                    && gp.len() == wp.len()
+                    && gp.iter().zip(wp).all(|(g, w)| self.assignable(w, g))
+                    && self.assignable(gr, wr)
+                    && (ge.minus(we).is_empty() || !ge.vars.is_empty() || !we.vars.is_empty())
+            }
+            (Ty::Tuple(gs), Ty::Tuple(ws)) => {
+                gs.len() == ws.len() && gs.iter().zip(ws).all(|(g, w)| self.assignable(g, w))
+            }
+            // Mutable containers expose reads and writes, so their arguments are invariant.
+            _ => self.unify(&got, &want),
+        }
+    }
+    pub fn join(&mut self, a: &Ty, b: &Ty) -> Option<Ty> {
+        self.combine(a, b, true)
+    }
+    fn combine(&mut self, a: &Ty, b: &Ty, upper: bool) -> Option<Ty> {
+        let a = self.resolve(a);
+        let b = self.resolve(b);
+        if a == Ty::Never {
+            return Some(if upper { b } else { a });
+        }
+        if b == Ty::Never {
+            return Some(if upper { a } else { b });
+        }
+        match (&a, &b) {
+            (
+                Ty::Fn {
+                    is_async: aa,
+                    params: ap,
+                    ret: ar,
+                    effects: ae,
+                },
+                Ty::Fn {
+                    is_async: ba,
+                    params: bp,
+                    ret: br,
+                    effects: be,
+                },
+            ) if aa == ba && ap.len() == bp.len() => {
+                let params = ap
+                    .iter()
+                    .zip(bp)
+                    .map(|(a, b)| self.combine(a, b, !upper))
+                    .collect::<Option<Vec<_>>>()?;
+                let ret = Box::new(self.combine(ar, br, upper)?);
+                let effects = if upper {
+                    ae.union(be)
+                } else {
+                    EffectSet {
+                        effects: ae
+                            .effects
+                            .iter()
+                            .filter(|e| be.effects.contains(e))
+                            .copied()
+                            .collect(),
+                        vars: ae
+                            .vars
+                            .iter()
+                            .filter(|v| be.vars.contains(v))
+                            .copied()
+                            .collect(),
+                    }
+                };
+                Some(Ty::Fn {
+                    is_async: *aa,
+                    params,
+                    ret,
+                    effects,
+                })
+            }
+            (Ty::Tuple(a), Ty::Tuple(b)) if a.len() == b.len() => Some(Ty::Tuple(
+                a.iter()
+                    .zip(b)
+                    .map(|(a, b)| self.combine(a, b, upper))
+                    .collect::<Option<Vec<_>>>()?,
+            )),
+            _ => self.unify(&a, &b).then(|| self.resolve(&b)),
         }
     }
     fn list(&mut self, a: &[Ty], b: &[Ty]) -> bool {

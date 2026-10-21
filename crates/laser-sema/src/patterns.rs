@@ -38,8 +38,10 @@ impl Checker<'_> {
                 self.expect(&t, &ty, p.span);
             }
             // `-1` in a pattern: a literal of the scrutinee's signed integer type.
-            PatternKind::NegativeInt(_) => {
-                if !matches!(&ty, Ty::Int(k) if k.is_signed()) && !ty.is_error() {
+            PatternKind::NegativeInt(n) => {
+                if !matches!(&ty, Ty::Int(k) if k.is_signed() && *n <= k.range().0.unsigned_abs())
+                    && !ty.is_error()
+                {
                     self.error(
                         "E_TYPE_MISMATCH",
                         p.span,
@@ -158,9 +160,15 @@ impl Checker<'_> {
                     }
                     self.record(f.id, &t);
                 }
-                if !rest {
-                    for (n, _) in ts {
-                        if !seen.contains(&n) {
+                for (n, t) in ts {
+                    if !seen.contains(&n) {
+                        if *rest && !self.pattern_view && self.accountable(&t) {
+                            self.error(
+                                "E_RESOURCE_UNCLOSED",
+                                p.span,
+                                format!("record rest pattern discards accountable field {n}"),
+                            );
+                        } else if !rest {
                             self.error(
                                 "E_MISSING_FIELD",
                                 p.span,
@@ -226,14 +234,10 @@ impl Checker<'_> {
             if let Some(g) = &arm.guard {
                 self.expr(g, Some(&Ty::Bool));
             }
-            let t = if discard {
-                self.discard_expr(&arm.body)
-            } else {
-                self.expr(&arm.body, expected)
-            };
+            let t = self.branch_expr(&arm.body, expected, discard);
+            result = self.join_types(&result, &t, arm.body.span);
             if !discard {
                 self.consume(&arm.body, &t);
-                result = self.join_types(&result, &t, arm.body.span);
             }
             all_never &= t == Ty::Never;
             flows.push(self.flow.clone());
@@ -255,6 +259,13 @@ impl Checker<'_> {
         if all_never {
             Ty::Never
         } else if discard {
+            if self.accountable(&result) {
+                self.error(
+                    "E_RESOURCE_UNCLOSED",
+                    span,
+                    "discarded match result owns a resource",
+                );
+            }
             Ty::Unit
         } else {
             self.infer.resolve(&result)

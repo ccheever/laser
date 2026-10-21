@@ -4,7 +4,7 @@ use crate::{
     tables::*,
     types::*,
 };
-use laser_core::Span;
+use laser_core::{NodeId, Span};
 use laser_syntax::ast::*;
 use std::collections::HashMap;
 impl Checker<'_> {
@@ -15,6 +15,7 @@ impl Checker<'_> {
         self.expr_context(e, None, true)
     }
     fn expr_context(&mut self, e: &Expr, expected: Option<&Ty>, discard: bool) -> Ty {
+        let projecting = std::mem::take(&mut self.projecting);
         let barrier = self.await_barrier;
         // A nested statement cannot suspend while its enclosing expression retains operands.
         if !matches!(
@@ -35,7 +36,12 @@ impl Checker<'_> {
         let expected = expected.map(|t| self.infer.resolve(t));
         let ty = match &e.kind {
             ExprKind::Lit(l) => self.literal(l, expected.as_ref(), e.span),
-            ExprKind::Path(p) => self.path_value(p),
+            ExprKind::Path(p) => {
+                self.projecting = projecting;
+                let ty = self.path_value(p);
+                self.projecting = false;
+                ty
+            }
             ExprKind::Template(parts) => {
                 for p in parts {
                     if let TemplatePart::Expr(e) = p {
@@ -91,12 +97,16 @@ impl Checker<'_> {
             }
             ExprKind::Field { base, name } => {
                 let t = self.project_base(base);
-                self.check_partial_use(e);
+                if !projecting {
+                    self.check_partial_use(e);
+                }
                 self.field(&t, &name.name, name.span)
             }
             ExprKind::Index { base, index } => {
                 let t = self.project_base(base);
-                self.check_partial_use(e);
+                if !projecting {
+                    self.check_partial_use(e);
+                }
                 let (key, value) = match &t {
                     Ty::Adt { args, .. } if self.adt_name(&t) == Some("Map") => {
                         let key = args.first().cloned().unwrap_or(Ty::Error);
@@ -305,6 +315,7 @@ impl Checker<'_> {
                             let (lo, hi) = self.integer_range(expr.id).unwrap_or_else(|| a.range());
                             lo >= b.range().0 && hi <= b.range().1
                         }
+                        (Ty::Float(FloatKind::F32), Ty::Float(FloatKind::F64)) => true,
                         _ => false,
                     };
                 if a.is_error() || b.is_error() {
@@ -359,34 +370,40 @@ impl Checker<'_> {
                 self.expr(cond, Some(&Ty::Bool));
                 let initial = self.flow.clone();
                 let unit = Ty::Unit;
-                let want = if discard || else_.is_none() {
+                let want = if else_.is_none() {
                     Some(&unit)
                 } else {
                     expected.as_ref()
                 };
-                let a = if discard || else_.is_none() {
+                let a = if else_.is_none() {
                     self.discard_block(then)
                 } else {
-                    self.block(then, want)
+                    self.branch_block(then, want, discard)
                 };
                 let left = self.flow.clone();
                 self.flow = initial;
                 let b = else_
                     .as_ref()
-                    .map(|e| {
-                        if discard {
-                            self.discard_expr(e)
-                        } else {
-                            self.expr(e, want)
-                        }
-                    })
+                    .map(|e| self.branch_expr(e, want, discard))
                     .unwrap_or(Ty::Unit);
                 let right = self.flow.clone();
                 self.flow = self.merge_flow(&left, &right);
-                if discard || else_.is_none() {
+                if else_.is_none() {
                     Ty::Unit
                 } else {
-                    self.join_types(&a, &b, e.span)
+                    let joined = self.join_types(&a, &b, e.span);
+                    if discard && joined != Ty::Never {
+                        if self.accountable(&joined) {
+                            self.error(
+                                "E_RESOURCE_UNCLOSED",
+                                e.span,
+                                "discarded if result owns a resource",
+                            );
+                        }
+                        Ty::Unit
+                    } else {
+                        joined
+                    }
                 }
             }
             ExprKind::Match { scrutinee, arms } => {
@@ -421,16 +438,18 @@ impl Checker<'_> {
                 self.scopes.push(HashMap::new());
                 self.pattern(pat, &elem, false);
                 self.require_irrefutable(pat, &elem);
-                self.loop_body(label, body, Some(&Ty::Unit), false);
+                self.loop_body(e.id, label, body, Some(&Ty::Unit), false);
                 self.scopes.pop();
                 Ty::Unit
             }
             ExprKind::While { label, cond, body } => {
                 self.expr(cond, Some(&Ty::Bool));
-                self.loop_body(label, body, Some(&Ty::Unit), false);
+                self.loop_body(e.id, label, body, Some(&Ty::Unit), false);
                 Ty::Unit
             }
-            ExprKind::Loop { label, body } => self.loop_body(label, body, expected.as_ref(), true),
+            ExprKind::Loop { label, body } => {
+                self.loop_body(e.id, label, body, expected.as_ref(), true)
+            }
             ExprKind::Closure { params, body } => self.closure(e, params, body, expected.as_ref()),
             ExprKind::Async(b) => self.async_block(e, b),
             ExprKind::Await(value) => {
@@ -505,19 +524,26 @@ impl Checker<'_> {
             }
             ExprKind::Break { label, value } => {
                 let target = self.loop_target(label.as_ref(), e.span);
-                let want = target.map(|i| self.loops[i].ty.clone());
+                let want = target.and_then(|i| self.loops[i].expected.clone());
                 let t = value
                     .as_ref()
                     .map(|v| {
                         let t = self.expr(v, want.as_ref());
                         self.consume(v, &t);
+                        if let Some(n) = target {
+                            let destination = self.loops[n].destination;
+                            self.escape_region(&t, Some(destination), v.span);
+                            self.check_capture_regions(v, Some(destination));
+                            self.loops[n].values.push(v.id);
+                        }
                         t
                     })
                     .unwrap_or(Ty::Unit);
                 if let Some(n) = target {
-                    let want = self.loops[n].ty.clone();
-                    self.expect(&t, &want, e.span);
+                    let previous = self.loops[n].ty.clone();
+                    self.loops[n].ty = self.join_types(&previous, &t, e.span);
                     self.loops[n].has_break = true;
+                    self.loops[n].exits.push(self.flow.clone());
                 }
                 self.flow.terminated = true;
                 Ty::Never
@@ -683,16 +709,42 @@ impl Checker<'_> {
     }
     fn loop_body(
         &mut self,
+        node: NodeId,
         label: &Option<Ident>,
         body: &Block,
         expected: Option<&Ty>,
         unconditional: bool,
     ) -> Ty {
-        let ty = expected.cloned().unwrap_or_else(|| self.infer.fresh());
+        let ty = Ty::Never;
         let def = label
             .as_ref()
             .map(|n| self.bind(n, DefKind::Label, Ty::Unit, false, None));
+        let destination = self.tables.add_def(crate::builtins::info(
+            DefKind::Label,
+            "loop result",
+            self.current,
+        ));
+        let mut destination_regions = self.regions.clone();
+        destination_regions.extend(
+            self.scopes
+                .iter()
+                .flat_map(|scope| scope.values())
+                .filter(|d| {
+                    self.tables.def(**d).kind == DefKind::Param
+                        && self
+                            .tables
+                            .def_types
+                            .get(d)
+                            .is_some_and(|ty| self.adt_name(ty) == Some("Region"))
+                })
+                .copied(),
+        );
+        self.local_regions.insert(destination, destination_regions);
         self.loops.push(Loop {
+            destination,
+            expected: expected.cloned(),
+            values: vec![],
+            exits: vec![],
             label: label.as_ref().map(|l| l.name.clone()),
             def,
             ty: ty.clone(),
@@ -706,6 +758,38 @@ impl Checker<'_> {
         self.flow.terminated = initial.terminated;
         if let Some(lp) = self.loops.pop() {
             if lp.has_break {
+                let mut sources = lp
+                    .values
+                    .iter()
+                    .flat_map(|n| {
+                        if self.tables.closures.contains_key(n) {
+                            vec![*n]
+                        } else {
+                            self.closure_sources.get(n).cloned().unwrap_or_default()
+                        }
+                    })
+                    .collect::<Vec<_>>();
+                sources.sort();
+                sources.dedup();
+                if !sources.is_empty() {
+                    self.closure_sources.insert(node, sources);
+                }
+                let contracts = lp
+                    .values
+                    .iter()
+                    .flat_map(|n| self.tables.callables.get(n).cloned().unwrap_or_default())
+                    .collect::<Vec<_>>();
+                if !contracts.is_empty() {
+                    self.tables.callables.insert(node, contracts);
+                }
+                let exits = lp.exits.into_iter().reduce(|a, b| self.merge_flow(&a, &b));
+                if let Some(exits) = exits {
+                    self.flow = if unconditional {
+                        exits
+                    } else {
+                        self.merge_flow(&self.flow, &exits)
+                    };
+                }
                 self.infer.resolve(&lp.ty)
             } else if unconditional {
                 self.flow.terminated = true;

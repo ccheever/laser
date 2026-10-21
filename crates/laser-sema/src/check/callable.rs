@@ -128,9 +128,16 @@ impl Checker<'_> {
                 });
             }
         }
+        // Contracts retain modes and bounds; the joined type governs what every alternative accepts and returns.
+        let mut signature = first.sig;
+        for ((_, _, ty), joined) in signature.params.iter_mut().zip(params) {
+            *ty = joined.clone();
+        }
+        signature.ret = *ret.clone();
+        signature.effects = effects.clone();
         let ty = self.apply_call(
             e,
-            &first.sig,
+            &signature,
             &first.type_args.into_iter().collect(),
             None,
             args,
@@ -206,8 +213,10 @@ impl Checker<'_> {
             .iter()
             .flat_map(|n| self.tables.callables.get(n).cloned().unwrap_or_default())
             .collect::<Vec<_>>();
-        if let Some(d) = self.place_def(e) {
-            contracts.extend(self.callable_bindings.get(&d).cloned().unwrap_or_default());
+        if let ExprKind::Path(_) = &e.kind {
+            if let Some(d) = self.place_def(e) {
+                contracts.extend(self.callable_bindings.get(&d).cloned().unwrap_or_default());
+            }
         }
         if !contracts.is_empty() {
             self.validate_callable_join(&contracts, e.span);
@@ -231,8 +240,37 @@ impl Checker<'_> {
             }
             if let Some(owner) = self.current {
                 self.callable_erasures.push((owner, c.sig.def, e.span));
+                if !self
+                    .callable_bound_checks
+                    .iter()
+                    .any(|(_, node, other, _)| {
+                        *node == e.id
+                            && other.sig.def == c.sig.def
+                            && other.type_args == c.type_args
+                    })
+                {
+                    self.callable_bound_checks.push((owner, e.id, c, e.span));
+                }
             }
         }
+    }
+    pub fn finish_callable_bounds(&mut self) {
+        let current = self.current;
+        for (owner, _, contract, span) in std::mem::take(&mut self.callable_bound_checks) {
+            self.current = Some(owner);
+            for (generic, ty) in contract.type_args {
+                for bound in self
+                    .tables
+                    .bounds
+                    .get(&generic)
+                    .cloned()
+                    .unwrap_or_default()
+                {
+                    self.require_trait(&ty, &bound, span);
+                }
+            }
+        }
+        self.current = current;
     }
     pub fn finish_callable_contracts(&mut self) {
         for (owner, callee, provided, span) in self.callable_checks.clone() {

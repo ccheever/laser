@@ -206,23 +206,19 @@ impl Checker<'_> {
                 *effects = row;
             }
         }
-        for (local, node) in self.closure_origins.clone() {
-            let row = self
-                .tables
-                .closures
-                .get(&node)
-                .map(|c| c.effects.clone())
-                .or_else(|| match self.tables.ty(node) {
-                    Some(Ty::Fn { effects, .. }) => Some(effects.clone()),
-                    _ => None,
-                });
-            if let (Some(row), Some(Ty::Fn { effects, .. })) =
-                (row, self.tables.def_types.get_mut(&local))
-            {
+        for (local, sources) in self.closure_origins.clone() {
+            let row = sources
+                .iter()
+                .filter_map(|n| self.tables.closures.get(n))
+                .fold(EffectSet::empty(), |row, c| row.union(&c.effects));
+            if let Some(Ty::Fn { effects, .. }) = self.tables.def_types.get_mut(&local) {
                 *effects = row;
             }
         }
         for (node, res) in self.tables.resolutions.clone() {
+            if self.closure_sources.contains_key(&node) {
+                continue;
+            }
             let def = match res {
                 Res::Def(d) | Res::SelfValue(d) => d,
                 Res::Primitive => continue,

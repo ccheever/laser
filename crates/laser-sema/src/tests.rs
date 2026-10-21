@@ -370,3 +370,6 @@ mod parser_integration;
 
 #[path = "tests_review.rs"]
 mod review_cases;
+
+#[path = "tests_review2.rs"]
+mod review2;

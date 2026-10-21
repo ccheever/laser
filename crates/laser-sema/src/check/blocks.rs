@@ -2,6 +2,68 @@ use crate::{check::Checker, tables::*, types::*};
 use laser_syntax::ast::*;
 use std::collections::HashMap;
 impl Checker<'_> {
+    fn assignment_target(&mut self, target: &Expr) -> Ty {
+        // A write may reinitialize this place, but its parents and index operands must be live.
+        if let ExprKind::Path(p) = &target.kind {
+            let d = self.resolve_value_path(p);
+            if let Some(d) = d {
+                self.capture_def(d);
+            }
+            let ty = d
+                .and_then(|d| self.tables.def_types.get(&d).cloned())
+                .unwrap_or(Ty::Error);
+            self.record(target.id, &ty);
+            return ty;
+        }
+        let ty = self.project_base(target);
+        if let Some((d, path)) = self.field_place(target) {
+            if self.flow.partial_moves.iter().any(|(root, moved)| {
+                *root == d && moved.len() < path.len() && path.starts_with(moved)
+            }) {
+                self.error(
+                    "E_USE_AFTER_MOVE",
+                    target.span,
+                    "assignment requires a live containing place",
+                );
+            }
+        }
+        if let ExprKind::Index { base, .. } = &target.kind {
+            self.check_partial_use(base);
+        }
+        ty
+    }
+    fn replace_place(&mut self, target: &Expr, ty: &Ty) {
+        let place = self.field_place(target).or_else(|| {
+            if let ExprKind::Index { base, .. } = &target.kind {
+                self.field_place(base).map(|(d, mut path)| {
+                    path.push("[]".into());
+                    (d, path)
+                })
+            } else {
+                None
+            }
+        });
+        let Some((d, path)) = place else {
+            return;
+        };
+        if self.flow.resource_fields.iter().any(|(root, owned)| {
+            *root == d && (owned.starts_with(&path) || path.starts_with(owned))
+        }) {
+            self.error(
+                "E_RESOURCE_UNCLOSED",
+                target.span,
+                "assignment overwrites an unclosed resource",
+            );
+        }
+        if path.is_empty() {
+            self.flow.moved.remove(&d);
+        }
+        self.flow
+            .partial_moves
+            .retain(|(root, moved)| *root != d || !moved.starts_with(&path));
+        self.move_resource_place(d, &path);
+        self.register_resource_at(d, ty, path);
+    }
     fn allow_statement_await(&mut self, e: &Expr) {
         let e = if let ExprKind::Try(inner) = &e.kind {
             inner
@@ -17,6 +79,37 @@ impl Checker<'_> {
     }
     pub fn discard_block(&mut self, b: &Block) -> Ty {
         self.block_context(b, None, true)
+    }
+    pub fn branch_block(&mut self, b: &Block, expected: Option<&Ty>, discard: bool) -> Ty {
+        // @ref LLP 0007#summary — a standalone await in an unused arm is a suspension statement
+        let await_statement = b.stmts.last().is_some_and(|s| {
+            let StmtKind::Expr(e) = &s.kind else {
+                return false;
+            };
+            let e = if let ExprKind::Try(inner) = &e.kind {
+                inner
+            } else {
+                e
+            };
+            matches!(e.kind, ExprKind::Await(_))
+        });
+        if discard && await_statement {
+            self.discard_block(b)
+        } else {
+            self.block(b, expected)
+        }
+    }
+    pub fn branch_expr(&mut self, e: &Expr, expected: Option<&Ty>, discard: bool) -> Ty {
+        if let ExprKind::Block(b) = &e.kind {
+            if discard {
+                let ty = self.branch_block(b, expected, true);
+                self.record(e.id, &ty);
+                self.record_closure_sources(e);
+                self.record_callable_sources(e);
+                return ty;
+            }
+        }
+        self.expr(e, expected)
     }
     fn block_context(&mut self, b: &Block, expected: Option<&Ty>, discard: bool) -> Ty {
         self.scopes.push(HashMap::new());
@@ -94,10 +187,8 @@ impl Checker<'_> {
                 } else {
                     self.check_callable_erasure(init);
                 }
-                if let (Some(n), Some(Res::Def(d))) =
-                    (self.closure_origin(init), self.tables.res(pat.id))
-                {
-                    self.closure_origins.insert(d, n);
+                if let Some(d) = destination {
+                    self.bind_closure(d, init);
                 }
                 Ty::Unit
             }
@@ -137,21 +228,8 @@ impl Checker<'_> {
                 Ty::Unit
             }
             StmtKind::Assign { target, op, value } => {
-                // Resolving a plain assignment target does not read the old value.
-                let ty = if op.is_none() && matches!(target.kind, ExprKind::Path(_)) {
-                    if let ExprKind::Path(p) = &target.kind {
-                        let d = self.resolve_value_path(p);
-                        if let Some(d) = d {
-                            self.capture_def(d);
-                        }
-                        let ty = d
-                            .and_then(|d| self.tables.def_types.get(&d).cloned())
-                            .unwrap_or(Ty::Error);
-                        self.record(target.id, &ty);
-                        ty
-                    } else {
-                        Ty::Error
-                    }
+                let ty = if op.is_none() {
+                    self.assignment_target(target)
                 } else {
                     self.expr(target, None)
                 };
@@ -179,24 +257,12 @@ impl Checker<'_> {
                     self.effect(Effect::Trap);
                 }
                 if let Some(d) = destination {
-                    if matches!(target.kind, ExprKind::Path(_)) && self.flow.resources.contains(&d)
-                    {
-                        self.error(
-                            "E_RESOURCE_UNCLOSED",
-                            target.span,
-                            "assignment overwrites an unclosed resource",
-                        );
+                    self.replace_place(target, &t);
+                    if matches!(target.kind, ExprKind::Path(_)) {
+                        self.bind_callable(d, value);
                     }
                     if matches!(target.kind, ExprKind::Path(_)) {
-                        self.flow.moved.remove(&d);
-                        self.flow.partial_moves.retain(|(root, _)| *root != d);
-                    }
-                    if self.accountable(&t) {
-                        self.register_resource(d, &t);
-                    }
-                    self.bind_callable(d, value);
-                    if let Some(origin) = self.closure_origin(value) {
-                        self.closure_origins.insert(d, origin);
+                        self.bind_closure(d, value);
                     }
                 }
                 Ty::Unit
