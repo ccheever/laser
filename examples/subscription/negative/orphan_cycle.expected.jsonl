@@ -22,6 +22,5 @@
 {"kind":"task","task":0,"seq":5,"id":0,"action":"end","scope":null}
 {"kind":"resource","task":0,"seq":6,"id":0,"action":"close","owner":0}
 {"kind":"value","task":0,"seq":7,"value":null}
-{"kind":"retention","task":0,"seq":8,"label":"after-drain","live":0,"collectable":3,"orphan_cycles":1,"orphan_objects":[{"id":2,"kind":"object","type":561},{"id":4,"kind":"local","type":null},{"id":5,"kind":"closure","type":null}],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[]}}
-{"kind":"retention","task":0,"seq":9,"message":"orphan reference-counted cycles retain objects: [{\"id\":2,\"kind\":\"object\",\"type\":561},{\"id\":4,\"kind\":\"local\",\"type\":null},{\"id\":5,\"kind\":\"closure\",\"type\":null}]","status":"failed"}
-{"kind":"run","status":"failed"}
+{"kind":"retention","task":0,"seq":8,"label":"after-drain","live":0,"collectable":3,"unreachable_cycles":1,"unreachable_cycle_objects":[{"id":2,"kind":"object","type":841},{"id":4,"kind":"local","type":null},{"id":5,"kind":"closure","type":null}],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]}}
+{"kind":"run","status":"ok"}

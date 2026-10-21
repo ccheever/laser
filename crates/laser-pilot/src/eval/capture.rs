@@ -17,13 +17,14 @@ impl Evaluator<'_> {
                 .iter()
                 .map(|(def, mode)| {
                     self.program
-                        .def_name(*def)
-                        .map(|n| (n.to_owned(), *mode))
+                        .binding_name(*def)
+                        .map(|n| (n, *mode))
                         .ok_or_else(|| Trap::new("E_UNRESOLVED_NAME", "capture definition missing"))
                 })
                 .collect::<Result<Vec<_>, _>>()?
-        } else {
-            // LANE-STUB: replace AST capture inference when lane 2 supplies ClosureInfo for every body.
+        } else if cfg!(test) && self.program.tables.defs.is_empty() {
+            // Deliberately unchecked runtime fixtures have no checker identities.
+            // Production and partially checked programs must never infer missing captures.
             let bound = params.iter().map(|p| p.name.name.clone()).collect();
             let mut free = BTreeSet::new();
             free_expr(body, &bound, &mut free);
@@ -41,6 +42,8 @@ impl Evaluator<'_> {
                     ))
                 })
                 .collect::<Result<Vec<_>, Trap>>()?
+        } else {
+            return Err(Trap::unsupported("checked closure captures missing").into());
         };
         let mut env = BTreeMap::new();
         for (name, mode) in captures {
@@ -161,7 +164,10 @@ fn free_expr(e: &Expr, bound: &BTreeSet<String>, free: &mut BTreeSet<String>) {
                 free_expr(arg, bound, free);
             }
         }
-        ExprKind::Record { fields, .. } => {
+        ExprKind::Record { fields, .. } | ExprKind::RecordUpdate { fields, .. } => {
+            if let ExprKind::RecordUpdate { base, .. } = &e.kind {
+                free_expr(base, bound, free);
+            }
             for field in fields {
                 if let Some(value) = &field.value {
                     free_expr(value, bound, free);

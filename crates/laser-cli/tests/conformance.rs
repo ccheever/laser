@@ -67,11 +67,13 @@ fn runner_collects_failures_and_counts_unverified() {
             (
                 0,
                 "{\"kind\":\"summary\",\"command\":\"check\",\"errors\":0}\n".into(),
+                Vec::new(),
             )
         } else {
             (
                 1,
                 "{\"kind\":\"summary\",\"command\":\"check\",\"errors\":1}\n".into(),
+                Vec::new(),
             )
         })
     })
@@ -119,7 +121,7 @@ fn independent_post_state_oracle_rejects_noop_mutator() {
     )
     .unwrap();
     let error = conformance::compare(&fixture, 0, &noop).unwrap_err();
-    assert!(error.contains("stdout differs"));
+    assert!(error.contains("records differ"));
     assert!(error.contains("args"));
 }
 
@@ -163,7 +165,11 @@ fn unverified_golden_header_disagreement_fails_without_skipping_execution() {
     let mut calls = 0;
     let report = conformance::run_directory_with(&dir.0, |_| {
         calls += 1;
-        Ok((0, "{\"kind\":\"run\",\"status\":\"ok\"}\n".into()))
+        Ok((
+            0,
+            "{\"kind\":\"run\",\"status\":\"ok\"}\n".into(),
+            Vec::new(),
+        ))
     })
     .unwrap();
     assert_eq!(calls, 1);
@@ -210,4 +216,80 @@ fn subscription_negative_corpus() {
         "{}",
         report.failures.join("\n\n")
     );
+}
+
+#[test]
+fn runner_checks_inline_and_file_stdout_separately_from_records() {
+    let dir = Temp::new();
+    for (name, header) in [
+        ("inline", "\"λ\\npartial\""),
+        ("file", "output.txt"),
+        ("empty", "\"\""),
+    ] {
+        std::fs::write(dir.0.join(format!("{name}.lsr")), format!("//! mode: run\n//! expect: ok\n//! stdout: {header}\n//! note: separate streams\nfn main(caps: Caps) {{}}\n")).unwrap();
+        std::fs::write(
+            dir.0.join(format!("{name}.expected.jsonl")),
+            "{\"kind\":\"run\",\"status\":\"ok\"}\n",
+        )
+        .unwrap();
+    }
+    std::fs::write(dir.0.join("output.txt"), "λ\npartial").unwrap();
+    let execute = |fixture: &conformance::Fixture| {
+        Ok((
+            0,
+            "{\"kind\":\"run\",\"status\":\"ok\"}\n".into(),
+            if fixture.name == "empty" {
+                Vec::new()
+            } else {
+                "λ\npartial".as_bytes().to_vec()
+            },
+        ))
+    };
+    let report = conformance::run_directory_with(&dir.0, execute).unwrap();
+    assert_eq!(report.passed, 3);
+    assert!(report.failures.is_empty(), "{:?}", report.failures);
+    let report = conformance::run_directory_with(&dir.0, |_| {
+        Ok((
+            0,
+            "{\"kind\":\"run\",\"status\":\"ok\"}\n".into(),
+            "λ\npartial\n".as_bytes().to_vec(),
+        ))
+    })
+    .unwrap();
+    assert_eq!(report.failures.len(), 3);
+    assert!(
+        report
+            .failures
+            .iter()
+            .all(|e| e.contains("application stdout differs"))
+    );
+}
+
+#[test]
+fn determinism_replays_application_bytes_as_well_as_records() {
+    let dir = Temp::new();
+    std::fs::create_dir(dir.0.join("determinism")).unwrap();
+    std::fs::write(dir.0.join("determinism/replay.lsr"), "//! mode: run\n//! expect: ok\n//! stdout: \"first\"\n//! note: replay bytes\nfn main(caps: Caps) {}\n").unwrap();
+    std::fs::write(
+        dir.0.join("determinism/replay.expected.jsonl"),
+        "{\"kind\":\"run\",\"status\":\"ok\"}\n",
+    )
+    .unwrap();
+    let mut calls = 0;
+    let report = conformance::run_directory_with(&dir.0, |_| {
+        calls += 1;
+        Ok((
+            0,
+            "{\"kind\":\"run\",\"status\":\"ok\"}\n".into(),
+            if calls == 1 {
+                b"first".to_vec()
+            } else {
+                b"second".to_vec()
+            },
+        ))
+    })
+    .unwrap();
+    assert_eq!(calls, 2);
+    assert_eq!(report.failures.len(), 1);
+    assert!(report.failures[0].contains("deterministic replay differed"));
 }

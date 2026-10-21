@@ -94,6 +94,16 @@ impl Names {
     }
     fn expr(&mut self, e: &Expr) {
         match &e.kind {
+            ExprKind::RecordUpdate { base, fields } => {
+                self.expr(base);
+                for field in fields {
+                    if let Some(value) = &field.value {
+                        self.expr(value);
+                    } else {
+                        self.reference(&field.name.name);
+                    }
+                }
+            }
             ExprKind::Path(p) => {
                 if let Some(s) = p.segments.first() {
                     self.reference(&s.name.name);

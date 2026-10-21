@@ -11,7 +11,9 @@ impl Evaluator<'_> {
         match &expr.kind {
             ExprKind::Path(path) => {
                 let name = path_name(path);
-                if let Some(p) = self.lookup(&name) {
+                if path.segments.len() == 1
+                    && let Some(p) = self.path_binding(expr)
+                {
                     return Ok(p);
                 }
                 let Some(first) = path.segments.first() else {
@@ -46,6 +48,13 @@ impl Evaluator<'_> {
                         Err(_) => key,
                     };
                     Projection::Key(key)
+                } else if let Value::HashMap(xs) = &value {
+                    Projection::Key(
+                        xs.iter()
+                            .find(|(k, _)| self.cx.world().heap.equal(k, &key))
+                            .map(|(k, _)| k.clone())
+                            .unwrap_or(key),
+                    )
                 } else {
                     Projection::Index(key.as_index()?)
                 };
@@ -63,13 +72,31 @@ impl Evaluator<'_> {
     }
     pub(crate) fn is_place(&self, expr: &Expr) -> bool {
         match &expr.kind {
-            ExprKind::Path(path) => path
-                .segments
-                .first()
-                .is_some_and(|p| self.lookup(&p.name.name).is_some()),
+            ExprKind::Path(_) => self.path_binding(expr).is_some(),
             ExprKind::Field { base, .. } | ExprKind::Index { base, .. } => self.is_place(base),
             _ => false,
         }
+    }
+    fn path_binding(&self, expr: &Expr) -> Option<Place> {
+        let ExprKind::Path(path) = &expr.kind else {
+            return None;
+        };
+        if let Some(def) = self
+            .program
+            .resolved(expr.id)
+            .or_else(|| self.program.resolved(path.id))
+        {
+            if let Some(name) = self.program.binding_name(def) {
+                if name.starts_with("$def") {
+                    return self.lookup(&name);
+                }
+            }
+        }
+        self.lookup(&path_name(path)).or_else(|| {
+            path.segments
+                .first()
+                .and_then(|p| self.lookup(&p.name.name))
+        })
     }
     pub(super) fn project(&self, mut place: Place, projection: Projection) -> RuntimeResult<Place> {
         // @ref LLP 0007#checker-policy-decisions-taken-during-integration--2026-10-21 — P9 permits reading an unmoved sibling

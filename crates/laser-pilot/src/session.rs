@@ -19,10 +19,18 @@ use std::{
 pub enum Completion {
     Response { status: i64, body: Vec<u8> },
     Error(String),
+    LoseAcknowledgement,
+    Resolve { committed: bool },
 }
 impl Completion {
     fn value(self, world: &World) -> Value {
         match self {
+            Self::LoseAcknowledgement => Value::Unit,
+            Self::Resolve { committed } => Value::Enum {
+                def: crate::value::RESOLUTION,
+                variant: usize::from(!committed),
+                payload: vec![],
+            },
             Self::Response { status, body } => Value::ok(Value::Record {
                 def: world
                     .type_defs
@@ -60,6 +68,14 @@ impl Completion {
     }
 }
 
+/// Optional replacements; omitted capability state survives a new fake script.
+#[derive(Clone, Debug, Default)]
+pub struct FakeState {
+    pub random_seed: Option<u64>,
+    pub env: Option<BTreeMap<String, String>>,
+    pub fs: Option<Vec<(String, Vec<u8>)>>,
+}
+
 struct Retirement {
     generation: u64,
     operation: u64,
@@ -74,6 +90,7 @@ pub struct Session {
     outcomes: BTreeMap<TaskId, RuntimeResult<Json>>,
     script: VecDeque<Completion>,
     retirements: VecDeque<Retirement>,
+    fake_state: FakeState,
     pub trace_on: bool,
 }
 impl Default for Session {
@@ -89,6 +106,7 @@ impl Session {
             outcomes: BTreeMap::new(),
             script: VecDeque::new(),
             retirements: VecDeque::new(),
+            fake_state: FakeState::default(),
             trace_on: false,
         }
     }
@@ -100,6 +118,51 @@ impl Session {
     }
     pub fn install_net(&mut self, script: Vec<Completion>) {
         self.script.extend(script);
+    }
+    pub fn fake_state(&self) -> &FakeState {
+        &self.fake_state
+    }
+    /// Validate filesystem seeds in isolation before changing any live fake state.
+    pub fn install_fake_state(&mut self, state: FakeState) -> RuntimeResult<()> {
+        let files = if let Some(seeds) = &state.fs {
+            let mut candidate = World::default();
+            candidate.fresh_caps(false);
+            for (path, data) in seeds {
+                crate::builtins::invoke(
+                    &mut candidate,
+                    0,
+                    "fs.seed",
+                    &mut [
+                        Value::Cap(CapRef {
+                            set: 0,
+                            kind: CapKind::Fs,
+                        }),
+                        Value::string(path.as_str()),
+                        Value::Bytes(data.clone().into()),
+                    ],
+                )?;
+            }
+            Some(candidate.caps.remove(0).files)
+        } else {
+            None
+        };
+        if self.world().caps.is_empty() {
+            self.scheduler.world_mut().fresh_caps(false);
+        }
+        let caps = &mut self.scheduler.world_mut().caps[0];
+        if let Some(seed) = state.random_seed {
+            caps.random = seed;
+            self.fake_state.random_seed = Some(seed);
+        }
+        if let Some(env) = &state.env {
+            caps.env = env.clone();
+            self.fake_state.env = Some(env.clone());
+        }
+        if let Some(files) = files {
+            caps.files = files;
+            self.fake_state.fs = state.fs;
+        }
+        Ok(())
     }
     pub fn clear_trace(&mut self) {
         self.scheduler.world_mut().trace.records.clear();
@@ -175,29 +238,17 @@ impl Session {
             let value = if name == "caps" {
                 Value::Record {
                     def: program.names["Caps"],
-                    fields: vec![
-                        (
-                            "clock".into(),
-                            Value::Cap(CapRef {
-                                set: 0,
-                                kind: CapKind::Clock,
-                            }),
-                        ),
-                        (
-                            "net".into(),
-                            Value::Cap(CapRef {
-                                set: 0,
-                                kind: CapKind::Net,
-                            }),
-                        ),
-                        (
-                            "console".into(),
-                            Value::Cap(CapRef {
-                                set: 0,
-                                kind: CapKind::Console,
-                            }),
-                        ),
-                    ],
+                    fields: [
+                        ("random", CapKind::Random),
+                        ("env", CapKind::Env),
+                        ("fs", CapKind::Fs),
+                        ("clock", CapKind::Clock),
+                        ("net", CapKind::Net),
+                        ("console", CapKind::Console),
+                    ]
+                    .into_iter()
+                    .map(|(name, kind)| (name.into(), Value::Cap(CapRef { set: 0, kind })))
+                    .collect(),
                 }
             } else {
                 self.world()
@@ -307,11 +358,23 @@ impl Session {
             );
         }
         while !self.script.is_empty() {
+            if matches!(self.script.front(), Some(Completion::Resolve { .. })) {
+                let answer = self.script.pop_front().unwrap().value(self.world());
+                if self.world().caps.is_empty() {
+                    self.scheduler.world_mut().fresh_caps(false);
+                }
+                self.scheduler.world_mut().caps[0]
+                    .resolutions
+                    .push_back(answer);
+                self.scheduler.world_mut().resolve_ready(0);
+                continue;
+            }
+            let lost_ack = matches!(self.script.front(), Some(Completion::LoseAcknowledgement));
             let Some((op, cap)) = self
                 .world()
                 .operations
                 .iter()
-                .find(|(_, o)| !o.retired)
+                .find(|(_, o)| !o.retired && (!lost_ack || o.write))
                 .map(|(id, o)| (*id, o.cap))
             else {
                 break;
@@ -495,6 +558,9 @@ impl Session {
                 true,
                 self.generation(),
             ));
+            session
+                .install_fake_state(self.fake_state.clone())
+                .expect("validated fake state");
             session.script = self.script.clone();
             session.trace_on = true;
             let result = session
@@ -503,6 +569,9 @@ impl Session {
                     if let Some(error) = &session.world().failure {
                         return Err(error.clone());
                     }
+                    if session.pending_roots.is_empty() {
+                        session.world().check_obligations()?;
+                    }
                     session.outcomes.get(&task).cloned().unwrap_or_else(|| {
                         Err(Trap::new(
                             "E_ASYNC_STALLED",
@@ -510,7 +579,7 @@ impl Session {
                         ))
                     })
                 });
-            let (mut status, mut message, span) = match result {
+            let (status, message, span) = match result {
                 Ok(value)
                     if value.get("type").and_then(Json::as_str) == Some("Result")
                         && value.get("variant").and_then(Json::as_i64) == Some(1) =>
@@ -533,17 +602,7 @@ impl Session {
                 .scheduler
                 .world_mut()
                 .trace_census(0, if drained { "after-drain" } else { "stopped" });
-            if drained
-                && session.world().valid
-                && census
-                    .get("orphan_cycles")
-                    .and_then(Json::as_i64)
-                    .unwrap_or(0)
-                    != 0
-            {
-                status = "failed";
-                message = Some("orphan reference-counted cycles remain after drain".into());
-            }
+            let _ = census;
             reports.push(crate::TestReport {
                 name: name.clone(),
                 status: status.into(),
@@ -573,6 +632,7 @@ impl Session {
         self.pending_roots.clear();
         self.outcomes.clear();
         self.script.clear();
+        self.fake_state = FakeState::default();
     }
 }
 
@@ -613,19 +673,5 @@ pub fn checked_program(
     files: &[laser_syntax::ast::File],
     tables: &laser_sema::Tables,
 ) -> Arc<Program> {
-    let mut program = Program::new(files, tables);
-    // LANE-STUB: replace when lane 3 dispatches sema's builtin Clone.clone resolution.
-    // Sema resolves this method to the trait member; Pilot currently dispatches bare `clone`.
-    for index in 0..program.tables.defs.len() {
-        let def = &program.tables.defs[index];
-        if def.name == "clone"
-            && def.span.is_none()
-            && def
-                .parent
-                .is_some_and(|p| program.tables.def(p).name == "Clone")
-        {
-            program.tables.defs[index].builtin = Some("derive.clone".into());
-        }
-    }
-    Arc::new(program)
+    Arc::new(Program::new(files, tables))
 }

@@ -119,7 +119,7 @@ object type Counter = { n: i53 }
 resource Async { counter: Counter, async fn close(own self) -> Result<(), string> }
 impl Async { async fn close(own self) -> Result<(), string> {
     self.counter.n += 1
-    await yield_now()
+    let _ = await yield_now()
     Ok(())
 } }
 test "sync close shape" {
@@ -172,10 +172,10 @@ fn task_close_does_not_replace_late_body_outcome() {
             r#"
 test "detached result" {{
     using scope = Scope.new()
-    let task = scope.spawn(async {{ await yield_now()
+    let task = scope.spawn(async {{ let _ = await yield_now()
         {body} }})
     task.close()
-    await yield_now()
+    let _ = await yield_now()
 }}
 "#
         );
@@ -225,7 +225,7 @@ fn reset_retirements_do_not_consume_the_next_generations_script() {
         r#"
 test "fetch" {
     let caps = Caps.fake()
-    let response = await caps.net.fetch(Request { method: "GET", url: "fake", body: b"buffer" })
+    let response = await caps.net.https_origin("https://fake.invalid").unwrap().get("/buffer")
     assert response.unwrap().status == 200
 }
 "#,
@@ -284,7 +284,7 @@ fn automatic_async_cleanup_awaits_and_keeps_return_values_rooted() {
         r#"
 object type Boxed = { n: i53 }
 resource Async { async fn close(own self) }
-impl Async { async fn close(own self) { await yield_now() } }
+impl Async { async fn close(own self) { let _ = await yield_now() } }
 async fn returned() -> Boxed { using r = Async {}
     return Boxed { n: 9 } }
 test "async cleanup" {
@@ -322,7 +322,7 @@ test "join retention" {
     let task = scope.spawn(async { Boxed { n: 7 } })
     let future = task.join()
     scope.close()
-    await yield_now()
+    let _ = await yield_now()
     let outcome = await future
     assert outcome.unwrap().n == 7
 }
@@ -376,14 +376,14 @@ fn cancelled_join_does_not_close_a_target_that_finished_before_delivery() {
         r#"
 test "cancelled completed join" {
     using scope = Scope.new()
-    let target = scope.spawn(async { await yield_now()
+    let target = scope.spawn(async { let _ = await yield_now()
         7 })
     let future = target.join()
     using joiner = scope.spawn(async {
         let result = await future
         assert result.is_err()
     })
-    await yield_now()
+    let _ = await yield_now()
 }
 "#,
         &["E_UNSUPPORTED"],

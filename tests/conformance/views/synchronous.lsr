@@ -3,5 +3,12 @@
 //! note: LLP 0007 item 10; LLP 0001.002 §8.3: a view stays inside its call.
 //! note: P12: main takes Caps and may return unit.
 
-fn first(xs: []i53) -> i53 { xs[0] }
-fn main(caps: Caps) { assert first([1]) == 1 }
+#[id("0974e54973a8")]
+fn first(xs: []i53) -> i53 {
+  xs[0]
+}
+
+#[id("3259cbb37e3a")]
+fn main(caps: Caps) {
+  assert first([1]) == 1
+}

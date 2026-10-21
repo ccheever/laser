@@ -1,0 +1,64 @@
+// @ref LLP 0001.002#173-exact2-data-module — an explicit JSON boundary and narrowed network authority
+pub const APP_ID = "com.exact.realworld"
+pub const GRANTS = "net.fetch https://api.realworld.show\nsecret.keep realworld.jwt"
+
+#[derive(Schema)]
+pub type Article = { slug: string, title: string, favorited: bool, favorites_count: size }
+
+pub value type Store = { api_path: string }
+pub enum DataError { UnknownSource { source: string }, Arguments, Http { status: i53 }, Net(NetError), Json(JsonError) }
+
+// The portable seam has no ambient Net binding. The caller chooses its authority.
+pub async fn answer(source: string, own args: List<Value>, store: Store) -> Result<Value, DataError> ! {io, alloc, async} uses net {
+  let client = match net.https_origin("https://api.realworld.show") {
+    Ok(client) => client,
+    Err(error) => { return Err(DataError.Net(error)) },
+  }
+  let path = match source {
+    "article" => {
+      let slug = match args.get(0) {
+        Some(Value.String(slug)) => slug,
+        _ => { return Err(DataError.Arguments) },
+      }
+      `${store.api_path}/articles/${slug}`
+    },
+    "articles" => `${store.api_path}/articles`,
+    _ => { return Err(DataError.UnknownSource { source }) },
+  }
+  let fetched = await client.get(path)
+  let response = match fetched {
+    Ok(response) => response,
+    Err(error) => { return Err(DataError.Net(error)) },
+  }
+  if response.status != 200 { return Err(DataError.Http { status: response.status }) }
+  parse(source, response.body)
+}
+
+// The fake supplies the portable data slice directly: Article or List<Article>.
+pub fn parse(source: string, body: bytes) -> Result<Value, DataError> ! {alloc} {
+  match source {
+    "article" => match json.decode<Article>(body, json.limits()) {
+      Ok(article) => Ok(json.to_value(article)),
+      Err(error) => Err(DataError.Json(error)),
+    },
+    "articles" => match json.decode<List<Article>>(body, json.limits()) {
+      Ok(articles) => Ok(json.to_value(articles)),
+      Err(error) => Err(DataError.Json(error)),
+    },
+    _ => Err(DataError.UnknownSource { source }),
+  }
+}
+
+pub async fn main(caps: Caps) -> Result<(), DataError> ! {io, alloc, async} {
+  // A self-contained runnable example; tests below exercise the HTTP seam.
+  let value = parse("article", b"{\"slug\":\"laser\",\"title\":\"Laser\",\"favorited\":false,\"favorites_count\":0}")?
+  let mut out = List.empty()
+  json.print(value, out)
+  let text = match string.from_utf8(as_bytes(out)) {
+    Ok(text) => text,
+    Err(_) => { return Err(DataError.Arguments) },
+  }
+  caps.console.print(text)
+  Ok(())
+}
+fn as_bytes(buf: []u8) -> bytes { buf.to_bytes() }

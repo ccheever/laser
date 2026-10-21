@@ -12,6 +12,7 @@ pub mod fault;
 pub mod heap;
 mod inspect;
 pub mod numbers;
+mod outcomes;
 pub mod place;
 pub mod sched;
 pub mod session;

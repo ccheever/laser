@@ -2,11 +2,18 @@
 //! expect: ok
 //! note: LLP 0007 items 6–7; LLP 0001.002 §9.2: lexical provision and test fakes.
 //! note: Inspected Console.print with the SHA-256 of hello, Console.output and passed equality assertion.
-//! note: Reverified root-resource close and final retention(after-drain): reachable=0, orphan_cycles=0, pending_ops=0, pending_retained=[].
+//! note: Reverified root-resource close and final retention(after-drain): reachable=0, unreachable_cycles=0, pending_ops=0, pending_retained=[].
 
-fn hello() ! {io} uses console { console.print("hello") }
+#[id("f900c191e32f")]
+fn hello() ! {io} uses console {
+  console.print("hello")
+}
+
+#[id("026752a83614")]
 test "provided console" {
   let caps = Caps.fake()
-  provide caps.console as console { hello() }
+  provide caps.console as console {
+    hello()
+  }
   assert caps.console.output() == ["hello"]
 }

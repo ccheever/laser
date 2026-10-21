@@ -2,6 +2,7 @@ use super::*;
 use crate::{eval::program::Program, sched::Scheduler, world::World};
 use laser_sema::Tables;
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 #[test]
 fn every_prelude_intrinsic_has_a_dispatch_path() {
@@ -32,6 +33,10 @@ fn every_prelude_intrinsic_has_a_dispatch_path() {
         let task = scheduler
             .spawn_root(Box::new(move |cx| {
                 let mut evaluator = Evaluator::new(program, cx);
+                // Typed codecs require the checked instantiation in addition to dispatch.
+                evaluator
+                    .schema_types
+                    .push(laser_sema::Ty::Int(laser_sema::types::IntKind::I53));
                 let args = arguments(&mut evaluator, &name);
                 match evaluator.intrinsic(&name, args) {
                     Ok(value) => Ok(value),
@@ -71,6 +76,8 @@ fn arguments(evaluator: &mut Evaluator<'_>, name: &str) -> Vec<Value> {
             "extend" => vec![list(), list()],
             _ => vec![list(), n(), n()],
         },
+        "hashmap" => vec![Value::HashMap(vec![]), n(), n()],
+        "hashset" => vec![Value::HashSet(vec![]), n()],
         "map" => vec![Value::Map(vec![(n(), n())]), n(), n()],
         "set" => vec![Value::Set(vec![n()]), n()],
         "option" => vec![Value::some(n()), n()],
@@ -128,7 +135,8 @@ fn arguments(evaluator: &mut Evaluator<'_>, name: &str) -> Vec<Value> {
         },
         "view" => vec![list(), n()],
         "int" => vec![n(), n()],
-        "float" => vec![Value::Float(1.0), Value::Float(2.0)],
+        "float" if method == "to_fixed" => vec![Value::Float(1.0), n()],
+        "float" => vec![Value::Float(1.0), Value::Float(2.0), Value::Float(3.0)],
         "trace" if method == "census" => vec![s()],
         "trace" => vec![n(), s()],
         _ => vec![],

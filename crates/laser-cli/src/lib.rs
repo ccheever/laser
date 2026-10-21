@@ -3,13 +3,18 @@ mod args;
 mod backend;
 mod commands;
 pub mod conformance;
+mod context;
+mod divergences;
 mod format;
 mod input;
 mod nodes;
+mod obligations;
 mod output;
 mod query;
+mod query_support;
 pub mod session;
 mod session_compile;
+mod session_fakes;
 mod session_names;
 mod session_types;
 mod test_support;
@@ -19,19 +24,123 @@ pub use backend::install_stub_panic_filter;
 use std::io::{BufRead, Write};
 
 pub fn run(args: &[String], stdin: &mut dyn BufRead, stdout: &mut dyn Write) -> i32 {
+    run_with_io(args, stdin, stdout, &mut std::io::stderr())
+}
+
+/// Explicit streams let embedders preserve the same stdout contract as the executable.
+pub fn run_with_io(
+    args: &[String],
+    stdin: &mut dyn BufRead,
+    stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
+) -> i32 {
     let human = args.iter().any(|a| a == "--human");
-    let mut out = output::Output::new(stdout, human);
-    let result = args::parse(args).and_then(|command| commands::execute(command, stdin, &mut out));
+    let is_run = args
+        .iter()
+        .find(|a| !matches!(a.as_str(), "--human" | "--json"))
+        .is_some_and(|a| a == "run");
+    let parsed = args::parse(args);
+    let mut records = match &parsed {
+        Ok(args::Command::Run(source, _, Some(path))) if path != "/dev/stderr" => {
+            match open_records(source, path) {
+                Ok(file) => Some(file),
+                Err(message) => {
+                    let mut out = output::Output::new(stderr, !args.iter().any(|a| a == "--json"));
+                    emit_error(&mut out, &message);
+                    return 2;
+                }
+            }
+        }
+        _ => None,
+    };
+    // @ref LLP 0001.003#1-the-laser-command — application bytes and records have separate streams
+    let mut out = if is_run {
+        output::Output::for_run(
+            stdout,
+            stderr,
+            records.as_mut().map(|f| f as &mut dyn Write),
+            human,
+            matches!(&parsed, Ok(args::Command::Run(_, _, Some(path))) if path == "/dev/stderr"),
+            args.iter().any(|a| a == "--json"),
+        )
+    } else {
+        output::Output::new(stdout, human)
+    };
+    let result = parsed.and_then(|command| commands::execute(command, stdin, &mut out));
     let code = match result {
         Ok(code) => code,
         Err(message) => {
-            let mut record = output::record("error", &laser_core::revision_of(&[]));
-            record.set("message", message);
-            out.emit(record);
+            if is_run {
+                let mut record = output::record("error", &laser_core::revision_of(&[]));
+                record.set("message", &*message);
+                out.run_error(record);
+                out.flush();
+                return 2;
+            }
+            emit_error(&mut out, &message);
             2
         }
     };
+    out.flush();
     if out.failed() { 2 } else { code }
+}
+
+fn open_records(source: &str, path: &str) -> Result<std::fs::File, String> {
+    let overlap = || "records path would overwrite a program source file".to_owned();
+    if records_overlap_source(source, path) {
+        return Err(overlap());
+    }
+    let inputs = input::Inputs::read(&[source.to_owned()])?;
+    // Validate the opened destination before truncating: canonical paths do not identify hard links.
+    let file = std::fs::OpenOptions::new()
+        .create(true)
+        .write(true)
+        .truncate(false)
+        .open(path)
+        .map_err(|e| format!("{path}: {e}"))?;
+    let destination = file.metadata().map_err(|e| format!("{path}: {e}"))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        for source in &inputs.paths {
+            let metadata =
+                std::fs::metadata(source).map_err(|e| format!("{}: {e}", source.display()))?;
+            if (metadata.dev(), metadata.ino()) == (destination.dev(), destination.ino()) {
+                return Err(overlap());
+            }
+        }
+    }
+    if destination.is_file() {
+        file.set_len(0).map_err(|e| format!("{path}: {e}"))?;
+    }
+    Ok(file)
+}
+
+fn records_overlap_source(source: &str, records: &str) -> bool {
+    use std::path::Path;
+    let Ok(source) = Path::new(source).canonicalize() else {
+        return false;
+    };
+    let records = Path::new(records);
+    let resolved = records.canonicalize().ok().or_else(|| {
+        let parent = records
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty())
+            .unwrap_or(Path::new("."));
+        Some(parent.canonicalize().ok()?.join(records.file_name()?))
+    });
+    resolved.is_some_and(|records| {
+        records == source
+            || source.is_dir()
+                && records.starts_with(&source)
+                && records.extension().is_some_and(|ext| ext == "lsr")
+    })
+}
+
+fn emit_error(out: &mut output::Output<'_>, message: &str) {
+    let mut record = output::record("error", &laser_core::revision_of(&[]));
+    record.set("message", message);
+    out.emit(record);
 }
 
 #[cfg(test)]

@@ -1,0 +1,46 @@
+//! mode: test
+//! expect: trap E_ACCESS_CONFLICT
+//! note: P16 holds the base borrowed throughout field evaluation. Inspected E_ACCESS_CONFLICT at next(counter): it mutates counter while the update borrows it. The prior success expectation allowed this invalid mutation.
+
+#[id("a8a2c557217c")]
+value type Row = {
+  n: i53,
+  xs: List<i53>,
+}
+
+#[id("383232d952dc")]
+object type Counter = {
+  n: i53,
+}
+
+#[id("a9590e1d31f4")]
+frozen type Point = {
+  x: i53,
+  y: i53,
+}
+
+#[id("ae285a197d51")]
+fn next(counter: Counter) -> i53 {
+  counter.n += 1
+  counter.n
+}
+
+#[id("d78d1a847f32")]
+test "record updates preserve ownership and form" {
+  let original = Row {n: 1, xs: [2]}
+  let mut updated = { ..original, n: 3 }
+  updated.xs.push(4)
+  assert original.xs == [2]
+  assert updated.xs == [2, 4]
+  let counter = Counter {n: 0}
+  let separate = { ..counter, n: next(counter) }
+  assert counter.n == 1
+  assert separate.n == 1
+  assert separate != counter
+  separate.n = 9
+  assert counter.n == 1
+  let point = Point {x: 1, y: 2}
+  let moved = { ..point, x: 3 }
+  assert moved == Point {x: 3, y: 2}
+  assert point.x == 1
+}

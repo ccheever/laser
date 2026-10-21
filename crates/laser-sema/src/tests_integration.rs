@@ -302,7 +302,7 @@ async fn main(caps: Caps) {
  match closed() { Ok(_) => (), Err(Closed) => () }
  match cancelled() { Ok(_) => (), Err(Cancelled) => () }
  let t = Thing.make(1)
- await yield_now()
+ let _ = await yield_now()
 }
 "#,
         &[],
@@ -316,7 +316,7 @@ fn await_and_async_cleanup_match_pilot_boundaries() {
         &["E_AWAIT_OUTSIDE_ASYNC"],
     );
     errors(
-        "async fn good() { using scope = Scope.new()\n await yield_now() }",
+        "async fn good() { using scope = Scope.new()\n let _ = await yield_now() }",
         &[],
     );
     errors(
@@ -390,7 +390,7 @@ fn async_cleanup_is_checked_after_private_effect_inference() {
 #[test]
 fn copied_function_handles_preserve_view_capture_checks() {
     errors(
-        "fn identity(f: fn() -> i53) -> fn() -> i53 { let copy = f\n copy }",
+        "fn identity(own f: fn() -> i53) -> fn() -> i53 { let copy = f\n copy }",
         &[],
     );
     let callback = "type Callback = fn() -> i53 ! {trap}\n";
@@ -406,7 +406,7 @@ fn copied_function_handles_preserve_view_capture_checks() {
     );
     errors(
         &format!(
-            "{callback}fn identity(f: Callback) -> Callback {{ f }}\nfn bad(xs: []i53) {{ identity(|| xs[0]) }}"
+            "{callback}fn identity(own f: Callback) -> Callback {{ f }}\nfn bad(xs: []i53) {{ identity(|| xs[0]) }}"
         ),
         &["E_CLOSURE_CAPTURES_VIEW"],
     );

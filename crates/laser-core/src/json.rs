@@ -131,7 +131,10 @@ impl Json {
     /// Parse one JSON document. Trailing whitespace is allowed; anything
     /// else after the value is an error.
     pub fn parse(text: &str) -> Result<Json, JsonError> {
-        let mut p = Parser { s: text.as_bytes(), i: 0 };
+        let mut p = Parser {
+            s: text.as_bytes(),
+            i: 0,
+        };
         p.ws();
         let v = p.value()?;
         p.ws();
@@ -190,7 +193,10 @@ struct Parser<'a> {
 
 impl<'a> Parser<'a> {
     fn err(&self, message: &'static str) -> JsonError {
-        JsonError { offset: self.i, message }
+        JsonError {
+            offset: self.i,
+            message,
+        }
     }
 
     fn ws(&mut self) {
@@ -290,8 +296,11 @@ impl<'a> Parser<'a> {
         while let Some(b'0'..=b'9' | b'.' | b'e' | b'E' | b'+' | b'-') = self.peek() {
             self.i += 1;
         }
-        let text = std::str::from_utf8(&self.s[start..self.i]).map_err(|_| self.err("bad number"))?;
-        text.parse::<f64>().map(Json::Number).map_err(|_| self.err("bad number"))
+        let text =
+            std::str::from_utf8(&self.s[start..self.i]).map_err(|_| self.err("bad number"))?;
+        text.parse::<f64>()
+            .map(Json::Number)
+            .map_err(|_| self.err("bad number"))
     }
 
     fn string(&mut self) -> Result<String, JsonError> {
@@ -347,7 +356,8 @@ impl<'a> Parser<'a> {
                     if end > self.s.len() {
                         return Err(self.err("bad utf-8"));
                     }
-                    let piece = std::str::from_utf8(&self.s[start..end]).map_err(|_| self.err("bad utf-8"))?;
+                    let piece = std::str::from_utf8(&self.s[start..end])
+                        .map_err(|_| self.err("bad utf-8"))?;
                     out.push_str(piece);
                     self.i = end;
                 }
@@ -359,7 +369,8 @@ impl<'a> Parser<'a> {
         if self.i + 4 > self.s.len() {
             return Err(self.err("short \\u escape"));
         }
-        let text = std::str::from_utf8(&self.s[self.i..self.i + 4]).map_err(|_| self.err("bad \\u escape"))?;
+        let text = std::str::from_utf8(&self.s[self.i..self.i + 4])
+            .map_err(|_| self.err("bad \\u escape"))?;
         let v = u32::from_str_radix(text, 16).map_err(|_| self.err("bad \\u escape"))?;
         self.i += 4;
         Ok(v)
@@ -435,7 +446,10 @@ mod tests {
         assert_eq!(v.get("kind").unwrap().as_str(), Some("diagnostic"));
         assert_eq!(v.get("s").unwrap().as_str(), Some("a\"b\né😀"));
         let out = v.to_string_compact();
-        assert_eq!(out, r#"{"kind":"diagnostic","n":[1,2.5,-3],"s":"a\"b\né😀","t":true,"z":null}"#);
+        assert_eq!(
+            out,
+            r#"{"kind":"diagnostic","n":[1,2.5,-3],"s":"a\"b\né😀","t":true,"z":null}"#
+        );
     }
 
     #[test]

@@ -19,6 +19,8 @@ impl Evaluator<'_> {
             "string" => Some(Value::string("")),
             "bytes" => Some(Value::Bytes(Vec::new().into())),
             "List" => Some(Value::List(vec![])),
+            "HashMap" => Some(Value::HashMap(vec![])),
+            "HashSet" => Some(Value::HashSet(vec![])),
             "Map" => Some(Value::Map(vec![])),
             "Set" => Some(Value::Set(vec![])),
             "Option" => Some(Value::none()),

@@ -67,7 +67,12 @@ fn review2_pending_reassignment_keeps_value_and_type_together() {
     let mut p = Protocol::new();
     load(&mut p, &[("main.lsr", "fn main(caps: Caps) {}")]);
     ok(&eval(&mut p, "42", "x", None));
-    let r = eval(&mut p, "await caps.clock.sleep(1)\n\"new\"", "x", None);
+    let r = eval(
+        &mut p,
+        "let _ = await caps.clock.sleep(1)\n\"new\"",
+        "x",
+        None,
+    );
     ok(&r);
     assert_eq!(r.get("status").and_then(Json::as_str), Some("pending"));
     let r = eval(&mut p, "x + 1", "old", None);
@@ -114,9 +119,19 @@ fn review2_modules_are_package_directories_and_default_is_root() {
 fn review2_generation_is_required_for_live_handles() {
     let mut p = Protocol::new();
     load(&mut p, &[("main.lsr", "fn main(caps: Caps) {}")]);
-    ok(&eval(&mut p, "await caps.clock.sleep(1)\n42", "x", None));
+    ok(&eval(
+        &mut p,
+        "let _ = await caps.clock.sleep(1)\n42",
+        "x",
+        None,
+    ));
     ok(&send(&mut p, r#"{"op":"reset"}"#));
-    ok(&eval(&mut p, "await caps.clock.sleep(1)\n43", "x", None));
+    ok(&eval(
+        &mut p,
+        "let _ = await caps.clock.sleep(1)\n43",
+        "x",
+        None,
+    ));
     for op in [
         r#"{"op":"step","task":0}"#,
         r#"{"op":"clock","advance_ms":1}"#,
@@ -198,7 +213,7 @@ fn review2_fakes_replace_unused_completions() {
         &mut p,
         r#"{"op":"fakes","net":[{"status":201,"body":"new"}]}"#,
     ));
-    let fetch = "let r = await caps.net.fetch(Request { method: \"GET\", url: \"/\", body: b\"\" })\nr.unwrap().status";
+    let fetch = "let r = await caps.net.https_origin(\"https://example.com\").unwrap().get(\"/\")\nr.unwrap().status";
     let r = eval(&mut p, fetch, "first", None);
     ok(&r);
     assert_eq!(r.get("value"), Some(&201i64.into()));
@@ -293,7 +308,7 @@ fn review2_failed_step_does_not_commit_the_old_fake_script() {
     load(&mut p, &[("main.lsr", "fn main(caps: Caps) {}")]);
     let r = eval(
         &mut p,
-        "let r = await caps.net.fetch(Request { method: \"GET\", url: \"/\", body: b\"\" })\nr.unwrap().status",
+        "let r = await caps.net.https_origin(\"https://example.com\").unwrap().get(\"/\")\nr.unwrap().status",
         "response",
         None,
     );
@@ -332,4 +347,16 @@ fn review2_result_context_does_not_introduce_a_shadowing_binding() {
     );
     ok(&r);
     assert_eq!(r.get("value"), Some(&42i64.into()));
+}
+
+#[test]
+fn record_updates_bind_retained_bases_explicit_values_and_shorthand_names() {
+    let mut p = Protocol::new();
+    load(&mut p, &[("main.lsr", "object type Pair = { n: i53 }")]);
+    ok(&eval(&mut p, "Pair { n: 1 }", "p", None));
+    ok(&eval(&mut p, "7", "n", None));
+    for expression in ["{ ..p, n: 2 }.n", "{ ..p, n: n + 1 }.n", "{ ..p, n }.n"] {
+        let result = eval(&mut p, expression, "answer", None);
+        ok(&result);
+    }
 }

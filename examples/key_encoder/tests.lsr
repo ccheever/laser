@@ -1,26 +1,11 @@
 #[profile(systems)]
 
-// Hand-computed bytes, never copied from encode's output. Signed zero's sign
-// byte becomes 80; -1 becomes 7F FF...; min/max become 00.../FF... respectively.
+#[id("0627b30c1147")]
 fn cases() -> List<(Value, List<u8>)> {
-  [
-    (Value.Null, [0]),
-    (Value.Bool(false), [1, 0]),
-    (Value.Bool(true), [1, 1]),
-    (Value.Int(-9223372036854775808), [2, 0, 0, 0, 0, 0, 0, 0, 0]),
-    (Value.Int(-1), [2, 127, 255, 255, 255, 255, 255, 255, 255]),
-    (Value.Int(0), [2, 128, 0, 0, 0, 0, 0, 0, 0]),
-    (Value.Int(1), [2, 128, 0, 0, 0, 0, 0, 0, 1]),
-    (Value.Int(9223372036854775807), [2, 255, 255, 255, 255, 255, 255, 255, 255]),
-    (Value.String(""), [3, 0, 0]),
-    (Value.String("\u{0}"), [3, 0, 255, 0, 0]),
-    (Value.String("a"), [3, 97, 0, 0]),
-    (Value.String("a\u{0}"), [3, 97, 0, 255, 0, 0]),
-    (Value.String("aa"), [3, 97, 97, 0, 0]),
-    (Value.String("λ"), [3, 206, 187, 0, 0]),
-  ]
+  [(Value.Null, [0]), (Value.Bool(false), [1, 0]), (Value.Bool(true), [1, 1]), (Value.Int(-9223372036854775808), [2, 0, 0, 0, 0, 0, 0, 0, 0]), (Value.Int(-1), [2, 127, 255, 255, 255, 255, 255, 255, 255]), (Value.Int(0), [2, 128, 0, 0, 0, 0, 0, 0, 0]), (Value.Int(1), [2, 128, 0, 0, 0, 0, 0, 0, 1]), (Value.Int(9223372036854775807), [2, 255, 255, 255, 255, 255, 255, 255, 255]), (Value.String(""), [3, 0, 0]), (Value.String("\0"), [3, 0, 255, 0, 0]), (Value.String("a"), [3, 97, 0, 0]), (Value.String("a\0"), [3, 97, 0, 255, 0, 0]), (Value.String("aa"), [3, 97, 97, 0, 0]), (Value.String("λ"), [3, 206, 187, 0, 0])]
 }
 
+#[id("2a471e7ae695")]
 test "handwritten bytes and roundtrip" {
   for (value, expected) in cases() {
     let mut actual: List<u8> = List.empty()
@@ -30,6 +15,7 @@ test "handwritten bytes and roundtrip" {
   }
 }
 
+#[id("21cfeda5657d")]
 test "byte order equals value order" {
   let table = cases()
   let mut previous: Option<(Value, List<u8>)> = None
@@ -45,6 +31,7 @@ test "byte order equals value order" {
   }
 }
 
+#[id("6ae0735de95b")]
 test "tuple prefix and escaped strings" {
   let mut prefix: List<u8> = List.empty()
   let mut longer: List<u8> = List.empty()
@@ -56,6 +43,7 @@ test "tuple prefix and escaped strings" {
   assert decode(longer) == Some([Value.String("a"), Value.Null])
 }
 
+#[id("11515727a86a")]
 test "malformed input is refused" {
   assert decode([4]).is_none()
   assert decode([1]).is_none()

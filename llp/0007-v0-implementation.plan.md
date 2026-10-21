@@ -307,6 +307,85 @@ for constructor patterns is a filed issue. The `value`-default arm comparison,
 incumbent comparison, and agent-cost measurements that M1 asks for have not been
 run; v0 is the executable the comparison needs, not the comparison.
 
+## Second iteration — folding in the 2026-10-21 amendments
+
+[confirmed] ccheever, 2026-10-21 (after v0 landed): "just updated a lot of the
+design docs. can you update the language?" The amendments are the LLP 0006.035
+fold-in and the accepted round-three bundles in
+[LLP 0001.002](0001.002-fire-language.spec.md) and
+[LLP 0001.003](0001.003-fire-toolchain.spec.md), and the v0 decisions of
+[LLP 0001.018](0001.018-laser-v0-implementation.spec.md) that ccheever confirmed.
+
+[inferred] This iteration implements the language-visible amendments in the
+same lane structure: record update and owned callback parameters
+(LLP 0001.018 §3.2), `laser fmt` writing record forms (decision 36),
+`E_RESULT_DISCARDED` with `let _ = e` as the explicit discard (bundle I8),
+collision policies on collection construction (I8), the inference budget
+(§3.4), unreachable graphs as garbage with the census reporting rather than
+failing (§8.7, decision 10), the `OpError`/`Unresolved`/`Resolver` outcome
+shape with the lost-acknowledgement path through an origin-bound `HttpClient`
+(§8.8, §3.6), the `Random`, `Env`, `Fs` capabilities (§3.7), refinements and
+newtypes checked at construction (decision 22), runtime contracts labelled
+`asserted` (decision 23), the four intrinsics (decision 30), `HashMap`/
+`HashSet`/`Patch` and the iterator and formatting helpers (§6), `Schema` with
+the `json` codec under D.3 and number lexemes (decision 29, I10), the
+divergence ledger with divergence-linked diagnostics (I5), assertion failures
+reporting subexpression values (I13), `laser run`'s stdout contract (I2), the
+`storage`/`access`/`context` queries (§4.3), and `laser fmt --package` (I1).
+Not in this iteration: the Rust-shaped slice, the agent-loop comparison and
+behavioral review experiment (§7.3–7.4), `--schedules random`, Sunfish
+caching, the evidence record, `laser edit`, and everything in v0.2.
+
+[inferred] Decisions taken for this iteration, each reversible:
+
+| Id | Rule |
+|---|---|
+| P16 | In `{ ..base, f: v }`, `base` is borrowed, listed fields take the given values, unlisted fields are cloned (each must be `Clone`); an object base yields a new object identity |
+| P17 | A newtype or refinement synthesizes `T.new(v)` (traps `E_REFINEMENT` when a refinement fails), `T.try_new(v) -> Option<T>`, and `x.inner()`; when the inner type is not copyable, `new` and `try_new` take `own v` and `inner` consumes `own self`, so no hidden clone or duplicated resource occurs; it inherits `Eq`, `Ord`, `Hash`, `Clone`, `Debug`, `Display` and copyability from its inner type; no implicit conversion either way. A refinement predicate is effect-free and total by a conservative rule: no effects, no capability use, no loops, no recursion |
+| P18 | The explicit discard of a `Result` or `Option` is `let _ = e`; every other discard of those types is `E_RESULT_DISCARDED` |
+| P19 | `Unresolved` is `#[must_discharge]`: `using` and `close` on it are errors; `resolve`, `transfer`, and `accept` are its only discharges; `accept` is an observable `effect` record |
+| P20 | Reads through `HttpClient.get` report an ordinary `NetError`; writes (`post`, `put`, `delete`) report `OpError`; a cancelled write whose request was submitted completes as `Unknown`, never `Cancelled` |
+| P21 | The typed intrinsics are methods on the integer and float types (`x.popcount()`, `a.fma(b, c)`), not a `laser.intrinsics` module path |
+| P22 | `json` is a namespace type with associated functions; untyped numbers are `Number { lexeme }` with explicit checked conversions |
+| P23 | The census reports unreachable cycles as information (`unreachable_cycles`), never as a run or test failure; retention fails only through a test's own assertions and the subscriber-reachability oracle |
+| P24 | Filesystem paths in v0 are `string` values resolved under a directory capability with anchored resolution; bytes-backed `OsPath` values are deferred with the `Process` capability to v0.2 |
+| P25 | `Unresolved.transfer(own self, to: Handle<Resolver>) -> Result<(), Unresolved>`: a closed resolver refuses the transfer and the obligation comes back as `Err(self)`, so a refused transfer never loses accountability; LLP 0001.018 §3.6 writes `transfer(own self, to) ! {}` and leaves the closed-resolver case unstated, so this is the smallest total answer [inferred] |
+| P26a | `Set<T>` and `HashSet<T>` are `Schema` members when `T` is, encoded as a JSON array in iteration order and decoded by insertion; LLP 0001.000 D.3 has no set row, so this is an extension of the mapping until that table gains one. `Limits` gains `max_work: size` (parse steps), which LLP 0001.018 §3.11 requires and the first prelude omitted [inferred] |
+
+### Status — 2026-10-21, end of the second iteration
+
+[observed] Every amendment lane merged on `iter2` and landed on `main` the
+same day: 441 workspace tests pass; 98 conformance fixtures and 12
+subscription counterexamples verify against inspected goldens; the
+subscription oracle passes 15/15 (five new pending-write tests covering a
+committed write, a certified failure, and a lost acknowledgement discharged by
+acceptance, transfer to a `Resolver`, and direct resolution), the key encoder
+4/4, and the new `examples/data_module` 6/6; `laser run` leaves stdout to the
+program and writes records only to `--records`; `laser query` gained
+`storage`, `access`, `context`, and `divergences` (30 ledger entries);
+`laser fmt` writes record forms and materializes packages; 71 why pages
+exist; `npm run check` passes. Blind two-family reviews of each crate's diff
+(Sol and Grok; artifacts in the session scratchpad) produced 36 findings, all
+of which were reproduced, fixed with regressions, or rejected with a reason
+(two: the `laser resolve` script header, which is not in v0, and the set
+mapping of P26a); fix lanes `i2-cli-fix` and `i2-sema-fix` carry one commit
+per finding.
+
+[inferred] Decisions taken in this iteration beyond P16–P26a: predicate
+expressions (`requires`, `ensures`, refinement `where`) are isolated Boolean
+contexts that cannot `return` or propagate `?`; postcondition reads are
+validated against every exit's ownership state and entry observations use
+`old`; a borrowed callback may only be called or passed to a declared
+non-`own` function parameter, never to a generic `T`; type parameters and
+unresolved inference variables carry obligations in every dropping
+operation; `Schema` is never proved for an inference variable and bounds are
+rechecked after body inference; a record update holds its base borrowed
+through every replacement expression (so a replacement that mutates the
+base through an object handle is `E_ACCESS_CONFLICT`, which changed one
+fixture's expectation). Not done: everything in the "not planned" list of
+the first status section, plus the standard-library example bank for
+`query context` and the `laser resolve` header.
+
 ## What this displaces and unblocks
 
 [inferred] This moves "a compiler, runtime, or backend" and "claims that

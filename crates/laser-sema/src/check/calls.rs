@@ -125,6 +125,9 @@ impl Checker<'_> {
     }
     pub fn call(&mut self, e: &Expr, callee: &Expr, args: &[Expr], expected: Option<&Ty>) -> Ty {
         if let ExprKind::Path(path) = &callee.kind {
+            if path.segments.len() == 1 && path.segments[0].name.name == "old" {
+                return self.contract_snapshot(e, args);
+            }
             if let Some(d) = self.resolve_path(path) {
                 self.tables.resolutions.insert(callee.id, Res::Def(d));
                 if self.tables.def(d).kind == DefKind::Fn {
@@ -182,7 +185,12 @@ impl Checker<'_> {
                 let nominal = self.lookup(&first.name.name).is_some_and(|d| {
                     matches!(
                         self.tables.def(d).kind,
-                        DefKind::Record | DefKind::Enum | DefKind::Builtin | DefKind::Resource
+                        DefKind::Record
+                            | DefKind::Enum
+                            | DefKind::Builtin
+                            | DefKind::Resource
+                            | DefKind::Newtype
+                            | DefKind::Refinement
                     )
                 });
                 if nominal
@@ -444,6 +452,14 @@ impl Checker<'_> {
         expected: Option<&Ty>,
     ) -> Ty {
         let builtin = self.tables.def(sig.def).builtin.clone().unwrap_or_default();
+        self.check_obligation_intrinsic(&builtin, receiver.map(|(_, t)| t), e.span);
+        if builtin == "unresolved.close" {
+            self.error(
+                "E_RESOURCE_UNCLOSED",
+                e.span,
+                "Unresolved must be resolved, transferred, or accepted",
+            );
+        }
         if sig.self_mode.is_some() && receiver.is_none() {
             self.error("E_ARITY", e.span, "instance method requires a receiver");
         }
@@ -466,6 +482,7 @@ impl Checker<'_> {
         let mut callback_effects = EffectSet::empty();
         let mut effect_args: HashMap<DefId, EffectSet> = HashMap::new();
         let mut region_args = HashMap::new();
+        let mut returned_origins = vec![];
         for (n, a) in args.iter().enumerate() {
             let want = sig.params.get(n).map(|(_, _, t)| self.infer.resolve(t));
             let ty = if builtin == "promote" {
@@ -498,6 +515,17 @@ impl Checker<'_> {
                     "integer try_from requires a numeric primitive",
                 );
             }
+            if builtin == "newtype.try_new"
+                && n == 0
+                && self
+                    .tables
+                    .def(sig.def)
+                    .parent
+                    .is_some_and(|d| self.tables.refinements.contains_key(&d))
+                && self.contains_obligation(&ty)
+            {
+                self.error("E_RESOURCE_UNCLOSED", a.span, "a rejected refinement constructor can discard this obligation; use an ownership-preserving result");
+            }
             if let Ty::Fn { effects, .. } = &ty {
                 if !builtin.is_empty() {
                     callback_effects = callback_effects.union(effects);
@@ -513,6 +541,27 @@ impl Checker<'_> {
                 self.latent_call(a);
             }
             if let Some((parameter, mode, declared)) = sig.params.get(n) {
+                // @ref LLP 0001.018#32-lexical-structure-and-grammar — only a declared callback parameter promises no retention
+                let original = self
+                    .tables
+                    .fn_sigs
+                    .get(&sig.def)
+                    .and_then(|s| s.params.get(n))
+                    .map(|(_, _, ty)| ty)
+                    .unwrap_or(declared);
+                if (*mode == ParamMode::Own || !matches!(original, Ty::Fn { .. }))
+                    && matches!(self.infer.resolve(&result), Ty::Fn { .. })
+                {
+                    if let Some(origin) = self.closure_origin(a) {
+                        returned_origins.extend(self.closure_leaves(origin));
+                    }
+                }
+                if *mode != ParamMode::Own
+                    && !matches!(original, Ty::Fn { .. })
+                    && self.closure_borrows(a)
+                {
+                    self.error("E_VIEW_STORED", a.span, "a borrowed callback requires a declared function parameter; a generic parameter may retain it");
+                }
                 if self.adt_name(declared) == Some("Region") {
                     if let Some(actual) = self.place_def(a) {
                         region_args.insert(*parameter, actual);
@@ -524,14 +573,19 @@ impl Checker<'_> {
                         self.escape_closure(a);
                     }
                     ParamMode::Inout => self.mutable_place(a, &ty),
-                    ParamMode::Default if matches!(ty, Ty::Fn { .. }) && builtin.is_empty() => {
-                        self.escape_closure(a)
-                    }
                     _ => {}
                 }
             }
             if matches!(builtin.as_str(), "scope.spawn" | "scope_handle.spawn") {
                 self.latent_call(a);
+            }
+            self.check_obligation_argument(&builtin, n, &ty, a.span);
+            if builtin == "list.zip" && n == 0 {
+                if let Ty::Adt { args, .. } = self.infer.resolve(&ty) {
+                    if let Some(elem) = args.first() {
+                        self.require_trait(elem, "Clone", a.span);
+                    }
+                }
             }
             if builtin == "box.new" {
                 self.object_field(&ty, a.span, false);
@@ -541,13 +595,18 @@ impl Checker<'_> {
             }
             if matches!(
                 builtin.as_str(),
-                "list.push" | "list.insert" | "map.insert" | "box.new"
+                "list.push" | "list.insert" | "map.insert" | "hashmap.insert" | "box.new"
             ) {
                 self.storable(&ty, a.span, false);
                 self.escape_closure(a);
             }
         }
         let mut bindings = vars.iter().collect::<Vec<_>>();
+        if !returned_origins.is_empty() {
+            returned_origins.sort();
+            returned_origins.dedup();
+            self.closure_sources.insert(e.id, returned_origins);
+        }
         bindings.sort_by_key(|(d, _)| **d);
         for (g, t) in bindings {
             let t = self.infer.resolve(t);
@@ -670,11 +729,29 @@ impl Checker<'_> {
             "list.sort" | "map.insert" | "map.remove" | "map.get" | "map.contains" => {
                 Some((0, "Ord"))
             }
-            "list.get" | "list.first" | "list.last" | "list.slice" => Some((0, "Clone")),
+            "list.get" | "list.first" | "list.last" | "list.slice" | "list.find"
+            | "list.filter" | "list.take" | "list.skip" | "list.enumerate" | "set.to_list"
+            | "hashset.to_list" | "list.zip" => Some((0, "Clone")),
             _ => None,
         };
-        if name == "map.get" {
+        if matches!(
+            name,
+            "map.get"
+                | "hashmap.get"
+                | "map.values"
+                | "hashmap.values"
+                | "map.entries"
+                | "hashmap.entries"
+        ) {
             if let Some(t) = args.get(1) {
+                self.require_trait(t, "Clone", span);
+            }
+        }
+        if matches!(
+            name,
+            "map.keys" | "hashmap.keys" | "map.entries" | "hashmap.entries"
+        ) {
+            if let Some(t) = args.first() {
                 self.require_trait(t, "Clone", span);
             }
         }

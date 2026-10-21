@@ -2,9 +2,16 @@
 //! expect: ok
 //! note: LLP 0007 item 9; LLP 0001.002 §8.2: caller observes inout mutation.
 //! note: Inspected task end, unit value and run ok after caller asserts the inout argument changed from 1 to 2.
-//! note: Reverified root-resource close and final retention(after-drain): reachable=0, orphan_cycles=0, pending_ops=0, pending_retained=[].
+//! note: Reverified root-resource close and final retention(after-drain): reachable=0, unreachable_cycles=0, pending_ops=0, pending_retained=[].
 
-fn increment(inout n: i53) { n += 1 }
-fn main(caps: Caps) { let mut n = 1
- increment(n)
- assert n == 2 }
+#[id("a86ce475118d")]
+fn increment(inout n: i53) {
+  n += 1
+}
+
+#[id("180bf0bebba0")]
+fn main(caps: Caps) {
+  let mut n = 1
+  increment(n)
+  assert n == 2
+}

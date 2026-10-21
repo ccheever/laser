@@ -1,4 +1,7 @@
 //! @ref LLP 0007#acceptance-list — independent fixtures, all failures in one run
+//! Run fixtures compare structured records separately from application stdout.
+//! `//! stdout: "text\n"` is a JSON string; otherwise the value is a path
+//! relative to the fixture. Omission expects empty stdout. Bytes are exact.
 use crate::output::record;
 use laser_core::Json;
 use std::{
@@ -24,6 +27,7 @@ pub struct Fixture {
     pub mode: String,
     pub expect: Vec<Expectation>,
     pub unverified: bool,
+    pub stdout: Option<String>,
 }
 
 fn expectation(text: &str) -> Result<Expectation, String> {
@@ -72,6 +76,7 @@ pub fn parse_fixture(path: PathBuf, root: &Path, text: &str) -> Result<Fixture, 
     let mut expect = Vec::new();
     let mut note = false;
     let mut unverified = false;
+    let mut stdout = None;
     for line in text.lines() {
         if line.trim().is_empty() {
             continue;
@@ -90,6 +95,19 @@ pub fn parse_fixture(path: PathBuf, root: &Path, text: &str) -> Result<Fixture, 
             note |= !value.is_empty();
         } else if header == "status: unverified" {
             unverified = true;
+        } else if let Some(value) = header.strip_prefix("stdout: ") {
+            if stdout.is_some() || value.is_empty() {
+                return Err("invalid or duplicate stdout expectation".into());
+            }
+            if value.starts_with('"')
+                && Json::parse(value)
+                    .ok()
+                    .and_then(|v| v.as_str().map(str::to_owned))
+                    .is_none()
+            {
+                return Err("inline stdout must be a JSON string".into());
+            }
+            stdout = Some(value.to_owned());
         } else {
             return Err(format!("unknown fixture header `{header}`"));
         }
@@ -99,6 +117,9 @@ pub fn parse_fixture(path: PathBuf, root: &Path, text: &str) -> Result<Fixture, 
     }
     if expect.len() > 1 && !expect.iter().all(|e| matches!(e, Expectation::Error(..))) {
         return Err("only error expectations may repeat".into());
+    }
+    if stdout.is_some() && mode.as_deref() != Some("run") {
+        return Err("stdout expectations require run mode".into());
     }
     let relative = path.strip_prefix(root).unwrap_or(&path);
     let area = relative
@@ -119,6 +140,7 @@ pub fn parse_fixture(path: PathBuf, root: &Path, text: &str) -> Result<Fixture, 
         mode: mode.ok_or("fixture requires mode header")?,
         expect,
         unverified,
+        stdout,
     })
 }
 
@@ -262,21 +284,21 @@ fn records(text: &str) -> Result<Vec<Json>, String> {
         .filter(|line| !line.trim().is_empty())
         .enumerate()
         .map(|(n, line)| {
-            let value = Json::parse(line).map_err(|e| format!("stdout line {}: {e:?}", n + 1))?;
+            let value = Json::parse(line).map_err(|e| format!("records line {}: {e:?}", n + 1))?;
             if value.as_object().is_none() {
-                return Err(format!("stdout line {} is not an object", n + 1));
+                return Err(format!("records line {} is not an object", n + 1));
             }
             Ok(normalize(&value))
         })
         .collect()
 }
-pub fn compare(fixture: &Fixture, exit: i32, stdout: &str) -> Result<(), String> {
-    let actual = records(stdout)?;
+pub fn compare(fixture: &Fixture, exit: i32, record_text: &str) -> Result<(), String> {
+    let actual = records(record_text)?;
     let mut errors = expectation_errors(fixture, exit, &actual);
     if fixture.mode != "check" {
         match golden(fixture) {
             Ok(expected) if actual != expected => errors.push(format!(
-                "stdout differs\nexpected: {}\nactual: {}",
+                "records differ\nexpected: {}\nactual: {}",
                 Json::Array(expected).to_string_compact(),
                 Json::Array(actual).to_string_compact()
             )),
@@ -288,6 +310,32 @@ pub fn compare(fixture: &Fixture, exit: i32, stdout: &str) -> Result<(), String>
         Ok(())
     } else {
         Err(errors.join("\n"))
+    }
+}
+
+fn compare_stdout(fixture: &Fixture, actual: &[u8]) -> Result<(), String> {
+    if fixture.mode != "run" {
+        return Ok(());
+    }
+    let expected = match fixture.stdout.as_deref() {
+        None => Vec::new(),
+        Some(value) if value.starts_with('"') => Json::parse(value)
+            .map_err(|e| format!("invalid stdout string: {e:?}"))?
+            .as_str()
+            .ok_or("stdout must be a string")?
+            .as_bytes()
+            .to_vec(),
+        Some(value) => {
+            let path = fixture.path.parent().unwrap_or(Path::new(".")).join(value);
+            fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?
+        }
+    };
+    if expected == actual {
+        Ok(())
+    } else {
+        Err(format!(
+            "application stdout differs\nexpected: {expected:?}\nactual: {actual:?}"
+        ))
     }
 }
 
@@ -305,8 +353,9 @@ fn expectation_errors(fixture: &Fixture, exit: i32, actual: &[Json]) -> Vec<Stri
         .iter()
         .all(|e| matches!(e, Expectation::Error(..)))
     {
-        if exit != 1 {
-            errors.push(format!("expected exit 1, got {exit}"));
+        let expected_exit = if fixture.mode == "run" { 2 } else { 1 };
+        if exit != expected_exit {
+            errors.push(format!("expected exit {expected_exit}, got {exit}"));
         }
         let mut diags = actual
             .iter()
@@ -342,7 +391,7 @@ fn expectation_errors(fixture: &Fixture, exit: i32, actual: &[Json]) -> Vec<Stri
         }
     } else {
         let expected = &fixture.expect[0];
-        let expected_exit = if *expected == Expectation::Ok { 0 } else { 1 };
+        let expected_exit = expected_exit(fixture);
         if exit != expected_exit {
             errors.push(format!("expected exit {expected_exit}, got {exit}"));
         }
@@ -410,12 +459,22 @@ fn expectation_errors(fixture: &Fixture, exit: i32, actual: &[Json]) -> Vec<Stri
     errors
 }
 
+fn expected_exit(fixture: &Fixture) -> i32 {
+    match (&fixture.expect[0], fixture.mode.as_str()) {
+        (Expectation::Ok, _) => 0,
+        (Expectation::Trap(_), "run") => 101,
+        (Expectation::Incomplete, "run") => 102,
+        (Expectation::Error(..), "run") => 2,
+        _ => 1,
+    }
+}
+
 fn validate_golden(fixture: &Fixture) -> Result<(), String> {
     if fixture.mode == "check" {
         return Ok(());
     }
     let expected = golden(fixture)?;
-    let exit = i32::from(fixture.expect != [Expectation::Ok]);
+    let exit = expected_exit(fixture);
     let errors = expectation_errors(fixture, exit, &expected);
     if errors.is_empty() {
         Ok(())
@@ -434,10 +493,36 @@ pub struct Report {
     pub failures: Vec<String>,
     pub unverified_mismatches: Vec<String>,
 }
+// Each fixture gets a records channel separate from application bytes and human diagnostics.
+struct RecordsChannel(PathBuf);
+impl RecordsChannel {
+    fn new() -> Result<Self, String> {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        loop {
+            let path = std::env::temp_dir().join(format!(
+                "laser-conformance-{}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            ));
+            match fs::create_dir(&path) {
+                Ok(()) => return Ok(Self(path)),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => (),
+                Err(e) => return Err(e.to_string()),
+            }
+        }
+    }
+}
+impl Drop for RecordsChannel {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
 pub fn run_directory(binary: &Path, root: &Path) -> Result<Report, String> {
     let binary = binary.canonicalize().map_err(|e| e.to_string())?;
     run_directory_with(root, |fixture| {
-        let result = Command::new(&binary)
+        let mut command = Command::new(&binary);
+        command
             .current_dir(
                 fixture
                     .path
@@ -446,16 +531,34 @@ pub fn run_directory(binary: &Path, root: &Path) -> Result<Report, String> {
                     .unwrap_or(Path::new(".")),
             )
             .arg(&fixture.mode)
-            .arg(fixture.path.file_name().unwrap())
-            .output()
-            .map_err(|e| e.to_string())?;
-        let stdout = String::from_utf8(result.stdout).map_err(|e| e.to_string())?;
-        Ok((result.status.code().unwrap_or(-1), stdout))
+            .arg(fixture.path.file_name().unwrap());
+        let channel = if fixture.mode == "run" {
+            Some(RecordsChannel::new()?)
+        } else {
+            None
+        };
+        if let Some(channel) = &channel {
+            command
+                .arg("--records")
+                .arg(channel.0.join("records.jsonl"));
+        }
+        let result = command.output().map_err(|e| e.to_string())?;
+        let (records, stdout) = if fixture.mode == "run" {
+            (
+                fs::read(channel.as_ref().unwrap().0.join("records.jsonl"))
+                    .map_err(|e| e.to_string())?,
+                result.stdout,
+            )
+        } else {
+            (result.stdout, Vec::new())
+        };
+        let records = String::from_utf8(records).map_err(|e| e.to_string())?;
+        Ok((result.status.code().unwrap_or(-1), records, stdout))
     })
 }
 pub fn run_directory_with(
     root: &Path,
-    mut execute: impl FnMut(&Fixture) -> Result<(i32, String), String>,
+    mut execute: impl FnMut(&Fixture) -> Result<(i32, String, Vec<u8>), String>,
 ) -> Result<Report, String> {
     let fixtures = discover(root)?;
     if fixtures.is_empty() {
@@ -471,11 +574,20 @@ pub fn run_directory_with(
                 .failures
                 .push(format!("{}: {e}", fixture.path.display()));
         }
-        match execute(&fixture).and_then(|(exit, stdout)| {
-            compare(&fixture, exit, &stdout)?;
+        match execute(&fixture).and_then(|(exit, records, stdout)| {
+            let errors = [
+                compare(&fixture, exit, &records),
+                compare_stdout(&fixture, &stdout),
+            ]
+            .into_iter()
+            .filter_map(Result::err)
+            .collect::<Vec<_>>();
+            if !errors.is_empty() {
+                return Err(errors.join("\n"));
+            }
             if fixture.area == "determinism" {
                 let replay = execute(&fixture)?;
-                if replay != (exit, stdout) {
+                if replay != (exit, records, stdout) {
                     return Err("deterministic replay differed byte-for-byte".into());
                 }
             }

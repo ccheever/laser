@@ -2,7 +2,10 @@
 //! expect: trap E_DIVIDE_BY_ZERO
 //! note: LLP 0001.002 §6: integer division by zero traps.
 //! note: Inspected E_DIVIDE_BY_ZERO trap, matching runtime diagnostic after trace and run trap.
-//! note: Reverified trap epilogue without root-resource close and final retention(after-drain): reachable=0, orphan_cycles=0, pending_ops=0, pending_retained=[].
+//! note: Reverified trap epilogue without root-resource close and final retention(after-drain): reachable=0, unreachable_cycles=0, pending_ops=0, pending_retained=[].
 
-fn main(caps: Caps) { let zero = 0
- 1 / zero }
+#[id("34ebe48e63a6")]
+fn main(caps: Caps) {
+  let zero = 0
+  1 / zero
+}

@@ -1,0 +1,11 @@
+//! mode: check
+//! expect: error E_RESULT_DISCARDED
+//! expect: error E_RESULT_DISCARDED
+//! note: Both Result and Option statements require explicit discard.
+
+#[id("6bf3d7953c16")]
+fn invalid() {
+  Some(1)
+  let result: Result<i53, string> = Ok(2)
+  result
+}

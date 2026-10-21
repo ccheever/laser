@@ -1,0 +1,27 @@
+//! mode: test
+//! expect: ok
+//! note: Fake directories anchor paths, preserve narrowing, enforce write rights, and return Escapes for upward traversal.
+
+#[id("35b2863d88aa")]
+test "filesystem authority" {
+  let caps = Caps.fake()
+  caps.fs.seed("/base/sub/file", b"data")
+  let root = caps.fs.write_dir("/base").unwrap()
+  assert root.read("sub/file").unwrap() == b"data"
+  let sub = root.sub("sub").unwrap()
+  assert sub.read("../sub/file") == Err(FsError.Escapes)
+  assert root.read("../../base/sub/file") == Err(FsError.Escapes)
+  assert root.read("/base/sub/file") == Err(FsError.Escapes)
+  let reader = caps.fs.read_dir("/base").unwrap()
+  assert reader.write("new", b"x") == Err(FsError.Denied)
+  assert reader.create("new") == Err(FsError.Denied)
+  assert reader.remove("sub/file") == Err(FsError.Denied)
+  assert root.read_only().sub("sub").unwrap().write("file", b"x") == Err(FsError.Denied)
+  assert root.create("new").is_ok()
+  assert root.create("new") == Err(FsError.Exists)
+  assert root.write("new", b"x").is_ok()
+  assert root.metadata("new").unwrap().size == 1
+  assert root.list().unwrap() == ["new", "sub"]
+  assert root.remove("new").is_ok()
+  assert root.read("new") == Err(FsError.NotFound)
+}

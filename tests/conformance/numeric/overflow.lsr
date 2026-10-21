@@ -2,7 +2,10 @@
 //! expect: trap E_OVERFLOW
 //! note: LLP 0001.002 §6: i53 arithmetic traps outside the exact range.
 //! note: Inspected E_OVERFLOW trap at n + 1, matching runtime diagnostic after trace and run trap.
-//! note: Reverified trap epilogue without root-resource close and final retention(after-drain): reachable=0, orphan_cycles=0, pending_ops=0, pending_retained=[].
+//! note: Reverified trap epilogue without root-resource close and final retention(after-drain): reachable=0, unreachable_cycles=0, pending_ops=0, pending_retained=[].
 
-fn main(caps: Caps) { let n: i53 = 9007199254740991
- n + 1 }
+#[id("de38d260eaf4")]
+fn main(caps: Caps) {
+  let n: i53 = 9007199254740991
+  n + 1
+}

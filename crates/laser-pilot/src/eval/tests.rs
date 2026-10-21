@@ -259,10 +259,7 @@ fn scripted_async_fetch_sleep_scope_and_replay() {
                     a.name("scope"),
                     "spawn",
                     vec![a.async_(vec![
-                        a.let_(
-                            "response",
-                            a.await_(a.method(a.name("net"), "fetch", vec![a.s("request")])),
-                        ),
+                        a.let_("response", a.await_(a.http_get(a.name("net"), "/request"))),
                         a.assert_eq(
                             a.field(a.method(a.name("response"), "unwrap", vec![]), "status"),
                             a.n(200),
@@ -511,7 +508,7 @@ fn real_ast_closure_cycle_is_visible_to_census_and_edge_break_removes_it() {
         let cycles = scheduler
             .world()
             .census()
-            .get("orphan_cycles")
+            .get("unreachable_cycles")
             .and_then(Json::as_i64)
             .unwrap();
         assert_eq!(cycles, if break_edge { 0 } else { 1 });
@@ -663,7 +660,8 @@ fn default_derive_region_promotion_and_request_prelude_shape() {
                     "Request",
                     vec![
                         ("method", a.s("GET")),
-                        ("url", a.s("https://example.invalid")),
+                        ("origin", a.s("https://example.invalid")),
+                        ("path", a.s("/")),
                         ("body", a.expr(ExprKind::Lit(Lit::Bytes(vec![])))),
                     ],
                 ),
@@ -671,7 +669,12 @@ fn default_derive_region_promotion_and_request_prelude_shape() {
             a.assert_eq(a.field(a.name("request"), "method"), a.s("GET")),
         ],
     );
-    let reports = passed(&[a.file(vec![record, test])]);
+    // This hand-built AST predates source fixtures; prelude shapes come from sema.
+    let mut diags = Diagnostics::new();
+    let tables = laser_sema::check_package(&[], &mut diags);
+    assert!(!diags.has_errors());
+    let reports = run_tests(&[a.file(vec![record, test])], &tables, None);
+    assert_eq!(reports[0].status, "passed", "{:?}", reports[0].message);
     assert!(
         reports[0]
             .trace
@@ -690,7 +693,7 @@ fn stalled_fixture_can_be_discarded_and_child_traps_invalidate_the_fixture() {
         vec![
             a.let_("caps", a.call("Caps.fake", vec![])),
             a.using("scope", a.call("Scope.new", vec![])),
-            a.e(a.await_(a.method(a.name("caps.net"), "fetch", vec![a.s("request")]))),
+            a.e(a.await_(a.http_get(a.name("caps.net"), "/request"))),
         ],
     );
     let trapped = a.test(
@@ -961,18 +964,7 @@ fn builtin_responses_use_the_checked_nominal_record_identity() {
             a.let_(
                 "response",
                 a.method(
-                    a.await_(a.method(
-                        a.name("caps.net"),
-                        "fetch",
-                        vec![a.construct(
-                            "Request",
-                            vec![
-                                ("method", a.s("GET")),
-                                ("url", a.s("/fixture")),
-                                ("body", bytes()),
-                            ],
-                        )],
-                    )),
+                    a.await_(a.http_get(a.name("caps.net"), "/fixture")),
                     "unwrap",
                     vec![],
                 ),

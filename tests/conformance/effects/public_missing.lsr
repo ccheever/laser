@@ -2,4 +2,7 @@
 //! expect: error E_EFFECT_NOT_DECLARED
 //! note: LLP 0007 item 5; LLP 0001.002 §9: public bodies cannot widen their row.
 
-pub fn output(console: Console) ! {} { console.print("hello") }
+#[id("d668dcf7db28")]
+pub fn output(console: Console) ! {} {
+  console.print("hello")
+}

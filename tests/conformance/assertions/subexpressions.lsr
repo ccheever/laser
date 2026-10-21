@@ -1,0 +1,20 @@
+//! mode: run
+//! expect: trap E_ASSERT_FAILED
+//! note: Assertion evidence captures actual operands once and does not evaluate a short-circuited right-hand call.
+
+#[id("ea6e6ad481c1")]
+object type Counter = {
+  n: i53,
+}
+
+#[id("84dffa5f3567")]
+fn next(counter: Counter) -> i53 {
+  counter.n += 1
+  counter.n
+}
+
+#[id("9597cd51c00f")]
+fn main(caps: Caps) {
+  let counter = Counter {n: 0}
+  assert next(counter) == 2 && next(counter) == 3
+}

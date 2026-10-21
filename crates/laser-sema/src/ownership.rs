@@ -12,7 +12,20 @@ use laser_syntax::ast::*;
 use std::collections::{HashMap, HashSet};
 impl Checker<'_> {
     pub fn capability(&self, t: &Ty) -> bool {
-        matches!(self.adt_name(t), Some("Caps" | "Clock" | "Net" | "Console"))
+        matches!(
+            self.adt_name(t),
+            Some(
+                "Caps"
+                    | "Clock"
+                    | "Net"
+                    | "Console"
+                    | "Random"
+                    | "Env"
+                    | "Fs"
+                    | "Dir"
+                    | "HttpClient"
+            )
+        )
     }
     pub fn resource(&self, t: &Ty) -> bool {
         match t {
@@ -46,7 +59,12 @@ impl Checker<'_> {
                         .copied()
                         .zip(args.iter().cloned())
                         .collect();
-                    let found = args.iter().any(|t| visit(c, t, seen))
+                    let found = c
+                        .tables
+                        .newtype_inners
+                        .get(def)
+                        .is_some_and(|t| visit(c, &substitute(t, &vars), seen))
+                        || args.iter().any(|t| visit(c, t, seen))
                         || c.tables
                             .fields
                             .get(def)
@@ -65,6 +83,7 @@ impl Checker<'_> {
                     found
                 }
                 Ty::Tuple(ts) => ts.iter().any(|t| visit(c, t, seen)),
+                Ty::Array(_, elem) => visit(c, elem, seen),
                 Ty::Region { inner, .. } => visit(c, inner, seen),
                 _ => false,
             }
@@ -76,6 +95,11 @@ impl Checker<'_> {
     }
     pub fn require_trait(&mut self, t: &Ty, name: &str, span: Span) {
         let t = self.infer.resolve(t);
+        if crate::infer::unresolved(&t) {
+            self.pending_trait_bounds
+                .push((self.current, t, name.into(), span));
+            return;
+        }
         if !self.has_trait(&t, name, &mut HashSet::new()) {
             self.error(
                 "E_MISSING_BOUND",
@@ -84,9 +108,17 @@ impl Checker<'_> {
             );
         }
     }
-    fn has_trait(&self, t: &Ty, name: &str, visited: &mut HashSet<(DefId, String)>) -> bool {
-        if matches!(t, Ty::Error | Ty::Infer(_) | Ty::Never) {
+    pub(crate) fn has_trait(
+        &self,
+        t: &Ty,
+        name: &str,
+        visited: &mut HashSet<(DefId, String)>,
+    ) -> bool {
+        if matches!(t, Ty::Error | Ty::Never) {
             return true;
+        }
+        if name == "Schema" {
+            return self.has_schema(t, &mut HashSet::new());
         }
         if !["Eq", "Ord", "Clone", "Debug", "Display", "Default", "Hash"].contains(&name) {
             return false;
@@ -101,9 +133,30 @@ impl Checker<'_> {
             Ty::Float(_) => !matches!(name, "Ord" | "Hash"),
             Ty::Fn { .. } => name == "Clone",
             Ty::Tuple(ts) => ts.iter().all(|t| self.has_trait(t, name, visited)),
+            Ty::Array(_, elem) => self.has_trait(elem, name, visited),
             Ty::Region { inner, .. } => self.has_trait(inner, name, visited),
             Ty::Adt { def, args } => {
                 let info = self.tables.def(*def);
+                if let Some(inner) = self.tables.newtype_inners.get(def) {
+                    if name == "Default" {
+                        return false;
+                    }
+                    if !visited.insert((*def, name.into())) {
+                        return false;
+                    }
+                    let vars = self
+                        .tables
+                        .generics
+                        .get(def)
+                        .into_iter()
+                        .flatten()
+                        .copied()
+                        .zip(args.iter().cloned())
+                        .collect();
+                    let good = self.has_trait(&substitute(inner, &vars), name, visited);
+                    visited.remove(&(*def, name.into()));
+                    return good;
+                }
                 let builtin = info.span.is_none();
                 if self.adt_name(t) == Some("Future") {
                     return false;
@@ -141,7 +194,7 @@ impl Checker<'_> {
                     .copied()
                     .zip(args.iter().cloned())
                     .collect();
-                let good = if builtin {
+                let good = if builtin && !matches!(info.kind, DefKind::Enum | DefKind::Record) {
                     args.iter().all(|t| self.has_trait(t, name, visited))
                 } else {
                     self.tables
@@ -175,7 +228,14 @@ impl Checker<'_> {
             .enumerate()
             .filter(|(_, d)| {
                 d.span.is_some()
-                    && matches!(d.kind, DefKind::Record | DefKind::Enum | DefKind::Resource)
+                    && matches!(
+                        d.kind,
+                        DefKind::Record
+                            | DefKind::Enum
+                            | DefKind::Resource
+                            | DefKind::Newtype
+                            | DefKind::Refinement
+                    )
             })
             .map(|(i, _)| DefId(i as u32))
             .collect::<Vec<_>>();
@@ -188,8 +248,20 @@ impl Checker<'_> {
                 .unwrap_or(Span::new(laser_core::FileId(0), 0, 0));
             let frozen = self.tables.def(d).form == Some(Form::Frozen);
             let mut fields = self.tables.fields.get(&d).cloned().unwrap_or_default();
-            for (_, ts) in self.tables.variants.get(&d).into_iter().flatten() {
-                fields.extend(ts.iter().cloned().map(|t| (String::new(), t)));
+            if let Some(inner) = self.tables.newtype_inners.get(&d) {
+                fields.push(("inner".into(), inner.clone()));
+            }
+            for (variant, _) in self.tables.variants.get(&d).into_iter().flatten() {
+                fields.extend(
+                    self.tables
+                        .fields
+                        .get(variant)
+                        .into_iter()
+                        .flatten()
+                        .map(|(n, t)| {
+                            (format!("{}.{n}", self.tables.def(*variant).name), t.clone())
+                        }),
+                );
             }
             for (name, t) in fields {
                 if self.tables.def(d).form == Some(Form::Object) {
@@ -207,6 +279,19 @@ impl Checker<'_> {
                     self.object_field(&t, field_span, true);
                 }
                 self.storable(&t, span, frozen);
+                if self
+                    .tables
+                    .derives
+                    .get(&d)
+                    .is_some_and(|ds| ds.iter().any(|n| n == "Schema"))
+                    && !self.has_schema(&t, &mut HashSet::new())
+                {
+                    self.error(
+                        "E_MISSING_BOUND",
+                        span,
+                        format!("field {name} requires Schema"),
+                    );
+                }
             }
             if let Some(ty) = self.tables.def_types.get(&d).cloned() {
                 for name in self.tables.derives.get(&d).cloned().unwrap_or_default() {
@@ -308,6 +393,9 @@ impl Checker<'_> {
                         .copied()
                         .zip(args.iter().cloned())
                         .collect();
+                    if let Some(inner) = self.tables.newtype_inners.get(def) {
+                        self.containment(&substitute(inner, &vars), frozen, visited, problems);
+                    }
                     for (_, t) in self.tables.fields.get(def).into_iter().flatten() {
                         self.containment(&substitute(t, &vars), frozen, visited, problems);
                     }
@@ -324,6 +412,7 @@ impl Checker<'_> {
                     self.containment(t, frozen, visited, problems);
                 }
             }
+            Ty::Array(_, elem) => self.containment(elem, frozen, visited, problems),
             _ => {}
         }
     }
@@ -406,6 +495,7 @@ impl Checker<'_> {
             _ => e,
         };
         if let Some((d, path)) = self.field_place(place) {
+            self.postcondition_read(d, path.clone(), e.span);
             if self.flow.partial_moves.iter().any(|(root, moved)| {
                 *root == d && (path.starts_with(moved) || moved.starts_with(&path))
             }) {
@@ -511,6 +601,9 @@ impl Checker<'_> {
         }
     }
     pub fn use_def(&mut self, d: DefId, span: Span) {
+        if !self.projecting {
+            self.postcondition_read(d, vec![], span);
+        }
         if self.flow.moved.contains(&d)
             || (!self.projecting && self.flow.partial_moves.iter().any(|(root, _)| *root == d))
         {
@@ -535,6 +628,7 @@ impl Checker<'_> {
         if self.copyable(&t) {
             return;
         }
+        self.check_update_place(e);
         if matches!(e.kind, ExprKind::Field { .. }) && self.owned_field_place(e) {
             if let Some((d, path)) = self.field_place(e) {
                 self.move_resource_place(d, &path);
@@ -572,6 +666,7 @@ impl Checker<'_> {
         self.tables.moves.insert(e.id);
     }
     pub fn mutable_place(&mut self, e: &Expr, t: &Ty) {
+        self.check_update_place(e);
         let allowed = self.place_mutable(e);
         if !allowed && !t.is_error() {
             self.error(
@@ -842,7 +937,8 @@ impl Checker<'_> {
                         "closure capture of a resource owner; capture a Handle instead",
                     );
                 }
-                let mode = if matches!(ty, Ty::View { .. })
+                let mode = if self.borrowed_callback(d).is_some()
+                    || matches!(ty, Ty::View { .. })
                     || (self.tables.def(d).param_mode == Some(ParamMode::Default)
                         && !self.copyable(&ty))
                 {
@@ -850,6 +946,7 @@ impl Checker<'_> {
                 } else if self.copyable(&ty) {
                     CaptureMode::Copy
                 } else {
+                    self.check_update_borrow(d, &[], e.span);
                     self.flow.moved.insert(d);
                     self.move_resource_place(d, &[]);
                     CaptureMode::Move
@@ -989,6 +1086,13 @@ impl Checker<'_> {
     }
     pub fn escape_closure(&mut self, e: &Expr) {
         self.check_callable_erasure(e);
+        if let Some(d) = self
+            .place_def(e)
+            .filter(|d| self.borrowed_callback(*d).is_some())
+        {
+            self.callback_escape(d, e.span);
+            return;
+        }
         match &e.kind {
             ExprKind::Block(b) => {
                 self.escape_block_result(b);
@@ -1056,7 +1160,9 @@ impl Checker<'_> {
                 c.escaping = true;
             }
             for (d, mode) in captures {
-                if mode == CaptureMode::View {
+                if self.borrowed_callback(d).is_some() {
+                    self.callback_escape(d, span);
+                } else if mode == CaptureMode::View {
                     self.error("E_CLOSURE_CAPTURES_VIEW", span, format!("escaping closure captures view {}; clone, share, or pass as a parameter", self.tables.def(d).name));
                 }
                 if let Some(t) = self.tables.def_types.get(&d).cloned() {

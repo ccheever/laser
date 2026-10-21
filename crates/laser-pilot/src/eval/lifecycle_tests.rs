@@ -1,4 +1,4 @@
-use super::review_tests::{checked, parsed};
+use super::review_tests::checked;
 use super::*;
 use crate::{heap::Payload, sched::TaskState, value::*};
 
@@ -8,28 +8,8 @@ pub(super) fn source_scheduler(source: &str) -> (Scheduler, u64) {
 }
 
 pub(super) fn unchecked_scheduler(source: &str, expected: &[&str]) -> (Scheduler, u64) {
-    let file = parsed(source);
-    let mut diags = Diagnostics::new();
-    laser_sema::check_package(std::slice::from_ref(&file), &mut diags);
-    let mut codes: Vec<_> = diags
-        .items
-        .iter()
-        .filter(|d| d.is_error())
-        .map(|d| d.code)
-        .collect();
-    codes.sort();
-    let mut expected = expected.to_vec();
-    expected.sort();
-    assert_eq!(
-        codes, expected,
-        "unchecked fixture diagnostics: {:?}",
-        diags.items
-    );
-    assert!(
-        !expected.is_empty(),
-        "accepted fixtures must use source_scheduler"
-    );
-    scheduler_for(file, Tables::default())
+    let (mut files, tables) = super::review_tests::unchecked(source, expected);
+    scheduler_for(files.remove(0), tables)
 }
 
 fn scheduler_for(file: laser_syntax::ast::File, tables: Tables) -> (Scheduler, u64) {
@@ -52,7 +32,7 @@ object type Boxed = { n: i53 }
 test "frames" {
     let local = Boxed { n: 1 }
     trace_census("running")
-    await yield_now()
+    let _ = await yield_now()
     assert local.n == 1
 }
 "#,
@@ -107,7 +87,7 @@ fn nested_await_keeps_operands_in_world() {
         r#"
 object type Boxed = { n: i53 }
 test "operands" {
-    let pair = [Boxed { n: 7 }, await async { await yield_now()
+    let pair = [Boxed { n: 7 }, await async { let _ = await yield_now()
         Boxed { n: 8 } }]
     assert pair[0].n == 7
     assert pair[1].n == 8
@@ -126,7 +106,7 @@ test "operands" {
         scheduler
             .world()
             .census()
-            .get("orphan_cycles")
+            .get("unreachable_cycles")
             .and_then(Json::as_i64),
         Some(0)
     );
@@ -137,7 +117,7 @@ test "operands" {
 
 #[test]
 fn cancelled_fetch_pending_roots_are_only_buffer_and_fenced_token() {
-    let (mut scheduler, root) = source_scheduler(
+    let (mut scheduler, root) = amended_scheduler(
         r#"
 object type Boxed = { n: i53 }
 test "pending" {
@@ -147,13 +127,13 @@ test "pending" {
     let app = Boxed { n: 7 }
     let task = scope.spawn(async {
         let copy = app
-        let response = await net.fetch(Request { method: "GET", url: "fake", body: b"buffer" })
+        let response = await net.https_origin("https://fake.invalid").unwrap().get("/buffer")
         assert response.is_err()
     })
-    await yield_now()
+    let _ = await yield_now()
     task.close()
     trace_notify(1, "close returned")
-    await yield_now()
+    let _ = await yield_now()
     trace_census("pending")
     net.respond(200, b"late")
     trace_census("drained")
@@ -236,15 +216,15 @@ fn interrupted_join_leaves_target_open_for_scope_drain() {
         r#"
 test "join cancellation" {
     using scope = Scope.new()
-    let target = scope.spawn(async { await yield_now()
-        await yield_now()
+    let target = scope.spawn(async { let _ = await yield_now()
+        let _ = await yield_now()
         7 })
     let future = target.join()
     using joiner = scope.spawn(async { let result = await future
         assert result.is_err() })
-    await yield_now()
+    let _ = await yield_now()
     joiner.cancel()
-    await yield_now()
+    let _ = await yield_now()
 }
 "#,
         &["E_UNSUPPORTED"],
@@ -266,7 +246,7 @@ test "join cancellation" {
 }
 
 #[test]
-fn runner_fails_test_and_run_on_orphan_cycles() {
+fn runner_reports_but_accepts_unreachable_cycles() {
     let definitions = r#"
 object type Node = { callback: fn() -> () }
 fn leak() {
@@ -278,16 +258,16 @@ fn leak() {
         "{definitions}\ntest \"cycle\" {{ leak() }}\nfn main(caps: Caps) {{ leak() }}"
     ));
     let report = run_tests(&files, &tables, None).remove(0);
-    assert_eq!(report.status, "failed");
-    assert!(
-        report
-            .message
-            .unwrap()
-            .contains("orphan reference-counted cycles retain objects")
-    );
+    assert_eq!(report.status, "passed");
+    assert!(report.message.is_none());
+    assert!(report.trace.iter().any(|r| {
+        r.get("unreachable_cycles")
+            .and_then(Json::as_i64)
+            .is_some_and(|n| n > 0)
+    }));
     let mut diags = Diagnostics::new();
     let report = run_main(&files, &tables, &mut diags);
-    assert_eq!(report.status, "failed");
+    assert_eq!(report.status, "ok");
     assert!(!diags.has_errors());
 }
 
@@ -347,7 +327,7 @@ fn cleanup_refusal_traps_on_normal_return_break_and_existing_error() {
             r#"{REFUSING_RESOURCE}
 fn f() -> {signature} {{ {using}
     {body} }}
-test "cleanup refusal" {{ f()
+test "cleanup refusal" {{ let _ = f()
     trace_notify(1, "must not run") }}
 "#
         );
@@ -465,13 +445,13 @@ test "trap in cleanup" { returned()
 
 #[test]
 fn parked_task_cancellation_releases_app_before_pending_io_retires() {
-    let (mut scheduler, task) = source_scheduler(
+    let (mut scheduler, task) = amended_scheduler(
         r#"
 object type App = { n: i53 }
 test "retention baseline" {
     let app = App { n: 7 }
     let caps = Caps.fake()
-    let reply = await caps.net.fetch(Request { method: "GET", url: "fake", body: b"pending" })
+    let reply = await caps.net.https_origin("https://fake.invalid").unwrap().get("/pending")
     assert reply.is_err()
     assert app.n == 7
 }
@@ -501,7 +481,10 @@ test "retention baseline" {
     scheduler.world_mut().complete(op, Value::ok(Value::Unit));
     let census = scheduler.world().census();
     assert_eq!(census.get("reachable").and_then(Json::as_i64), Some(0));
-    assert_eq!(census.get("orphan_cycles").and_then(Json::as_i64), Some(0));
+    assert_eq!(
+        census.get("unreachable_cycles").and_then(Json::as_i64),
+        Some(0)
+    );
 }
 
 #[test]
@@ -511,7 +494,7 @@ fn temporary_assignment_target_is_rooted_across_await() {
 object type App = { n: i53 }
 fn make() -> App { App { n: 1 } }
 test "place operand" {
-    make().n = await async { await yield_now()
+    make().n = await async { let _ = await yield_now()
         9 }
 }
 "#,
@@ -538,4 +521,8 @@ test "place operand" {
             .place_operands
             .is_empty()
     );
+}
+
+pub(super) fn amended_scheduler(source: &str) -> (Scheduler, u64) {
+    source_scheduler(source)
 }

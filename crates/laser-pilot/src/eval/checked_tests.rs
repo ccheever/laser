@@ -105,7 +105,7 @@ test "places" {
     let moved = local
     let copy = Pair { n: 7 }
     let duplicate = copy
-    await yield_now()
+    let _ = await yield_now()
     assert destination.len() == 2
     assert copy == duplicate
     assert moved.len() == 1
@@ -156,9 +156,9 @@ test "clone" {
     assert xs.len() == 2
     assert copied.len() == 3
     let mut map = Map.empty<string, i53>()
-    map.insert("a", 1)
+    let _ = map.insert("a", 1)
     let mut map_copy = map.clone()
-    map_copy.insert("b", 2)
+    let _ = map_copy.insert("b", 2)
     assert map.len() == 1
     let mut set = Set.empty<i53>()
     set.insert(1)
@@ -271,8 +271,35 @@ test "epilogue" { trace_census("explicit") }
         Some("after-drain")
     );
     assert_eq!(tail[1].get("reachable").and_then(Json::as_i64), Some(0));
-    assert_eq!(tail[1].get("orphan_cycles").and_then(Json::as_i64), Some(0));
+    assert_eq!(
+        tail[1].get("unreachable_cycles").and_then(Json::as_i64),
+        Some(0)
+    );
     for (seq, record) in a.trace.iter().enumerate() {
         assert_eq!(record.get("seq").and_then(Json::as_i64), Some(seq as i64));
     }
+}
+
+#[test]
+fn record_update_reserves_object_base_against_alias_mutation() {
+    let (files, tables) = checked(
+        r#"
+object type Pair = { n: i53, rows: List<i53> }
+test "update alias" {
+    let base = Pair { n: 1, rows: [1] }
+    let alias = base
+    let updated = { ..base, n: { alias.rows.clear()
+        2 } }
+}
+"#,
+    );
+    let reports = run_tests(&files, &tables, None);
+    assert_eq!(reports.len(), 1);
+    assert!(
+        reports[0]
+            .message
+            .as_deref()
+            .is_some_and(|m| m.contains("E_ACCESS_CONFLICT")),
+        "{reports:?}"
+    );
 }

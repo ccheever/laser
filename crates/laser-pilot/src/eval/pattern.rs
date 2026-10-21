@@ -21,6 +21,11 @@ impl Evaluator<'_> {
         value: &Value,
         out: &mut Vec<(String, Value)>,
     ) -> Result<bool, Flow> {
+        if matches!(value, Value::JsonSource { .. })
+            && !matches!(pat.kind, PatternKind::Binding { .. } | PatternKind::Wild)
+        {
+            return self.pattern(pat, value.unjson(), out);
+        }
         Ok(match &pat.kind {
             PatternKind::Wild => true,
             PatternKind::Binding { name, sub } => {

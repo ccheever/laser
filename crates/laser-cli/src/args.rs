@@ -3,19 +3,20 @@ pub(crate) enum Command {
     Help,
     Version,
     Check(Vec<String>),
-    Run(String, String),
+    Run(String, String, Option<String>),
     Test(String, Option<String>),
     Fmt(Vec<String>, bool),
+    FmtPackage(String),
     Why(String),
-    Query(String, String),
+    Query(String, String, usize),
     Session,
     Fixtures(Option<String>),
 }
-pub(crate) const HELP: &str = "laser check <paths>\nlaser run <path> [--target pilot]\nlaser test <path> [filter]\nlaser fmt <paths> [--check]\nlaser why <CODE>\nlaser query <symbols|type|effects|capabilities> <subject>\nlaser pilot --session\nlaser --version\nlaser --help\nAdd --human for prose; the default is JSON lines.";
+pub(crate) const HELP: &str = "laser check <paths>\nlaser run <path> [--target pilot] [--records <path>]\nlaser test <path> [filter]\nlaser fmt <paths> [--check]\nlaser fmt --package <file.lsr>\nlaser why <CODE>\nlaser query <symbols|type|effects|capabilities|storage|access> <subject>\nlaser query context <item-id|file:name> [--budget <tokens>]\nlaser query divergences\nlaser pilot --session\nlaser --version\nlaser --help\nAdd --human for prose; run defaults to human stderr diagnostics (--json for JSON); run reserves stdout for the program; other commands default to JSON lines.";
 pub(crate) fn parse(args: &[String]) -> Result<Command, String> {
     let args = args
         .iter()
-        .filter(|a| a.as_str() != "--human")
+        .filter(|a| !matches!(a.as_str(), "--human" | "--json"))
         .map(String::as_str)
         .collect::<Vec<_>>();
     let Some((name, rest)) = args.split_first() else {
@@ -29,14 +30,46 @@ pub(crate) fn parse(args: &[String]) -> Result<Command, String> {
         ("check", paths) if !paths.is_empty() && paths.iter().all(path) => {
             Command::Check(paths.iter().map(|s| s.to_string()).collect())
         }
-        ("run", [p]) if !p.starts_with('-') => Command::Run(p.to_string(), "pilot".into()),
-        ("run", [p, "--target", target]) if !p.starts_with('-') && !target.starts_with('-') => {
-            Command::Run(p.to_string(), target.to_string())
+        ("run", values) => {
+            let mut path = None;
+            let mut target = None;
+            let mut records = None;
+            let mut i = 0;
+            while i < values.len() {
+                match values[i] {
+                    flag @ ("--target" | "--records") => {
+                        let value = values
+                            .get(i + 1)
+                            .filter(|v| !v.starts_with('-'))
+                            .ok_or_else(usage)?;
+                        let slot = if flag == "--target" {
+                            &mut target
+                        } else {
+                            &mut records
+                        };
+                        if slot.replace(value.to_string()).is_some() {
+                            return Err(usage());
+                        }
+                        i += 2;
+                    }
+                    p if !p.starts_with('-') && path.is_none() => {
+                        path = Some(p.to_string());
+                        i += 1;
+                    }
+                    _ => return Err(usage()),
+                }
+            }
+            Command::Run(
+                path.ok_or_else(usage)?,
+                target.unwrap_or_else(|| "pilot".into()),
+                records,
+            )
         }
         ("test", [p]) if !p.starts_with('-') => Command::Test(p.to_string(), None),
         ("test", [p, filter]) if !p.starts_with('-') && !filter.starts_with('-') => {
             Command::Test(p.to_string(), Some(filter.to_string()))
         }
+        ("fmt", ["--package", p]) if !p.starts_with('-') => Command::FmtPackage(p.to_string()),
         ("fmt", values) => {
             let check = values.contains(&"--check");
             if values.iter().filter(|v| **v == "--check").count() > 1 {
@@ -56,10 +89,16 @@ pub(crate) fn parse(args: &[String]) -> Result<Command, String> {
         (
             "query",
             [
-                kind @ ("symbols" | "type" | "effects" | "capabilities"),
+                kind @ ("symbols" | "type" | "effects" | "capabilities" | "storage" | "access"
+                | "context"),
                 subject,
             ],
-        ) => Command::Query(kind.to_string(), subject.to_string()),
+        ) => Command::Query(kind.to_string(), subject.to_string(), 4000),
+        ("query", ["divergences"]) => Command::Query("divergences".into(), String::new(), 4000),
+        ("query", ["context", subject, "--budget", budget]) => {
+            let budget = budget.parse::<usize>().map_err(|_| usage())?;
+            Command::Query("context".into(), subject.to_string(), budget)
+        }
         ("pilot", ["--session"]) => Command::Session,
         ("--list-fixtures", []) => Command::Fixtures(None),
         ("--list-fixtures", [p]) if !p.starts_with('-') => Command::Fixtures(Some(p.to_string())),

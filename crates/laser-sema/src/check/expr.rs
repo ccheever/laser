@@ -15,6 +15,32 @@ impl Checker<'_> {
         self.expr_context(e, None, true)
     }
     fn expr_context(&mut self, e: &Expr, expected: Option<&Ty>, discard: bool) -> Ty {
+        if !self.infer.work() {
+            return Ty::Error;
+        }
+        if self.predicate_owner.is_some() && self.predicate_owner == self.current {
+            match &e.kind {
+                ExprKind::Return(_) => self.error(
+                    "E_TYPE_MISMATCH",
+                    e.span,
+                    "return cannot exit a predicate; produce a Boolean value",
+                ),
+                ExprKind::Try(_) => self.error(
+                    "E_INVALID_TRY",
+                    e.span,
+                    "? cannot propagate out of a predicate",
+                ),
+                _ => {}
+            }
+        }
+        if matches!(
+            e.kind,
+            ExprKind::For { .. } | ExprKind::While { .. } | ExprKind::Loop { .. }
+        ) {
+            if let Some(d) = self.current {
+                self.non_total.insert(d);
+            }
+        }
         let projecting = std::mem::take(&mut self.projecting);
         let barrier = self.await_barrier;
         // A nested statement cannot suspend while its enclosing expression retains operands.
@@ -35,6 +61,9 @@ impl Checker<'_> {
         }
         let expected = expected.map(|t| self.infer.resolve(t));
         let ty = match &e.kind {
+            ExprKind::RecordUpdate { base, fields } => {
+                self.record_update(e, base, fields, expected.as_ref())
+            }
             ExprKind::Lit(l) => self.literal(l, expected.as_ref(), e.span),
             ExprKind::Path(p) => {
                 self.projecting = projecting;
@@ -108,9 +137,16 @@ impl Checker<'_> {
                     self.check_partial_use(e);
                 }
                 let (key, value) = match &t {
-                    Ty::Adt { args, .. } if self.adt_name(&t) == Some("Map") => {
+                    Ty::Adt { args, .. }
+                        if matches!(self.adt_name(&t), Some("Map" | "HashMap")) =>
+                    {
                         let key = args.first().cloned().unwrap_or(Ty::Error);
-                        self.require_trait(&key, "Ord", index.span);
+                        if self.adt_name(&t) == Some("Map") {
+                            self.require_trait(&key, "Ord", index.span);
+                        } else {
+                            self.require_trait(&key, "Hash", index.span);
+                            self.require_trait(&key, "Eq", index.span);
+                        }
                         (key, args.get(1).cloned().unwrap_or(Ty::Error))
                     }
                     Ty::Adt { args, .. } if self.adt_name(&t) == Some("List") => (
@@ -125,7 +161,7 @@ impl Checker<'_> {
                             "E_TYPE_MISMATCH",
                             base.span,
                             format!(
-                                "expected indexable List, Map, bytes, or view; found {}",
+                                "expected indexable List, Map, HashMap, bytes, or view; found {}",
                                 self.show(&t)
                             ),
                         );
@@ -281,6 +317,7 @@ impl Checker<'_> {
             ExprKind::Try(value) => {
                 let t = self.expr(value, None);
                 self.consume(value, &t);
+                self.contract_exit();
                 let continuing = self.flow.clone();
                 self.check_live_resources(e.span);
                 self.flow = continuing;
@@ -293,7 +330,13 @@ impl Checker<'_> {
                             if let Ty::Adt { args: rets, .. } = &self.ret {
                                 if let (Some(a), Some(b)) = (args.get(1), rets.get(1)) {
                                     let b = b.clone();
-                                    self.expect(a, &b, e.span);
+                                    if self.adt_name(a) == Some("OpError")
+                                        && self.adt_name(&b) != Some("OpError")
+                                    {
+                                        self.error("E_INVALID_TRY", e.span, "? must propagate the accountable OpError to a caller whose error carries OpError");
+                                    } else {
+                                        self.expect(a, &b, e.span);
+                                    }
                                 }
                             }
                         }
@@ -418,11 +461,16 @@ impl Checker<'_> {
                 let t = self.expr(iter, None);
                 let elem = match &t {
                     Ty::Adt { args, .. }
-                        if matches!(self.adt_name(&t), Some("List" | "Set" | "Range")) =>
+                        if matches!(
+                            self.adt_name(&t),
+                            Some("List" | "Set" | "HashSet" | "Range")
+                        ) =>
                     {
                         args.first().cloned().unwrap_or(Ty::Error)
                     }
-                    Ty::Adt { args, .. } if self.adt_name(&t) == Some("Map") => {
+                    Ty::Adt { args, .. }
+                        if matches!(self.adt_name(&t), Some("Map" | "HashMap")) =>
+                    {
                         Ty::Tuple(args.clone())
                     }
                     Ty::View { elem, .. } => *elem.clone(),
@@ -436,7 +484,11 @@ impl Checker<'_> {
                     }
                 };
                 self.scopes.push(HashMap::new());
+                // Iteration borrows its collection; an element cannot duplicate an accountable owner.
+                let old_view = self.pattern_view;
+                self.pattern_view = true;
                 self.pattern(pat, &elem, false);
+                self.pattern_view = old_view;
                 self.require_irrefutable(pat, &elem);
                 self.loop_body(e.id, label, body, Some(&Ty::Unit), false);
                 self.scopes.pop();
@@ -518,6 +570,7 @@ impl Checker<'_> {
                     })
                     .unwrap_or(Ty::Unit);
                 self.expect(&ty, &ret, e.span);
+                self.contract_exit();
                 self.check_live_resources(e.span);
                 self.flow.terminated = true;
                 Ty::Never
@@ -581,6 +634,9 @@ impl Checker<'_> {
             self.check_callable_erasure(e);
         }
         self.await_barrier = barrier;
+        if discard {
+            self.discard_result(&ty, e.span);
+        }
         ty
     }
     fn numeric_pair(&mut self, lhs: &Expr, rhs: &Expr, expected: Option<&Ty>) -> (Ty, Ty) {
@@ -629,6 +685,7 @@ impl Checker<'_> {
             return Ty::Error;
         };
         self.use_def(d, p.span);
+        self.initialize_borrowed_callback(d);
         match self.tables.def(d).kind {
             DefKind::Fn => {
                 let (vars, sig) = self.instantiate(d, p);
@@ -650,7 +707,12 @@ impl Checker<'_> {
                     }
                 }
             }
-            DefKind::Record | DefKind::Enum | DefKind::Builtin | DefKind::Resource => {
+            DefKind::Record
+            | DefKind::Enum
+            | DefKind::Builtin
+            | DefKind::Resource
+            | DefKind::Newtype
+            | DefKind::Refinement => {
                 self.error(
                     "E_NOT_CALLABLE",
                     p.span,

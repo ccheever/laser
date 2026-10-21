@@ -15,7 +15,22 @@ use std::sync::Arc;
 
 impl Evaluator<'_> {
     pub(crate) fn expr(&mut self, expr: &Expr) -> EvalResult {
+        let saved_types = self.enter_call_types(expr);
+        let generic = self.schema_call_type(expr);
+        let has_generic = generic.is_some();
+        if let Some(ty) = generic {
+            self.schema_types.push(ty);
+        }
         let result = self.expr_inner(expr);
+        if has_generic {
+            self.schema_types.pop();
+        }
+        if let Some(saved_types) = saved_types {
+            self.type_args = saved_types;
+        }
+        if let Ok(value) = &result {
+            self.capture_expression(expr, value);
+        }
         result.map_err(|flow| match flow {
             Flow::Trap(mut t) => {
                 if t.span.is_empty() {
@@ -27,7 +42,76 @@ impl Evaluator<'_> {
         })
     }
     fn expr_inner(&mut self, e: &Expr) -> EvalResult {
+        if let ExprKind::Call { callee, .. } = &e.kind {
+            if matches!(&callee.kind,ExprKind::Path(p) if path_name(p)=="old") {
+                let place = self
+                    .lookup(&format!("$old{}", e.id.0))
+                    .ok_or_else(|| Trap::type_error("old snapshot in ensures"))?;
+                return Ok(self.cx.world().read(&place)?);
+            }
+        }
         match &e.kind {
+            ExprKind::RecordUpdate { base, fields } => {
+                let def = self
+                    .program
+                    .tables
+                    .record_updates
+                    .get(&e.id)
+                    .copied()
+                    .ok_or_else(|| Trap::unsupported("checked record update missing"))?;
+                let mark = self.temp_len();
+                let guard_mark = self.cx.world().reservations.len();
+                let result = (|| {
+                    let place = if self.is_place(base) {
+                        Some(self.place(base)?)
+                    } else {
+                        None
+                    };
+                    let value = if let Some(place) = &place {
+                        self.cx.world().read(place)?
+                    } else {
+                        self.expr(base)?
+                    };
+                    if let Some(place) = &place {
+                        self.cx.world_mut().reserve(place, ReservationKind::Read);
+                    }
+                    if let Value::Object(r) = &value {
+                        self.cx
+                            .world_mut()
+                            .reserve(&crate::place::Place::root(*r), ReservationKind::Read);
+                    }
+                    self.temp_push(value);
+                    for field in fields {
+                        let value = if let Some(expr) = &field.value {
+                            self.expr(expr)?
+                        } else {
+                            let place = self
+                                .lookup(&field.name.name)
+                                .ok_or_else(|| Trap::new("E_UNRESOLVED_NAME", &field.name.name))?;
+                            if self.program.tables.moves.contains(&field.id) {
+                                self.cx.world().check_write(&place, true)?;
+                                self.cx.world_mut().heap.take(&place)?
+                            } else {
+                                self.cx.world().read(&place)?
+                            }
+                        };
+                        self.temp_push(value);
+                    }
+                    let mut values = self.take_operands(mark).into_iter();
+                    let base = values.next().unwrap();
+                    let updates = fields
+                        .iter()
+                        .map(|f| f.name.name.clone())
+                        .zip(values)
+                        .collect();
+                    self.record_update(def, base, updates)
+                })();
+                self.temp_truncate(mark);
+                if let Some(world) = self.cx.world.as_mut() {
+                    world.reservations.truncate(guard_mark);
+                }
+                result
+            }
             ExprKind::Lit(lit) => Ok(self.literal(lit, e.id)?),
             ExprKind::Path(path) => {
                 if path.segments.len() > 1 {
@@ -441,9 +525,14 @@ impl Evaluator<'_> {
         match *def {
             OPTION => *variant == 0,
             RESULT => false,
-            NET_ERROR => *variant != 4,
+            NET_ERROR => *variant != 5,
             UTF8_ERROR => false,
-            CANCELLED | CLOSED | ORDERING => true,
+            JSON_VALUE => *variant == 0,
+            JSON_ERROR => *variant == 3,
+            PATCH => *variant == 0,
+            OP_ERROR => *variant == 1,
+            FS_ERROR => *variant != 5,
+            CANCELLED | CLOSED | ORDERING | COLLISION_POLICY | RESOLUTION | STATUS_QUERY => true,
             _ => self
                 .program
                 .enums
@@ -559,14 +648,14 @@ impl Evaluator<'_> {
             let mut index = 0u128;
             loop {
                 let value = match self.operand(operand) {
-                    Value::List(xs) | Value::Set(xs) | Value::Tuple(xs) => {
+                    Value::List(xs) | Value::Set(xs) | Value::HashSet(xs) | Value::Tuple(xs) => {
                         xs.get(index as usize).cloned()
                     }
                     Value::Bytes(xs) => xs.get(index as usize).map(|v| Value::Int {
                         kind: IntKind::U8,
                         value: *v as i128,
                     }),
-                    Value::Map(xs) => xs
+                    Value::Map(xs) | Value::HashMap(xs) => xs
                         .get(index as usize)
                         .map(|(k, v)| Value::Tuple(vec![k.clone(), v.clone()])),
                     Value::Range {

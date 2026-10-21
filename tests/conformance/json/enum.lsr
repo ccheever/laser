@@ -1,0 +1,17 @@
+//! mode: test
+//! expect: ok
+//! note: Inspected enforcement, test lifecycle, root close, no pending retention, passed test and summary. Literal assertions pin a non-colliding outer tag and positional payload for named variants and nested Some(None).
+#[derive(Schema)] enum Event { Idle, Pair(i53, string), Named { tag: string, count: size } }
+fn as_bytes(buf: []u8) -> bytes { buf.to_bytes() }
+test "enum tags and nested options survive both codec directions" {
+  let value = Event.Named { tag: "application", count: 2 }
+  let mut out = List.empty()
+  json.encode(value, out)
+  assert as_bytes(out) == b"{\"tag\":\"Named\",\"payload\":[\"application\",2]}"
+  assert json.decode<Event>(out, json.limits()).unwrap() == value
+  assert json.from_value<Event>(json.to_value(Event.Idle)).unwrap() == Event.Idle
+  assert json.from_value<Event>(json.to_value(Event.Pair(3,"three"))).unwrap() == Event.Pair(3,"three")
+  let nested: Option<Option<i53>> = Some(None)
+  let dynamic = json.to_value(nested)
+  assert json.from_value<Option<Option<i53>>>(dynamic).unwrap() == nested
+}

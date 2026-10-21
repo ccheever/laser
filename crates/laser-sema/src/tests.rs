@@ -8,7 +8,7 @@ fn empty_package_registers_complete_prelude() {
         tables
             .defs
             .iter()
-            .any(|d| d.builtin.as_deref() == Some("net.fetch"))
+            .any(|d| d.builtin.as_deref() == Some("http.get"))
     );
     assert!(
         tables
@@ -373,3 +373,11 @@ mod review_cases;
 
 #[path = "tests_review2.rs"]
 mod review2;
+
+// Legacy fixtures above use explicit discards and owned callbacks where the
+// second-iteration contract changed their formerly valid spelling.
+#[path = "tests_amendments.rs"]
+mod amendments;
+
+#[path = "tests_amendment_review.rs"]
+mod amendment_review;

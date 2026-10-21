@@ -6,6 +6,7 @@ use crate::token::{Punct, Token, TokenKind};
 use laser_core::diag::Diagnostics;
 use laser_core::{Diagnostic, FileId, NodeId, Span};
 
+mod divergences;
 mod expr;
 mod items;
 pub(crate) mod nodes;
@@ -227,7 +228,10 @@ impl Parser<'_> {
         Err(())
     }
     fn newlines(&mut self) {
-        while matches!(self.kind(), TokenKind::Newline) {
+        while matches!(
+            self.kind(),
+            TokenKind::Newline | TokenKind::Punct(Punct::Semicolon)
+        ) {
             self.bump();
         }
     }
@@ -281,6 +285,14 @@ impl Parser<'_> {
         } else {
             self.ident()
         }
+    }
+    // Rust-only recovery must not change Laser expression/type lookahead.
+    fn recovery_item(&self, index: usize) -> bool {
+        matches!(&self.tokens[index].kind, TokenKind::Ident(s) if s == "struct" || s == "use")
+            && matches!(
+                self.tokens.get(index + 1).map(|t| &t.kind),
+                Some(TokenKind::Ident(_))
+            )
     }
     fn starts_item(&self, index: usize) -> bool {
         let next = self.tokens.get(index + 1).map(|t| &t.kind);
@@ -336,7 +348,7 @@ impl Parser<'_> {
                 && (braces.is_empty()
                     || (offset == line_start && braces.iter().all(|open| unmatched.contains(open))))
                 && starts_line
-                && self.starts_item(next)
+                && (self.starts_item(next) || self.recovery_item(next))
             {
                 // @ref LLP 0007#architecture — one broken item cannot hide its neighbors.
                 if let Some(open) = braces.first() {
@@ -407,3 +419,9 @@ mod review_tests;
 
 #[cfg(test)]
 mod pass2_tests;
+
+#[cfg(test)]
+mod record_update_tests;
+
+#[cfg(test)]
+mod divergence_tests;

@@ -96,7 +96,17 @@ impl Checker<'_> {
         if discard && await_statement {
             self.discard_block(b)
         } else {
-            self.block(b, expected)
+            let ty = self.block(b, expected);
+            if discard {
+                if let Some(Stmt {
+                    kind: StmtKind::Expr(e),
+                    ..
+                }) = b.stmts.last()
+                {
+                    self.discard_result(&ty, e.span);
+                }
+            }
+            ty
         }
     }
     pub fn branch_expr(&mut self, e: &Expr, expected: Option<&Ty>, discard: bool) -> Ty {
@@ -109,7 +119,24 @@ impl Checker<'_> {
                 return ty;
             }
         }
-        self.expr(e, expected)
+        let ty = self.expr(e, expected);
+        if discard
+            && matches!(
+                self.adt_name(&self.infer.resolve(&ty)),
+                Some("Option" | "Result")
+            )
+        {
+            self.discard_result(&ty, e.span);
+            // Match arms are expressions: a let statement needs an enclosing block.
+            if let Some(rewrite) = self.diags.items.last_mut().and_then(|d| d.rewrite.as_mut()) {
+                rewrite.edits[0].text = "{ let _ = ".into();
+                rewrite.edits.push(laser_core::RewriteEdit {
+                    span: laser_core::Span::new(e.span.file, e.span.end, e.span.end),
+                    text: " }".into(),
+                });
+            }
+        }
+        ty
     }
     fn block_context(&mut self, b: &Block, expected: Option<&Ty>, discard: bool) -> Ty {
         self.scopes.push(HashMap::new());
@@ -195,6 +222,13 @@ impl Checker<'_> {
             StmtKind::Using { name, init } => {
                 let ty = self.expr(init, None);
                 self.consume(init, &ty);
+                if self.must_discharge(&ty) {
+                    self.error(
+                        "E_RESOURCE_UNCLOSED",
+                        init.span,
+                        "Unresolved must be resolved, transferred, or accepted",
+                    );
+                }
                 if !self.resource(&ty) && !ty.is_error() {
                     self.error(
                         "E_TYPE_MISMATCH",

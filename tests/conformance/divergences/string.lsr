@@ -1,0 +1,6 @@
+//! mode: check
+//! expect: error E_UNRESOLVED_NAME
+//! note: Rust String is rejected with divergence D021 and the Laser string spelling.
+
+#[id("7d384be13444")]
+fn invalid(text: String) {}

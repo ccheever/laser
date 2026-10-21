@@ -1,0 +1,11 @@
+//! mode: check
+//! expect: error E_TYPE_MISMATCH
+//! note: A nominal wrapper cannot implicitly become its inner representation.
+
+#[id("5be3c6df11cf")]
+type UserId = i53 as newtype
+
+#[id("481730e0b7b0")]
+fn invalid(id: UserId) -> i53 {
+  id
+}

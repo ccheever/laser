@@ -8,6 +8,7 @@
 // a test asserts the two agree.
 // @ref LLP 0007#summary — library decision
 // @ref LLP 0001.002#42-composite-types — library types with language support
+// @ref LLP 0001.018#6-the-v0-standard-library — the v0 module set
 
 // ---------------------------------------------------------------------------
 // Core enums. `Option` and `Result` are ordinary enums with intrinsic helpers.
@@ -34,6 +35,16 @@ impl Result<T, E> {
   #[intrinsic("result.err")] fn err(own self) -> Option<E>
 }
 
+/// A field update that distinguishes "leave it" from "set it"; clearing an
+/// optional field is `Set(None)`. @ref LLP 0001.018#2-decisions-this-specification-fixes — decision 16
+pub enum Patch<T> { Unchanged, Set(T) }
+
+impl Patch<T> {
+  #[intrinsic("patch.is_set")] fn is_set(self) -> bool
+  /// The new value, or `current` when unchanged.
+  #[intrinsic("patch.apply")] fn apply(own self, own current: T) -> T
+}
+
 // ---------------------------------------------------------------------------
 // Traits the compiler knows. v0 derives them for records and enums whose
 // members implement them; user `impl`s of these traits are conditional work.
@@ -46,6 +57,10 @@ pub trait Debug { fn debug(self) -> string ! {alloc} }
 pub trait Display { fn display(self) -> string ! {alloc} }
 pub trait Default { fn default() -> Self }
 pub trait Hash { fn hash(self) -> u64 }
+/// Wire-representable data: `#[derive(Schema)]` on records and enums whose
+/// members are Schema gives them the `json` codec under the D.3 mapping.
+/// @ref LLP 0001.002#13-data-and-schemas
+pub trait Schema { fn schema_name(self) -> string }
 
 pub enum Ordering { Less, Equal, Greater }
 
@@ -83,7 +98,21 @@ impl List<T> {
   #[intrinsic("list.any")] fn any(self, f: fn(T) -> bool) -> bool
   #[intrinsic("list.all")] fn all(self, f: fn(T) -> bool) -> bool
   #[intrinsic("list.join")] fn join(self, sep: string) -> string ! {alloc}
+  #[intrinsic("list.fold")] fn fold<A>(self, own init: A, f: fn(A, T) -> A) -> A
+  #[intrinsic("list.each")] fn each(self, f: fn(T))
+  #[intrinsic("list.find")] fn find(self, f: fn(T) -> bool) -> Option<T> ! {alloc}
+  #[intrinsic("list.zip")] fn zip<U>(self, other: List<U>) -> List<(T, U)> ! {alloc}
+  #[intrinsic("list.enumerate")] fn enumerate(self) -> List<(size, T)> ! {alloc}
+  #[intrinsic("list.take")] fn take(self, n: size) -> List<T> ! {alloc}
+  #[intrinsic("list.skip")] fn skip(self, n: size) -> List<T> ! {alloc}
+  /// Stable sort by a comparator.
+  #[intrinsic("list.sort_by")] fn sort_by(inout self, f: fn(T, T) -> Ordering)
 }
+
+/// What a collection constructor does with a duplicate key. No constructor
+/// supplies a default. @ref LLP 0001.002#42-composite-types — collision policy
+pub enum CollisionPolicy { Reject, KeepFirst, KeepLast }
+pub enum CollisionError<K> { DuplicateKey(K) }
 
 // Views share these read-only methods with mutable views; no ownership is transferred.
 impl []T {
@@ -114,6 +143,27 @@ impl Map<K, V> {
   #[intrinsic("map.keys")] fn keys(self) -> List<K> ! {alloc}
   #[intrinsic("map.values")] fn values(self) -> List<V> ! {alloc}
   #[intrinsic("map.clear")] fn clear(inout self)
+  /// Builds from entries under a named collision policy.
+  #[intrinsic("map.from_entries")] fn from_entries(own entries: List<(K, V)>, policy: CollisionPolicy) -> Result<Map<K, V>, CollisionError<K>> ! {alloc}
+  #[intrinsic("map.entries")] fn entries(self) -> List<(K, V)> ! {alloc}
+}
+
+/// Keyed by `K: Hash + Eq`; iteration is in insertion order.
+#[builtin("hashmap")] pub value type HashMap<K, V>
+
+impl HashMap<K, V> {
+  #[intrinsic("hashmap.empty")] fn empty() -> HashMap<K, V>
+  #[intrinsic("hashmap.len")] fn len(self) -> size
+  #[intrinsic("hashmap.is_empty")] fn is_empty(self) -> bool
+  #[intrinsic("hashmap.insert")] fn insert(inout self, own k: K, own v: V) -> Option<V> ! {alloc}
+  #[intrinsic("hashmap.remove")] fn remove(inout self, k: K) -> Option<V>
+  #[intrinsic("hashmap.contains")] fn contains(self, k: K) -> bool
+  #[intrinsic("hashmap.get")] fn get(self, k: K) -> Option<V> ! {alloc}
+  #[intrinsic("hashmap.keys")] fn keys(self) -> List<K> ! {alloc}
+  #[intrinsic("hashmap.values")] fn values(self) -> List<V> ! {alloc}
+  #[intrinsic("hashmap.clear")] fn clear(inout self)
+  #[intrinsic("hashmap.from_entries")] fn from_entries(own entries: List<(K, V)>, policy: CollisionPolicy) -> Result<HashMap<K, V>, CollisionError<K>> ! {alloc}
+  #[intrinsic("hashmap.entries")] fn entries(self) -> List<(K, V)> ! {alloc}
 }
 
 #[builtin("set")] pub value type Set<T>
@@ -125,6 +175,20 @@ impl Set<T> {
   #[intrinsic("set.remove")] fn remove(inout self, x: T) -> bool
   #[intrinsic("set.contains")] fn contains(self, x: T) -> bool
   #[intrinsic("set.to_list")] fn to_list(self) -> List<T> ! {alloc}
+  #[intrinsic("set.from_list")] fn from_list(own xs: List<T>, policy: CollisionPolicy) -> Result<Set<T>, CollisionError<T>> ! {alloc}
+}
+
+/// Keyed by `T: Hash + Eq`; iteration is in insertion order.
+#[builtin("hashset")] pub value type HashSet<T>
+
+impl HashSet<T> {
+  #[intrinsic("hashset.empty")] fn empty() -> HashSet<T>
+  #[intrinsic("hashset.len")] fn len(self) -> size
+  #[intrinsic("hashset.insert")] fn insert(inout self, own x: T) -> bool ! {alloc}
+  #[intrinsic("hashset.remove")] fn remove(inout self, x: T) -> bool
+  #[intrinsic("hashset.contains")] fn contains(self, x: T) -> bool
+  #[intrinsic("hashset.to_list")] fn to_list(self) -> List<T> ! {alloc}
+  #[intrinsic("hashset.from_list")] fn from_list(own xs: List<T>, policy: CollisionPolicy) -> Result<HashSet<T>, CollisionError<T>> ! {alloc}
 }
 
 /// `a..b` and `a..=b` produce ranges over `i53` or `size`.
@@ -196,6 +260,12 @@ impl Scope {
   #[intrinsic("scope.spawn")] fn spawn<T>(self, own body: Future<T>) -> Task<T> ! {alloc, async}
   /// Requests cooperative cancellation of every child.
   #[intrinsic("scope.cancel")] fn cancel(self)
+  /// Parks until the scope is cancelled; `Err(Cancelled)` is the normal result.
+  #[intrinsic("scope.run_until_cancelled")] fn run_until_cancelled(self) -> Future<Result<(), Cancelled>> ! {async}
+  /// Awaits every child without cancelling them.
+  #[intrinsic("scope.drain")] fn drain(self) -> Future<Result<(), Cancelled>> ! {async}
+  /// Cancels every child when the clock reaches `now + ms`.
+  #[intrinsic("scope.deadline")] fn deadline(self, clock: Clock, ms: i53) ! {io}
 }
 
 impl Handle<Scope> {
@@ -233,6 +303,9 @@ impl Task<T> {
 
 #[builtin("caps")] pub value type Caps = {
   clock: Clock,
+  random: Random,
+  env: Env,
+  fs: Fs,
   net: Net,
   console: Console,
 }
@@ -254,28 +327,155 @@ impl Clock {
   #[intrinsic("clock.sleep")] fn sleep(self, ms: i53) -> Future<Result<(), Cancelled>> ! {io, async}
   /// Fake only: advance simulated time, delivering due sleeps in order.
   #[intrinsic("clock.advance")] fn advance(self, ms: i53) ! {io}
+  /// A timer resource: `wait` resolves at `now + ms`; closing it cancels.
+  #[intrinsic("clock.timer")] fn timer(self, ms: i53) -> Timer ! {io, alloc}
 }
 
-pub frozen type Request = { method: string, url: string, body: bytes }
+#[builtin("timer")] pub resource Timer {
+  #[intrinsic("timer.close")] fn close(own self)
+}
+
+impl Timer {
+  #[intrinsic("timer.wait")] fn wait(own self) -> Future<Result<(), Cancelled>> ! {io, async}
+}
+
+/// Seeded under the fake; a capability observation, not `nondet`.
+#[builtin("random")] pub value type Random
+
+impl Random {
+  #[intrinsic("random.bytes")] fn bytes(self, n: size) -> bytes ! {io, alloc}
+  #[intrinsic("random.u64")] fn u64(self) -> u64 ! {io}
+  /// Fake only: reseed the generator so a test replays identically.
+  #[intrinsic("random.seed_for_test")] fn seed_for_test(self, seed: u64) ! {io}
+}
+
+#[builtin("env")] pub value type Env
+
+impl Env {
+  #[intrinsic("env.get")] fn get(self, name: string) -> Option<string> ! {io}
+  /// Fake only: set a value the fake returns.
+  #[intrinsic("env.set")] fn set(self, name: string, value: string) ! {io}
+}
+
+// Filesystem access is through directory capabilities with explicit rights;
+// there is no process-global working directory. Paths are relative to the
+// directory and anchored: `..` that would escape is `Err(FsError.Escapes)`.
+// @ref LLP 0001.002#91-capabilities-as-values — no ambient filesystem form
+// @ref LLP 0001.004#21-filesystem-process-and-persistence-contracts
+pub enum FsError { NotFound, Denied, Exists, Escapes, NotADirectory, Io { message: string } }
+pub frozen type Metadata = { size: size, is_dir: bool }
+
+#[builtin("fs")] pub value type Fs
+
+impl Fs {
+  /// A directory capability with read, list, and metadata rights.
+  #[intrinsic("fs.read_dir")] fn read_dir(self, path: string) -> Result<Dir, FsError> ! {io}
+  /// A directory capability with every right.
+  #[intrinsic("fs.write_dir")] fn write_dir(self, path: string) -> Result<Dir, FsError> ! {io}
+  /// Fake only: seed a file in the in-memory tree.
+  #[intrinsic("fs.seed")] fn seed(self, path: string, data: bytes) ! {io}
+}
+
+/// A directory capability. Operations outside its rights return `Err(FsError.Denied)`.
+#[builtin("dir")] pub value type Dir
+
+impl Dir {
+  #[intrinsic("dir.read")] fn read(self, name: string) -> Result<bytes, FsError> ! {io, alloc}
+  #[intrinsic("dir.write")] fn write(self, name: string, data: bytes) -> Result<(), FsError> ! {io}
+  #[intrinsic("dir.create")] fn create(self, name: string) -> Result<(), FsError> ! {io}
+  #[intrinsic("dir.remove")] fn remove(self, name: string) -> Result<(), FsError> ! {io}
+  #[intrinsic("dir.list")] fn list(self) -> Result<List<string>, FsError> ! {io, alloc}
+  #[intrinsic("dir.metadata")] fn metadata(self, name: string) -> Result<Metadata, FsError> ! {io}
+  /// Narrows to a subdirectory with the same or fewer rights; never widens.
+  #[intrinsic("dir.sub")] fn sub(self, name: string) -> Result<Dir, FsError> ! {io}
+  #[intrinsic("dir.read_only")] fn read_only(self) -> Dir
+}
+
+// Networking is through an origin-bound client; there is no whole-URL fetch.
+// Reads report an ordinary error enum (a cancelled read did not happen);
+// writes report commitment knowledge through `OpError`.
+// @ref LLP 0001.002#88-resources — three lifetimes, unresolved obligations
+// @ref LLP 0001.018#36-resources-outcomes-and-obligations — the v0 shape
+pub frozen type Request = { method: string, origin: string, path: string, body: bytes }
 pub frozen type Response = { status: i53, body: bytes }
-pub enum NetError { Timeout, Refused, Cancelled, Closed, Failed { message: string } }
+/// A reply to a write: the commitment strength HTTP promises is the reply itself.
+pub frozen type Receipt = { status: i53, body: bytes }
+pub enum NetError { Timeout, Refused, Cancelled, Closed, BadOrigin, Failed { message: string } }
+
+/// The outcome of an effectful operation whose waiter may be cancelled.
+/// `Failed` certifies noncommitment; `Cancelled` certifies the operation never
+/// started; `Unknown` carries an obligation that must be resolved, transferred,
+/// or accepted before scope exit (`E_RESOURCE_UNCLOSED` otherwise).
+pub enum OpError<E> { Failed(E), Cancelled, Unknown(Unresolved) }
+
+pub frozen type RecoveryId = { id: string }
+pub enum StatusQuery { Ask }
+pub enum Resolution { Committed, NotCommitted }
+pub enum Uncertainty { Accepted { reason: string } }
+
+/// An operation whose outcome is unknown. It cannot be closed or dropped:
+/// `resolve`, `transfer`, or `accept` are the only discharges.
+#[builtin("unresolved")] #[must_discharge] pub resource Unresolved {
+  #[intrinsic("unresolved.close")] fn close(own self) ! {trap}
+}
+
+impl Unresolved {
+  #[intrinsic("unresolved.recovery_id")] fn recovery_id(self) -> RecoveryId
+  /// Asks the adapter; the fake answers from `resolve_as`.
+  #[intrinsic("unresolved.resolve")] fn resolve(own self, status: StatusQuery) -> Future<Result<Resolution, Unresolved>> ! {io, async}
+  /// Hands the obligation to an accountable owner outside this scope. A closed
+  /// resolver refuses it and the obligation comes back as `Err(self)`: a
+  /// refused transfer never loses accountability.
+  #[intrinsic("unresolved.transfer")] fn transfer(own self, to: Handle<Resolver>) -> Result<(), Unresolved>
+  /// Records that uncertainty is tolerated; an observable `effect` record.
+  #[intrinsic("unresolved.accept")] fn accept(own self, policy: Uncertainty) ! {io}
+}
+
+/// Owns transferred obligations; closing it with obligations pending traps.
+#[builtin("resolver")] pub resource Resolver {
+  #[intrinsic("resolver.close")] fn close(own self) ! {trap}
+}
+
+impl Resolver {
+  #[intrinsic("resolver.new")] fn new() -> Resolver ! {alloc}
+  #[intrinsic("resolver.handle")] fn handle(self) -> Handle<Resolver>
+  #[intrinsic("resolver.pending")] fn pending(self) -> size
+  /// Resolves every transferred obligation, in transfer order.
+  #[intrinsic("resolver.drain")] fn drain(self) -> Future<Result<List<Resolution>, Cancelled>> ! {io, async}
+}
 
 #[builtin("net")] pub value type Net
 
 impl Net {
-  /// Submits a request. Completion arrives when the host (or the fake's
-  /// `respond`) delivers it; cancellation yields `Err(NetError.Cancelled)`.
-  #[intrinsic("net.fetch")] fn fetch(self, req: Request) -> Future<Result<Response, NetError>> ! {io, async}
-  /// Fake only: completes the oldest pending fetch with this response, or
-  /// queues it for the next fetch. Delivery happens when the awaiting task
-  /// is next scheduled.
+  /// A client bound to one `https://host[:port]` origin; redirects and
+  /// reconnects are rechecked against it. `Err(BadOrigin)` otherwise.
+  #[intrinsic("net.https_origin")] fn https_origin(self, origin: string) -> Result<HttpClient, NetError> ! {io}
+  /// Fake only: completes the oldest pending operation with this reply, or
+  /// queues it for the next one. Delivery happens when the awaiting task is
+  /// next scheduled.
   #[intrinsic("net.respond")] fn respond(self, status: i53, body: bytes) ! {io}
-  /// Fake only: completes the oldest pending fetch with this error.
+  /// Fake only: completes the oldest pending operation with this error.
   #[intrinsic("net.fail")] fn fail(self, err: NetError) ! {io}
-  /// Fake only: the number of fetches submitted and not yet completed.
+  /// Fake only: the oldest pending write completes with `Unknown`: the
+  /// request was sent and its acknowledgement lost.
+  #[intrinsic("net.lose_acknowledgement")] fn lose_acknowledgement(self) ! {io}
+  /// Fake only: what the next `resolve` or `drain` learns.
+  #[intrinsic("net.resolve_as")] fn resolve_as(self, resolution: Resolution) ! {io}
+  /// Fake only: operations submitted and not yet completed.
   #[intrinsic("net.pending")] fn pending(self) -> size ! {io}
   /// Fake only: requests seen so far, in submission order.
   #[intrinsic("net.requests")] fn requests(self) -> List<Request> ! {io, alloc}
+}
+
+/// Copyable; every operation is bound to the client's origin.
+#[builtin("httpclient")] pub value type HttpClient
+
+impl HttpClient {
+  #[intrinsic("http.origin")] fn origin(self) -> string
+  #[intrinsic("http.get")] fn get(self, path: string) -> Future<Result<Response, NetError>> ! {io, async}
+  #[intrinsic("http.delete")] fn delete(self, path: string) -> Future<Result<Receipt, OpError<NetError>>> ! {io, async}
+  #[intrinsic("http.post")] fn post(self, path: string, body: bytes) -> Future<Result<Receipt, OpError<NetError>>> ! {io, async}
+  #[intrinsic("http.put")] fn put(self, path: string, body: bytes) -> Future<Result<Receipt, OpError<NetError>>> ! {io, async}
 }
 
 #[builtin("console")] pub value type Console
@@ -306,6 +506,11 @@ impl string {
   /// Validates UTF-8; `Err` names the first bad offset.
   #[intrinsic("string.from_utf8")] fn from_utf8(b: bytes) -> Result<string, Utf8Error>
   #[intrinsic("string.parse_i53")] fn parse_i53(self) -> Option<i53>
+  #[intrinsic("string.pad_start")] fn pad_start(self, width: size, fill: string) -> string ! {alloc}
+  #[intrinsic("string.pad_end")] fn pad_end(self, width: size, fill: string) -> string ! {alloc}
+  #[intrinsic("string.to_upper")] fn to_upper(self) -> string ! {alloc}
+  #[intrinsic("string.to_lower")] fn to_lower(self) -> string ! {alloc}
+  #[intrinsic("string.replace")] fn replace(self, from: string, to: string) -> string ! {alloc}
 }
 
 pub enum Utf8Error { InvalidAt { offset: size } }
@@ -342,6 +547,10 @@ impl i53 {
   #[intrinsic("int.min")] fn min(self, other: i53) -> i53
   #[intrinsic("int.max")] fn max(self, other: i53) -> i53
   #[intrinsic("int.to_string")] fn to_string(self) -> string ! {alloc}
+  /// Typed intrinsics with portable fallbacks. @ref LLP 0001.018#2-decisions-this-specification-fixes — decision 30
+  #[intrinsic("int.popcount")] fn popcount(self) -> u32
+  #[intrinsic("int.ctz")] fn ctz(self) -> u32
+  #[intrinsic("int.clz")] fn clz(self) -> u32
 }
 
 impl i8 {
@@ -374,6 +583,11 @@ impl u32 {
 
 impl u64 {
   #[intrinsic("int.try_from")] fn try_from<T>(value: T) -> Option<u64>
+  #[intrinsic("int.popcount")] fn popcount(self) -> u32
+  #[intrinsic("int.ctz")] fn ctz(self) -> u32
+  #[intrinsic("int.clz")] fn clz(self) -> u32
+  #[intrinsic("int.wrapping_add")] fn wrapping_add(self, other: u64) -> u64
+  #[intrinsic("int.wrapping_mul")] fn wrapping_mul(self, other: u64) -> u64
 }
 
 impl size {
@@ -387,10 +601,54 @@ impl f64 {
   #[intrinsic("float.ceil")] fn ceil(self) -> f64
   #[intrinsic("float.sqrt")] fn sqrt(self) -> f64
   #[intrinsic("float.to_string")] fn to_string(self) -> string ! {alloc}
+  /// Fixed decimal places, round half to even; no width or precision mini-language.
+  #[intrinsic("float.to_fixed")] fn to_fixed(self, places: size) -> string ! {alloc}
+  /// Fused multiply-add: `self * b + c` with one rounding.
+  #[intrinsic("float.fma")] fn fma(self, b: f64, c: f64) -> f64
 }
 
 /// Traps with `E_UNREACHABLE`.
 #[intrinsic("unreachable")] pub fn unreachable() -> Never ! {trap}
+
+// ---------------------------------------------------------------------------
+// JSON under the D.3 mapping for `#[derive(Schema)]` types. A number in
+// untyped JSON stays a validated lexeme until a checked conversion is chosen.
+// @ref LLP 0001.002#13-data-and-schemas
+// @ref LLP 0001.000#d3-the-mapping-table — the mapping
+
+pub enum JsonError { Syntax { offset: size }, Limit { what: string }, Shape { path: string, expected: string }, Inexact }
+
+/// A JSON number as written; conversions are explicit and checked.
+pub frozen type Number = { lexeme: string }
+
+impl Number {
+  /// `Err(Inexact)` for a non-integral or out-of-range number.
+  #[intrinsic("number.to_i53")] fn to_i53(self) -> Result<i53, JsonError>
+  #[intrinsic("number.to_f64")] fn to_f64(self) -> f64
+  #[intrinsic("number.from_i53")] fn from_i53(n: i53) -> Number ! {alloc}
+}
+
+/// Untyped JSON. Object members keep their order; forwarding preserves every token.
+pub enum Value { Null, Bool(bool), Number(Number), String(string), Array(List<Value>), Object(List<(string, Value)>) }
+
+/// Limits enforced before allocation: input bytes, nesting depth, and work.
+/// Work counts input bytes, parse nodes, decoded nodes, and collection comparisons.
+pub frozen type Limits = { max_bytes: size, max_depth: size, max_work: size }
+
+#[builtin("json")] pub value type json
+
+impl json {
+  #[intrinsic("json.limits")] fn limits() -> Limits
+  #[intrinsic("json.parse")] fn parse(buf: []u8, limits: Limits) -> Result<Value, JsonError> ! {alloc}
+  #[intrinsic("json.print")] fn print(value: Value, inout out: List<u8>) ! {alloc}
+  /// Decodes a `Schema` type under the D.3 mapping into owned storage.
+  #[intrinsic("json.decode")] fn decode<T: Schema>(buf: []u8, limits: Limits) -> Result<T, JsonError> ! {alloc}
+  /// Decodes into a region.
+  #[intrinsic("json.decode_in")] fn decode_in<T: Schema>(r: Region, buf: []u8, limits: Limits) -> Result<T @r, JsonError> ! {alloc}
+  #[intrinsic("json.encode")] fn encode<T: Schema>(value: T, inout out: List<u8>) ! {alloc}
+  #[intrinsic("json.to_value")] fn to_value<T: Schema>(value: T) -> Value ! {alloc}
+  #[intrinsic("json.from_value")] fn from_value<T: Schema>(value: Value) -> Result<T, JsonError> ! {alloc}
+}
 
 // ---------------------------------------------------------------------------
 // Trace and retention probes for tests. Legal only inside `test` bodies.

@@ -103,11 +103,11 @@ const LIFETIME: &str = r#"
 using scope = Scope.new()
 let net = caps.net
 let task = scope.spawn(async {
-  let response = await net.fetch(Request { method: "GET", url: "/rows", body: b"owned" })
+  let response = await net.https_origin("https://example.com").unwrap().get("/rows")
 })
-await caps.clock.sleep(1)
+let _ = await caps.clock.sleep(1)
 task.close()
-await caps.clock.sleep(100)
+let _ = await caps.clock.sleep(100)
 ()
 "#;
 
@@ -120,8 +120,8 @@ fn every_operation_over_a_live_pipe_and_two_retention_points() {
     p.ok(r#"{"op":"fakes","net":[{"status":200,"body":"first"},{"status":201,"body":"second"}],"console":null}"#);
     let fetched = p.eval(
         r#"
-let first = await caps.net.fetch(Request { method: "GET", url: "/1", body: b"" })
-let second = await caps.net.fetch(Request { method: "GET", url: "/2", body: b"" })
+let first = await caps.net.https_origin("https://example.com").unwrap().get("/1")
+let second = await caps.net.https_origin("https://example.com").unwrap().get("/2")
 (first.unwrap().status, second.unwrap().status)
 "#,
         "responses",
@@ -153,7 +153,7 @@ let second = await caps.net.fetch(Request { method: "GET", url: "/2", body: b"" 
         report(&pending).get("pending_retained"),
         Some(&Json::Array(vec!["buffer".into(), "token".into()]))
     );
-    assert_eq!(num(report(&pending), "orphan_cycles"), 0);
+    assert_eq!(num(report(&pending), "unreachable_cycles"), 0);
     p.ok(r#"{"op":"fakes","net":[{"error":"Timeout"}]}"#);
     let repeat = p.ok(r#"{"op":"retention","root":"*"}"#);
     assert_eq!(
@@ -166,7 +166,7 @@ let second = await caps.net.fetch(Request { method: "GET", url: "/2", body: b"" 
     let after = p.ok(r#"{"op":"retention","root":"*"}"#);
     assert_eq!(num(report(&after), "pending_ops"), 0);
     assert_eq!(num(report(&after), "reachable"), 0);
-    assert_eq!(num(report(&after), "orphan_cycles"), 0);
+    assert_eq!(num(report(&after), "unreachable_cycles"), 0);
     let tests = p.ok(r#"{"op":"test","filter":"no matching test"}"#);
     assert_eq!(tests.get("results"), Some(&Json::Array(vec![])));
     let reset = p.ok(r#"{"op":"reset"}"#);
@@ -298,8 +298,8 @@ fn step_delivers_only_explicit_scripted_completions_and_stops_at_suspension() {
     p.ok(r#"{"op":"trace","on":true}"#);
     let start = p.eval(
         r#"
-let first = await caps.net.fetch(Request { method: "GET", url: "/1", body: b"" })
-let second = await caps.net.fetch(Request { method: "GET", url: "/2", body: b"" })
+let first = await caps.net.https_origin("https://example.com").unwrap().get("/1")
+let second = await caps.net.https_origin("https://example.com").unwrap().get("/2")
 second.unwrap().status
 "#,
         "response",
@@ -355,8 +355,8 @@ fn due_timers_resume_in_deadline_order() {
     let mut p = Pipe::new();
     p.ok(r#"{"op":"load","files":[{"path":"simple.lsr","text":"fn answer() -> i53 { 42 }"}]}"#);
     p.ok(r#"{"op":"trace","on":true}"#);
-    p.eval("await caps.clock.sleep(20)\n20", "later");
-    p.eval("await caps.clock.sleep(10)\n10", "earlier");
+    p.eval("let _ = await caps.clock.sleep(20)\n20", "later");
+    p.eval("let _ = await caps.clock.sleep(10)\n10", "earlier");
     let clock = p.ok(r#"{"op":"clock","advance_ms":20}"#);
     let resumed = trace(&clock)
         .iter()
@@ -373,4 +373,66 @@ fn due_timers_resume_in_deadline_order() {
         ),
         10
     );
+}
+
+#[test]
+fn fake_controls_install_atomically_and_are_observable_over_a_live_pipe() {
+    let mut p = Pipe::new();
+    p.ok(r#"{"op":"load","files":[{"path":"main.lsr","text":"fn main(caps: Caps) {}"}]}"#);
+    p.ok(r#"{"op":"fakes","net":[{"status":200,"body":"original"}],"random":{"seed":7},"env":{"MODE":"test"},"fs":[{"path":"nested/input","data":"seed"}]}"#);
+    let first = p
+        .eval("caps.random.u64()", "random")
+        .get("value")
+        .unwrap()
+        .clone();
+    assert_eq!(
+        p.eval("caps.env.get(\"MODE\").unwrap()", "mode")
+            .get("value"),
+        Some(&"test".into())
+    );
+    assert_eq!(p.eval("string.from_utf8(caps.fs.read_dir(\"/nested\").unwrap().read(\"input\").unwrap()).unwrap()", "file").get("value"), Some(&"seed".into()));
+    for malformed in [
+        r#"{"op":"fakes","random":{"seed":8},"env":{"MODE":"wrong"},"net":[{"status":201,"body":"bad"}],"fs":[{"path":"../../escape","data":"bad"}]}"#,
+        r#"{"op":"fakes","random":{"seed":9},"env":{"MODE":2},"net":[{"status":201,"body":"bad"}]}"#,
+    ] {
+        assert_eq!(p.send(malformed).get("ok"), Some(&false.into()));
+    }
+    assert_eq!(
+        p.eval("caps.env.get(\"MODE\").unwrap()", "mode")
+            .get("value"),
+        Some(&"test".into())
+    );
+    assert_eq!(p.eval("let reply = await caps.net.https_origin(\"https://example.com\").unwrap().get(\"/\")\nreply.unwrap().status", "response").get("value"), Some(&200i64.into()));
+    p.ok(r#"{"op":"fakes","random":{"seed":7}}"#);
+    assert_eq!(
+        p.eval("caps.random.u64()", "again").get("value"),
+        Some(&first)
+    );
+    for resolution in ["Committed", "NotCommitted"] {
+        p.ok(&format!(r#"{{"op":"fakes","net":[{{"lose_acknowledgement":true}},{{"resolve_as":"{resolution}"}}]}}"#));
+        let expression = r#"
+let client = caps.net.https_origin("https://example.com").unwrap()
+let reply = await client.post("/write", b"data")
+match reply {
+  Err(OpError.Unknown(obligation)) => {
+    let resolution = await obligation.resolve(StatusQuery.Ask)
+    match resolution {
+    Ok(Resolution.Committed) => "Committed",
+    Ok(Resolution.NotCommitted) => "NotCommitted",
+    Err(pending) => { pending.accept(Uncertainty.Accepted { reason: "test" })
+ "pending" },
+    }
+  },
+  Ok(receipt) => "unexpected",
+  Err(OpError.Failed(error)) => "failed",
+  Err(OpError.Cancelled) => "cancelled",
+}
+"#;
+        assert_eq!(
+            p.eval(expression, "outcome").get("value"),
+            Some(&resolution.into())
+        );
+    }
+    let retention = p.ok(r#"{"op":"retention","root":"*"}"#);
+    assert!(report(&retention).get("unreachable_cycles").is_some());
 }

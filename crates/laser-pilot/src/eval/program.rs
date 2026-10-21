@@ -31,7 +31,10 @@ pub struct Program {
     pub records: BTreeMap<DefId, RecordInfo>,
     pub enums: BTreeMap<DefId, EnumDecl>,
     pub constants: BTreeMap<DefId, Expr>,
+    pub contract_exprs: BTreeMap<NodeId, Expr>,
     pub tests: Vec<(String, Block, DefId)>,
+    pub newtypes: BTreeMap<String, (DefId, Option<Expr>)>,
+    pub newtype_types: BTreeMap<String, Type>,
 }
 
 impl Program {
@@ -43,7 +46,10 @@ impl Program {
             records: BTreeMap::new(),
             enums: BTreeMap::new(),
             constants: BTreeMap::new(),
+            contract_exprs: BTreeMap::new(),
             tests: vec![],
+            newtypes: BTreeMap::new(),
+            newtype_types: BTreeMap::new(),
         };
         p.library_records();
         for file in files {
@@ -59,7 +65,22 @@ impl Program {
         p
     }
     pub fn configure_world(&self, world: &mut crate::world::World) {
-        for name in ["Caps", "Response", "Request", "Box", "Scope", "Task"] {
+        for name in [
+            "Caps",
+            "Response",
+            "Request",
+            "Box",
+            "Scope",
+            "Task",
+            "Receipt",
+            "RecoveryId",
+            "Metadata",
+            "Number",
+            "Limits",
+            "Resolver",
+            "Timer",
+            "Unresolved",
+        ] {
             if let Some(def) = self.names.get(name) {
                 world.type_defs.insert(name.into(), *def);
             }
@@ -101,35 +122,6 @@ impl Program {
                 );
             }
         }
-        // LANE-STUB: these two prelude records are needed before lane 2 registers their fields.
-        for (name, fallback, fields) in [
-            (
-                "Request",
-                REQUEST,
-                vec![("method", "string"), ("url", "string"), ("body", "bytes")],
-            ),
-            (
-                "Response",
-                RESPONSE,
-                vec![("status", "i53"), ("body", "bytes")],
-            ),
-        ] {
-            let id = *self.names.entry(name.into()).or_insert(fallback);
-            self.records.entry(id).or_insert_with(|| RecordInfo {
-                name: name.into(),
-                form: Form::Frozen,
-                resource: false,
-                fields: fields
-                    .into_iter()
-                    .map(|(name, ty)| Field {
-                        id: NodeId::DUMMY,
-                        span,
-                        name: synthetic_ident(name),
-                        ty: named_type(ty),
-                    })
-                    .collect(),
-            });
-        }
     }
     fn def_for(&self, item: &Item) -> DefId {
         self.tables
@@ -155,6 +147,22 @@ impl Program {
         }
         match &item.kind {
             ItemKind::Fn(decl) => {
+                if let Some(contract) = self.tables.contracts.get(&def) {
+                    let nodes: std::collections::BTreeSet<_> = contract
+                        .requires
+                        .iter()
+                        .chain(&contract.ensures)
+                        .chain(&contract.olds)
+                        .copied()
+                        .collect();
+                    for clause in decl.requires.iter().chain(&decl.ensures) {
+                        super::contracts::visit(clause, &mut |expr| {
+                            if nodes.contains(&expr.id) {
+                                self.contract_exprs.insert(expr.id, expr.clone());
+                            }
+                        });
+                    }
+                }
                 let intrinsic = item
                     .attr("intrinsic")
                     .and_then(|a| a.args.first())
@@ -175,6 +183,28 @@ impl Program {
                 );
             }
             ItemKind::Type(decl) => {
+                if let Some(inner) = self.tables.newtype_inners.get(&def) {
+                    let predicate = self.tables.refinements.get(&def).and_then(|node| {
+                        let TypeDef::Alias(mut ty) = decl.def.clone() else {
+                            return None;
+                        };
+                        loop {
+                            match ty.kind {
+                                TypeKind::Refined { pred, .. } if pred.id == *node => {
+                                    return Some(*pred);
+                                }
+                                TypeKind::Newtype(inner) | TypeKind::Refined { inner, .. } => {
+                                    ty = *inner
+                                }
+                                _ => return None,
+                            }
+                        }
+                    });
+                    self.newtypes
+                        .insert(decl.name.name.clone(), (def, predicate));
+                    self.newtype_types
+                        .insert(decl.name.name.clone(), source_type(inner, &self.tables));
+                }
                 if let TypeDef::Record(fields) = &decl.def {
                     let form = self
                         .tables
@@ -315,7 +345,37 @@ impl Program {
             let (def, names) = match prefix {
                 "NetError" => (
                     NET_ERROR,
-                    &["Timeout", "Refused", "Cancelled", "Closed", "Failed"][..],
+                    &[
+                        "Timeout",
+                        "Refused",
+                        "Cancelled",
+                        "Closed",
+                        "BadOrigin",
+                        "Failed",
+                    ][..],
+                ),
+                "Value" => (
+                    JSON_VALUE,
+                    &["Null", "Bool", "Number", "String", "Array", "Object"][..],
+                ),
+                "JsonError" => (JSON_ERROR, &["Syntax", "Limit", "Shape", "Inexact"][..]),
+                "Patch" => (PATCH, &["Unchanged", "Set"][..]),
+                "CollisionPolicy" => (COLLISION_POLICY, &["Reject", "KeepFirst", "KeepLast"][..]),
+                "CollisionError" => (COLLISION_ERROR, &["DuplicateKey"][..]),
+                "OpError" => (OP_ERROR, &["Failed", "Cancelled", "Unknown"][..]),
+                "Resolution" => (RESOLUTION, &["Committed", "NotCommitted"][..]),
+                "StatusQuery" => (STATUS_QUERY, &["Ask"][..]),
+                "Uncertainty" => (UNCERTAINTY, &["Accepted"][..]),
+                "FsError" => (
+                    FS_ERROR,
+                    &[
+                        "NotFound",
+                        "Denied",
+                        "Exists",
+                        "Escapes",
+                        "NotADirectory",
+                        "Io",
+                    ][..],
                 ),
                 "Ordering" => (ORDERING, &["Less", "Equal", "Greater"][..]),
                 "Utf8Error" => (UTF8_ERROR, &["InvalidAt"][..]),
@@ -354,11 +414,35 @@ impl Program {
         let names: &[&str] = match def {
             OPTION => &["None", "Some"],
             RESULT => &["Ok", "Err"],
-            NET_ERROR => &["Timeout", "Refused", "Cancelled", "Closed", "Failed"],
+            NET_ERROR => &[
+                "Timeout",
+                "Refused",
+                "Cancelled",
+                "Closed",
+                "BadOrigin",
+                "Failed",
+            ],
             CLOSED => &["Closed"],
             CANCELLED => &["Cancelled"],
             ORDERING => &["Less", "Equal", "Greater"],
             UTF8_ERROR => &["InvalidAt"],
+            PATCH => &["Unchanged", "Set"],
+            COLLISION_POLICY => &["Reject", "KeepFirst", "KeepLast"],
+            COLLISION_ERROR => &["DuplicateKey"],
+            OP_ERROR => &["Failed", "Cancelled", "Unknown"],
+            RESOLUTION => &["Committed", "NotCommitted"],
+            STATUS_QUERY => &["Ask"],
+            UNCERTAINTY => &["Accepted"],
+            FS_ERROR => &[
+                "NotFound",
+                "Denied",
+                "Exists",
+                "Escapes",
+                "NotADirectory",
+                "Io",
+            ],
+            JSON_VALUE => &["Null", "Bool", "Number", "String", "Array", "Object"],
+            JSON_ERROR => &["Syntax", "Limit", "Shape", "Inexact"],
             _ => &[],
         };
         format!(
@@ -378,6 +462,24 @@ impl Program {
                     .find(|(_, d)| **d == def)
                     .map(|(n, _)| n.as_str())
             })
+    }
+    pub fn synthetic_param(&self, parent: DefId, name: &str) -> Option<DefId> {
+        self.tables.defs.iter().enumerate().find_map(|(i, d)| {
+            (d.kind == DefKind::Param
+                && d.node.is_none()
+                && d.parent == Some(parent)
+                && d.name == name)
+                .then_some(DefId(i as u32))
+        })
+    }
+    pub fn binding_name(&self, def: DefId) -> Option<String> {
+        let info = self.tables.defs.get(def.0 as usize)?;
+        // An ensures result must not alias a real parameter also named result.
+        Some(if info.kind == DefKind::Param && info.node.is_none() {
+            format!("$def{}", def.0)
+        } else {
+            info.name.clone()
+        })
     }
     pub fn is_local(&self, def: DefId) -> bool {
         self.tables.defs.get(def.0 as usize).is_some_and(|d| {

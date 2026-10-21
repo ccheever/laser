@@ -50,6 +50,8 @@ pub enum Punct {
     LBracket,
     RBracket,
     Comma,
+    /// Retained only for error recovery; Laser never accepts semicolons.
+    Semicolon,
     Dot,
     DotDot,
     DotDotEq,
@@ -98,6 +100,7 @@ impl Punct {
             Punct::LBracket => "[",
             Punct::RBracket => "]",
             Punct::Comma => ",",
+            Punct::Semicolon => ";",
             Punct::Dot => ".",
             Punct::DotDot => "..",
             Punct::DotDotEq => "..=",

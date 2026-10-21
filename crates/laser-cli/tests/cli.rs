@@ -251,86 +251,129 @@ test "hole" { hole() }
 #[test]
 fn run_preserves_trap_incomplete_and_err_with_runtime_diagnostics() {
     let dir = Temp::new();
-    for (source, status, diagnostic) in [
+    for (source, status, diagnostic, exit) in [
         (
             "fn main(caps: Caps) { assert false }",
             "trap",
             Some("E_ASSERT_FAILED"),
+            101,
         ),
         (
             "fn missing() todo\nfn main(caps: Caps) { missing() }",
             "incomplete",
             Some("E_HOLE_REACHED"),
+            102,
         ),
         (
             "enum Failure { Bad }\nfn main(caps: Caps) -> Result<(), Failure> { Err(Failure.Bad) }",
             "error",
             None,
+            1,
         ),
-        ("fn other() {}", "error", Some("E_UNRESOLVED_NAME")),
+        ("fn other() {}", "error", Some("E_UNRESOLVED_NAME"), 2),
     ] {
         let path = dir.file("main.lsr", source);
-        let result = laser(&["run", path.to_str().unwrap()]);
-        assert_eq!(result.status.code(), Some(1));
-        let records = lines(&result.stdout);
-        assert_eq!(
-            field(records.last().unwrap(), "status"),
-            status,
-            "{records:?}"
-        );
+        let records_path = dir.0.join("run.jsonl");
+        let result = laser(&[
+            "run",
+            path.to_str().unwrap(),
+            "--records",
+            records_path.to_str().unwrap(),
+        ]);
+        assert_eq!(result.status.code(), Some(exit));
+        assert!(result.stdout.is_empty());
+        let records = lines(&std::fs::read(&records_path).unwrap());
+        assert_eq!(field(records.last().unwrap(), "status"), status);
         if let Some(code) = diagnostic {
-            let index = records
-                .iter()
-                .position(|r| field(r, "kind") == "diagnostic" && field(r, "code") == code)
-                .unwrap();
-            assert_eq!(
-                records[index]
-                    .get("span")
-                    .unwrap()
-                    .get("file")
-                    .and_then(Json::as_str),
-                path.to_str()
-            );
-            assert!(!records[index + 1..].iter().any(|r| r.get("seq").is_some()));
+            assert!(records.iter().any(|d| field(d, "kind") == "diagnostic"
+                && field(d, "code") == code
+                && d.get("span").unwrap().get("file").and_then(Json::as_str) == path.to_str()));
+        } else {
+            assert!(records.iter().any(|r| field(r, "kind") == "error"
+                && field(r, "message").contains("main returned Err")));
         }
+        assert!(
+            String::from_utf8(result.stderr)
+                .unwrap()
+                .contains(if diagnostic.is_some() {
+                    "error["
+                } else {
+                    "main returned Err"
+                })
+        );
     }
 }
 
 #[test]
-fn host_console_is_json_effect_and_follows_human_run_record() {
+fn run_stdout_is_byte_exact_and_records_require_a_separate_stream() {
     let dir = Temp::new();
     let path = dir.file(
         "main.lsr",
-        "fn main(caps: Caps) { caps.console.print(\"hello\\n\") }",
+        "fn main(caps: Caps) { caps.console.print(\"héllo\") }",
     );
-    let result = laser(&["run", path.to_str().unwrap()]);
+    for human in [false, true] {
+        let mut args = vec!["run", path.to_str().unwrap()];
+        if human {
+            args.push("--human");
+        }
+        let result = laser(&args);
+        assert!(result.status.success());
+        assert_eq!(result.stdout, "héllo".as_bytes());
+        assert!(result.stderr.is_empty());
+        let records_path = dir.0.join("records.jsonl");
+        args.extend(["--records", records_path.to_str().unwrap()]);
+        let result = laser(&args);
+        assert!(result.status.success());
+        assert_eq!(result.stdout, "héllo".as_bytes());
+        assert!(result.stderr.is_empty());
+        let records_bytes = std::fs::read(records_path).unwrap();
+        if human {
+            let prose = String::from_utf8(records_bytes).unwrap();
+            assert!(prose.contains("effect task"));
+            assert!(prose.contains("run: ok"));
+            continue;
+        }
+        let records = lines(&records_bytes);
+        assert!(
+            records
+                .iter()
+                .any(|r| field(r, "kind") == "effect" && field(r, "operation") == "print")
+        );
+        assert_eq!(field(records.last().unwrap(), "status"), "ok");
+    }
+    let result = laser(&["run", path.to_str().unwrap(), "--records", "/dev/stderr"]);
     assert!(result.status.success());
-    let records = lines(&result.stdout);
-    assert!(records.iter().any(|r| field(r, "kind") == "effect"
-        && field(r, "operation") == "print"
-        && field(r, "capability") == "Console#0"));
-    let result = laser(&["run", path.to_str().unwrap(), "--human"]);
-    assert!(result.status.success());
-    assert!(
-        String::from_utf8(result.stdout)
-            .unwrap()
-            .ends_with("run: ok\nhello\n")
-    );
+    assert_eq!(result.stdout, "héllo".as_bytes());
+    assert_eq!(field(lines(&result.stderr).last().unwrap(), "status"), "ok");
 }
 
 #[test]
 fn run_and_test_render_each_trace_record_as_prose() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     for (mode, fixture) in [
-        ("run", "tests/conformance/regions/promote.lsr"),
+        ("run", "tests/conformance/items/first_program.lsr"),
         ("test", "tests/conformance/async/scripted_net.lsr"),
     ] {
         let path = root.join(fixture);
-        let json = laser(&[mode, path.to_str().unwrap()]);
-        let human = laser(&[mode, path.to_str().unwrap(), "--human"]);
+        let mut args = vec![mode, path.to_str().unwrap()];
+        if mode == "run" {
+            args.extend(["--records", "/dev/stderr"]);
+        }
+        let json = laser(&args);
+        args.push("--human");
+        let human = laser(&args);
         assert!(json.status.success() && human.status.success());
-        let records = lines(&json.stdout);
-        let text = String::from_utf8(human.stdout).unwrap();
+        let records = lines(if mode == "run" {
+            &json.stderr
+        } else {
+            &json.stdout
+        });
+        let text = String::from_utf8(if mode == "run" {
+            human.stderr
+        } else {
+            human.stdout
+        })
+        .unwrap();
         let prose = text.lines().collect::<Vec<_>>();
         assert_eq!(prose.len(), records.len());
         for (record, line) in records.iter().zip(prose) {
@@ -358,7 +401,7 @@ fn oracle_suites_pass_and_subscription_pins_pending_and_drained_retention() {
     for name in ["client.lsr", "tests.lsr", "package.json"] {
         std::fs::copy(root.join("subscription").join(name), dir.0.join(name)).unwrap();
     }
-    for (path, count) in [(&dir.0, 10), (&root.join("key_encoder"), 4)] {
+    for (path, count) in [(&dir.0, 15), (&root.join("key_encoder"), 4)] {
         let result = laser(&["test", path.to_str().unwrap()]);
         assert!(
             result.status.success(),
@@ -370,7 +413,7 @@ fn oracle_suites_pass_and_subscription_pins_pending_and_drained_retention() {
         assert_eq!(summary.get("passed").and_then(Json::as_i64), Some(count));
         assert_eq!(summary.get("failed").and_then(Json::as_i64), Some(0));
         assert_eq!(summary.get("errors").and_then(Json::as_i64), Some(0));
-        if count != 10 {
+        if count != 15 {
             continue;
         }
         let start = records
@@ -379,6 +422,7 @@ fn oracle_suites_pass_and_subscription_pins_pending_and_drained_retention() {
             .unwrap();
         let censuses = records[start..]
             .iter()
+            .take_while(|r| field(r, "kind") != "test")
             .filter(|r| field(r, "kind") == "retention")
             .collect::<Vec<_>>();
         assert_eq!(censuses.len(), 4);
@@ -393,10 +437,13 @@ fn oracle_suites_pass_and_subscription_pins_pending_and_drained_retention() {
                 record.get("reachable").and_then(Json::as_i64),
                 Some(reachable)
             );
-            assert_eq!(record.get("orphan_cycles").and_then(Json::as_i64), Some(0));
+            assert_eq!(
+                record.get("unreachable_cycles").and_then(Json::as_i64),
+                Some(0)
+            );
             assert_eq!(
                 record
-                    .get("orphan_objects")
+                    .get("unreachable_cycle_objects")
                     .unwrap()
                     .as_array()
                     .unwrap()
@@ -446,7 +493,7 @@ fn oracle_suites_pass_and_subscription_pins_pending_and_drained_retention() {
 }
 
 #[test]
-fn orphan_census_fails_both_run_and_test_without_a_trap() {
+fn unreachable_cycle_census_is_informational_in_run_and_test() {
     let dir = Temp::new();
     let path = dir.file(
         "orphan.lsr",
@@ -457,28 +504,42 @@ fn orphan() {
   node.callback = Some(|| { let retained = node })
 }
 fn main(caps: Caps) { orphan() }
-test "orphan fails" { orphan() }
+test "unreachable cycle is garbage" { orphan() }
 "#,
     );
     for mode in ["run", "test"] {
-        let result = laser(&[mode, path.to_str().unwrap()]);
-        assert_eq!(result.status.code(), Some(1));
-        let records = lines(&result.stdout);
+        let records_path = dir.0.join("orphan.jsonl");
+        let result = if mode == "run" {
+            laser(&[
+                mode,
+                path.to_str().unwrap(),
+                "--records",
+                records_path.to_str().unwrap(),
+            ])
+        } else {
+            laser(&[mode, path.to_str().unwrap()])
+        };
+        assert_eq!(result.status.code(), Some(0));
+        let records = if mode == "run" {
+            lines(&std::fs::read(records_path).unwrap())
+        } else {
+            lines(&result.stdout)
+        };
         assert!(!records.iter().any(|r| field(r, "kind") == "trap"));
-        assert!(
-            records
-                .iter()
-                .any(|r| field(r, "kind") == mode && field(r, "status") == "failed")
-        );
+        assert!(records.iter().any(|r| field(r, "kind") == mode
+            && field(r, "status") == if mode == "run" { "ok" } else { "passed" }));
         let census = records
             .iter()
             .find(|r| field(r, "label") == "after-drain")
             .unwrap();
         assert_eq!(census.get("reachable").and_then(Json::as_i64), Some(0));
-        assert_eq!(census.get("orphan_cycles").and_then(Json::as_i64), Some(1));
+        assert_eq!(
+            census.get("unreachable_cycles").and_then(Json::as_i64),
+            Some(1)
+        );
         assert_eq!(
             census
-                .get("orphan_objects")
+                .get("unreachable_cycle_objects")
                 .unwrap()
                 .as_array()
                 .unwrap()
@@ -486,7 +547,7 @@ test "orphan fails" { orphan() }
             3
         );
         assert!(
-            records
+            !records
                 .iter()
                 .any(|r| field(r, "kind") == "retention" && field(r, "status") == "failed")
         );
@@ -562,6 +623,7 @@ fn backslash_filename_roundtrips_through_format_and_check() {
 #[test]
 fn type_query_loads_neighbors_and_chooses_checked_node() {
     let dir = Temp::new();
+    dir.file("package.json", "{\"laser\":{}}");
     dir.file("a.lsr", "fn other() -> i53 { 42 }\n");
     let source = "fn main(caps: Caps) { let answer = other() }\nobject type Cell = { n: i53 }\nimpl Cell { fn read(self) -> i53 { self.n } }\nfn identity() { let f = |x: i53| x }\n";
     let path = dir.file("b.lsr", source);
@@ -636,9 +698,9 @@ fn partial_mutation_fixtures_use_local_state_and_trap() {
                 .iter()
                 .any(|i| matches!(i.kind, laser_syntax::ast::ItemKind::Const(_)))
         );
-        let result = laser(&["run", path.to_str().unwrap()]);
-        let records = lines(&result.stdout);
-        assert_eq!(result.status.code(), Some(1));
+        let result = laser(&["run", path.to_str().unwrap(), "--records", "/dev/stderr"]);
+        let records = lines(&result.stderr);
+        assert_eq!(result.status.code(), Some(101));
         assert_eq!(field(records.last().unwrap(), "status"), "trap");
         assert!(records.iter().any(|r| field(r, "kind") == "trap"
             && field(r, "code") == "E_ASSERT_FAILED"
@@ -712,7 +774,7 @@ fn review2_subscription_directory_keeps_all_positive_tests() {
             _ => None,
         })
         .collect::<Vec<_>>();
-    assert_eq!(positive.len(), 10);
+    assert_eq!(positive.len(), 15);
     for name in positive {
         assert!(
             records.iter().any(|r| field(r, "kind") == "test"

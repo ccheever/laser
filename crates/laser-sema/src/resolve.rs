@@ -60,6 +60,7 @@ impl Checker<'_> {
         self.tables.resolutions.insert(name.id, Res::Def(d));
         self.local_regions.insert(d, self.regions.clone());
         self.bind_existing(name, d);
+        self.initialize_borrowed_callback(d);
         d
     }
     pub fn bind_existing(&mut self, name: &Ident, d: DefId) {
@@ -308,6 +309,9 @@ impl Checker<'_> {
             "net" => "Net",
             "clock" => "Clock",
             "console" => "Console",
+            "random" => "Random",
+            "env" => "Env",
+            "fs" => "Fs",
             _ => return None,
         };
         Some(self.builtin_ty(ty, vec![]))
@@ -337,6 +341,7 @@ impl Checker<'_> {
                             | DefKind::Resource
                             | DefKind::Builtin
                             | DefKind::Newtype
+                            | DefKind::Refinement
                     ) {
                         let args = p
                             .segments
@@ -382,11 +387,7 @@ impl Checker<'_> {
                 mutable: *mutable,
                 elem: Box::new(self.type_node(elem)),
             },
-            TypeKind::Array { elem, .. } => {
-                self.type_node(elem);
-                self.unsupported(t.span, "fixed array [N]T");
-                Ty::Error
-            }
+            TypeKind::Array { len, elem } => Ty::Array(*len, Box::new(self.type_node(elem))),
             TypeKind::Refined { inner, .. } => {
                 self.type_node(inner);
                 self.unsupported(t.span, "refinement");
@@ -433,6 +434,13 @@ impl Checker<'_> {
                 }
             }
         };
+        if matches!(
+            self.adt_name(&ty),
+            Some("Map" | "Set" | "HashMap" | "HashSet")
+        ) {
+            self.collection_types
+                .push((self.current, ty.clone(), t.span));
+        }
         if matches!(ty, Ty::Adt { .. }) {
             self.storable(&crate::check::calls::strip_region(&ty), t.span, false);
         }

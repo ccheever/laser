@@ -20,6 +20,30 @@ pub(super) fn checked(source: &str) -> (Vec<File>, Tables) {
     assert!(!diags.has_errors(), "check: {:?}", diags.items);
     (files, tables)
 }
+pub(super) fn unchecked(source: &str, expected: &[&str]) -> (Vec<File>, Tables) {
+    let file = parsed(source);
+    let mut diags = Diagnostics::new();
+    laser_sema::check_package(std::slice::from_ref(&file), &mut diags);
+    let mut codes: Vec<_> = diags
+        .items
+        .iter()
+        .filter(|d| d.is_error())
+        .map(|d| d.code)
+        .collect();
+    codes.sort();
+    let mut expected = expected.to_vec();
+    expected.sort();
+    assert_eq!(
+        codes, expected,
+        "unchecked fixture diagnostics: {:?}",
+        diags.items
+    );
+    assert!(
+        !expected.is_empty(),
+        "accepted fixtures must use checked tables"
+    );
+    (vec![file], Tables::default())
+}
 fn passes(source: &str) {
     let (files, tables) = checked(source);
     for report in run_tests(&files, &tables, None) {

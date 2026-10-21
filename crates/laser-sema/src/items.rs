@@ -139,12 +139,18 @@ impl Checker<'_> {
                         self.tables.fields.insert(d, fields);
                     }
                     TypeDef::Alias(t) => {
-                        if !gs.is_empty() {
-                            self.unsupported(t.span, "generic type alias");
+                        if let TypeKind::Newtype(inner) = &t.kind {
+                            self.nominal_signature(d, inner, None);
+                        } else if let TypeKind::Refined { inner, pred } = &t.kind {
+                            self.nominal_signature(d, inner, Some(pred));
+                        } else {
+                            if !gs.is_empty() {
+                                self.unsupported(t.span, "generic type alias");
+                            }
+                            let ty = self.type_node(t);
+                            self.aliases.insert(d, ty.clone());
+                            self.tables.def_types.insert(d, ty);
                         }
-                        let ty = self.type_node(t);
-                        self.aliases.insert(d, ty.clone());
-                        self.tables.def_types.insert(d, ty);
                     }
                     TypeDef::Opaque => self.unsupported(i.span, "user opaque type"),
                 }
@@ -328,12 +334,6 @@ impl Checker<'_> {
             .collect()
     }
     fn function_signature(&mut self, d: DefId, f: &FnDecl) {
-        if !f.requires.is_empty() {
-            self.unsupported(f.name.span, "requires");
-        }
-        if !f.ensures.is_empty() {
-            self.unsupported(f.name.span, "ensures");
-        }
         let mut params = vec![];
         if let Some(s) = &f.self_param {
             let name = Ident {
@@ -466,7 +466,11 @@ impl Checker<'_> {
         self.scopes.clear();
         self.generic_scope(d);
         self.flow = Flow::default();
-        self.infer = Infer::default();
+        #[cfg(not(test))]
+        let budget = crate::infer::INFERENCE_BUDGET;
+        #[cfg(test)]
+        let budget = self.inference_budget;
+        self.infer = Infer::with_budget(budget);
         self.regions.clear();
         self.provided.clear();
         self.loops.clear();
@@ -496,6 +500,7 @@ impl Checker<'_> {
                         .map(|(n, i)| (i.name.clone(), DefId(n as u32)))
                         .collect::<Vec<_>>();
                     for (n, id) in defs {
+                        self.initialize_borrowed_callback(id);
                         if n == "self"
                             && f.name.name == "close"
                             && sig.self_mode == Some(ParamMode::Own)
@@ -519,6 +524,7 @@ impl Checker<'_> {
                     }
                     self.provided = sig.uses;
                 }
+                self.check_contracts(d, f);
                 if let FnBody::Block(b) = &f.body {
                     let want = self.ret.clone();
                     let got = if want == Ty::Unit {
@@ -532,8 +538,21 @@ impl Checker<'_> {
                         self.escape_block_result(b);
                     }
                     self.check_live_resources(b.span);
+                    if got != Ty::Never {
+                        self.contract_exit();
+                    }
+                    self.check_postcondition_exits(d);
                 } else if matches!(f.body, FnBody::None) && self.self_ty.is_none() {
                     self.unsupported(i.span, "bodyless user function");
+                }
+            }
+            ItemKind::Type(t) => {
+                if let TypeDef::Alias(Type {
+                    kind: TypeKind::Refined { pred, .. },
+                    ..
+                }) = &t.def
+                {
+                    self.refinement_body(d, pred);
                 }
             }
             ItemKind::Test(t) => {
@@ -563,6 +582,7 @@ impl Checker<'_> {
             _ => {}
         }
         self.finish_callable_bounds();
+        self.finish_trait_bounds();
         let mut owned = std::collections::HashSet::from([d]);
         for (n, info) in self.tables.defs.iter().enumerate() {
             if info.parent.is_some_and(|p| owned.contains(&p)) {
@@ -634,7 +654,10 @@ impl Checker<'_> {
                 }
             }
         }
-        if cannot_infer {
+        if self.infer.exhausted {
+            self.error("E_INFERENCE_BUDGET", i.span, "body inference exhausted its deterministic work budget; add type annotations or split this item");
+        }
+        if cannot_infer && !self.infer.exhausted {
             self.error(
                 "E_CANNOT_INFER",
                 i.span,

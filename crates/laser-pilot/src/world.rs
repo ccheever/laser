@@ -21,6 +21,10 @@ pub struct FakeCaps {
     pub responses: VecDeque<Value>,
     pub output: Vec<String>,
     pub host_epoch: Option<Instant>,
+    pub random: u64,
+    pub env: BTreeMap<String, String>,
+    pub files: BTreeMap<String, Option<Vec<u8>>>,
+    pub resolutions: VecDeque<Value>,
 }
 
 #[derive(Clone, Debug)]
@@ -33,6 +37,8 @@ pub struct Operation {
     pub token: HeapRef,
     pub detached: bool,
     pub retired: bool,
+    pub write: bool,
+    pub unresolved: Option<ResRef>,
 }
 
 pub struct World {
@@ -46,6 +52,11 @@ pub struct World {
     pub test_mode: bool,
     pub caps: Vec<FakeCaps>,
     pub operations: BTreeMap<u64, Operation>,
+    pub obligations: BTreeMap<ResRef, crate::outcomes::Obligation>,
+    pub resolvers: BTreeMap<ResRef, VecDeque<ResRef>>,
+    pub timers: BTreeMap<ResRef, (CapRef, i128)>,
+    pub deadlines: Vec<(ResRef, CapRef, i128)>,
+    pub cancelled_scopes: std::collections::BTreeSet<ResRef>,
     pub roots: BTreeMap<String, Value>,
     pub constants: BTreeMap<DefId, Value>,
     pub type_defs: BTreeMap<String, DefId>,
@@ -77,6 +88,11 @@ impl World {
             test_mode,
             caps: vec![],
             operations: BTreeMap::new(),
+            obligations: BTreeMap::new(),
+            resolvers: BTreeMap::new(),
+            timers: BTreeMap::new(),
+            deadlines: vec![],
+            cancelled_scopes: Default::default(),
             roots: BTreeMap::new(),
             constants: BTreeMap::new(),
             type_defs: BTreeMap::new(),
@@ -141,6 +157,11 @@ impl World {
                 ("generation", (self.generation as i64).into()),
             ],
         );
+        if !trap.subexpressions.is_empty() {
+            if let Some(record) = self.trace.records.last_mut() {
+                record.set("subexpressions", Json::Array(trap.subexpressions.clone()));
+            }
+        }
         self.valid = false;
         self.failure = Some(trap.clone());
     }
@@ -156,10 +177,35 @@ impl World {
             responses: VecDeque::new(),
             output: vec![],
             host_epoch: host.then(Instant::now),
+            random: 0,
+            env: BTreeMap::new(),
+            files: BTreeMap::from([("/".into(), None)]),
+            resolutions: VecDeque::new(),
         });
         Value::Record {
             def: self.type_def("Caps", CAPS),
             fields: vec![
+                (
+                    "random".into(),
+                    Value::Cap(CapRef {
+                        set,
+                        kind: CapKind::Random,
+                    }),
+                ),
+                (
+                    "env".into(),
+                    Value::Cap(CapRef {
+                        set,
+                        kind: CapKind::Env,
+                    }),
+                ),
+                (
+                    "fs".into(),
+                    Value::Cap(CapRef {
+                        set,
+                        kind: CapKind::Fs,
+                    }),
+                ),
                 (
                     "clock".into(),
                     Value::Cap(CapRef {
@@ -385,7 +431,21 @@ impl World {
         );
     }
     pub fn submit_fetch(&mut self, task: TaskId, cap: CapRef, request: Value) -> u64 {
-        self.effect(task, cap, "fetch", std::slice::from_ref(&request));
+        let method = match &request {
+            Value::Record { fields, .. } => fields
+                .iter()
+                .find(|(n, _)| n == "method")
+                .and_then(|(_, v)| v.as_str().ok())
+                .unwrap_or("GET"),
+            _ => "GET",
+        };
+        let write = method != "GET";
+        self.effect(
+            task,
+            cap,
+            &method.to_lowercase(),
+            std::slice::from_ref(&request),
+        );
         let op = self.next_operation;
         self.next_operation += 1;
         let scope = self.schedule.tasks.get(&task).and_then(|t| t.scope);
@@ -411,6 +471,8 @@ impl World {
                 token,
                 detached: false,
                 retired: false,
+                write,
+                unresolved: None,
             },
         );
         self.caps[cap.set].requests.push(snapshot);
@@ -435,11 +497,16 @@ impl World {
                 op,
                 Value::err(Value::Enum {
                     def: NET_ERROR,
-                    variant: 4,
+                    variant: 5,
                     payload: vec![Value::string("net unsupported in v0 host")],
                 }),
             );
-        } else if let Some(result) = self.caps[set].responses.pop_front() {
+        } else if let Some(index) = self.caps[set]
+            .responses
+            .iter()
+            .position(|result| operation.write || !matches!(result, Value::Unit))
+        {
+            let result = self.caps[set].responses.remove(index).unwrap();
             self.caps[set].pending.retain(|id| *id != op);
             self.complete(op, result);
         }
@@ -463,6 +530,7 @@ impl World {
             });
         self.caps[set].pending.retain(|id| *id != op);
         if deliver {
+            let result = self.operation_result(op, result);
             self.schedule.wake(task, result);
         } else {
             self.trace.emit(
@@ -490,16 +558,27 @@ impl World {
             .ok_or_else(|| Trap::new("E_OVERFLOW", "clock overflow"))?;
         crate::numbers::checked(laser_sema::types::IntKind::I53, now)?;
         self.caps[set].now_ms = now;
+        let deadlines = std::mem::take(&mut self.deadlines);
+        for (scope, cap, due) in deadlines {
+            if cap.set == set && due <= now {
+                if self.is_open(scope) {
+                    self.cancel_scope(0, scope)?;
+                }
+            } else {
+                self.deadlines.push((scope, cap, due));
+            }
+        }
         let mut due: Vec<_> = self
             .schedule
             .tasks
             .iter()
             .filter_map(|(id, t)| match t.state {
-                TaskState::Parked(crate::sched::Wait::Sleep { cap, due, order })
-                    if cap.set == set && due <= now =>
-                {
-                    Some((due, order, *id))
-                }
+                TaskState::Parked(
+                    crate::sched::Wait::Sleep { cap, due, order }
+                    | crate::sched::Wait::Timer {
+                        cap, due, order, ..
+                    },
+                ) if cap.set == set && due <= now => Some((due, order, *id)),
                 _ => None,
             })
             .collect();
@@ -547,7 +626,7 @@ impl World {
             }
         }
     }
-    pub fn census(&self) -> Json {
+    pub(crate) fn execution_roots(&self) -> Vec<HeapRef> {
         let mut roots = Vec::new();
         for value in self.roots.values().chain(self.constants.values()) {
             value.references(&mut roots);
@@ -582,11 +661,16 @@ impl World {
         for reservation in &self.reservations {
             reservation.place.references(&mut roots);
         }
+        roots
+    }
+    pub fn census(&self) -> Json {
+        let mut roots = self.execution_roots();
         let mut pending = Vec::new();
         for op in self.operations.values().filter(|o| !o.retired) {
             pending.extend([op.buffer, op.token]);
         }
         roots.extend(&pending);
+        roots.extend(self.obligations.keys());
         for caps in &self.caps {
             for value in caps.requests.iter().chain(&caps.responses) {
                 value.references(&mut roots);
@@ -609,6 +693,15 @@ impl World {
         named.set(
             "fake_net_pending",
             Json::Array(pending.iter().map(|r| Json::from(r.index as i64)).collect()),
+        );
+        named.set(
+            "unresolved",
+            Json::Array(
+                self.obligations
+                    .keys()
+                    .map(|r| Json::from(r.index as i64))
+                    .collect(),
+            ),
         );
         report.set("root_sets", named);
         report

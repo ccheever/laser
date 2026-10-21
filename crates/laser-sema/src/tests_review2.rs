@@ -296,7 +296,7 @@ fn loop_exit_flow_respects_using_cleanup() {
 #[test]
 fn g5_unused_await_arms_are_statements_and_resources_are_not_silently_dropped() {
     errors(
-        "async fn good(flag: bool) { match flag { true => { await yield_now() }, false => () } }",
+        "async fn good(flag: bool) { match flag { true => { let _ = await yield_now() }, false => () } }",
         &[],
     );
     rejects(

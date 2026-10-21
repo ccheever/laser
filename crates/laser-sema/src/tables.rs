@@ -160,8 +160,21 @@ pub enum EnforcementMode {
     Unsupported,
 }
 
+/// Runtime assertions; `olds` are call nodes whose arguments are entry snapshots.
+#[derive(Clone, Debug, Default)]
+pub struct Contract {
+    pub requires: Vec<NodeId>,
+    pub ensures: Vec<NodeId>,
+    pub olds: Vec<NodeId>,
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Tables {
+    pub record_updates: HashMap<NodeId, DefId>,
+    pub refinements: HashMap<DefId, NodeId>,
+    pub newtype_inners: HashMap<DefId, Ty>,
+    pub contracts: HashMap<DefId, Contract>,
+    pub must_discharge: HashSet<DefId>,
     pub defs: Vec<DefInfo>,
     /// Every path, name, and `self` occurrence.
     pub resolutions: HashMap<NodeId, Res>,

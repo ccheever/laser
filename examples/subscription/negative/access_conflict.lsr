@@ -2,15 +2,22 @@
 //! expect: trap E_ACCESS_CONFLICT
 //! note: LLP 0001.002 §§8.3, 17.1: a second handle mutates a reserved buffer.
 //! note: Inspected E_ACCESS_CONFLICT before the reserved view can be invalidated, matching diagnostic and run trap.
-//! note: Reverified trap epilogue without root-resource close and final retention(after-drain): reachable=0, orphan_cycles=0, pending_ops=0, pending_retained=[].
+//! note: Reverified trap epilogue without root-resource close and final retention(after-drain): reachable=0, unreachable_cycles=0, pending_ops=0, pending_retained=[].
 
-object type Buffer = { rows: List<i53> }
+#[id("bb06d2f39c3a")]
+object type Buffer = {
+  rows: List<i53>,
+}
+
+#[id("e47d19c165bc")]
 fn invoke(rows: []i53, callback: fn() ! {alloc}) {
   callback()
   assert rows[0] == 1
 }
+
+#[id("bbe71e48ce75")]
 fn main(caps: Caps) {
-  let buffer = Buffer { rows: [1] }
+  let buffer = Buffer {rows: [1]}
   let second = buffer
   invoke(buffer.rows, || second.rows.push(2))
 }
