@@ -7,7 +7,7 @@ use crate::{
 };
 use laser_core::{Diagnostic, Json, Severity, Span, diag::Diagnostics};
 use laser_sema::{Tables, tables::EnforcementMode};
-use laser_syntax::ast::{File, ItemKind};
+use laser_syntax::ast::File;
 use std::{io::BufRead, path::Path, time::Instant};
 
 pub(crate) struct Compilation {
@@ -41,13 +41,13 @@ impl Compilation {
             match backend::call("semantic checker", || {
                 // @ref LLP 0001.002#3-modules-packages-and-visibility — directories are modules
                 let sources = inputs.sources.files();
-                let mut root = Path::new(&sources[0].path)
-                    .parent()
-                    .unwrap_or(Path::new(""));
-                while sources
+                let paths = inputs
+                    .paths
                     .iter()
-                    .any(|s| !Path::new(&s.path).starts_with(root))
-                {
+                    .map(|p| p.canonicalize().unwrap())
+                    .collect::<Vec<_>>();
+                let mut root = paths[0].parent().unwrap_or(Path::new(""));
+                while paths.iter().any(|p| !p.starts_with(root)) {
                     root = root.parent().unwrap_or(Path::new(""));
                 }
                 let package_root = root
@@ -56,14 +56,14 @@ impl Compilation {
                     .unwrap_or(root);
                 let paths = sources
                     .iter()
-                    .map(|s| {
+                    .zip(&paths)
+                    .map(|(s, path)| {
                         (
                             s.id,
-                            Path::new(&s.path)
-                                .strip_prefix(package_root)
-                                .unwrap_or(Path::new(&s.path))
+                            path.strip_prefix(package_root)
+                                .unwrap_or(path)
                                 .to_string_lossy()
-                                .replace('\\', "/"),
+                                .into_owned(),
                         )
                     })
                     .collect::<Vec<_>>();
@@ -209,6 +209,7 @@ fn run_program(path: &str, target: &str, out: &mut Output<'_>) -> Result<i32, St
         );
     }
     let mut status = "error".to_string();
+    let mut stdout = String::new();
     if c.errors() == 0 && target == "pilot" {
         if let Some(tables) = &c.tables {
             let mut diags = Diagnostics::new();
@@ -221,10 +222,7 @@ fn run_program(path: &str, target: &str, out: &mut Output<'_>) -> Result<i32, St
                         event.set("revision", c.inputs.revision.as_str());
                         out.emit(event);
                     }
-                    // Raw program stdout would break JSON lines. Pilot trace is authoritative.
-                    if out.human && !report.stdout.is_empty() {
-                        out.text(report.stdout.trim_end());
-                    }
+                    stdout = report.stdout;
                 }
                 Err(message) => diags.error("E_UNSUPPORTED", c.files[0].span, message),
             }
@@ -232,7 +230,7 @@ fn run_program(path: &str, target: &str, out: &mut Output<'_>) -> Result<i32, St
             for d in &diags.items {
                 out.diagnostic(d, &c.inputs.sources, &c.inputs.revision);
             }
-            if diags.has_errors() {
+            if status == "ok" && diags.has_errors() {
                 status = "error".into();
             }
         }
@@ -240,53 +238,56 @@ fn run_program(path: &str, target: &str, out: &mut Output<'_>) -> Result<i32, St
     let mut r = record("run", &c.inputs.revision);
     r.set("status", status.as_str());
     out.emit(r);
+    if out.human && !stdout.is_empty() {
+        out.raw(&stdout);
+    }
     Ok(i32::from(status != "ok"))
 }
 
 fn test_program(path: &str, filter: Option<&str>, out: &mut Output<'_>) -> Result<i32, String> {
+    let started = Instant::now();
     let c = Compilation::load(&[path.into()], true)?;
     c.diagnostics(out);
     c.enforcement(out);
-    let tests = c
-        .files
-        .iter()
-        .flat_map(|f| &f.items)
-        .filter_map(|i| match &i.kind {
-            ItemKind::Test(t) if filter.is_none_or(|filter| t.name.contains(filter)) => {
-                Some(t.name.as_str())
+    let mut passed = 0usize;
+    let mut failed = 0usize;
+    if c.errors() == 0 {
+        if let Some(tables) = &c.tables {
+            for report in laser_pilot::run_tests(&c.files, tables, filter) {
+                for event in report.trace {
+                    out.emit(event);
+                }
+                if report.status == "passed" {
+                    passed += 1;
+                } else {
+                    failed += 1;
+                }
+                let mut r = record("test", &c.inputs.revision);
+                r.set("name", report.name);
+                r.set("status", report.status);
+                r.set(
+                    "message",
+                    report.message.map(Json::from).unwrap_or(Json::Null),
+                );
+                r.set(
+                    "span",
+                    report
+                        .span
+                        .map(|s| laser_core::diag::span_json(&c.inputs.sources, s))
+                        .unwrap_or(Json::Null),
+                );
+                out.emit(r);
             }
-            _ => None,
-        })
-        .collect::<Vec<_>>();
-    if tests.is_empty() {
-        let mut r = test_stub("<tests>", &c.inputs.revision);
-        r.set(
-            "message",
-            if c.errors() > 0 {
-                "tests unavailable because compilation failed"
-            } else {
-                "test execution is not implemented; no matching tests discovered"
-            },
-        );
-        out.emit(r);
-    } else {
-        for name in tests {
-            out.emit(test_stub(name, &c.inputs.revision));
         }
     }
-    Ok(1)
-}
-
-// LANE-STUB: replace when lane 3 exports a test entry point; run_main cannot select a test.
-fn test_stub(name: &str, revision: &str) -> Json {
-    let mut r = record("test", revision);
-    r.set("name", name);
-    r.set("status", "incomplete");
-    r.set(
-        "message",
-        "test execution is not implemented (no public Pilot test entry point)",
-    );
-    r
+    let mut r = record("summary", &c.inputs.revision);
+    r.set("command", "test");
+    r.set("passed", passed);
+    r.set("failed", failed);
+    r.set("errors", c.errors());
+    r.set("elapsed_ms", started.elapsed().as_millis() as i64);
+    out.emit(r);
+    Ok(i32::from(c.errors() != 0 || failed != 0))
 }
 
 // LANE-STUB: replace when lane 3 exports its session. No operation advances fake state here.

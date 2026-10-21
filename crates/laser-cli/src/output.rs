@@ -25,6 +25,9 @@ impl<'a> Output<'a> {
     pub fn text(&mut self, text: &str) {
         self.failed |= writeln!(self.writer, "{text}").is_err();
     }
+    pub fn raw(&mut self, text: &str) {
+        self.failed |= self.writer.write_all(text.as_bytes()).is_err();
+    }
     pub fn emit(&mut self, value: Json) {
         if self.human {
             self.text(&human_record(&value));

@@ -14,6 +14,9 @@ pub(crate) fn locations(files: &[File]) -> Vec<(NodeId, Span)> {
 fn item(i: &Item, out: &mut Vec<(NodeId, Span)>) {
     match &i.kind {
         ItemKind::Fn(f) => {
+            if let Some(p) = &f.self_param {
+                out.push((p.id, p.span));
+            }
             for p in &f.params {
                 out.push((p.id, p.span));
                 ty(&p.ty, out);
@@ -267,6 +270,7 @@ fn expr(e: &Expr, out: &mut Vec<(NodeId, Span)>) {
         }
         ExprKind::Closure { params, body } => {
             for p in params {
+                out.push((p.id, p.span));
                 if let Some(t) = &p.ty {
                     ty(t, out);
                 }

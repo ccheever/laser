@@ -232,19 +232,25 @@ pub fn listing(fixtures: &[Fixture], revision: &str) -> Vec<Json> {
 }
 
 pub fn normalize(value: &Json) -> Json {
-    match value {
-        Json::Object(fields) => {
-            let mut fields = fields
-                .iter()
-                .filter(|(key, _)| key != "revision" && key != "elapsed_ms")
-                .map(|(k, v)| (k.clone(), normalize(v)))
-                .collect::<Vec<_>>();
-            fields.sort_by(|a, b| a.0.cmp(&b.0));
-            Json::Object(fields)
+    fn sorted(value: &Json) -> Json {
+        match value {
+            Json::Object(fields) => {
+                let mut fields = fields
+                    .iter()
+                    .map(|(k, v)| (k.clone(), sorted(v)))
+                    .collect::<Vec<_>>();
+                fields.sort_by(|a, b| a.0.cmp(&b.0));
+                Json::Object(fields)
+            }
+            Json::Array(items) => Json::Array(items.iter().map(sorted).collect()),
+            value => value.clone(),
         }
-        Json::Array(items) => Json::Array(items.iter().map(normalize).collect()),
-        value => value.clone(),
     }
+    let mut value = sorted(value);
+    if let Json::Object(fields) = &mut value {
+        fields.retain(|(key, _)| key != "revision" && key != "elapsed_ms");
+    }
+    value
 }
 fn records(text: &str) -> Result<Vec<Json>, String> {
     text.lines()
@@ -261,6 +267,31 @@ fn records(text: &str) -> Result<Vec<Json>, String> {
 }
 pub fn compare(fixture: &Fixture, exit: i32, stdout: &str) -> Result<(), String> {
     let actual = records(stdout)?;
+    let mut errors = expectation_errors(fixture, exit, &actual);
+    if fixture.mode != "check" {
+        match golden(fixture) {
+            Ok(expected) if actual != expected => errors.push(format!(
+                "stdout differs\nexpected: {}\nactual: {}",
+                Json::Array(expected).to_string_compact(),
+                Json::Array(actual).to_string_compact()
+            )),
+            Ok(_) => {}
+            Err(e) => errors.push(e),
+        }
+    }
+    if errors.is_empty() {
+        Ok(())
+    } else {
+        Err(errors.join("\n"))
+    }
+}
+
+fn golden(fixture: &Fixture) -> Result<Vec<Json>, String> {
+    let path = fixture.path.with_extension("expected.jsonl");
+    records(&fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?)
+}
+
+fn expectation_errors(fixture: &Fixture, exit: i32, actual: &[Json]) -> Vec<String> {
     let field =
         |r: &Json, key: &str, expected: &str| r.get(key).and_then(Json::as_str) == Some(expected);
     let mut errors = Vec::new();
@@ -276,7 +307,10 @@ pub fn compare(fixture: &Fixture, exit: i32, stdout: &str) -> Result<(), String>
             .iter()
             .filter(|r| field(r, "kind", "diagnostic") && field(r, "severity", "error"))
             .collect::<Vec<_>>();
-        for e in &fixture.expect {
+        // A broad expectation must not consume the only diagnostic at a required position.
+        let mut expected = fixture.expect.iter().collect::<Vec<_>>();
+        expected.sort_by_key(|e| !matches!(e, Expectation::Error(_, Some(_))));
+        for e in expected {
             let Expectation::Error(code, position) = e else {
                 unreachable!()
             };
@@ -360,25 +394,23 @@ pub fn compare(fixture: &Fixture, exit: i32, stdout: &str) -> Result<(), String>
             Expectation::Error(..) => unreachable!(),
         }
     }
-    if fixture.mode != "check" {
-        let expected_path = fixture.path.with_extension("expected.jsonl");
-        match fs::read_to_string(&expected_path)
-            .map_err(|e| format!("{}: {e}", expected_path.display()))
-            .and_then(|s| records(&s))
-        {
-            Ok(expected) if actual != expected => errors.push(format!(
-                "stdout differs\nexpected: {}\nactual: {}",
-                Json::Array(expected).to_string_compact(),
-                Json::Array(actual).to_string_compact()
-            )),
-            Ok(_) => {}
-            Err(e) => errors.push(e),
-        }
+    errors
+}
+
+fn validate_golden(fixture: &Fixture) -> Result<(), String> {
+    if fixture.mode == "check" {
+        return Ok(());
     }
+    let expected = golden(fixture)?;
+    let exit = i32::from(fixture.expect != [Expectation::Ok]);
+    let errors = expectation_errors(fixture, exit, &expected);
     if errors.is_empty() {
         Ok(())
     } else {
-        Err(errors.join("\n"))
+        Err(format!(
+            "golden disagrees with expect header: {}",
+            errors.join("; ")
+        ))
     }
 }
 
@@ -387,12 +419,15 @@ pub struct Report {
     pub passed: usize,
     pub unverified: usize,
     pub failures: Vec<String>,
+    pub unverified_mismatches: Vec<String>,
 }
 pub fn run_directory(binary: &Path, root: &Path) -> Result<Report, String> {
+    let binary = binary.canonicalize().map_err(|e| e.to_string())?;
     run_directory_with(root, |fixture| {
-        let result = Command::new(binary)
+        let result = Command::new(&binary)
+            .current_dir(fixture.path.parent().unwrap_or(Path::new(".")))
             .arg(&fixture.mode)
-            .arg(&fixture.path)
+            .arg(fixture.path.file_name().unwrap())
             .output()
             .map_err(|e| e.to_string())?;
         let stdout = String::from_utf8(result.stdout).map_err(|e| e.to_string())?;
@@ -411,7 +446,11 @@ pub fn run_directory_with(
     for fixture in fixtures {
         if fixture.unverified {
             report.unverified += 1;
-            continue;
+        }
+        if let Err(e) = validate_golden(&fixture) {
+            report
+                .failures
+                .push(format!("{}: {e}", fixture.path.display()));
         }
         match execute(&fixture).and_then(|(exit, stdout)| {
             compare(&fixture, exit, &stdout)?;
@@ -423,10 +462,16 @@ pub fn run_directory_with(
             }
             Ok(())
         }) {
-            Ok(()) => report.passed += 1,
-            Err(e) => report
-                .failures
-                .push(format!("{}: {e}", fixture.path.display())),
+            Ok(()) if !fixture.unverified => report.passed += 1,
+            Ok(()) => {}
+            Err(e) => {
+                let mismatches = if fixture.unverified {
+                    &mut report.unverified_mismatches
+                } else {
+                    &mut report.failures
+                };
+                mismatches.push(format!("{}: {e}", fixture.path.display()));
+            }
         }
     }
     Ok(report)
@@ -437,17 +482,26 @@ mod tests {
     use super::*;
     #[test]
     fn normalization_erases_only_volatile_fields_and_ignores_key_order() {
-        let a = Json::parse(r#"{"revision":"x","nested":{"x":1,"elapsed_ms":50},"status":"ok"}"#)
+        let a = Json::parse(r#"{"revision":"x","elapsed_ms":9,"nested":{"revision":"app","x":1,"elapsed_ms":50},"status":"ok"}"#).unwrap();
+        let b = Json::parse(r#"{"status":"ok","nested":{"elapsed_ms":50,"x":1,"revision":"app"}}"#)
             .unwrap();
-        let b = Json::parse(r#"{"status":"ok","nested":{"x":1}}"#).unwrap();
         assert_eq!(normalize(&a), normalize(&b));
+        for field in ["revision", "elapsed_ms"] {
+            let mut changed = b.clone();
+            let mut nested = changed.get("nested").unwrap().clone();
+            nested.set(field, "different");
+            changed.set("nested", nested);
+            assert_ne!(normalize(&a), normalize(&changed));
+        }
     }
     #[test]
     fn repeated_diagnostics_are_a_multiset_and_positions_matter() {
-        let text = "//! mode: check\n//! expect: error E_TYPE_MISMATCH@4:2\n//! expect: error E_TYPE_MISMATCH\n//! note: synthetic\n";
+        let text = "//! mode: check\n//! expect: error E_TYPE_MISMATCH\n//! expect: error E_TYPE_MISMATCH@4:2\n//! note: synthetic\n";
         let fixture = parse_fixture("x.lsr".into(), Path::new("."), text).unwrap();
         let d = r#"{"kind":"diagnostic","severity":"error","code":"E_TYPE_MISMATCH","span":{"start":[4,2]}}"#;
-        assert!(compare(&fixture, 1, &format!("{d}\n{d}\n")).is_ok());
+        let other = d.replace("[4,2]", "[7,1]");
+        assert!(compare(&fixture, 1, &format!("{d}\n{other}\n")).is_ok());
+        assert!(compare(&fixture, 1, &format!("{other}\n{d}\n")).is_ok());
         assert!(compare(&fixture, 1, d).is_err());
     }
 }

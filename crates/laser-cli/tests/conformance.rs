@@ -14,6 +14,11 @@ fn conformance_corpus() {
         report.unverified,
         report.failures.len()
     );
+    eprintln!(
+        "unverified mismatches ({}):\n{}",
+        report.unverified_mismatches.len(),
+        report.unverified_mismatches.join("\n\n")
+    );
     assert!(
         report.failures.is_empty(),
         "{}",
@@ -75,7 +80,9 @@ fn runner_collects_failures_and_counts_unverified() {
     assert_eq!(report.unverified, 1);
     assert_eq!(report.failures.len(), 1);
     assert!(report.failures[0].contains("failing.lsr"));
-    assert_eq!(calls, ["failing", "passing"]);
+    assert_eq!(report.unverified_mismatches.len(), 1);
+    assert!(report.unverified_mismatches[0].contains("pending.lsr"));
+    assert_eq!(calls, ["failing", "passing", "pending"]);
 }
 
 #[cfg(unix)]
@@ -142,4 +149,26 @@ fn package_revision_is_sorted_and_changes_with_source_text() {
     assert_eq!(original, check(&[&dir.0]));
     std::fs::write(&a, "fn a() { 1 }\n").unwrap();
     assert_ne!(original, check(&[&a, &b]));
+}
+
+#[test]
+fn unverified_golden_header_disagreement_fails_without_skipping_execution() {
+    let dir = Temp::new();
+    std::fs::write(dir.0.join("pending.lsr"), "//! mode: run\n//! expect: ok\n//! note: synthetic golden consistency check\n//! status: unverified\nfn main(caps: Caps) {}\n").unwrap();
+    std::fs::write(
+        dir.0.join("pending.expected.jsonl"),
+        "{\"kind\":\"run\",\"status\":\"trap\"}\n",
+    )
+    .unwrap();
+    let mut calls = 0;
+    let report = conformance::run_directory_with(&dir.0, |_| {
+        calls += 1;
+        Ok((0, "{\"kind\":\"run\",\"status\":\"ok\"}\n".into()))
+    })
+    .unwrap();
+    assert_eq!(calls, 1);
+    assert_eq!(report.unverified, 1);
+    assert_eq!(report.failures.len(), 1);
+    assert!(report.failures[0].contains("golden disagrees with expect header"));
+    assert_eq!(report.unverified_mismatches.len(), 1);
 }
