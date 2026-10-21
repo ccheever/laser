@@ -557,3 +557,38 @@ fn newtypes_preserve_inner_resource_obligations_in_access_and_context() {
         }
     }
 }
+
+#[test]
+fn record_update_queries_visit_children_and_report_clones_and_object_identity() {
+    let dir = Temp::new();
+    let source = "object type P = { n: i53, label: string }\nfn fetch() -> P { P { n: 0, label: \"base\" } }\nfn replacement(xs: List<i53>) -> i53 { xs[0] }\nfn update(xs: List<i53>) -> P { { ..fetch(), n: replacement(xs) } }\nfn literal(p: P) -> P { { ..p, n: 7 } }\n";
+    let path = dir.file("update.lsr", source);
+    let result = laser(&["query", "type", &format!("{}:5:33", path.display())]);
+    assert_eq!(text(&record(&result), "type"), "i53", "{result:?}");
+    let result = laser(&["query", "storage", &format!("{}:update", path.display())]);
+    let query = record(&result);
+    let facts = array(&query, "items")[0].get("facts").unwrap();
+    assert!(array(facts, "allocations").iter().any(|s| {
+        text(s, "kind") == "record_update"
+            && s.get("cloned_fields")
+                .unwrap()
+                .to_string_compact()
+                .contains("label")
+    }));
+    assert!(!array(facts, "managed_boxes").is_empty());
+    let result = laser(&["query", "access", &format!("{}:update", path.display())]);
+    assert!(
+        String::from_utf8(result.stdout)
+            .unwrap()
+            .contains("replacement")
+    );
+    let result = laser(&["query", "context", &format!("{}:update", path.display())]);
+    let query = record(&result);
+    for name in ["fetch", "replacement"] {
+        assert!(
+            array(&query, "interfaces")
+                .iter()
+                .any(|i| text(i, "name") == name)
+        );
+    }
+}

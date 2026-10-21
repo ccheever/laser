@@ -146,6 +146,7 @@ pub(crate) fn storage(c: &Compilation, item: &Item) -> Json {
             let mut kinds = Vec::new();
             match &e.kind {
                 ExprKind::Record { .. } => kinds.push("record"),
+                ExprKind::RecordUpdate { .. } => kinds.push("record_update"),
                 ExprKind::List(_) => kinds.push("list"),
                 _ => (),
             }
@@ -192,8 +193,10 @@ pub(crate) fn storage(c: &Compilation, item: &Item) -> Json {
                 }
                 if let Some(ty) = t.types.get(&e.id) {
                     let (storage, sharing) = query::type_forms(ty, t);
-                    if matches!(e.kind, ExprKind::Record { .. })
-                        && sharing.as_str() == Some("object")
+                    if matches!(
+                        e.kind,
+                        ExprKind::Record { .. } | ExprKind::RecordUpdate { .. }
+                    ) && sharing.as_str() == Some("object")
                     {
                         let mut r = site(c, e.span, "object");
                         r.set("type", query::type_name(ty, t));
@@ -213,7 +216,53 @@ pub(crate) fn storage(c: &Compilation, item: &Item) -> Json {
                     r.set("type", query::type_name(ty, t));
                     let (storage, sharing) = query::type_forms(ty, t);
                     r.set("storage", storage);
-                    r.set("sharing", sharing);
+                    r.set("sharing", sharing.clone());
+                    if let ExprKind::RecordUpdate { base, fields } = &e.kind {
+                        // @ref LLP 0007#second-iteration--folding-in-the-2026-10-21-amendments — P16 borrows the base, clones unlisted fields, and gives objects a fresh identity.
+                        r.set("base_access", "view");
+                        r.set("new_object_identity", sharing.as_str() == Some("object"));
+                        let plain = match ty {
+                            Ty::Region { inner, .. } => inner.as_ref(),
+                            ty => ty,
+                        };
+                        if let Ty::Adt { def, args } = plain {
+                            let vars = t
+                                .generics
+                                .get(def)
+                                .into_iter()
+                                .flatten()
+                                .copied()
+                                .zip(args.iter().cloned())
+                                .collect();
+                            let cloned = t
+                                .fields
+                                .get(def)
+                                .into_iter()
+                                .flatten()
+                                .filter(|(name, _)| !fields.iter().any(|f| f.name.name == *name))
+                                .map(|(name, ty)| {
+                                    let ty = q::substitute(ty, &vars);
+                                    let mut field = Json::object();
+                                    field.set("name", name.clone());
+                                    field.set("type", query::type_name(&ty, t));
+                                    field.set(
+                                        "operation",
+                                        if laser_sema::is_copyable(t, &ty) {
+                                            "copy"
+                                        } else {
+                                            "clone"
+                                        },
+                                    );
+                                    field
+                                })
+                                .collect();
+                            r.set("cloned_fields", Json::Array(cloned));
+                        }
+                        r.set(
+                            "base_span",
+                            laser_core::diag::span_json(&c.inputs.sources, base.span),
+                        );
+                    }
                 } else {
                     r.set("origin", "unknown");
                 }

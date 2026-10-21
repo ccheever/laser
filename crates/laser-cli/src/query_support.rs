@@ -290,6 +290,14 @@ fn walk_expr(e: &Expr, visit: &mut impl FnMut(&Expr), stmt: &mut impl FnMut(&Stm
                 walk_expr(e, visit, stmt);
             }
         }
+        ExprKind::RecordUpdate { base, fields } => {
+            walk_expr(base, visit, stmt);
+            for field in fields {
+                if let Some(value) = &field.value {
+                    walk_expr(value, visit, stmt);
+                }
+            }
+        }
         ExprKind::Record { fields, .. } => {
             for f in fields {
                 if let Some(e) = &f.value {
