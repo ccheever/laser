@@ -814,3 +814,33 @@ test "adapter snapshots" {{
         ));
     }
 }
+
+#[test]
+fn child_clock_advance_wakes_parent_sleepers_and_deadlines() {
+    passes(
+        r#"
+fn init(caps: Caps) -> Clock { caps.clock }
+async fn handle(inout clock: Clock, request: Frozen<i53>) -> Frozen<i53> {
+    clock.advance(10)
+    request
+}
+test "wake parent" {
+    let caps = Caps.fake()
+    using worker = Instance.spawn(init, handle, caps).unwrap()
+    using scope = Scope.new()
+    using sleeper = scope.spawn(async { await caps.clock.sleep(10) })
+    using expiring = Scope.new()
+    expiring.deadline(caps.clock, 10)
+    using cancelled = expiring.spawn(async { await caps.clock.sleep(100) })
+    let _ = await yield_now()
+    let result = await worker.call(Frozen.new(1))
+    assert result.unwrap().clone_payload() == 1
+    let woke = await sleeper.join()
+    assert woke.is_ok()
+    let expired = await cancelled.join()
+    assert expired.unwrap().is_err()
+    assert caps.clock.now() == 10
+}
+"#,
+    );
+}

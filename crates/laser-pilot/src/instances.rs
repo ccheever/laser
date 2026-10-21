@@ -100,7 +100,7 @@ impl World {
             if let Some(worker) = instance.worker.take() {
                 let _ = worker.send.send(Command::Close(Some(copy_adapters(self)?)));
                 if let Ok(reply) = worker.receive.recv() {
-                    merge_adapters(self, reply.adapters);
+                    merge_adapters(self, reply.adapters)?;
                     self.retain_instance_trace(instance.id, reply.trace);
                 }
             }
@@ -131,7 +131,7 @@ impl World {
                 .receive
                 .recv()
                 .map_err(|_| Trap::new("E_DOMAIN_INVALID", "child worker disconnected"))?;
-            merge_adapters(self, reply.adapters);
+            merge_adapters(self, reply.adapters)?;
             self.retain_instance_trace(instance.id, reply.trace);
             match reply.outcome {
                 Ok(Some(message)) => Value::ok(message.load(&mut self.heap)),
@@ -165,7 +165,7 @@ impl World {
             let old = instance.worker.take().unwrap();
             let _ = old.send.send(Command::Close(Some(copy_adapters(self)?)));
             if let Ok(reply) = old.receive.recv() {
-                merge_adapters(self, reply.adapters);
+                merge_adapters(self, reply.adapters)?;
                 self.retain_instance_trace(instance.id, reply.trace);
             }
         }
@@ -183,7 +183,7 @@ impl World {
             self.call_limit,
             self.test_mode,
         )?;
-        merge_adapters(self, reply.adapters);
+        merge_adapters(self, reply.adapters)?;
         self.retain_instance_trace(instance.id, reply.trace);
         let result = match reply.outcome {
             Ok(_) => {
@@ -242,7 +242,7 @@ impl World {
             self.call_limit,
             self.test_mode,
         )?;
-        merge_adapters(self, reply.adapters);
+        merge_adapters(self, reply.adapters)?;
         self.retain_instance_trace(id, reply.trace);
         match reply.outcome {
             Ok(_) => {
@@ -333,9 +333,10 @@ fn load_adapter(heap: &mut Heap, adapter: Adapter) -> FakeCaps {
         .collect();
     config
 }
-fn merge_adapters(world: &mut World, adapters: Vec<Adapter>) {
-    for (target, adapter) in world.caps.iter_mut().zip(adapters) {
+fn merge_adapters(world: &mut World, adapters: Vec<Adapter>) -> RuntimeResult<()> {
+    for (set, adapter) in adapters.into_iter().enumerate().take(world.caps.len()) {
         let updated = load_adapter(&mut world.heap, adapter);
+        let target = &mut world.caps[set];
         // Scheduler identities, host epochs and random streams stay local.
         // Scripted adapter state is handed over while the parent is parked.
         target.files = updated.files;
@@ -344,8 +345,10 @@ fn merge_adapters(world: &mut World, adapters: Vec<Adapter>) {
         target.responses = updated.responses;
         target.resolutions = updated.resolutions;
         target.output = updated.output;
-        target.now_ms = target.now_ms.max(updated.now_ms);
+        let advance = (updated.now_ms - target.now_ms).max(0);
+        world.advance(set, advance)?;
     }
+    Ok(())
 }
 
 fn launch(
@@ -397,7 +400,12 @@ fn launch(
                 match command {
                     Command::Close(adapters) => {
                         if let Some(adapters) = adapters {
-                            merge_adapters(scheduler.world_mut(), adapters);
+                            if let Err(trap) = merge_adapters(scheduler.world_mut(), adapters) {
+                                let mut result = abandon(&mut scheduler, Some(trap));
+                                result.trace = result.trace.into_iter().skip(offset).collect();
+                                let _ = replies.send(result);
+                                return;
+                            }
                         }
                         let mut result = abandon(&mut scheduler, None);
                         result.trace = result.trace.into_iter().skip(offset).collect();
@@ -405,7 +413,12 @@ fn launch(
                         return;
                     }
                     Command::Call(request, adapters) => {
-                        merge_adapters(scheduler.world_mut(), adapters);
+                        if let Err(trap) = merge_adapters(scheduler.world_mut(), adapters) {
+                            let mut result = abandon(&mut scheduler, Some(trap));
+                            result.trace = result.trace.into_iter().skip(offset).collect();
+                            let _ = replies.send(result);
+                            return;
+                        }
                         let request = request.load(&mut scheduler.world_mut().heap);
                         let p = program.clone();
                         let owner = state.clone();
@@ -575,7 +588,7 @@ mod tests {
         parent.caps[0].random = 42;
         stale[0].config.host_epoch = None;
         stale[0].config.random = 99;
-        merge_adapters(&mut parent, stale);
+        merge_adapters(&mut parent, stale).unwrap();
         assert_eq!(parent.caps[0].host_epoch, epoch);
         assert_eq!(parent.caps[0].now_ms, 20);
         assert_eq!(parent.caps[0].random, 42);
