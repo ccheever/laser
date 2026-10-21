@@ -178,10 +178,16 @@ pub(crate) fn source_paths(root: &FsPath, package: bool) -> Result<Vec<String>, 
         entries.sort();
         for path in entries {
             let name = path.file_name().and_then(|s| s.to_str()).unwrap_or("");
-            if path.is_symlink()
-                || name.starts_with('.')
-                || matches!(name, "target" | "node_modules" | "negative")
-            {
+            if path.is_symlink() {
+                if package {
+                    errors.push(format!(
+                        "{}: symbolic links are not supported in source packages",
+                        path.display()
+                    ));
+                }
+                continue;
+            }
+            if name.starts_with('.') || matches!(name, "target" | "node_modules" | "negative") {
                 continue;
             }
             if path.is_dir() {
@@ -196,7 +202,14 @@ pub(crate) fn source_paths(root: &FsPath, package: bool) -> Result<Vec<String>, 
     }
     let mut paths = Vec::new();
     let mut errors = Vec::new();
-    walk(root, root, package, &mut paths, &mut errors);
+    if package && root.is_symlink() {
+        errors.push(format!(
+            "{}: symbolic links are not supported in source packages",
+            root.display()
+        ));
+    } else {
+        walk(root, root, package, &mut paths, &mut errors);
+    }
     if !errors.is_empty() {
         return Err(errors.join("\n"));
     }

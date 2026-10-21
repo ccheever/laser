@@ -272,3 +272,35 @@ fn unresolved_read_parameters_never_offer_or_apply_redundant_read_edits() {
         assert!(!dir.0.join("api").exists());
     }
 }
+
+#[cfg(unix)]
+#[test]
+fn package_tests_reject_linked_sources_and_directories_like_check() {
+    for kind in ["source", "directory", "dangling"] {
+        let dir = Temp::new();
+        std::fs::create_dir(dir.0.join("pkg")).unwrap();
+        std::fs::create_dir(dir.0.join("outside")).unwrap();
+        dir.file("pkg/package.json", r#"{"laser":{}}"#);
+        dir.file("pkg/good.lsr", "test \"good\" { assert true }\n");
+        let source = dir.file("outside/bad.lsr", "test \"bad\" { assert false }\n");
+        let (target, name) = match kind {
+            "source" => (source, "linked.lsr"),
+            "directory" => (dir.0.join("outside"), "linked_dir"),
+            _ => (dir.0.join("missing.lsr"), "dangling.lsr"),
+        };
+        std::os::unix::fs::symlink(target, dir.0.join("pkg").join(name)).unwrap();
+        for command in ["check", "test"] {
+            let output = dir.laser(&[command, "pkg"]);
+            assert_eq!(
+                output.status.code(),
+                Some(2),
+                "{command}, {kind}: {output:?}"
+            );
+            assert!(
+                String::from_utf8_lossy(&output.stdout)
+                    .contains("symbolic links are not supported in source packages"),
+                "{output:?}"
+            );
+        }
+    }
+}
