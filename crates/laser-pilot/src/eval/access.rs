@@ -376,7 +376,11 @@ fn view_ids(
         Value::View { place, .. } => {
             out.extend(&place.loans);
         }
-        Value::Tuple(xs) | Value::List(xs) | Value::Enum { payload: xs, .. } => {
+        Value::Tuple(xs)
+        | Value::List(xs)
+        | Value::Set(xs)
+        | Value::HashSet(xs)
+        | Value::Enum { payload: xs, .. } => {
             for v in xs {
                 view_ids(v, heap, seen, out);
             }
@@ -384,6 +388,24 @@ fn view_ids(
         Value::Record { fields, .. } => {
             for (_, v) in fields {
                 view_ids(v, heap, seen, out);
+            }
+        }
+        Value::Map(entries) | Value::HashMap(entries) => {
+            for (key, value) in entries {
+                view_ids(key, heap, seen, out);
+                view_ids(value, heap, seen, out);
+            }
+        }
+        Value::JsonSource { value, .. } => view_ids(value, heap, seen, out),
+        Value::Object(r)
+        | Value::Frozen(r)
+        | Value::Resource(r)
+        | Value::Handle(r)
+        | Value::Task(r)
+            if seen.insert(*r) =>
+        {
+            if let Ok(value) = heap.read(&Place::root(*r)) {
+                view_ids(&value, heap, seen, out);
             }
         }
         Value::Closure(r) if seen.insert(*r) => {

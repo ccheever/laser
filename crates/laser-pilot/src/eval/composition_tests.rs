@@ -1032,3 +1032,29 @@ test "overlap" {{
         ));
     }
 }
+
+#[test]
+fn stored_views_keep_their_backing_reservations() {
+    for container in [
+        "Box.new((view, 0))",
+        "Frozen.new((view, 0))",
+        "let mut map = Map.empty()\nlet _ = map.insert(0, (view, 0))\nmap",
+    ] {
+        unchecked_conflicts(
+            &["E_VIEW_STORED"],
+            &format!(
+                r#"
+test "stored view defense" {{
+    let mut xs = [1, 2]
+    let held = {{
+        let view: []i53 = xs[0..2]
+        {container}
+    }}
+    xs[0] = 9
+    let _ = held
+}}
+"#
+            ),
+        );
+    }
+}
