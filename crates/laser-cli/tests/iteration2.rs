@@ -592,3 +592,21 @@ fn record_update_queries_visit_children_and_report_clones_and_object_identity() 
         );
     }
 }
+
+#[test]
+fn context_interfaces_keep_checked_effects_beside_source_signatures() {
+    let dir = Temp::new();
+    let path = dir.file("effects.lsr", "fn decode(s: string) -> List<i53> { [s.scalar_len() as i53] }\nfn target(s: string) -> List<i53> { decode(s) }\n");
+    let result = laser(&["query", "context", &format!("{}:target", path.display())]);
+    assert!(result.status.success(), "{result:?}");
+    let query = record(&result);
+    let interface = array(&query, "interfaces")
+        .iter()
+        .find(|i| text(i, "name") == "decode")
+        .unwrap();
+    assert!(
+        text(interface, "signature").contains("alloc"),
+        "{interface:?}"
+    );
+    assert!(!text(interface, "source_signature").contains("alloc"));
+}

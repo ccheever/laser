@@ -288,7 +288,10 @@ fn interfaces(c: &Compilation, item: &Item) -> Vec<Json> {
         let mut r = interface(t, id);
         if let Some((name, item)) = by_def.get(&id) {
             r.set("name", name.as_str());
-            r.set("signature", query::signature(item));
+            r.set("source_signature", query::signature(item));
+            if !t.fn_sigs.contains_key(&id) {
+                r.set("signature", query::signature(item));
+            }
             r.set(
                 "span",
                 laser_core::diag::span_json(&c.inputs.sources, item.span),
