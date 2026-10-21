@@ -130,7 +130,10 @@ impl Parser<'_> {
             .iter()
             .filter(|t| t.kind != TokenKind::Newline);
         self.kw("where")
-            && matches!(following.next().map(|t| &t.kind), Some(TokenKind::Ident(_)))
+            && matches!(
+                following.next().map(|t| &t.kind),
+                Some(TokenKind::Ident(_) | TokenKind::Keyword("Self"))
+            )
             && matches!(
                 following.next().map(|t| &t.kind),
                 Some(TokenKind::Punct(Punct::Colon))

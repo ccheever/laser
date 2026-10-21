@@ -175,3 +175,21 @@ fn recovery_words_remain_operands_in_refinement_comparisons() {
         );
     }
 }
+
+#[test]
+fn rust_self_where_bounds_recover_the_body_and_name_the_divergence() {
+    let mut d = Diagnostics::new();
+    let (file, _) = parse_file(
+        FileId(0),
+        "fn f() -> i53 where Self: Eq { 1 }\nfn next() {}",
+        0,
+        &mut d,
+    );
+    assert!(
+        d.items.iter().any(|d| d.divergence == Some("D019")),
+        "{d:?}"
+    );
+    assert_eq!(file.items.len(), 2);
+    assert!(matches!(&file.items[0].kind, ItemKind::Fn(f) if matches!(f.body, FnBody::Block(_))));
+    roundtrip("type R = i53 where Self > 0");
+}
