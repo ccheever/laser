@@ -340,3 +340,15 @@ impl f64 {
 
 /// Traps with `E_UNREACHABLE`.
 #[intrinsic("unreachable")] pub fn unreachable() -> Never ! {trap}
+
+// ---------------------------------------------------------------------------
+// Trace and retention probes for tests. Legal only inside `test` bodies.
+// @ref LLP 0001.003#32-the-trace — notify and retention records
+// @ref LLP 0001.002#87-cycles-retention-and-what-the-program-cannot-observe — the retention oracle
+
+/// Emits a `notify` trace record so delivery order can be pinned by a test.
+#[intrinsic("trace.notify")] pub fn trace_notify(listener: i53, payload: string) ! {io}
+/// Emits a `retention` trace record: reachable objects, orphan cycles, pending
+/// operations and what they retain. Tests call it at the pending point and
+/// after drain.
+#[intrinsic("trace.census")] pub fn trace_census(label: string) ! {io}
