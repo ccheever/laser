@@ -47,12 +47,11 @@ impl Checker<'_> {
             }
             _ => None,
         };
+        let _ = span;
         if let (Some(id), Some(diag)) = (id, self.diags.items.last_mut()) {
-            // LANE-STUB: replace this related note with Diagnostic.divergence once core lands.
-            diag.related.push(laser_core::diag::Related {
-                span,
-                note: format!("Rust spelling divergence {id}"),
-            });
+            // The structured field; `laser why`/`--human` render the ledger entry.
+            // @ref LLP 0001.002#2-lexical-structure — divergence ledger
+            diag.divergence = Some(id);
         }
     }
 

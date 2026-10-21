@@ -29,7 +29,7 @@ fn fallible_discard_is_explicit_in_every_statement_context() {
                 .explains
                 .contains("let _")
         );
-        assert!(diagnostic.related.iter().any(|r| r.note.contains("D029")));
+        assert_eq!(diagnostic.divergence, Some("D029"));
     }
     errors(
         "fn good() { let _ = Some(1)\n let _ = if true { Some(1) } else { Some(2) }\n 42 }",
@@ -466,30 +466,20 @@ fn divergence_hints_cover_checker_rust_priors() {
         assert!(
             d.items
                 .iter()
-                .any(|d| d.code == "E_UNRESOLVED_NAME"
-                    && d.related.iter().any(|r| r.note.contains(id))),
+                .any(|d| d.code == "E_UNRESOLVED_NAME" && d.divergence == Some(id)),
             "{name}: {:?}",
             d.items
         );
     }
     let (_, d) = checked("fn bad() { println(\"hi\") }");
-    assert!(
-        d.items
-            .iter()
-            .any(|d| d.related.iter().any(|r| r.note.contains("D008")))
-    );
+    assert!(d.items.iter().any(|d| d.divergence == Some("D008")));
     let (_, d) = checked("fn bad(own u: Unresolved) {}");
-    assert!(
-        d.items
-            .iter()
-            .any(|d| d.related.iter().any(|r| r.note.contains("D028")))
-    );
+    assert!(d.items.iter().any(|d| d.divergence == Some("D028")));
     let (_, d) = checked("fn bad() { let n: i32 = 2147483648 }");
     assert!(
         d.items
             .iter()
-            .any(|d| d.code == "E_TYPE_MISMATCH"
-                && d.related.iter().any(|r| r.note.contains("D026")))
+            .any(|d| d.code == "E_TYPE_MISMATCH" && d.divergence == Some("D026"))
     )
 }
 

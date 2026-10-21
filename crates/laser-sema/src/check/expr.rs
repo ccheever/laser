@@ -43,10 +43,8 @@ impl Checker<'_> {
         }
         let expected = expected.map(|t| self.infer.resolve(t));
         let ty = match &e.kind {
-            // LANE-STUB: record update is handled by lane i2-sema/i2-pilot
-            ExprKind::RecordUpdate { .. } => {
-                self.unsupported(e.span, "record update");
-                Ty::Error
+            ExprKind::RecordUpdate { base, fields } => {
+                self.record_update(e, base, fields, expected.as_ref())
             }
             ExprKind::Lit(l) => self.literal(l, expected.as_ref(), e.span),
             ExprKind::Path(p) => {
@@ -164,8 +162,6 @@ impl Checker<'_> {
                 args,
             } => self.method_call(e, receiver, method, turbofish, args, expected.as_ref()),
             ExprKind::Record { path, fields } => self.record_expr(path, fields, expected.as_ref()),
-            // LANE-STUB: syntax lane adds ExprKind::RecordUpdate { base, fields }.
-            // Wire it to self.record_update(e, base, fields, expected.as_ref()).
             ExprKind::Unary { op, expr } => {
                 let want = if *op == UnOp::Not {
                     Some(Ty::Bool)
