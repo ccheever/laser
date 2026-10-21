@@ -239,7 +239,12 @@ impl Evaluator<'_> {
         }
         Err(Trap::type_error("checked view result").into())
     }
-    pub(super) fn slice_expression(&mut self, base: &Expr, range: &Expr) -> EvalResult {
+    pub(super) fn slice_expression(
+        &mut self,
+        base: &Expr,
+        range: &Expr,
+        exclusive: bool,
+    ) -> EvalResult {
         let place = if self.is_place(base) {
             self.place(base)?
         } else {
@@ -264,7 +269,7 @@ impl Evaluator<'_> {
         let len = end
             .checked_sub(start)
             .ok_or_else(|| Trap::new("E_INDEX_OUT_OF_RANGE", "reversed range"))?;
-        self.make_view(place, start, len, false)
+        self.make_view(place, start, len, exclusive)
     }
     pub(super) fn remember_view_bindings(&mut self, pattern: &Pattern) {
         if let Some(def) = self.program.resolved(pattern.id) {

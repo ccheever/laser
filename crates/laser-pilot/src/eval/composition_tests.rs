@@ -974,3 +974,19 @@ fn corrupted_cursor_position_traps_instead_of_underflowing() {
     let report = run_tests(&[file], &Tables::default(), None).remove(0);
     assert!(report.message.unwrap().contains("E_INDEX_OUT_OF_RANGE"));
 }
+
+#[test]
+fn mutable_slice_is_exclusive_before_any_result_conversion() {
+    conflicts(
+        r#"
+object type Owner = { xs: List<i53> }
+test "mutable slice creation" {
+    let owner = Owner { xs: [1] }
+    let alias = owner
+    let view: []mut i53 = owner.xs[0..1]
+    let observed = alias.xs[0]
+    assert view[0] == 1
+}
+"#,
+    );
+}

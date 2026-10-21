@@ -73,6 +73,7 @@ impl Evaluator<'_> {
     pub(crate) fn is_place(&self, expr: &Expr) -> bool {
         match &expr.kind {
             ExprKind::Path(_) => self.path_binding(expr).is_some(),
+            ExprKind::Index { index, .. } if matches!(index.kind, ExprKind::Range { .. }) => false,
             ExprKind::Field { base, .. } | ExprKind::Index { base, .. } => self.is_place(base),
             _ => false,
         }

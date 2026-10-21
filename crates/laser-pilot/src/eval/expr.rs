@@ -23,7 +23,13 @@ impl Evaluator<'_> {
         }
         let mut result = self.expr_inner(expr);
         if let Some(def) = self.program.tables.view_returns.get(&expr.id).copied() {
-            result = result.and_then(|value| self.result_view(def, value));
+            result = match result {
+                Ok(value) => self.result_view(def, value),
+                Err(Flow::Return(value)) => self
+                    .result_view(def, value)
+                    .map_or_else(Err, |value| Err(Flow::Return(value))),
+                other => other,
+            };
         }
         if let Some(loan) = self.program.tables.view_loans.get(&expr.id) {
             let mode = loan.mode;
@@ -193,7 +199,11 @@ impl Evaluator<'_> {
                 Ok(Value::Function { name, def })
             }
             ExprKind::Index { base, index } if matches!(index.kind, ExprKind::Range { .. }) => {
-                self.slice_expression(base, index)
+                let exclusive = matches!(
+                    self.program.tables.ty(e.id),
+                    Some(Ty::View { mutable: true, .. })
+                );
+                self.slice_expression(base, index, exclusive)
             }
             ExprKind::Field { .. } | ExprKind::Index { .. } => {
                 if self.is_place(e) {
