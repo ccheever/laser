@@ -20,7 +20,12 @@ impl SourceFile {
                 line_starts.push(i as u32 + 1);
             }
         }
-        SourceFile { id, path, text, line_starts }
+        SourceFile {
+            id,
+            path,
+            text,
+            line_starts,
+        }
     }
 
     /// Line and column of a byte offset. Offsets inside a multi-byte scalar
@@ -33,7 +38,10 @@ impl SourceFile {
         let line_start = self.line_starts[line_idx] as usize;
         let end = (offset as usize).min(self.text.len());
         let col = self.text[line_start..end].chars().count() as u32 + 1;
-        Pos { line: line_idx as u32 + 1, col }
+        Pos {
+            line: line_idx as u32 + 1,
+            col,
+        }
     }
 
     pub fn slice(&self, span: Span) -> &str {
@@ -47,7 +55,9 @@ impl SourceFile {
 
     /// The text of one 1-based line without its newline.
     pub fn line_text(&self, line: u32) -> &str {
-        let i = (line as usize).saturating_sub(1).min(self.line_starts.len() - 1);
+        let i = (line as usize)
+            .saturating_sub(1)
+            .min(self.line_starts.len() - 1);
         let start = self.line_starts[i] as usize;
         let end = self
             .line_starts
@@ -71,7 +81,8 @@ impl SourceMap {
 
     pub fn add(&mut self, path: impl Into<String>, text: impl Into<String>) -> FileId {
         let id = FileId(self.files.len() as u32);
-        self.files.push(SourceFile::new(id, path.into(), text.into()));
+        self.files
+            .push(SourceFile::new(id, path.into(), text.into()));
         id
     }
 
