@@ -16,3 +16,18 @@ fn instance_messages_are_checked_after_body_inference() {
     has(&d, "E_OBJECT_ACROSS_INSTANCE");
     assert!(t.recoverable.is_empty());
 }
+
+#[test]
+fn generic_projections_cannot_discard_potential_obligations() {
+    for payload in ["T", "List<T>", "Option<T>", "(i53,T)"] {
+        let source = format!(
+            "value type Input<T>={{keep:i53,pending:{payload}}}\nvalue type Output<T>=Input<T>.{{keep}}\nfn lose(own x:Input<Unresolved>)->Output<Unresolved> {{Output.from(x)}}"
+        );
+        let (_, d) = checked(&source);
+        has(&d, "E_RESOURCE_UNCLOSED");
+    }
+    let (_, d) = checked(
+        "value type Input<T>={keep:T,other:i53}\nvalue type Output<T>=Input<T>.{keep}\nfn keep(own x:Input<i53>)->Output<i53> {Output.from(x)}",
+    );
+    clean(&d);
+}

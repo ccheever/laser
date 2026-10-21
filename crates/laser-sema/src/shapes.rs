@@ -238,7 +238,8 @@ impl Checker<'_> {
             }
         } else {
             for (name, ty) in &source_fields {
-                if !selected.iter().any(|f| &f.source == name) && self.accountable(ty) {
+                // @ref LLP 0001.019#3-data-shaping-two-generated-declaration-forms-and-one-derive — an omitted generic payload may later own an obligation
+                if !selected.iter().any(|f| &f.source == name) && self.contains_obligation(ty) {
                     self.error(
                         "E_RESOURCE_UNCLOSED",
                         path.span,
