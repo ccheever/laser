@@ -153,6 +153,9 @@ impl Checker<'_> {
                         }
                     }
                     TypeDef::Opaque => self.unsupported(i.span, "user opaque type"),
+                    // LANE-STUB(i3-sema): projection and patch generation (P28).
+                    TypeDef::Projection { .. } => self.unsupported(i.span, "projection"),
+                    TypeDef::Patch { .. } => self.unsupported(i.span, "patch"),
                 }
             }
             ItemKind::Enum(e) => {

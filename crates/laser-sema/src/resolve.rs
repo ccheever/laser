@@ -397,17 +397,37 @@ impl Checker<'_> {
                 self.unsupported(t.span, "newtype");
                 Ty::Error
             }
+            // LANE-STUB(i3-sema): `param_modes` and `uses` bounds on function types.
             TypeKind::Fn {
                 is_async,
                 params,
                 ret,
                 effects,
+                ..
             } => Ty::Fn {
                 is_async: *is_async,
                 params: params.iter().map(|t| self.type_node(t)).collect(),
                 ret: Box::new(ret.as_ref().map(|t| self.type_node(t)).unwrap_or(Ty::Unit)),
                 effects: self.row(effects.as_ref()),
             },
+            // LANE-STUB(i3-sema): resolve `@name` as a region or a borrowed
+            // parameter (P27); until then an `@` annotation resolves as a region
+            // when the name is one, and otherwise types as its inner type.
+            TypeKind::At { inner, name } => {
+                let is_region = name.name != "self" && self.lookup(&name.name).is_some();
+                if is_region {
+                    let synthesized = Type {
+                        id: t.id,
+                        span: t.span,
+                        kind: TypeKind::Region {
+                            inner: inner.clone(),
+                            region: name.clone(),
+                        },
+                    };
+                    return self.type_node(&synthesized);
+                }
+                self.type_node(inner)
+            }
             TypeKind::Region { inner, region } => {
                 let inner = self.type_node(inner);
                 if let Some(d) = self.lookup(&region.name) {

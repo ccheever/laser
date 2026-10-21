@@ -250,6 +250,7 @@ pub(crate) fn mode(mode: ParamMode) -> &'static str {
         ParamMode::Default => "default",
         ParamMode::Inout => "inout",
         ParamMode::Own => "own",
+        ParamMode::Read => "read",
     }
 }
 fn named_type(ty: &Ty, t: &Tables, name: &str) -> bool {

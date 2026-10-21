@@ -21,6 +21,7 @@ fn empty_package_registers_complete_prelude() {
 use crate::tables::FnSig;
 use crate::types::*;
 use laser_core::{FileId, NodeId, Span};
+use laser_syntax::ast::ParamMode;
 use laser_syntax::ast::*;
 use std::cell::Cell;
 #[path = "tests_core.rs"]
@@ -98,9 +99,11 @@ impl B {
             span: self.span(),
             kind: TypeKind::Fn {
                 is_async: false,
+                param_modes: vec![ParamMode::Default; params.len()],
                 params,
                 ret: Some(Box::new(ret)),
                 effects: None,
+                uses: None,
             },
         }
     }

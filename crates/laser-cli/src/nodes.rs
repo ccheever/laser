@@ -35,6 +35,8 @@ fn item(i: &Item, out: &mut Vec<(NodeId, Span)>) {
             TypeDef::Record(fs) => fields(fs, out),
             TypeDef::Alias(t) => ty(t, out),
             TypeDef::Opaque => {}
+            // LANE-STUB(i3-cli): walk projection and patch selections.
+            TypeDef::Projection { .. } | TypeDef::Patch { .. } => {}
         },
         ItemKind::Enum(e) => {
             for v in &e.variants {
@@ -101,6 +103,7 @@ fn ty(t: &Type, out: &mut Vec<(NodeId, Span)>) {
         TypeKind::View { elem, .. }
         | TypeKind::Array { elem, .. }
         | TypeKind::Region { inner: elem, .. }
+        | TypeKind::At { inner: elem, .. }
         | TypeKind::Newtype(elem) => ty(elem, out),
         TypeKind::Tuple(ts) => {
             for t in ts {
