@@ -1,7 +1,7 @@
 # Conformance fixtures
 
 [observed] `cargo test -p laser-cli --test conformance -- --nocapture` runs
-**130 verified fixtures**, **one unverified acceptance input** here, and **12 subscription counterexamples** under
+**133 verified fixtures**, **zero unverified inputs** here, and **12 subscription counterexamples** under
 `examples/subscription/negative/`. `laser --list-fixtures` reports the main
 corpus by area, mode and expectation. Every fixture executes; independent
 failures are collected. Unverified fixtures never count as verified passes.
@@ -38,9 +38,10 @@ an embedded newline and no final newline using a file. Determinism fixtures
 replay exit status, records and application stdout byte for byte. The runner
 regressions reject a changed stdout stream even when all records match.
 
-[observed] There are **89 runtime goldens** across both directories (81 here,
-eight subscription negatives). The 17 new composition goldens were reviewed
-against their notes before recording; the 72 inherited goldens replay unchanged. They retain enforcement records,
+[observed] There are **91 runtime goldens** across both directories (83 here,
+eight subscription negatives). Composition goldens were reviewed
+against their notes before recording, including the four legal-origin rewrites
+documented below. They retain enforcement records,
 full traces, traps and assertion subexpressions, diagnostics and terminal
 results. Formatting changes source coordinates; these remain pinned rather
 than normalized away. The printer writes record forms and identities, and the
@@ -83,8 +84,7 @@ retention. Ordinary successful execution makes no additional session claim.
 
 ## Composition fixtures
 
-[observed] Iteration three adds 33 inputs: 32 verified and one explicitly
-unverified. New coverage includes single-origin results and their storage,
+[observed] Iteration-three coverage includes single-origin results and their storage,
 await, handle-crossing, alias-write, and return-delivery restrictions; Slice
 and Cursor bounds and advancement; read aliases, listener reentry, helper and
 clone escapes, exclusive callback conflicts, inference, and unread siblings;
@@ -106,19 +106,25 @@ first use. `read/listener_write` pins first-touch reservation, reentrant
 notification, then the same conflict. Fatal-trap retention is not normal
 cleanup and is not reinterpreted as a successful drain.
 
+[observed] The header, alias-write, return-delivery, and exclusive-callback
+fixtures lend a `List<u8>` field owned by a value parameter. The alias and
+callback cases wrap that value in an outer object, preserving the second
+handle and its dynamic reservation conflict. The header fixture reads `AB`,
+mutates after last use, then reads `ZB`. `views/origin_through_handle` rejects
+the former object-parameter/bytes-field shape with only `E_VIEW_ORIGIN`.
+`shapes/ambiguous_from` expects only `E_AMBIGUOUS_FROM`; the rejected derive
+does not also require a missing `From` bound.
+
 [observed] `instances/fault_restart` pins identical live/reachable counts (6),
 zero pending operations, and unchanged root sets before/after the fault.
 Temporary result allocations change collectable counts. It verifies Trapped
 with an empty abandoned list, Closed on the next call, and fresh state after
 restart. It does not claim pending-I/O retirement.
 
-[observed] `instances/pending_fault` is an **unverified check-mode acceptance
-input**, retaining an expected-success contract. The async handler is rejected
-with E_TYPE_MISMATCH by the fixed synchronous spawn signature, so the complete
-pending write/read retirement falsifier cannot execute. No successful golden
-was invented and no unchecked evaluator is used. The runner reports this
-mismatch separately from verified passes. After the owner resolves the handler
-contract, change it to test mode, verify the separate child trace and parent
-census, and only then record its runtime golden. Private inferred methods also
-lack interface facets; `query context` reports their purity, but `query
-interface` currently returns unknown. Both gaps are detailed in `REPORT.md`.
+[observed] `instances/pending_fault` and `instances/lost_ack_fault` are verified
+test-mode fixtures using the amended async handler contract. Pilot's
+`checked_child_falsifiers_expose_retirement_through_instance_trace` checks
+their separate child traces: two retirements for the pending write/read case,
+one for the lost-ack case, one abandoned recovery each, and no child cleanup
+notification. Their parent goldens verify the fault, Closed fencing, restart,
+and zero pending operations after drain.

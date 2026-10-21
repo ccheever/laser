@@ -3,8 +3,13 @@
 //! note: A second handle cannot mutate the backing before the returned view last use.
 
 #[id("0bd1c92ef202")]
-object type Message = {
+value type Message = {
   data: List<u8>,
+}
+
+#[id("c198cc8f787c")]
+object type Mailbox = {
+  message: Message,
 }
 
 #[id("86e9ebbff721")]
@@ -17,9 +22,9 @@ impl Message {
 
 #[id("08871f640454")]
 test "alias write" {
-  let message = Message {data: [65 as u8]}
-  let alias = message
-  let view = message.header()
-  alias.data[0] = 90 as u8
+  let mailbox = Mailbox {message: Message {data: [65 as u8]}}
+  let alias = mailbox
+  let view = mailbox.message.header()
+  alias.message.data[0] = 90 as u8
   assert view[0] == 65 as u8
 }

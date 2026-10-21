@@ -172,23 +172,24 @@ test "buffers" {
 fn result_view_blocks_second_handle_until_last_use() {
     conflicts(
         r#"
-object type State = { xs: List<i53> }
+value type State = { xs: List<i53> }
 fn lend(state: State) -> []i53 @state { state.xs[0..1] }
+object type Holder = { state: State }
 test "lent owner" {
-    let state = State { xs: [1] }
-    let alias = state
-    let view = lend(state)
-    alias.xs[0] = 2
+    let holder = Holder { state: State { xs: [1] } }
+    let alias = holder
+    let view = lend(holder.state)
+    alias.state.xs[0] = 2
     assert view[0] == 1
 }
 "#,
     );
     passes(
         r#"
-object type State = { xs: List<i53> }
+value type State = { xs: List<i53> }
 fn lend(state: State) -> []i53 @state { state.xs[0..1] }
 test "last use" {
-    let state = State { xs: [1] }
+    let mut state = State { xs: [1] }
     let view = lend(state)
     assert view[0] == 1
     state.xs[0] = 2
@@ -326,16 +327,18 @@ test "conversion" {
 fn borrowed_result_is_reserved_before_return_cleanup_delivery() {
     conflicts(
         r#"
-object type Owner = { xs: List<i53> }
-resource Delivery { alias: Owner, fn close(own self) ! {trap} }
-impl Delivery { fn close(own self) { self.alias.xs[0] = 2 } }
-fn lend(owner: Owner) -> []i53 @owner {
-    using delivery = Delivery { alias: owner }
+value type Owner = { xs: List<i53> }
+object type Holder = { owner: Owner }
+resource Delivery { alias: Holder, fn close(own self) ! {trap} }
+impl Delivery { fn close(own self) { self.alias.owner.xs[0] = 2 } }
+fn lend(owner: Owner, alias: Holder) -> []i53 @owner {
+    using delivery = Delivery { alias: alias }
     owner.xs[0..1]
 }
 test "return delivery" {
-    let owner = Owner { xs: [1] }
-    let view = lend(owner)
+    let holder = Holder { owner: Owner { xs: [1] } }
+    let alias = holder
+    let view = lend(holder.owner, alias)
     assert view[0] == 1
 }
 "#,
@@ -395,16 +398,17 @@ probe(Wrapper { node: node }, node) }
 fn borrowed_callback_holding_mutable_view_conflicts_at_read_acquisition() {
     conflicts(
         r#"
-object type Owner = { xs: List<i53> }
+value type Owner = { xs: List<i53> }
+object type Holder = { owner: Owner }
 fn lend(inout owner: Owner) -> []mut i53 @owner { owner.xs[0..1] }
-fn probe(read owner: Owner, callback: fn() ! {trap}) {
-    assert owner.xs.len() == 1 as size
+fn probe(read holder: Holder, callback: fn() ! {trap}) {
+    assert holder.owner.xs.len() == 1 as size
     callback()
 }
 test "preexisting exclusive" {
-    let mut owner = Owner { xs: [1] }
-    let view = lend(owner)
-    probe(owner, || { view[0] = 2 })
+    let holder = Holder { owner: Owner { xs: [1] } }
+    let view = lend(holder.owner)
+    probe(holder, || { view[0] = 2 })
 }
 "#,
     );
@@ -414,23 +418,25 @@ test "preexisting exclusive" {
 fn inout_result_is_exclusive_before_cleanup_and_writable_in_caller() {
     conflicts(
         r#"
-object type Owner = { xs: List<i53> }
-resource Delivery { alias: Owner, fn close(own self) ! {trap} }
-impl Delivery { fn close(own self) { let observed = self.alias.xs[0] } }
-fn lend(inout owner: Owner) -> []mut i53 @owner {
-    using delivery = Delivery { alias: owner }
+value type Owner = { xs: List<i53> }
+object type Holder = { owner: Owner }
+resource Delivery { alias: Holder, fn close(own self) ! {trap} }
+impl Delivery { fn close(own self) { let observed = self.alias.owner.xs[0] } }
+fn lend(inout owner: Owner, alias: Holder) -> []mut i53 @owner {
+    using delivery = Delivery { alias: alias }
     owner.xs[0..1]
 }
 test "exclusive return delivery" {
-    let mut owner = Owner { xs: [1] }
-    let view = lend(owner)
+    let holder = Holder { owner: Owner { xs: [1] } }
+    let alias = holder
+    let view = lend(holder.owner, alias)
     assert view[0] == 1
 }
 "#,
     );
     passes(
         r#"
-object type Owner = { xs: List<i53> }
+value type Owner = { xs: List<i53> }
 fn lend(inout owner: Owner) -> []mut i53 @owner { owner.xs[0..1] }
 test "mutable result" {
     let mut owner = Owner { xs: [1] }
@@ -626,22 +632,23 @@ fn checked_callable_modes_and_view_aliases_use_checker_facts() {
     passes(
         r#"
 fn call(f: fn(inout List<i53>) ! {alloc}, inout values: List<i53>) { f(values) }
-object type Owner = { xs: List<i53> }
+value type Owner = { xs: List<i53> }
+object type Holder = { owner: Owner }
 fn lend(owner: Owner) -> []i53 @owner { owner.xs[0..1] }
 test "modes and liveness" {
     let mut values = [1]
     call(|xs| { xs.push(2) }, values)
     assert values == [1, 2]
-    let owner = Owner { xs: [3] }
-    let original = lend(owner)
+    let holder = Holder { owner: Owner { xs: [3] } }
+    let original = lend(holder.owner)
     let alias = original
     assert alias[0] == 3
-    owner.xs[0] = 4
+    holder.owner.xs[0] = 4
     for n in 0..2 {
-        let view = lend(owner)
+        let view = lend(holder.owner)
         assert view[0] == 4
     }
-    owner.xs[0] = 5
+    holder.owner.xs[0] = 5
 }
 "#,
     );
@@ -655,18 +662,20 @@ fn nested_return_cleanup_sees_exclusive_result_reservation() {
     ] {
         conflicts(&format!(
             r#"
-object type Owner = {{ xs: List<i53> }}
-resource Delivery {{ alias: Owner, fn close(own self) ! {{trap}} }}
-impl Delivery {{ fn close(own self) {{ let observed = self.alias.xs[0] }} }}
-fn lend(inout owner: Owner) -> []mut i53 @owner {{
+value type Owner = {{ xs: List<i53> }}
+object type Holder = {{ owner: Owner }}
+resource Delivery {{ alias: Holder, fn close(own self) ! {{trap}} }}
+impl Delivery {{ fn close(own self) {{ let observed = self.alias.owner.xs[0] }} }}
+fn lend(inout owner: Owner, alias: Holder) -> []mut i53 @owner {{
     if true {{
-        using delivery = Delivery {{ alias: owner }}
+        using delivery = Delivery {{ alias: alias }}
         {result}
     }}{suffix}
 }}
 test "nested result" {{
-    let mut owner = Owner {{ xs: [1] }}
-    let view = lend(owner)
+    let holder = Holder {{ owner: Owner {{ xs: [1] }} }}
+    let alias = holder
+    let view = lend(holder.owner, alias)
     assert view[0] == 1
 }}
 "#

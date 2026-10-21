@@ -1,0 +1,13 @@
+//! mode: check
+//! expect: error E_VIEW_ORIGIN
+//! note: A bytes field reached through an object handle is not storage owned by the parameter.
+
+#[id("bf0d4c78c011")]
+object type Buf = {
+  data: bytes,
+}
+
+#[id("e9d3b7adc6ac")]
+fn share(p: Buf) -> []u8 @p {
+  p.data.view()
+}

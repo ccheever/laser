@@ -3,7 +3,7 @@
 //! note: Message.header lends owned storage; the last caller use releases its reservation.
 
 #[id("9866f2c87706")]
-object type Message = {
+value type Message = {
   data: List<u8>,
 }
 
@@ -17,7 +17,7 @@ impl Message {
 
 #[id("19992382b733")]
 test "header and last use" {
-  let message = Message {data: [65 as u8, 66 as u8, 67 as u8]}
+  let mut message = Message {data: [65 as u8, 66 as u8, 67 as u8]}
   let header = message.header()
   assert header.to_bytes() == b"AB"
   message.data[0] = 90 as u8
