@@ -93,3 +93,23 @@ fn zip_requires_clone_for_both_inputs() {
     );
     errors("fn good() -> List<(i53, string)> { [1].zip([\"a\"]) }", &[]);
 }
+
+#[test]
+fn generic_dropping_operations_conservatively_preserve_obligations() {
+    for source in [
+        "fn bad<T>(own xs: List<T>) { let mut ys = xs\n ys.clear() }",
+        "fn bad<K: Ord, V>(own rows: List<(K, V)>) -> Result<Map<K, V>, CollisionError<K>> { Map.from_entries(rows, CollisionPolicy.KeepLast) }",
+        "fn bad<T: Ord>(own rows: List<T>) -> Result<Set<T>, CollisionError<T>> { Set.from_list(rows, CollisionPolicy.KeepLast) }",
+        "fn bad<T>(own x: Option<T>, own fallback: T) -> T { x.unwrap_or(fallback) }",
+        "fn bad<T, E>(own x: Result<T, E>) -> Option<T> { x.ok() }",
+        "fn bad<T, E>(own x: Result<T, E>) -> Option<E> { x.err() }",
+        "fn bad<T, E>(own x: Result<T, E>) -> T { x.unwrap() }",
+        "fn bad<T>(own p: Patch<T>, own current: T) -> T { p.apply(current) }",
+        "fn bad<E>(own e: E) -> Result<i53, E> { Some(1).ok_or(e) }",
+        "fn bad() { let mut xs = List.empty()\n xs.clear() }",
+    ] {
+        let (_, d) = checked(source);
+        has(&d, "E_RESOURCE_UNCLOSED");
+    }
+    errors("fn good() { let mut xs = [1]\n xs.clear() }", &[]);
+}

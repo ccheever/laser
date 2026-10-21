@@ -249,7 +249,11 @@ impl Checker<'_> {
 impl Checker<'_> {
     pub fn contains_obligation(&self, ty: &Ty) -> bool {
         fn visit(c: &Checker<'_>, ty: &Ty, seen: &mut HashSet<DefId>) -> bool {
+            let resolved = c.infer.resolve(ty);
+            let ty = &resolved;
             match ty {
+                // A generic body is checked once; an unknown payload can later be Unresolved.
+                Ty::Param(_) | Ty::Infer(_) => true,
                 Ty::Adt { def, args } => {
                     if c.must_discharge(ty) {
                         return true;
