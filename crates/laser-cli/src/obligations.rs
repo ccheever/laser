@@ -269,23 +269,34 @@ fn owns_resource(ty: &Ty, t: &Tables, seen: &mut BTreeSet<DefId>) -> bool {
             if d.kind == DefKind::Resource {
                 return true;
             }
-            if matches!(d.form, Some(Form::Object | Form::Frozen))
-                || d.name == "Handle"
-                || !seen.insert(*def)
-            {
+            if d.name == "Handle" || !seen.insert(*def) {
                 return false;
             }
-            let result = args.iter().any(|ty| owns_resource(ty, t, seen))
-                || t.fields
-                    .get(def)
-                    .into_iter()
-                    .flatten()
-                    .any(|(_, ty)| owns_resource(ty, t, seen))
-                || t.variants
-                    .get(def)
-                    .into_iter()
-                    .flatten()
-                    .any(|(_, ts)| ts.iter().any(|ty| owns_resource(ty, t, seen)));
+            let vars = t
+                .generics
+                .get(def)
+                .into_iter()
+                .flatten()
+                .copied()
+                .zip(args.iter().cloned())
+                .collect();
+            // @ref LLP 0007#second-iteration--folding-in-the-2026-10-21-amendments — P17 carries the inner obligation through a newtype.
+            let result = if let Some(inner) = t.newtype_inners.get(def) {
+                owns_resource(&q::substitute(inner, &vars), t, seen)
+            } else if matches!(d.form, Some(Form::Object | Form::Frozen)) {
+                false
+            } else {
+                args.iter().any(|ty| owns_resource(ty, t, seen))
+                    || t.fields
+                        .get(def)
+                        .into_iter()
+                        .flatten()
+                        .any(|(_, ty)| owns_resource(&q::substitute(ty, &vars), t, seen))
+                    || t.variants.get(def).into_iter().flatten().any(|(_, ts)| {
+                        ts.iter()
+                            .any(|ty| owns_resource(&q::substitute(ty, &vars), t, seen))
+                    })
+            };
             seen.remove(def);
             result
         }
@@ -587,4 +598,49 @@ fn loan(
     r.set("mode", mode(mode_));
     r.set("type", query::type_name(ty, t));
     loans.push(r);
+}
+
+#[cfg(test)]
+mod resource_tests {
+    use super::*;
+    #[test]
+    fn generic_newtype_substitution_and_cycles_are_bounded() {
+        let c = Compilation::from_inputs(
+            crate::session_compile::inputs(std::collections::BTreeMap::from([(
+                "a.lsr".into(),
+                "type W<T> = T as newtype".into(),
+            )])),
+            true,
+        )
+        .unwrap();
+        let mut t = c.tables.unwrap();
+        let def = t
+            .defs
+            .iter()
+            .position(|d| d.name == "W")
+            .map(|i| DefId(i as u32))
+            .unwrap();
+        let resolver = t
+            .defs
+            .iter()
+            .position(|d| d.name == "Resolver")
+            .map(|i| DefId(i as u32))
+            .unwrap();
+        assert!(owns_resource(
+            &Ty::adt(def, vec![Ty::adt(resolver, vec![])]),
+            &t,
+            &mut BTreeSet::new()
+        ));
+        assert!(!owns_resource(
+            &Ty::adt(def, vec![Ty::Unit]),
+            &t,
+            &mut BTreeSet::new()
+        ));
+        t.newtype_inners.insert(def, Ty::adt(def, vec![Ty::Unit]));
+        assert!(!owns_resource(
+            &Ty::adt(def, vec![Ty::Unit]),
+            &t,
+            &mut BTreeSet::new()
+        ));
+    }
 }

@@ -532,3 +532,28 @@ fn standalone_queries_ignore_siblings_and_non_laser_manifests() {
         }
     }
 }
+
+#[test]
+fn newtypes_preserve_inner_resource_obligations_in_access_and_context() {
+    let dir = Temp::new();
+    let path = dir.file("wrapped.lsr", "type Wrapped = Resolver as newtype\nfn wrap(own r: Resolver) -> Wrapped { Wrapped.new(r) }\nfn consume(own value: Wrapped) { let inner = value.inner()\ninner.close() }\n");
+    for kind in ["access", "context"] {
+        for name in ["wrap", "consume"] {
+            let result = laser(&["query", kind, &format!("{}:{name}", path.display())]);
+            assert!(result.status.success(), "{result:?}");
+            let query = record(&result);
+            let facts = if kind == "context" {
+                query.get("obligations").unwrap()
+            } else {
+                array(&query, "items")[0].get("facts").unwrap()
+            };
+            if name == "wrap" {
+                assert_eq!(facts.get("result_resource"), Some(&true.into()));
+            } else {
+                assert!(array(facts, "parameters").iter().any(
+                    |p| text(p, "resource_obligation") == "close or transfer before scope exit"
+                ));
+            }
+        }
+    }
+}

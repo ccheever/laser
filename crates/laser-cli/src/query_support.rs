@@ -345,3 +345,37 @@ fn walk_expr(e: &Expr, visit: &mut impl FnMut(&Expr), stmt: &mut impl FnMut(&Stm
         _ => (),
     }
 }
+
+// Query substitution mirrors the checked representation without changing shared sema interfaces.
+pub(crate) fn substitute(
+    ty: &laser_sema::Ty,
+    vars: &std::collections::BTreeMap<DefId, laser_sema::Ty>,
+) -> laser_sema::Ty {
+    use laser_sema::Ty;
+    match ty {
+        Ty::Param(id) => vars.get(id).cloned().unwrap_or_else(|| ty.clone()),
+        Ty::Adt { def, args } => Ty::adt(*def, args.iter().map(|t| substitute(t, vars)).collect()),
+        Ty::Tuple(ts) => Ty::Tuple(ts.iter().map(|t| substitute(t, vars)).collect()),
+        Ty::Array(n, t) => Ty::Array(*n, Box::new(substitute(t, vars))),
+        Ty::Region { inner, region } => Ty::Region {
+            inner: Box::new(substitute(inner, vars)),
+            region: *region,
+        },
+        Ty::View { mutable, elem } => Ty::View {
+            mutable: *mutable,
+            elem: Box::new(substitute(elem, vars)),
+        },
+        Ty::Fn {
+            is_async,
+            params,
+            ret,
+            effects,
+        } => Ty::Fn {
+            is_async: *is_async,
+            params: params.iter().map(|t| substitute(t, vars)).collect(),
+            ret: Box::new(substitute(ret, vars)),
+            effects: effects.clone(),
+        },
+        _ => ty.clone(),
+    }
+}
