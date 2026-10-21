@@ -27,6 +27,71 @@ fn rejects(source: &str, code: &str) -> Diagnostics {
 }
 
 #[test]
+fn branch_closure_captures_are_checked_at_await() {
+    errors(
+        "async fn work(xs: []i53, flag: bool) { let f = if flag { || xs[0] } else { || 0 }\n await yield_now()\n assert f() == 1 }",
+        &["E_CLOSURE_CAPTURES_VIEW", "E_UNSUPPORTED"],
+    );
+    for branch in [
+        "if flag { || xs[0] } else { || ys[0] }",
+        "match flag { true => || xs[0], false => || ys[0] }",
+        "if flag { if flag { || xs[0] } else { || 0 } } else { || ys[0] }",
+    ] {
+        let source = format!(
+            "async fn work(xs: []i53, ys: []i53, flag: bool) {{ let f = {branch}\n let alias = f.clone()\n let nested = || alias()\n await yield_now()\n assert nested() == 1 }}"
+        );
+        errors(
+            &source,
+            &[
+                "E_CLOSURE_CAPTURES_VIEW",
+                "E_CLOSURE_CAPTURES_VIEW",
+                "E_UNSUPPORTED",
+            ],
+        );
+        let (tables, diags) = checked(&source);
+        let captures = diags
+            .items
+            .iter()
+            .filter(|d| d.code == "E_CLOSURE_CAPTURES_VIEW")
+            .collect::<Vec<_>>();
+        assert!(captures[0].message.contains("view xs;"));
+        assert!(captures[1].message.contains("view ys;"));
+        assert!(tables.closures.values().all(|c| c.escaping));
+    }
+}
+
+#[test]
+fn joined_closure_captures_are_checked_at_other_escapes() {
+    for branch in [
+        "if flag { || xs[0] } else { || ys[0] }",
+        "match flag { true => || xs[0], false => || ys[0] }",
+    ] {
+        errors(
+            &format!(
+                "type Callback = fn() -> i53 ! {{trap}}\nfn work(xs: []i53, ys: []i53, flag: bool) -> Callback {{ let f = {branch}\n f }}"
+            ),
+            &["E_CLOSURE_CAPTURES_VIEW", "E_CLOSURE_CAPTURES_VIEW"],
+        );
+    }
+}
+
+#[test]
+fn local_and_owned_closures_remain_valid() {
+    errors(
+        "fn work(xs: []i53, flag: bool) { let f = if flag { || xs[0] } else { || 0 }\n assert f() == 1 }",
+        &[],
+    );
+    errors(
+        "async fn work(flag: bool) { let xs = [1]\n let f = if flag { || xs[0] } else { || 0 }\n await yield_now()\n assert f() == 1 }",
+        &[],
+    );
+    errors(
+        "async fn work(xs: []i53, flag: bool) { { let f = if flag { || xs[0] } else { || 0 }\n assert f() == 1 }\n await yield_now() }",
+        &["E_UNSUPPORTED"],
+    );
+}
+
+#[test]
 fn a1_g7_objects_cannot_own_resources() {
     let diags = rejects("type Holder = { scope: Scope }", "E_RESOURCE_IN_OBJECT");
     let diag = diags
