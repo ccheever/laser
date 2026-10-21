@@ -59,6 +59,28 @@ impl Parser<'_> {
         }
     }
 
+    pub(super) fn skip_group_tail(&mut self, close: Punct) -> Parsed<()> {
+        let mut closes = vec![close];
+        while let Some(expected) = closes.last().copied() {
+            if self.eof() {
+                return self.expected(expected.as_str());
+            }
+            if self.at(expected) {
+                self.bump();
+                closes.pop();
+                continue;
+            }
+            match self.kind() {
+                TokenKind::Punct(Punct::LParen) => closes.push(Punct::RParen),
+                TokenKind::Punct(Punct::LBracket) => closes.push(Punct::RBracket),
+                TokenKind::Punct(Punct::LBrace) => closes.push(Punct::RBrace),
+                _ => (),
+            }
+            self.bump();
+        }
+        Ok(())
+    }
+
     pub(super) fn rust_lifetime(&mut self) -> Parsed<()> {
         let start = self.bump().span;
         let name = self.ident()?;

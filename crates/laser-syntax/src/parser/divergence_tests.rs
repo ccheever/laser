@@ -79,6 +79,12 @@ const CASES: &[(&str, &str, &str, &str)] = &[
         "fn f<T>(x: T) where T: Eq {}",
         "inline T: Bound",
     ),
+    (
+        "D030",
+        "E_UNEXPECTED_TOKEN",
+        "const X = Point { n: 1, ..base }",
+        "{ ..base, field: value }",
+    ),
 ];
 
 #[test]
@@ -262,4 +268,19 @@ fn deferred_bindings_name_d017_and_preserve_the_block() {
         assert_eq!(file.items.len(), 1);
         roundtrip(&crate::print_file(&file));
     }
+}
+
+#[test]
+fn rust_record_update_recovery_skips_nested_literal_contents() {
+    let mut d = Diagnostics::new();
+    let (file, _) = parse_file(
+        FileId(0),
+        "const X = Point { n: 1, ..make({ 2 }) }\nfn next() {}",
+        0,
+        &mut d,
+    );
+    assert_eq!(file.items.len(), 2);
+    assert_eq!(d.items.len(), 1, "{d:?}");
+    assert_eq!(d.items[0].divergence, Some("D030"));
+    roundtrip(&crate::print_file(&file));
 }

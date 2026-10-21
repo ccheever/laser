@@ -528,6 +528,11 @@ impl Parser<'_> {
         self.newlines();
         let mut fields = Vec::new();
         while !self.at(Punct::RBrace) {
+            if self.at(Punct::DotDot) {
+                self.divergence("D030", self.span());
+                self.skip_group_tail(Punct::RBrace)?;
+                return Ok(fields);
+            }
             let start = self.span();
             let name = self.ident()?;
             let value = if self.eat(Punct::Colon) {
