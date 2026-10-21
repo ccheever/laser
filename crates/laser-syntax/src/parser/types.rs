@@ -238,7 +238,10 @@ impl Parser<'_> {
             let name = self.ident()?;
             let args = self.type_args(false)?;
             segments.push(PathSegment { name, args });
-            if !self.eat(Punct::Dot) && !self.eat(Punct::ColonColon) {
+            // A declaration's selection suffix is not part of its source path.
+            if self.shape_suffix().is_some()
+                || (!self.eat(Punct::Dot) && !self.eat(Punct::ColonColon))
+            {
                 break;
             }
         }
@@ -273,6 +276,9 @@ impl Parser<'_> {
         Ok((types, comma))
     }
     pub(super) fn type_with_effects(&mut self, allow_effects: bool) -> Parsed<Type> {
+        self.type_with_origin(allow_effects, true)
+    }
+    fn type_with_origin(&mut self, allow_effects: bool, allow_at: bool) -> Parsed<Type> {
         // @ref LLP 0001.002#45-functions-closures-and-effects — the declaration owns its row.
         // An ungrouped return type leaves `! {…}` for the enclosing function:
         // `fn f() -> fn() ! {io}` declares f's effects. Grouping resets that
@@ -301,7 +307,7 @@ impl Parser<'_> {
                 let mutable = self.eat_kw("mut");
                 TypeKind::View {
                     mutable,
-                    elem: Box::new(self.type_with_effects(allow_effects)?),
+                    elem: Box::new(self.type_with_origin(allow_effects, false)?),
                 }
             } else {
                 let len = match self.kind() {
@@ -315,7 +321,7 @@ impl Parser<'_> {
                 self.expect(Punct::RBracket)?;
                 TypeKind::Array {
                     len,
-                    elem: Box::new(self.type_with_effects(allow_effects)?),
+                    elem: Box::new(self.type_with_origin(allow_effects, false)?),
                 }
             }
         } else if self.eat(Punct::LParen) {
@@ -329,7 +335,7 @@ impl Parser<'_> {
             let is_async = self.eat_kw("async");
             self.expect_kw("fn")?;
             self.expect(Punct::LParen)?;
-            let (params, _) = self.parenthesized_types()?;
+            let (params, param_modes) = self.function_type_params()?;
             let ret = if self.eat(Punct::Arrow) {
                 Some(Box::new(self.type_with_effects(false)?))
             } else {
@@ -340,11 +346,18 @@ impl Parser<'_> {
             } else {
                 None
             };
+            let uses = if allow_effects && self.kw("uses") {
+                Some(self.type_uses()?)
+            } else {
+                None
+            };
             TypeKind::Fn {
                 is_async,
                 params,
+                param_modes,
                 ret,
                 effects,
+                uses,
             }
         } else {
             TypeKind::Path(self.path()?)
@@ -358,10 +371,10 @@ impl Parser<'_> {
             if self.rust_where_bounds() {
                 break;
             }
-            let kind = if self.eat(Punct::At) {
-                TypeKind::Region {
+            let kind = if allow_at && self.eat(Punct::At) {
+                TypeKind::At {
                     inner: Box::new(ty),
-                    region: self.ident()?,
+                    name: self.ident()?,
                 }
             } else if self.eat_kw("where") {
                 TypeKind::Refined {
@@ -384,6 +397,75 @@ impl Parser<'_> {
             };
         }
         Ok(ty)
+    }
+    pub(super) fn param_mode(&mut self) -> ParamMode {
+        if self.eat_kw("own") {
+            ParamMode::Own
+        } else if self.eat_kw("inout") {
+            ParamMode::Inout
+        } else if self.rust_word("read")
+            && !matches!(
+                self.tokens.get(self.pos + 1).map(|t| &t.kind),
+                Some(TokenKind::Punct(
+                    Punct::Colon | Punct::Comma | Punct::RParen
+                ))
+            )
+        {
+            // Contextual so existing methods and bindings named `read` stay legal.
+            self.bump();
+            ParamMode::Read
+        } else {
+            ParamMode::Default
+        }
+    }
+    fn function_type_params(&mut self) -> Parsed<(Vec<Type>, Vec<ParamMode>)> {
+        let stops = std::mem::take(&mut self.expr_stops);
+        let result = (|| {
+            let mut params = Vec::new();
+            let mut modes = Vec::new();
+            while !self.at(Punct::RParen) {
+                modes.push(self.param_mode());
+                params.push(self.ty()?);
+                if !self.eat(Punct::Comma) {
+                    break;
+                }
+            }
+            self.expect(Punct::RParen)?;
+            Ok((params, modes))
+        })();
+        self.expr_stops = stops;
+        result
+    }
+    fn type_uses(&mut self) -> Parsed<Vec<Ident>> {
+        self.expect_kw("uses")?;
+        if self.eat(Punct::LBrace) {
+            self.newlines();
+            self.expect(Punct::RBrace)?;
+            return Ok(Vec::new());
+        }
+        let mut uses = vec![self.ident()?];
+        while self.at(Punct::Comma) {
+            // In a parameter/field list, `, name: T` starts the next declaration.
+            // In an unnamed type list, group the bounded function to end its bound.
+            let next = self.next_non_newline(self.pos + 1);
+            let after = self.next_non_newline(next + 1);
+            if !matches!(
+                self.tokens.get(next).map(|t| &t.kind),
+                Some(TokenKind::Ident(_))
+            ) || matches!(
+                self.tokens.get(after).map(|t| &t.kind),
+                Some(TokenKind::Punct(Punct::Colon))
+            ) || matches!(
+                (self.tokens.get(next).map(|t| &t.kind), self.tokens.get(after).map(|t| &t.kind)),
+                (Some(TokenKind::Ident(s)), Some(TokenKind::Ident(_))) if s == "read"
+            ) {
+                break;
+            }
+            self.bump();
+            self.newlines();
+            uses.push(self.ident()?);
+        }
+        Ok(uses)
     }
     pub(super) fn effects(&mut self) -> Parsed<EffectRow> {
         let start = self.span();

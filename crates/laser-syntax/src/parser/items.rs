@@ -323,7 +323,24 @@ impl Parser<'_> {
             if self.at(Punct::LBrace) {
                 TypeDef::Record(self.fields()?)
             } else {
-                TypeDef::Alias(self.ty()?)
+                let ty = self.ty()?;
+                if let Some(patch) = self.shape_suffix() {
+                    let TypeKind::Path(source) = ty.kind else {
+                        return self.expected("source type path before a projection or patch");
+                    };
+                    self.bump();
+                    if patch {
+                        self.bump();
+                    }
+                    let fields = self.shape_fields(patch)?;
+                    if patch {
+                        TypeDef::Patch { source, fields }
+                    } else {
+                        TypeDef::Projection { source, fields }
+                    }
+                } else {
+                    TypeDef::Alias(ty)
+                }
             }
         } else {
             TypeDef::Opaque
@@ -401,12 +418,8 @@ impl Parser<'_> {
                 self.divergence("D010", self.span());
                 self.bump();
                 ParamMode::Inout
-            } else if self.eat_kw("own") {
-                ParamMode::Own
-            } else if self.eat_kw("inout") {
-                ParamMode::Inout
             } else {
-                ParamMode::Default
+                self.param_mode()
             };
             if self.eat_kw("self") {
                 if self_param.is_some() || !params.is_empty() || !attrs.is_empty() {

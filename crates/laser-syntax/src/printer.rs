@@ -30,6 +30,7 @@ fn mode(mode: ParamMode) -> &'static str {
         ParamMode::Default => "",
         ParamMode::Inout => "inout ",
         ParamMode::Own => "own ",
+        ParamMode::Read => "read ",
     }
 }
 fn attribute(a: &Attr) -> String {
@@ -74,7 +75,7 @@ fn type_args(ts: &[Type]) -> String {
     if ts.is_empty() {
         String::new()
     } else {
-        format!("<{}>", joined(ts, type_text))
+        format!("<{}>", joined(ts, list_type_text))
     }
 }
 pub(crate) fn path_text(p: &Path) -> String {
@@ -102,19 +103,26 @@ pub(crate) fn type_text(t: &Type) -> String {
         TypeKind::Array { len, elem } => format!("[{len}]{}", type_operand_text(elem)),
         TypeKind::Tuple(ts) => format!(
             "({}{})",
-            joined(ts, type_text),
+            joined(ts, list_type_text),
             if ts.len() == 1 { "," } else { "" }
         ),
         TypeKind::Fn {
             is_async,
             params,
+            param_modes,
             ret,
             effects,
+            uses,
         } => {
             let mut out = format!(
                 "{}fn({})",
                 if *is_async { "async " } else { "" },
-                joined(params, type_text)
+                params
+                    .iter()
+                    .zip(param_modes)
+                    .map(|(ty, m)| { format!("{}{}", mode(*m), list_type_text(ty)) })
+                    .collect::<Vec<_>>()
+                    .join(", ")
             );
             if let Some(t) = ret {
                 out.push_str(&format!(" -> {}", return_type_text(t)));
@@ -122,7 +130,23 @@ pub(crate) fn type_text(t: &Type) -> String {
             if let Some(e) = effects {
                 out.push_str(&format!(" {}", effect_text(e)));
             }
+            if let Some(uses) = uses {
+                out.push_str(" uses ");
+                out.push_str(&if uses.is_empty() {
+                    "{}".into()
+                } else {
+                    joined(uses, |cap| cap.name.clone())
+                });
+            }
             out
+        }
+        TypeKind::At { inner, name } => {
+            let inner = if matches!(inner.kind, TypeKind::View { .. } | TypeKind::Array { .. }) {
+                type_text(inner)
+            } else {
+                type_operand_text(inner)
+            };
+            format!("{inner} @{}", name.name)
         }
         TypeKind::Region { inner, region } => {
             format!("{} @{}", type_operand_text(inner), region.name)
@@ -146,10 +170,31 @@ fn type_operand_text(t: &Type) -> String {
             | TypeKind::View { .. }
             | TypeKind::Array { .. }
             | TypeKind::Refined { .. }
+            | TypeKind::At { .. }
     ) {
         format!("({text})")
     } else {
         text
+    }
+}
+fn list_type_text(t: &Type) -> String {
+    let text = type_text(t);
+    if type_has_uses(t) {
+        format!("({text})")
+    } else {
+        text
+    }
+}
+fn type_has_uses(t: &Type) -> bool {
+    match &t.kind {
+        TypeKind::Fn { uses, .. } => uses.is_some(),
+        TypeKind::View { elem, .. }
+        | TypeKind::Array { elem, .. }
+        | TypeKind::Newtype(elem)
+        | TypeKind::At { inner: elem, .. }
+        | TypeKind::Region { inner: elem, .. }
+        | TypeKind::Refined { inner: elem, .. } => type_has_uses(elem),
+        _ => false,
     }
 }
 fn return_type_text(t: &Type) -> String {
@@ -162,13 +207,13 @@ fn return_type_text(t: &Type) -> String {
 }
 fn return_type_has_effects(t: &Type) -> bool {
     match &t.kind {
-        TypeKind::Fn { effects, .. } => effects.is_some(),
+        TypeKind::Fn { effects, uses, .. } => effects.is_some() || uses.is_some(),
         TypeKind::View { elem, .. } | TypeKind::Array { elem, .. } | TypeKind::Newtype(elem) => {
             return_type_has_effects(elem)
         }
-        TypeKind::Region { inner, .. } | TypeKind::Refined { inner, .. } => {
-            return_type_has_effects(inner)
-        }
+        TypeKind::Region { inner, .. }
+        | TypeKind::At { inner, .. }
+        | TypeKind::Refined { inner, .. } => return_type_has_effects(inner),
         _ => false,
     }
 }
@@ -277,6 +322,23 @@ fn item(i: &Item, depth: usize) -> String {
                 TypeDef::Record(fs) => out.push_str(&format!(" = {}", record_fields(fs, depth))),
                 TypeDef::Alias(t) => out.push_str(&format!(" = {}", type_text(t))),
                 TypeDef::Opaque => {}
+                TypeDef::Projection { source, fields } | TypeDef::Patch { source, fields } => {
+                    let suffix = if matches!(t.def, TypeDef::Patch { .. }) {
+                        ".patch "
+                    } else {
+                        "."
+                    };
+                    let fields = joined(fields, |f| match &f.target {
+                        Some(target) => format!("{}: {}", f.name.name, target.name),
+                        None => f.name.name.clone(),
+                    });
+                    let fields = if fields.is_empty() {
+                        "{}".into()
+                    } else {
+                        format!("{{ {fields} }}")
+                    };
+                    out.push_str(&format!(" = {}{suffix}{fields}", path_text(source)));
+                }
             }
         }
         ItemKind::Enum(e) => {

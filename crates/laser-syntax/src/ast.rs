@@ -116,7 +116,7 @@ pub struct FnDecl {
     pub name: Ident,
     pub is_async: bool,
     pub generics: Vec<GenericParam>,
-    /// `self`, `inout self`, or `own self` as the first parameter of a method.
+    /// `self`, `inout self`, `own self`, or `read self` as the first parameter.
     pub self_param: Option<SelfParam>,
     pub params: Vec<Param>,
     pub ret: Option<Type>,
@@ -157,6 +157,9 @@ pub enum ParamMode {
     Inout,
     /// `own x: T`: consumed.
     Own,
+    /// `read x: T`: read-only through this binding and everything reached from it.
+    /// @ref LLP 0001.019#2-read-only-access-a-read-mode-enforced-by-what-the-scope-touched — permission mode
+    Read,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -211,11 +214,31 @@ pub struct TypeDecl {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TypeDef {
     Record(Vec<Field>),
+    /// @ref LLP 0001.019#3-data-shaping-two-generated-declaration-forms-and-one-derive — generated nominal records
+    Projection {
+        source: Path,
+        fields: Vec<ShapeField>,
+    },
+    Patch {
+        source: Path,
+        fields: Vec<ShapeField>,
+    },
     /// Any other right-hand side, including tuples, newtypes, and
     /// refinements, which are [`TypeKind`] variants.
     Alias(Type),
     /// No right-hand side; only legal with `#[builtin]` in the prelude.
     Opaque,
+}
+
+/// A selection in `A.{ name, name: target }` or `A.patch { name }`.
+/// In projections the checker resolves `target` as a source field (rename)
+/// or a projection type (nested projection); syntax does not choose by case.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ShapeField {
+    pub id: NodeId,
+    pub span: Span,
+    pub name: Ident,
+    pub target: Option<Ident>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -340,15 +363,27 @@ pub enum TypeKind {
     Array { len: u64, elem: Box<Type> },
     /// `(A, B)`; `()` is the unit type.
     Tuple(Vec<Type>),
-    /// `fn(A, B) -> R ! {e}`; `async fn(…)` is spelled with `is_async`.
+    /// `fn(A, inout B) -> R ! {e} uses clock`; `async fn(…)` sets `is_async`.
     Fn {
         is_async: bool,
         params: Vec<Type>,
+        /// One entry per parameter, including defaults; retains `params`' shape.
+        param_modes: Vec<ParamMode>,
         ret: Option<Box<Type>>,
         effects: Option<EffectRow>,
+        /// Omitted means unbounded, not empty. `uses {}` is explicitly empty.
+        /// @ref LLP 0001.019#4-reusable-interfaces-seven-facets-hashed-with-authority-on-function-types — unknown default
+        uses: Option<Vec<Ident>>,
     },
-    /// `T @r`.
+    /// A region annotation constructed by a consumer that already resolved it.
+    /// Parsed `@name` annotations use `At`, since syntax cannot distinguish a
+    /// region from a borrowed parameter. Retained for additive AST integration.
     Region { inner: Box<Type>, region: Ident },
+    /// `T @name`, including `@self`, on any type. The checker resolves `name`
+    /// as a region or parameter and checks whether the annotated type is legal.
+    /// `[]T @p` annotates the whole view; `[](T @r)` annotates its element.
+    /// @ref LLP 0001.019#1-zero-copy-apis-a-view-result-with-exactly-one-origin — unresolved origin
+    At { inner: Box<Type>, name: Ident },
     /// `T where expr`, with `self` bound to the value in `expr`.
     Refined { inner: Box<Type>, pred: Box<Expr> },
     /// `T as newtype`.
