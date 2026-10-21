@@ -227,13 +227,17 @@ impl Checker<'_> {
             receiver_ty.clone()
         };
         if let Ty::Adt { def, .. } = &plain {
-            if self.tables.fields.get(def).is_some_and(|fs| {
-                fs.iter()
-                    .any(|(n, t)| n == &name.name && matches!(t, Ty::Fn { .. }))
-            }) {
+            if self
+                .tables
+                .fields
+                .get(def)
+                .is_some_and(|fs| fs.iter().any(|(n, _)| n == &name.name))
+            {
                 let ty = self.field(&plain, &name.name, name.span);
-                self.record(name.id, &ty);
-                return self.function_value_call(e, name.id, &ty, args, expected);
+                if matches!(ty, Ty::Fn { .. }) {
+                    self.record(name.id, &ty);
+                    return self.function_value_call(e, name.id, &ty, args, expected);
+                }
             }
         }
         let mut candidates = self

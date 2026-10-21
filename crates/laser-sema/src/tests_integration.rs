@@ -125,7 +125,8 @@ fn output() { let callback = Callback { f: |n: i53| () }
  42 }
 test "discard" { 43 }
 "#,
-        &[],
+        // P5 discards the joined value; incompatible match arms still fail.
+        &["E_TYPE_MISMATCH"],
     );
     let (_, d) = checked(
         r#"

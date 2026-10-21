@@ -22,6 +22,7 @@ pub(crate) struct Flow {
     pub resources: HashSet<DefId>,
     pub resource_fields: HashSet<(DefId, Vec<String>)>,
     pub temporaries: HashMap<NodeId, Ty>,
+    pub closure_origins: HashMap<DefId, Vec<NodeId>>,
     pub terminated: bool,
 }
 #[derive(Clone)]
@@ -30,6 +31,10 @@ pub(crate) struct Loop {
     pub def: Option<DefId>,
     pub ty: Ty,
     pub has_break: bool,
+    pub expected: Option<Ty>,
+    pub destination: DefId,
+    pub values: Vec<NodeId>,
+    pub exits: Vec<Flow>,
 }
 pub(crate) struct Checker<'a> {
     pub tables: Tables,
@@ -61,7 +66,8 @@ pub(crate) struct Checker<'a> {
     pub current_block: NodeId,
     pub pattern_view: bool,
     pub effect_checks: Vec<(NodeId, EffectSet, DefId, Span)>,
-    pub closure_origins: HashMap<DefId, NodeId>,
+    pub closure_origins: HashMap<DefId, Vec<NodeId>>,
+    pub captured_closures: HashMap<NodeId, Vec<NodeId>>,
     pub closure_functions: HashMap<NodeId, DefId>,
     pub closure_sources: HashMap<NodeId, Vec<NodeId>>,
     pub checked_escapes: HashSet<(NodeId, Span)>,
@@ -75,6 +81,7 @@ pub(crate) struct Checker<'a> {
     pub integer_bindings: HashMap<DefId, (i128, i128)>,
     pub callable_bindings: HashMap<DefId, Vec<Callable>>,
     pub callable_checks: Vec<(DefId, DefId, Vec<String>, Span)>,
+    pub callable_bound_checks: Vec<(DefId, NodeId, Callable, Span)>,
     pub callable_erasures: Vec<(DefId, DefId, Span)>,
 }
 impl<'a> Checker<'a> {
@@ -143,6 +150,7 @@ impl<'a> Checker<'a> {
             effect_checks: vec![],
             closure_origins: HashMap::new(),
             closure_functions: HashMap::new(),
+            captured_closures: HashMap::new(),
             closure_sources: HashMap::new(),
             checked_escapes: HashSet::new(),
             allowed_awaits: HashSet::new(),
@@ -155,6 +163,7 @@ impl<'a> Checker<'a> {
             integer_bindings: HashMap::new(),
             callable_bindings: HashMap::new(),
             callable_checks: vec![],
+            callable_bound_checks: vec![],
             callable_erasures: vec![],
         }
     }
@@ -289,7 +298,7 @@ impl<'a> Checker<'a> {
     pub fn expect(&mut self, got: &Ty, want: &Ty, span: Span) -> Ty {
         let a = self.infer.resolve(got);
         let b = self.infer.resolve(want);
-        if self.infer.unify(&a, &b) {
+        if self.infer.assignable(&a, &b) {
             return self
                 .infer
                 .resolve(if matches!(a, Ty::Never | Ty::Fn { .. }) {
@@ -318,43 +327,11 @@ impl<'a> Checker<'a> {
         Ty::Error
     }
     pub fn join_types(&mut self, a: &Ty, b: &Ty, span: Span) -> Ty {
-        let a = self.infer.resolve(a);
-        let b = self.infer.resolve(b);
-        if a == Ty::Never {
-            return b;
+        if let Some(joined) = self.infer.join(a, b) {
+            joined
+        } else {
+            self.expect(a, b, span)
         }
-        if b == Ty::Never {
-            return a;
-        }
-        if let (
-            Ty::Fn {
-                is_async: aa,
-                params: ap,
-                ret: ar,
-                effects: ae,
-            },
-            Ty::Fn {
-                is_async: ba,
-                params: bp,
-                ret: br,
-                effects: be,
-            },
-        ) = (&a, &b)
-        {
-            if aa == ba
-                && ap.len() == bp.len()
-                && ap.iter().zip(bp).all(|(a, b)| self.infer.unify(a, b))
-                && self.infer.unify(ar, br)
-            {
-                return Ty::Fn {
-                    is_async: *aa,
-                    params: ap.iter().map(|t| self.infer.resolve(t)).collect(),
-                    ret: Box::new(self.infer.resolve(ar)),
-                    effects: ae.union(be),
-                };
-            }
-        }
-        self.expect(&a, &b, span)
     }
     pub fn effect(&mut self, e: Effect) {
         if let Some(d) = self.current {

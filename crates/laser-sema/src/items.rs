@@ -562,6 +562,7 @@ impl Checker<'_> {
             }
             _ => {}
         }
+        self.finish_callable_bounds();
         let mut owned = std::collections::HashSet::from([d]);
         for (n, info) in self.tables.defs.iter().enumerate() {
             if info.parent.is_some_and(|p| owned.contains(&p)) {
