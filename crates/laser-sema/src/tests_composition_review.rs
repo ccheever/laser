@@ -3,7 +3,7 @@ use super::*;
 
 #[test]
 fn instance_messages_are_checked_after_body_inference() {
-    let source = "fn init(c:Caps)->i53 {1}\nfn handle<T>(inout s:i53,r:Frozen<T>)->Frozen<T> {r}\nfn start(c:Caps)->Result<Instance<fn(),fn()>,Fault> {let child=Instance.spawn(init,handle,c)\n child}";
+    let source = "fn init(c:Caps)->i53 {1}\nasync fn handle<T>(inout s:i53,r:Frozen<T>)->Frozen<T> {r}\nfn start(c:Caps)->Result<Instance<fn(),fn()>,Fault> {let child=Instance.spawn(init,handle,c)\n child}";
     let (t, d) = checked(source);
     has(&d, "E_OBJECT_ACROSS_INSTANCE");
     assert!(t.recoverable.is_empty());
@@ -11,10 +11,39 @@ fn instance_messages_are_checked_after_body_inference() {
     clean(&d);
     assert_eq!(t.recoverable.len(), 1);
     let (t, d) = checked(
-        "fn init(c:Caps)->i53 {1}\nfn handle<T>(inout s:i53,r:Frozen<T>)->Frozen<T> {r}\nfn start(c:Caps) {let _=Instance.spawn(init,handle,c)}",
+        "fn init(c:Caps)->i53 {1}\nasync fn handle<T>(inout s:i53,r:Frozen<T>)->Frozen<T> {r}\nfn start(c:Caps) {let _=Instance.spawn(init,handle,c)}",
     );
     has(&d, "E_OBJECT_ACROSS_INSTANCE");
     assert!(t.recoverable.is_empty());
+}
+
+#[test]
+fn ambiguous_from_derive_reports_only_the_payload_conflict() {
+    for source in [
+        "#[derive(From)] enum Error {First(NetError),Second(NetError)}",
+        "#[derive(From)] enum Error<T> {First(T),Second(T)}",
+    ] {
+        let (t, d) = checked(source);
+        assert_eq!(codes(&d), vec!["E_AMBIGUOUS_FROM"], "{:#?}", d.items);
+        let target = &t.def_types[&decl(&t, "Error")];
+        assert!(!t.from_impls.keys().any(|(_, to)| to == target));
+    }
+    let (_, d) = checked("#[derive(From,Eq)] enum Error {First(fn()),Second(fn())}");
+    has(&d, "E_AMBIGUOUS_FROM");
+    assert_eq!(
+        d.items
+            .iter()
+            .filter(|d| d.code == "E_MISSING_BOUND")
+            .count(),
+        1,
+        "{:#?}",
+        d.items
+    );
+    assert!(
+        d.items
+            .iter()
+            .any(|d| d.code == "E_MISSING_BOUND" && d.message.contains("bound Eq"))
+    );
 }
 
 #[test]

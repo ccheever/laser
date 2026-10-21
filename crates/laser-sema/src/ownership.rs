@@ -298,6 +298,10 @@ impl Checker<'_> {
             }
             if let Some(ty) = self.tables.def_types.get(&d).cloned() {
                 for name in self.tables.derives.get(&d).cloned().unwrap_or_default() {
+                    // @ref LLP 0001.019#3-data-shaping-two-generated-declaration-forms-and-one-derive — enum From validation reports invalid payloads during expansion
+                    if name == "From" && self.tables.def(d).kind == DefKind::Enum {
+                        continue;
+                    }
                     self.require_trait(&ty, &name, span);
                 }
             }
