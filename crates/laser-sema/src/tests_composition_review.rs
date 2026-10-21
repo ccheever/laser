@@ -287,3 +287,20 @@ fn read_inference_tracks_pattern_and_assignment_aliases() {
     clean(&d);
     assert_eq!(sig(&t, "get").self_mode, Some(ParamMode::Read));
 }
+
+#[test]
+fn patch_lowering_retains_clone_and_conversion_operations() {
+    let (t, d) = checked(
+        "value type Item={name:string,payload:List<u8>}\nvalue type Edit=Item.patch {name,payload}",
+    );
+    clean(&d);
+    let body = t
+        .generated_bodies
+        .values()
+        .find(|b| matches!(b, crate::tables::GeneratedBody::Patch { .. }))
+        .unwrap();
+    let lowering = format!("{body:?}");
+    assert!(lowering.contains("clone: true"), "{lowering}");
+    assert!(lowering.contains("clone: false"), "{lowering}");
+    assert!(lowering.contains("conversion: None"), "{lowering}");
+}

@@ -163,7 +163,9 @@ impl Checker<'_> {
             *count -= 1;
             if let Some(t) = source_fields.get(&f.source) {
                 f.clone = !self.copyable(t)
-                    && (self.tables.def(source_def).form == Some(Form::Frozen) || *count > 0);
+                    && (patch
+                        || self.tables.def(source_def).form == Some(Form::Frozen)
+                        || *count > 0);
                 if f.clone {
                     self.require_trait(t, "Clone", path.span);
                 }
@@ -206,6 +208,7 @@ impl Checker<'_> {
                 GeneratedBody::Patch {
                     target: source.clone(),
                     fields: selected.iter().map(|f| f.source.clone()).collect(),
+                    operations: selected.clone(),
                 },
             );
             let frozen = self.tables.def(source_def).form == Some(Form::Frozen);
