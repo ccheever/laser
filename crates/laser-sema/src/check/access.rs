@@ -420,7 +420,7 @@ impl Checker<'_> {
         }
     }
     pub fn read_parameter(&mut self, d: DefId, mode: ParamMode, span: Span, name_span: Span) {
-        if mode != ParamMode::Read {
+        if mode != ParamMode::Read || self.tables.def_types.get(&d).is_none_or(Ty::is_error) {
             return;
         }
         if self

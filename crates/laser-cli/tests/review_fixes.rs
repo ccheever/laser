@@ -209,3 +209,66 @@ fn composition_ledger_forms_are_checked_and_keep_the_adapter_impl_prerequisite()
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
+
+#[test]
+fn formatting_one_package_file_preserves_read_from_external_types() {
+    for package in [false, true] {
+        let dir = Temp::new();
+        dir.file("package.json", r#"{"laser":{}}"#);
+        let cell_source = "object type Cell = { n: i53 }\n";
+        let cell = dir.file("cell.lsr", cell_source);
+        let api = dir.file("api.lsr", "fn inspect(read cell: Cell) -> i53 ! {} { cell.n }\nfn identity(read n: i53) -> i53 { n }\n");
+        let args = if package {
+            vec!["fmt", "--package", "api.lsr"]
+        } else {
+            vec!["fmt", "api.lsr"]
+        };
+        let output = dir.laser(&args);
+        assert!(output.status.success(), "{output:?}");
+        let destination = if package {
+            dir.0.join("api/api.lsr")
+        } else {
+            api
+        };
+        let formatted = std::fs::read_to_string(destination).unwrap();
+        assert!(formatted.contains("read cell: Cell"), "{formatted}");
+        assert!(!formatted.contains("read n: i53"), "{formatted}");
+        assert_eq!(std::fs::read_to_string(cell).unwrap(), cell_source);
+    }
+}
+
+#[test]
+fn unresolved_read_parameters_never_offer_or_apply_redundant_read_edits() {
+    for package in [false, true] {
+        let dir = Temp::new();
+        let source = "fn inspect(read cell: Missing) {}\nfn identity(read n: i53) -> i53 { n }\n";
+        let api = dir.file("api.lsr", source);
+        let checked = dir.laser(&["check", "api.lsr"]);
+        assert!(
+            !records(&checked)
+                .iter()
+                .any(|r| text(r, "code") == "W_READ_REDUNDANT"
+                    && text(r, "message").contains("cell"))
+        );
+        let warnings = records(&checked)
+            .iter()
+            .filter(|r| text(r, "code") == "W_READ_REDUNDANT")
+            .count();
+        assert_eq!(warnings, 1, "{checked:?}");
+        let args = if package {
+            vec!["fmt", "--package", "api.lsr"]
+        } else {
+            vec!["fmt", "api.lsr"]
+        };
+        let output = dir.laser(&args);
+        assert_eq!(output.status.code(), Some(1), "{output:?}");
+        assert!(
+            records(&output)
+                .iter()
+                .any(|r| text(r, "code") == "E_UNRESOLVED_NAME"),
+            "{output:?}"
+        );
+        assert_eq!(std::fs::read_to_string(api).unwrap(), source);
+        assert!(!dir.0.join("api").exists());
+    }
+}

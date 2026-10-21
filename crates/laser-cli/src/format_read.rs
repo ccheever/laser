@@ -1,25 +1,86 @@
 //! Formatting applies only the checker's mechanical redundant-mode proposal.
-use crate::commands::Compilation;
+use crate::{commands::Compilation, output::Output, query_support as q};
 use laser_core::{Diagnostic, FileId, diag::Diagnostics};
-use laser_syntax::ast::File;
-use std::collections::BTreeMap;
+use laser_syntax::ast::{File, ItemKind, ParamMode};
+use std::collections::{BTreeMap, BTreeSet};
 
 // @ref LLP 0001.019#2-read-only-access-a-read-mode-enforced-by-what-the-scope-touched — handle-free read is canonicalized to default mode
-pub(crate) fn apply(c: &mut Compilation) -> BTreeMap<FileId, String> {
+pub(crate) fn apply(
+    c: &mut Compilation,
+    out: &mut Output<'_>,
+) -> Result<Option<BTreeMap<FileId, String>>, String> {
     let mut rewritten_sources = BTreeMap::new();
-    let mut diagnostics = Diagnostics::new();
-    // Formatting remains useful on incomplete programs. Only a positive checker
-    // proposal authorizes removing a mode; failed inference cannot do so.
-    laser_sema::check_package_with_paths(&c.files, &c.module_paths, &mut diagnostics);
+    let candidates = q::items(c)
+        .into_iter()
+        .filter_map(|(_, item)| {
+            let ItemKind::Fn(f) = &item.kind else {
+                return None;
+            };
+            (f.self_param
+                .as_ref()
+                .is_some_and(|p| p.mode == ParamMode::Read)
+                || f.params.iter().any(|p| p.mode == ParamMode::Read))
+            .then_some(item.span.file)
+        })
+        .collect::<BTreeSet<_>>();
+    let mut checked_paths = BTreeSet::new();
+    let mut diagnostics = Vec::new();
+    let mut failed = false;
+    for file in candidates {
+        let path = &c.inputs.canonical_paths[file.0 as usize];
+        if checked_paths.contains(path) {
+            continue;
+        }
+        // A mode edit needs the package's declarations, even when only one
+        // file is being formatted. Keep dependency files outside the write set.
+        let checked = q::load_file_package(&path.to_string_lossy())?;
+        checked_paths.extend(checked.inputs.canonical_paths.iter().cloned());
+        if checked.errors() != 0 {
+            checked.diagnostics(out);
+            failed = true;
+        }
+        let files = checked
+            .inputs
+            .canonical_paths
+            .iter()
+            .enumerate()
+            .filter_map(|(from, path)| {
+                c.inputs
+                    .canonical_paths
+                    .iter()
+                    .position(|p| p == path)
+                    .map(|to| (FileId(from as u32), FileId(to as u32)))
+            })
+            .collect::<BTreeMap<_, _>>();
+        for proposal in &checked.check_diags.items {
+            if proposal.code != "W_READ_REDUNDANT" {
+                continue;
+            }
+            let Some(&file) = files.get(&proposal.span.file) else {
+                continue;
+            };
+            let mut proposal = proposal.clone();
+            proposal.span.file = file;
+            if let Some(rewrite) = &mut proposal.rewrite {
+                for edit in &mut rewrite.edits {
+                    edit.span.file = files[&edit.span.file];
+                }
+            }
+            diagnostics.push(proposal);
+        }
+    }
+    if failed {
+        return Ok(None);
+    }
     for file in &mut c.files {
         let source = c.inputs.sources.get(file.file);
-        if let Some((rewritten, text)) = rewrite(file.file, &source.text, &diagnostics.items) {
+        if let Some((rewritten, text)) = rewrite(file.file, &source.text, &diagnostics) {
             // The source-aware printer must use the text that these new spans index.
             rewritten_sources.insert(file.file, text);
             *file = rewritten;
         }
     }
-    rewritten_sources
+    Ok(Some(rewritten_sources))
 }
 fn rewrite(file: FileId, source: &str, diagnostics: &[Diagnostic]) -> Option<(File, String)> {
     let mut edits = diagnostics
