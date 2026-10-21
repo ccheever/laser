@@ -1,19 +1,176 @@
-//! @ref LLP 0001.000#d3-the-mapping-table — codecs validate nominal shape and numeric exactness
-use super::{EvalResult, Evaluator, Flow, program::type_name};
+//! @ref LLP 0001.000#d3-the-mapping-table — the checked type fixes every wire representation
+use super::{
+    EvalResult, Evaluator, Flow,
+    schema_data::{base64, unbase64},
+};
 use crate::{
     builtins::json::{self, node},
     fault::Trap,
     place::Place,
     value::*,
 };
-use laser_sema::types::IntKind;
-use laser_syntax::ast::*;
+use laser_sema::{
+    DefId, Ty,
+    tables::DefKind,
+    types::{FloatKind, IntKind},
+};
+use laser_syntax::ast::{Expr, ExprKind, Form};
+use std::collections::{HashMap, HashSet};
+
+type CodecResult = Result<Value, Failure>;
+
+enum Failure {
+    Shape { path: String, expected: String },
+    Inexact,
+    Flow(Flow),
+}
+impl Failure {
+    fn shape(path: &str, expected: &str) -> Self {
+        Self::Shape {
+            path: path.into(),
+            expected: expected.into(),
+        }
+    }
+    fn at(self, location: &str) -> Self {
+        match self {
+            Self::Shape { path, expected } if path.is_empty() => Self::Shape {
+                path: location.into(),
+                expected,
+            },
+            other => other,
+        }
+    }
+    fn value(self) -> Result<Value, Flow> {
+        Ok(match self {
+            Self::Shape { path, expected } => {
+                json::error(2, vec![Value::string(path), Value::string(expected)])
+            }
+            Self::Inexact => json::error(3, vec![]),
+            Self::Flow(flow) => return Err(flow),
+        })
+    }
+}
+impl From<Trap> for Failure {
+    fn from(trap: Trap) -> Self {
+        match trap.code {
+            "E_OVERFLOW" => Self::Inexact,
+            "E_TYPE_MISMATCH" => Self::shape("", &trap.message),
+            _ => Self::Flow(trap.into()),
+        }
+    }
+}
+impl From<Flow> for Failure {
+    fn from(flow: Flow) -> Self {
+        match flow {
+            Flow::Trap(trap) => trap.into(),
+            flow => Self::Flow(flow),
+        }
+    }
+}
 
 impl Evaluator<'_> {
+    pub(super) fn enter_call_types(&mut self, expr: &Expr) -> Option<HashMap<DefId, Ty>> {
+        if !matches!(
+            expr.kind,
+            ExprKind::Call { .. } | ExprKind::MethodCall { .. }
+        ) {
+            return None;
+        }
+        let saved = self.type_args.clone();
+        let tables = &self.program.tables;
+        let mut bindings = HashMap::new();
+        if let Some(method) = tables.methods.get(&expr.id) {
+            if let Some(sig) = tables.fn_sigs.get(&method.fn_def) {
+                bindings.extend(
+                    sig.generics
+                        .iter()
+                        .copied()
+                        .zip(method.generic_args.iter().map(|t| substitute(t, &saved))),
+                );
+            }
+        } else if let ExprKind::Call { callee, .. } = &expr.kind {
+            let def = tables
+                .callables
+                .get(&callee.id)
+                .and_then(|cs| cs.first())
+                .map(|c| c.sig.def)
+                .or_else(|| {
+                    if let Some(laser_sema::Res::Def(def)) = tables.res(callee.id) {
+                        Some(def)
+                    } else {
+                        None
+                    }
+                });
+            if let Some(def) = def {
+                if let (Some(sig), Some(Ty::Fn { params, ret, .. })) =
+                    (tables.fn_sigs.get(&def), tables.ty(callee.id))
+                {
+                    for ((_, _, template), actual) in sig.params.iter().zip(params) {
+                        bind_types(template, &substitute(actual, &saved), &mut bindings);
+                    }
+                    bind_types(&sig.ret, &substitute(ret, &saved), &mut bindings);
+                }
+            }
+        }
+        self.type_args.extend(bindings);
+        Some(saved)
+    }
+    pub(super) fn schema_call_type(&self, expr: &Expr) -> Option<Ty> {
+        let tables = &self.program.tables;
+        let method = tables.methods.get(&expr.id);
+        let def = method.map(|m| m.fn_def).or_else(|| match &expr.kind {
+            ExprKind::Call { callee, .. } => tables
+                .callables
+                .get(&callee.id)
+                .and_then(|cs| cs.first())
+                .map(|c| c.sig.def),
+            _ => None,
+        })?;
+        let name = tables.def(def).builtin.as_deref()?;
+        if !matches!(
+            name,
+            "json.encode" | "json.to_value" | "json.decode" | "json.decode_in" | "json.from_value"
+        ) {
+            return None;
+        }
+        if let Some(ty) = method.and_then(|m| m.generic_args.first()) {
+            return Some(substitute(ty, &self.type_args));
+        }
+        let args = match &expr.kind {
+            ExprKind::MethodCall { args, .. } | ExprKind::Call { args, .. } => args,
+            _ => return None,
+        };
+        if matches!(name, "json.encode" | "json.to_value") {
+            return tables
+                .ty(args.first()?.id)
+                .map(|t| substitute(t, &self.type_args));
+        }
+        match tables.ty(expr.id)? {
+            Ty::Adt { args, .. } => args.first().map(|t| substitute(t, &self.type_args)),
+            _ => None,
+        }
+    }
+
     pub(super) fn json_intrinsic(&mut self, name: &str, operand: usize) -> EvalResult {
+        let ty = self
+            .schema_types
+            .last()
+            .cloned()
+            .ok_or_else(|| Trap::unsupported("checked Schema type missing"))?;
         let value = self.intrinsic_arg(operand, 0)?.clone();
         if matches!(name, "json.to_value" | "json.encode") {
-            let converted = self.schema_encode(value)?;
+            let converted = match self.encode_at(&ty, value, "$", &mut HashSet::new()) {
+                Ok(value) => value,
+                Err(Failure::Flow(flow)) => return Err(flow),
+                // The prelude returns ()/Value, so an encode error has no Result channel.
+                Err(Failure::Shape { path, expected }) => {
+                    return Err(Trap::type_error(&format!(
+                        "JsonError.Shape at {path}: {expected}"
+                    ))
+                    .into());
+                }
+                Err(Failure::Inexact) => return Err(Trap::type_error("JsonError.Inexact").into()),
+            };
             if name == "json.to_value" {
                 return Ok(converted);
             }
@@ -30,11 +187,6 @@ impl Evaluator<'_> {
             }));
             return Ok(Value::Unit);
         }
-        let ty = self
-            .schema_types
-            .last()
-            .cloned()
-            .ok_or_else(|| Trap::type_error("explicit Schema type argument"))?;
         let value = if name == "json.from_value" {
             value
         } else {
@@ -54,8 +206,7 @@ impl Evaluator<'_> {
             };
             payload.remove(0)
         };
-        let result = self.schema_decode(&ty, value);
-        match result {
+        match self.decode_at(&ty, value, "$") {
             Ok(v) => {
                 if name == "json.decode_in" {
                     let Value::Region(r) = self.intrinsic_arg(operand, 0)? else {
@@ -72,430 +223,495 @@ impl Evaluator<'_> {
                 }
                 Ok(Value::ok(v))
             }
-            Err(Flow::Trap(t)) if t.code == "E_TYPE_MISMATCH" || t.code == "E_OVERFLOW" => {
-                Ok(Value::err(json::error(
-                    if t.code == "E_OVERFLOW" { 3 } else { 2 },
-                    if t.code == "E_OVERFLOW" {
-                        vec![]
-                    } else {
-                        vec![Value::string("$"), Value::string(type_name(&ty))]
-                    },
-                )))
-            }
-            other => other,
+            Err(error) => Ok(Value::err(error.value()?)),
         }
     }
-    fn schema_encode(&mut self, value: Value) -> EvalResult {
-        Ok(match value {
-            Value::Unit => node(0, vec![]),
-            Value::Bool(b) => node(1, vec![Value::Bool(b)]),
-            Value::Str(s) => node(3, vec![Value::Str(s)]),
-            Value::Int {
-                kind: IntKind::I64 | IntKind::U64,
-                value,
-            } => node(3, vec![Value::string(value.to_string())]),
-            Value::Int { value, .. } => {
+
+    fn encode_at(
+        &mut self,
+        ty: &Ty,
+        value: Value,
+        path: &str,
+        active: &mut HashSet<HeapRef>,
+    ) -> CodecResult {
+        self.encode_inner(ty, value, path, active)
+            .map_err(|e| e.at(path))
+    }
+    fn encode_inner(
+        &mut self,
+        ty: &Ty,
+        value: Value,
+        path: &str,
+        active: &mut HashSet<HeapRef>,
+    ) -> CodecResult {
+        if let Value::Frozen(r) | Value::Object(r) = value {
+            if !active.insert(r) {
+                return Err(Failure::shape(path, "acyclic Schema data"));
+            }
+            let inner = self.cx.world().read(&Place::root(r))?;
+            let result = self.encode_at(ty, inner, path, active);
+            active.remove(&r);
+            return result;
+        }
+        Ok(match (ty, value) {
+            (Ty::Region { inner, .. }, v) => return self.encode_at(inner, v, path, active),
+            (Ty::Unit, Value::Unit) => node(0, vec![]),
+            (Ty::Bool, v @ Value::Bool(_)) => node(1, vec![v]),
+            (Ty::Str, v @ Value::Str(_)) => node(3, vec![v]),
+            (Ty::Bytes, Value::Bytes(b)) => node(3, vec![Value::string(base64(&b))]),
+            (Ty::Int(IntKind::I64 | IntKind::U64), Value::Int { value, .. }) => {
+                node(3, vec![Value::string(value.to_string())])
+            }
+            (Ty::Int(_), Value::Int { value, .. }) => {
                 let n = json::number(self.cx.world_mut(), value.to_string());
                 node(2, vec![n])
             }
-            Value::Float(v) if v.is_finite() => {
-                let n = json::number(self.cx.world_mut(), v.to_string());
+            (Ty::Float(kind), Value::Float(v)) => {
+                let v = if *kind == FloatKind::F32 {
+                    (v as f32) as f64
+                } else {
+                    v
+                };
+                if !v.is_finite() {
+                    return Err(Failure::shape(path, "finite float"));
+                }
+                let lexeme = if *kind == FloatKind::F32 {
+                    shortest_float(v as f32)
+                } else {
+                    shortest_float(v)
+                };
+                let n = json::number(self.cx.world_mut(), lexeme);
                 node(2, vec![n])
             }
-            Value::Bytes(b) => node(3, vec![Value::string(base64(&b))]),
-            Value::Frozen(r) => {
-                let value = self.cx.world().read(&Place::root(r))?;
-                return self.schema_encode(value);
-            }
-            Value::List(xs) | Value::Tuple(xs) | Value::Set(xs) | Value::HashSet(xs) => {
-                let mut values = vec![];
-                for v in xs {
-                    values.push(self.schema_encode(v)?);
+            (Ty::Tuple(ts), Value::Tuple(xs)) => {
+                let mut out = vec![];
+                for (i, (t, x)) in ts.iter().zip(xs).enumerate() {
+                    out.push(self.encode_at(t, x, &index_path(path, i), active)?);
                 }
-                node(4, vec![Value::List(values)])
+                node(4, vec![Value::List(out)])
             }
-            Value::Record { def, fields } => {
-                if self.program.newtypes.values().any(|(id, _)| *id == def) {
-                    return self.schema_encode(fields[0].1.clone());
-                }
-                let mut entries = vec![];
-                for (n, v) in fields {
-                    entries.push(Value::Tuple(vec![Value::string(n), self.schema_encode(v)?]));
-                }
-                node(5, vec![Value::List(entries)])
+            (Ty::Array(_, elem), Value::List(xs)) => {
+                return self.encode_list(elem, xs, path, active);
             }
-            Value::Enum {
-                def,
-                variant,
-                payload,
-            } => {
-                let name = self.program.variant_name(def, variant);
-                let tag = name.rsplit('.').next().unwrap_or(&name);
-                let mut entries = vec![Value::Tuple(vec![
-                    Value::string("tag"),
-                    node(3, vec![Value::string(tag)]),
-                ])];
-                if !payload.is_empty() {
-                    let mut xs = vec![];
-                    for v in payload {
-                        xs.push(self.schema_encode(v)?);
+            (Ty::Adt { def, args }, v) => {
+                let info = self.program.tables.def(*def);
+                let name = if info.span.is_none() {
+                    info.name.clone()
+                } else {
+                    String::new()
+                };
+                match (name.as_str(), v) {
+                    ("Frozen", v) => return self.encode_at(&args[0], v, path, active),
+                    (
+                        "List" | "Set" | "HashSet",
+                        Value::List(xs) | Value::Set(xs) | Value::HashSet(xs),
+                    ) => return self.encode_list(&args[0], xs, path, active),
+                    ("Map" | "HashMap", Value::Map(xs) | Value::HashMap(xs)) => {
+                        let strings = args[0] == Ty::Str;
+                        let mut entries = vec![];
+                        for (i, (k, v)) in xs.into_iter().enumerate() {
+                            if strings {
+                                let p = field_path(path, k.as_str()?);
+                                entries.push(Value::Tuple(vec![
+                                    k,
+                                    self.encode_at(&args[1], v, &p, active)?,
+                                ]));
+                            } else {
+                                let p = index_path(path, i);
+                                let k = self.encode_at(&args[0], k, &index_path(&p, 0), active)?;
+                                let v = self.encode_at(&args[1], v, &index_path(&p, 1), active)?;
+                                entries.push(node(4, vec![Value::List(vec![k, v])]));
+                            }
+                        }
+                        node(if strings { 5 } else { 4 }, vec![Value::List(entries)])
                     }
-                    entries.push(Value::Tuple(vec![
-                        Value::string("payload"),
-                        node(4, vec![Value::List(xs)]),
-                    ]));
-                }
-                node(5, vec![Value::List(entries)])
-            }
-            Value::Map(xs) | Value::HashMap(xs) => {
-                // Key representation is fixed by the whole map; a mixed map is invalid unchecked input.
-                let strings = xs.iter().all(|(k, _)| matches!(k, Value::Str(_)));
-                let mut entries = vec![];
-                for (k, v) in xs {
-                    if strings {
-                        entries.push(Value::Tuple(vec![k, self.schema_encode(v)?]));
-                    } else {
-                        let k = self.schema_encode(k)?;
-                        let v = self.schema_encode(v)?;
-                        entries.push(node(4, vec![Value::List(vec![k, v])]));
+                    (_, Value::Record { fields, .. }) => {
+                        if let Some(inner) = self.program.tables.newtype_inners.get(def).cloned() {
+                            let ty = self.schema_substitute(*def, args, &inner);
+                            return self.encode_at(&ty, fields[0].1.clone(), path, active);
+                        }
+                        let declared = self
+                            .program
+                            .tables
+                            .fields
+                            .get(def)
+                            .cloned()
+                            .ok_or_else(|| Trap::type_error("checked record fields"))?;
+                        let mut entries = vec![];
+                        for (name, ty) in declared {
+                            let v = fields
+                                .iter()
+                                .find(|(n, _)| *n == name)
+                                .ok_or_else(|| Trap::type_error("required field"))?
+                                .1
+                                .clone();
+                            let ty = self.schema_substitute(*def, args, &ty);
+                            let v = self.encode_at(&ty, v, &field_path(path, &name), active)?;
+                            entries.push(Value::Tuple(vec![Value::string(name), v]));
+                        }
+                        node(5, vec![Value::List(entries)])
                     }
+                    (
+                        _,
+                        Value::Enum {
+                            variant, payload, ..
+                        },
+                    ) => {
+                        let variants = self
+                            .program
+                            .tables
+                            .variants
+                            .get(def)
+                            .cloned()
+                            .ok_or_else(|| Trap::type_error("checked enum variants"))?;
+                        let (vd, types) = variants
+                            .get(variant)
+                            .ok_or_else(|| Trap::type_error("known variant"))?;
+                        let tag = self.program.tables.def(*vd).name.clone();
+                        let mut entries = vec![Value::Tuple(vec![
+                            Value::string("tag"),
+                            node(3, vec![Value::string(tag)]),
+                        ])];
+                        if !types.is_empty() {
+                            let mut xs = vec![];
+                            for (i, (ty, v)) in types.iter().zip(payload).enumerate() {
+                                let ty = self.schema_substitute(*def, args, ty);
+                                xs.push(self.encode_at(
+                                    &ty,
+                                    v,
+                                    &index_path(&field_path(path, "payload"), i),
+                                    active,
+                                )?);
+                            }
+                            entries.push(Value::Tuple(vec![
+                                Value::string("payload"),
+                                node(4, vec![Value::List(xs)]),
+                            ]));
+                        }
+                        node(5, vec![Value::List(entries)])
+                    }
+                    _ => return Err(Failure::shape(path, "Schema data")),
                 }
-                node(if strings { 5 } else { 4 }, vec![Value::List(entries)])
             }
-            _ => return Err(Trap::type_error("Schema data").into()),
+            _ => return Err(Failure::shape(path, "Schema data")),
         })
     }
-    fn schema_decode(&mut self, ty: &Type, value: Value) -> EvalResult {
+    fn encode_list(
+        &mut self,
+        ty: &Ty,
+        xs: Vec<Value>,
+        path: &str,
+        active: &mut HashSet<HeapRef>,
+    ) -> CodecResult {
+        let mut out = vec![];
+        for (i, x) in xs.into_iter().enumerate() {
+            out.push(self.encode_at(ty, x, &index_path(path, i), active)?);
+        }
+        Ok(node(4, vec![Value::List(out)]))
+    }
+
+    fn decode_at(&mut self, ty: &Ty, value: Value, path: &str) -> CodecResult {
+        self.decode_inner(ty, value, path).map_err(|e| e.at(path))
+    }
+    fn decode_inner(&mut self, ty: &Ty, value: Value, path: &str) -> CodecResult {
         let value = value.unjson().clone();
         let Value::Enum {
             variant, payload, ..
         } = &value
         else {
-            return Err(Trap::type_error("JSON Value").into());
+            return Err(Failure::shape(path, "JSON Value"));
         };
-        if let TypeKind::Array { len, elem } = &ty.kind {
-            let xs = array(&value)?;
-            if xs.len() as u64 != *len {
-                return Err(Trap::type_error("fixed array length").into());
-            }
-            let mut out = vec![];
-            for v in xs {
-                out.push(self.schema_decode(elem, v.clone())?);
-            }
-            return Ok(Value::List(out));
-        }
-        if let TypeKind::Tuple(types) = &ty.kind {
-            if types.is_empty() && *variant == 0 {
-                return Ok(Value::Unit);
-            }
-            let xs = array(&value)?;
-            if xs.len() != types.len() {
-                return Err(Trap::type_error("tuple length").into());
-            }
-            let mut values = vec![];
-            for (t, v) in types.iter().zip(xs) {
-                values.push(self.schema_decode(t, v.clone())?);
-            }
-            return Ok(Value::Tuple(values));
-        }
-        let (name, generic) = if let TypeKind::Path(p) = &ty.kind {
-            (
-                type_name(ty),
-                p.segments
-                    .last()
-                    .map(|s| s.args.clone())
-                    .unwrap_or_default(),
-            )
-        } else {
-            return Err(Trap::type_error("Schema type").into());
-        };
-        let name = name.split('<').next().unwrap_or(&name);
-        if let Some(kind) = IntKind::from_name(name) {
-            let n = if matches!(kind, IntKind::I64 | IntKind::U64) {
-                let text = string(&value)?;
-                let n = text
-                    .parse::<i128>()
-                    .map_err(|_| Trap::type_error("canonical decimal integer"))?;
-                if n.to_string() != text {
-                    return Err(Trap::type_error("canonical decimal integer").into());
-                }
-                n
-            } else {
-                if *variant != 2 {
-                    return Err(Trap::type_error("JSON number").into());
-                }
-                let text = json::field(self.cx.world(), &payload[0], "lexeme")?;
-                json::exact_integer(text.as_str()?)
-                    .ok_or_else(|| Trap::new("E_OVERFLOW", "inexact JSON integer"))?
-            };
-            return Ok(crate::numbers::checked(kind, n)?);
-        }
-        match name {
-            "bool" if *variant == 1 => return Ok(payload[0].clone()),
-            "string" if *variant == 3 => return Ok(payload[0].clone()),
-            "bytes" if *variant == 3 => {
+        match ty {
+            Ty::Region { inner, .. } => return self.decode_at(inner, value, path),
+            Ty::Unit if *variant == 0 => return Ok(Value::Unit),
+            Ty::Bool if *variant == 1 => return Ok(payload[0].clone()),
+            Ty::Str if *variant == 3 => return Ok(payload[0].clone()),
+            Ty::Bytes if *variant == 3 => {
                 return Ok(Value::Bytes(unbase64(payload[0].as_str()?)?.into()));
             }
-            "f64" | "f32" if *variant == 2 => {
-                let text = json::field(self.cx.world(), &payload[0], "lexeme")?;
-                let n = text
-                    .as_str()?
-                    .parse::<f64>()
-                    .map_err(|_| Trap::type_error("float"))?;
-                if !n.is_finite() {
-                    return Err(Trap::type_error("finite float").into());
-                }
-                return Ok(Value::Float(if name == "f32" {
-                    (n as f32) as f64
-                } else {
+            Ty::Int(kind) => {
+                let n = if matches!(kind, IntKind::I64 | IntKind::U64) {
+                    let text = string(&value)?;
+                    let n = text
+                        .parse::<i128>()
+                        .map_err(|_| Trap::type_error("canonical decimal integer"))?;
+                    if n.to_string() != text {
+                        return Err(Failure::shape(path, "canonical decimal integer"));
+                    }
                     n
-                }));
+                } else {
+                    if *variant != 2 {
+                        return Err(Failure::shape(path, "JSON number"));
+                    }
+                    let text = json::field(self.cx.world(), &payload[0], "lexeme")?;
+                    json::exact_integer(text.as_str()?).ok_or(Failure::Inexact)?
+                };
+                return Ok(crate::numbers::checked(*kind, n)?);
             }
+            Ty::Float(kind) if *variant == 2 => {
+                let text = json::field(self.cx.world(), &payload[0], "lexeme")?;
+                let n = if *kind == FloatKind::F32 {
+                    text.as_str()?.parse::<f32>().map(|n| n as f64)
+                } else {
+                    text.as_str()?.parse::<f64>()
+                }
+                .map_err(|_| Trap::type_error("float"))?;
+                if !n.is_finite() {
+                    return Err(Failure::shape(path, "finite float"));
+                }
+                return Ok(Value::Float(n));
+            }
+            Ty::Tuple(ts) => {
+                let xs = array(&value)?;
+                if xs.len() != ts.len() {
+                    return Err(Failure::shape(path, "tuple length"));
+                }
+                let mut out = vec![];
+                for (i, (ty, v)) in ts.iter().zip(xs).enumerate() {
+                    out.push(self.decode_at(ty, v.clone(), &index_path(path, i))?);
+                }
+                return Ok(Value::Tuple(out));
+            }
+            Ty::Array(n, elem) => {
+                let xs = array(&value)?;
+                if xs.len() as u64 != *n {
+                    return Err(Failure::shape(path, "fixed array length"));
+                }
+                return self.decode_list(elem, xs, path);
+            }
+            Ty::Adt { def, args } => return self.decode_adt(*def, args, value, path),
+            _ => {}
+        }
+        Err(Failure::shape(path, "Schema shape"))
+    }
+    fn decode_adt(&mut self, def: DefId, args: &[Ty], value: Value, path: &str) -> CodecResult {
+        let info = self.program.tables.def(def).clone();
+        match if info.span.is_none() {
+            info.name.as_str()
+        } else {
+            ""
+        } {
+            "Frozen" => {
+                let v = self.decode_at(&args[0], value, path)?;
+                return Ok(self.cx.world_mut().heap.frozen(v));
+            }
+            "List" => return self.decode_list(&args[0], array(&value)?, path),
             "Map" | "HashMap" => {
-                let key = generic
-                    .first()
-                    .ok_or_else(|| Trap::type_error("map key type"))?;
-                let val = generic
-                    .get(1)
-                    .ok_or_else(|| Trap::type_error("map value type"))?;
                 let mut entries = vec![];
-                if type_name(key) == "string" {
-                    for (k, v) in object(&value)? {
-                        entries.push(Value::Tuple(vec![
-                            Value::string(k),
-                            self.schema_decode(val, v)?,
-                        ]));
+                if args[0] == Ty::Str {
+                    for (k, v) in object(&value, path)? {
+                        let v = self.decode_at(&args[1], v, &field_path(path, &k))?;
+                        entries.push(Value::Tuple(vec![Value::string(k), v]));
                     }
                 } else {
-                    for entry in array(&value)? {
+                    for (i, entry) in array(&value)?.iter().enumerate() {
                         let pair = array(entry)?;
+                        let p = index_path(path, i);
                         if pair.len() != 2 {
-                            return Err(Trap::type_error("key/value pair").into());
+                            return Err(Failure::shape(&p, "key/value pair"));
                         }
                         entries.push(Value::Tuple(vec![
-                            self.schema_decode(key, pair[0].clone())?,
-                            self.schema_decode(val, pair[1].clone())?,
+                            self.decode_at(&args[0], pair[0].clone(), &index_path(&p, 0))?,
+                            self.decode_at(&args[1], pair[1].clone(), &index_path(&p, 1))?,
                         ]));
                     }
                 }
-                let mut args = [
-                    Value::List(entries),
-                    Value::Enum {
-                        def: COLLISION_POLICY,
-                        variant: 0,
-                        payload: vec![],
-                    },
-                ];
-                let task = self.cx.task;
-                let built = crate::builtins::invoke(
-                    self.cx.world_mut(),
-                    task,
-                    if name == "Map" {
+                return self.schema_collection(
+                    if info.name == "Map" {
                         "map.from_entries"
                     } else {
                         "hashmap.from_entries"
                     },
-                    &mut args,
-                )?;
-                if built.is_err() {
-                    return Err(Trap::type_error("unique map keys").into());
-                }
-                let Value::Enum { mut payload, .. } = built else {
-                    unreachable!()
-                };
-                return Ok(payload.remove(0));
+                    entries,
+                );
             }
             "Set" | "HashSet" => {
-                let elem = generic
-                    .first()
-                    .ok_or_else(|| Trap::type_error("set element type"))?;
-                let mut xs = vec![];
-                for v in array(&value)? {
-                    xs.push(self.schema_decode(elem, v.clone())?);
-                }
-                let mut args = [
-                    Value::List(xs),
-                    Value::Enum {
-                        def: COLLISION_POLICY,
-                        variant: 0,
-                        payload: vec![],
-                    },
-                ];
-                let task = self.cx.task;
-                let built = crate::builtins::invoke(
-                    self.cx.world_mut(),
-                    task,
-                    if name == "Set" {
+                let Value::List(xs) = self.decode_list(&args[0], array(&value)?, path)? else {
+                    unreachable!()
+                };
+                return self.schema_collection(
+                    if info.name == "Set" {
                         "set.from_list"
                     } else {
                         "hashset.from_list"
                     },
-                    &mut args,
-                )?;
-                if built.is_err() {
-                    return Err(Trap::type_error("unique set entries").into());
-                }
-                let Value::Enum { mut payload, .. } = built else {
-                    unreachable!()
-                };
-                return Ok(payload.remove(0));
-            }
-            "List" => {
-                let inner = generic
-                    .first()
-                    .ok_or_else(|| Trap::type_error("List element type"))?;
-                let mut xs = vec![];
-                for v in array(&value)? {
-                    xs.push(self.schema_decode(inner, v.clone())?);
-                }
-                return Ok(Value::List(xs));
-            }
-            "Frozen" => {
-                let inner = generic
-                    .first()
-                    .ok_or_else(|| Trap::type_error("Frozen payload type"))?;
-                let v = self.schema_decode(inner, value)?;
-                return Ok(self.cx.world_mut().heap.frozen(v));
-            }
-            "Option" | "Result" => {
-                let fields = object(&value)?;
-                let tag = string(
-                    fields
-                        .iter()
-                        .find(|(n, _)| n == "tag")
-                        .map(|(_, v)| v)
-                        .ok_or_else(|| Trap::type_error("enum tag"))?,
-                )?;
-                let (def, variant, index) = match (name, tag.as_str()) {
-                    ("Option", "None") => (OPTION, 0, None),
-                    ("Option", "Some") => (OPTION, 1, Some(0)),
-                    ("Result", "Ok") => (RESULT, 0, Some(0)),
-                    ("Result", "Err") => (RESULT, 1, Some(1)),
-                    _ => return Err(Trap::type_error("enum tag").into()),
-                };
-                let mut payload = vec![];
-                if let Some(i) = index {
-                    let xs = array(
-                        fields
-                            .iter()
-                            .find(|(n, _)| n == "payload")
-                            .map(|(_, v)| v)
-                            .ok_or_else(|| Trap::type_error("enum payload"))?,
-                    )?;
-                    if xs.len() != 1 {
-                        return Err(Trap::type_error("enum payload arity").into());
-                    }
-                    payload.push(
-                        self.schema_decode(
-                            generic
-                                .get(i)
-                                .ok_or_else(|| Trap::type_error("generic argument"))?,
-                            xs[0].clone(),
-                        )?,
-                    );
-                }
-                return Ok(Value::Enum {
-                    def,
-                    variant,
-                    payload,
-                });
+                    xs,
+                );
             }
             _ => {}
         }
-        if self.program.newtypes.contains_key(name) {
-            let underlying = self
-                .program
-                .newtype_types
-                .get(name)
-                .cloned()
-                .ok_or_else(|| Trap::type_error("newtype underlying type"))?;
-            let v = self.schema_decode(&underlying, value)?;
-            return self.newtype_call(self.program.newtypes[name].0, "new", &[v]);
+        if let Some(inner) = self.program.tables.newtype_inners.get(&def).cloned() {
+            let inner = self.schema_substitute(def, args, &inner);
+            let v = self.decode_at(&inner, value, path)?;
+            // @ref LLP 0001.000#d4-refinements-are-validation-rules — ingress runs the constructor guard
+            return Ok(self.newtype_call(def, "new", &[v])?);
         }
-        let def = self
-            .program
-            .names
-            .get(name)
-            .copied()
-            .ok_or_else(|| Trap::type_error("Schema declaration"))?;
-        if let Some(info) = self.program.records.get(&def).cloned() {
-            if info.resource || info.form == Form::Object {
-                return Err(Trap::type_error("Schema value or frozen record").into());
-            }
-            let input = object(&value)?;
-            if input.len() != info.fields.len() {
-                return Err(Trap::type_error("closed record fields").into());
-            }
+        if info.kind == DefKind::Record {
+            let input = object(&value, path)?;
+            let declared = self
+                .program
+                .tables
+                .fields
+                .get(&def)
+                .cloned()
+                .ok_or_else(|| Trap::type_error("checked record fields"))?;
+            closed(
+                &input,
+                &declared.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(),
+                path,
+            )?;
             let mut fields = vec![];
-            for field in info.fields {
+            for (name, ty) in declared {
+                let p = field_path(path, &name);
                 let v = input
                     .iter()
-                    .find(|(n, _)| *n == field.name.name)
-                    .map(|(_, v)| v)
-                    .ok_or_else(|| Trap::type_error("required field"))?;
-                fields.push((field.name.name, self.schema_decode(&field.ty, v.clone())?));
+                    .find(|(n, _)| *n == name)
+                    .ok_or_else(|| Failure::shape(&p, "required field"))?
+                    .1
+                    .clone();
+                let ty = self.schema_substitute(def, args, &ty);
+                fields.push((name, self.decode_at(&ty, v, &p)?));
             }
-            let v = Value::Record { def, fields };
-            return Ok(if info.form == Form::Frozen {
-                self.cx.world_mut().heap.frozen(v)
-            } else {
-                v
+            return Ok(match info.form.unwrap_or(Form::Value) {
+                Form::Object => self.cx.world_mut().heap.object(def, fields),
+                Form::Frozen => self
+                    .cx
+                    .world_mut()
+                    .heap
+                    .frozen(Value::Record { def, fields }),
+                Form::Value => Value::Record { def, fields },
             });
         }
-        if let Some(en) = self.program.enums.get(&def).cloned() {
-            let fields = object(&value)?;
-            let tag = string(
-                fields
-                    .iter()
-                    .find(|(n, _)| n == "tag")
-                    .map(|(_, v)| v)
-                    .ok_or_else(|| Trap::type_error("enum tag"))?,
-            )?;
-            let variant = en
-                .variants
-                .iter()
-                .position(|v| v.name.name == tag)
-                .ok_or_else(|| Trap::type_error("known enum tag"))?;
-            let types = match &en.variants[variant].payload {
-                VariantPayload::Unit => vec![],
-                VariantPayload::Tuple(ts) => ts.clone(),
-                VariantPayload::Record(fs) => fs.iter().map(|f| f.ty.clone()).collect(),
-            };
-            let xs = if types.is_empty() {
-                vec![]
-            } else {
-                array(
-                    fields
-                        .iter()
-                        .find(|(n, _)| n == "payload")
-                        .map(|(_, v)| v)
-                        .ok_or_else(|| Trap::type_error("enum payload"))?,
-                )?
-                .to_vec()
-            };
-            if types.len() != xs.len() {
-                return Err(Trap::type_error("enum payload arity").into());
+        let fields = object(&value, path)?;
+        closed(&fields, &["tag", "payload"], path)?;
+        let tag = string(&required(&fields, "tag", path)?)?;
+        let variants = self
+            .program
+            .tables
+            .variants
+            .get(&def)
+            .cloned()
+            .ok_or_else(|| Trap::type_error("checked enum variants"))?;
+        let variant = variants
+            .iter()
+            .position(|(vd, _)| self.program.tables.def(*vd).name == tag)
+            .ok_or_else(|| Failure::shape(&field_path(path, "tag"), "known enum tag"))?;
+        let types = &variants[variant].1;
+        let mut payload = vec![];
+        if types.is_empty() {
+            if fields.iter().any(|(n, _)| n == "payload") {
+                return Err(Failure::shape(
+                    &field_path(path, "payload"),
+                    "unit variant without payload",
+                ));
             }
-            let mut payload = vec![];
-            for (t, v) in types.iter().zip(xs) {
-                payload.push(self.schema_decode(t, v)?);
+        } else {
+            let p = field_path(path, "payload");
+            let input = required(&fields, "payload", path)?;
+            let xs = array(&input)?;
+            if xs.len() != types.len() {
+                return Err(Failure::shape(&p, "enum payload arity"));
             }
-            return Ok(Value::Enum {
-                def,
-                variant,
-                payload,
-            });
+            for (i, (ty, v)) in types.iter().zip(xs).enumerate() {
+                let ty = self.schema_substitute(def, args, ty);
+                payload.push(self.decode_at(&ty, v.clone(), &index_path(&p, i))?);
+            }
         }
-        Err(Trap::type_error("Schema shape").into())
+        let def = match if info.span.is_none() {
+            info.name.as_str()
+        } else {
+            ""
+        } {
+            "Option" => OPTION,
+            "Result" => RESULT,
+            _ => def,
+        };
+        Ok(Value::Enum {
+            def,
+            variant,
+            payload,
+        })
+    }
+    fn decode_list(&mut self, ty: &Ty, xs: &[Value], path: &str) -> CodecResult {
+        let mut out = vec![];
+        for (i, v) in xs.iter().enumerate() {
+            out.push(self.decode_at(ty, v.clone(), &index_path(path, i))?);
+        }
+        Ok(Value::List(out))
+    }
+    fn schema_collection(&mut self, intrinsic: &str, xs: Vec<Value>) -> CodecResult {
+        let mut args = [
+            Value::List(xs),
+            Value::Enum {
+                def: COLLISION_POLICY,
+                variant: 0,
+                payload: vec![],
+            },
+        ];
+        let task = self.cx.task;
+        let built = crate::builtins::invoke(self.cx.world_mut(), task, intrinsic, &mut args)?;
+        if built.is_err() {
+            return Err(Failure::shape("", "unique collection keys"));
+        }
+        let Value::Enum { mut payload, .. } = built else {
+            unreachable!()
+        };
+        Ok(payload.remove(0))
+    }
+    fn schema_substitute(&self, def: DefId, args: &[Ty], ty: &Ty) -> Ty {
+        let vars = self
+            .program
+            .tables
+            .generics
+            .get(&def)
+            .into_iter()
+            .flatten()
+            .copied()
+            .zip(args.iter().cloned())
+            .collect();
+        substitute(ty, &vars)
+    }
+}
+
+fn substitute(ty: &Ty, vars: &HashMap<DefId, Ty>) -> Ty {
+    match ty {
+        Ty::Param(id) => vars.get(id).cloned().unwrap_or_else(|| ty.clone()),
+        Ty::Adt { def, args } => Ty::adt(*def, args.iter().map(|t| substitute(t, vars)).collect()),
+        Ty::Tuple(ts) => Ty::Tuple(ts.iter().map(|t| substitute(t, vars)).collect()),
+        Ty::Array(n, t) => Ty::Array(*n, Box::new(substitute(t, vars))),
+        Ty::Region { inner, region } => Ty::Region {
+            inner: Box::new(substitute(inner, vars)),
+            region: *region,
+        },
+        _ => ty.clone(),
+    }
+}
+fn bind_types(template: &Ty, actual: &Ty, vars: &mut HashMap<DefId, Ty>) {
+    match (template, actual) {
+        (Ty::Param(id), ty) => {
+            vars.insert(*id, ty.clone());
+        }
+        (Ty::Adt { def: a, args: ts }, Ty::Adt { def: b, args: us }) if a == b => {
+            for (t, u) in ts.iter().zip(us) {
+                bind_types(t, u, vars);
+            }
+        }
+        (Ty::Tuple(ts), Ty::Tuple(us)) => {
+            for (t, u) in ts.iter().zip(us) {
+                bind_types(t, u, vars);
+            }
+        }
+        (Ty::Array(_, t), Ty::Array(_, u)) => bind_types(t, u, vars),
+        (Ty::Region { inner: t, .. }, Ty::Region { inner: u, .. }) => bind_types(t, u, vars),
+        _ => {}
     }
 }
 fn array(value: &Value) -> Result<&[Value], Trap> {
-    let value = value.unjson();
     if let Value::Enum {
         variant: 4,
         payload,
         ..
-    } = value
+    } = value.unjson()
     {
         if let Some(Value::List(xs)) = payload.first() {
             return Ok(xs);
@@ -504,88 +720,79 @@ fn array(value: &Value) -> Result<&[Value], Trap> {
     Err(Trap::type_error("JSON array"))
 }
 fn string(value: &Value) -> Result<String, Trap> {
-    let value = value.unjson();
     if let Value::Enum {
         variant: 3,
         payload,
         ..
-    } = value
+    } = value.unjson()
     {
         return Ok(crate::builtins::arg(payload, 0)?.as_str()?.into());
     }
     Err(Trap::type_error("JSON string"))
 }
-fn object(value: &Value) -> Result<Vec<(String, Value)>, Trap> {
-    let value = value.unjson();
+fn object(value: &Value, path: &str) -> Result<Vec<(String, Value)>, Failure> {
     let Value::Enum {
         variant: 5,
         payload,
         ..
-    } = value
+    } = value.unjson()
     else {
-        return Err(Trap::type_error("JSON object"));
+        return Err(Failure::shape(path, "JSON object"));
     };
     let Some(Value::List(xs)) = payload.first() else {
-        return Err(Trap::type_error("JSON members"));
+        return Err(Failure::shape(path, "JSON members"));
     };
     let mut fields = vec![];
+    let mut seen = HashSet::new();
     for x in xs {
         let Value::Tuple(pair) = x else {
-            return Err(Trap::type_error("JSON entry"));
+            return Err(Failure::shape(path, "JSON entry"));
         };
         let key = crate::builtins::arg(pair, 0)?.as_str()?.to_owned();
-        if fields.iter().any(|(k, _)| *k == key) {
-            return Err(Trap::type_error("unique JSON fields"));
+        if !seen.insert(key.clone()) {
+            return Err(Failure::shape(
+                &field_path(path, &key),
+                "unique JSON fields",
+            ));
         }
         fields.push((key, crate::builtins::arg(pair, 1)?.clone()));
     }
     Ok(fields)
 }
-fn base64(bytes: &[u8]) -> String {
-    const ALPH: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::new();
-    for c in bytes.chunks(3) {
-        let bits = ((c[0] as u32) << 16)
-            | ((c.get(1).copied().unwrap_or(0) as u32) << 8)
-            | c.get(2).copied().unwrap_or(0) as u32;
-        for i in 0..4 {
-            out.push(if i > c.len() {
-                '='
-            } else {
-                ALPH[((bits >> (18 - 6 * i)) & 63) as usize] as char
-            });
-        }
-    }
-    out
+fn required(fields: &[(String, Value)], name: &str, path: &str) -> CodecResult {
+    fields
+        .iter()
+        .find(|(n, _)| n == name)
+        .map(|(_, v)| v.clone())
+        .ok_or_else(|| Failure::shape(&field_path(path, name), "required field"))
 }
-fn unbase64(s: &str) -> Result<Vec<u8>, Trap> {
-    const ALPH: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    if !s.len().is_multiple_of(4) {
-        return Err(Trap::type_error("base64"));
-    }
-    let mut out = vec![];
-    for c in s.as_bytes().chunks(4) {
-        let mut bits = 0u32;
-        let mut count = 0;
-        for b in c {
-            bits <<= 6;
-            if *b != b'=' {
-                bits |= ALPH
-                    .iter()
-                    .position(|a| a == b)
-                    .ok_or_else(|| Trap::type_error("base64"))? as u32;
-                count += 1;
-            }
-        }
-        if count < 2 {
-            return Err(Trap::type_error("base64"));
-        }
-        for i in 0..count - 1 {
-            out.push((bits >> (16 - i * 8)) as u8);
+fn closed(fields: &[(String, Value)], names: &[&str], path: &str) -> Result<(), Failure> {
+    for (name, _) in fields {
+        if !names.contains(&name.as_str()) {
+            return Err(Failure::shape(&field_path(path, name), "declared member"));
         }
     }
-    if base64(&out) != s {
-        return Err(Trap::type_error("canonical base64"));
+    Ok(())
+}
+fn field_path(path: &str, key: &str) -> String {
+    if !key.is_empty()
+        && key.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
+        && !key.as_bytes()[0].is_ascii_digit()
+    {
+        format!("{path}.{key}")
+    } else {
+        format!("{path}[{}]", json::quote(key))
     }
-    Ok(out)
+}
+fn index_path(path: &str, i: usize) -> String {
+    format!("{path}[{i}]")
+}
+fn shortest_float<T: std::fmt::Display + std::fmt::LowerExp>(value: T) -> String {
+    let decimal = value.to_string();
+    let exponent = format!("{value:e}");
+    if exponent.len() < decimal.len() {
+        exponent
+    } else {
+        decimal
+    }
 }

@@ -386,11 +386,7 @@ impl Checker<'_> {
                 mutable: *mutable,
                 elem: Box::new(self.type_node(elem)),
             },
-            TypeKind::Array { elem, .. } => {
-                self.type_node(elem);
-                self.unsupported(t.span, "fixed array [N]T");
-                Ty::Error
-            }
+            TypeKind::Array { len, elem } => Ty::Array(*len, Box::new(self.type_node(elem))),
             TypeKind::Refined { inner, .. } => {
                 self.type_node(inner);
                 self.unsupported(t.span, "refinement");

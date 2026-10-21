@@ -83,6 +83,7 @@ impl Checker<'_> {
                     found
                 }
                 Ty::Tuple(ts) => ts.iter().any(|t| visit(c, t, seen)),
+                Ty::Array(_, elem) => visit(c, elem, seen),
                 Ty::Region { inner, .. } => visit(c, inner, seen),
                 _ => false,
             }
@@ -127,6 +128,7 @@ impl Checker<'_> {
             Ty::Float(_) => !matches!(name, "Ord" | "Hash"),
             Ty::Fn { .. } => name == "Clone",
             Ty::Tuple(ts) => ts.iter().all(|t| self.has_trait(t, name, visited)),
+            Ty::Array(_, elem) => self.has_trait(elem, name, visited),
             Ty::Region { inner, .. } => self.has_trait(inner, name, visited),
             Ty::Adt { def, args } => {
                 let info = self.tables.def(*def);
@@ -405,6 +407,7 @@ impl Checker<'_> {
                     self.containment(t, frozen, visited, problems);
                 }
             }
+            Ty::Array(_, elem) => self.containment(elem, frozen, visited, problems),
             _ => {}
         }
     }

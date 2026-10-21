@@ -8,6 +8,7 @@ mod places;
 pub mod program;
 mod runtime;
 mod schema;
+mod schema_data;
 mod stmt;
 
 use crate::{
@@ -40,7 +41,8 @@ pub struct Evaluator<'a> {
     pub cx: &'a mut TaskContext,
     pub(crate) depth: usize,
     captures: Vec<Vec<laser_core::Json>>,
-    schema_types: Vec<laser_syntax::ast::Type>,
+    schema_types: Vec<laser_sema::Ty>,
+    type_args: std::collections::HashMap<laser_sema::DefId, laser_sema::Ty>,
 }
 impl<'a> Evaluator<'a> {
     pub fn new(program: Arc<Program>, cx: &'a mut TaskContext) -> Self {
@@ -62,6 +64,7 @@ impl<'a> Evaluator<'a> {
             depth: 0,
             captures: vec![],
             schema_types: vec![],
+            type_args: std::collections::HashMap::new(),
         }
     }
     pub fn run_block(&mut self, block: &Block) -> RuntimeResult<Value> {
