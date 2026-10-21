@@ -1,0 +1,94 @@
+test "article fetch decodes, round trips, and uses the narrowed origin" {
+  let caps = Caps.fake()
+  caps.net.respond(200, b"{\"slug\":\"laser\",\"title\":\"Laser\",\"favorited\":true,\"favorites_count\":7}")
+  let store = Store { api_path: "/api" }
+  provide caps.net as net {
+    let result = await answer("article", [Value.String("laser")], store)
+    let value = result.unwrap()
+    let article = json.from_value<Article>(value).unwrap()
+    assert article.slug == "laser"
+    assert article.title == "Laser"
+    assert article.favorited
+    assert article.favorites_count == 7 as size
+    let mut encoded = List.empty()
+    json.encode(article, encoded)
+    let again = json.decode<Article>(encoded, json.limits()).unwrap()
+    assert again.slug == article.slug
+    assert again.favorites_count == article.favorites_count
+  }
+  let requests = caps.net.requests()
+  assert requests.len() == 1 as size
+  assert requests[0].method == "GET"
+  assert requests[0].origin == "https://api.realworld.show"
+  assert requests[0].path == "/api/articles/laser"
+}
+
+test "articles fetch decodes a list" {
+  let caps = Caps.fake()
+  caps.net.respond(200, b"[{\"slug\":\"one\",\"title\":\"One\",\"favorited\":false,\"favorites_count\":0}]")
+  provide caps.net as net {
+    let result = await answer("articles", [], Store { api_path: "/api" })
+    let value = result.unwrap()
+    let articles = json.from_value<List<Article>>(value).unwrap()
+    assert articles.len() == 1 as size
+    assert articles[0].slug == "one"
+  }
+  assert caps.net.requests()[0].path == "/api/articles"
+}
+
+test "unknown member reports JsonError.Shape at its path" {
+  let caps = Caps.fake()
+  caps.net.respond(200, b"{\"slug\":\"one\",\"title\":\"One\",\"favorited\":false,\"favorites_count\":0,\"extra\":true}")
+  provide caps.net as net {
+    let result = await answer("article", [Value.String("one")], Store { api_path: "/api" })
+    match result {
+      Err(DataError.Json(JsonError.Shape { path, expected })) => { assert path == "$.extra" },
+      _ => { assert false },
+    }
+  }
+}
+
+test "inexact favorites count is Inexact" {
+  let caps = Caps.fake()
+  caps.net.respond(200, b"{\"slug\":\"one\",\"title\":\"One\",\"favorited\":false,\"favorites_count\":0.1}")
+  provide caps.net as net {
+    let result = await answer("article", [Value.String("one")], Store { api_path: "/api" })
+    match result {
+      Err(DataError.Json(JsonError.Inexact)) => {},
+      _ => { assert false },
+    }
+  }
+}
+
+test "http origin is refused before a request" {
+  let caps = Caps.fake()
+  match caps.net.https_origin("http://api.realworld.show") {
+    Err(NetError.BadOrigin) => {},
+    _ => { assert false },
+  }
+  assert caps.net.requests().is_empty()
+}
+
+test "seam failures preserve status, network errors, and unknown sources" {
+  let caps = Caps.fake()
+  let store = Store { api_path: "/api" }
+  provide caps.net as net {
+    caps.net.respond(404, b"{}")
+    let result = await answer("articles", [], store)
+    match result {
+      Err(DataError.Http { status }) => { assert status == 404 },
+      _ => { assert false },
+    }
+    caps.net.fail(NetError.Refused)
+    let refused = await answer("articles", [], store)
+    match refused {
+      Err(DataError.Net(NetError.Refused)) => {},
+      _ => { assert false },
+    }
+    let unknown = await answer("unknown", [], store)
+    assert unknown.is_err()
+    let missing = await answer("article", [], store)
+    assert missing.is_err()
+  }
+  assert caps.net.requests().len() == 2 as size
+}

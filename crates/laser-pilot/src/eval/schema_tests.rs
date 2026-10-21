@@ -168,3 +168,64 @@ fn nonfinite_encode_rejects_before_writing_any_output() {
             .contains("JsonError.Shape at $: finite float")
     );
 }
+
+#[test]
+fn generic_codec_instantiations_survive_calls_function_values_and_async_suspension() {
+    passes(
+        r#"
+#[derive(Schema)] value type Row = { n: i53 }
+fn read<T: Schema>(buf: bytes) -> Result<T, JsonError> { json.decode<T>(buf, json.limits()) }
+fn make<T: Schema>(value: T) -> Value { json.to_value(value) }
+async fn delayed<T: Schema>(own value: T) -> Value {
+    let _ = await yield_now()
+    json.to_value(value)
+}
+test "checked generic instantiations" {
+    let row = read<Row>(b"{\"n\":7}").unwrap()
+    assert row.n == 7
+    let future = delayed(row)
+    let value = await future
+    assert json.from_value<Row>(value).unwrap() == row
+    let decode = read<Row>
+    assert decode(b"{\"n\":8}").unwrap().n == 8
+    let encode = make<i53>
+    assert json.from_value<i53>(encode(9)).unwrap() == 9
+}
+"#,
+    );
+}
+
+#[test]
+fn cyclic_objects_fail_encoding_instead_of_recursing_without_bound() {
+    let (files, tables) = checked(
+        r#"
+#[derive(Schema)] object type Node = { next: Option<Node> }
+test "cyclic schema" {
+    let node = Node { next: None }
+    node.next = Some(node)
+    let mut out = List.empty()
+    json.encode(node, out)
+}
+"#,
+    );
+    let report = run_tests(&files, &tables, None).remove(0);
+    assert_eq!(report.status, "trap");
+    assert!(report.message.unwrap().contains("acyclic Schema data"));
+}
+
+#[test]
+fn schema_mapping_follows_nominal_definitions_when_names_shadow_builtins() {
+    passes(
+        r#"
+#[derive(Schema)] value type Frozen = { n: i53 }
+#[derive(Schema)] enum Option { None, Some(Frozen) }
+test "nominal schema" {
+    let row = json.decode<Frozen>(b"{\"n\":7}", json.limits()).unwrap()
+    assert row.n == 7
+    assert json.from_value<Frozen>(json.to_value(row)).unwrap() == row
+    let event = Option.Some(row)
+    assert json.from_value<Option>(json.to_value(event)).unwrap() == event
+}
+"#,
+    );
+}

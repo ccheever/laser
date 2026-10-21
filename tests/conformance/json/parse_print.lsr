@@ -1,0 +1,24 @@
+//! mode: test
+//! expect: ok
+//! note: Inspected enforcement records, test task start/finish, root-resource close, zero-pending retention census, passed test and summary. Handwritten canonical byte assertions preserve numeric lexemes and member order.
+fn as_bytes(buf: []u8) -> bytes { buf.to_bytes() }
+fn canonical(input: bytes, expected: bytes) {
+  let value = json.parse(input, json.limits()).unwrap()
+  let mut out = List.empty()
+  json.print(value, out)
+  assert as_bytes(out) == expected
+  let again = json.parse(out, json.limits()).unwrap()
+  assert value == again
+}
+test "parse print parse preserves exact numbers and scalar strings" {
+  canonical(b"1e400", b"1e400")
+  canonical(b"-0", b"-0")
+  canonical(b"0.1", b"0.1")
+  canonical(b"123456789012345678901234567890", b"123456789012345678901234567890")
+  canonical(b" {\"z\":1.2300e+04,\"a\":-0,\"z\":1} ", b"{\"z\":1.2300e+04,\"a\":-0,\"z\":1}")
+  canonical(b"\"\\uD83D\\uDE00\\/\\b\\f\"", b"\"😀/\\b\\f\"")
+  assert json.parse(b"[1,]", json.limits()).is_err()
+  assert json.parse(b"/*x*/0", json.limits()).is_err()
+  assert json.parse(b"\"\\uD800\"", json.limits()).is_err()
+  assert json.parse(b"NaN", json.limits()).is_err()
+}

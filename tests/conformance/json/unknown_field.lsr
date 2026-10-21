@@ -1,0 +1,17 @@
+//! mode: test
+//! expect: ok
+//! note: Inspected enforcement, task lifecycle, root close, zero pending retention, passed test and summary. Independent assertions pin the nested unknown-member path and reject duplicate members.
+#[derive(Schema)] value type Row = { n: i53 }
+#[derive(Schema)] value type Envelope = { rows: List<Row> }
+test "closed records identify unknown members by path" {
+  let bad = json.decode<Envelope>(b"{\"rows\":[{\"n\":1,\"extra\":2}]}", json.limits())
+  match bad {
+    Err(JsonError.Shape { path, expected }) => { assert path == "$.rows[0].extra" },
+    _ => { assert false },
+  }
+  let duplicate = json.decode<Row>(b"{\"n\":1,\"n\":2}", json.limits())
+  match duplicate {
+    Err(JsonError.Shape { path, expected }) => { assert path == "$.n" },
+    _ => { assert false },
+  }
+}

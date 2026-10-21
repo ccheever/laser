@@ -294,7 +294,12 @@ impl Evaluator<'_> {
                 return self.encode_list(elem, xs, path, active);
             }
             (Ty::Adt { def, args }, v) => {
-                let name = self.program.tables.def(*def).name.clone();
+                let info = self.program.tables.def(*def);
+                let name = if info.span.is_none() {
+                    info.name.clone()
+                } else {
+                    String::new()
+                };
                 match (name.as_str(), v) {
                     ("Frozen", v) => return self.encode_at(&args[0], v, path, active),
                     (
@@ -481,7 +486,11 @@ impl Evaluator<'_> {
     }
     fn decode_adt(&mut self, def: DefId, args: &[Ty], value: Value, path: &str) -> CodecResult {
         let info = self.program.tables.def(def).clone();
-        match info.name.as_str() {
+        match if info.span.is_none() {
+            info.name.as_str()
+        } else {
+            ""
+        } {
             "Frozen" => {
                 let v = self.decode_at(&args[0], value, path)?;
                 return Ok(self.cx.world_mut().heap.frozen(v));
@@ -608,7 +617,11 @@ impl Evaluator<'_> {
                 payload.push(self.decode_at(&ty, v.clone(), &index_path(&p, i))?);
             }
         }
-        let def = match info.name.as_str() {
+        let def = match if info.span.is_none() {
+            info.name.as_str()
+        } else {
+            ""
+        } {
             "Option" => OPTION,
             "Result" => RESULT,
             _ => def,
