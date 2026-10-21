@@ -109,6 +109,7 @@ pub(crate) fn register_functions(b: &mut Builder<'_>) {
     b.function("bytes", "concat", "", Some(Default), &[("other", Default, "bytes")], "bytes", &[Alloc], "bytes.concat");
     b.function("bytes", "to_list", "", Some(Default), &[], "List<u8>", &[Alloc], "bytes.to_list");
     b.function("bytes", "from_list", "", None, &[("xs", Default, "List<u8>")], "bytes", &[Alloc], "bytes.from_list");
+    b.function("i53", "try_from", "T", None, &[("value", Default, "T")], "Option<i53>", &[], "int.try_from");
     b.function("i53", "wrapping_add", "", Some(Default), &[("other", Default, "i53")], "i53", &[], "int.wrapping_add");
     b.function("i53", "wrapping_sub", "", Some(Default), &[("other", Default, "i53")], "i53", &[], "int.wrapping_sub");
     b.function("i53", "wrapping_mul", "", Some(Default), &[("other", Default, "i53")], "i53", &[], "int.wrapping_mul");

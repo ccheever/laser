@@ -98,10 +98,11 @@ impl Checker<'_> {
                 let t = self.project_base(base);
                 self.check_partial_use(e);
                 let (key, value) = match &t {
-                    Ty::Adt { args, .. } if self.adt_name(&t) == Some("Map") => (
-                        args.first().cloned().unwrap_or(Ty::Error),
-                        args.get(1).cloned().unwrap_or(Ty::Error),
-                    ),
+                    Ty::Adt { args, .. } if self.adt_name(&t) == Some("Map") => {
+                        let key = args.first().cloned().unwrap_or(Ty::Error);
+                        self.require_trait(&key, "Ord", index.span);
+                        (key, args.get(1).cloned().unwrap_or(Ty::Error))
+                    }
                     Ty::Adt { args, .. } if self.adt_name(&t) == Some("List") => (
                         Ty::Int(IntKind::Size),
                         args.first().cloned().unwrap_or(Ty::Error),
@@ -185,7 +186,13 @@ impl Checker<'_> {
                 } else {
                     None
                 };
-                let (a, b) = if matches!(op, BinOp::Shl | BinOp::Shr) {
+                let (a, b) = if boolean {
+                    let a = self.expr(lhs, Some(&Ty::Bool));
+                    let skipped = self.flow.clone();
+                    let b = self.expr(rhs, Some(&Ty::Bool));
+                    self.flow = self.merge_flow(&skipped, &self.flow);
+                    (a, b)
+                } else if matches!(op, BinOp::Shl | BinOp::Shr) {
                     let a = self.expr(lhs, want.as_ref());
                     let b = self.expr(rhs, None);
                     if !matches!(b, Ty::Int(_) | Ty::Error) {
@@ -205,15 +212,17 @@ impl Checker<'_> {
                     a.clone()
                 };
                 if compare {
-                    self.require_trait(
-                        &a,
-                        if matches!(op, BinOp::Eq | BinOp::Ne) {
-                            "Eq"
-                        } else {
-                            "Ord"
-                        },
-                        e.span,
-                    );
+                    if !matches!(a, Ty::Float(_)) {
+                        self.require_trait(
+                            &a,
+                            if matches!(op, BinOp::Eq | BinOp::Ne) {
+                                "Eq"
+                            } else {
+                                "Ord"
+                            },
+                            e.span,
+                        );
+                    }
                     Ty::Bool
                 } else if boolean {
                     Ty::Bool
@@ -290,18 +299,48 @@ impl Checker<'_> {
             ExprKind::Cast { expr, ty } => {
                 let a = self.expr(expr, None);
                 let b = self.type_node(ty);
+                let safe = a == b && numeric(&a)
+                    || match (&a, &b) {
+                        (Ty::Int(a), Ty::Int(b)) => {
+                            a.range().0 >= b.range().0 && a.range().1 <= b.range().1
+                        }
+                        _ => false,
+                    };
                 if a.is_error() || b.is_error() {
                     Ty::Error
-                } else if !numeric(&a) || !numeric(&b) {
+                } else if safe {
+                    b
+                } else {
                     self.error(
                         "E_TYPE_MISMATCH",
                         e.span,
-                        format!("cannot cast {} to {}", self.show(&a), self.show(&b)),
+                        format!(
+                            "as may fail converting {} to {}; use {}.try_from(x)",
+                            self.show(&a),
+                            self.show(&b),
+                            self.show(&b)
+                        ),
                     );
+                    if matches!(b, Ty::Int(_)) {
+                        let name = self.show(&b);
+                        if let Some(d) = self.diags.items.last_mut() {
+                            d.rewrite = Some(laser_core::Rewrite {
+                                edits: vec![
+                                    laser_core::RewriteEdit {
+                                        span: Span::new(e.span.file, e.span.start, expr.span.start),
+                                        text: format!("{name}.try_from("),
+                                    },
+                                    laser_core::RewriteEdit {
+                                        span: Span::new(e.span.file, expr.span.end, e.span.end),
+                                        text: ")".into(),
+                                    },
+                                ],
+                                explains: "handle the Option returned by a checked conversion"
+                                    .into(),
+                            });
+                        }
+                    }
                     Ty::Error
-                } else {
-                    self.effect(Effect::Trap);
-                    b
                 }
             }
             ExprKind::Block(b) => {
@@ -376,16 +415,17 @@ impl Checker<'_> {
                 };
                 self.scopes.push(HashMap::new());
                 self.pattern(pat, &elem, false);
-                self.loop_body(label, body, Some(&Ty::Unit));
+                self.require_irrefutable(pat, &elem);
+                self.loop_body(label, body, Some(&Ty::Unit), false);
                 self.scopes.pop();
                 Ty::Unit
             }
             ExprKind::While { label, cond, body } => {
                 self.expr(cond, Some(&Ty::Bool));
-                self.loop_body(label, body, Some(&Ty::Unit));
+                self.loop_body(label, body, Some(&Ty::Unit), false);
                 Ty::Unit
             }
-            ExprKind::Loop { label, body } => self.loop_body(label, body, expected.as_ref()),
+            ExprKind::Loop { label, body } => self.loop_body(label, body, expected.as_ref(), true),
             ExprKind::Closure { params, body } => self.closure(e, params, body, expected.as_ref()),
             ExprKind::Async(b) => self.async_block(e, b),
             ExprKind::Await(value) => {
@@ -499,7 +539,14 @@ impl Checker<'_> {
             }
         }
         self.record(e.id, &ty);
+        if self.accountable(&ty) && self.place_def(e).is_none() {
+            self.flow.temporaries.insert(e.id, ty.clone());
+        }
         self.record_closure_sources(e);
+        self.record_callable_sources(e);
+        if matches!(expected, Some(Ty::Fn { .. })) {
+            self.check_callable_erasure(e);
+        }
         self.await_barrier = barrier;
         ty
     }
@@ -551,7 +598,8 @@ impl Checker<'_> {
         self.use_def(d, p.span);
         match self.tables.def(d).kind {
             DefKind::Fn => {
-                let (_, sig) = self.instantiate(d, p);
+                let (vars, sig) = self.instantiate(d, p);
+                self.function_value(p.id, p.span, &sig, &vars);
                 self.sig_ty(&sig)
             }
             DefKind::Variant => {
@@ -626,7 +674,13 @@ impl Checker<'_> {
         }
         Ty::Error
     }
-    fn loop_body(&mut self, label: &Option<Ident>, body: &Block, expected: Option<&Ty>) -> Ty {
+    fn loop_body(
+        &mut self,
+        label: &Option<Ident>,
+        body: &Block,
+        expected: Option<&Ty>,
+        unconditional: bool,
+    ) -> Ty {
         let ty = expected.cloned().unwrap_or_else(|| self.infer.fresh());
         let def = label
             .as_ref()
@@ -646,10 +700,11 @@ impl Checker<'_> {
         if let Some(lp) = self.loops.pop() {
             if lp.has_break {
                 self.infer.resolve(&lp.ty)
-            } else if expected.is_some() {
-                Ty::Unit
-            } else {
+            } else if unconditional {
+                self.flow.terminated = true;
                 Ty::Never
+            } else {
+                Ty::Unit
             }
         } else {
             Ty::Error

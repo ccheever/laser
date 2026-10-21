@@ -90,10 +90,11 @@ value type Plain = { n: i53 }
 fn good(x: Plain) { let copy = x.clone()
  assert copy == x }
 fn bad(x: Plain) { x.debug() }
-fn float_ord(x: f64, y: f64) { assert x < y }
+fn float_comparison(x: f64, y: f64) { assert x < y }
 fn float_hash(x: f64) { x.hash() }
 "#,
-        &["E_MISSING_BOUND", "E_MISSING_BOUND", "E_MISSING_BOUND"],
+        // §6 defines IEEE operators directly; float comparison does not require Ord.
+        &["E_MISSING_BOUND", "E_MISSING_BOUND"],
     );
     errors(
         r#"

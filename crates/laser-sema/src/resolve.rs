@@ -108,6 +108,16 @@ impl Checker<'_> {
                     self.tables.resolutions.insert(path.id, Res::Def(d));
                     return Some(d);
                 }
+                self.error(
+                    "E_NO_METHOD",
+                    last.name.span,
+                    format!(
+                        "{} has no associated function {}",
+                        first.name.name, last.name.name
+                    ),
+                );
+            } else {
+                self.error("E_NOT_CALLABLE", path.span, "primitive type is not a value");
             }
             return None;
         }

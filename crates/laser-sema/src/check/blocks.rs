@@ -26,7 +26,9 @@ impl Checker<'_> {
         let mut diverged = self.flow.terminated;
         for (n, s) in b.stmts.iter().enumerate() {
             let last = n + 1 == b.stmts.len();
+            let retained = self.flow.temporaries.keys().copied().collect();
             result = self.stmt(s, if last { expected } else { None }, last && !discard);
+            self.discard_temporaries(&retained, s.span);
             if self.flow.terminated {
                 diverged = true;
             }
@@ -79,6 +81,17 @@ impl Checker<'_> {
                 let got = self.expr(init, want.as_ref());
                 self.consume(init, &got);
                 self.pattern(pat, &got, *mutable);
+                self.require_irrefutable(pat, &got);
+                let destination = self
+                    .tables
+                    .res(pat.id)
+                    .and_then(|r| if let Res::Def(d) = r { Some(d) } else { None });
+                self.check_capture_regions(init, destination);
+                if let Some(d) = destination {
+                    self.bind_callable(d, init);
+                } else {
+                    self.check_callable_erasure(init);
+                }
                 if let (Some(n), Some(Res::Def(d))) =
                     (self.closure_origin(init), self.tables.res(pat.id))
                 {
@@ -122,21 +135,27 @@ impl Checker<'_> {
                 Ty::Unit
             }
             StmtKind::Assign { target, op, value } => {
-                if op.is_none() {
+                // Resolving a plain assignment target does not read the old value.
+                let ty = if op.is_none() && matches!(target.kind, ExprKind::Path(_)) {
                     if let ExprKind::Path(p) = &target.kind {
-                        if p.segments.len() == 1 {
-                            if let Some(d) = self.lookup(&p.segments[0].name.name) {
-                                self.flow.moved.remove(&d);
-                            }
-                        }
+                        let d = self.resolve_value_path(p);
+                        let ty = d
+                            .and_then(|d| self.tables.def_types.get(&d).cloned())
+                            .unwrap_or(Ty::Error);
+                        self.record(target.id, &ty);
+                        ty
+                    } else {
+                        Ty::Error
                     }
-                }
-                let ty = self.expr(target, None);
+                } else {
+                    self.expr(target, None)
+                };
                 self.mutable_place(target, &ty);
                 let t = self.expr(value, Some(&ty));
                 self.consume(value, &t);
                 let destination = self.place_def(target);
                 self.escape_region(&t, destination, value.span);
+                self.check_capture_regions(value, destination);
                 if matches!(target.kind, ExprKind::Field { .. } | ExprKind::Index { .. }) {
                     self.storable(&t, value.span, false);
                     self.escape_closure(value);
@@ -163,10 +182,14 @@ impl Checker<'_> {
                             "assignment overwrites an unclosed resource",
                         );
                     }
-                    self.flow.moved.remove(&d);
+                    if matches!(target.kind, ExprKind::Path(_)) {
+                        self.flow.moved.remove(&d);
+                        self.flow.partial_moves.retain(|(root, _)| *root != d);
+                    }
                     if self.accountable(&t) {
                         self.register_resource(d, &t);
                     }
+                    self.bind_callable(d, value);
                     if let Some(origin) = self.closure_origin(value) {
                         self.closure_origins.insert(d, origin);
                     }
@@ -230,6 +253,9 @@ impl Checker<'_> {
                         body.span,
                         format!("value escapes region {} through block result", name.name),
                     );
+                }
+                if value_used {
+                    self.check_region_result(body);
                 }
                 self.regions.pop();
                 self.scopes.pop();

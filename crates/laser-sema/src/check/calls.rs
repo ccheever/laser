@@ -164,49 +164,7 @@ impl Checker<'_> {
         }
         let ty = self.expr(callee, None);
         self.latent_call(callee);
-        self.function_value_call(e, &ty, args)
-    }
-    fn function_value_call(&mut self, e: &Expr, ty: &Ty, args: &[Expr]) -> Ty {
-        if let Ty::Fn {
-            is_async,
-            params,
-            ret,
-            effects,
-        } = &ty
-        {
-            self.arity(params.len(), args.len(), e.span);
-            for (n, a) in args.iter().enumerate() {
-                let t = if let Some(want @ Ty::View { .. }) = params.get(n) {
-                    self.view_argument(a, want)
-                } else {
-                    self.expr(a, params.get(n))
-                };
-                if matches!(t, Ty::Fn { .. }) {
-                    self.escape_closure(a);
-                }
-            }
-            if let Some(d) = self.current {
-                let row = self.direct.entry(d).or_default();
-                *row = row.union(effects);
-            }
-            if *is_async {
-                self.builtin_ty("Future", vec![*ret.clone()])
-            } else {
-                *ret.clone()
-            }
-        } else {
-            for a in args {
-                self.expr(a, None);
-            }
-            if !ty.is_error() {
-                self.error(
-                    "E_NOT_CALLABLE",
-                    e.span,
-                    format!("{} is not callable", self.show(&ty)),
-                );
-            }
-            Ty::Error
-        }
+        self.function_value_call(e, callee.id, &ty, args, expected)
     }
     pub fn method_call(
         &mut self,
@@ -275,7 +233,7 @@ impl Checker<'_> {
             }) {
                 let ty = self.field(&plain, &name.name, name.span);
                 self.record(name.id, &ty);
-                return self.function_value_call(e, &ty, args);
+                return self.function_value_call(e, name.id, &ty, args, expected);
             }
         }
         let mut candidates = self
@@ -472,7 +430,7 @@ impl Checker<'_> {
         }
         ty
     }
-    fn apply_call(
+    pub(super) fn apply_call(
         &mut self,
         e: &Expr,
         sig: &FnSig,
@@ -529,6 +487,13 @@ impl Checker<'_> {
             } else {
                 self.expr(a, want.as_ref())
             };
+            if builtin == "int.try_from" && !matches!(ty, Ty::Int(_) | Ty::Float(_) | Ty::Error) {
+                self.error(
+                    "E_TYPE_MISMATCH",
+                    a.span,
+                    "integer try_from requires a numeric primitive",
+                );
+            }
             if let Ty::Fn { effects, .. } = &ty {
                 if !builtin.is_empty() {
                     callback_effects = callback_effects.union(effects);
@@ -563,6 +528,9 @@ impl Checker<'_> {
             }
             if matches!(builtin.as_str(), "scope.spawn" | "scope_handle.spawn") {
                 self.latent_call(a);
+            }
+            if builtin == "box.new" {
+                self.object_field(&ty, a.span, false);
             }
             if builtin == "frozen.new" {
                 self.storable(&ty, a.span, true);
@@ -615,14 +583,21 @@ impl Checker<'_> {
         self.tables.resolutions.insert(e.id, Res::Def(sig.def));
         if sig.is_async {
             let mut captures = vec![];
-            for (n, arg) in args.iter().enumerate() {
+            let arguments = receiver
+                .map(|(e, t)| (e, t.clone(), sig.self_mode.unwrap_or(ParamMode::Default)))
+                .into_iter()
+                .chain(args.iter().enumerate().map(|(n, arg)| {
+                    (
+                        arg,
+                        self.tables.ty(arg.id).cloned().unwrap_or(Ty::Error),
+                        sig.params
+                            .get(n)
+                            .map(|(_, mode, _)| *mode)
+                            .unwrap_or(ParamMode::Default),
+                    )
+                }));
+            for (arg, ty, mode) in arguments {
                 if let Some(d) = self.place_def(arg) {
-                    let mode = sig
-                        .params
-                        .get(n)
-                        .map(|(_, mode, _)| *mode)
-                        .unwrap_or(ParamMode::Default);
-                    let ty = self.tables.ty(arg.id).cloned().unwrap_or(Ty::Error);
                     let capture = if self.copyable(&ty) && !matches!(ty, Ty::View { .. }) {
                         CaptureMode::Copy
                     } else if mode == ParamMode::Own {
@@ -813,6 +788,9 @@ impl Checker<'_> {
             let t = self.expr(&value, want.as_ref());
             self.consume(&value, &t);
             self.storable(&t, f.span, frozen);
+            if self.tables.def(parent).form == Some(Form::Object) {
+                self.object_field(&t, f.span, false);
+            }
             self.escape_closure(&value);
             self.record(f.id, &t);
         }

@@ -251,7 +251,21 @@ impl Checker<'_> {
             for (_, ts) in self.tables.variants.get(&d).into_iter().flatten() {
                 fields.extend(ts.iter().cloned().map(|t| (String::new(), t)));
             }
-            for (_, t) in fields {
+            for (name, t) in fields {
+                if self.tables.def(d).form == Some(Form::Object) {
+                    let field_span = self
+                        .tables
+                        .defs
+                        .iter()
+                        .enumerate()
+                        .find(|(_, f)| {
+                            f.parent == Some(d) && f.kind == DefKind::Field && f.name == name
+                        })
+                        .and_then(|(i, _)| self.field_type_spans.get(&DefId(i as u32)))
+                        .copied()
+                        .unwrap_or(span);
+                    self.object_field(&t, field_span, true);
+                }
                 self.storable(&t, span, frozen);
             }
             if let Some(ty) = self.tables.def_types.get(&d).cloned() {
@@ -262,10 +276,34 @@ impl Checker<'_> {
         }
         self.current = None;
     }
+    pub fn object_field(&mut self, ty: &Ty, span: Span, rewrite: bool) {
+        // @ref LLP 0001.002#85-legal-combinations — a copied object handle cannot carry an accountable owner
+        if self.contains_resource_owner(ty) {
+            self.error(
+                "E_RESOURCE_IN_OBJECT",
+                span,
+                "an object field may hold a resource only as Handle<R>",
+            );
+            if rewrite && self.resource(ty) {
+                let text = format!("Handle<{}>", self.show(ty));
+                if let Some(d) = self.diags.items.last_mut() {
+                    d.rewrite = Some(laser_core::Rewrite {
+                        edits: vec![laser_core::RewriteEdit { span, text }],
+                        explains: "keep the resource owner outside the object and store its handle"
+                            .into(),
+                    });
+                }
+            }
+        }
+    }
     pub fn storable(&mut self, t: &Ty, span: Span, frozen: bool) {
         let mut problems = HashSet::new();
         self.containment(t, frozen, &mut HashSet::new(), &mut problems);
         for (code, msg) in [
+            (
+                "E_RESOURCE_IN_OBJECT",
+                "an object field may hold a resource only as Handle<R>",
+            ),
             (
                 "E_VIEW_STORED",
                 "views cannot be stored in records, enums, or collections",
@@ -304,6 +342,12 @@ impl Checker<'_> {
             }
             Ty::Adt { def, args } => {
                 let d = self.tables.def(*def);
+                if self.adt_name(t) == Some("Handle") {
+                    return;
+                }
+                if d.form == Some(Form::Object) && self.contains_resource_owner(t) {
+                    problems.insert("E_RESOURCE_IN_OBJECT");
+                }
                 let frozen = frozen || d.form == Some(Form::Frozen);
                 if frozen && d.form == Some(Form::Object) {
                     problems.insert("E_OBJECT_IN_FROZEN");
@@ -540,6 +584,7 @@ impl Checker<'_> {
         }
     }
     pub fn consume(&mut self, e: &Expr, t: &Ty) {
+        self.flow.temporaries.remove(&e.id);
         let t = self.infer.resolve(t);
         if self.copyable(&t) {
             return;
@@ -581,22 +626,65 @@ impl Checker<'_> {
         self.tables.moves.insert(e.id);
     }
     pub fn mutable_place(&mut self, e: &Expr, t: &Ty) {
-        let mut allowed = false;
-        if let Some(d) = self.place_def(e) {
-            allowed = self.tables.def(d).mutable
-                || self.tables.def(d).param_mode == Some(ParamMode::Inout);
-        }
-        if let ExprKind::Field { base, .. } | ExprKind::Index { base, .. } = &e.kind {
-            if let Some(Ty::Adt { def, .. }) = self.tables.ty(base.id) {
-                allowed |= self.tables.def(*def).form == Some(Form::Object);
-            }
-        }
+        let allowed = self.place_mutable(e);
         if !allowed && !t.is_error() {
             self.error(
                 "E_ASSIGN_IMMUTABLE",
                 e.span,
                 "assignment/inout requires let mut, an inout parameter, or an object place",
             );
+        }
+    }
+    fn place_mutable(&self, e: &Expr) -> bool {
+        match &e.kind {
+            ExprKind::Path(_) => self.place_def(e).is_some_and(|d| {
+                self.tables.def(d).mutable
+                    || self.tables.def(d).param_mode == Some(ParamMode::Inout)
+            }),
+            ExprKind::Field { base, .. } | ExprKind::Index { base, .. } => {
+                let ty = self
+                    .tables
+                    .ty(base.id)
+                    .map(crate::check::calls::strip_region);
+                match ty {
+                    Some(Ty::View { mutable, .. }) => mutable,
+                    Some(Ty::Bytes | Ty::Str) => false,
+                    Some(Ty::Adt { def, .. })
+                        if self.tables.def(def).form == Some(Form::Frozen) =>
+                    {
+                        false
+                    }
+                    Some(Ty::Adt { def, .. })
+                        if self.tables.def(def).form == Some(Form::Object) =>
+                    {
+                        true
+                    }
+                    _ => self.place_mutable(base),
+                }
+            }
+            _ => false,
+        }
+    }
+    pub fn discard_temporaries(&mut self, retained: &HashSet<NodeId>, span: Span) {
+        let mut discarded = self
+            .flow
+            .temporaries
+            .keys()
+            .filter(|n| !retained.contains(n))
+            .copied()
+            .collect::<Vec<_>>();
+        discarded.sort_by_key(|n| n.0);
+        for node in discarded {
+            if let Some(ty) = self.flow.temporaries.remove(&node) {
+                self.error(
+                    "E_RESOURCE_UNCLOSED",
+                    span,
+                    format!(
+                        "discarded {} temporary must be closed or transferred",
+                        self.show(&ty)
+                    ),
+                );
+            }
         }
     }
     pub fn check_live_resources(&mut self, span: Span) {
@@ -637,6 +725,12 @@ impl Checker<'_> {
                 .resource_fields
                 .union(&b.resource_fields)
                 .cloned()
+                .collect(),
+            temporaries: a
+                .temporaries
+                .iter()
+                .chain(&b.temporaries)
+                .map(|(n, t)| (*n, t.clone()))
                 .collect(),
             terminated: a.terminated && b.terminated,
         }
@@ -769,6 +863,7 @@ impl Checker<'_> {
         let captures = captures
             .into_iter()
             .map(|d| {
+                self.use_def(d, e.span);
                 let ty = self.tables.def_types.get(&d).cloned().unwrap_or(Ty::Error);
                 if self.accountable(&ty) {
                     self.unsupported(
@@ -861,7 +956,51 @@ impl Checker<'_> {
             }
         }
     }
+    pub fn check_capture_regions(&mut self, e: &Expr, destination: Option<DefId>) {
+        if let Some(origin) = self.closure_origin(e) {
+            self.capture_regions(origin, destination, e.span, &mut HashSet::new());
+        }
+    }
+    fn capture_regions(
+        &mut self,
+        origin: NodeId,
+        destination: Option<DefId>,
+        span: Span,
+        seen: &mut HashSet<NodeId>,
+    ) {
+        for node in self.closure_leaves(origin) {
+            if !seen.insert(node) {
+                continue;
+            }
+            let captures = self
+                .tables
+                .closures
+                .get(&node)
+                .map(|c| c.captures.clone())
+                .unwrap_or_default();
+            for (d, _) in captures {
+                if let Some(ty) = self.tables.def_types.get(&d).cloned() {
+                    self.escape_region(&ty, destination, span);
+                }
+                if let Some(origin) = self.closure_origins.get(&d).copied() {
+                    self.capture_regions(origin, destination, span, seen);
+                }
+            }
+        }
+    }
+    pub fn check_region_result(&mut self, b: &Block) {
+        if let Some(s) = b.stmts.last() {
+            match &s.kind {
+                StmtKind::Expr(e) => self.check_capture_regions(e, None),
+                StmtKind::Provide { body, .. } | StmtKind::Region { body, .. } => {
+                    self.check_region_result(body)
+                }
+                _ => {}
+            }
+        }
+    }
     pub fn escape_closure(&mut self, e: &Expr) {
+        self.check_callable_erasure(e);
         match &e.kind {
             ExprKind::Block(b) => {
                 self.escape_block_result(b);

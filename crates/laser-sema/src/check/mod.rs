@@ -3,6 +3,7 @@ use laser_core::{FileId, NodeId, Span, diag::Diagnostics};
 use laser_syntax::ast::*;
 use std::collections::{HashMap, HashSet};
 mod blocks;
+mod callable;
 pub(crate) mod calls;
 mod expr;
 
@@ -19,6 +20,7 @@ pub(crate) struct Flow {
     pub partial_moves: HashSet<(DefId, Vec<String>)>,
     pub resources: HashSet<DefId>,
     pub resource_fields: HashSet<(DefId, Vec<String>)>,
+    pub temporaries: HashMap<NodeId, Ty>,
     pub terminated: bool,
 }
 #[derive(Clone)]
@@ -54,6 +56,7 @@ pub(crate) struct Checker<'a> {
     pub node_owner: HashMap<NodeId, DefId>,
     pub capture_stack: Vec<(HashSet<DefId>, HashSet<DefId>)>,
     pub aliases: HashMap<DefId, Ty>,
+    pub field_type_spans: HashMap<DefId, Span>,
     pub current_block: NodeId,
     pub pattern_view: bool,
     pub effect_checks: Vec<(NodeId, EffectSet, DefId, Span)>,
@@ -67,6 +70,9 @@ pub(crate) struct Checker<'a> {
     pub await_barrier: usize,
     pub cleanup_checks: Vec<(DefId, DefId, Span, String)>,
     pub test_probes: Vec<(DefId, Span, String)>,
+    pub callable_bindings: HashMap<DefId, Vec<Callable>>,
+    pub callable_checks: Vec<(DefId, DefId, Vec<String>, Span)>,
+    pub callable_erasures: Vec<(DefId, DefId, Span)>,
 }
 impl<'a> Checker<'a> {
     pub fn new(diags: &'a mut Diagnostics) -> Self {
@@ -128,6 +134,7 @@ impl<'a> Checker<'a> {
             node_owner: HashMap::new(),
             capture_stack: vec![],
             aliases: HashMap::new(),
+            field_type_spans: HashMap::new(),
             current_block: NodeId::DUMMY,
             pattern_view: false,
             effect_checks: vec![],
@@ -141,6 +148,9 @@ impl<'a> Checker<'a> {
             await_barrier: 0,
             cleanup_checks: vec![],
             test_probes: vec![],
+            callable_bindings: HashMap::new(),
+            callable_checks: vec![],
+            callable_erasures: vec![],
         }
     }
     pub fn package(mut self, files: &[File], paths: &[(FileId, String)]) -> Tables {
@@ -191,10 +201,13 @@ impl<'a> Checker<'a> {
             }
         }
         self.check_containment();
+        self.constants(files);
         for f in files {
             self.module = modules[&f.file];
             for i in &f.items {
-                self.body_item(i);
+                if !matches!(i.kind, ItemKind::Const(_)) {
+                    self.body_item(i);
+                }
             }
         }
         self.finish_effects();
