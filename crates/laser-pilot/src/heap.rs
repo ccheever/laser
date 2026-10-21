@@ -24,10 +24,15 @@ pub enum FutureKind {
         decl: Box<laser_syntax::ast::FnDecl>,
         env: Environment,
         type_args: std::collections::HashMap<DefId, laser_sema::Ty>,
+        read_scope: Option<u64>,
     },
     Runtime {
         resource: ResRef,
         operation: String,
+    },
+    InstanceCall {
+        resource: ResRef,
+        request: Value,
     },
     Yield,
     Sleep {
@@ -56,6 +61,10 @@ impl FutureKind {
                 for place in env.iter().flat_map(|f| f.values()) {
                     place.references(out);
                 }
+            }
+            Self::InstanceCall { resource, request } => {
+                out.push(*resource);
+                request.references(out);
             }
             Self::Runtime { resource, .. } => out.push(*resource),
             Self::Fetch { request, .. } => request.references(out),
@@ -724,6 +733,7 @@ mod tests {
             path: vec![Projection::Field("value".into())],
             readonly: false,
             loans: vec![],
+            read_scopes: vec![],
         };
         heap.write(&p, closure).unwrap();
         assert_eq!(

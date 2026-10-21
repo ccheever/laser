@@ -34,6 +34,12 @@ pub struct Program {
     pub contract_exprs: BTreeMap<NodeId, Expr>,
     pub tests: Vec<(String, Block, DefId)>,
     pub newtypes: BTreeMap<String, (DefId, Option<Expr>)>,
+    pub patches: std::collections::BTreeSet<DefId>,
+    pub froms: BTreeMap<(DefId, String), DefId>,
+    pub factories: BTreeMap<(String, DefId), DefId>,
+    pub generated_closure_modes: BTreeMap<NodeId, Vec<ParamMode>>,
+    pub generated_capture_uses: BTreeMap<NodeId, Vec<String>>,
+    pub generated_closures: std::collections::BTreeSet<NodeId>,
     pub newtype_types: BTreeMap<String, Type>,
 }
 
@@ -50,6 +56,12 @@ impl Program {
             tests: vec![],
             newtypes: BTreeMap::new(),
             newtype_types: BTreeMap::new(),
+            patches: Default::default(),
+            froms: Default::default(),
+            factories: Default::default(),
+            generated_closures: Default::default(),
+            generated_capture_uses: Default::default(),
+            generated_closure_modes: Default::default(),
         };
         p.library_records();
         for file in files {
@@ -62,6 +74,7 @@ impl Program {
                 p.item(item, None, if systems { Form::Value } else { Form::Object });
             }
         }
+        p.generate(files);
         p
     }
     pub fn configure_world(&self, world: &mut crate::world::World) {
@@ -80,6 +93,8 @@ impl Program {
             "Resolver",
             "Timer",
             "Unresolved",
+            "Instance",
+            "Fault",
         ] {
             if let Some(def) = self.names.get(name) {
                 world.type_defs.insert(name.into(), *def);
@@ -123,7 +138,7 @@ impl Program {
             }
         }
     }
-    fn def_for(&self, item: &Item) -> DefId {
+    pub(super) fn item_def(&self, item: &Item) -> DefId {
         self.tables
             .defs
             .iter()
@@ -134,8 +149,8 @@ impl Program {
             .map(|(i, _)| DefId(i as u32))
             .unwrap_or(DefId(0x7000_0000u32.wrapping_add(item.id.0)))
     }
-    fn item(&mut self, item: &Item, owner: Option<String>, default: Form) {
-        let def = self.def_for(item);
+    pub(super) fn item(&mut self, item: &Item, owner: Option<String>, default: Form) {
+        let def = self.item_def(item);
         if let Some(name) = item.name() {
             self.names.insert(
                 owner
@@ -358,6 +373,7 @@ impl Program {
                     JSON_VALUE,
                     &["Null", "Bool", "Number", "String", "Array", "Object"][..],
                 ),
+                "Fault" => (FAULT, &["Trapped", "Closed"][..]),
                 "JsonError" => (JSON_ERROR, &["Syntax", "Limit", "Shape", "Inexact"][..]),
                 "Patch" => (PATCH, &["Unchanged", "Set"][..]),
                 "CollisionPolicy" => (COLLISION_POLICY, &["Reject", "KeepFirst", "KeepLast"][..]),
@@ -442,6 +458,7 @@ impl Program {
                 "Io",
             ],
             JSON_VALUE => &["Null", "Bool", "Number", "String", "Array", "Object"],
+            FAULT => &["Trapped", "Closed"],
             JSON_ERROR => &["Syntax", "Limit", "Shape", "Inexact"],
             _ => &[],
         };

@@ -14,6 +14,7 @@ pub struct Place {
     pub path: Vec<Projection>,
     pub readonly: bool,
     pub loans: Vec<u64>,
+    pub read_scopes: Vec<u64>,
 }
 
 impl Place {
@@ -23,6 +24,7 @@ impl Place {
             path: Vec::new(),
             readonly: false,
             loans: vec![],
+            read_scopes: vec![],
         }
     }
     pub fn references(&self, out: &mut Vec<HeapRef>) {

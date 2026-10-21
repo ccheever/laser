@@ -9,6 +9,7 @@ impl Evaluator<'_> {
         let mut result = (|| {
             for (i, stmt) in block.stmts.iter().enumerate() {
                 let value = self.stmt(stmt, &mut cleanups)?;
+                self.release_dead_views(&block.stmts[i + 1..], &value);
                 if i + 1 == block.stmts.len() {
                     return Ok(value);
                 }
@@ -17,6 +18,20 @@ impl Evaluator<'_> {
         })();
         if self.cx.world.is_none() {
             return result;
+        }
+        let result_decl = self
+            .result_functions
+            .last()
+            .filter(|decl| matches!(&decl.body, FnBody::Block(body) if body.id == block.id))
+            .cloned();
+        if let Some(decl) = result_decl {
+            result = match result {
+                Ok(value) => self.result_view(&decl, value),
+                Err(Flow::Return(value)) => self
+                    .result_view(&decl, value)
+                    .map_or_else(Err, |v| Err(Flow::Return(v))),
+                other => other,
+            };
         }
         if let Some(defs) = self.program.tables.cleanups.get(&block.id) {
             for def in defs {
@@ -121,18 +136,59 @@ impl Evaluator<'_> {
     fn stmt(&mut self, stmt: &Stmt, cleanups: &mut Vec<Place>) -> EvalResult {
         let result = match &stmt.kind {
             StmtKind::Let { pat, init, ty, .. } => {
-                if ty
+                let inherited = self.read_binding_scopes(init);
+                let before: std::collections::BTreeSet<_> = self
+                    .task()
+                    .frames
+                    .last()
+                    .unwrap()
+                    .last()
+                    .unwrap()
+                    .keys()
+                    .cloned()
+                    .collect();
+                let view_mode = ty
                     .as_ref()
-                    .is_some_and(|t| matches!(t.kind, TypeKind::View { .. }))
-                    || matches!(
-                        self.program.tables.ty(pat.id),
-                        Some(laser_sema::Ty::View { .. })
-                    )
-                {
-                    return Err(Trap::unsupported("local-view-binding").at(stmt.span).into());
-                }
-                let value = self.expr(init)?;
+                    .and_then(|t| match t.kind {
+                        TypeKind::View { mutable, .. } => Some(mutable),
+                        _ => None,
+                    })
+                    .or_else(|| match self.program.tables.ty(pat.id) {
+                        Some(laser_sema::Ty::View { mutable, .. }) => Some(*mutable),
+                        _ => None,
+                    });
+                let value = if let Some(mutable) = view_mode {
+                    if self.is_place(init) {
+                        let place = self.place(init)?;
+                        let backing = self.cx.world().read(&place)?;
+                        match backing {
+                            Value::View { .. } => backing,
+                            Value::List(ref xs) => self.make_view(place, 0, xs.len(), mutable)?,
+                            Value::Bytes(ref xs) => self.make_view(place, 0, xs.len(), mutable)?,
+                            _ => return Err(Trap::type_error("view backing").into()),
+                        }
+                    } else {
+                        self.expr(init)?
+                    }
+                } else {
+                    self.expr(init)?
+                };
                 self.bind_pattern(pat, value)?;
+                if !inherited.is_empty() {
+                    for (name, place) in self
+                        .task_mut()
+                        .frames
+                        .last_mut()
+                        .unwrap()
+                        .last_mut()
+                        .unwrap()
+                        .iter_mut()
+                    {
+                        if !before.contains(name) {
+                            place.read_scopes.extend(inherited.iter().copied());
+                        }
+                    }
+                }
                 Ok(Value::Unit)
             }
             StmtKind::Using { name, init } => {

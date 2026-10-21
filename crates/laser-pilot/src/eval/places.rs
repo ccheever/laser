@@ -98,9 +98,29 @@ impl Evaluator<'_> {
                 .and_then(|p| self.lookup(&p.name.name))
         })
     }
-    pub(super) fn project(&self, mut place: Place, projection: Projection) -> RuntimeResult<Place> {
+    pub(super) fn project(
+        &mut self,
+        mut place: Place,
+        projection: Projection,
+    ) -> RuntimeResult<Place> {
         // @ref LLP 0007#checker-policy-decisions-taken-during-integration--2026-10-21 — P9 permits reading an unmoved sibling
         let value = self.cx.world().heap.inspect_place(&place)?;
+        if let Value::View {
+            place: backing,
+            start,
+            len,
+        } = &value
+        {
+            let Projection::Index(index) = projection else {
+                return Err(Trap::type_error("view index"));
+            };
+            if index >= *len {
+                return Err(Trap::new("E_INDEX_OUT_OF_RANGE", "view index out of range"));
+            }
+            let mut backing = *backing.clone();
+            backing.path.push(Projection::Index(start + index));
+            return Ok(backing);
+        }
         if let Value::Object(r)
         | Value::Frozen(r)
         | Value::Resource(r)
@@ -111,7 +131,14 @@ impl Evaluator<'_> {
             self.cx.world().read(&place)?;
             place.root = r;
             place.path.clear();
-            place.readonly = matches!(value, Value::Frozen(_));
+            if matches!(value, Value::Object(_)) {
+                let scopes = place.read_scopes.clone();
+                let task = self.cx.task;
+                for scope in scopes {
+                    self.cx.world_mut().touch_read(task, scope, r)?;
+                }
+            }
+            place.readonly = matches!(value, Value::Frozen(_)) || !place.read_scopes.is_empty();
         }
         place.path.push(projection);
         Ok(place)

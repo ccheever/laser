@@ -113,6 +113,13 @@ impl Session {
     pub fn world(&self) -> &World {
         self.scheduler.world()
     }
+    pub fn instance_trace(&self, id: u64) -> Vec<Json> {
+        self.world()
+            .instance_traces
+            .get(&id)
+            .cloned()
+            .unwrap_or_default()
+    }
     pub fn generation(&self) -> u64 {
         self.world().generation
     }

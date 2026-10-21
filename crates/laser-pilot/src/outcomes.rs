@@ -27,7 +27,11 @@ impl World {
                 r,
                 Obligation {
                     cap,
-                    recovery: format!("{}:{op}", self.generation),
+                    recovery: if self.domain.contains("/instance-") {
+                        format!("{}:{}:{op}", self.domain, self.generation)
+                    } else {
+                        format!("{}:{op}", self.generation)
+                    },
                     resolver: None,
                 },
             );
