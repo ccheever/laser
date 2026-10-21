@@ -145,3 +145,28 @@ fn old_operands_resolve_only_entry_bindings() {
         &[],
     );
 }
+
+#[test]
+fn postcondition_reads_observe_every_exit_move_state() {
+    for source in [
+        "fn bad(own xs: List<i53>) -> List<i53> ensures xs.len() == 1 { xs }",
+        "fn bad(own xs: List<i53>, flag: bool) -> List<i53> ensures xs.len() == 1 { if flag { return xs }\n [1] }",
+        "fn bad(own xs: List<i53>, x: Option<i53>) -> Option<i53> ensures xs.len() == 1 { let moved = xs\n let n = x?\n Some(n) }",
+        "value type Pair = { rows: List<i53>, keep: i53 }\nfn bad(own p: Pair) -> List<i53> ensures p.rows.len() == 1 { p.rows }",
+    ] {
+        let (_, d) = checked(source);
+        has(&d, "E_USE_AFTER_MOVE");
+    }
+    errors(
+        "fn good(own xs: List<i53>) -> List<i53> ensures old(xs).len() == result.len() { xs }",
+        &[],
+    );
+    errors(
+        "value type Pair = { rows: List<i53>, keep: i53 }\nfn good(own p: Pair) -> List<i53> ensures p.keep == 1 { p.rows }",
+        &[],
+    );
+    errors(
+        "fn good(own xs: List<i53>) -> List<i53> ensures xs.len() == result.len() { xs.clone() }",
+        &[],
+    );
+}

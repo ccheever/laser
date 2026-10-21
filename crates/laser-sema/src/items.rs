@@ -538,6 +538,10 @@ impl Checker<'_> {
                         self.escape_block_result(b);
                     }
                     self.check_live_resources(b.span);
+                    if got != Ty::Never {
+                        self.contract_exit();
+                    }
+                    self.check_postcondition_exits(d);
                 } else if matches!(f.body, FnBody::None) && self.self_ty.is_none() {
                     self.unsupported(i.span, "bodyless user function");
                 }

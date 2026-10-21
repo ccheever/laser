@@ -6,6 +6,49 @@ use laser_syntax::ast::*;
 use std::collections::HashSet;
 
 impl Checker<'_> {
+    pub fn postcondition_read(&mut self, root: DefId, path: Vec<String>, span: laser_core::Span) {
+        if self.contract_context == Some(true)
+            && !self.contract_old
+            && self.predicate_owner == self.current
+        {
+            if let Some(owner) = self.current {
+                self.postcondition_reads
+                    .entry(owner)
+                    .or_default()
+                    .push((root, path, span));
+            }
+        }
+    }
+
+    pub fn contract_exit(&mut self) {
+        if self.contract_context.is_none() && !self.flow.terminated {
+            if let Some(owner) = self
+                .current
+                .filter(|d| self.tables.contracts.contains_key(d))
+            {
+                self.contract_exits
+                    .entry(owner)
+                    .or_default()
+                    .push(self.flow.clone());
+            }
+        }
+    }
+
+    // @ref LLP 0001.002#12-tests-contracts-and-examples — ensures observes every completed exit; old observes entry
+    pub fn check_postcondition_exits(&mut self, owner: DefId) {
+        let exits = self.contract_exits.remove(&owner).unwrap_or_default();
+        for (root, path, span) in self.postcondition_reads.remove(&owner).unwrap_or_default() {
+            if exits.iter().any(|flow| {
+                flow.moved.contains(&root)
+                    || flow.partial_moves.iter().any(|(d, moved)| {
+                        *d == root && (moved.starts_with(&path) || path.starts_with(moved))
+                    })
+            }) {
+                self.error("E_USE_AFTER_MOVE", span, format!("postcondition reads {} after it is moved on an exit; use old(...) for an entry observation", self.tables.def(root).name));
+            }
+        }
+    }
+
     // @ref LLP 0001.002#12-tests-contracts-and-examples — an assertion produces a Boolean, never a function exit
     fn predicate(&mut self, pred: &Expr) {
         let ret = std::mem::replace(&mut self.ret, Ty::Bool);

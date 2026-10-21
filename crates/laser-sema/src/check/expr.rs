@@ -314,6 +314,7 @@ impl Checker<'_> {
             ExprKind::Try(value) => {
                 let t = self.expr(value, None);
                 self.consume(value, &t);
+                self.contract_exit();
                 let continuing = self.flow.clone();
                 self.check_live_resources(e.span);
                 self.flow = continuing;
@@ -566,6 +567,7 @@ impl Checker<'_> {
                     })
                     .unwrap_or(Ty::Unit);
                 self.expect(&ty, &ret, e.span);
+                self.contract_exit();
                 self.check_live_resources(e.span);
                 self.flow.terminated = true;
                 Ty::Never

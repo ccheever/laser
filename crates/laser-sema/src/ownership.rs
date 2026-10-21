@@ -490,6 +490,7 @@ impl Checker<'_> {
             _ => e,
         };
         if let Some((d, path)) = self.field_place(place) {
+            self.postcondition_read(d, path.clone(), e.span);
             if self.flow.partial_moves.iter().any(|(root, moved)| {
                 *root == d && (path.starts_with(moved) || moved.starts_with(&path))
             }) {
@@ -595,6 +596,9 @@ impl Checker<'_> {
         }
     }
     pub fn use_def(&mut self, d: DefId, span: Span) {
+        if !self.projecting {
+            self.postcondition_read(d, vec![], span);
+        }
         if self.flow.moved.contains(&d)
             || (!self.projecting && self.flow.partial_moves.iter().any(|(root, _)| *root == d))
         {
