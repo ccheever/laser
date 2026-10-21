@@ -20,6 +20,7 @@ use std::collections::{HashMap, HashSet};
 type CodecResult = Result<Value, Failure>;
 
 enum Failure {
+    Limit,
     Shape { path: String, expected: String },
     Inexact,
     Flow(Flow),
@@ -46,6 +47,7 @@ impl Failure {
                 json::error(2, vec![Value::string(path), Value::string(expected)])
             }
             Self::Inexact => json::error(3, vec![]),
+            Self::Limit => json::error(1, vec![Value::string("max_work")]),
             Self::Flow(flow) => return Err(flow),
         })
     }
@@ -218,6 +220,7 @@ impl Evaluator<'_> {
                     .into());
                 }
                 Err(Failure::Inexact) => return Err(Trap::type_error("JsonError.Inexact").into()),
+                Err(Failure::Limit) => return Err(Trap::type_error("JsonError.Limit").into()),
             };
             if name == "json.to_value" {
                 return Ok(converted);
@@ -235,17 +238,15 @@ impl Evaluator<'_> {
             }));
             return Ok(Value::Unit);
         }
+        let mut work = json::Work::new(usize::MAX);
         let value = if name == "json.from_value" {
             value
         } else {
             let offset = usize::from(name == "json.decode_in");
-            let mut args = vec![
-                self.intrinsic_arg(operand, offset)?.clone(),
-                self.intrinsic_arg(operand, offset + 1)?.clone(),
-            ];
-            let task = self.cx.task;
-            let result =
-                crate::builtins::invoke(self.cx.world_mut(), task, "json.parse", &mut args)?;
+            let buffer = self.intrinsic_arg(operand, offset)?.clone();
+            let limits = self.intrinsic_arg(operand, offset + 1)?.clone();
+            work = json::Work::new(json::field(self.cx.world(), &limits, "max_work")?.as_index()?);
+            let result = json::parse_with_work(self.cx.world_mut(), &buffer, &limits, &mut work)?;
             if result.is_err() {
                 return Ok(result);
             }
@@ -254,7 +255,7 @@ impl Evaluator<'_> {
             };
             payload.remove(0)
         };
-        match self.decode_at(&ty, value, "$") {
+        match self.decode_at(&ty, value, "$", &mut work) {
             Ok(v) => {
                 if name == "json.decode_in" {
                     let Value::Region(r) = self.intrinsic_arg(operand, 0)? else {
@@ -458,10 +459,24 @@ impl Evaluator<'_> {
         Ok(node(4, vec![Value::List(out)]))
     }
 
-    fn decode_at(&mut self, ty: &Ty, value: Value, path: &str) -> CodecResult {
-        self.decode_inner(ty, value, path).map_err(|e| e.at(path))
+    fn decode_at(
+        &mut self,
+        ty: &Ty,
+        value: Value,
+        path: &str,
+        work: &mut json::Work,
+    ) -> CodecResult {
+        work.charge(1).map_err(|_| Failure::Limit)?;
+        self.decode_inner(ty, value, path, work)
+            .map_err(|e| e.at(path))
     }
-    fn decode_inner(&mut self, ty: &Ty, value: Value, path: &str) -> CodecResult {
+    fn decode_inner(
+        &mut self,
+        ty: &Ty,
+        value: Value,
+        path: &str,
+        work: &mut json::Work,
+    ) -> CodecResult {
         let value = value.unjson().clone();
         let Value::Enum {
             variant, payload, ..
@@ -470,7 +485,7 @@ impl Evaluator<'_> {
             return Err(Failure::shape(path, "JSON Value"));
         };
         match ty {
-            Ty::Region { inner, .. } => return self.decode_at(inner, value, path),
+            Ty::Region { inner, .. } => return self.decode_at(inner, value, path, work),
             Ty::Unit if *variant == 0 => return Ok(Value::Unit),
             Ty::Bool if *variant == 1 => return Ok(payload[0].clone()),
             Ty::Str if *variant == 3 => return Ok(payload[0].clone()),
@@ -516,7 +531,7 @@ impl Evaluator<'_> {
                 }
                 let mut out = vec![];
                 for (i, (ty, v)) in ts.iter().zip(xs).enumerate() {
-                    out.push(self.decode_at(ty, v.clone(), &index_path(path, i))?);
+                    out.push(self.decode_at(ty, v.clone(), &index_path(path, i), work)?);
                 }
                 return Ok(Value::Tuple(out));
             }
@@ -525,14 +540,21 @@ impl Evaluator<'_> {
                 if xs.len() as u64 != *n {
                     return Err(Failure::shape(path, "fixed array length"));
                 }
-                return self.decode_list(elem, xs, path);
+                return self.decode_list(elem, xs, path, work);
             }
-            Ty::Adt { def, args } => return self.decode_adt(*def, args, value, path),
+            Ty::Adt { def, args } => return self.decode_adt(*def, args, value, path, work),
             _ => {}
         }
         Err(Failure::shape(path, "Schema shape"))
     }
-    fn decode_adt(&mut self, def: DefId, args: &[Ty], value: Value, path: &str) -> CodecResult {
+    fn decode_adt(
+        &mut self,
+        def: DefId,
+        args: &[Ty],
+        value: Value,
+        path: &str,
+        work: &mut json::Work,
+    ) -> CodecResult {
         let info = self.program.tables.def(def).clone();
         match if info.span.is_none() {
             info.name.as_str()
@@ -540,15 +562,15 @@ impl Evaluator<'_> {
             ""
         } {
             "Frozen" => {
-                let v = self.decode_at(&args[0], value, path)?;
+                let v = self.decode_at(&args[0], value, path, work)?;
                 return Ok(self.cx.world_mut().heap.frozen(v));
             }
-            "List" => return self.decode_list(&args[0], array(&value)?, path),
+            "List" => return self.decode_list(&args[0], array(&value)?, path, work),
             "Map" | "HashMap" => {
                 let mut entries = vec![];
                 if args[0] == Ty::Str {
                     for (k, v) in object(&value, path)? {
-                        let v = self.decode_at(&args[1], v, &field_path(path, &k))?;
+                        let v = self.decode_at(&args[1], v, &field_path(path, &k), work)?;
                         entries.push(Value::Tuple(vec![Value::string(k), v]));
                     }
                 } else {
@@ -559,8 +581,8 @@ impl Evaluator<'_> {
                             return Err(Failure::shape(&p, "key/value pair"));
                         }
                         entries.push(Value::Tuple(vec![
-                            self.decode_at(&args[0], pair[0].clone(), &index_path(&p, 0))?,
-                            self.decode_at(&args[1], pair[1].clone(), &index_path(&p, 1))?,
+                            self.decode_at(&args[0], pair[0].clone(), &index_path(&p, 0), work)?,
+                            self.decode_at(&args[1], pair[1].clone(), &index_path(&p, 1), work)?,
                         ]));
                     }
                 }
@@ -571,10 +593,12 @@ impl Evaluator<'_> {
                         "hashmap.from_entries"
                     },
                     entries,
+                    work,
                 );
             }
             "Set" | "HashSet" => {
-                let Value::List(xs) = self.decode_list(&args[0], array(&value)?, path)? else {
+                let Value::List(xs) = self.decode_list(&args[0], array(&value)?, path, work)?
+                else {
                     unreachable!()
                 };
                 return self.schema_collection(
@@ -584,13 +608,14 @@ impl Evaluator<'_> {
                         "hashset.from_list"
                     },
                     xs,
+                    work,
                 );
             }
             _ => {}
         }
         if let Some(inner) = self.program.tables.newtype_inners.get(&def).cloned() {
             let inner = self.schema_substitute(def, args, &inner);
-            let v = self.decode_at(&inner, value, path)?;
+            let v = self.decode_at(&inner, value, path, work)?;
             // @ref LLP 0001.000#d4-refinements-are-validation-rules — ingress runs the constructor guard
             return Ok(self.newtype_call(def, "new", &[v])?);
         }
@@ -603,6 +628,8 @@ impl Evaluator<'_> {
                 .get(&def)
                 .cloned()
                 .ok_or_else(|| Trap::type_error("checked record fields"))?;
+            work.charge(input.len().saturating_mul(declared.len()).saturating_mul(2))
+                .map_err(|_| Failure::Limit)?;
             closed(
                 &input,
                 &declared.iter().map(|(n, _)| n.as_str()).collect::<Vec<_>>(),
@@ -618,7 +645,7 @@ impl Evaluator<'_> {
                     .1
                     .clone();
                 let ty = self.schema_substitute(def, args, &ty);
-                fields.push((name, self.decode_at(&ty, v, &p)?));
+                fields.push((name, self.decode_at(&ty, v, &p, work)?));
             }
             return Ok(match info.form.unwrap_or(Form::Value) {
                 Form::Object => self.cx.world_mut().heap.object(def, fields),
@@ -640,6 +667,7 @@ impl Evaluator<'_> {
             .get(&def)
             .cloned()
             .ok_or_else(|| Trap::type_error("checked enum variants"))?;
+        work.charge(variants.len()).map_err(|_| Failure::Limit)?;
         let variant = variants
             .iter()
             .position(|(vd, _)| self.program.tables.def(*vd).name == tag)
@@ -662,7 +690,7 @@ impl Evaluator<'_> {
             }
             for (i, (ty, v)) in types.iter().zip(xs).enumerate() {
                 let ty = self.schema_substitute(def, args, ty);
-                payload.push(self.decode_at(&ty, v.clone(), &index_path(&p, i))?);
+                payload.push(self.decode_at(&ty, v.clone(), &index_path(&p, i), work)?);
             }
         }
         let def = match if info.span.is_none() {
@@ -680,14 +708,28 @@ impl Evaluator<'_> {
             payload,
         })
     }
-    fn decode_list(&mut self, ty: &Ty, xs: &[Value], path: &str) -> CodecResult {
+    fn decode_list(
+        &mut self,
+        ty: &Ty,
+        xs: &[Value],
+        path: &str,
+        work: &mut json::Work,
+    ) -> CodecResult {
         let mut out = vec![];
         for (i, v) in xs.iter().enumerate() {
-            out.push(self.decode_at(ty, v.clone(), &index_path(path, i))?);
+            out.push(self.decode_at(ty, v.clone(), &index_path(path, i), work)?);
         }
         Ok(Value::List(out))
     }
-    fn schema_collection(&mut self, intrinsic: &str, xs: Vec<Value>) -> CodecResult {
+    fn schema_collection(
+        &mut self,
+        intrinsic: &str,
+        xs: Vec<Value>,
+        work: &mut json::Work,
+    ) -> CodecResult {
+        // Ordered insertion and collision checks can inspect every existing key.
+        work.charge(xs.len().saturating_mul(xs.len()))
+            .map_err(|_| Failure::Limit)?;
         let mut args = [
             Value::List(xs),
             Value::Enum {

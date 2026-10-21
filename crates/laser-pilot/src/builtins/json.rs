@@ -154,49 +154,12 @@ pub(super) fn invoke(world: &mut World, name: &str, args: &mut [Value]) -> Runti
             fields: vec![
                 ("max_bytes".into(), Value::size(1 << 20)),
                 ("max_depth".into(), Value::size(64)),
+                ("max_work".into(), Value::size(8 << 20)),
             ],
         })),
         "json.parse" => {
-            let max_bytes = field(world, arg(args, 1)?, "max_bytes")?.as_index()?;
-            let max_depth = field(world, arg(args, 1)?, "max_depth")?
-                .as_index()?
-                .min(512);
-            let len = match arg(args, 0)? {
-                Value::Bytes(b) => b.len(),
-                Value::List(xs) => xs.len(),
-                _ => return Err(Trap::type_error("byte buffer")),
-            };
-            if len > max_bytes {
-                return Ok(Value::err(error(1, vec![Value::string("max_bytes")])));
-            }
-            let data = match arg(args, 0)? {
-                Value::Bytes(b) => b.to_vec(),
-                Value::List(xs) => xs
-                    .iter()
-                    .map(|v| u8::try_from(v.as_int()?).map_err(|_| Trap::type_error("byte")))
-                    .collect::<RuntimeResult<Vec<_>>>()?,
-                _ => unreachable!(),
-            };
-            let Ok(text) = std::str::from_utf8(&data) else {
-                return Ok(Value::err(error(0, vec![Value::size(0)])));
-            };
-            let mut parser = Parser {
-                text,
-                pos: 0,
-                depth: max_depth,
-            };
-            let result = parser.value(world, 0).and_then(|v| {
-                parser.space();
-                if parser.pos == text.len() {
-                    Ok(v)
-                } else {
-                    Err(error(0, vec![Value::size(parser.pos)]))
-                }
-            });
-            Ok(match result {
-                Ok(v) => Value::ok(v),
-                Err(e) => Value::err(e),
-            })
+            let mut work = Work::new(field(world, arg(args, 1)?, "max_work")?.as_index()?);
+            parse_with_work(world, arg(args, 0)?, arg(args, 1)?, &mut work)
         }
         "json.print" => {
             let text = print(world, arg(args, 0)?)?;
@@ -214,12 +177,78 @@ pub(super) fn invoke(world: &mut World, name: &str, args: &mut [Value]) -> Runti
         )),
     }
 }
-struct Parser<'a> {
+// @ref LLP 0001.018#311-data-and-schemas — deterministic work is charged before allocating a parsed or decoded node
+pub(crate) struct Work {
+    remaining: usize,
+}
+impl Work {
+    pub(crate) fn new(remaining: usize) -> Self {
+        Self { remaining }
+    }
+    pub(crate) fn charge(&mut self, units: usize) -> Result<(), Value> {
+        self.remaining = self
+            .remaining
+            .checked_sub(units)
+            .ok_or_else(|| error(1, vec![Value::string("max_work")]))?;
+        Ok(())
+    }
+}
+pub(crate) fn parse_with_work(
+    world: &mut World,
+    buffer: &Value,
+    limits: &Value,
+    work: &mut Work,
+) -> RuntimeResult<Value> {
+    let max_bytes = field(world, limits, "max_bytes")?.as_index()?;
+    let max_depth = field(world, limits, "max_depth")?.as_index()?.min(512);
+    let len = match buffer {
+        Value::Bytes(b) => b.len(),
+        Value::List(xs) => xs.len(),
+        _ => return Err(Trap::type_error("byte buffer")),
+    };
+    if len > max_bytes {
+        return Ok(Value::err(error(1, vec![Value::string("max_bytes")])));
+    }
+    if let Err(error) = work.charge(len) {
+        return Ok(Value::err(error));
+    }
+    let data = match buffer {
+        Value::Bytes(b) => b.to_vec(),
+        Value::List(xs) => xs
+            .iter()
+            .map(|v| u8::try_from(v.as_int()?).map_err(|_| Trap::type_error("byte")))
+            .collect::<RuntimeResult<Vec<_>>>()?,
+        _ => unreachable!(),
+    };
+    let Ok(text) = std::str::from_utf8(&data) else {
+        return Ok(Value::err(error(0, vec![Value::size(0)])));
+    };
+    let mut parser = Parser {
+        text,
+        pos: 0,
+        depth: max_depth,
+        work,
+    };
+    let result = parser.value(world, 0).and_then(|v| {
+        parser.space();
+        if parser.pos == text.len() {
+            Ok(v)
+        } else {
+            Err(error(0, vec![Value::size(parser.pos)]))
+        }
+    });
+    Ok(match result {
+        Ok(v) => Value::ok(v),
+        Err(e) => Value::err(e),
+    })
+}
+struct Parser<'a, 'w> {
+    work: &'w mut Work,
     text: &'a str,
     pos: usize,
     depth: usize,
 }
-impl Parser<'_> {
+impl Parser<'_, '_> {
     fn space(&mut self) {
         while self
             .text
@@ -231,6 +260,7 @@ impl Parser<'_> {
         }
     }
     fn string(&mut self) -> Result<String, Value> {
+        self.work.charge(1)?;
         let start = self.pos;
         self.pos += 1;
         let b = self.text.as_bytes();
@@ -265,6 +295,7 @@ impl Parser<'_> {
         Err(error(0, vec![Value::size(start)]))
     }
     fn value(&mut self, world: &mut World, depth: usize) -> Result<Value, Value> {
+        self.work.charge(1)?;
         self.value_inner(world, depth)
     }
     fn value_inner(&mut self, world: &mut World, depth: usize) -> Result<Value, Value> {

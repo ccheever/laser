@@ -247,3 +247,27 @@ test "schema names" {
 "#,
     );
 }
+
+#[test]
+fn typed_ingress_shares_parse_and_decode_work_budget() {
+    passes(
+        r#"
+test "typed work" {
+    let defaults = json.limits()
+    assert defaults.max_work == 8388608 as size
+    let parse_only = Limits { max_bytes: 1024, max_depth: 8, max_work: 2 }
+    assert json.parse(b"0", parse_only).is_ok()
+    assert json.decode<i53>(b"0", parse_only) == Err(JsonError.Limit { what: "max_work" })
+    let collection_limit = { ..parse_only, max_work: 14 }
+    assert json.decode<Set<i53>>(b"[1,2]", collection_limit) == Err(JsonError.Limit { what: "max_work" })
+    let collection_ok = { ..collection_limit, max_work: 15 }
+    assert json.decode<Set<i53>>(b"[1,2]", collection_ok).unwrap().len() == 2 as size
+    let enough = { ..parse_only, max_work: 3 }
+    assert json.decode<i53>(b"0", enough).unwrap() == 0
+    region r {
+        assert json.decode_in<i53>(r, b"0", parse_only) == Err(JsonError.Limit { what: "max_work" })
+    }
+}
+"#,
+    );
+}
