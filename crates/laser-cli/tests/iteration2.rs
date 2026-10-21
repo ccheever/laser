@@ -372,7 +372,8 @@ fn rust_spelling_fixtures_name_the_versioned_divergence_ledger() {
     assert_eq!(result.stdout, laser(&["query", "divergences"]).stdout);
     let ledger = record(&result);
     let entries = array(&ledger, "items");
-    assert_eq!(entries.len(), 29);
+    // The syntax lane added D030–D033 for the composition surface.
+    assert_eq!(entries.len(), 33);
     for (name, id, replacement) in [
         ("vec", "D020", "List<T>"),
         ("string", "D021", "string"),

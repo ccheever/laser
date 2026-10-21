@@ -174,6 +174,14 @@ pub(crate) fn execute(
             c.summary("check", started, out);
             Ok(i32::from(c.errors() != 0))
         }
+        Command::CheckStubBodies(file) => {
+            let started = Instant::now();
+            let c = crate::stub_bodies::load(&file)?;
+            c.diagnostics(out);
+            c.enforcement(out);
+            c.summary("check", started, out);
+            Ok(i32::from(c.errors() != 0))
+        }
         Command::Run(path, target, _) => run_program(&path, &target, out),
         Command::Test(path, filter) => test_program(&path, filter.as_deref(), out),
         Command::Fmt(paths, check) => format::execute(&paths, check, out),

@@ -1,0 +1,107 @@
+//! Formatting applies only the checker's mechanical redundant-mode proposal.
+use crate::commands::Compilation;
+use laser_core::{Diagnostic, FileId, diag::Diagnostics};
+use laser_syntax::ast::File;
+
+// @ref LLP 0001.019#2-read-only-access-a-read-mode-enforced-by-what-the-scope-touched — handle-free read is canonicalized to default mode
+pub(crate) fn apply(c: &mut Compilation) {
+    let mut diagnostics = Diagnostics::new();
+    // Formatting remains useful on incomplete programs. Only a positive checker
+    // proposal authorizes removing a mode; failed inference cannot do so.
+    if crate::backend::call("semantic checker", || {
+        laser_sema::check_package_with_paths(&c.files, &c.module_paths, &mut diagnostics)
+    })
+    .is_err()
+    {
+        return;
+    }
+    for file in &mut c.files {
+        let source = c.inputs.sources.get(file.file);
+        if let Some(rewritten) = rewrite(file.file, &source.text, &diagnostics.items) {
+            *file = rewritten;
+        }
+    }
+}
+fn rewrite(file: FileId, source: &str, diagnostics: &[Diagnostic]) -> Option<File> {
+    let mut edits = diagnostics
+        .iter()
+        .filter(|d| d.code == "W_READ_REDUNDANT")
+        .filter_map(|d| d.rewrite.as_ref())
+        .filter(|r| !r.edits.is_empty() && r.edits.iter().all(|e| e.span.file == file))
+        .flat_map(|r| r.edits.iter())
+        .collect::<Vec<_>>();
+    if edits.is_empty() {
+        return None;
+    }
+    edits.sort_by_key(|e| (e.span.start, e.span.end, &e.text));
+    edits.dedup();
+    if edits.windows(2).any(|w| w[0].span.end > w[1].span.start) {
+        return None;
+    }
+    let mut text = source.to_string();
+    for edit in edits.into_iter().rev() {
+        let a = edit.span.start as usize;
+        let b = edit.span.end as usize;
+        if a > b || b > text.len() || !text.is_char_boundary(a) || !text.is_char_boundary(b) {
+            return None;
+        }
+        text.replace_range(a..b, &edit.text);
+    }
+    let mut diagnostics = Diagnostics::new();
+    let (parsed, _) = laser_syntax::parse_file(file, &text, 0, &mut diagnostics);
+    (!diagnostics.has_errors()).then_some(parsed)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use laser_core::{
+        Span,
+        diag::{Rewrite, RewriteEdit},
+    };
+    fn proposal(file: FileId, a: usize, b: usize, text: &str) -> Diagnostic {
+        let span = Span::new(file, a as u32, b as u32);
+        Diagnostic::warning("W_READ_REDUNDANT", span, "handle-free value").with_rewrite(Rewrite {
+            edits: vec![RewriteEdit {
+                span,
+                text: text.into(),
+            }],
+            explains: "use default mode".into(),
+        })
+    }
+    #[test]
+    fn only_redundant_read_proposals_are_applied_and_multiple_edits_keep_offsets() {
+        let source = "#[id(\"kept\")]\nfn f(read x: i53, read y: i53) -> i53 { x + y }";
+        let a = source.find("read x").unwrap();
+        let b = source.find("read y").unwrap();
+        let diagnostics = vec![
+            proposal(FileId(0), a, a + 5, ""),
+            proposal(FileId(0), b, b + 5, ""),
+        ];
+        let printed = laser_syntax::print_file(&rewrite(FileId(0), source, &diagnostics).unwrap());
+        assert!(!printed.contains("read "));
+        assert!(printed.contains("fn f(x: i53, y: i53)"));
+        assert!(printed.contains("kept"));
+        assert!(rewrite(FileId(1), source, &diagnostics).is_none());
+        let mut unrelated = diagnostics.clone();
+        for d in &mut unrelated {
+            d.code = "E_READ_WRITE";
+        }
+        assert!(rewrite(FileId(0), source, &unrelated).is_none());
+    }
+    #[test]
+    fn conflicting_invalid_or_unparseable_proposals_leave_source_untouched() {
+        let source = "fn f(read x: i53) {}";
+        let a = source.find("read").unwrap();
+        for diagnostics in [
+            vec![
+                proposal(FileId(0), a, a + 5, ""),
+                proposal(FileId(0), a + 1, a + 5, ""),
+            ],
+            vec![proposal(FileId(0), 0, source.len() + 1, "")],
+            vec![proposal(FileId(0), a, a + 5, "{")],
+        ] {
+            assert!(rewrite(FileId(0), source, &diagnostics).is_none());
+        }
+    }
+}

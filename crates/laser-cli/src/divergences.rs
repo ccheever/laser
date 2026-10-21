@@ -14,9 +14,3 @@ pub(crate) fn items() -> Vec<Json> {
         })
         .collect()
 }
-pub(crate) fn human(id: &str) -> String {
-    match LEDGER.iter().find(|d| d.id == id) {
-        Some(d) => format!("(divergence {id}: {})", d.laser),
-        None => format!("(divergence {id}: not in the ledger)"),
-    }
-}

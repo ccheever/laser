@@ -93,16 +93,7 @@ impl<'a> Output<'a> {
             return;
         }
         if self.human {
-            let mut message = diagnostic.to_human(sources);
-            // Read the record so this also builds before core adds the typed field.
-            if let Some(id) = diagnostic
-                .to_json(sources, revision)
-                .get("divergence")
-                .and_then(Json::as_str)
-            {
-                message.push(' ');
-                message.push_str(&crate::divergences::human(id));
-            }
+            let message = diagnostic.to_human(sources);
             self.text(&message);
             let source = sources.get(diagnostic.span.file);
             let pos = source.pos(diagnostic.span.start);

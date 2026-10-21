@@ -1,5 +1,18 @@
 //! @ref LLP 0001.003#21-the-diagnostic-record — every stable code has an embedded explanation
 pub const PAGES: &[(&str, &str)] = &[
+    ("E_READ_WRITE", include_str!("E_READ_WRITE.md")),
+    ("E_READ_ESCAPE", include_str!("E_READ_ESCAPE.md")),
+    ("W_READ_REDUNDANT", include_str!("W_READ_REDUNDANT.md")),
+    ("E_VIEW_ORIGIN", include_str!("E_VIEW_ORIGIN.md")),
+    (
+        "E_CAPTURE_AUTHORITY",
+        include_str!("E_CAPTURE_AUTHORITY.md"),
+    ),
+    ("E_AMBIGUOUS_FROM", include_str!("E_AMBIGUOUS_FROM.md")),
+    (
+        "E_OBJECT_ACROSS_INSTANCE",
+        include_str!("E_OBJECT_ACROSS_INSTANCE.md"),
+    ),
     ("E_RESULT_DISCARDED", include_str!("E_RESULT_DISCARDED.md")),
     ("E_INFERENCE_BUDGET", include_str!("E_INFERENCE_BUDGET.md")),
     ("E_CONTRACT", include_str!("E_CONTRACT.md")),
