@@ -1,0 +1,11 @@
+//! mode: test
+//! expect: ok
+//! note: LLP 0007 items 6–7; LLP 0001.002 §9.2: lexical provision and test fakes.
+//! status: unverified
+
+fn hello() ! {io} uses console { console.print("hello") }
+test "provided console" {
+  let caps = Caps.fake()
+  provide caps.console as console { hello() }
+  assert caps.console.output() == ["hello"]
+}

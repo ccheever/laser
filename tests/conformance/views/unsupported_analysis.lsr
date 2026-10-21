@@ -1,0 +1,10 @@
+//! mode: check
+//! expect: error E_UNSUPPORTED
+//! note: LLP 0007 item 10: analyses beyond straight-line escape are labelled unsupported.
+//! status: unverified
+
+async fn work(xs: []i53, flag: bool) {
+ let f = if flag { || xs[0] } else { || 0 }
+ await yield_now()
+ assert f() == 1
+}

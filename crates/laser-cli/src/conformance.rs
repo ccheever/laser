@@ -1,0 +1,453 @@
+//! @ref LLP 0007#acceptance-list — independent fixtures, all failures in one run
+use crate::output::record;
+use laser_core::Json;
+use std::{
+    collections::BTreeMap,
+    fs,
+    path::{Path, PathBuf},
+    process::Command,
+};
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Expectation {
+    Ok,
+    Error(String, Option<(u32, u32)>),
+    Trap(String),
+    Incomplete,
+}
+#[derive(Clone, Debug)]
+pub struct Fixture {
+    pub path: PathBuf,
+    pub area: String,
+    pub name: String,
+    pub mode: String,
+    pub expect: Vec<Expectation>,
+    pub unverified: bool,
+}
+
+fn expectation(text: &str) -> Result<Expectation, String> {
+    if text == "ok" {
+        return Ok(Expectation::Ok);
+    }
+    if text == "incomplete" {
+        return Ok(Expectation::Incomplete);
+    }
+    if let Some(code) = text.strip_prefix("trap ") {
+        if valid_code(code) {
+            return Ok(Expectation::Trap(code.into()));
+        }
+    }
+    if let Some(code) = text.strip_prefix("error ") {
+        let (code, location) = if let Some((code, loc)) = code.split_once('@') {
+            let (line, col) = loc.split_once(':').ok_or("expected @line:col")?;
+            let line = line.parse::<u32>().map_err(|_| "invalid line")?;
+            let col = col.parse::<u32>().map_err(|_| "invalid column")?;
+            if line == 0 || col == 0 {
+                return Err("locations are one-based".into());
+            }
+            (code, Some((line, col)))
+        } else {
+            (code, None)
+        };
+        if valid_code(code) {
+            return Ok(Expectation::Error(code.into(), location));
+        }
+    }
+    Err(format!("invalid expectation `{text}`"))
+}
+fn valid_code(code: &str) -> bool {
+    code.starts_with("E_")
+        && code[2..]
+            .chars()
+            .all(|c| c.is_ascii_uppercase() || c == '_')
+        && code.len() > 2
+}
+
+pub fn parse_fixture(path: PathBuf, root: &Path, text: &str) -> Result<Fixture, String> {
+    let mut mode = None;
+    let mut expect = Vec::new();
+    let mut note = false;
+    let mut unverified = false;
+    for line in text.lines() {
+        if line.trim().is_empty() {
+            continue;
+        }
+        let Some(header) = line.strip_prefix("//! ") else {
+            break;
+        };
+        if let Some(value) = header.strip_prefix("mode: ") {
+            if mode.is_some() || !matches!(value, "check" | "run" | "test") {
+                return Err("invalid or duplicate mode".into());
+            }
+            mode = Some(value.to_string());
+        } else if let Some(value) = header.strip_prefix("expect: ") {
+            expect.push(expectation(value)?);
+        } else if let Some(value) = header.strip_prefix("note: ") {
+            note |= !value.is_empty();
+        } else if header == "status: unverified" {
+            unverified = true;
+        } else {
+            return Err(format!("unknown fixture header `{header}`"));
+        }
+    }
+    if expect.is_empty() || !note {
+        return Err("fixture requires expect and note headers".into());
+    }
+    if expect.len() > 1 && !expect.iter().all(|e| matches!(e, Expectation::Error(..))) {
+        return Err("only error expectations may repeat".into());
+    }
+    let relative = path.strip_prefix(root).unwrap_or(&path);
+    let area = relative
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."))
+        .to_string_lossy()
+        .replace('\\', "/");
+    let name = path
+        .file_stem()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .into_owned();
+    Ok(Fixture {
+        path,
+        area,
+        name,
+        mode: mode.ok_or("fixture requires mode header")?,
+        expect,
+        unverified,
+    })
+}
+
+pub fn discover(root: &Path) -> Result<Vec<Fixture>, String> {
+    let mut paths = Vec::new();
+    let mut errors = Vec::new();
+    fn walk(path: &Path, paths: &mut Vec<PathBuf>, errors: &mut Vec<String>) {
+        match fs::symlink_metadata(path) {
+            Ok(m) if m.file_type().is_symlink() => {
+                errors.push(format!("{}: fixture symlink refused", path.display()))
+            }
+            Ok(m) if m.is_dir() => match fs::read_dir(path) {
+                Ok(entries) => {
+                    for entry in entries {
+                        match entry {
+                            Ok(e) => walk(&e.path(), paths, errors),
+                            Err(e) => errors.push(e.to_string()),
+                        }
+                    }
+                }
+                Err(e) => errors.push(format!("{}: {e}", path.display())),
+            },
+            Ok(m) if m.is_file() && path.extension().is_some_and(|e| e == "lsr") => {
+                paths.push(path.to_path_buf())
+            }
+            Ok(_) => {}
+            Err(e) => errors.push(format!("{}: {e}", path.display())),
+        }
+    }
+    walk(root, &mut paths, &mut errors);
+    paths.sort();
+    let mut fixtures = Vec::new();
+    for path in paths {
+        match fs::read_to_string(&path)
+            .map_err(|e| e.to_string())
+            .and_then(|text| parse_fixture(path.clone(), root, &text))
+        {
+            Ok(f) => fixtures.push(f),
+            Err(e) => errors.push(format!("{}: {e}", path.display())),
+        }
+    }
+    if errors.is_empty() {
+        Ok(fixtures)
+    } else {
+        Err(errors.join("\n"))
+    }
+}
+
+fn expect_text(expect: &Expectation) -> String {
+    match expect {
+        Expectation::Ok => "ok".into(),
+        Expectation::Incomplete => "incomplete".into(),
+        Expectation::Trap(c) => format!("trap {c}"),
+        Expectation::Error(c, p) => format!(
+            "error {c}{}",
+            p.map(|(l, c)| format!("@{l}:{c}")).unwrap_or_default()
+        ),
+    }
+}
+pub fn listing(fixtures: &[Fixture], revision: &str) -> Vec<Json> {
+    let mut areas = BTreeMap::<String, i64>::new();
+    let mut modes = BTreeMap::<String, i64>::new();
+    let mut expectations = BTreeMap::<String, i64>::new();
+    let items = fixtures
+        .iter()
+        .map(|f| {
+            *areas.entry(f.area.clone()).or_default() += 1;
+            *modes.entry(f.mode.clone()).or_default() += 1;
+            for e in &f.expect {
+                *expectations.entry(expect_text(e)).or_default() += 1;
+            }
+            let mut r = Json::object();
+            r.set("area", f.area.clone());
+            r.set("name", f.name.clone());
+            r.set("mode", f.mode.clone());
+            r.set(
+                "expect",
+                Json::Array(
+                    f.expect
+                        .iter()
+                        .map(|e| Json::from(expect_text(e)))
+                        .collect(),
+                ),
+            );
+            r.set(
+                "status",
+                if f.unverified {
+                    "unverified"
+                } else {
+                    "verified"
+                },
+            );
+            r
+        })
+        .collect();
+    let counts = |map: BTreeMap<String, i64>| {
+        let mut r = Json::object();
+        for (key, n) in map {
+            r.set(key, n);
+        }
+        r
+    };
+    let mut r = record("query", revision);
+    r.set("query", "fixtures");
+    r.set("items", Json::Array(items));
+    r.set("total", fixtures.len());
+    r.set(
+        "unverified",
+        fixtures.iter().filter(|f| f.unverified).count(),
+    );
+    r.set("areas", counts(areas));
+    r.set("modes", counts(modes));
+    r.set("expectations", counts(expectations));
+    vec![r]
+}
+
+pub fn normalize(value: &Json) -> Json {
+    match value {
+        Json::Object(fields) => {
+            let mut fields = fields
+                .iter()
+                .filter(|(key, _)| key != "revision" && key != "elapsed_ms")
+                .map(|(k, v)| (k.clone(), normalize(v)))
+                .collect::<Vec<_>>();
+            fields.sort_by(|a, b| a.0.cmp(&b.0));
+            Json::Object(fields)
+        }
+        Json::Array(items) => Json::Array(items.iter().map(normalize).collect()),
+        value => value.clone(),
+    }
+}
+fn records(text: &str) -> Result<Vec<Json>, String> {
+    text.lines()
+        .filter(|line| !line.trim().is_empty())
+        .enumerate()
+        .map(|(n, line)| {
+            let value = Json::parse(line).map_err(|e| format!("stdout line {}: {e:?}", n + 1))?;
+            if value.as_object().is_none() {
+                return Err(format!("stdout line {} is not an object", n + 1));
+            }
+            Ok(normalize(&value))
+        })
+        .collect()
+}
+pub fn compare(fixture: &Fixture, exit: i32, stdout: &str) -> Result<(), String> {
+    let actual = records(stdout)?;
+    let field =
+        |r: &Json, key: &str, expected: &str| r.get(key).and_then(Json::as_str) == Some(expected);
+    let mut errors = Vec::new();
+    if fixture
+        .expect
+        .iter()
+        .all(|e| matches!(e, Expectation::Error(..)))
+    {
+        if exit != 1 {
+            errors.push(format!("expected exit 1, got {exit}"));
+        }
+        let mut diags = actual
+            .iter()
+            .filter(|r| field(r, "kind", "diagnostic") && field(r, "severity", "error"))
+            .collect::<Vec<_>>();
+        for e in &fixture.expect {
+            let Expectation::Error(code, position) = e else {
+                unreachable!()
+            };
+            if let Some(index) = diags.iter().position(|d| {
+                field(d, "code", code)
+                    && position.is_none_or(|(line, col)| {
+                        d.get("span")
+                            .and_then(|s| s.get("start"))
+                            .and_then(Json::as_array)
+                            .is_some_and(|p| {
+                                p.len() == 2
+                                    && p[0].as_i64() == Some(line as i64)
+                                    && p[1].as_i64() == Some(col as i64)
+                            })
+                    })
+            }) {
+                diags.remove(index);
+            } else {
+                errors.push(format!("missing {}", expect_text(e)));
+            }
+        }
+        for d in diags {
+            errors.push(format!("unexpected diagnostic {}", d.to_string_compact()));
+        }
+    } else {
+        let expected = &fixture.expect[0];
+        let expected_exit = if *expected == Expectation::Ok { 0 } else { 1 };
+        if exit != expected_exit {
+            errors.push(format!("expected exit {expected_exit}, got {exit}"));
+        }
+        match expected {
+            Expectation::Ok => {
+                if actual.iter().any(|r| {
+                    (field(r, "kind", "diagnostic") && field(r, "severity", "error"))
+                        || r.get("status").and_then(Json::as_str).is_some_and(|s| {
+                            matches!(
+                                s,
+                                "failed" | "trap" | "incomplete" | "error" | "not_implemented"
+                            )
+                        })
+                }) {
+                    errors.push("expected success, got an error or non-success result".into());
+                }
+                let terminal = match fixture.mode.as_str() {
+                    "check" => actual.iter().any(|r| {
+                        field(r, "kind", "summary")
+                            && field(r, "command", "check")
+                            && r.get("errors").and_then(Json::as_i64) == Some(0)
+                    }),
+                    "run" => actual
+                        .iter()
+                        .any(|r| field(r, "kind", "run") && field(r, "status", "ok")),
+                    _ => actual
+                        .iter()
+                        .any(|r| field(r, "kind", "test") && field(r, "status", "passed")),
+                };
+                if !terminal {
+                    errors.push("missing successful terminal result".into());
+                }
+            }
+            Expectation::Trap(code) => {
+                if !actual
+                    .iter()
+                    .any(|r| field(r, "kind", "trap") && field(r, "code", code))
+                {
+                    errors.push(format!("missing trap {code}"));
+                }
+                if !actual.iter().any(|r| {
+                    (field(r, "kind", "run") && field(r, "status", "trap"))
+                        || (field(r, "kind", "test")
+                            && (field(r, "status", "failed") || field(r, "status", "trap")))
+                }) {
+                    errors.push("missing failed terminal result after trap".into());
+                }
+            }
+            Expectation::Incomplete => {
+                if !actual.iter().any(|r| field(r, "status", "incomplete")) {
+                    errors.push("missing incomplete result".into());
+                }
+            }
+            Expectation::Error(..) => unreachable!(),
+        }
+    }
+    if fixture.mode != "check" {
+        let expected_path = fixture.path.with_extension("expected.jsonl");
+        match fs::read_to_string(&expected_path)
+            .map_err(|e| format!("{}: {e}", expected_path.display()))
+            .and_then(|s| records(&s))
+        {
+            Ok(expected) if actual != expected => errors.push(format!(
+                "stdout differs\nexpected: {}\nactual: {}",
+                Json::Array(expected).to_string_compact(),
+                Json::Array(actual).to_string_compact()
+            )),
+            Ok(_) => {}
+            Err(e) => errors.push(e),
+        }
+    }
+    if errors.is_empty() {
+        Ok(())
+    } else {
+        Err(errors.join("\n"))
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct Report {
+    pub passed: usize,
+    pub unverified: usize,
+    pub failures: Vec<String>,
+}
+pub fn run_directory(binary: &Path, root: &Path) -> Result<Report, String> {
+    run_directory_with(root, |fixture| {
+        let result = Command::new(binary)
+            .arg(&fixture.mode)
+            .arg(&fixture.path)
+            .output()
+            .map_err(|e| e.to_string())?;
+        let stdout = String::from_utf8(result.stdout).map_err(|e| e.to_string())?;
+        Ok((result.status.code().unwrap_or(-1), stdout))
+    })
+}
+pub fn run_directory_with(
+    root: &Path,
+    mut execute: impl FnMut(&Fixture) -> Result<(i32, String), String>,
+) -> Result<Report, String> {
+    let fixtures = discover(root)?;
+    if fixtures.is_empty() {
+        return Err(format!("{}: no conformance fixtures found", root.display()));
+    }
+    let mut report = Report::default();
+    for fixture in fixtures {
+        if fixture.unverified {
+            report.unverified += 1;
+            continue;
+        }
+        match execute(&fixture).and_then(|(exit, stdout)| {
+            compare(&fixture, exit, &stdout)?;
+            if fixture.area == "determinism" {
+                let replay = execute(&fixture)?;
+                if replay != (exit, stdout) {
+                    return Err("deterministic replay differed byte-for-byte".into());
+                }
+            }
+            Ok(())
+        }) {
+            Ok(()) => report.passed += 1,
+            Err(e) => report
+                .failures
+                .push(format!("{}: {e}", fixture.path.display())),
+        }
+    }
+    Ok(report)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn normalization_erases_only_volatile_fields_and_ignores_key_order() {
+        let a = Json::parse(r#"{"revision":"x","nested":{"x":1,"elapsed_ms":50},"status":"ok"}"#)
+            .unwrap();
+        let b = Json::parse(r#"{"status":"ok","nested":{"x":1}}"#).unwrap();
+        assert_eq!(normalize(&a), normalize(&b));
+    }
+    #[test]
+    fn repeated_diagnostics_are_a_multiset_and_positions_matter() {
+        let text = "//! mode: check\n//! expect: error E_TYPE_MISMATCH@4:2\n//! expect: error E_TYPE_MISMATCH\n//! note: synthetic\n";
+        let fixture = parse_fixture("x.lsr".into(), Path::new("."), text).unwrap();
+        let d = r#"{"kind":"diagnostic","severity":"error","code":"E_TYPE_MISMATCH","span":{"start":[4,2]}}"#;
+        assert!(compare(&fixture, 1, &format!("{d}\n{d}\n")).is_ok());
+        assert!(compare(&fixture, 1, d).is_err());
+    }
+}

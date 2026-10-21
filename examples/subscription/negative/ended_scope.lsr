@@ -1,0 +1,15 @@
+//! mode: run
+//! expect: ok
+//! note: LLP 0001.002 §§8.8, 17.1: ended handles return Err(Closed), observed in resource trace.
+//! status: unverified
+
+fn main() {
+  let scope = Scope.new()
+  let handle = scope.handle()
+  scope.close()
+  match handle.spawn(async { () }) {
+    Err(Closed) => (),
+    Ok(task) => { task.close()
+      assert false },
+  }
+}

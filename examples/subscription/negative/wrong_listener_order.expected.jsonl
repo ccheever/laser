@@ -1,0 +1,2 @@
+{"kind":"trap","code":"E_ASSERT_FAILED"}
+{"kind":"test","name":"seeded reversed listener fails","status":"failed","message":""}

@@ -1,0 +1,2 @@
+{"kind":"trap","code":"E_DIVIDE_BY_ZERO"}
+{"kind":"run","status":"trap"}

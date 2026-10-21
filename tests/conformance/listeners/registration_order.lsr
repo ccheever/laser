@@ -1,0 +1,18 @@
+//! mode: test
+//! expect: ok
+//! note: LLP 0007 item 15: delivery uses registration order, never reverse order.
+//! status: unverified
+
+object type Listener = { open: bool, callback: fn() ! {io} }
+fn deliver(listeners: List<Listener>) {
+  let snapshot = listeners.clone()
+  for listener in snapshot { if listener.open { listener.callback() } }
+}
+test "registration order" {
+  let caps = Caps.fake()
+  let console = caps.console
+  let a = Listener { open: true, callback: || console.print("A") }
+  let b = Listener { open: true, callback: || console.print("B") }
+  deliver([a, b])
+  assert caps.console.output() == ["A", "B"]
+}

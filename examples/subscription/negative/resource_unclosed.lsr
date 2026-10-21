@@ -1,0 +1,6 @@
+//! mode: check
+//! expect: error E_RESOURCE_UNCLOSED
+//! note: LLP 0001.002 §8.8: ownership requires an explicit close or using.
+//! status: unverified
+
+fn main() { let scope = Scope.new() }

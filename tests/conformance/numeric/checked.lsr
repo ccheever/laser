@@ -1,0 +1,6 @@
+//! mode: run
+//! expect: ok
+//! note: LLP 0001.002 §6: checked_add reports absence without overflowing.
+//! status: unverified
+
+fn main() { assert 9007199254740991.checked_add(1).is_none() }

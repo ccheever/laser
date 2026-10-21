@@ -1,0 +1,11 @@
+//! mode: run
+//! expect: trap E_ASSERT_FAILED
+//! note: LLP 0001.002 §10; LLP 0007 item 17: partial writes invalidate the domain; paired session refuses reentry.
+//! status: unverified
+
+object type State = { n: i53 }
+const shared = State { n: 0 }
+fn mutate() { shared.n = 1
+  assert false }
+fn read_state() -> i53 { shared.n }
+fn main() { mutate() }

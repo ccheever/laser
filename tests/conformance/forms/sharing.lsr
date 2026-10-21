@@ -1,0 +1,10 @@
+//! mode: run
+//! expect: ok
+//! note: LLP 0007 item 9; LLP 0001.002 §8.1: object aliases share mutation.
+//! status: unverified
+
+object type Cell = { n: i53 }
+fn main() { let a = Cell { n: 1 }
+ let b = a
+ b.n = 2
+ assert a.n == 2 }

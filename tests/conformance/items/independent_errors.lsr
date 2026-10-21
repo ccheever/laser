@@ -1,0 +1,8 @@
+//! mode: check
+//! expect: error E_UNRESOLVED_NAME
+//! expect: error E_UNRESOLVED_NAME
+//! note: LLP 0007 item 4: report both independent bad function bodies.
+//! status: unverified
+
+fn first() { missing_first() }
+fn second() { missing_second() }

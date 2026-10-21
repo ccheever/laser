@@ -1,0 +1,6 @@
+//! mode: check
+//! expect: ok
+//! note: LLP 0007 item 5; LLP 0001.002 §9: private io effects are inferred.
+//! status: unverified
+
+fn output(console: Console) { console.print("hello") }

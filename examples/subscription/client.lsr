@@ -1,0 +1,221 @@
+// Independent oracle for LLP 0001.002 §17.1, written before checker acceptance.
+// exact2 app.ts:31–44 supplies the generation fence; this fixed message format
+// exercises lifecycle behavior without inventing a JSON library.
+
+pub frozen type Row = { key: string }
+value type Message = { seq: i53, rows: List<Row> }
+pub enum DecodeError { Utf8, Header, Sequence, Row }
+pub enum Link { Online, Closed }
+frozen type PendingWrite = { key: string, generation: i53 }
+
+pub object type Listener = {
+  on_change: fn(Frozen<List<Row>>) ! {io},
+  open: bool,
+}
+
+pub object type Watch = {
+  query: string,
+  generation: i53,
+  sequence: i53,
+  listeners: List<Listener>,
+}
+
+pub object type ClientState = {
+  link: Link,
+  watches: Map<string, Watch>,
+  pending: List<PendingWrite>,
+}
+
+pub object type Client = {
+  state: ClientState,
+  scope: Handle<Scope>,
+  net: Net,
+  clock: Clock,
+}
+
+pub resource Subscription {
+  client: Client,
+  watch: Watch,
+  listener: Listener,
+  task: Task<()>,
+  fn close(own self) ! {alloc, async, trap}
+}
+
+// @ref LLP 0001.002#11-async-tasks-and-cancellation — task-local cleanup owns cancellation
+// Cancellation unwinds this task-local owner even when its fetch is pending.
+resource Registration {
+  client: Client,
+  watch: Watch,
+  listener: Listener,
+  fn close(own self) ! {alloc, trap}
+}
+
+pub fn create_client(scope: Handle<Scope>, net: Net, clock: Clock) -> Client ! {alloc} {
+  let state = ClientState {
+    link: Link.Online,
+    watches: Map.empty(),
+    pending: List.empty(),
+  }
+  Client { state, scope, net, clock }
+}
+
+impl Listener {
+  pub fn close(self) ! {} {
+    self.open = false
+    self.on_change = |rows: Frozen<List<Row>>| ()
+  }
+}
+
+// @ref LLP 0001.002#171-the-m0-slice-one-live-subscription — close detaches captures before drain
+fn detach(client: Client, watch: Watch, listener: Listener) {
+  listener.close()
+  // Drop captured subscriber state immediately, independently of I/O retirement.
+  let mut remaining: List<Listener> = List.empty()
+  for candidate in watch.listeners {
+    if candidate.open { remaining.push(candidate) }
+  }
+  watch.listeners = remaining
+  if watch.listeners.is_empty() {
+    watch.generation += 1
+    // An older task's cleanup must not remove a replacement watch for this key.
+    match client.state.watches.get(watch.query) {
+      Some(current) => { if current == watch { client.state.watches.remove(watch.query) } },
+      None => (),
+    }
+  }
+}
+
+impl Registration {
+  fn close(own self) ! {alloc, trap} {
+    detach(self.client, self.watch, self.listener)
+  }
+}
+
+impl Subscription {
+  fn close(own self) ! {alloc, async, trap} {
+    detach(self.client, self.watch, self.listener)
+    self.task.cancel()
+    self.task.close()
+  }
+}
+
+pub fn unsubscribe(own sub: Subscription) ! {alloc, async, trap} {
+  sub.close()
+}
+
+pub fn listener_count(client: Client) -> size ! {alloc, trap} {
+  let mut count: size = 0
+  for watch in client.state.watches.values() { count += watch.listeners.len() }
+  count
+}
+
+// A copied delivery list prevents callbacks that close other registrations from
+// invalidating iteration. Check open immediately before each callback.
+// @ref LLP 0001.002#83-borrows-are-second-class-the-one-rule — callbacks cannot invalidate the delivery list
+fn deliver(watch: Watch, rows: Frozen<List<Row>>) {
+  let delivery = watch.listeners.clone()
+  for listener in delivery {
+    if listener.open {
+      let callback = listener.on_change.clone()
+      callback(rows)
+    }
+  }
+}
+
+// @ref LLP 0001.002#171-the-m0-slice-one-live-subscription — stale generations cannot publish
+pub fn apply_update(watch: Watch, generation: i53, seq: i53, rows: Frozen<List<Row>>) ! {alloc, io, trap} {
+  if generation != watch.generation || seq <= watch.sequence { return }
+  watch.sequence = seq
+  deliver(watch, rows)
+}
+
+pub fn observe(client: Client, own query: string, listener: Listener) -> Result<Subscription, Closed> ! {alloc, io, async, trap} {
+  if !client.scope.is_open() { return Err(Closed) }
+  let watch = match client.state.watches.get(query) {
+    Some(watch) => watch,
+    None => {
+      let watch = Watch { query: query.clone(), generation: 0, sequence: -1, listeners: List.empty() }
+      client.state.watches.insert(query.clone(), watch)
+      watch
+    },
+  }
+  listener.open = true
+  watch.listeners.push(listener)
+  // Starting a newer observation supersedes reads already submitted for it.
+  watch.generation += 1
+  let net = client.net
+  let task = client.scope.spawn(async {
+    using registration = Registration { client, watch, listener }
+    while listener.open {
+      let generation = watch.generation
+      let request = Request { method: "GET", url: watch.query, body: b"" }
+      let response = await net.fetch(request)
+      if !listener.open { break }
+      if generation != watch.generation { continue }
+      match response {
+        Err(NetError.Cancelled) => break,
+        Err(NetError.Closed) => break,
+        Err(_) => { await yield_now() },
+        Ok(response) => {
+          if response.status == 200 {
+            region scratch {
+              match decode(response.body, scratch) {
+                Err(_) => (),
+                Ok(message) => {
+                  let retained = promote(message)
+                  let seq = retained.seq
+                  let rows = Frozen.new(retained.rows)
+                  apply_update(watch, generation, seq, rows)
+                },
+              }
+            }
+          }
+        },
+      }
+    }
+  })
+  match task {
+    Ok(task) => Ok(Subscription { client, watch, listener, task }),
+    Err(_) => { detach(client, watch, listener)
+      Err(Closed) },
+  }
+}
+
+// seq=<nonnegative i53> followed by zero or more row=<nonempty UTF-8 key>
+// lines, with a mandatory final newline. Rows are retained in message order.
+fn decode(body: bytes, scratch: Region) -> Result<Message @scratch, DecodeError> {
+  let text = match string.from_utf8(body) { Ok(text) => text, Err(_) => return Err(DecodeError.Utf8) }
+  if !text.ends_with("\n") { return Err(DecodeError.Header) }
+  let lines = text.split("\n")
+  if lines.len() < 2 || !lines[0].starts_with("seq=") { return Err(DecodeError.Header) }
+  let seq_text = after_prefix(lines[0], 4)
+  let seq = match seq_text.parse_i53() { Some(seq) => seq, None => return Err(DecodeError.Sequence) }
+  if seq < 0 { return Err(DecodeError.Sequence) }
+  let mut rows: List<Row> = List.empty()
+  for i in 1..(lines.len() - 1) {
+    let line = lines[i]
+    if !line.starts_with("row=") { return Err(DecodeError.Row) }
+    let key = after_prefix(line, 4)
+    if key.is_empty() { return Err(DecodeError.Row) }
+    rows.push(Row { key })
+  }
+  Ok(scratch.new(Message { seq, rows }))
+}
+
+fn after_prefix(text: string, count: size) -> string {
+  let bytes = text.bytes()
+  string.from_utf8(bytes.slice(count, bytes.len())).unwrap()
+}
+
+pub async fn main(caps: Caps) ! {alloc, io, async, trap} {
+  using scope = Scope.new()
+  let client = create_client(scope.handle(), caps.net, caps.clock)
+  let console = caps.console
+  let listener = Listener {
+    open: true,
+    on_change: |rows: Frozen<List<Row>>| console.print("subscription update"),
+  }
+  using subscription = observe(client, "https://example.com/rows", listener).unwrap()
+  // Real capabilities drive this example; deterministic responses live in tests.
+  await yield_now()
+}

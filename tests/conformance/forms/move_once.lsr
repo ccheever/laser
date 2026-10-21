@@ -1,0 +1,8 @@
+//! mode: check
+//! expect: ok
+//! note: LLP 0007 item 9; LLP 0001.002 §8.1: an owned List moves once.
+//! status: unverified
+
+fn consume(own xs: List<i53>) {}
+fn main() { let xs = [1]
+ consume(xs) }

@@ -1,0 +1,11 @@
+//! mode: test
+//! expect: ok
+//! note: LLP 0007 item 8; LLP 0001.002 §11: fake time advances explicitly.
+//! status: unverified
+
+test "simulated clock" {
+  let caps = Caps.fake()
+  assert caps.clock.now() == 0
+  caps.clock.advance(10)
+  assert caps.clock.now() == 10
+}

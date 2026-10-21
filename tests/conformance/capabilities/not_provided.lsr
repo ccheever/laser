@@ -1,0 +1,7 @@
+//! mode: check
+//! expect: error E_CAPABILITY_NOT_PROVIDED
+//! note: LLP 0007 item 6; LLP 0001.002 §9.2: uses requires a provider.
+//! status: unverified
+
+fn hello() ! {io} uses console { console.print("hello") }
+fn main() { hello() }

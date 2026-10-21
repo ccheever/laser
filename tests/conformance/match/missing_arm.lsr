@@ -1,0 +1,6 @@
+//! mode: check
+//! expect: error E_NONEXHAUSTIVE_MATCH
+//! note: LLP 0001.002 §5: boolean match requires both cases.
+//! status: unverified
+
+fn bit(x: bool) -> i53 { match x { true => 1 } }

@@ -1,0 +1,22 @@
+//! mode: test
+//! expect: ok
+//! note: LLP 0007 item 15: the completion checks logical close before delivery.
+//! status: unverified
+
+object type Listener = { open: bool }
+test "late completion" {
+  let caps = Caps.fake()
+  using scope = Scope.new()
+  let net = caps.net
+  let console = caps.console
+  let listener = Listener { open: true }
+  let task = scope.spawn(async {
+    let response = await net.fetch(Request { method: "GET", url: "/rows", body: b"" })
+    if listener.open { console.print("late") }
+  })
+  await yield_now()
+  listener.open = false
+  caps.net.respond(200, b"seq=3\nrow=a\n")
+  assert (await task.join()).is_ok()
+  assert caps.console.output().is_empty()
+}

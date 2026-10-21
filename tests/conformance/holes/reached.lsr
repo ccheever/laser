@@ -1,0 +1,7 @@
+//! mode: test
+//! expect: incomplete
+//! note: LLP 0007 item 14; LLP 0001.002 §3.3: reaching todo is incomplete, never passed.
+//! status: unverified
+
+fn missing() -> i53 todo
+test "reaches hole" { assert missing() == 1 }

@@ -1,0 +1,11 @@
+//! mode: run
+//! expect: trap E_ACCESS_CONFLICT
+//! note: LLP 0007 item 13; LLP 0001.002 §8.3: aliased mutation fails before invalidation.
+//! status: unverified
+
+object type Buffer = { xs: List<i53> }
+fn read_then_call(xs: []i53, f: fn()) { f()
+ assert xs[0] == 1 }
+fn main() { let b = Buffer { xs: [1] }
+ let alias = b
+ read_then_call(b.xs, || alias.xs.push(2)) }

@@ -1,0 +1,17 @@
+//! mode: test
+//! expect: ok
+//! note: LLP 0007 item 16: unsubscribe detaches captures; heap census is in the session oracle.
+//! status: unverified
+
+object type Listener = { open: bool, callback: fn() ! {io} }
+object type Client = { listeners: List<Listener> }
+test "detach captures" {
+  let caps = Caps.fake()
+  let console = caps.console
+  let listener = Listener { open: true, callback: || console.print("retained") }
+  let client = Client { listeners: [listener] }
+  listener.open = false
+  listener.callback = || ()
+  client.listeners.clear()
+  assert client.listeners.len() == 0
+}

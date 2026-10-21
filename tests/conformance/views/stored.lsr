@@ -1,0 +1,6 @@
+//! mode: check
+//! expect: error E_VIEW_STORED
+//! note: LLP 0007 item 10; LLP 0001.002 §8.3: ordinary records cannot retain views.
+//! status: unverified
+
+value type Saved = { xs: []i53 }

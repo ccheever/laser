@@ -1,0 +1,15 @@
+//! mode: test
+//! expect: ok
+//! note: LLP 0007 item 12; LLP 0001.002 §8.8: an ended handle returns Err(Closed).
+//! status: unverified
+
+test "ended handle" {
+  let scope = Scope.new()
+  let handle = scope.handle()
+  scope.close()
+  match handle.spawn(async { () }) {
+    Err(Closed) => (),
+    Ok(task) => { task.close()
+      assert false },
+  }
+}
