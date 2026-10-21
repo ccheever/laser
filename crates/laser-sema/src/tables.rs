@@ -175,6 +175,15 @@ pub struct Tables {
     pub main: Option<DefId>,
     pub tests: Vec<DefId>,
     pub enforcement: Vec<Enforcement>,
+    /// Declaration types include locals, whose binding nodes are useful to Pilot.
+    pub def_types: HashMap<DefId, Ty>,
+    pub generics: HashMap<DefId, Vec<DefId>>,
+    pub bounds: HashMap<DefId, Vec<String>>,
+    pub derives: HashMap<DefId, Vec<String>>,
+    /// Receiver types are templates over the method's generics.
+    pub method_receivers: HashMap<DefId, Ty>,
+    pub primitive_methods: HashMap<(String, String), DefId>,
+    pub module_paths: HashMap<String, DefId>,
 }
 
 impl Tables {
