@@ -9,6 +9,8 @@ use std::collections::HashSet;
 
 impl Checker<'_> {
     fn shared_storage_handle(&self, ty: &Ty) -> bool {
+        // LANE-STUB: Pilot/corpus fixtures lending object fields must use legal
+        // value-owned origins or expect E_VIEW_ORIGIN after the G2 correction.
         match ty {
             Ty::Adt { def, .. } => {
                 self.tables.def(*def).form == Some(Form::Object)

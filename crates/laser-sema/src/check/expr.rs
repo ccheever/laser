@@ -176,6 +176,8 @@ impl Checker<'_> {
                     self.expr(index, Some(&range));
                     let requested_mutable =
                         matches!(expected, Some(Ty::View { mutable: true, .. }));
+                    // LANE-STUB: Pilot must evaluate range initializers as slices;
+                    // G7's List range currently traps E_TYPE_MISMATCH before push.
                     let writable_buffer = self.adt_name(&t) == Some("List")
                         || matches!(t, Ty::View { mutable: true, .. });
                     let mutable = requested_mutable && writable_buffer;
