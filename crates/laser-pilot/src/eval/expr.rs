@@ -28,6 +28,8 @@ impl Evaluator<'_> {
     }
     fn expr_inner(&mut self, e: &Expr) -> EvalResult {
         match &e.kind {
+            // LANE-STUB: record update is handled by lane i2-sema/i2-pilot
+            ExprKind::RecordUpdate { .. } => Err(Trap::unsupported("record update").into()),
             ExprKind::Lit(lit) => Ok(self.literal(lit, e.id)?),
             ExprKind::Path(path) => {
                 if path.segments.len() > 1 {

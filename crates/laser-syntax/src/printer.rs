@@ -559,6 +559,17 @@ fn expression(e: &Expr, min: u8, depth: usize) -> String {
                 )
             })
         ),
+        ExprKind::RecordUpdate { base, fields } => {
+            let mut out = format!("{{ ..{}", expression(base, 0, depth));
+            for f in fields {
+                out.push_str(&format!(", {}", f.name.name));
+                if let Some(value) = &f.value {
+                    out.push_str(&format!(": {}", expression(value, 0, depth)));
+                }
+            }
+            out.push_str(" }");
+            out
+        }
         ExprKind::Tuple(es) => format!(
             "({}{})",
             joined(es, |e| expression(e, 0, depth)),
@@ -697,7 +708,7 @@ fn condition(e: &Expr, depth: usize) -> String {
 }
 fn condition_record(e: &Expr) -> bool {
     match &e.kind {
-        ExprKind::Record { .. } => true,
+        ExprKind::Record { .. } | ExprKind::RecordUpdate { .. } => true,
         ExprKind::Binary { lhs, rhs, .. } => condition_record(lhs) || condition_record(rhs),
         ExprKind::Range { lo, hi, .. } => condition_record(lo) || condition_record(hi),
         ExprKind::Unary { expr, .. }

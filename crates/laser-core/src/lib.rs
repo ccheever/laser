@@ -2,11 +2,12 @@
 //! a JSON value with a writer and parser, SHA-256 for revision hashes, and
 //! the identities that name items and nodes.
 //!
-//! Nothing here depends on the language. Keep it that way: this crate is
-//! imported by every other crate, so a change here rebuilds the world.
+//! This crate also holds the language's diagnostic divergence vocabulary.
+//! Keep behavior small: every other crate imports it, so changes rebuild the world.
 //! @ref LLP 0007#architecture — crate layout
 
 pub mod diag;
+pub mod divergence;
 pub mod json;
 pub mod sha256;
 pub mod source;

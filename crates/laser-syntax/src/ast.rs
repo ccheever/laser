@@ -460,6 +460,12 @@ pub enum ExprKind {
         path: Path,
         fields: Vec<FieldInit>,
     },
+    /// `{ ..base, field: value }` preserves the base's nominal record type.
+    /// @ref LLP 0001.018#32-lexical-structure-and-grammar — record update
+    RecordUpdate {
+        base: Box<Expr>,
+        fields: Vec<FieldInit>,
+    },
     /// `(a, b)`; `()` is unit.
     Tuple(Vec<Expr>),
     /// `[a, b]`: a `List<T>` literal; coerces to a view at a view parameter.

@@ -6,6 +6,7 @@ use crate::token::{Punct, Token, TokenKind};
 use laser_core::diag::Diagnostics;
 use laser_core::{Diagnostic, FileId, NodeId, Span};
 
+mod divergences;
 mod expr;
 mod items;
 pub(crate) mod nodes;
@@ -227,7 +228,10 @@ impl Parser<'_> {
         Err(())
     }
     fn newlines(&mut self) {
-        while matches!(self.kind(), TokenKind::Newline) {
+        while matches!(
+            self.kind(),
+            TokenKind::Newline | TokenKind::Punct(Punct::Semicolon)
+        ) {
             self.bump();
         }
     }
@@ -285,6 +289,7 @@ impl Parser<'_> {
     fn starts_item(&self, index: usize) -> bool {
         let next = self.tokens.get(index + 1).map(|t| &t.kind);
         match self.tokens[index].kind {
+            TokenKind::Ident(ref s) if s == "struct" || s == "use" => return true,
             TokenKind::Keyword("value" | "object" | "frozen") => {
                 return matches!(next, Some(TokenKind::Keyword("type")));
             }
@@ -407,3 +412,9 @@ mod review_tests;
 
 #[cfg(test)]
 mod pass2_tests;
+
+#[cfg(test)]
+mod record_update_tests;
+
+#[cfg(test)]
+mod divergence_tests;

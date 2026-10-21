@@ -8,6 +8,15 @@ impl Parser<'_> {
         }
         self.newlines();
         while !self.type_close() {
+            if self.at(Punct::Apostrophe) {
+                self.rust_lifetime()?;
+                self.newlines();
+                if !self.eat(Punct::Comma) {
+                    break;
+                }
+                self.newlines();
+                continue;
+            }
             let start = self.span();
             let name = self.ident()?;
             let mut bounds = Vec::new();
@@ -196,6 +205,15 @@ impl Parser<'_> {
         self.newlines();
         let mut args = vec![];
         while !self.type_close() {
+            if self.at(Punct::Apostrophe) {
+                self.rust_lifetime()?;
+                self.newlines();
+                if !self.eat(Punct::Comma) {
+                    break;
+                }
+                self.newlines();
+                continue;
+            }
             let saved = self.expr_stops.len();
             self.expr_stops.extend([Punct::Gt, Punct::Shr, Punct::Ge]);
             let saved_context = self.type_args_in_expr;
@@ -260,6 +278,24 @@ impl Parser<'_> {
         // `fn f() -> fn() ! {io}` declares f's effects. Grouping resets that
         // boundary: `fn f() -> (fn() ! {io}) ! {alloc}` gives each its own row.
         let start = self.span();
+        if self.at(Punct::Amp) {
+            self.divergence("D004", self.span());
+            self.bump();
+            if self.at(Punct::Apostrophe) {
+                self.rust_lifetime()?;
+            }
+            self.eat_kw("mut");
+            return self.type_with_effects(allow_effects);
+        }
+        if self.at(Punct::Apostrophe) {
+            self.rust_lifetime()?;
+            return self.type_with_effects(allow_effects);
+        }
+        if self.rust_word("dyn") {
+            self.divergence("D011", self.span());
+            self.bump();
+            return self.type_with_effects(allow_effects);
+        }
         let kind = if self.eat(Punct::LBracket) {
             if self.eat(Punct::RBracket) {
                 let mutable = self.eat_kw("mut");
@@ -319,6 +355,9 @@ impl Parser<'_> {
             kind,
         };
         loop {
+            if self.rust_where_bounds() {
+                break;
+            }
             let kind = if self.eat(Punct::At) {
                 TypeKind::Region {
                     inner: Box::new(ty),
