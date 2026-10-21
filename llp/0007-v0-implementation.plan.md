@@ -274,13 +274,13 @@ session scratchpad holds the review texts and each lane's report.
 
 ## Status — 2026-10-21, end of the first build day
 
-[observed] The `staging` integration branch at this revision builds `laser`
-with zero external crates and passes `cargo test --workspace` (259 tests
-across the five crates), the 59-fixture conformance corpus (all verified), the
-ten subscription negative fixtures, the
+[observed] `main` at this revision builds `laser` with zero external crates
+and passes `cargo test --workspace` (319 tests across the five crates), the
+59-fixture conformance corpus (all verified), the ten subscription negative
+fixtures, the
 subscription oracle (10 of 10 `test` blocks, including the census at the
 pending point and after drain), and the key encoder (4 of 4). The repository
-gate passes. Rust source is about 32,000 lines; 67 `why` pages cover every
+gate passes. Rust source is about 35,000 lines; 67 `why` pages cover every
 diagnostic code the sources can emit, checked by a test that enumerates the
 codes from source.
 
