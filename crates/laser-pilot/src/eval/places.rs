@@ -118,6 +118,7 @@ impl Evaluator<'_> {
                 return Err(Trap::new("E_INDEX_OUT_OF_RANGE", "view index out of range"));
             }
             let mut backing = *backing.clone();
+            backing.range = None;
             backing.path.push(Projection::Index(start + index));
             return Ok(backing);
         }

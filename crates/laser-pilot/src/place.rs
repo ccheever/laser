@@ -15,6 +15,7 @@ pub struct Place {
     pub readonly: bool,
     pub loans: Vec<u64>,
     pub read_scopes: Vec<u64>,
+    pub range: Option<std::ops::Range<usize>>,
 }
 
 impl Place {
@@ -25,6 +26,7 @@ impl Place {
             readonly: false,
             loans: vec![],
             read_scopes: vec![],
+            range: None,
         }
     }
     pub fn references(&self, out: &mut Vec<HeapRef>) {
@@ -36,7 +38,22 @@ impl Place {
         }
     }
     pub fn overlaps(&self, other: &Self) -> bool {
-        self.root == other.root && self.path.iter().zip(&other.path).all(|(a, b)| a == b)
+        if self.root != other.root || !self.path.iter().zip(&other.path).all(|(a, b)| a == b) {
+            return false;
+        }
+        match (
+            self.path.len().cmp(&other.path.len()),
+            &self.range,
+            &other.range,
+        ) {
+            (std::cmp::Ordering::Equal, Some(a), Some(b)) => a.start < b.end && b.start < a.end,
+            (std::cmp::Ordering::Less, Some(range), _) => match other.path.get(self.path.len()) {
+                Some(Projection::Index(index)) => range.contains(index),
+                _ => true,
+            },
+            (std::cmp::Ordering::Greater, _, Some(_)) => other.overlaps(self),
+            _ => true,
+        }
     }
 }
 

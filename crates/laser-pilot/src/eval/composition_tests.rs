@@ -935,3 +935,42 @@ probe(owner.xs, owner) }
 "#,
     );
 }
+
+#[test]
+fn temporary_buffer_receiver_does_not_borrow_assignment_target() {
+    passes(
+        r#"test "temporary bytes" {
+    let mut n = 0
+    n = "A".bytes().view()[0] as i53
+    assert n == 65
+}"#,
+    );
+}
+
+#[test]
+fn cursor_lends_disjoint_ranges_while_position_remains_readable() {
+    passes(
+        r#"test "cursor range" {
+    let mut cursor = Cursor.new([1 as u8, 2 as u8, 3 as u8])
+    let first = cursor.take(1)
+    assert cursor.remaining() == 2 as size
+    let next = cursor.peek(1)
+    assert next[0] == 2 as u8
+    assert first[0] == 1 as u8
+}"#,
+    );
+}
+
+#[test]
+fn corrupted_cursor_position_traps_instead_of_underflowing() {
+    let file = unchecked(
+        r#"test "corrupt cursor" {
+    let mut cursor = Cursor.new([1 as u8])
+    cursor.pos = 2 as size
+    let remaining = cursor.remaining()
+}"#,
+        &["E_UNKNOWN_FIELD"],
+    );
+    let report = run_tests(&[file], &Tables::default(), None).remove(0);
+    assert!(report.message.unwrap().contains("E_INDEX_OUT_OF_RANGE"));
+}

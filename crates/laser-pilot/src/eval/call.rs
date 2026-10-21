@@ -113,7 +113,17 @@ impl Evaluator<'_> {
             None
         };
         let value = if let Some(place) = &place {
-            self.cx.world().read(place)?
+            let inspected = self.cx.world().heap.inspect_place(place)?;
+            if matches!(inspected, Value::Record { def: CURSOR, .. })
+                && matches!(
+                    method.name.as_str(),
+                    "take" | "peek" | "remaining" | "position"
+                )
+            {
+                inspected
+            } else {
+                self.cx.world().read(place)?
+            }
         } else {
             self.expr(receiver)?
         };
@@ -292,7 +302,11 @@ impl Evaluator<'_> {
             let mut prepared = Vec::new();
             if let Some(receiver) = receiver {
                 let mode = modes.first().copied().unwrap_or(ParamMode::Default);
-                let receiver = self.prepare(receiver, mode)?;
+                let receiver = if builtin.starts_with("cursor.") {
+                    self.prepare_cursor_receiver(receiver, &builtin)?
+                } else {
+                    self.prepare(receiver, mode)?
+                };
                 prepared.push(receiver);
             }
             for expr in args {
@@ -391,7 +405,7 @@ impl Evaluator<'_> {
             if let Some(place) = &backing {
                 self.hold_place(place.clone());
             }
-            let outcome = self.intrinsic_rooted(&builtin, operand);
+            let outcome = self.intrinsic_rooted(&builtin, operand, backing.clone());
             if backing.is_some() {
                 self.take_place();
             }
@@ -838,13 +852,18 @@ impl Evaluator<'_> {
     fn intrinsic(&mut self, name: &str, args: Vec<Value>) -> EvalResult {
         let mark = self.temp_len();
         self.temp_push(Value::Tuple(args));
-        let result = self.intrinsic_rooted(name, mark);
+        let result = self.intrinsic_rooted(name, mark, None);
         self.temp_truncate(mark);
         result
     }
-    fn intrinsic_rooted(&mut self, name: &str, operand: usize) -> EvalResult {
+    fn intrinsic_rooted(
+        &mut self,
+        name: &str,
+        operand: usize,
+        backing: Option<Place>,
+    ) -> EvalResult {
         if name == "bytes.view" || name.starts_with("slice.") || name.starts_with("cursor.") {
-            return self.buffer_intrinsic(name, operand);
+            return self.buffer_intrinsic(name, operand, backing);
         }
         if name.starts_with("instance.") {
             let task = self.cx.task;

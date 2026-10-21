@@ -747,6 +747,7 @@ mod tests {
             readonly: false,
             loans: vec![],
             read_scopes: vec![],
+            range: None,
         };
         heap.write(&p, closure).unwrap();
         assert_eq!(
