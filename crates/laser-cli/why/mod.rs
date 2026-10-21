@@ -1,5 +1,6 @@
 //! @ref LLP 0001.003#21-the-diagnostic-record — every stable code has an embedded explanation
 pub const PAGES: &[(&str, &str)] = &[
+    ("N_READ_SELF", include_str!("N_READ_SELF.md")),
     ("E_READ_WRITE", include_str!("E_READ_WRITE.md")),
     ("E_READ_ESCAPE", include_str!("E_READ_ESCAPE.md")),
     ("W_READ_REDUNDANT", include_str!("W_READ_REDUNDANT.md")),

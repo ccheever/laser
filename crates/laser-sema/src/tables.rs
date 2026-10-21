@@ -255,6 +255,8 @@ pub struct Tables {
     pub inferred_read_self: HashSet<DefId>,
     pub read_bindings: HashSet<DefId>,
     pub read_paths: HashSet<NodeId>,
+    /// Returned expressions and tail blocks to their function, before lexical cleanup.
+    pub view_returns: HashMap<NodeId, DefId>,
     pub view_origins: HashMap<DefId, ViewOrigin>,
     pub view_loans: HashMap<NodeId, ViewLoan>,
     /// Binding -> final enclosing statement; aliases retain their own view guard.

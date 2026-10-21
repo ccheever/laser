@@ -87,10 +87,7 @@ impl Evaluator<'_> {
         Err(trap.into())
     }
     pub(super) fn contracted_body(&mut self, def: laser_sema::DefId, decl: &FnDecl) -> EvalResult {
-        self.result_functions.push((def, decl.clone()));
-        let result = self.contracted_body_inner(def, decl);
-        self.result_functions.pop();
-        result
+        self.contracted_body_inner(def, decl)
     }
     fn contracted_body_inner(&mut self, def: laser_sema::DefId, decl: &FnDecl) -> EvalResult {
         let contract = self

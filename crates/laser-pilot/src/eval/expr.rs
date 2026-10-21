@@ -22,6 +22,9 @@ impl Evaluator<'_> {
             self.schema_types.push(ty);
         }
         let mut result = self.expr_inner(expr);
+        if let Some(def) = self.program.tables.view_returns.get(&expr.id).copied() {
+            result = result.and_then(|value| self.result_view(def, value));
+        }
         if let Some(loan) = self.program.tables.view_loans.get(&expr.id) {
             let mode = loan.mode;
             let mutable = matches!(

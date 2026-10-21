@@ -760,7 +760,8 @@ fn review2_batch_tests_run_clean_closures_and_attach_revisions_to_all_events() {
 fn review2_subscription_directory_keeps_all_positive_tests() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/subscription");
     let result = laser(&["test", root.to_str().unwrap()]);
-    assert_eq!(result.status.code(), Some(1));
+    // Negative fixtures are independent programs, not members of this package.
+    assert!(result.status.success(), "{result:?}");
     let records = lines(&result.stdout);
     let summary = records.last().unwrap();
     let text = std::fs::read_to_string(root.join("tests.lsr")).unwrap();
@@ -783,7 +784,21 @@ fn review2_subscription_directory_keeps_all_positive_tests() {
             "positive test {name} did not pass"
         );
     }
-    assert!(summary.get("errors").and_then(Json::as_i64).unwrap() > 0);
+    assert_eq!(summary.get("errors").and_then(Json::as_i64), Some(0));
+    assert_eq!(summary.get("passed").and_then(Json::as_i64), Some(15));
+    assert_eq!(summary.get("failed").and_then(Json::as_i64), Some(0));
+    let negative = laser(&[
+        "check",
+        root.join("negative/resource_unclosed.lsr")
+            .to_str()
+            .unwrap(),
+    ]);
+    assert_eq!(negative.status.code(), Some(1));
+    assert!(
+        lines(&negative.stdout)
+            .iter()
+            .any(|r| r.get("code").and_then(Json::as_str) == Some("E_RESOURCE_UNCLOSED"))
+    );
 }
 
 #[test]

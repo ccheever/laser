@@ -334,11 +334,49 @@ impl Checker<'_> {
             .storage_origins
             .get(&e.id)
             .is_some_and(|os| !os.is_empty() && os.iter().all(|(r, c)| Some(*r) == root && !*c));
+        self.mark_view_return(e, d);
         if !valid {
             self.error("E_VIEW_ORIGIN",e.span,"returned view is not derived solely from storage the named input owns; return an index and let the caller slice, or copy");
         }
     }
+    fn mark_view_return(&mut self, e: &Expr, def: DefId) {
+        self.tables.view_returns.insert(e.id, def);
+        match &e.kind {
+            ExprKind::Block(b) => self.mark_view_tail(b, def),
+            ExprKind::If { then, else_, .. } => {
+                self.mark_view_tail(then, def);
+                if let Some(e) = else_ {
+                    self.mark_view_return(e, def);
+                }
+            }
+            ExprKind::Match { arms, .. } => {
+                for arm in arms {
+                    self.mark_view_return(&arm.body, def);
+                }
+            }
+            _ => {}
+        }
+    }
+    fn mark_view_tail(&mut self, b: &Block, def: DefId) {
+        // @ref LLP 0001.019#1-zero-copy-apis-a-view-result-with-exactly-one-origin — nested return cleanup must already observe the result reservation
+        self.tables.view_returns.insert(b.id, def);
+        if let Some(stmt) = b.stmts.last() {
+            match &stmt.kind {
+                StmtKind::Expr(e) => self.mark_view_return(e, def),
+                StmtKind::Provide { body, .. } | StmtKind::Region { body, .. } => {
+                    self.mark_view_tail(body, def)
+                }
+                _ => {}
+            }
+        }
+    }
     pub fn check_view_tail(&mut self, b: &Block) {
+        if let Some(def) = self
+            .current
+            .filter(|d| self.tables.view_origins.contains_key(d))
+        {
+            self.mark_view_tail(b, def);
+        }
         if let Some(s) = b.stmts.last() {
             match &s.kind {
                 StmtKind::Expr(e) => self.check_view_return(e),

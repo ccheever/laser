@@ -21,12 +21,7 @@ impl Evaluator<'_> {
         if self.cx.world.is_none() {
             return result;
         }
-        let result_decl = self
-            .result_functions
-            .last()
-            .filter(|(_, decl)| matches!(&decl.body, FnBody::Block(body) if body.id == block.id))
-            .cloned();
-        if let Some((def, _)) = result_decl {
+        if let Some(def) = self.program.tables.view_returns.get(&block.id).copied() {
             result = match result {
                 Ok(value) => self.result_view(def, value),
                 Err(Flow::Return(value)) => self

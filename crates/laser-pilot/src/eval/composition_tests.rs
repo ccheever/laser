@@ -429,17 +429,17 @@ test "clone read" { probe(Wrapper { node: Node { n: 1 } }) }
 
 #[test]
 fn borrowed_callback_holding_mutable_view_conflicts_at_read_acquisition() {
-    unchecked_conflicts(
-        &["E_TYPE_MISMATCH"],
+    conflicts(
         r#"
 object type Owner = { xs: List<i53> }
+fn lend(inout owner: Owner) -> []mut i53 @owner { owner.xs[0..1] }
 fn probe(read owner: Owner, callback: fn() ! {trap}) {
     assert owner.xs.len() == 1 as size
     callback()
 }
 test "preexisting exclusive" {
-    let owner = Owner { xs: [1] }
-    let view: []mut i53 = owner.xs
+    let mut owner = Owner { xs: [1] }
+    let view = lend(owner)
     probe(owner, || { view[0] = 2 })
 }
 "#,
@@ -687,6 +687,64 @@ test "modes and liveness" {
     }
     owner.xs[0] = 5
 }
+"#,
+    );
+}
+
+#[test]
+fn nested_return_cleanup_sees_exclusive_result_reservation() {
+    for (result, suffix) in [
+        ("return owner.xs[0..1]", "\nowner.xs[0..1]"),
+        ("owner.xs[0..1]", " else { owner.xs[0..1] }"),
+    ] {
+        conflicts(&format!(
+            r#"
+object type Owner = {{ xs: List<i53> }}
+resource Delivery {{ alias: Owner, fn close(own self) ! {{trap}} }}
+impl Delivery {{ fn close(own self) {{ let observed = self.alias.xs[0] }} }}
+fn lend(inout owner: Owner) -> []mut i53 @owner {{
+    if true {{
+        using delivery = Delivery {{ alias: owner }}
+        {result}
+    }}{suffix}
+}}
+test "nested result" {{
+    let mut owner = Owner {{ xs: [1] }}
+    let view = lend(owner)
+    assert view[0] == 1
+}}
+"#
+        ));
+    }
+}
+
+#[test]
+fn read_patterns_acquire_on_touch_and_fresh_results_do_not_inherit_read() {
+    conflicts(
+        r#"
+object type Cell = { n: i53 }
+value type Pair = { a: Cell, b: Cell }
+fn probe(read pair: Pair, alias: Cell) {
+    match pair { Pair { a, b } => { assert a.n == 1
+        alias.n = 2 } }
+}
+test "pattern read" {
+    let a = Cell { n: 1 }
+    probe(Pair { a: a, b: Cell { n: 9 } }, a)
+}
+"#,
+    );
+    passes(
+        r#"
+object type Cell = { n: i53 }
+fn fresh(n: i53) -> Cell { Cell { n: n } }
+fn probe(read cell: Cell) {
+    let other = fresh(cell.n)
+    other.n = 7
+    assert cell.n == 1
+    assert other.n == 7
+}
+test "fresh result" { probe(Cell { n: 1 }) }
 "#,
     );
 }

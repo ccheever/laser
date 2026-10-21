@@ -265,7 +265,15 @@ fn run_program(path: &str, target: &str, out: &mut Output<'_>) -> Result<i32, St
 
 fn test_program(path: &str, filter: Option<&str>, out: &mut Output<'_>) -> Result<i32, String> {
     let started = Instant::now();
-    let c = Compilation::load(&[path.into()], true)?;
+    // Query/stub checking already treats conventional negative fixtures and
+    // nested packages as independent programs; package test discovery must agree.
+    let root = Path::new(path);
+    let paths = if root.is_dir() && crate::input::laser_package(root) {
+        crate::query_support::source_paths(root, true)?
+    } else {
+        vec![path.into()]
+    };
+    let c = Compilation::load(&paths, true)?;
     c.diagnostics(out);
     c.enforcement(out);
     let mut passed = 0usize;
