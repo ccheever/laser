@@ -66,7 +66,10 @@ impl Protocol {
             );
         }
         if self.execution_started
-            && matches!(op, Some("step" | "clock" | "state" | "retention"))
+            && matches!(
+                op,
+                Some("step" | "clock" | "state" | "retention" | "instance_trace")
+            )
             && request.get("generation").is_none()
         {
             return self.error(
@@ -345,7 +348,31 @@ impl Protocol {
                     return Err(Trap::new("E_UNSUPPORTED", "unknown task"));
                 }
                 self.deliver_net();
-                r.set("ran", self.runtime.step(task as u64)?);
+                match self.runtime.step(task as u64) {
+                    Ok(ran) => {
+                        r.set("ran", ran);
+                        r.set("faults", Json::Array(step_faults(&self.runtime.trace())));
+                    }
+                    Err(trap) => {
+                        r.set("ok", false);
+                        r.set("code", trap.code);
+                        r.set("message", trap.message.as_str());
+                        let mut fault = record("fault", &self.revision());
+                        fault.set("task", task);
+                        fault.set("generation", self.runtime.generation() as i64);
+                        fault.set("code", trap.code);
+                        fault.set("message", trap.message.as_str());
+                        r.set("fault", fault.clone());
+                        r.set("faults", Json::Array(vec![fault]));
+                    }
+                }
+            }
+            "instance_trace" => {
+                let instance = integer(request, "instance")?;
+                if instance < 0 {
+                    return Err(malformed("instance must be nonnegative"));
+                }
+                return Err(instance_trace(instance as u64));
             }
             "state" => {
                 r.set("observation", self.runtime.state(string(request, "path")?)?);
@@ -369,6 +396,26 @@ impl Protocol {
         Ok(r)
     }
 }
+fn instance_trace(_instance: u64) -> Trap {
+    // LANE-STUB: Pilot Session/World expose neither child instances nor their
+    // retained traces. Never substitute the parent's trace for the child's.
+    Trap::new(
+        "E_UNSUPPORTED",
+        "Pilot child instance traces are unavailable",
+    )
+}
+fn step_faults(trace: &[Json]) -> Vec<Json> {
+    trace
+        .iter()
+        .filter(|event| {
+            event.get("kind").and_then(Json::as_str) == Some("fault")
+                || event.get("kind").and_then(Json::as_str) == Some("instance")
+                    && event.get("action").and_then(Json::as_str) == Some("fault")
+        })
+        .cloned()
+        .collect()
+}
+
 pub(crate) fn test_record(
     report: laser_pilot::TestReport,
     revision: &str,

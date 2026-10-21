@@ -6,7 +6,9 @@ pub mod conformance;
 mod context;
 mod divergences;
 mod format;
+mod format_read;
 mod input;
+mod interface;
 mod nodes;
 mod obligations;
 mod output;
@@ -17,6 +19,7 @@ mod session_compile;
 mod session_fakes;
 mod session_names;
 mod session_types;
+mod stub_bodies;
 mod test_support;
 #[path = "../why/mod.rs"]
 pub mod why;

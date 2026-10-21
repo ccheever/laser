@@ -7,6 +7,7 @@ use crate::{
 pub(crate) fn execute(paths: &[String], check: bool, out: &mut Output<'_>) -> Result<i32, String> {
     let mut c = Compilation::load(paths, false)?;
     c.diagnostics(out);
+    crate::format_read::apply(&mut c);
     let mut failed = c.errors() != 0;
     let mut write_errors = Vec::new();
     for file in &mut c.files {
@@ -88,6 +89,7 @@ pub(crate) fn package(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
     }
     let mut c = Compilation::load(&[path.into()], false)?;
     c.diagnostics(out);
+    crate::format_read::apply(&mut c);
     if c.errors() != 0 {
         return Ok(1);
     }

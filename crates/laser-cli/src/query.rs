@@ -26,6 +26,9 @@ pub(crate) fn execute_budget(
         out.emit(r);
         return Ok(0);
     }
+    if matches!(kind, "interface" | "expand") {
+        return crate::interface::execute(kind, subject, out);
+    }
     if kind == "context" {
         return crate::context::execute(subject, budget, out);
     }
@@ -330,6 +333,7 @@ fn capabilities(c: &Compilation, out: &mut Json) {
     out.set("items", Json::Array(items));
     let Some(tables) = &c.tables else {
         out.set("bounds", "unknown");
+        out.set("footprints", "unknown");
         return;
     };
     let capability = |ty: &Ty| match ty {
@@ -430,6 +434,7 @@ fn capabilities(c: &Compilation, out: &mut Json) {
     out.set("transfers", Json::Array(transfers));
     out.set("bounds", "unknown");
     out.set("aggregate_capture_authority", "unknown");
+    out.set("footprints", Json::Array(crate::interface::footprints(c)));
 }
 
 pub(crate) fn effects(c: &Compilation) -> Vec<Json> {

@@ -3,6 +3,7 @@ pub(crate) enum Command {
     Help,
     Version,
     Check(Vec<String>),
+    CheckStubBodies(String),
     Run(String, String, Option<String>),
     Test(String, Option<String>),
     Fmt(Vec<String>, bool),
@@ -12,7 +13,7 @@ pub(crate) enum Command {
     Session,
     Fixtures(Option<String>),
 }
-pub(crate) const HELP: &str = "laser check <paths>\nlaser run <path> [--target pilot] [--records <path>]\nlaser test <path> [filter]\nlaser fmt <paths> [--check]\nlaser fmt --package <file.lsr>\nlaser why <CODE>\nlaser query <symbols|type|effects|capabilities|storage|access> <subject>\nlaser query context <item-id|file:name> [--budget <tokens>]\nlaser query divergences\nlaser pilot --session\nlaser --version\nlaser --help\nAdd --human for prose; run reserves stdout for the program; other commands default to JSON lines.";
+pub(crate) const HELP: &str = "laser check <paths>\nlaser check --stub-bodies <file.lsr>\nlaser run <path> [--target pilot] [--records <path>]\nlaser test <path> [filter]\nlaser fmt <paths> [--check]\nlaser fmt --package <file.lsr>\nlaser why <CODE>\nlaser query <symbols|type|effects|capabilities|storage|access> <subject>\nlaser query <interface|expand> <item-id|file:name>\nlaser query context <item-id|file:name> [--budget <tokens>]\nlaser query divergences\nlaser pilot --session\nlaser --version\nlaser --help\nAdd --human for prose; run reserves stdout for the program; other commands default to JSON lines.";
 pub(crate) fn parse(args: &[String]) -> Result<Command, String> {
     let args = args
         .iter()
@@ -27,6 +28,9 @@ pub(crate) fn parse(args: &[String]) -> Result<Command, String> {
     Ok(match (*name, rest) {
         ("--help" | "help", []) => Command::Help,
         ("--version", []) => Command::Version,
+        ("check", ["--stub-bodies", file] | [file, "--stub-bodies"]) if !file.starts_with('-') => {
+            Command::CheckStubBodies(file.to_string())
+        }
         ("check", paths) if !paths.is_empty() && paths.iter().all(path) => {
             Command::Check(paths.iter().map(|s| s.to_string()).collect())
         }
@@ -90,7 +94,7 @@ pub(crate) fn parse(args: &[String]) -> Result<Command, String> {
             "query",
             [
                 kind @ ("symbols" | "type" | "effects" | "capabilities" | "storage" | "access"
-                | "context"),
+                | "context" | "interface" | "expand"),
                 subject,
             ],
         ) => Command::Query(kind.to_string(), subject.to_string(), 4000),

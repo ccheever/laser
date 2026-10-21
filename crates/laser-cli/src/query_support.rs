@@ -345,3 +345,74 @@ fn walk_expr(e: &Expr, visit: &mut impl FnMut(&Expr), stmt: &mut impl FnMut(&Stm
         _ => (),
     }
 }
+
+pub(crate) fn identity(item: &Item) -> Option<String> {
+    item.attr("id")
+        .and_then(|a| a.args.first())
+        .and_then(|a| match a {
+            AttrArg::Str(_, s) => Some(s.clone()),
+            AttrArg::Ident(i) => Some(i.name.clone()),
+            _ => None,
+        })
+}
+
+pub(crate) fn load_subject(subject: &str) -> Result<Compilation, String> {
+    let (path, name) = split_subject(subject);
+    if name.is_some() {
+        return load_file_package(path);
+    }
+    let mut found = Vec::new();
+    for path in source_paths(FsPath::new("."), false)? {
+        let inputs = crate::input::Inputs::read(std::slice::from_ref(&path))?;
+        let parsed = Compilation::from_inputs(inputs, false)?;
+        if items(&parsed)
+            .iter()
+            .any(|(_, item)| identity(item).as_deref() == Some(subject))
+        {
+            found.push(path);
+        }
+    }
+    if found.len() != 1 {
+        return Err(format!(
+            "item identity `{subject}` matched {} files; use file:name for an item without an id",
+            found.len()
+        ));
+    }
+    load_file_package(&found[0])
+}
+
+pub(crate) fn select<'a>(c: &'a Compilation, subject: &str) -> Result<(String, &'a Item), String> {
+    let (path, name) = split_subject(subject);
+    let canonical = name
+        .map(|_| std::fs::canonicalize(path).map_err(|e| e.to_string()))
+        .transpose()?;
+    let mut candidates = items(c)
+        .into_iter()
+        .filter(|(n, item)| match name {
+            Some(name) => {
+                n == name
+                    && canonical.as_ref() == c.inputs.canonical_paths.get(item.span.file.0 as usize)
+            }
+            None => identity(item).as_deref() == Some(subject),
+        })
+        .collect::<Vec<_>>();
+    if candidates.len() > 1 {
+        let bodies = candidates.iter().filter(|(_, item)| {
+            matches!(&item.kind, ItemKind::Fn(f) if !matches!(f.body, FnBody::None))
+        }).cloned().collect::<Vec<_>>();
+        let definitions = candidates
+            .iter()
+            .filter_map(|(_, item)| c.tables.as_ref().and_then(|t| definition(t, item)))
+            .collect::<std::collections::BTreeSet<_>>();
+        if bodies.len() == 1 && definitions.len() == 1 {
+            candidates = bodies;
+        }
+    }
+    if candidates.len() != 1 {
+        return Err(format!(
+            "item `{subject}` matched {} declarations",
+            candidates.len()
+        ));
+    }
+    Ok(candidates.remove(0))
+}

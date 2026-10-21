@@ -397,3 +397,62 @@ fn unavailable_new_fake_apis_refuse_atomically_over_a_live_pipe() {
     assert!(report(&retention).get("unreachable_cycles").is_some());
     assert!(report(&retention).get("orphan_cycles").is_none());
 }
+
+#[test]
+fn instance_trace_validates_identity_and_never_returns_the_parent_trace() {
+    let mut p = Pipe::new();
+    p.ok(r#"{"op":"load","files":[{"path":"simple.lsr","text":"fn answer() -> i53 { 42 }"}]}"#);
+    p.ok(r#"{"op":"trace","on":true}"#);
+    p.eval("42", "answer");
+    for value in ["null", "-1", "1.5", "\"child\""] {
+        let result = p.send(&format!(r#"{{"op":"instance_trace","instance":{value}}}"#));
+        assert_eq!(
+            result.get("code").and_then(Json::as_str),
+            Some("E_UNEXPECTED_TOKEN")
+        );
+    }
+    let stale = p.send(r#"{"op":"instance_trace","instance":0,"generation":999}"#);
+    assert_eq!(
+        stale.get("code").and_then(Json::as_str),
+        Some("E_DOMAIN_INVALID")
+    );
+    // LANE-STUB: replace this refusal with child trace assertions when Pilot
+    // provides its instance table and retained trace API.
+    let result = p.send(r#"{"op":"instance_trace","instance":0}"#);
+    assert_eq!(
+        result.get("code").and_then(Json::as_str),
+        Some("E_UNSUPPORTED")
+    );
+    assert!(trace(&result).is_empty());
+    let answer = p.ok(r#"{"op":"state","path":"answer"}"#);
+    assert_eq!(num(answer.get("observation").unwrap(), "value"), 42);
+}
+
+#[test]
+fn step_trap_includes_a_fault_record_with_tracing_disabled() {
+    let mut p = Pipe::new();
+    p.ok(r#"{"op":"load","files":[{"path":"simple.lsr","text":"fn answer() -> i53 { 42 }"}]}"#);
+    let start = p.eval(
+        r#"
+let response = await caps.net.https_origin("https://example.com").unwrap().get("/1")
+assert false
+"#,
+        "answer",
+    );
+    let task = num(&start, "task");
+    p.ok(r#"{"op":"fakes","net":[{"status":200,"body":"ok"}]}"#);
+    let result = p.send(&format!(r#"{{"op":"step","task":{task}}}"#));
+    assert_eq!(result.get("ok"), Some(&Json::Bool(false)));
+    assert_eq!(result.get("kind").and_then(Json::as_str), Some("step"));
+    let fault = result.get("fault").unwrap();
+    assert_eq!(fault.get("kind").and_then(Json::as_str), Some("fault"));
+    assert_eq!(
+        fault.get("code").and_then(Json::as_str),
+        Some("E_ASSERT_FAILED")
+    );
+    assert_eq!(num(fault, "task"), task);
+    assert_eq!(
+        result.get("faults").unwrap().as_array().unwrap(),
+        &[fault.clone()]
+    );
+}
