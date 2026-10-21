@@ -359,6 +359,7 @@ impl Protocol {
                         r.set("message", trap.message.as_str());
                         let mut fault = record("fault", &self.revision());
                         fault.set("task", task);
+                        fault.set("generation", self.runtime.generation() as i64);
                         fault.set("code", trap.code);
                         fault.set("message", trap.message.as_str());
                         r.set("fault", fault.clone());

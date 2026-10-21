@@ -392,6 +392,8 @@ pub(crate) fn build(c: &Compilation, name: &str, item: &Item, budget: usize) -> 
     r.set("pure", crate::interface::pure(c, item));
     r.set("purity_origin", "unknown");
     r.set("summary_hash", crate::interface::summary_hash(c, item));
+    r.set("summary_status", "partial");
+    r.set("hash_use", "presentation");
     r.set("budget_tokens", budget);
     let mut diagnostics = c
         .parse_diags

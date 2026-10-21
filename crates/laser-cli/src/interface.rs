@@ -75,6 +75,22 @@ pub(crate) fn facets(c: &Compilation, item: &Item) -> Json {
     let mut facets = Json::object();
     let mut types = Json::object();
     types.set("signature", declaration(item));
+    if let Some((tables, id)) = c
+        .tables
+        .as_ref()
+        .and_then(|t| q::definition(t, item).map(|id| (t, id)))
+    {
+        if let Some(form) = tables.def(id).form {
+            types.set(
+                "form",
+                match form {
+                    Form::Value => "value",
+                    Form::Object => "object",
+                    Form::Frozen => "frozen",
+                },
+            );
+        }
+    }
     facets.set("types_and_bounds", types);
     facets.set("effects", obligations::effects(c, item));
     let mut requirements = Json::object();
@@ -137,6 +153,29 @@ pub(crate) fn facets(c: &Compilation, item: &Item) -> Json {
     access.set("parameters", Json::Array(params));
     facets.set("ownership_and_access", access);
     facets.set("callback_retention", Json::Array(callbacks));
+    let capabilities = q::signature(c, item)
+        .zip(c.tables.as_ref())
+        .map(|(sig, tables)| {
+            sig.params
+                .iter()
+                .filter_map(|(id, mode, ty)| {
+                    let laser_sema::Ty::Adt { def, .. } = ty else {
+                        return None;
+                    };
+                    if !matches!(
+                        tables.def(*def).name.as_str(),
+                        "Caps" | "Clock" | "Net" | "Console" | "Fs" | "Env" | "Random"
+                    ) {
+                        return None;
+                    }
+                    let mut p = parameter(&tables.def(*id).name, *mode);
+                    p.set("type", crate::query::type_name(ty, tables));
+                    Some(p)
+                })
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+    authority.set("capability_parameters", Json::Array(capabilities));
     authority.set("function_type_bounds", Json::Array(bounds));
     authority.set("footprint", footprint(c, item));
     facets.set("authority", authority);

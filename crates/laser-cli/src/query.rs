@@ -333,6 +333,7 @@ fn capabilities(c: &Compilation, out: &mut Json) {
     out.set("items", Json::Array(items));
     let Some(tables) = &c.tables else {
         out.set("bounds", "unknown");
+        out.set("footprints", "unknown");
         return;
     };
     let capability = |ty: &Ty| match ty {

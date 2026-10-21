@@ -442,3 +442,248 @@ fn pending_write_queries_expose_the_callers_unknown_outcome_obligation() {
         "caller"
     );
 }
+
+#[test]
+fn composition_interface_is_one_record_with_seven_facets_and_a_canonical_hash() {
+    let dir = Temp::new();
+    let path = dir.file(
+        "api.lsr",
+        r#"
+#[id("answer-id")]
+pub fn answer(read n: i53, own callback: fn(i53) -> i53 ! {} uses clock) -> i53 ! {} { n }
+"#,
+    );
+    let subject = format!("{}:answer", path.display());
+    let output = laser(&["query", "interface", &subject]);
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(
+        output.stdout,
+        laser(&["query", "interface", &subject]).stdout
+    );
+    assert_eq!(String::from_utf8_lossy(&output.stdout).lines().count(), 1);
+    let response = record(&output);
+    let facets = response.get("facets").unwrap();
+    let keys = facets
+        .as_object()
+        .unwrap()
+        .iter()
+        .map(|(k, _)| k.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        keys,
+        [
+            "authority",
+            "callback_retention",
+            "effects",
+            "obligations",
+            "ownership_and_access",
+            "requirements",
+            "types_and_bounds"
+        ]
+    );
+    let mut hash = laser_core::sha256::Sha256::new();
+    hash.update(facets.to_string_compact().as_bytes());
+    assert_eq!(
+        text(&response, "summary_hash"),
+        format!("sha256:{}", hash.finish_hex())
+    );
+    assert_eq!(text(&response, "summary_status"), "partial");
+    assert_eq!(text(&response, "hash_use"), "presentation");
+    assert_eq!(
+        text(facets.get("authority").unwrap(), "footprint"),
+        "unknown"
+    );
+    let bound = &array(facets.get("authority").unwrap(), "function_type_bounds")[0];
+    assert_eq!(array(bound, "uses"), &[Json::from("clock")]);
+    assert!(
+        array(facets.get("ownership_and_access").unwrap(), "parameters")
+            .iter()
+            .any(|p| text(p, "mode") == "read")
+    );
+    assert_eq!(
+        text(&array(facets, "callback_retention")[0], "retention"),
+        "retained"
+    );
+    let context = record(&laser(&["query", "context", &subject]));
+    assert_eq!(context.get("summary_hash"), response.get("summary_hash"));
+    assert_eq!(context.get("pure"), Some(&Json::Bool(false)));
+    assert_eq!(text(&context, "purity_origin"), "unknown");
+    let by_id = Command::new(env!("CARGO_BIN_EXE_laser"))
+        .current_dir(&dir.0)
+        .args(["query", "interface", "answer-id"])
+        .output()
+        .unwrap();
+    assert!(by_id.status.success(), "{by_id:?}");
+    assert_eq!(
+        record(&by_id).get("summary_hash"),
+        response.get("summary_hash")
+    );
+    let original = std::fs::read_to_string(&path).unwrap();
+    std::fs::write(&path, original.replace("{ n }", "{ 42 }")).unwrap();
+    let body_edit = record(&laser(&["query", "interface", &subject]));
+    assert_ne!(body_edit.get("revision"), response.get("revision"));
+    assert_eq!(body_edit.get("summary_hash"), response.get("summary_hash"));
+    std::fs::write(&path, original.replace("uses clock", "uses net")).unwrap();
+    let bound_edit = record(&laser(&["query", "interface", &subject]));
+    assert_ne!(bound_edit.get("summary_hash"), response.get("summary_hash"));
+}
+
+#[test]
+fn composition_queries_keep_unknown_nested_function_authority_and_invalid_neighbors() {
+    let dir = Temp::new();
+    let path = dir.file(
+        "api.lsr",
+        r#"
+pub value type Callbacks = { callback: fn(i53) -> i53 ! {} }
+pub value type Nested = { callbacks: List<Callbacks> }
+pub fn answer(n: i53) -> i53 ! {} { n }
+fn broken() -> i53 { missing }
+"#,
+    );
+    let capabilities = record(&laser(&["query", "capabilities", path.to_str().unwrap()]));
+    for name in ["Callbacks", "Nested"] {
+        assert!(
+            array(&capabilities, "footprints")
+                .iter()
+                .any(|p| text(p, "name") == name && text(p, "footprint") == "unknown")
+        );
+    }
+    let subject = format!("{}:Callbacks", path.display());
+    let output = laser(&["query", "interface", &subject]);
+    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(String::from_utf8_lossy(&output.stdout).lines().count(), 1);
+    let response = record(&output);
+    assert_eq!(text(&response, "state"), "complete");
+    let authority = response.get("facets").unwrap().get("authority").unwrap();
+    assert_eq!(
+        text(&array(authority, "function_type_bounds")[0], "uses"),
+        "unknown"
+    );
+    assert!(array(&response, "diagnostics").is_empty());
+}
+
+#[test]
+fn check_cli_completeness_matches_every_file_in_all_three_example_packages() {
+    let mut failures = Vec::new();
+    for package in ["subscription", "key_encoder", "data_module"] {
+        let root = repo().join("examples").join(package);
+        let mut sources = std::fs::read_dir(&root)
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| p.extension().is_some_and(|e| e == "lsr"))
+            .collect::<Vec<_>>();
+        sources.sort();
+        let full = Command::new(env!("CARGO_BIN_EXE_laser"))
+            .arg("check")
+            .args(&sources)
+            .output()
+            .unwrap();
+        let records = |output: &Output| {
+            String::from_utf8_lossy(&output.stdout)
+                .lines()
+                .map(|line| {
+                    let mut value = Json::parse(line).unwrap();
+                    if value.get("elapsed_ms").is_some() {
+                        value.set("elapsed_ms", 0i64);
+                    }
+                    value
+                })
+                .collect::<Vec<_>>()
+        };
+        for file in &sources {
+            let stubbed = laser(&["check", "--stub-bodies", file.to_str().unwrap()]);
+            if !full.status.success()
+                || full.status.code() != stubbed.status.code()
+                || records(&full) != records(&stubbed)
+            {
+                failures.push(format!(
+                    "{}: missing interface facet\nfull: {full:?}\nstubbed: {stubbed:?}",
+                    file.display()
+                ));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn check_stub_bodies_removes_external_body_errors_and_keeps_local_errors() {
+    let dir = Temp::new();
+    let api = dir.file("api.lsr", "pub fn external() -> i53 ! {} { missing }\n");
+    let caller = dir.file(
+        "caller.lsr",
+        "fn local() -> i53 { external() }\nfn bad() { other_missing() }\n",
+    );
+    let full = laser(&["check", api.to_str().unwrap(), caller.to_str().unwrap()]);
+    let stubbed = laser(&["check", "--stub-bodies", caller.to_str().unwrap()]);
+    let codes = |output: &Output| {
+        String::from_utf8_lossy(&output.stdout)
+            .lines()
+            .map(|line| Json::parse(line).unwrap())
+            .filter(|r| text(r, "kind") == "diagnostic")
+            .map(|r| text(&r, "message").to_string())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(codes(&full).len(), 2, "{full:?}");
+    assert_eq!(codes(&stubbed).len(), 1, "{stubbed:?}");
+    assert!(codes(&stubbed)[0].contains("other_missing"));
+    for args in [
+        vec!["check", "--stub-bodies"],
+        vec!["check", "--stub-bodies", dir.0.to_str().unwrap()],
+        vec![
+            "check",
+            "--stub-bodies",
+            api.to_str().unwrap(),
+            caller.to_str().unwrap(),
+        ],
+    ] {
+        assert_eq!(laser(&args).status.code(), Some(2));
+    }
+}
+
+#[test]
+fn composition_formatter_roundtrips_modes_origins_bounds_and_generated_declarations() {
+    let dir = Temp::new();
+    let path = dir.file(
+        "syntax.lsr",
+        r#"
+#[id("cell")] object type Cell = { n: i53 }
+#[id("packet")] pub value type Packet = { data: bytes, count: size, cell: Cell }
+#[id("card")] pub value type Card = Packet.{ count, payload: data }
+#[id("patch")] pub value type Edit = Packet.patch { count }
+#[id("origin")] fn origin(packet: Packet) -> []u8 @packet ! {} { packet.data.view() }
+#[id("inspect")] fn inspect(read packet: Packet) -> size ! {} { packet.count }
+#[id("callback")] fn accept(own callback: fn(read Packet) -> size ! {io} uses clock, net) {}
+"#,
+    );
+    assert_eq!(
+        laser(&["fmt", "--check", path.to_str().unwrap()])
+            .status
+            .code(),
+        Some(1)
+    );
+    let formatted = laser(&["fmt", path.to_str().unwrap()]);
+    assert!(formatted.status.success(), "{formatted:?}");
+    let source = std::fs::read_to_string(&path).unwrap();
+    for spelling in [
+        "Packet.{ count, payload: data }",
+        "Packet.patch { count }",
+        "read packet: Packet",
+        "-> []u8 @packet",
+        "uses clock, net",
+    ] {
+        assert!(source.contains(spelling), "{spelling}: {source}");
+    }
+    assert!(
+        laser(&["fmt", "--check", path.to_str().unwrap()])
+            .status
+            .success()
+    );
+    let subject = format!("{}:Card", path.display());
+    let expanded = laser(&["query", "expand", &subject]);
+    assert_eq!(expanded.status.code(), Some(1));
+    let response = record(&expanded);
+    assert_eq!(text(&response, "status"), "unknown");
+    assert!(array(&response, "items").is_empty());
+    assert!(text(&response, "reason").contains("unavailable"));
+}
