@@ -2,6 +2,7 @@
 //! expect: ok
 //! note: LLP 0001.003 §3.2: this no-op has a different post-state trace than mutator_real.
 //! note: Inspected host Console.print with independently computed SHA-256 of 0, which differs from the real mutator despite both returning unit.
+//! note: Reverified root-resource close and final retention(after-drain): reachable=0, orphan_cycles=0, pending_ops=0, pending_retained=[].
 
 object type State = { count: i53 }
 fn mutate(state: State) { () }

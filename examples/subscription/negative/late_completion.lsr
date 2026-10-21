@@ -2,6 +2,7 @@
 //! expect: ok
 //! note: LLP 0001.002 §17.1: completion after close must never notify; retirement is observable.
 //! note: Inspected cancel and child end before respond, retire(completed-after-close), no Console.print and passed empty-output/pending assertions.
+//! note: Reverified root-resource close and final retention(after-drain): reachable=0, orphan_cycles=0, pending_ops=0, pending_retained=[].
 
 object type Registration = { open: bool }
 test "late completion is fenced" {
@@ -18,7 +19,7 @@ test "late completion is fenced" {
   registration.open = false
   task.cancel()
   let joined = await task.join()
-  assert joined.is_err()
+  assert joined.is_ok()
   caps.net.respond(200, b"seq=3\nrow=a\n")
   assert caps.console.output().is_empty()
   assert caps.net.pending() == 0

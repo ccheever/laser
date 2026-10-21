@@ -2,6 +2,7 @@
 //! expect: ok
 //! note: LLP 0007 item 15: A closing B suppresses B in the current delivery.
 //! note: Inspected only A (independent SHA-256), no B print, and passed output assertion after closing B.
+//! note: Reverified root-resource close and final retention(after-drain): reachable=0, orphan_cycles=0, pending_ops=0, pending_retained=[].
 
 object type Listener = { open: bool, callback: fn() ! {io} }
 test "close B" {

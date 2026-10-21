@@ -1,7 +1,7 @@
 //! mode: run
 //! expect: ok
 //! note: LLP 0007 item 16; LLP 0001.002 §8.7: explicitly detach a closure cycle.
-//! status: unverified
+//! note: Reverified root-resource close and final retention(after-drain): reachable=0, orphan_cycles=0, pending_ops=0, pending_retained=[]. The broken edge leaves orphan_objects=[] and all six allocations collectable.
 
 object type Node = { next: Option<fn()> }
 fn main(caps: Caps) {

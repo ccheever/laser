@@ -2,5 +2,6 @@
 //! expect: trap E_ASSERT_FAILED
 //! note: LLP 0001.002 §10: failed assertions trap.
 //! note: Inspected E_ASSERT_FAILED trap, matching runtime diagnostic after trace and run trap.
+//! note: Reverified trap epilogue without root-resource close and final retention(after-drain): reachable=0, orphan_cycles=0, pending_ops=0, pending_retained=[].
 
 fn main(caps: Caps) { assert false }

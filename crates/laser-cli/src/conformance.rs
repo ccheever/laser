@@ -14,6 +14,7 @@ pub enum Expectation {
     Error(String, Option<(u32, u32)>),
     Trap(String),
     Incomplete,
+    Failed,
 }
 #[derive(Clone, Debug)]
 pub struct Fixture {
@@ -31,6 +32,9 @@ fn expectation(text: &str) -> Result<Expectation, String> {
     }
     if text == "incomplete" {
         return Ok(Expectation::Incomplete);
+    }
+    if text == "failed" {
+        return Ok(Expectation::Failed);
     }
     if let Some(code) = text.strip_prefix("trap ") {
         if valid_code(code) {
@@ -167,6 +171,7 @@ fn expect_text(expect: &Expectation) -> String {
     match expect {
         Expectation::Ok => "ok".into(),
         Expectation::Incomplete => "incomplete".into(),
+        Expectation::Failed => "failed".into(),
         Expectation::Trap(c) => format!("trap {c}"),
         Expectation::Error(c, p) => format!(
             "error {c}{}",
@@ -391,6 +396,14 @@ fn expectation_errors(fixture: &Fixture, exit: i32, actual: &[Json]) -> Vec<Stri
                     errors.push("missing incomplete result".into());
                 }
             }
+            Expectation::Failed => {
+                if !actual
+                    .iter()
+                    .any(|r| field(r, "kind", &fixture.mode) && field(r, "status", "failed"))
+                {
+                    errors.push("missing failed terminal result".into());
+                }
+            }
             Expectation::Error(..) => unreachable!(),
         }
     }
@@ -486,6 +499,29 @@ pub fn run_directory_with(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn failed_expectation_requires_exit_one_and_the_failed_terminal_record() {
+        for mode in ["run", "test"] {
+            let fixture = parse_fixture(
+                "orphan.lsr".into(),
+                Path::new("."),
+                &format!("//! mode: {mode}\n//! expect: failed\n//! note: census failure\n"),
+            )
+            .unwrap();
+            let terminal = |status| {
+                Json::parse(&format!(r#"{{"kind":"{mode}","status":"{status}"}}"#)).unwrap()
+            };
+            assert!(expectation_errors(&fixture, 1, &[terminal("failed")]).is_empty());
+            assert!(!expectation_errors(&fixture, 0, &[terminal("failed")]).is_empty());
+            for status in ["ok", "passed", "trap", "error", "incomplete"] {
+                assert!(!expectation_errors(&fixture, 1, &[terminal(status)]).is_empty());
+            }
+            let census_only = Json::parse(r#"{"kind":"retention","status":"failed"}"#).unwrap();
+            assert!(!expectation_errors(&fixture, 1, &[census_only]).is_empty());
+            assert_eq!(expect_text(&fixture.expect[0]), "failed");
+        }
+    }
+
     #[test]
     fn normalization_erases_only_volatile_fields_and_ignores_key_order() {
         let a = Json::parse(r#"{"revision":"x","elapsed_ms":9,"nested":{"revision":"app","x":1,"elapsed_ms":50},"status":"ok"}"#).unwrap();

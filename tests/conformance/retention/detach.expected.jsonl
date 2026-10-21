@@ -1,1 +1,30 @@
-{"kind":"test","name":"detach captures","status":"passed","message":""}
+{"kind":"enforcement","rule":"types","mode":"static"}
+{"kind":"enforcement","rule":"declared-effects","mode":"static"}
+{"kind":"enforcement","rule":"capability-provision","mode":"static"}
+{"kind":"enforcement","rule":"straight-line-moves","mode":"static"}
+{"kind":"enforcement","rule":"containment","mode":"static"}
+{"kind":"enforcement","rule":"region-escape","mode":"static"}
+{"kind":"enforcement","rule":"resource-cleanup","mode":"static"}
+{"kind":"enforcement","rule":"straight-line-closure-captures","mode":"static"}
+{"kind":"enforcement","rule":"view-across-await","mode":"unsupported"}
+{"kind":"enforcement","rule":"general-closure-escape","mode":"unsupported"}
+{"kind":"enforcement","rule":"await-in-expression","mode":"unsupported"}
+{"kind":"enforcement","rule":"shared-access-reservation","mode":"dynamic"}
+{"kind":"enforcement","rule":"iterator-invalidation","mode":"dynamic"}
+{"kind":"enforcement","rule":"integer-traps","mode":"dynamic"}
+{"kind":"enforcement","rule":"closed-resource-handles","mode":"dynamic"}
+{"kind":"enforcement","rule":"retention","mode":"dynamic"}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null}
+{"kind":"retention","task":0,"seq":5,"label":"baseline","live":2,"collectable":0,"orphan_cycles":0,"orphan_objects":[],"reachable":2,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[]}}
+{"kind":"retention","task":0,"seq":6,"label":"attached","live":7,"collectable":2,"orphan_cycles":0,"orphan_objects":[],"reachable":7,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[]}}
+{"kind":"retention","task":0,"seq":7,"label":"detached","live":4,"collectable":7,"orphan_cycles":0,"orphan_objects":[],"reachable":4,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[]}}
+{"kind":"retention","task":0,"seq":8,"label":"after-drain","live":2,"collectable":9,"orphan_cycles":0,"orphan_objects":[],"reachable":2,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[]}}
+{"kind":"task","task":0,"seq":9,"id":0,"action":"end","scope":null}
+{"kind":"resource","task":0,"seq":10,"id":0,"action":"close","owner":0}
+{"kind":"retention","task":0,"seq":11,"label":"after-drain","live":0,"collectable":11,"orphan_cycles":0,"orphan_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[]}}
+{"kind":"test","name":"detach captures","status":"passed","message":null,"span":null}
+{"kind":"summary","command":"test","passed":1,"failed":0,"errors":0}

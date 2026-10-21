@@ -21,5 +21,7 @@
 {"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null}
 {"kind":"effect","task":0,"seq":5,"effect":"io","capability":"Console#0","operation":"print","host":true,"args":[{"length":1,"digest":"sha256:5feceb66ffc86f38d952786c6d696c79c2dbc239dd4e91b46729d73a27fb57e9"}]}
 {"kind":"task","task":0,"seq":6,"id":0,"action":"end","scope":null}
-{"kind":"value","task":0,"seq":7,"value":null}
+{"kind":"resource","task":0,"seq":7,"id":0,"action":"close","owner":0}
+{"kind":"value","task":0,"seq":8,"value":null}
+{"kind":"retention","task":0,"seq":9,"label":"after-drain","live":0,"collectable":5,"orphan_cycles":0,"orphan_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[]}}
 {"kind":"run","status":"ok"}

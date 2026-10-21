@@ -11,7 +11,8 @@ tuple-prefix and malformed-input assertions. They remain independent of
 compiler output.
 
 [observed] `laser check examples/key_encoder` passes after explicitly casting
-the shift count to `i64`. `laser test examples/key_encoder` runs all four tests:
-two trap on Pilot's missing `clone` intrinsic and two on missing `view.len`.
-All four remain unverified. `laser run examples/key_encoder` correctly reports
-no main function; this example is a library with test entry points.
+the shift count to `i64`. `laser test examples/key_encoder` passes all four tests,
+including recorded bytes, roundtrips, ordering and malformed-input rejection.
+The CLI integration suite also runs this complete oracle.
+`laser run examples/key_encoder` correctly reports no main function; this
+example is a library with test entry points.

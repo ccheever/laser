@@ -2,5 +2,6 @@
 //! expect: ok
 //! note: LLP 0001.002 §6: checked_add reports absence without overflowing.
 //! note: Inspected task end, unit value and run ok after the overflow checked_add result is asserted None.
+//! note: Reverified root-resource close and final retention(after-drain): reachable=0, orphan_cycles=0, pending_ops=0, pending_retained=[].
 
 fn main(caps: Caps) { assert 9007199254740991.checked_add(1).is_none() }

@@ -22,7 +22,8 @@
 {"kind":"effect","task":0,"seq":5,"effect":"io","capability":"Console#0","operation":"print","host":false,"args":[{"length":1,"digest":"sha256:df7e70e5021544f4834bbee64a9e3789febc4be81470df629cad6ddb03320a5c"}]}
 {"kind":"effect","task":0,"seq":6,"effect":"io","capability":"Console#0","operation":"print","host":false,"args":[{"length":1,"digest":"sha256:559aead08264d5795d3909718cdd05abd49572e84fe55590eef31a88a08fdffd"}]}
 {"kind":"effect","task":0,"seq":7,"effect":"io","capability":"Console#0","operation":"output","host":false,"args":[]}
-{"kind":"trap","task":0,"seq":8,"site":{"file":0,"start":502,"end":544},"code":"E_ASSERT_FAILED","message":"assertion failed","domain":"test:seeded reversed listener fails","generation":0}
+{"kind":"trap","task":0,"seq":8,"site":{"file":0,"start":665,"end":707},"code":"E_ASSERT_FAILED","message":"assertion failed","domain":"test:seeded reversed listener fails","generation":0}
 {"kind":"task","task":0,"seq":9,"id":0,"action":"end","scope":null}
-{"kind":"test","name":"seeded reversed listener fails","status":"failed","message":"E_ASSERT_FAILED: assertion failed","span":{"file":"wrong_order.lsr","start":[12,3],"end":[12,45]}}
+{"kind":"retention","task":0,"seq":10,"label":"after-drain","live":0,"collectable":10,"orphan_cycles":0,"orphan_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[]}}
+{"kind":"test","name":"seeded reversed listener fails","status":"failed","message":"E_ASSERT_FAILED: assertion failed","span":{"file":"wrong_order.lsr","start":[13,3],"end":[13,45]}}
 {"kind":"summary","command":"test","passed":0,"failed":1,"errors":0}

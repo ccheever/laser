@@ -1,17 +1,29 @@
 //! mode: test
 //! expect: ok
-//! note: LLP 0007 item 16: unsubscribe detaches captures; heap census is in the session oracle.
-//! status: unverified
+//! note: LLP 0007 item 16: unsubscribe detaches captures while the client stays rooted, then drain returns to baseline.
+//! note: Inspected retention reachable counts baseline=2, attached=7, detached=4 with client live, after-drain=2, runner=0; all orphan_cycles=0, pending_ops=0, pending_retained=[].
 
 object type Listener = { open: bool, callback: fn() ! {io} }
 object type Client = { listeners: List<Listener> }
 test "detach captures" {
   let caps = Caps.fake()
-  let console = caps.console
-  let listener = Listener { open: true, callback: || console.print("retained") }
-  let client = Client { listeners: [listener] }
-  listener.open = false
-  listener.callback = || ()
-  client.listeners.clear()
-  assert client.listeners.len() == 0
+  trace_census("baseline")
+  {
+    let client = Client { listeners: List.empty() }
+    {
+      let console = caps.console
+      let listener = Listener { open: true, callback: || console.print("retained") }
+      client.listeners.push(listener)
+    }
+    trace_census("attached")
+    {
+      let listener = client.listeners[0]
+      listener.open = false
+      listener.callback = || ()
+      client.listeners.clear()
+    }
+    assert client.listeners.len() == 0
+    trace_census("detached")
+  }
+  trace_census("after-drain")
 }

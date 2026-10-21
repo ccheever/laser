@@ -2,6 +2,7 @@
 //! expect: trap E_ASSERT_FAILED
 //! note: LLP 0001.002 §10; LLP 0007 item 17: partial writes invalidate the domain; paired session refuses reentry.
 //! note: Inspected E_ASSERT_FAILED trap in domain program after the source asserts local n = 1; refused reentry remains a separate unverified session script.
+//! note: Reverified trap epilogue without root-resource close and final retention(after-drain): reachable=0, orphan_cycles=0, pending_ops=0, pending_retained=[].
 
 object type State = { n: i53 }
 fn mutate(state: State) { state.n = 1
