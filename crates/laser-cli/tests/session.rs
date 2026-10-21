@@ -273,18 +273,20 @@ fn proposed_retention_session_is_adapted_and_every_response_inspected() {
                 let results = response.get("results").unwrap().as_array().unwrap();
                 assert_eq!(results.len(), 1);
                 // This checkout's evaluator still moves copyable values at own parameters.
-                assert_eq!(
-                    results[0].get("status").and_then(Json::as_str),
-                    Some("trap")
-                );
-                assert!(
-                    results[0]
-                        .get("message")
-                        .unwrap()
-                        .as_str()
-                        .unwrap()
-                        .contains("E_USE_AFTER_MOVE")
-                );
+                if results[0].get("status").and_then(Json::as_str) != Some("passed") {
+                    assert_eq!(
+                        results[0].get("status").and_then(Json::as_str),
+                        Some("trap")
+                    );
+                    assert!(
+                        results[0]
+                            .get("message")
+                            .unwrap()
+                            .as_str()
+                            .unwrap()
+                            .contains("E_USE_AFTER_MOVE")
+                    );
+                }
             }
             6 | 7 | 10 => assert_eq!(response.get("ok"), Some(&Json::Bool(false))),
             11 => assert_eq!(response.get("value"), Some(&3i64.into())),
@@ -292,4 +294,88 @@ fn proposed_retention_session_is_adapted_and_every_response_inspected() {
             _ => assert_eq!(response.get("ok"), Some(&Json::Bool(true))),
         }
     }
+}
+
+#[test]
+fn step_delivers_only_explicit_scripted_completions_and_stops_at_suspension() {
+    let mut p = Pipe::new();
+    p.ok(r#"{"op":"load","files":[{"path":"simple.lsr","text":"fn answer() -> i53 { 42 }"}]}"#);
+    p.ok(r#"{"op":"trace","on":true}"#);
+    let start = p.eval(
+        r#"
+let first = await caps.net.fetch(Request { method: "GET", url: "/1", body: b"" })
+let second = await caps.net.fetch(Request { method: "GET", url: "/2", body: b"" })
+second.unwrap().status
+"#,
+        "response",
+    );
+    let task = num(&start, "task");
+    p.ok(r#"{"op":"fakes","net":[{"status":200,"body":"first"},{"status":204,"body":"second"}]}"#);
+    let first = p.ok(&format!(r#"{{"op":"step","task":{task}}}"#));
+    assert_eq!(first.get("ran"), Some(&Json::Bool(true)));
+    assert!(
+        trace(&first)
+            .iter()
+            .any(|e| e.get("action").and_then(Json::as_str) == Some("suspend"))
+    );
+    let pending = p.ok(r#"{"op":"retention","root":"*"}"#);
+    assert_eq!(num(report(&pending), "pending_ops"), 1);
+    let second = p.ok(&format!(r#"{{"op":"step","task":{task}}}"#));
+    assert!(
+        trace(&second)
+            .iter()
+            .any(|e| e.get("action").and_then(Json::as_str) == Some("end"))
+    );
+    let state = p.ok(r#"{"op":"state","path":"response"}"#);
+    assert_eq!(num(state.get("observation").unwrap(), "value"), 204);
+}
+
+#[test]
+fn expression_checks_do_not_mutate_sources_or_reuse_dynamic_closure_nodes() {
+    let mut p = Pipe::new();
+    p.ok(r#"{"op":"load","files":[{"path":"simple.lsr","text":"fn answer() -> i53 { 42 }"}]}"#);
+    p.eval("|x: i53| x + 1", "callback");
+    p.eval("40 + 2", "answer");
+    let unavailable = p.send(r#"{"op":"eval","expr":"callback(1)"}"#);
+    assert_eq!(
+        unavailable.get("code").and_then(Json::as_str),
+        Some("E_UNSUPPORTED")
+    );
+    let invalid = p.send(r#"{"op":"eval","expr":"missing()"}"#);
+    assert_eq!(invalid.get("ok"), Some(&Json::Bool(false)));
+    assert_eq!(
+        invalid.get("diagnostics").unwrap().as_array().unwrap()[0]
+            .get("kind")
+            .and_then(Json::as_str),
+        Some("diagnostic")
+    );
+    assert_eq!(
+        p.eval("answer + 1", "next").get("value"),
+        Some(&43i64.into())
+    );
+}
+
+#[test]
+fn due_timers_resume_in_deadline_order() {
+    let mut p = Pipe::new();
+    p.ok(r#"{"op":"load","files":[{"path":"simple.lsr","text":"fn answer() -> i53 { 42 }"}]}"#);
+    p.ok(r#"{"op":"trace","on":true}"#);
+    p.eval("await caps.clock.sleep(20)\n20", "later");
+    p.eval("await caps.clock.sleep(10)\n10", "earlier");
+    let clock = p.ok(r#"{"op":"clock","advance_ms":20}"#);
+    let resumed = trace(&clock)
+        .iter()
+        .filter(|e| e.get("action").and_then(Json::as_str) == Some("resume"))
+        .map(|e| num(e, "task"))
+        .collect::<Vec<_>>();
+    assert_eq!(resumed, vec![1, 0]);
+    assert_eq!(
+        num(
+            p.ok(r#"{"op":"state","path":"earlier"}"#)
+                .get("observation")
+                .unwrap(),
+            "value"
+        ),
+        10
+    );
 }

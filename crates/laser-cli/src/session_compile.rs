@@ -77,7 +77,7 @@ pub(crate) fn expression(
     text.push_str(expr);
     text.push_str("\n}\n");
     for (i, (_, ty)) in roots.iter().enumerate() {
-        text.push_str(&format!("fn __session_root_{i}() -> {ty} ! {{}} todo\n"));
+        text.push_str(&format!("fn __session_root_{i}() -> ({ty}) ! {{}} todo\n"));
     }
     let mut sm = c.inputs.sources.clone();
     let synthetic_path = Path::new(&source.path)

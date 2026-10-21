@@ -11,20 +11,34 @@ fn median(samples: &mut [f64]) -> f64 {
 #[ignore = "manual performance measurement; no wall-clock assertion in CI"]
 fn warm_check_and_session_evaluation() {
     let base = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/subscription");
-    let args = [
-        "check".to_string(),
-        format!("{base}/client.lsr"),
-        format!("{base}/tests.lsr"),
-    ];
     let mut check = Vec::new();
-    for i in 0..23 {
-        let start = Instant::now();
-        let mut output = Vec::new();
-        let code = laser_cli::run(&args, &mut Cursor::new([]), &mut output);
-        assert_eq!(code, 0, "{}", String::from_utf8_lossy(&output));
-        black_box(output);
-        if i >= 3 {
-            check.push(start.elapsed().as_secs_f64() * 1000.0);
+    let mut directory = Vec::new();
+    for (args, samples, expected) in [
+        (
+            vec![
+                "check".to_string(),
+                format!("{base}/client.lsr"),
+                format!("{base}/tests.lsr"),
+            ],
+            &mut check,
+            0,
+        ),
+        (
+            vec!["check".to_string(), base.to_string()],
+            &mut directory,
+            1,
+        ),
+    ] {
+        for i in 0..23 {
+            let start = Instant::now();
+            let mut output = Vec::new();
+            let code = laser_cli::run(&args, &mut Cursor::new([]), &mut output);
+            // The directory walk currently includes independent negative fixtures.
+            assert_eq!(code, expected, "{}", String::from_utf8_lossy(&output));
+            black_box(output);
+            if i >= 3 {
+                samples.push(start.elapsed().as_secs_f64() * 1000.0);
+            }
         }
     }
     let mut session = Protocol::new();
@@ -45,6 +59,10 @@ fn warm_check_and_session_evaluation() {
         assert_eq!(response.get("value"), Some(&42i64.into()));
         eval.push(start.elapsed().as_secs_f64() * 1000.0);
     }
+    println!(
+        "warm check subscription directory (includes negative fixtures, exit 1): {:.3} ms median (20 after 3 warmups; target 1000 ms)",
+        median(&mut directory)
+    );
     println!(
         "warm check subscription positive sources: {:.3} ms median (20 after 3 warmups; target 1000 ms)",
         median(&mut check)

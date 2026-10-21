@@ -468,10 +468,7 @@ impl Session {
                         let mut j = Json::object();
                         j.set("generation", r.generation as i64);
                         j.set("op", r.operation as i64);
-                        j.set(
-                            "kinds",
-                            Json::Array(vec!["operation_buffer".into(), "completion_token".into()]),
-                        );
+                        j.set("kinds", Json::Array(vec!["buffer".into(), "token".into()]));
                         j
                     })
                     .collect(),

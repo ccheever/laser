@@ -737,3 +737,46 @@ fn invalid() -> i53 { missing }
         );
     }
 }
+
+#[cfg(test)]
+#[test]
+fn type_query_answers_a_valid_neighbor_in_an_invalid_file() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
+        "../../target/lane5-query-{}.lsr",
+        std::process::id()
+    ));
+    std::fs::write(
+        &path,
+        "fn kept(x: i53) -> i53 { x }\nfn bad() -> i53 { missing }\n",
+    )
+    .unwrap();
+    let mut bytes = Vec::new();
+    let result = execute(
+        "type",
+        &format!("{}:1:26", path.display()),
+        &mut Output::new(&mut bytes, false),
+    );
+    std::fs::remove_file(path).unwrap();
+    assert_eq!(result.unwrap(), 1);
+    let output = String::from_utf8(bytes).unwrap();
+    let record = output
+        .lines()
+        .map(|s| Json::parse(s).unwrap())
+        .find(|j| j.get("kind").and_then(Json::as_str) == Some("query"))
+        .unwrap();
+    assert_eq!(
+        record.get("type").and_then(Json::as_str),
+        Some("i53"),
+        "{output}"
+    );
+    assert!(
+        record
+            .get("items")
+            .unwrap()
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|j| j.get("name").and_then(Json::as_str) == Some("bad")
+                && j.get("state").and_then(Json::as_str) == Some("invalid"))
+    );
+}

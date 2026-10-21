@@ -118,7 +118,11 @@ pub(crate) fn source_paths(sources: &laser_core::SourceMap) -> Vec<(laser_core::
         .iter()
         .any(|s| !Path::new(&s.path).starts_with(root))
     {
-        root = root.parent().unwrap_or(Path::new(""));
+        let Some(parent) = root.parent() else {
+            root = Path::new("");
+            break;
+        };
+        root = parent;
     }
     let package_root = root
         .ancestors()
