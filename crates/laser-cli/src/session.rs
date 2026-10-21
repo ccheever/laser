@@ -315,7 +315,10 @@ impl Protocol {
                 match self.runtime.step(task as u64) {
                     Ok(ran) => {
                         r.set("ran", ran);
-                        r.set("faults", Json::Array(step_faults(&self.runtime.trace())));
+                        r.set(
+                            "faults",
+                            Json::Array(step_faults(&self.runtime.world().trace.records)),
+                        );
                     }
                     Err(trap) => {
                         r.set("ok", false);

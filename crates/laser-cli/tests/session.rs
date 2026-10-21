@@ -499,6 +499,65 @@ assert false
 }
 
 #[test]
+fn step_reports_child_faults_independently_of_trace_visibility() {
+    for trace_on in [false, true] {
+        let mut p = Pipe::new();
+        let source = r#"
+fn init(caps: Caps) -> i53 { 0 }
+fn handle(inout count: i53, request: Frozen<i53>) -> Frozen<i53> {
+    count += 1
+    assert request.clone_payload() != 0
+    Frozen.new(count)
+}
+async fn exercise(caps: Caps) -> i53 {
+    let _ = await caps.net.https_origin("https://example.com").unwrap().get("/1")
+    using worker = Instance.spawn(init, handle, caps).unwrap()
+    let failed = await worker.call(Frozen.new(0))
+    if failed.is_err() { 1 } else { 0 }
+}
+"#;
+        let mut load = Json::object();
+        load.set("op", "load");
+        let mut file = Json::object();
+        file.set("path", "child.lsr");
+        file.set("text", source);
+        load.set("files", Json::Array(vec![file]));
+        p.ok(&load.to_string_compact());
+        if trace_on {
+            p.ok(r#"{"op":"trace","on":true}"#);
+        }
+        let start = p.eval("await exercise(caps)", "answer");
+        let task = num(&start, "task");
+        p.ok(r#"{"op":"fakes","net":[{"status":200,"body":"ok"}]}"#);
+        let result = p.ok(&format!(r#"{{"op":"step","task":{task}}}"#));
+        assert_eq!(result.get("ran"), Some(&Json::Bool(true)));
+        let faults = result.get("faults").unwrap().as_array().unwrap();
+        assert_eq!(faults.len(), 1, "{result:?}");
+        assert_eq!(
+            faults[0].get("kind").and_then(Json::as_str),
+            Some("instance")
+        );
+        assert_eq!(
+            faults[0].get("action").and_then(Json::as_str),
+            Some("fault")
+        );
+        assert_eq!(trace(&result).is_empty(), !trace_on);
+        let answer = p.ok(r#"{"op":"state","path":"answer"}"#);
+        assert_eq!(num(answer.get("observation").unwrap(), "value"), 1);
+        let child = p.ok(r#"{"op":"instance_trace","instance":0}"#);
+        assert!(
+            child
+                .get("records")
+                .unwrap()
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|r| r.get("code").and_then(Json::as_str) == Some("E_ASSERT_FAILED"))
+        );
+    }
+}
+
+#[test]
 fn instance_trace_retains_faults_and_restart_incarnations_separately_from_parent() {
     let mut p = Pipe::new();
     let source = r#"
