@@ -284,18 +284,23 @@ fn run_preserves_trap_incomplete_and_err_with_runtime_diagnostics() {
         assert!(result.stdout.is_empty());
         let records = lines(&std::fs::read(&records_path).unwrap());
         assert_eq!(field(records.last().unwrap(), "status"), status);
-        assert!(!records.iter().any(|r| field(r, "kind") == "diagnostic"));
         if let Some(code) = diagnostic {
-            let diagnostics = lines(&result.stderr);
-            assert!(diagnostics.iter().any(|d| field(d, "code") == code
+            assert!(records.iter().any(|d| field(d, "kind") == "diagnostic"
+                && field(d, "code") == code
                 && d.get("span").unwrap().get("file").and_then(Json::as_str) == path.to_str()));
         } else {
-            assert!(
-                String::from_utf8(result.stderr)
-                    .unwrap()
-                    .contains("main returned Err")
-            );
+            assert!(records.iter().any(|r| field(r, "kind") == "error"
+                && field(r, "message").contains("main returned Err")));
         }
+        assert!(
+            String::from_utf8(result.stderr)
+                .unwrap()
+                .contains(if diagnostic.is_some() {
+                    "error["
+                } else {
+                    "main returned Err"
+                })
+        );
     }
 }
 

@@ -240,10 +240,13 @@ fn run_program(path: &str, target: &str, out: &mut Output<'_>) -> Result<i32, St
                             })
                             .and_then(|event| event.get("value"))
                         {
-                            out.run_error(&format!(
-                                "main returned Err: {}",
-                                value.to_string_compact()
-                            ));
+                            let mut error = record("error", &c.inputs.revision);
+                            error.set(
+                                "message",
+                                format!("main returned Err: {}", value.to_string_compact()),
+                            );
+                            error.set("value", value.clone());
+                            out.run_error(error);
                         }
                     }
                     for mut event in report.trace {

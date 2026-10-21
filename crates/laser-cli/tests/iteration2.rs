@@ -70,9 +70,11 @@ fn run_usage_and_compile_errors_leave_stdout_empty() {
         assert_eq!(result.status.code(), Some(2));
         assert!(result.stdout.is_empty());
         assert!(!result.stderr.is_empty());
-        for line in std::str::from_utf8(&result.stderr).unwrap().lines() {
-            assert!(Json::parse(line).is_ok(), "{line}");
-        }
+        assert!(
+            !std::str::from_utf8(&result.stderr)
+                .unwrap()
+                .starts_with('{')
+        );
     }
     let result = laser(&["run", source.to_str().unwrap(), "--human"]);
     assert_eq!(result.status.code(), Some(2));
@@ -462,4 +464,35 @@ fn records_hard_links_preserve_every_source_in_the_package() {
         assert_eq!(std::fs::read(victim).unwrap(), original, "{result:?}");
         assert_eq!(result.status.code(), Some(2));
     }
+}
+
+#[test]
+fn run_stderr_records_are_complete_json_and_json_diagnostics_are_explicit() {
+    let dir = Temp::new();
+    for source in [
+        "fn main() { assert false }",
+        "enum Failure { Bad }\nfn main() -> Result<(), Failure> { Err(Failure.Bad) }",
+    ] {
+        let path = dir.file("main.lsr", source);
+        let output = laser(&["run", path.to_str().unwrap(), "--records", "/dev/stderr"]);
+        let records = String::from_utf8(output.stderr)
+            .unwrap()
+            .lines()
+            .map(|s| Json::parse(s).unwrap())
+            .collect::<Vec<_>>();
+        assert!(
+            records
+                .iter()
+                .any(|r| matches!(text(r, "kind"), "diagnostic" | "error"))
+        );
+    }
+    let path = dir.file("main.lsr", "fn main() { missing() }");
+    let output = laser(&["run", path.to_str().unwrap(), "--json"]);
+    assert!(
+        String::from_utf8(output.stderr)
+            .unwrap()
+            .lines()
+            .map(|s| Json::parse(s).unwrap())
+            .any(|r| text(&r, "code") == "E_UNRESOLVED_NAME")
+    );
 }

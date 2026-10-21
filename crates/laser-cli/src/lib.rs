@@ -37,7 +37,7 @@ pub fn run_with_io(
     let human = args.iter().any(|a| a == "--human");
     let is_run = args
         .iter()
-        .find(|a| a.as_str() != "--human")
+        .find(|a| !matches!(a.as_str(), "--human" | "--json"))
         .is_some_and(|a| a == "run");
     let parsed = args::parse(args);
     let mut records = match &parsed {
@@ -45,7 +45,7 @@ pub fn run_with_io(
             match open_records(source, path) {
                 Ok(file) => Some(file),
                 Err(message) => {
-                    let mut out = output::Output::new(stderr, human);
+                    let mut out = output::Output::new(stderr, !args.iter().any(|a| a == "--json"));
                     emit_error(&mut out, &message);
                     return 2;
                 }
@@ -61,6 +61,7 @@ pub fn run_with_io(
             records.as_mut().map(|f| f as &mut dyn Write),
             human,
             matches!(&parsed, Ok(args::Command::Run(_, _, Some(path))) if path == "/dev/stderr"),
+            args.iter().any(|a| a == "--json"),
         )
     } else {
         output::Output::new(stdout, human)
@@ -72,11 +73,7 @@ pub fn run_with_io(
             if is_run {
                 let mut record = output::record("error", &laser_core::revision_of(&[]));
                 record.set("message", &*message);
-                out.run_error(&if human {
-                    format!("error: {message}")
-                } else {
-                    record.to_string_compact()
-                });
+                out.run_error(record);
                 out.flush();
                 return 2;
             }
