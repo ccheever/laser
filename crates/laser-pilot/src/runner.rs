@@ -229,3 +229,7 @@ mod pass2_tests;
 #[cfg(test)]
 #[path = "eval/amendment_tests.rs"]
 mod amendment_tests;
+
+#[cfg(test)]
+#[path = "eval/wire_tests.rs"]
+mod wire_tests;

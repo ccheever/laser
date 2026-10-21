@@ -147,10 +147,21 @@ impl Program {
         }
         match &item.kind {
             ItemKind::Fn(decl) => {
-                for clause in decl.requires.iter().chain(&decl.ensures) {
-                    super::contracts::visit(clause, &mut |expr| {
-                        self.contract_exprs.insert(expr.id, expr.clone());
-                    });
+                if let Some(contract) = self.tables.contracts.get(&def) {
+                    let nodes: std::collections::BTreeSet<_> = contract
+                        .requires
+                        .iter()
+                        .chain(&contract.ensures)
+                        .chain(&contract.olds)
+                        .copied()
+                        .collect();
+                    for clause in decl.requires.iter().chain(&decl.ensures) {
+                        super::contracts::visit(clause, &mut |expr| {
+                            if nodes.contains(&expr.id) {
+                                self.contract_exprs.insert(expr.id, expr.clone());
+                            }
+                        });
+                    }
                 }
                 let intrinsic = item
                     .attr("intrinsic")
@@ -463,6 +474,7 @@ impl Program {
     }
     pub fn binding_name(&self, def: DefId) -> Option<String> {
         let info = self.tables.defs.get(def.0 as usize)?;
+        // An ensures result must not alias a real parameter also named result.
         Some(if info.kind == DefKind::Param && info.node.is_none() {
             format!("$def{}", def.0)
         } else {
