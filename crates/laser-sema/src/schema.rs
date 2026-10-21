@@ -54,11 +54,16 @@ impl Checker<'_> {
                     .collect();
                 let good = self
                     .tables
-                    .fields
+                    .newtype_inners
                     .get(def)
-                    .into_iter()
-                    .flatten()
-                    .all(|(_, t)| self.has_schema(&substitute(t, &vars), seen))
+                    .is_none_or(|t| self.has_schema(&substitute(t, &vars), seen))
+                    && self
+                        .tables
+                        .fields
+                        .get(def)
+                        .into_iter()
+                        .flatten()
+                        .all(|(_, t)| self.has_schema(&substitute(t, &vars), seen))
                     && self
                         .tables
                         .variants
@@ -68,6 +73,66 @@ impl Checker<'_> {
                         .all(|(_, ts)| {
                             ts.iter()
                                 .all(|t| self.has_schema(&substitute(t, &vars), seen))
+                        });
+                seen.remove(def);
+                good
+            }
+            _ => false,
+        }
+    }
+}
+
+impl Checker<'_> {
+    pub(crate) fn immutable_refinement_input(&self, ty: &Ty, seen: &mut HashSet<DefId>) -> bool {
+        match ty {
+            Ty::Bool | Ty::Int(_) | Ty::Float(_) | Ty::Str | Ty::Bytes | Ty::Unit | Ty::Error => {
+                true
+            }
+            Ty::Tuple(ts) => ts.iter().all(|t| self.immutable_refinement_input(t, seen)),
+            Ty::Adt { def, args } => {
+                let info = self.tables.def(*def);
+                if self.capability(ty)
+                    || info.kind == DefKind::Resource
+                    || info.form == Some(Form::Object)
+                    || matches!(info.name.as_str(), "Handle" | "Future")
+                {
+                    return false;
+                }
+                if !seen.insert(*def) {
+                    return true;
+                }
+                let vars = self
+                    .tables
+                    .generics
+                    .get(def)
+                    .into_iter()
+                    .flatten()
+                    .copied()
+                    .zip(args.iter().cloned())
+                    .collect();
+                let good = args
+                    .iter()
+                    .all(|t| self.immutable_refinement_input(t, seen))
+                    && self.tables.newtype_inners.get(def).is_none_or(|t| {
+                        self.immutable_refinement_input(&substitute(t, &vars), seen)
+                    })
+                    && self
+                        .tables
+                        .fields
+                        .get(def)
+                        .into_iter()
+                        .flatten()
+                        .all(|(_, t)| self.immutable_refinement_input(&substitute(t, &vars), seen))
+                    && self
+                        .tables
+                        .variants
+                        .get(def)
+                        .into_iter()
+                        .flatten()
+                        .all(|(_, ts)| {
+                            ts.iter().all(|t| {
+                                self.immutable_refinement_input(&substitute(t, &vars), seen)
+                            })
                         });
                 seen.remove(def);
                 good

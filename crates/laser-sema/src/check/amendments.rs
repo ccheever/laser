@@ -57,12 +57,10 @@ impl Checker<'_> {
     }
 
     pub fn borrowed_callback(&self, d: DefId) -> Option<DefId> {
-        self.borrowed_callbacks.get(&d).copied().or_else(|| {
-            (self.tables.def(d).kind == DefKind::Param
-                && self.tables.def(d).param_mode != Some(ParamMode::Own)
-                && matches!(self.tables.def_types.get(&d), Some(Ty::Fn { .. })))
-            .then_some(d)
-        })
+        (self.tables.def(d).kind == DefKind::Param
+            && self.tables.def(d).param_mode != Some(ParamMode::Own)
+            && matches!(self.tables.def_types.get(&d), Some(Ty::Fn { .. })))
+        .then_some(d)
     }
     pub fn callback_escape(&mut self, d: DefId, span: Span) {
         if let Some(origin) = self.borrowed_callback(d) {
@@ -199,5 +197,91 @@ impl Checker<'_> {
             self.effect(Effect::Alloc);
         }
         plain
+    }
+}
+
+impl Checker<'_> {
+    pub fn contains_obligation(&self, ty: &Ty) -> bool {
+        fn visit(c: &Checker<'_>, ty: &Ty, seen: &mut HashSet<DefId>) -> bool {
+            match ty {
+                Ty::Adt { def, args } => {
+                    if c.must_discharge(ty) {
+                        return true;
+                    }
+                    if c.adt_name(ty) == Some("Handle") || !seen.insert(*def) {
+                        return false;
+                    }
+                    let vars = c
+                        .tables
+                        .generics
+                        .get(def)
+                        .into_iter()
+                        .flatten()
+                        .copied()
+                        .zip(args.iter().cloned())
+                        .collect();
+                    let found = args.iter().any(|t| visit(c, t, seen))
+                        || c.tables
+                            .newtype_inners
+                            .get(def)
+                            .is_some_and(|t| visit(c, &substitute(t, &vars), seen))
+                        || c.tables
+                            .fields
+                            .get(def)
+                            .into_iter()
+                            .flatten()
+                            .any(|(_, t)| visit(c, &substitute(t, &vars), seen))
+                        || c.tables
+                            .variants
+                            .get(def)
+                            .into_iter()
+                            .flatten()
+                            .any(|(_, ts)| {
+                                ts.iter().any(|t| visit(c, &substitute(t, &vars), seen))
+                            });
+                    seen.remove(def);
+                    found
+                }
+                Ty::Tuple(ts) => ts.iter().any(|t| visit(c, t, seen)),
+                Ty::Region { inner, .. } => visit(c, inner, seen),
+                _ => false,
+            }
+        }
+        visit(self, ty, &mut HashSet::new())
+    }
+
+    pub fn check_obligation_intrinsic(&mut self, builtin: &str, receiver: Option<&Ty>, span: Span) {
+        let lost = match (builtin, receiver) {
+            ("result.ok" | "result.unwrap", Some(Ty::Adt { args, .. })) => args.get(1),
+            ("result.err", Some(Ty::Adt { args, .. })) => args.first(),
+            ("list.clear" | "map.clear" | "hashmap.clear", receiver) => receiver,
+            _ => None,
+        };
+        if lost.is_some_and(|t| self.contains_obligation(t)) {
+            self.error("E_RESOURCE_UNCLOSED", span, "this operation can discard an obligation; it must be resolved, transferred, or accepted");
+        }
+    }
+
+    pub fn check_collection_types(&mut self) {
+        for (owner, ty, span) in self.collection_types.clone() {
+            self.current = owner;
+            if let Ty::Adt { def, args } = ty {
+                let bounds = self
+                    .tables
+                    .generics
+                    .get(&def)
+                    .into_iter()
+                    .flatten()
+                    .zip(args)
+                    .map(|(g, t)| (self.tables.bounds.get(g).cloned().unwrap_or_default(), t))
+                    .collect::<Vec<_>>();
+                for (bounds, ty) in bounds {
+                    for bound in bounds {
+                        self.require_trait(&ty, &bound, span);
+                    }
+                }
+            }
+        }
+        self.current = None;
     }
 }

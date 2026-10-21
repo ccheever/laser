@@ -81,11 +81,41 @@ impl Checker<'_> {
         }
     }
 
+    // @ref LLP 0001.002#81-sharing-discipline — nominal wrappers preserve the inner value's unique owner
+    pub fn finish_nominal_modes(&mut self) {
+        let mut wrappers = self
+            .tables
+            .newtype_inners
+            .keys()
+            .copied()
+            .collect::<Vec<_>>();
+        wrappers.sort();
+        for d in wrappers {
+            if self.copyable(&self.tables.newtype_inners[&d]) {
+                continue;
+            }
+            for name in ["new", "try_new", "inner"] {
+                let method = self.members[&d][name];
+                let sig = self.tables.fn_sigs.get_mut(&method).unwrap();
+                if name == "inner" {
+                    sig.self_mode = Some(ParamMode::Own);
+                } else {
+                    sig.params[0].1 = ParamMode::Own;
+                    let param = sig.params[0].0;
+                    self.tables.defs[param.0 as usize].param_mode = Some(ParamMode::Own);
+                }
+            }
+        }
+    }
+
     pub fn refinement_body(&mut self, d: DefId, pred: &Expr) {
         let inner = self.tables.newtype_inners[&d].clone();
         let mut info = builtins::info(DefKind::Param, "self", Some(d));
         info.param_mode = Some(ParamMode::Default);
         let param = self.tables.add_def(info);
+        if !self.immutable_refinement_input(&inner, &mut HashSet::new()) {
+            self.error("E_TYPE_MISMATCH", pred.span, "refinement predicate must read immutable value/frozen input and use no mutable object state or capabilities");
+        }
         self.tables.def_types.insert(param, inner);
         self.scopes.last_mut().unwrap().insert("self".into(), param);
         self.ret = Ty::Bool;
@@ -152,12 +182,26 @@ impl Checker<'_> {
             "contract evidence: asserted (runtime checks), not proved",
         ));
         let flow = self.flow.clone();
+        // Assertions observe entry/exit bindings; consuming one would invalidate the body or return.
+        let parameters = self
+            .tables
+            .defs
+            .iter()
+            .enumerate()
+            .filter(|(_, info)| info.parent == Some(d) && info.kind == DefKind::Param)
+            .map(|(index, info)| (index, info.param_mode, info.mutable))
+            .collect::<Vec<_>>();
+        for (index, _, _) in &parameters {
+            self.tables.defs[*index].param_mode = Some(ParamMode::Default);
+            self.tables.defs[*index].mutable = false;
+        }
         self.contract_context = Some(false);
         for e in &f.requires {
             self.expr(e, Some(&Ty::Bool));
         }
         self.scopes.push(Default::default());
-        let info = builtins::info(DefKind::Local, "result", Some(d));
+        let mut info = builtins::info(DefKind::Param, "result", Some(d));
+        info.param_mode = Some(ParamMode::Default);
         let result = self.tables.add_def(info);
         self.tables.def_types.insert(result, self.ret.clone());
         self.scopes
@@ -169,6 +213,10 @@ impl Checker<'_> {
             self.expr(e, Some(&Ty::Bool));
         }
         self.scopes.pop();
+        for (index, mode, mutable) in parameters {
+            self.tables.defs[index].param_mode = mode;
+            self.tables.defs[index].mutable = mutable;
+        }
         self.contract_context = None;
         self.flow = flow;
         self.effect(Effect::Trap);

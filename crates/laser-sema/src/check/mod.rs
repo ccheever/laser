@@ -39,12 +39,13 @@ pub(crate) struct Loop {
     pub exits: Vec<Flow>,
 }
 pub(crate) struct Checker<'a> {
+    #[cfg(test)]
     pub inference_budget: usize,
     pub contract_context: Option<bool>,
     pub contract_old: bool,
+    pub collection_types: Vec<(Option<DefId>, Ty, Span)>,
     pub non_total: HashSet<DefId>,
     pub refinement_checks: Vec<(DefId, Span)>,
-    pub borrowed_callbacks: HashMap<DefId, DefId>,
     pub tables: Tables,
     pub diags: &'a mut Diagnostics,
     pub prelude: DefId,
@@ -127,12 +128,13 @@ impl<'a> Checker<'a> {
             }
         }
         Self {
+            #[cfg(test)]
             inference_budget: crate::infer::INFERENCE_BUDGET,
             contract_context: None,
             contract_old: false,
+            collection_types: vec![],
             non_total: HashSet::new(),
             refinement_checks: vec![],
-            borrowed_callbacks: HashMap::new(),
             tables,
             diags,
             prelude,
@@ -228,6 +230,7 @@ impl<'a> Checker<'a> {
                 }
             }
         }
+        self.finish_nominal_modes();
         self.check_containment();
         self.constants(files);
         for f in files {
@@ -238,6 +241,7 @@ impl<'a> Checker<'a> {
                 }
             }
         }
+        self.check_collection_types();
         self.finish_effects();
         self.finish_refinements();
         self.finish_states();

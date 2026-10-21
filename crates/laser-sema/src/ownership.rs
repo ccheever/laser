@@ -950,9 +950,6 @@ impl Checker<'_> {
         effects
     }
     pub fn bind_closure(&mut self, d: DefId, e: &Expr) {
-        if let Some(origin) = self.place_def(e).and_then(|p| self.borrowed_callback(p)) {
-            self.borrowed_callbacks.insert(d, origin);
-        }
         let sources = self
             .closure_origin(e)
             .map(|n| self.closure_leaves(n))

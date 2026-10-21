@@ -116,9 +116,16 @@ impl Checker<'_> {
                     self.check_partial_use(e);
                 }
                 let (key, value) = match &t {
-                    Ty::Adt { args, .. } if self.adt_name(&t) == Some("Map") => {
+                    Ty::Adt { args, .. }
+                        if matches!(self.adt_name(&t), Some("Map" | "HashMap")) =>
+                    {
                         let key = args.first().cloned().unwrap_or(Ty::Error);
-                        self.require_trait(&key, "Ord", index.span);
+                        if self.adt_name(&t) == Some("Map") {
+                            self.require_trait(&key, "Ord", index.span);
+                        } else {
+                            self.require_trait(&key, "Hash", index.span);
+                            self.require_trait(&key, "Eq", index.span);
+                        }
                         (key, args.get(1).cloned().unwrap_or(Ty::Error))
                     }
                     Ty::Adt { args, .. } if self.adt_name(&t) == Some("List") => (
@@ -133,7 +140,7 @@ impl Checker<'_> {
                             "E_TYPE_MISMATCH",
                             base.span,
                             format!(
-                                "expected indexable List, Map, bytes, or view; found {}",
+                                "expected indexable List, Map, HashMap, bytes, or view; found {}",
                                 self.show(&t)
                             ),
                         );
@@ -409,7 +416,6 @@ impl Checker<'_> {
                 } else {
                     let joined = self.join_types(&a, &b, e.span);
                     if discard && joined != Ty::Never {
-                        self.discard_result(&joined, e.span);
                         if self.accountable(&joined) {
                             self.error(
                                 "E_RESOURCE_UNCLOSED",
@@ -458,7 +464,11 @@ impl Checker<'_> {
                     }
                 };
                 self.scopes.push(HashMap::new());
+                // Iteration borrows its collection; an element cannot duplicate an accountable owner.
+                let old_view = self.pattern_view;
+                self.pattern_view = true;
                 self.pattern(pat, &elem, false);
+                self.pattern_view = old_view;
                 self.require_irrefutable(pat, &elem);
                 self.loop_body(e.id, label, body, Some(&Ty::Unit), false);
                 self.scopes.pop();
@@ -675,7 +685,12 @@ impl Checker<'_> {
                     }
                 }
             }
-            DefKind::Record | DefKind::Enum | DefKind::Builtin | DefKind::Resource => {
+            DefKind::Record
+            | DefKind::Enum
+            | DefKind::Builtin
+            | DefKind::Resource
+            | DefKind::Newtype
+            | DefKind::Refinement => {
                 self.error(
                     "E_NOT_CALLABLE",
                     p.span,

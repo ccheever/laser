@@ -437,6 +437,13 @@ impl Checker<'_> {
                 }
             }
         };
+        if matches!(
+            self.adt_name(&ty),
+            Some("Map" | "Set" | "HashMap" | "HashSet")
+        ) {
+            self.collection_types
+                .push((self.current, ty.clone(), t.span));
+        }
         if matches!(ty, Ty::Adt { .. }) {
             self.storable(&crate::check::calls::strip_region(&ty), t.span, false);
         }

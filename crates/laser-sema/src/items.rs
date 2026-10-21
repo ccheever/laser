@@ -466,7 +466,11 @@ impl Checker<'_> {
         self.scopes.clear();
         self.generic_scope(d);
         self.flow = Flow::default();
-        self.infer = Infer::with_budget(self.inference_budget);
+        #[cfg(not(test))]
+        let budget = crate::infer::INFERENCE_BUDGET;
+        #[cfg(test)]
+        let budget = self.inference_budget;
+        self.infer = Infer::with_budget(budget);
         self.regions.clear();
         self.provided.clear();
         self.loops.clear();

@@ -452,6 +452,7 @@ impl Checker<'_> {
         expected: Option<&Ty>,
     ) -> Ty {
         let builtin = self.tables.def(sig.def).builtin.clone().unwrap_or_default();
+        self.check_obligation_intrinsic(&builtin, receiver.map(|(_, t)| t), e.span);
         if builtin == "unresolved.close" {
             self.error(
                 "E_RESOURCE_UNCLOSED",
@@ -544,6 +545,13 @@ impl Checker<'_> {
             }
             if matches!(builtin.as_str(), "scope.spawn" | "scope_handle.spawn") {
                 self.latent_call(a);
+            }
+            if (builtin.ends_with(".from_entries")
+                || builtin.ends_with(".from_list")
+                || builtin == "option.unwrap_or")
+                && self.contains_obligation(&ty)
+            {
+                self.error("E_RESOURCE_UNCLOSED", a.span, "a collision or unused fallback can discard an obligation; it must be resolved, transferred, or accepted");
             }
             if builtin == "box.new" {
                 self.object_field(&ty, a.span, false);
@@ -682,11 +690,29 @@ impl Checker<'_> {
             "list.sort" | "map.insert" | "map.remove" | "map.get" | "map.contains" => {
                 Some((0, "Ord"))
             }
-            "list.get" | "list.first" | "list.last" | "list.slice" => Some((0, "Clone")),
+            "list.get" | "list.first" | "list.last" | "list.slice" | "list.find"
+            | "list.filter" | "list.take" | "list.skip" | "list.enumerate" | "set.to_list"
+            | "hashset.to_list" => Some((0, "Clone")),
             _ => None,
         };
-        if name == "map.get" {
+        if matches!(
+            name,
+            "map.get"
+                | "hashmap.get"
+                | "map.values"
+                | "hashmap.values"
+                | "map.entries"
+                | "hashmap.entries"
+        ) {
             if let Some(t) = args.get(1) {
+                self.require_trait(t, "Clone", span);
+            }
+        }
+        if matches!(
+            name,
+            "map.keys" | "hashmap.keys" | "map.entries" | "hashmap.entries"
+        ) {
+            if let Some(t) = args.first() {
                 self.require_trait(t, "Clone", span);
             }
         }

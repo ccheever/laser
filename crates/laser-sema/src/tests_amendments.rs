@@ -296,3 +296,292 @@ fn revised_builtins_check_collection_bounds_capabilities_and_helpers() {
     }
     errors("fn bad() { let _ = Caps.fake() }", &["E_FORGED_CAPABILITY"]);
 }
+
+#[test]
+fn discarded_arm_rewrites_apply_and_check() {
+    for source in [
+        "fn work() { if true { Some(1) } else { Some(2) } }",
+        "fn work() { match true { true => Some(1), false => Some(2) } }",
+        "fn work() { Some(1)\n 42 }",
+    ] {
+        let (_, d) = checked(source);
+        let mut edits = d
+            .items
+            .iter()
+            .filter(|d| d.code == "E_RESULT_DISCARDED")
+            .flat_map(|d| d.rewrite.as_ref().unwrap().edits.clone())
+            .collect::<Vec<_>>();
+        assert!(!edits.is_empty());
+        edits.sort_by_key(|e| std::cmp::Reverse(e.span.start));
+        let mut fixed = source.to_string();
+        for edit in edits {
+            fixed.replace_range(edit.span.start as usize..edit.span.end as usize, &edit.text);
+        }
+        clean(&checked(&fixed).1);
+    }
+    let (_, d) = checked("fn bad() { match true { true => Some(1), false => () } }");
+    has(&d, "E_RESULT_DISCARDED");
+    has(&d, "E_TYPE_MISMATCH");
+}
+
+#[test]
+fn record_update_hook_borrows_base_checks_fields_and_requires_clone_only_when_omitted() {
+    // LANE-STUB: invoke the same checker entry point the syntax arm will call.
+    for form in [Form::Value, Form::Object, Form::Frozen] {
+        let b = B::default();
+        let record = b.record(
+            "Pair",
+            Some(form),
+            vec![b.field("n", "i53"), b.field("rows", "List<i53>")],
+        );
+        let mut diags = Diagnostics::new();
+        let mut c = crate::check::Checker::new(&mut diags);
+        c.declare(&record, c.module);
+        c.signature(&record, false);
+        let def = c.items[&record.id];
+        let ty = Ty::adt(def, vec![]);
+        let local = c.bind(&b.ident("base"), DefKind::Local, ty.clone(), false, None);
+        let base = b.name("base");
+        let update = b.rec("Pair", vec![("n", b.int(2))]);
+        let ExprKind::Record { fields, .. } = &update.kind else {
+            unreachable!()
+        };
+        assert_eq!(c.record_update(&update, &base, fields, None), ty);
+        assert_eq!(c.tables.record_updates[&update.id], def);
+        assert!(!c.tables.moves.contains(&base.id));
+        assert!(!c.flow.moved.contains(&local));
+        clean(c.diags);
+        let bad = b.rec(
+            "Pair",
+            vec![
+                ("n", b.expr(ExprKind::Lit(Lit::Bool(true)))),
+                ("absent", b.int(0)),
+            ],
+        );
+        let ExprKind::Record { fields, .. } = &bad.kind else {
+            unreachable!()
+        };
+        c.record_update(&bad, &base, fields, None);
+        has(c.diags, "E_TYPE_MISMATCH");
+        has(c.diags, "E_UNKNOWN_FIELD");
+    }
+    let b = B::default();
+    let record = b.record(
+        "Owner",
+        Some(Form::Value),
+        vec![b.field("n", "i53"), b.field("scope", "Scope")],
+    );
+    let mut diags = Diagnostics::new();
+    let mut c = crate::check::Checker::new(&mut diags);
+    c.declare(&record, c.module);
+    c.signature(&record, false);
+    let ty = Ty::adt(c.items[&record.id], vec![]);
+    c.bind(&b.ident("base"), DefKind::Local, ty, false, None);
+    let update = b.rec("Owner", vec![("n", b.int(2))]);
+    let ExprKind::Record { fields, .. } = &update.kind else {
+        unreachable!()
+    };
+    c.record_update(&update, &b.name("base"), fields, None);
+    assert!(c.diags.items.iter().any(|d| d.code == "E_MISSING_BOUND"
+        && d.message.contains("scope")
+        && d.message.contains("Clone")));
+    c.diags.items.clear();
+    let update = b.rec("Owner", vec![("scope", b.call("Scope.new", vec![]))]);
+    let ExprKind::Record { fields, .. } = &update.kind else {
+        unreachable!()
+    };
+    c.record_update(&update, &b.name("base"), fields, None);
+    clean(c.diags);
+}
+
+#[test]
+fn obligations_cannot_be_erased_by_projection_or_collection_helpers() {
+    for source in [
+        "fn bad(own r: Result<Receipt, OpError<NetError>>) { let _ = r.ok() }",
+        "fn bad(own r: Result<Receipt, OpError<NetError>>) { let _ = r.unwrap() }",
+        "fn bad(own xs: List<Unresolved>) { let mut ys = xs\n ys.clear() }",
+        "fn bad(own xs: List<(string, Unresolved)>) { let _ = Map.from_entries(xs, CollisionPolicy.KeepLast) }",
+    ] {
+        has(&checked(source).1, "E_RESOURCE_UNCLOSED");
+    }
+    let (_, d) = checked(
+        "fn bad(own u: Unresolved) { let e: OpError<NetError> = OpError.Unknown(u)\n let _ = e.clone() }",
+    );
+    has(&d, "E_MISSING_BOUND");
+}
+
+#[test]
+fn declarations_validate_collection_keys_and_schema_payload_names() {
+    for ty in [
+        "Map<f64, i53>",
+        "HashMap<f64, i53>",
+        "Set<f64>",
+        "HashSet<f64>",
+    ] {
+        has(
+            &checked(&format!("fn bad(x: {ty}) {{}}")).1,
+            "E_MISSING_BOUND",
+        );
+    }
+    let (_, d) = checked("#[derive(Schema)] enum Bad { One { callback: fn() }, Two(Clock) }");
+    assert!(
+        d.items
+            .iter()
+            .any(|d| d.code == "E_MISSING_BOUND" && d.message.contains("One.callback"))
+    );
+    assert!(
+        d.items
+            .iter()
+            .any(|d| d.code == "E_MISSING_BOUND" && d.message.contains("Two.0"))
+    );
+}
+
+#[test]
+fn nominal_noncopyable_representations_transfer_ownership() {
+    errors(
+        "type Rows = List<i53> as newtype\nfn good() -> List<i53> { let xs = [1]\n let wrapped = Rows.new(xs)\n wrapped.inner() }",
+        &[],
+    );
+    has(&checked("type Rows = List<i53> as newtype\nfn bad() { let xs = [1]\n let wrapped = Rows.new(xs)\n let _ = xs.len() }").1, "E_USE_AFTER_MOVE");
+    for source in [
+        "object type State = { n: i53 }\ntype Bad = State where self.n > 0",
+        "type Bad = Clock where true",
+        "object type State = { n: i53 }\nvalue type Nested = { state: State }\ntype Bad = Nested where true",
+    ] {
+        has(&checked(source).1, "E_TYPE_MISMATCH");
+    }
+}
+
+#[test]
+fn divergence_hints_cover_checker_rust_priors() {
+    for (name, id) in [
+        ("Vec", "D020"),
+        ("String", "D021"),
+        ("str", "D021"),
+        ("usize", "D022"),
+        ("Rc", "D024"),
+        ("Arc", "D024"),
+    ] {
+        let (_, d) = checked(&format!("fn bad(x: {name}) {{}}"));
+        assert!(
+            d.items
+                .iter()
+                .any(|d| d.code == "E_UNRESOLVED_NAME"
+                    && d.related.iter().any(|r| r.note.contains(id))),
+            "{name}: {:?}",
+            d.items
+        );
+    }
+    let (_, d) = checked("fn bad() { println(\"hi\") }");
+    assert!(
+        d.items
+            .iter()
+            .any(|d| d.related.iter().any(|r| r.note.contains("D008")))
+    );
+    let (_, d) = checked("fn bad(own u: Unresolved) {}");
+    assert!(
+        d.items
+            .iter()
+            .any(|d| d.related.iter().any(|r| r.note.contains("D028")))
+    );
+    let (_, d) = checked("fn bad() { let n: i32 = 2147483648 }");
+    assert!(
+        d.items
+            .iter()
+            .any(|d| d.code == "E_TYPE_MISMATCH"
+                && d.related.iter().any(|r| r.note.contains("D026")))
+    )
+}
+
+#[test]
+fn callback_reassignment_keeps_only_live_borrow_origins() {
+    errors(
+        "fn good(f: fn() -> size) -> fn() -> size { let mut g = f\n g = || 0\n g }",
+        &[],
+    );
+    let (_, d) = checked(
+        "fn bad(f: fn() -> size, flag: bool) -> fn() -> size { let mut g = f\n if flag { g = || 0 }\n g }",
+    );
+    has(&d, "E_VIEW_STORED");
+}
+
+#[test]
+fn new_capability_and_scope_signatures_compose() {
+    errors(
+        r#"test "caps" {
+ let caps = Caps.fake()
+ using scope = Scope.new()
+ scope.deadline(caps.clock, 100)
+ let _ = await scope.drain()
+ let _ = await scope.run_until_cancelled()
+ let timer = caps.clock.timer(10)
+ let _ = await timer.wait()
+ let dir = caps.fs.write_dir("data").unwrap()
+ let same = dir
+ let _ = same.metadata("file")
+ let _ = dir.read_only().list()
+ let client = caps.net.https_origin("https://example.test").unwrap()
+ let copy = client
+ let _ = copy.origin()
+ let _ = client.origin()
+ }"#,
+        &[],
+    );
+}
+
+#[test]
+fn hashed_collections_keep_move_and_index_place_rules() {
+    errors(
+        "fn good(inout m: HashMap<string, i53>) -> i53 { m[\"key\"] = 2\n m[\"key\"] }",
+        &[],
+    );
+    for ty in ["HashMap<string, i53>", "HashSet<i53>"] {
+        has(
+            &checked(&format!(
+                "fn bad(own xs: {ty}) {{ let ys = xs\n let _ = xs.len() }}"
+            ))
+            .1,
+            "E_USE_AFTER_MOVE",
+        );
+    }
+    errors(
+        "fn good(xs: HashSet<i53>) -> HashSet<i53> { xs.clone() }",
+        &[],
+    );
+}
+
+#[test]
+fn nominal_type_names_cannot_forge_values_or_bypass_refinements() {
+    errors(
+        "type Id = u64 as newtype\nfn bad() -> Id { Id }",
+        &["E_NOT_CALLABLE"],
+    );
+    errors(
+        "type Positive = i53 where self > 0\nfn bad() -> Positive { Positive }",
+        &["E_NOT_CALLABLE"],
+    );
+}
+
+#[test]
+fn assertions_cannot_consume_entry_or_exit_owners() {
+    has(
+        &checked("fn bad(own xs: List<i53>) requires { let gone = xs\n true } {} ").1,
+        "E_MOVE_OUT_OF_PLACE",
+    );
+    has(
+        &checked(
+            "fn bad(own xs: List<i53>) -> List<i53> ensures { let gone = result\n true } { xs }",
+        )
+        .1,
+        "E_MOVE_OUT_OF_PLACE",
+    );
+    has(
+        &checked("fn bad(inout xs: List<i53>) requires { xs.push(1)\n true } {} ").1,
+        "E_ASSIGN_IMMUTABLE",
+    );
+}
+
+#[test]
+fn iteration_cannot_copy_and_discharge_an_element_owner() {
+    has(&checked("fn bad(own xs: List<Unresolved>) -> List<Unresolved> { for u in xs { u.accept(Uncertainty.Accepted { reason: \"policy\" }) }\n xs }").1, "E_MOVE_OUT_OF_PLACE");
+}
