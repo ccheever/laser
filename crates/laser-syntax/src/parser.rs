@@ -102,6 +102,7 @@ pub fn parse_file(
         pos: 0,
         last_span: Span::new(file, 0, 0),
         expr_stops: Vec::new(),
+        type_args_in_expr: false,
         diags,
     };
     let mut ast = File {
@@ -145,6 +146,7 @@ struct Parser<'a> {
     pos: usize,
     last_span: Span,
     expr_stops: Vec<Punct>,
+    type_args_in_expr: bool,
     diags: &'a mut Diagnostics,
 }
 
@@ -310,6 +312,18 @@ impl Parser<'_> {
         )
     }
     fn recover(&mut self, start: usize) {
+        // Balanced containers win over indentation, including members at column one.
+        // Only genuinely unmatched openers need the missing-brace fallback.
+        let mut unmatched = Vec::new();
+        for next in start..self.tokens.len() {
+            match self.tokens[next].kind {
+                TokenKind::Punct(Punct::LBrace) => unmatched.push(next),
+                TokenKind::Punct(Punct::RBrace) => {
+                    unmatched.pop();
+                }
+                _ => {}
+            }
+        }
         let mut braces = Vec::new();
         let mut next = start;
         while next < self.tokens.len() - 1 {
@@ -319,18 +333,17 @@ impl Parser<'_> {
             let starts_line = self.text[line_start..offset].trim().is_empty();
             if next > start
                 && next >= self.pos
-                && (braces.is_empty() || offset == line_start)
+                && (braces.is_empty()
+                    || (offset == line_start && braces.iter().all(|open| unmatched.contains(open))))
                 && starts_line
                 && self.starts_item(next)
             {
                 // @ref LLP 0007#architecture — one broken item cannot hide its neighbors.
-                // Column one is a recovery fence even when an earlier brace is missing;
-                // indented members must not become top-level items by accident.
                 if let Some(open) = braces.first() {
                     self.diags.push(
                         Diagnostic::error(
                             "E_UNEXPECTED_TOKEN",
-                            *open,
+                            self.tokens[*open].span,
                             "unclosed `{` before next item",
                         )
                         .with_related(token.span, "parsing resumes at this item")
@@ -341,7 +354,7 @@ impl Parser<'_> {
                 return;
             }
             match token.kind {
-                TokenKind::Punct(Punct::LBrace) => braces.push(token.span),
+                TokenKind::Punct(Punct::LBrace) => braces.push(next),
                 TokenKind::Punct(Punct::RBrace) => {
                     braces.pop();
                 }
@@ -391,3 +404,6 @@ mod spec_tests;
 
 #[cfg(test)]
 mod review_tests;
+
+#[cfg(test)]
+mod pass2_tests;
