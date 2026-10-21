@@ -1,8 +1,8 @@
 //! mode: test
 //! expect: incomplete
 //! note: LLP 0007 item 14; LLP 0001.002 §3.3: reaching todo is incomplete, never passed.
-//! note: Inspected E_HOLE_REACHED error, task end and incomplete test result with the todo span.
-//! note: Reverified root-resource close and final retention(after-drain): reachable=0, orphan_cycles=0, pending_ops=0, pending_retained=[].
+//! note: Checked closure reaches missing; preflight returns incomplete at the test span before any runtime events.
+//! note: Inspected incomplete result, zero passed, one failed and zero errors; no task or retention trace is earned.
 
 fn missing() -> i53 todo
 test "reaches hole" { assert missing() == 1 }

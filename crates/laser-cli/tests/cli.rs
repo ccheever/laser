@@ -215,7 +215,7 @@ test "hole" { hole() }
         path.to_str()
     );
     for (index, record) in records.iter().enumerate() {
-        if field(record, "kind") == "test" {
+        if field(record, "kind") == "test" && field(record, "status") != "incomplete" {
             assert!(
                 records[index - 1].get("seq").is_some(),
                 "trace must precede its result"
@@ -658,8 +658,114 @@ fn failed_test_compilation_reports_errors_and_summary() {
             .iter()
             .any(|r| field(r, "code") == "E_UNRESOLVED_NAME")
     );
-    assert!(!records.iter().any(|r| field(r, "kind") == "test"));
+    // A failed test closure stays visible beside its compilation diagnostics.
+    assert!(
+        records
+            .iter()
+            .any(|r| field(r, "kind") == "test" && field(r, "status") == "incomplete")
+    );
     let summary = records.last().unwrap();
     assert_eq!(field(summary, "kind"), "summary");
     assert_eq!(summary.get("errors").and_then(Json::as_i64), Some(1));
+}
+
+#[test]
+fn review2_batch_tests_run_clean_closures_and_attach_revisions_to_all_events() {
+    let dir = Temp::new();
+    let path = dir.file("tests.lsr", "fn broken() -> i53 { missing }\nfn hole() todo\ntest \"clean\" { assert true }\ntest \"invalid\" { broken() }\ntest \"hole\" { hole() }\n");
+    let result = laser(&["test", path.to_str().unwrap()]);
+    assert_eq!(result.status.code(), Some(1));
+    let records = lines(&result.stdout);
+    let summary = records.last().unwrap();
+    assert_eq!(summary.get("passed").and_then(Json::as_i64), Some(1));
+    assert_eq!(summary.get("failed").and_then(Json::as_i64), Some(2));
+    assert_eq!(summary.get("errors").and_then(Json::as_i64), Some(1));
+    assert!(records.iter().filter(|r| r.get("seq").is_some()).count() > 0);
+    assert!(
+        records
+            .iter()
+            .all(|r| r.get("revision") == summary.get("revision"))
+    );
+    let statuses = records
+        .iter()
+        .filter(|r| field(r, "kind") == "test")
+        .map(|r| field(r, "status"))
+        .collect::<Vec<_>>();
+    assert_eq!(statuses, ["passed", "incomplete", "incomplete"]);
+}
+
+#[test]
+fn review2_subscription_directory_keeps_all_positive_tests() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/subscription");
+    let result = laser(&["test", root.to_str().unwrap()]);
+    assert_eq!(result.status.code(), Some(1));
+    let records = lines(&result.stdout);
+    let summary = records.last().unwrap();
+    let text = std::fs::read_to_string(root.join("tests.lsr")).unwrap();
+    let mut diags = laser_core::diag::Diagnostics::new();
+    let file = laser_syntax::parse_file(laser_core::FileId(0), &text, 0, &mut diags).0;
+    let positive = file
+        .items
+        .iter()
+        .filter_map(|item| match &item.kind {
+            laser_syntax::ast::ItemKind::Test(t) => Some(t.name.as_str()),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(positive.len(), 10);
+    for name in positive {
+        assert!(
+            records.iter().any(|r| field(r, "kind") == "test"
+                && field(r, "name") == name
+                && field(r, "status") == "passed"),
+            "positive test {name} did not pass"
+        );
+    }
+    assert!(summary.get("errors").and_then(Json::as_i64).unwrap() > 0);
+}
+
+#[test]
+fn review2_query_symbols_checks_bodies_and_type_query_ignores_subdirectories() {
+    let dir = Temp::new();
+    let path = dir.file("main.lsr", "fn hole() -> i53 todo\nfn bad() { missing }\nfn good() -> i53 { 42 }\nobject type Cell = { n: i53 }\nfn make() -> Cell { Cell { n: 1 } }\n");
+    let result = laser(&["query", "symbols", path.to_str().unwrap()]);
+    assert_eq!(result.status.code(), Some(1));
+    let records = lines(&result.stdout);
+    let items = records
+        .last()
+        .unwrap()
+        .get("items")
+        .unwrap()
+        .as_array()
+        .unwrap();
+    assert_eq!(field(&items[0], "state"), "incomplete");
+    assert!(field(&items[0], "signature").ends_with("todo"));
+    assert_eq!(field(&items[1], "state"), "invalid");
+    assert_eq!(field(&items[2], "state"), "complete");
+    // Keep the queried module clean while a nested module is deliberately broken.
+    std::fs::write(
+        &path,
+        "object type Cell = { n: i53 }\nfn make() -> Cell { Cell { n: 1 } }\n",
+    )
+    .unwrap();
+    std::fs::create_dir(dir.0.join("negative")).unwrap();
+    dir.file("negative/bad.lsr", "fn bad() { missing }\n");
+    for (position, ty, storage, sharing) in [
+        ("2:21", "Cell", "managed", "object"),
+        ("2:31", "i53", "owned", "value"),
+    ] {
+        let subject = format!("{}:{position}", path.display());
+        let result = laser(&["query", "type", &subject]);
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stdout)
+        );
+        let records = lines(&result.stdout);
+        let r = records.last().unwrap();
+        assert_eq!(field(r, "type"), ty, "{r:?}");
+        assert_eq!(field(r, "storage"), storage);
+        assert_eq!(field(r, "sharing"), sharing);
+        assert!(!records.iter().any(|r| field(r, "kind") == "diagnostic"));
+    }
 }

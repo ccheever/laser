@@ -33,7 +33,21 @@ pub(crate) fn execute(kind: &str, subject: &str, out: &mut Output<'_>) -> Result
     } else {
         Path::new(path)
     };
-    let c = Compilation::load(&[package.to_string_lossy().into_owned()], kind != "symbols")?;
+    let paths = if position.is_some() {
+        let mut paths = std::fs::read_dir(package)
+            .map_err(|e| e.to_string())?
+            .map(|entry| entry.map(|e| e.path()).map_err(|e| e.to_string()))
+            .collect::<Result<Vec<_>, _>>()?;
+        paths.retain(|p| p.is_file() && p.extension().is_some_and(|ext| ext == "lsr"));
+        paths.sort();
+        paths
+            .iter()
+            .map(|p| p.to_string_lossy().into_owned())
+            .collect::<Vec<_>>()
+    } else {
+        vec![package.to_string_lossy().into_owned()]
+    };
+    let c = Compilation::load(&paths, true)?;
     c.diagnostics(out);
     let mut r = record("query", &c.inputs.revision);
     r.set("query", kind);
@@ -106,6 +120,12 @@ pub(crate) fn execute(kind: &str, subject: &str, out: &mut Output<'_>) -> Result
                 ty.map(|t| Json::from(type_name(t, c.tables.as_ref().unwrap())))
                     .unwrap_or(Json::Null),
             );
+            let (storage, sharing) = ty
+                .filter(|_| known)
+                .map(|t| type_forms(t, c.tables.as_ref().unwrap()))
+                .unwrap_or((Json::Null, Json::Null));
+            r.set("storage", storage);
+            r.set("sharing", sharing);
             r.set("status", if known { "known" } else { "unknown" });
             r.set("origin", if known { "checked" } else { "unknown" });
             if !known {
@@ -186,7 +206,9 @@ fn signature(item: &Item) -> String {
     item.docs.clear();
     item.attrs.clear();
     if let ItemKind::Fn(function) = &mut item.kind {
-        function.body = FnBody::None;
+        if !matches!(function.body, FnBody::Todo(_)) {
+            function.body = FnBody::None;
+        }
     }
     let file = File {
         id: item.id,
@@ -222,20 +244,36 @@ fn mark_states(c: &Compilation, items: &mut Vec<Json>) {
             .iter()
             .chain(&c.check_diags.items)
             .any(|d| d.severity == laser_core::Severity::Error && overlaps(d.span));
-        let state = c
-            .tables
-            .as_ref()
-            .and_then(|t| {
-                t.defs
-                    .iter()
-                    .find(|d| d.span.is_some_and(overlaps) && d.state.is_some())
-            })
-            .and_then(|d| d.state);
+        let state = c.tables.as_ref().and_then(|t| {
+            t.defs
+                .iter()
+                .enumerate()
+                .find(|(_, d)| {
+                    d.span.is_some_and(overlaps)
+                        && matches!(
+                            d.kind,
+                            laser_sema::DefKind::Fn
+                                | laser_sema::DefKind::Test
+                                | laser_sema::DefKind::Const
+                        )
+                })
+                .and_then(|(i, d)| {
+                    t.item_states
+                        .get(&laser_sema::DefId(i as u32))
+                        .copied()
+                        .or(d.state)
+                })
+        });
         item.set(
             "state",
             if invalid || state == Some(laser_sema::ItemState::Invalid) {
                 "invalid"
-            } else if state == Some(laser_sema::ItemState::Incomplete) {
+            } else if state == Some(laser_sema::ItemState::Incomplete)
+                || item
+                    .get("signature")
+                    .and_then(Json::as_str)
+                    .is_some_and(|s| s.ends_with(" todo"))
+            {
                 "incomplete"
             } else {
                 "complete"
@@ -376,6 +414,7 @@ fn effects(c: &Compilation) -> Vec<Json> {
         symbols(&f.items, "", &c.inputs.sources, &mut symbols_found);
     }
     let tables = c.tables.as_ref();
+    mark_states(c, &mut symbols_found);
     symbols_found
         .into_iter()
         .filter(|s| s.get("kind").and_then(Json::as_str) == Some("fn"))
@@ -406,7 +445,9 @@ fn effects(c: &Compilation) -> Vec<Json> {
             let mut r = Json::object();
             r.set("name", name);
             r.set("span", s.get("span").unwrap().clone());
-            if let Some(sig) = signature {
+            if let Some(sig) = signature.filter(|sig| {
+                sig.effects_declared || s.get("state").and_then(Json::as_str) == Some("complete")
+            }) {
                 r.set(
                     "effects",
                     Json::Array(
@@ -444,12 +485,41 @@ fn effects(c: &Compilation) -> Vec<Json> {
                 r.set("origin", "unknown");
                 r.set(
                     "reason",
-                    "function signature is unavailable from semantic analysis",
+                    if s.get("signature")
+                        .and_then(Json::as_str)
+                        .is_some_and(|s| s.ends_with(" todo"))
+                    {
+                        "function body is a hole and its effects were not declared"
+                    } else {
+                        "function effects are unavailable from a complete checked body"
+                    },
                 );
             }
             r
         })
         .collect()
+}
+
+// @ref LLP 0001.002#84-storage-policies — storage and sharing are independent query facts
+fn type_forms(ty: &Ty, tables: &Tables) -> (Json, Json) {
+    if let Ty::Region { inner, region } = ty {
+        return (
+            Json::from(format!("region:{}", tables.def(*region).name)),
+            type_forms(inner, tables).1,
+        );
+    }
+    if let Ty::View { .. } = ty {
+        return ("view".into(), "view".into());
+    }
+    let sharing = match ty {
+        Ty::Adt { def, .. } => tables.def(*def).form.unwrap_or(Form::Value),
+        _ => Form::Value,
+    };
+    match sharing {
+        Form::Object => ("managed".into(), "object".into()),
+        Form::Frozen => ("managed".into(), "frozen".into()),
+        Form::Value => ("owned".into(), "value".into()),
+    }
 }
 
 pub(crate) fn type_name(t: &Ty, tables: &Tables) -> String {
@@ -603,10 +673,12 @@ mod tests {
         let c = Compilation {
             inputs: Inputs {
                 sources: sm,
+                in_memory: true,
                 paths: vec!["query.lsr".into()],
                 canonical_paths: vec!["query.lsr".into()],
                 revision: "test".into(),
             },
+            module_paths: vec![(file, "query.lsr".into())],
             files: vec![ast],
             tables: Some(tables),
             parse_diags: Diagnostics::new(),
@@ -802,4 +874,57 @@ fn type_query_answers_a_valid_neighbor_in_an_invalid_file() {
             .any(|j| j.get("name").and_then(Json::as_str) == Some("bad")
                 && j.get("state").and_then(Json::as_str) == Some("invalid"))
     );
+}
+
+#[cfg(test)]
+#[test]
+fn review2_queries_keep_holes_invalid_items_and_unknown_effect_rows() {
+    let c = Compilation::from_inputs(crate::session_compile::inputs(std::collections::BTreeMap::from([
+        ("query.lsr".into(), "fn hole() -> i53 todo\nfn caller() -> i53 { hole() }\nfn declared() -> i53 ! {io} todo\nfn broken() -> i53 { missing }\nfn good() -> i53 { 42 }".into())
+    ])), true).unwrap();
+    let mut found = Vec::new();
+    symbols(&c.files[0].items, "", &c.inputs.sources, &mut found);
+    mark_states(&c, &mut found);
+    let states = found
+        .iter()
+        .map(|s| s.get("state").and_then(Json::as_str).unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(
+        states,
+        [
+            "incomplete",
+            "incomplete",
+            "incomplete",
+            "invalid",
+            "complete"
+        ]
+    );
+    assert_eq!(
+        found[0].get("signature").and_then(Json::as_str),
+        Some("fn hole() -> i53 todo")
+    );
+    let found = effects(&c);
+    assert_eq!(found[0].get("effects"), Some(&Json::Null));
+    assert_eq!(
+        found[0].get("origin").and_then(Json::as_str),
+        Some("unknown")
+    );
+    assert!(
+        found[0]
+            .get("reason")
+            .and_then(Json::as_str)
+            .unwrap()
+            .contains("hole")
+    );
+    assert_eq!(found[1].get("effects"), Some(&Json::Null));
+    assert_eq!(
+        found[2].get("effects"),
+        Some(&Json::Array(vec!["io".into()]))
+    );
+    assert_eq!(
+        found[2].get("origin").and_then(Json::as_str),
+        Some("declared")
+    );
+    assert_eq!(found[3].get("effects"), Some(&Json::Null));
+    assert_eq!(found[4].get("effects"), Some(&Json::Array(vec![])));
 }

@@ -1,0 +1,230 @@
+use crate::session::Protocol;
+use laser_core::Json;
+
+fn request(p: &mut Protocol, mut j: Json) -> Json {
+    j.set("id", 1i64);
+    p.handle_line(&j.to_string_compact())
+}
+fn send(p: &mut Protocol, s: &str) -> Json {
+    request(p, Json::parse(s).unwrap())
+}
+fn load(p: &mut Protocol, sources: &[(&str, &str)]) -> Json {
+    let mut j = Json::parse(r#"{"op":"load"}"#).unwrap();
+    j.set(
+        "files",
+        Json::Array(
+            sources
+                .iter()
+                .map(|(path, text)| {
+                    let mut f = Json::object();
+                    f.set("path", *path);
+                    f.set("text", *text);
+                    f
+                })
+                .collect(),
+        ),
+    );
+    let r = request(p, j);
+    assert_eq!(r.get("ok"), Some(&true.into()), "{r:?}");
+    r
+}
+fn eval(p: &mut Protocol, expr: &str, root: &str, module: Option<&str>) -> Json {
+    let mut j = Json::object();
+    j.set("op", "eval");
+    j.set("expr", expr);
+    j.set("as", root);
+    if let Some(m) = module {
+        j.set("module", m);
+    }
+    request(p, j)
+}
+fn ok(r: &Json) {
+    assert_eq!(r.get("ok"), Some(&true.into()), "{r:?}");
+}
+
+#[test]
+fn review2_nominal_roots_keep_their_module_and_type_arguments() {
+    let mut p = Protocol::new();
+    load(
+        &mut p,
+        &[
+            ("a/x.lsr", "pub object type A<T> = { n: T }"),
+            ("b/x.lsr", "pub object type A<T> = { n: T }"),
+        ],
+    );
+    ok(&eval(&mut p, "A<i53> { n: 42 }", "x", Some("a")));
+    ok(&eval(&mut p, "x.n = 7", "mutation", Some("b")));
+    let r = eval(&mut p, "x", "y", Some("b"));
+    ok(&r);
+    // A type from a must never become b.A just because the spelling matches.
+    let r = eval(&mut p, "let wrong: A<i53> = x", "wrong", Some("b"));
+    assert_eq!(r.get("ok"), Some(&false.into()), "{r:?}");
+    assert!(r.to_string_compact().contains("E_TYPE_MISMATCH"));
+}
+
+#[test]
+fn review2_pending_reassignment_keeps_value_and_type_together() {
+    let mut p = Protocol::new();
+    load(&mut p, &[("main.lsr", "fn main(caps: Caps) {}")]);
+    ok(&eval(&mut p, "42", "x", None));
+    let r = eval(&mut p, "await caps.clock.sleep(1)\n\"new\"", "x", None);
+    ok(&r);
+    assert_eq!(r.get("status").and_then(Json::as_str), Some("pending"));
+    let r = eval(&mut p, "x + 1", "old", None);
+    ok(&r);
+    assert_eq!(r.get("value"), Some(&43i64.into()));
+    ok(&send(
+        &mut p,
+        r#"{"op":"clock","advance_ms":1,"generation":0}"#,
+    ));
+    let r = eval(&mut p, "x.concat(\"!\")", "new", None);
+    ok(&r);
+    assert_eq!(r.get("value"), Some(&"new!".into()));
+}
+
+#[test]
+fn review2_modules_are_package_directories_and_default_is_root() {
+    let mut p = Protocol::new();
+    load(
+        &mut p,
+        &[
+            ("a.lsr", "fn value() -> i53 { 1 }"),
+            ("a/b.lsr", "fn value() -> i53 { 2 }"),
+        ],
+    );
+    let r = eval(&mut p, "value()", "x", Some("a"));
+    ok(&r);
+    assert_eq!(r.get("value"), Some(&2i64.into()));
+    let r = eval(&mut p, "value()", "x", None);
+    ok(&r);
+    assert_eq!(r.get("value"), Some(&1i64.into()));
+    assert_eq!(
+        eval(&mut p, "value()", "x", Some("a.lsr")).get("ok"),
+        Some(&false.into())
+    );
+    let mut p = Protocol::new();
+    load(&mut p, &[("a/b.lsr", "fn value() -> i53 { 2 }")]);
+    assert_eq!(
+        eval(&mut p, "value()", "x", None).get("ok"),
+        Some(&false.into())
+    );
+}
+
+#[test]
+fn review2_generation_is_required_for_live_handles() {
+    let mut p = Protocol::new();
+    load(&mut p, &[("main.lsr", "fn main(caps: Caps) {}")]);
+    ok(&eval(&mut p, "await caps.clock.sleep(1)\n42", "x", None));
+    ok(&send(&mut p, r#"{"op":"reset"}"#));
+    ok(&eval(&mut p, "await caps.clock.sleep(1)\n43", "x", None));
+    for op in [
+        r#"{"op":"step","task":0}"#,
+        r#"{"op":"clock","advance_ms":1}"#,
+        r#"{"op":"state","path":"x"}"#,
+        r#"{"op":"retention","root":"*"}"#,
+    ] {
+        let r = send(&mut p, op);
+        assert_eq!(
+            r.get("code").and_then(Json::as_str),
+            Some("E_DOMAIN_INVALID"),
+            "{r:?}"
+        );
+        let mut stale = Json::parse(op).unwrap();
+        stale.set("generation", 0i64);
+        assert_eq!(request(&mut p, stale).get("ok"), Some(&false.into()));
+    }
+    ok(&send(
+        &mut p,
+        r#"{"op":"clock","advance_ms":1,"generation":1}"#,
+    ));
+}
+
+#[test]
+fn review2_retained_blocks_and_statement_tails_have_checked_values() {
+    let mut p = Protocol::new();
+    load(&mut p, &[("main.lsr", "fn main(caps: Caps) {}")]);
+    let r = eval(&mut p, "{ 42 }", "x", None);
+    ok(&r);
+    assert_eq!(r.get("value"), Some(&42i64.into()));
+    let r = eval(&mut p, "x + 1", "y", None);
+    ok(&r);
+    assert_eq!(r.get("value"), Some(&43i64.into()));
+    ok(&eval(&mut p, "let n = 40 + 2", "box", None));
+    let r = eval(&mut p, "box", "unit", None);
+    ok(&r);
+    assert_eq!(r.get("value"), Some(&Json::Null));
+}
+
+#[test]
+fn review2_roots_are_free_syntax_names() {
+    let mut p = Protocol::new();
+    load(&mut p, &[("main.lsr", "fn main(caps: Caps) {}")]);
+    ok(&eval(&mut p, "[1, 2]", "owned_root", None));
+    for expr in [
+        "\"owned_root\"",
+        "// owned_root\n42",
+        "let owned_root = 3\nowned_root + 1",
+        "let f = |owned_root: i53| owned_root + 1\nf(3)",
+    ] {
+        ok(&eval(&mut p, expr, "result", None));
+    }
+    // An actual reference still observes the owned-root reuse boundary.
+    assert_eq!(
+        eval(&mut p, "owned_root", "result", None)
+            .get("code")
+            .and_then(Json::as_str),
+        Some("E_UNSUPPORTED")
+    );
+}
+
+#[test]
+fn review2_backslash_filename_keeps_its_load_module() {
+    let mut p = Protocol::new();
+    load(&mut p, &[("a\\b.lsr", "fn value() -> i53 { 42 }")]);
+    let r = eval(&mut p, "value()", "x", None);
+    ok(&r);
+    assert_eq!(r.get("value"), Some(&42i64.into()));
+}
+
+#[test]
+fn review2_fakes_replace_unused_completions() {
+    let mut p = Protocol::new();
+    load(&mut p, &[("main.lsr", "fn main(caps: Caps) {}")]);
+    ok(&send(
+        &mut p,
+        r#"{"op":"fakes","net":[{"status":200,"body":"old"}]}"#,
+    ));
+    ok(&send(
+        &mut p,
+        r#"{"op":"fakes","net":[{"status":201,"body":"new"}]}"#,
+    ));
+    let fetch = "let r = await caps.net.fetch(Request { method: \"GET\", url: \"/\", body: b\"\" })\nr.unwrap().status";
+    let r = eval(&mut p, fetch, "first", None);
+    ok(&r);
+    assert_eq!(r.get("value"), Some(&201i64.into()));
+    let r = eval(&mut p, fetch, "second", None);
+    ok(&r);
+    assert_eq!(r.get("status").and_then(Json::as_str), Some("pending"));
+}
+
+#[test]
+fn review2_session_tests_keep_clean_closures_with_unrelated_errors() {
+    let mut p = Protocol::new();
+    let mut j = Json::object();
+    j.set("op", "load");
+    j.set("files", Json::Array(vec![Json::parse(r#"{"path":"tests.lsr","text":"fn broken() -> i53 { missing }\nfn hole() todo\ntest \"clean\" { assert true }\ntest \"invalid\" { broken() }\ntest \"hole\" { hole() }"}"#).unwrap()]));
+    assert_eq!(request(&mut p, j).get("ok"), Some(&false.into()));
+    let r = send(&mut p, r#"{"op":"test"}"#);
+    let statuses = r
+        .get("results")
+        .and_then(Json::as_array)
+        .unwrap_or_else(|| panic!("{r:?}"));
+    assert_eq!(
+        statuses
+            .iter()
+            .map(|t| t.get("status").and_then(Json::as_str).unwrap())
+            .collect::<Vec<_>>(),
+        ["passed", "incomplete", "incomplete"]
+    );
+    assert!(!r.get("diagnostics").unwrap().as_array().unwrap().is_empty());
+}

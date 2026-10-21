@@ -10,6 +10,7 @@ struct Pipe {
     output: BufReader<ChildStdout>,
     transcript: String,
     next: i64,
+    generation: i64,
 }
 impl Pipe {
     fn new() -> Self {
@@ -26,12 +27,16 @@ impl Pipe {
             child,
             transcript: String::new(),
             next: 0,
+            generation: 0,
         }
     }
     fn send(&mut self, request: &str) -> Json {
         let mut j = Json::parse(request).unwrap();
         j.set("id", self.next);
         self.next += 1;
+        if j.get("generation").is_none() {
+            j.set("generation", self.generation);
+        }
         self.raw(&j.to_string_compact())
     }
     fn raw(&mut self, request: &str) -> Json {
@@ -49,7 +54,7 @@ impl Pipe {
                 .unwrap()
                 .starts_with("sha256:")
         );
-        assert!(response.get("generation").and_then(Json::as_i64).is_some());
+        self.generation = response.get("generation").and_then(Json::as_i64).unwrap();
         response
     }
     fn ok(&mut self, request: &str) -> Json {
@@ -264,6 +269,7 @@ fn proposed_retention_session_is_adapted_and_every_response_inspected() {
             4 => Json::parse(r#"{"op":"fakes","net":[{"status":200,"body":"seq=3\nrow=a\nrow=b\n"}]}"#).unwrap(),
             8 => Json::parse(r#"{"op":"retention","root":"*"}"#).unwrap(),
             10 => Json::parse(r#"{"op":"step","task":0}"#).unwrap(),
+            11 => Json::parse(r#"{"op":"eval","expr":"1 + 2"}"#).unwrap(),
             12 => Json::parse(r#"{"op":"trace","on":false}"#).unwrap(),
             _ => request,
         };
@@ -272,21 +278,10 @@ fn proposed_retention_session_is_adapted_and_every_response_inspected() {
             5 => {
                 let results = response.get("results").unwrap().as_array().unwrap();
                 assert_eq!(results.len(), 1);
-                // This checkout's evaluator still moves copyable values at own parameters.
-                if results[0].get("status").and_then(Json::as_str) != Some("passed") {
-                    assert_eq!(
-                        results[0].get("status").and_then(Json::as_str),
-                        Some("trap")
-                    );
-                    assert!(
-                        results[0]
-                            .get("message")
-                            .unwrap()
-                            .as_str()
-                            .unwrap()
-                            .contains("E_USE_AFTER_MOVE")
-                    );
-                }
+                assert_eq!(
+                    results[0].get("status").and_then(Json::as_str),
+                    Some("passed")
+                );
             }
             6 | 7 | 10 => assert_eq!(response.get("ok"), Some(&Json::Bool(false))),
             11 => assert_eq!(response.get("value"), Some(&3i64.into())),

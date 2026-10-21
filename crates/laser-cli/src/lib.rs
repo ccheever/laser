@@ -10,6 +10,8 @@ mod output;
 mod query;
 pub mod session;
 mod session_compile;
+mod session_names;
+mod test_support;
 #[path = "../why/mod.rs"]
 pub mod why;
 pub use backend::install_stub_panic_filter;
@@ -30,3 +32,6 @@ pub fn run(args: &[String], stdin: &mut dyn BufRead, stdout: &mut dyn Write) -> 
     };
     if out.failed() { 2 } else { code }
 }
+
+#[cfg(test)]
+mod review_tests;

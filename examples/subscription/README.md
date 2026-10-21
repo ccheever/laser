@@ -27,9 +27,12 @@ completion retirement, independent shared-listener registrations and generation
 changes during delivery, and retention at the pending point and after drain.
 
 [observed] A directory argument includes every `.lsr` below it, including
-intentional negatives. To run the positive package, copy `package.json`,
-`client.lsr` and `tests.lsr` into an isolated directory and run `laser test`
-there. No manifest exclusion rules have been added. The negative corpus runner
+intentional negatives. `laser test examples/subscription` runs all ten positive
+tests and reports the independent negative diagnostics beside them, exiting 1.
+Tests with an invalid or incomplete checked closure report `incomplete` before
+execution. To get a clean package pass, copy `package.json`, `client.lsr` and
+`tests.lsr` into an isolated directory. No manifest exclusion rules have been added.
+The negative corpus runner
 executes all ten counterexamples with verified passing expectations. The orphan
 cycle fails the run through its after-drain census. The no-op mutator returns
 successfully but prints the wrong post-state digest. The reversed listener must fail its test.
@@ -43,5 +46,10 @@ retains exactly a buffer and token; after the subscription block it returns to
 bindings are still live at the pending point, so total reachability includes
 them. The child ends before the pending census; the later completion emits
 `retire` with `completed-after-close`. Task close requests cancellation and
-detaches synchronously; the scope owns later joining. The paired session script
-remains unverified because the public Pilot session API is absent.
+detaches synchronously; the scope owns later joining. The CLI session integration suite also requires the unsubscribe test to pass,
+checks pending and drained census points, and verifies reset fences and copied
+observations. Live `step`, `clock`, `state` and `retention` requests require the
+current response's `generation` after execution begins. Evaluation defaults to
+the package-root module (`module: ""`); named modules are package-relative dotted
+directory names. The paired session file retains proposed request spellings;
+the integration test adapts them to the implemented protocol.

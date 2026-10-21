@@ -1,7 +1,7 @@
 # Conformance fixtures
 
 [observed] `cargo test -p laser-cli --test conformance -- --nocapture` executes
-all 59 `.lsr` fixtures under this directory: 58 verified passing, one unverified,
+all 59 `.lsr` fixtures under this directory: 59 verified passing, zero unverified,
 zero verified failures. Unverified fixtures execute and their full mismatches
 are printed together at the end. They never count as verified passes.
 `laser --list-fixtures` returns the area/name/mode/expect inventory and counts.
@@ -31,13 +31,12 @@ of `1`, while its no-op counterexample prints the digest of `0`. The comparator
 regression rejects that difference although both functions return unit. The
 seeded reversed-listener fixture prints B then A and must fail its assertion.
 
-[observed] These fixtures remain unverified:
+[observed] `views/unsupported_analysis` now verifies both required diagnostics.
+`holes/reached` checks its incomplete closure before execution: its result earns
+no task, effect or retention trace. Other clean test closures still execute when
+unrelated source items have errors.
 
-| Fixture | Missing evidence or observed mismatch |
-| --- | --- |
-| `views/unsupported_analysis` | Checker emits `E_UNSUPPORTED` but misses required `E_CLOSURE_CAPTURES_VIEW`. |
-
-[observed] All 41 runtime goldens across this corpus and the subscription
+[observed] The 41 runtime goldens across this corpus and the subscription
 negatives were reverified after the Pilot reconciliation. Notes identify the
 records inspected, including root-resource close and the final census. Fatal
 traps skip root close. Cancellation is delivered at the parked await; the
@@ -70,8 +69,8 @@ The acceptance items of LLP 0007 covered here are:
 | 19 | `listeners/generation_fence`, `wrong_order`, subscription example tests |
 
 [observed] `.session.jsonl` files remain separate, unverified protocol scripts.
-The CLI session adapter still reports unsupported because Pilot exports no
-session API. The partial-mutation program now owns its object locally; its
+The CLI session integration suite exercises the implemented API with explicit
+named roots and generation-qualified observations. The partial-mutation program now owns its object locally; its
 script attempts another function call after trapping, which must be refused
 before evaluation regardless of that call's arguments. Reset must establish a
 fresh generation. Orphan-cycle and subscription retention scripts still need

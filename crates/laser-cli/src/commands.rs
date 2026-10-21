@@ -14,6 +14,7 @@ pub(crate) struct Compilation {
     pub inputs: Inputs,
     pub files: Vec<File>,
     pub tables: Option<Tables>,
+    pub module_paths: Vec<(laser_core::FileId, String)>,
     pub parse_diags: Diagnostics,
     pub check_diags: Diagnostics,
 }
@@ -40,33 +41,38 @@ impl Compilation {
             }
         }
         let mut check_diags = Diagnostics::new();
+        let sources = inputs.sources.files();
+        let canonical = &inputs.canonical_paths;
+        let mut root = canonical[0].parent().unwrap_or(Path::new(""));
+        while canonical.iter().any(|p| !p.starts_with(root)) {
+            root = root.parent().unwrap_or(Path::new(""));
+        }
+        let package_root = root
+            .ancestors()
+            .find(|p| p.join("package.json").is_file())
+            .unwrap_or(root);
+        let package_root = if inputs.in_memory {
+            Path::new("")
+        } else {
+            package_root
+        };
+        let module_paths = sources
+            .iter()
+            .zip(canonical)
+            .map(|(s, path)| {
+                (
+                    s.id,
+                    path.strip_prefix(package_root)
+                        .unwrap_or(path)
+                        .to_string_lossy()
+                        .into_owned(),
+                )
+            })
+            .collect::<Vec<_>>();
         let tables = if check && !files.is_empty() {
             match backend::call("semantic checker", || {
                 // @ref LLP 0001.002#3-modules-packages-and-visibility — directories are modules
-                let sources = inputs.sources.files();
-                let paths = &inputs.canonical_paths;
-                let mut root = paths[0].parent().unwrap_or(Path::new(""));
-                while paths.iter().any(|p| !p.starts_with(root)) {
-                    root = root.parent().unwrap_or(Path::new(""));
-                }
-                let package_root = root
-                    .ancestors()
-                    .find(|p| p.join("package.json").is_file())
-                    .unwrap_or(root);
-                let paths = sources
-                    .iter()
-                    .zip(paths)
-                    .map(|(s, path)| {
-                        (
-                            s.id,
-                            path.strip_prefix(package_root)
-                                .unwrap_or(path)
-                                .to_string_lossy()
-                                .into_owned(),
-                        )
-                    })
-                    .collect::<Vec<_>>();
-                laser_sema::check_package_with_paths(&files, &paths, &mut check_diags)
+                laser_sema::check_package_with_paths(&files, &module_paths, &mut check_diags)
             }) {
                 Ok(tables) => Some(tables),
                 Err(message) => {
@@ -83,6 +89,7 @@ impl Compilation {
             inputs,
             files,
             tables,
+            module_paths,
             parse_diags,
             check_diags,
         })
@@ -129,40 +136,6 @@ impl Compilation {
             }
         }
     }
-}
-
-pub(crate) fn source_paths(sources: &laser_core::SourceMap) -> Vec<(laser_core::FileId, String)> {
-    let sources = sources.files();
-    let mut root = Path::new(&sources[0].path)
-        .parent()
-        .unwrap_or(Path::new(""));
-    while sources
-        .iter()
-        .any(|s| !Path::new(&s.path).starts_with(root))
-    {
-        let Some(parent) = root.parent() else {
-            root = Path::new("");
-            break;
-        };
-        root = parent;
-    }
-    let package_root = root
-        .ancestors()
-        .find(|p| p.join("package.json").is_file())
-        .unwrap_or(root);
-    sources
-        .iter()
-        .map(|s| {
-            (
-                s.id,
-                Path::new(&s.path)
-                    .strip_prefix(package_root)
-                    .unwrap_or(Path::new(&s.path))
-                    .to_string_lossy()
-                    .replace('\\', "/"),
-            )
-        })
-        .collect()
 }
 
 pub(crate) fn execute(
@@ -284,33 +257,32 @@ fn test_program(path: &str, filter: Option<&str>, out: &mut Output<'_>) -> Resul
     c.enforcement(out);
     let mut passed = 0usize;
     let mut failed = 0usize;
-    if c.errors() == 0 {
-        if let Some(tables) = &c.tables {
-            for report in laser_pilot::run_tests(&c.files, tables, filter) {
-                for event in report.trace {
-                    out.emit(event);
-                }
-                if report.status == "passed" {
-                    passed += 1;
-                } else {
-                    failed += 1;
-                }
-                let mut r = record("test", &c.inputs.revision);
-                r.set("name", report.name);
-                r.set("status", report.status);
-                r.set(
-                    "message",
-                    report.message.map(Json::from).unwrap_or(Json::Null),
-                );
-                r.set(
-                    "span",
-                    report
-                        .span
-                        .map(|s| laser_core::diag::span_json(&c.inputs.sources, s))
-                        .unwrap_or(Json::Null),
-                );
-                out.emit(r);
+    if c.tables.is_some() {
+        for report in crate::test_support::reports(&c, filter, None) {
+            for mut event in report.trace {
+                event.set("revision", c.inputs.revision.as_str());
+                out.emit(event);
             }
+            if report.status == "passed" {
+                passed += 1;
+            } else {
+                failed += 1;
+            }
+            let mut r = record("test", &c.inputs.revision);
+            r.set("name", report.name);
+            r.set("status", report.status);
+            r.set(
+                "message",
+                report.message.map(Json::from).unwrap_or(Json::Null),
+            );
+            r.set(
+                "span",
+                report
+                    .span
+                    .map(|s| laser_core::diag::span_json(&c.inputs.sources, s))
+                    .unwrap_or(Json::Null),
+            );
+            out.emit(r);
         }
     }
     let mut r = record("summary", &c.inputs.revision);

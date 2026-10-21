@@ -6,6 +6,7 @@ use std::{
 };
 pub(crate) struct Inputs {
     pub sources: SourceMap,
+    pub in_memory: bool,
     pub paths: Vec<PathBuf>,
     pub canonical_paths: Vec<PathBuf>,
     pub revision: String,
@@ -43,6 +44,7 @@ impl Inputs {
         }
         Ok(Self {
             sources,
+            in_memory: false,
             paths,
             canonical_paths,
             revision,

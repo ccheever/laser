@@ -10,12 +10,19 @@ use laser_pilot::{
     fault::Trap,
     session::{Completion, Session, observation},
 };
-use std::{collections::BTreeMap, io::BufRead};
+use laser_sema::Ty;
+use std::{
+    collections::{BTreeMap, VecDeque},
+    io::BufRead,
+};
 
 pub struct Protocol {
     loaded: Option<Compilation>,
     runtime: Session,
-    root_types: BTreeMap<String, String>,
+    root_types: BTreeMap<String, Ty>,
+    pending_types: BTreeMap<u64, (String, Ty)>,
+    net_script: VecDeque<Completion>,
+    execution_started: bool,
     next_node: u32,
 }
 impl Default for Protocol {
@@ -29,6 +36,9 @@ impl Protocol {
             loaded: None,
             runtime: Session::new(),
             root_types: BTreeMap::new(),
+            pending_types: BTreeMap::new(),
+            net_script: VecDeque::new(),
+            execution_started: false,
             next_node: 0,
         }
     }
@@ -55,6 +65,17 @@ impl Protocol {
                 "request requires an object with id and string op",
             );
         }
+        if self.execution_started
+            && matches!(op, Some("step" | "clock" | "state" | "retention"))
+            && request.get("generation").is_none()
+        {
+            return self.error(
+                id,
+                op,
+                "E_DOMAIN_INVALID",
+                "live operation requires execution generation",
+            );
+        }
         if let Some(generation) = request.get("generation") {
             if generation.as_i64() != Some(self.runtime.generation() as i64) {
                 return self.error(id, op, "E_DOMAIN_INVALID", "stale execution generation");
@@ -63,11 +84,59 @@ impl Protocol {
         let op = op.unwrap();
         match self.dispatch(op, &request) {
             Ok(mut r) => {
+                self.publish_types();
                 self.envelope(&mut r, id, op);
                 r
             }
             Err(error) => self.error(id, Some(op), error.code, &error.message),
         }
+    }
+    fn publish_types(&mut self) {
+        let ready = self
+            .pending_types
+            .keys()
+            .copied()
+            .filter(|task| {
+                self.runtime
+                    .outcome(*task)
+                    .ok()
+                    .is_some_and(|r| r.get("status").and_then(Json::as_str) == Some("done"))
+            })
+            .collect::<Vec<_>>();
+        for task in ready {
+            let (name, ty) = self.pending_types.remove(&task).unwrap();
+            self.root_types.insert(name, ty);
+        }
+    }
+    // LANE-STUB: replace when Pilot exposes replacement installation for its script.
+    // Keep unused completions here so fakes installs a script instead of extending it.
+    fn deliver_net(&mut self) -> bool {
+        let pending = self
+            .runtime
+            .world()
+            .operations
+            .values()
+            .any(|op| !op.retired)
+            || self
+                .runtime
+                .retention("*")
+                .ok()
+                .and_then(|r| r.get("retirement_pending_ops").and_then(Json::as_i64))
+                .unwrap_or(0)
+                > 0;
+        if pending {
+            if let Some(completion) = self.net_script.pop_front() {
+                self.runtime.install_net(vec![completion]);
+                return true;
+            }
+        }
+        false
+    }
+    fn drive_script(&mut self) -> Result<(), Trap> {
+        while self.deliver_net() {
+            self.runtime.drive()?;
+        }
+        Ok(())
     }
     fn revision(&self) -> String {
         self.loaded
@@ -146,6 +215,7 @@ impl Protocol {
                     self.runtime.reset();
                 }
                 self.root_types.clear();
+                self.pending_types.clear();
                 self.loaded = Some(compilation);
             }
             "trace" => {
@@ -206,7 +276,7 @@ impl Protocol {
                         }
                     }
                 }
-                self.runtime.install_net(script);
+                self.net_script = script.into();
             }
             "eval" => {
                 self.runtime.enter()?;
@@ -244,12 +314,14 @@ impl Protocol {
                 };
                 self.next_node = expression.next_node;
                 let ty = expression.ty.clone();
+                self.execution_started = true;
                 let task = self.runtime.evaluate(
                     expression.program,
                     expression.block,
                     &expression.bindings,
                     root.map(str::to_string),
                 )?;
+                self.drive_script()?;
                 let outcome = self.runtime.outcome(task)?;
                 r.set("task", task as i64);
                 r.set("status", outcome.get("status").unwrap().clone());
@@ -258,7 +330,11 @@ impl Protocol {
                 r.set("observation", observation(value));
                 r.set("effects", Json::Array(self.runtime.effects()));
                 if let (Some(root), Some(ty)) = (root, ty) {
-                    self.root_types.insert(root.to_string(), ty);
+                    if outcome.get("status").and_then(Json::as_str) == Some("done") {
+                        self.root_types.insert(root.to_string(), ty);
+                    } else {
+                        self.pending_types.insert(task, (root.to_string(), ty));
+                    }
                 }
             }
             "test" => {
@@ -266,16 +342,16 @@ impl Protocol {
                     .loaded
                     .as_ref()
                     .ok_or_else(|| malformed("load sources before test"))?;
-                if loaded.errors() > 0 {
-                    return Err(Trap::new("E_UNSUPPORTED", "loaded sources contain errors"));
-                }
                 let filter = optional_string(request, "filter")?;
-                let reports = self.runtime.test_reports(
-                    &loaded.files,
-                    loaded.tables.as_ref().unwrap(),
-                    filter,
+                let mut isolated = Session::new();
+                isolated.install_net(self.net_script.iter().cloned().collect());
+                self.execution_started = true;
+                let reports = crate::test_support::reports(loaded, filter, Some(&isolated));
+                r.set(
+                    "diagnostics",
+                    Json::Array(session_compile::diagnostics(loaded)),
                 );
-                let ok = reports.iter().all(|r| r.status == "passed");
+                let ok = loaded.errors() == 0 && reports.iter().all(|r| r.status == "passed");
                 let results = reports
                     .into_iter()
                     .map(|report| {
@@ -292,12 +368,14 @@ impl Protocol {
             }
             "clock" => {
                 self.runtime.clock(integer(request, "advance_ms")?)?;
+                self.drive_script()?;
             }
             "step" => {
                 let task = integer(request, "task")?;
                 if task < 0 {
                     return Err(malformed("task must be nonnegative"));
                 }
+                self.deliver_net();
                 r.set("ran", self.runtime.step(task as u64)?);
             }
             "state" => {
@@ -309,6 +387,7 @@ impl Protocol {
             "reset" => {
                 self.runtime.reset();
                 self.root_types.clear();
+                self.pending_types.clear();
                 r.set("restart", true);
             }
             _ => return Err(malformed(&format!("unknown session operation `{op}`"))),
