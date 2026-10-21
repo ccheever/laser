@@ -479,6 +479,7 @@ impl Checker<'_> {
         expected: Option<&Ty>,
     ) -> Ty {
         let builtin = self.tables.def(sig.def).builtin.clone().unwrap_or_default();
+        self.read_capability_transfer(sig.def, e.span);
         self.check_obligation_intrinsic(&builtin, receiver.map(|(_, t)| t), e.span);
         if builtin == "unresolved.close" {
             self.error(

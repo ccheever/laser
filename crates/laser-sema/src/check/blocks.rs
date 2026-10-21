@@ -334,6 +334,7 @@ impl Checker<'_> {
                         self.expect(&ty, &want, b.span);
                     }
                     let d = self.bind(&b.name, DefKind::Provided, ty, false, None);
+                    self.bind_access(d, &b.value);
                     self.tables.resolutions.insert(b.id, Res::Def(d));
                     self.provided.push(b.name.name.clone());
                 }

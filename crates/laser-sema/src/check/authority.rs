@@ -2,7 +2,7 @@
 // @ref LLP 0001.019#4-reusable-interfaces-seven-facets-hashed-with-authority-on-function-types — unknown is not empty
 use super::Checker;
 use crate::{infer::substitute, tables::*, types::*};
-use laser_core::NodeId;
+use laser_core::{NodeId, Span};
 use laser_syntax::ast::*;
 use std::collections::HashSet;
 
@@ -15,6 +15,38 @@ impl Footprint {
     }
 }
 impl Checker<'_> {
+    pub fn read_capability_transfer(&mut self, callee: DefId, span: Span) {
+        if let Some(owner) = self.current {
+            let read = self
+                .provided
+                .iter()
+                .filter(|name| {
+                    self.lookup(name)
+                        .is_some_and(|d| self.flow.read.contains(&d))
+                })
+                .cloned()
+                .collect::<Vec<_>>();
+            if !read.is_empty() {
+                self.read_capability_transfers
+                    .push((owner, callee, read, span));
+            }
+        }
+    }
+    pub fn finish_read_capability_transfers(&mut self) {
+        // @ref LLP 0001.019#2-read-only-access-a-read-mode-enforced-by-what-the-scope-touched — implicit uses arguments have unrestricted capability contracts
+        for (owner, callee, read, span) in self.read_capability_transfers.clone() {
+            self.current = Some(owner);
+            let uses = self
+                .tables
+                .fn_sigs
+                .get(&callee)
+                .map(|s| s.uses.clone())
+                .unwrap_or_default();
+            for cap in uses.iter().filter(|cap| read.contains(cap)) {
+                self.error("E_READ_ESCAPE", span, format!("read capability {cap} cannot be passed through unrestricted uses; pass it to an explicit read parameter"));
+            }
+        }
+    }
     pub fn footprint(&self, ty: &Ty, seen: &mut HashSet<DefId>) -> Footprint {
         let mut out = Footprint::default();
         match ty {

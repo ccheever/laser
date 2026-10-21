@@ -80,3 +80,29 @@ fn trait_adapter_fields_keep_the_declared_effect_row() {
     let fns = DefId(t.defs.iter().position(|d| d.name == "Fns").unwrap() as u32);
     assert!(matches!(&t.fields[&fns][0].1, Ty::Fn {effects,..} if effects.contains(Effect::Io)));
 }
+
+#[test]
+fn provision_keeps_read_facts_on_direct_and_implicit_capabilities() {
+    for body in [
+        "console.print(\"changed\")",
+        "write()",
+        "inferred()",
+        "let alias=console\n alias.print(\"changed\")",
+        "provide console as console {write()}",
+    ] {
+        let (_, d) = checked(&format!(
+            "fn write() uses console {{console.print(\"changed\")}}\nfn inferred() {{console.print(\"changed\")}}\nfn bypass(read c:Console) {{provide c as console {{{body}}}}}"
+        ));
+        assert!(
+            codes(&d)
+                .iter()
+                .any(|c| matches!(*c, "E_READ_WRITE" | "E_READ_ESCAPE")),
+            "{body}: {:#?}",
+            d.items
+        );
+    }
+    let (_, d) = checked(
+        "fn write() uses console {console.print(\"ok\")}\nfn f(c:Console) {provide c as console {write()}}",
+    );
+    clean(&d);
+}

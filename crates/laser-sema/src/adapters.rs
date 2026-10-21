@@ -272,6 +272,7 @@ impl Checker<'_> {
             },
         );
         let signature = self.tables.fn_sigs[&method].clone();
+        self.read_capability_transfer(method, e.span);
         for effect in &signature.effects.effects {
             self.effect(*effect);
         }
