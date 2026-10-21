@@ -441,3 +441,25 @@ fn pending_write_queries_expose_the_callers_unknown_outcome_obligation() {
         "caller"
     );
 }
+
+#[test]
+fn records_hard_links_preserve_every_source_in_the_package() {
+    for package in [false, true] {
+        let dir = Temp::new();
+        let source = dir.file("main.lsr", "fn main() {}\n");
+        let sibling = dir.file("other.lsr", "fn other() {}\n");
+        let victim = if package { &sibling } else { &source };
+        let records = dir.0.join("records.jsonl");
+        std::fs::hard_link(victim, &records).unwrap();
+        let original = std::fs::read(victim).unwrap();
+        let input = if package { &dir.0 } else { &source };
+        let result = laser(&[
+            "run",
+            input.to_str().unwrap(),
+            "--records",
+            records.to_str().unwrap(),
+        ]);
+        assert_eq!(std::fs::read(victim).unwrap(), original, "{result:?}");
+        assert_eq!(result.status.code(), Some(2));
+    }
+}
