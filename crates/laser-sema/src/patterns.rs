@@ -29,6 +29,16 @@ impl Checker<'_> {
                 let t = self.literal(l, Some(&ty), p.span);
                 self.expect(&t, &ty, p.span);
             }
+            // `-1` in a pattern: a literal of the scrutinee's signed integer type.
+            PatternKind::NegativeInt(_) => {
+                if !matches!(&ty, Ty::Int(k) if k.is_signed()) && !ty.is_error() {
+                    self.error(
+                        "E_TYPE_MISMATCH",
+                        p.span,
+                        format!("negative integer pattern cannot match {}", self.show(&ty)),
+                    );
+                }
+            }
             PatternKind::Range { .. } => {
                 if !matches!(ty, Ty::Int(_) | Ty::Error) {
                     self.error(

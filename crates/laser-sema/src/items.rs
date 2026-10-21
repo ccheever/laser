@@ -238,6 +238,7 @@ impl Checker<'_> {
                                 self.tables.method_receivers.insert(*md, ty.clone());
                             }
                         }
+                        ImplItem::Type(m) => self.unsupported(m.span, "associated type"),
                         ImplItem::AssocType(_, t) => self.unsupported(t.span, "associated type"),
                     }
                 }
