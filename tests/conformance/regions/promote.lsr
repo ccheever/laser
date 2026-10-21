@@ -1,0 +1,7 @@
+//! mode: run
+//! expect: ok
+//! note: LLP 0007 item 11; LLP 0001.002 §8.6: promotion copies retained values out.
+//! status: unverified
+
+fn retained() -> List<i53> { region scratch { return promote(scratch.new([1, 2])) } }
+fn main() { assert retained().len() == 2 }

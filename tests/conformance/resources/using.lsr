@@ -1,0 +1,7 @@
+//! mode: run
+//! expect: ok
+//! note: LLP 0007 item 12; LLP 0001.002 §8.8: using closes exactly once.
+//! status: unverified
+
+fn main() { using scope = Scope.new()
+ assert scope.handle().is_open() }

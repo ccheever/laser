@@ -1,0 +1,14 @@
+//! mode: check
+//! expect: ok
+//! note: LLP 0001.002 §2: literals, comments, and newline continuation.
+//! status: unverified
+
+fn main() {
+  // A trailing operator continues the expression.
+  let total = 1 +
+    2
+  let text = `value=${total}`
+  let data = b"abc"
+  let yes = true
+  ()
+}

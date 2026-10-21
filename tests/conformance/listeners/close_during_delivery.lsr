@@ -1,0 +1,16 @@
+//! mode: test
+//! expect: ok
+//! note: LLP 0007 item 15: A closing B suppresses B in the current delivery.
+//! status: unverified
+
+object type Listener = { open: bool, callback: fn() ! {io} }
+test "close B" {
+  let caps = Caps.fake()
+  let console = caps.console
+  let b = Listener { open: true, callback: || console.print("B") }
+  let a = Listener { open: true, callback: || { console.print("A")
+    b.open = false } }
+  let snapshot = [a, b]
+  for listener in snapshot { if listener.open { listener.callback() } }
+  assert caps.console.output() == ["A"]
+}

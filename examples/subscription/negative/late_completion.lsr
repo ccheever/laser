@@ -1,0 +1,23 @@
+//! mode: test
+//! expect: ok
+//! note: LLP 0001.002 §17.1: completion after close must never notify; retirement is observable.
+//! status: unverified
+
+object type Registration = { open: bool }
+test "late completion is fenced" {
+  let caps = Caps.fake()
+  using scope = Scope.new()
+  let registration = Registration { open: true }
+  let net = caps.net
+  let console = caps.console
+  let task = scope.spawn(async {
+    let result = await net.fetch(Request { method: "GET", url: "/rows", body: b"" })
+    if registration.open { console.print("late") }
+  })
+  await yield_now()
+  registration.open = false
+  caps.net.respond(200, b"seq=3\nrow=a\n")
+  assert (await task.join()).is_ok()
+  assert caps.console.output().is_empty()
+  assert caps.net.pending() == 0
+}

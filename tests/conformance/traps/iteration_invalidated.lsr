@@ -1,0 +1,9 @@
+//! mode: run
+//! expect: trap E_ITER_INVALIDATED
+//! note: LLP 0007 item 13; LLP 0001.002 §5: aliased structural mutation invalidates iteration.
+//! status: unverified
+
+object type Buffer = { xs: List<i53> }
+fn main() { let b = Buffer { xs: [1, 2] }
+ let alias = b
+ for n in b.xs { alias.xs.push(n) } }

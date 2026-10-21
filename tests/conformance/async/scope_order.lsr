@@ -1,0 +1,15 @@
+//! mode: test
+//! expect: ok
+//! note: LLP 0007 item 8; LLP 0001.002 §11: child cancellation precedes scope close.
+//! status: unverified
+
+test "scope exit order" {
+  let caps = Caps.fake()
+  let scope = Scope.new()
+  let handle = scope.handle()
+  let clock = caps.clock
+  using child = scope.spawn(async { await clock.sleep(100) })
+  await yield_now()
+  scope.close()
+  assert !handle.is_open()
+}

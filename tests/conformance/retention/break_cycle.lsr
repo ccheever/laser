@@ -1,0 +1,11 @@
+//! mode: run
+//! expect: ok
+//! note: LLP 0007 item 16; LLP 0001.002 §8.7: explicitly detach a closure cycle.
+//! status: unverified
+
+object type Node = { next: Option<fn()> }
+fn main() {
+  let node = Node { next: None }
+  node.next = Some(|| { let same = node })
+  node.next = None
+}

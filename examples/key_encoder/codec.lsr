@@ -1,0 +1,87 @@
+#[profile(systems)]
+
+// Conditional oracle for LLP 0001.002 §17.2. This example has not been accepted
+// by the v0 parser/checker yet. Tags define Null < Bool < Int < String.
+// Int: eight big-endian two's-complement bytes, with the high sign bit flipped.
+// String: UTF-8, zero escaped as 00 FF, terminated by 00 00. Concatenating atoms
+// preserves tuple lexicographic order, including proper-prefix tuples.
+#[derive(Eq, Ord, Clone)]
+pub enum Value { Null, Bool(bool), Int(i64), String(string) }
+
+pub fn encode(values: []Value, inout out: List<u8>) ! {alloc, trap} {
+  for value in values {
+    match value {
+      Value.Null => out.push(0x00),
+      Value.Bool(b) => { out.push(0x01)
+        out.push(if b { 1 } else { 0 }) },
+      Value.Int(n) => {
+        out.push(0x02)
+        for i in 0..8 {
+          let shift = (7 - i) * 8
+          let byte = (n >> shift) & 255
+          // Masking establishes the range for this narrowing cast.
+          out.push((if i == 0 { byte ^ 128 } else { byte }) as u8)
+        }
+      },
+      Value.String(s) => {
+        out.push(0x03)
+        for byte in s.bytes().to_list() {
+          out.push(byte)
+          if byte == 0 { out.push(255) }
+        }
+        out.push(0)
+        out.push(0)
+      },
+    }
+  }
+}
+
+pub fn decode(input: []u8) -> Option<List<Value>> ! {alloc, trap} {
+  let mut values: List<Value> = List.empty()
+  let mut offset: size = 0
+  while offset < input.len() {
+    let tag = input[offset]
+    offset += 1
+    match tag {
+      0 => values.push(Value.Null),
+      1 => {
+        if offset == input.len() || input[offset] > 1 { return None }
+        values.push(Value.Bool(input[offset] == 1))
+        offset += 1
+      },
+      2 => {
+        if input.len() - offset < 8 { return None }
+        let high = (input[offset] ^ 128) as i64
+        let mut n: i64 = if high >= 128 { high - 256 } else { high }
+        offset += 1
+        for i in 0..7 {
+          n = n * 256 + input[offset] as i64
+          offset += 1
+        }
+        values.push(Value.Int(n))
+      },
+      3 => {
+        let mut raw: List<u8> = List.empty()
+        let mut ended = false
+        while offset < input.len() {
+          let byte = input[offset]
+          offset += 1
+          if byte != 0 { raw.push(byte)
+            continue }
+          if offset == input.len() { return None }
+          let escape = input[offset]
+          offset += 1
+          if escape == 0 { ended = true
+            break }
+          if escape != 255 { return None }
+          raw.push(0)
+        }
+        if !ended { return None }
+        let text = match string.from_utf8(bytes.from_list(raw)) { Ok(s) => s, Err(_) => return None }
+        values.push(Value.String(text))
+      },
+      _ => return None,
+    }
+  }
+  Some(values)
+}

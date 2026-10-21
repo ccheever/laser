@@ -1,0 +1,14 @@
+//! mode: test
+//! expect: ok
+//! note: LLP 0007 item 8; LLP 0001.002 §11: cancellation is Err(Cancelled).
+//! status: unverified
+
+test "cancelled child" {
+  let caps = Caps.fake()
+  using scope = Scope.new()
+  let clock = caps.clock
+  let task = scope.spawn(async { await clock.sleep(100) })
+  await yield_now()
+  task.cancel()
+  match await task.join() { Err(Cancelled) => (), Ok(_) => { assert false } }
+}

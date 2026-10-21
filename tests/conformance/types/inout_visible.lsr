@@ -1,0 +1,9 @@
+//! mode: run
+//! expect: ok
+//! note: LLP 0007 item 9; LLP 0001.002 §8.2: caller observes inout mutation.
+//! status: unverified
+
+fn increment(inout n: i53) { n += 1 }
+fn main() { let mut n = 1
+ increment(n)
+ assert n == 2 }

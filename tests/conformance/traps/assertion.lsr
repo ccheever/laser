@@ -1,0 +1,6 @@
+//! mode: run
+//! expect: trap E_ASSERT_FAILED
+//! note: LLP 0001.002 §10: failed assertions trap.
+//! status: unverified
+
+fn main() { assert false }

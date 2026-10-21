@@ -1,0 +1,12 @@
+//! mode: run
+//! expect: ok
+//! note: LLP 0001.003 §3.2: this no-op has a different post-state trace than mutator_real.
+//! status: unverified
+
+object type State = { count: i53 }
+fn mutate(state: State) { () }
+fn main(caps: Caps) {
+  let state = State { count: 0 }
+  mutate(state)
+  caps.console.print(state.count.to_string())
+}

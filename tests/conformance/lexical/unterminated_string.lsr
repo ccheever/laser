@@ -1,0 +1,7 @@
+//! mode: check
+//! expect: error E_UNTERMINATED_STRING
+//! note: LLP 0001.002 §2: a string needs a closing quote.
+//! status: unverified
+
+fn main() { "unfinished
+}

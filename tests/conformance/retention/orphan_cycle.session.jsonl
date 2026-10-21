@@ -1,0 +1,5 @@
+{"id":1,"op":"load","files":["tests/conformance/retention/orphan_cycle.lsr"]}
+{"id":2,"op":"trace","on":true}
+{"id":3,"op":"eval","module":"orphan_cycle","expr":"orphan()"}
+{"id":4,"op":"retention"}
+{"id":5,"op":"reset"}

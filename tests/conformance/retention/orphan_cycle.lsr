@@ -1,0 +1,11 @@
+//! mode: run
+//! expect: ok
+//! note: LLP 0001.002 §8.7; LLP 0007 item 16: normal execution completes; paired session census must fail.
+//! status: unverified
+
+object type Node = { callback: Option<fn()> }
+fn orphan() {
+  let node = Node { callback: None }
+  node.callback = Some(|| { let retained = node })
+}
+fn main() { orphan() }

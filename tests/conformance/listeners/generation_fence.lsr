@@ -1,0 +1,15 @@
+//! mode: test
+//! expect: ok
+//! note: LLP 0007 item 19: a newer generation wins even when the stale sequence is higher.
+//! status: unverified
+
+object type State = { generation: i53, value: string }
+fn update(state: State, generation: i53, value: string) {
+  if generation == state.generation { state.value = value }
+}
+test "generation fence" {
+  let state = State { generation: 2, value: "initial" }
+  update(state, 2, "new")
+  update(state, 1, "stale")
+  assert state.value == "new"
+}

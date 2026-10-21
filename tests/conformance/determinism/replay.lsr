@@ -1,0 +1,15 @@
+//! mode: run
+//! expect: ok
+//! note: LLP 0007 item 18; LLP 0001.002 §15: evaluation and ordered iteration replay identically.
+//! status: unverified
+
+fn main() {
+  let mut map: Map<string, i53> = Map.empty()
+  map.insert("b", 2)
+  map.insert("a", 1)
+  assert map.keys() == ["a", "b"]
+  let xs = [1, 2, 3]
+  let mut total = 0
+  for x in xs { total = total * 10 + x }
+  assert total == 123
+}

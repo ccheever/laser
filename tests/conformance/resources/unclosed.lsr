@@ -1,0 +1,6 @@
+//! mode: check
+//! expect: error E_RESOURCE_UNCLOSED
+//! note: LLP 0007 item 12; LLP 0001.002 §8.8: a resource needs a close owner.
+//! status: unverified
+
+fn main() { let scope = Scope.new() }

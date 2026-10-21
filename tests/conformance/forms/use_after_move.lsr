@@ -1,0 +1,9 @@
+//! mode: check
+//! expect: error E_USE_AFTER_MOVE
+//! note: LLP 0007 item 9; LLP 0001.002 §8.1: moved values are unavailable.
+//! status: unverified
+
+fn consume(own xs: List<i53>) {}
+fn main() { let xs = [1]
+ consume(xs)
+ consume(xs) }

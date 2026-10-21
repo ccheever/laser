@@ -1,0 +1,6 @@
+//! mode: check
+//! expect: error E_UNSUPPORTED
+//! note: LLP 0007 item 4: user traits remain beyond the slice.
+//! status: unverified
+
+trait UserTrait { fn value(self) -> i53 }

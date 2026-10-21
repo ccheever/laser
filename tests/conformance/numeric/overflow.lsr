@@ -1,0 +1,7 @@
+//! mode: run
+//! expect: trap E_OVERFLOW
+//! note: LLP 0001.002 §6: i53 arithmetic traps outside the exact range.
+//! status: unverified
+
+fn main() { let n: i53 = 9007199254740991
+ n + 1 }

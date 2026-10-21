@@ -1,0 +1,12 @@
+//! mode: run
+//! expect: ok
+//! note: LLP 0001.003 §3.2: a unit-returning mutator changes observable post-state.
+//! status: unverified
+
+object type State = { count: i53 }
+fn mutate(state: State) { state.count += 1 }
+fn main(caps: Caps) {
+  let state = State { count: 0 }
+  mutate(state)
+  caps.console.print(state.count.to_string())
+}

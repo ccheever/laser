@@ -1,0 +1,2 @@
+{"kind":"effect","effect":"io","capability":"console","operation":"print","arguments":["0"]}
+{"kind":"run","status":"ok"}

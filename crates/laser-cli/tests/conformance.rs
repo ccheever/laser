@@ -1,0 +1,145 @@
+use laser_cli::conformance;
+use std::{
+    path::{Path, PathBuf},
+    sync::atomic::{AtomicU64, Ordering},
+};
+
+#[test]
+fn conformance_corpus() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/conformance");
+    let report = conformance::run_directory(Path::new(env!("CARGO_BIN_EXE_laser")), &root).unwrap();
+    eprintln!(
+        "conformance: {} passed, {} unverified, {} failed",
+        report.passed,
+        report.unverified,
+        report.failures.len()
+    );
+    assert!(
+        report.failures.is_empty(),
+        "{}",
+        report.failures.join("\n\n")
+    );
+}
+
+struct Temp(PathBuf);
+impl Temp {
+    fn new() -> Self {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        loop {
+            let path = std::env::temp_dir().join(format!(
+                "laser-cli-runner-{}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            ));
+            match std::fs::create_dir(&path) {
+                Ok(()) => return Self(path),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(e) => panic!("{e}"),
+            }
+        }
+    }
+}
+impl Drop for Temp {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+#[test]
+fn runner_collects_failures_and_counts_unverified() {
+    let dir = Temp::new();
+    for (name, status) in [
+        ("passing", ""),
+        ("failing", ""),
+        ("pending", "//! status: unverified\n"),
+    ] {
+        std::fs::write(dir.0.join(format!("{name}.lsr")), format!("//! mode: check\n//! expect: ok\n//! note: synthetic runner test\n{status}fn main() {{}}\n")).unwrap();
+    }
+    let mut calls = Vec::new();
+    let report = conformance::run_directory_with(&dir.0, |fixture| {
+        calls.push(fixture.name.clone());
+        Ok(if fixture.name == "passing" {
+            (
+                0,
+                "{\"kind\":\"summary\",\"command\":\"check\",\"errors\":0}\n".into(),
+            )
+        } else {
+            (
+                1,
+                "{\"kind\":\"summary\",\"command\":\"check\",\"errors\":1}\n".into(),
+            )
+        })
+    })
+    .unwrap();
+    assert_eq!(report.passed, 1);
+    assert_eq!(report.unverified, 1);
+    assert_eq!(report.failures.len(), 1);
+    assert!(report.failures[0].contains("failing.lsr"));
+    assert_eq!(calls, ["failing", "passing"]);
+}
+
+#[cfg(unix)]
+#[test]
+fn process_runner_executes_all_synthetic_fixtures() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = Temp::new();
+    for name in ["passing", "failing_a", "failing_b"] {
+        std::fs::write(
+            dir.0.join(format!("{name}.lsr")),
+            "//! mode: check\n//! expect: ok\n//! note: synthetic process fixture\nfn main() {}\n",
+        )
+        .unwrap();
+    }
+    let binary = dir.0.join("fake-laser");
+    std::fs::write(&binary, "#!/bin/sh\ncase \"$2\" in\n  *passing.lsr) echo '{\"kind\":\"summary\",\"command\":\"check\",\"errors\":0}'; exit 0 ;;\n  *) echo '{\"kind\":\"summary\",\"command\":\"check\",\"errors\":1}'; exit 1 ;;\nesac\n").unwrap();
+    std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let report = conformance::run_directory(&binary, &dir.0).unwrap();
+    assert_eq!(report.passed, 1);
+    assert_eq!(report.failures.len(), 2);
+    assert!(report.failures[0].contains("failing_a"));
+    assert!(report.failures[1].contains("failing_b"));
+}
+
+#[test]
+fn independent_post_state_oracle_rejects_noop_mutator() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let path = root.join("tests/conformance/determinism/mutator_real.lsr");
+    let fixture =
+        conformance::parse_fixture(path.clone(), &root, &std::fs::read_to_string(path).unwrap())
+            .unwrap();
+    let noop = std::fs::read_to_string(
+        root.join("examples/subscription/negative/noop_mutator.expected.jsonl"),
+    )
+    .unwrap();
+    let error = conformance::compare(&fixture, 0, &noop).unwrap_err();
+    assert!(error.contains("stdout differs"));
+    assert!(error.contains("arguments"));
+}
+
+#[test]
+fn package_revision_is_sorted_and_changes_with_source_text() {
+    let dir = Temp::new();
+    let a = dir.0.join("a.lsr");
+    let b = dir.0.join("b.lsr");
+    std::fs::write(&a, "fn a() {}\n").unwrap();
+    std::fs::write(&b, "fn b() {}\n").unwrap();
+    let check = |paths: &[&Path]| {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_laser"))
+            .arg("check")
+            .args(paths)
+            .output()
+            .unwrap();
+        let text = String::from_utf8(output.stdout).unwrap();
+        let record = laser_core::Json::parse(text.lines().last().unwrap()).unwrap();
+        record
+            .get("revision")
+            .and_then(laser_core::Json::as_str)
+            .unwrap()
+            .to_string()
+    };
+    let original = check(&[&a, &b]);
+    assert_eq!(original, check(&[&b, &a]));
+    assert_eq!(original, check(&[&dir.0]));
+    std::fs::write(&a, "fn a() { 1 }\n").unwrap();
+    assert_ne!(original, check(&[&a, &b]));
+}
