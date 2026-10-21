@@ -68,7 +68,10 @@ impl IntKind {
     }
 
     pub fn is_signed(self) -> bool {
-        matches!(self, IntKind::I8 | IntKind::I16 | IntKind::I32 | IntKind::I64 | IntKind::I53)
+        matches!(
+            self,
+            IntKind::I8 | IntKind::I16 | IntKind::I32 | IntKind::I64 | IntKind::I53
+        )
     }
 }
 
@@ -90,7 +93,14 @@ pub enum Effect {
 }
 
 impl Effect {
-    pub const ALL: [Effect; 6] = [Effect::Alloc, Effect::Io, Effect::Async, Effect::Block, Effect::Nondet, Effect::Trap];
+    pub const ALL: [Effect; 6] = [
+        Effect::Alloc,
+        Effect::Io,
+        Effect::Async,
+        Effect::Block,
+        Effect::Nondet,
+        Effect::Trap,
+    ];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -147,7 +157,11 @@ impl EffectSet {
     /// Effects in `self` that `other` does not declare; the basis of
     /// `E_EFFECT_NOT_DECLARED`.
     pub fn minus(&self, other: &EffectSet) -> Vec<Effect> {
-        self.effects.iter().copied().filter(|e| !other.contains(*e)).collect()
+        self.effects
+            .iter()
+            .copied()
+            .filter(|e| !other.contains(*e))
+            .collect()
     }
 }
 
@@ -166,15 +180,29 @@ pub enum Ty {
     Tuple(Vec<Ty>),
     Array(u64, Box<Ty>),
     /// `[]T` or `[]mut T`; second-class.
-    View { mutable: bool, elem: Box<Ty> },
-    Fn { is_async: bool, params: Vec<Ty>, ret: Box<Ty>, effects: EffectSet },
+    View {
+        mutable: bool,
+        elem: Box<Ty>,
+    },
+    Fn {
+        is_async: bool,
+        params: Vec<Ty>,
+        ret: Box<Ty>,
+        effects: EffectSet,
+    },
     /// A record, enum, resource, newtype, refinement, or builtin, with its
     /// generic arguments in declaration order.
-    Adt { def: DefId, args: Vec<Ty> },
+    Adt {
+        def: DefId,
+        args: Vec<Ty>,
+    },
     /// A generic parameter in scope.
     Param(DefId),
     /// `T @r`, with the region's binding.
-    Region { inner: Box<Ty>, region: DefId },
+    Region {
+        inner: Box<Ty>,
+        region: DefId,
+    },
     /// `Self` inside a trait; replaced by the implementing type at impls.
     SelfTy,
     /// An inference variable; never escapes sema.

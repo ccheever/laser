@@ -1,0 +1,565 @@
+use crate::{
+    check::{Checker, Loop, numeric},
+    infer::substitute,
+    tables::*,
+    types::*,
+};
+use laser_core::Span;
+use laser_syntax::ast::*;
+use std::collections::HashMap;
+impl Checker<'_> {
+    pub fn expr(&mut self, e: &Expr, expected: Option<&Ty>) -> Ty {
+        let expected = expected.map(|t| self.infer.resolve(t));
+        let ty = match &e.kind {
+            ExprKind::Lit(l) => self.literal(l, expected.as_ref(), e.span),
+            ExprKind::Path(p) => self.path_value(p),
+            ExprKind::Template(parts) => {
+                for p in parts {
+                    if let TemplatePart::Expr(e) = p {
+                        let t = self.expr(e, None);
+                        self.require_trait(&t, "Display", e.span);
+                    }
+                }
+                self.effect(Effect::Alloc);
+                Ty::Str
+            }
+            ExprKind::Tuple(es) => {
+                let ts = if let Some(Ty::Tuple(ts)) = &expected {
+                    ts.clone()
+                } else {
+                    vec![]
+                };
+                let ts = es
+                    .iter()
+                    .enumerate()
+                    .map(|(i, e)| {
+                        let t = self.expr(e, ts.get(i));
+                        self.consume(e, &t);
+                        t
+                    })
+                    .collect::<Vec<_>>();
+                if ts.is_empty() {
+                    Ty::Unit
+                } else {
+                    Ty::Tuple(ts)
+                }
+            }
+            ExprKind::List(es) => {
+                let elem = match &expected {
+                    Some(Ty::Adt { args, .. })
+                        if self.adt_name(expected.as_ref().unwrap_or(&Ty::Error))
+                            == Some("List") =>
+                    {
+                        args.first().cloned().unwrap_or_else(|| self.infer.fresh())
+                    }
+                    Some(Ty::View { elem, .. }) => (*elem.clone()).clone(),
+                    _ => self.infer.fresh(),
+                };
+                for e in es {
+                    let t = self.expr(e, Some(&elem));
+                    self.consume(e, &t);
+                    self.storable(&t, e.span, false);
+                    self.escape_closure(e);
+                }
+                self.effect(Effect::Alloc);
+                self.builtin_ty("List", vec![self.infer.resolve(&elem)])
+            }
+            ExprKind::Field { base, name } => {
+                let t = self.expr(base, None);
+                self.field(&t, &name.name, name.span)
+            }
+            ExprKind::Index { base, index } => {
+                let t = self.expr(base, None);
+                let (key, value) = match &t {
+                    Ty::Adt { args, .. } if self.adt_name(&t) == Some("Map") => (
+                        args.first().cloned().unwrap_or(Ty::Error),
+                        args.get(1).cloned().unwrap_or(Ty::Error),
+                    ),
+                    Ty::Adt { args, .. } if self.adt_name(&t) == Some("List") => (
+                        Ty::Int(IntKind::Size),
+                        args.first().cloned().unwrap_or(Ty::Error),
+                    ),
+                    Ty::View { elem, .. } => (Ty::Int(IntKind::Size), *elem.clone()),
+                    Ty::Bytes => (Ty::Int(IntKind::Size), Ty::Int(IntKind::U8)),
+                    Ty::Error => (Ty::Error, Ty::Error),
+                    _ => {
+                        self.error(
+                            "E_TYPE_MISMATCH",
+                            base.span,
+                            format!(
+                                "expected indexable List, Map, bytes, or view; found {}",
+                                self.show(&t)
+                            ),
+                        );
+                        (Ty::Error, Ty::Error)
+                    }
+                };
+                self.expr(index, Some(&key));
+                self.effect(Effect::Trap);
+                value
+            }
+            ExprKind::Call { callee, args } => self.call(e, callee, args, expected.as_ref()),
+            ExprKind::MethodCall {
+                receiver,
+                method,
+                turbofish,
+                args,
+            } => self.method_call(e, receiver, method, turbofish, args, expected.as_ref()),
+            ExprKind::Record { path, fields } => self.record_expr(path, fields, expected.as_ref()),
+            ExprKind::Unary { op, expr } => {
+                let want = if *op == UnOp::Not {
+                    Some(Ty::Bool)
+                } else {
+                    expected.clone()
+                };
+                let t = self.expr(expr, want.as_ref());
+                if *op == UnOp::Neg && !numeric(&t) && !t.is_error() {
+                    self.error(
+                        "E_TYPE_MISMATCH",
+                        e.span,
+                        format!("expected numeric primitive, found {}", self.show(&t)),
+                    );
+                }
+                if *op == UnOp::Neg {
+                    self.effect(Effect::Trap);
+                }
+                t
+            }
+            ExprKind::Binary { op, lhs, rhs } => {
+                let boolean = matches!(op, BinOp::And | BinOp::Or);
+                let compare = matches!(
+                    op,
+                    BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge
+                );
+                let want = if boolean {
+                    Some(Ty::Bool)
+                } else if !compare {
+                    expected.clone()
+                } else {
+                    None
+                };
+                let a = self.expr(lhs, want.as_ref());
+                let b = self.expr(rhs, Some(&a));
+                let t = self.expect(&b, &a, rhs.span);
+                if compare {
+                    self.require_trait(
+                        &a,
+                        if matches!(op, BinOp::Eq | BinOp::Ne) {
+                            "Eq"
+                        } else {
+                            "Ord"
+                        },
+                        e.span,
+                    );
+                    Ty::Bool
+                } else if boolean {
+                    Ty::Bool
+                } else {
+                    if !numeric(&a) && !a.is_error() {
+                        self.error(
+                            "E_TYPE_MISMATCH",
+                            e.span,
+                            format!("expected numeric primitive, found {}", self.show(&a)),
+                        );
+                    }
+                    if matches!(
+                        op,
+                        BinOp::BitAnd | BinOp::BitOr | BinOp::BitXor | BinOp::Shl | BinOp::Shr
+                    ) && !matches!(a, Ty::Int(_) | Ty::Error)
+                    {
+                        self.error(
+                            "E_TYPE_MISMATCH",
+                            e.span,
+                            format!("expected integer, found {}", self.show(&a)),
+                        );
+                    }
+                    self.effect(Effect::Trap);
+                    t
+                }
+            }
+            ExprKind::Range { lo, hi, .. } => {
+                let a = self.expr(lo, None);
+                self.expr(hi, Some(&a));
+                if !matches!(a, Ty::Int(_) | Ty::Error) {
+                    self.error(
+                        "E_TYPE_MISMATCH",
+                        e.span,
+                        format!("expected integer range, found {}", self.show(&a)),
+                    );
+                }
+                self.builtin_ty("Range", vec![a])
+            }
+            ExprKind::Try(value) => {
+                let t = self.expr(value, None);
+                self.consume(value, &t);
+                let continuing = self.flow.clone();
+                self.check_live_resources(e.span);
+                self.flow = continuing;
+                let name = self.adt_name(&t).map(str::to_string);
+                if matches!(name.as_deref(), Some("Option" | "Result"))
+                    && name.as_deref() == self.adt_name(&self.ret)
+                {
+                    if let Ty::Adt { args, .. } = &t {
+                        if name.as_deref() == Some("Result") {
+                            if let Ty::Adt { args: rets, .. } = &self.ret {
+                                if let (Some(a), Some(b)) = (args.get(1), rets.get(1)) {
+                                    let b = b.clone();
+                                    self.expect(a, &b, e.span);
+                                }
+                            }
+                        }
+                        args.first().cloned().unwrap_or(Ty::Error)
+                    } else {
+                        Ty::Error
+                    }
+                } else {
+                    self.error("E_INVALID_TRY",e.span,format!("? requires the same Option or Result return family; operand {}, return {}",self.show(&t),self.show(&self.ret)));
+                    Ty::Error
+                }
+            }
+            ExprKind::Cast { expr, ty } => {
+                let a = self.expr(expr, None);
+                let b = self.type_node(ty);
+                if !numeric(&a) || !numeric(&b) {
+                    self.error(
+                        "E_TYPE_MISMATCH",
+                        e.span,
+                        format!("cannot cast {} to {}", self.show(&a), self.show(&b)),
+                    );
+                    Ty::Error
+                } else {
+                    self.effect(Effect::Trap);
+                    b
+                }
+            }
+            ExprKind::Block(b) => self.block(b, expected.as_ref()),
+            ExprKind::If { cond, then, else_ } => {
+                self.expr(cond, Some(&Ty::Bool));
+                let initial = self.flow.clone();
+                let a = self.block(then, expected.as_ref());
+                let left = self.flow.clone();
+                self.flow = initial;
+                let b = else_
+                    .as_ref()
+                    .map(|e| self.expr(e, expected.as_ref().or(Some(&a))))
+                    .unwrap_or(Ty::Unit);
+                let right = self.flow.clone();
+                self.flow = self.merge_flow(&left, &right);
+                self.expect(&a, &b, e.span);
+                if a == Ty::Never { b } else { a }
+            }
+            ExprKind::Match { scrutinee, arms } => {
+                self.match_expr(scrutinee, arms, expected.as_ref(), e.span)
+            }
+            ExprKind::For {
+                label,
+                pat,
+                iter,
+                body,
+            } => {
+                let t = self.expr(iter, None);
+                let elem = match &t {
+                    Ty::Adt { args, .. }
+                        if matches!(self.adt_name(&t), Some("List" | "Set" | "Range")) =>
+                    {
+                        args.first().cloned().unwrap_or(Ty::Error)
+                    }
+                    Ty::Adt { args, .. } if self.adt_name(&t) == Some("Map") => {
+                        Ty::Tuple(args.clone())
+                    }
+                    Ty::View { elem, .. } => *elem.clone(),
+                    _ => {
+                        self.error(
+                            "E_TYPE_MISMATCH",
+                            iter.span,
+                            format!("expected iterable, found {}", self.show(&t)),
+                        );
+                        Ty::Error
+                    }
+                };
+                self.scopes.push(HashMap::new());
+                self.pattern(pat, &elem, false);
+                self.loop_body(label, body, Some(&Ty::Unit));
+                self.scopes.pop();
+                Ty::Unit
+            }
+            ExprKind::While { label, cond, body } => {
+                self.expr(cond, Some(&Ty::Bool));
+                self.loop_body(label, body, Some(&Ty::Unit));
+                Ty::Unit
+            }
+            ExprKind::Loop { label, body } => self.loop_body(label, body, expected.as_ref()),
+            ExprKind::Closure { params, body } => self.closure(e, params, body, expected.as_ref()),
+            ExprKind::Async(b) => self.async_block(e, b),
+            ExprKind::Await(value) => {
+                if !self.async_ok {
+                    self.error(
+                        "E_AWAIT_OUTSIDE_ASYNC",
+                        e.span,
+                        "await requires async fn, async block, or test",
+                    );
+                }
+                if self.scopes.iter().flat_map(|s| s.values()).any(|d| {
+                    self.tables.def_types.get(d).is_some_and(|t| {
+                        matches!(t, Ty::View { .. })
+                            || (self.tables.def(*d).param_mode == Some(ParamMode::Default)
+                                && !self.copyable(t))
+                    }) && !self.flow.moved.contains(d)
+                }) {
+                    self.unsupported(e.span, "view-across-await");
+                }
+                let t = self.expr(value, None);
+                self.consume(value, &t);
+                self.latent_call(value);
+                self.effect(Effect::Async);
+                if let Ty::Adt { args, .. } = &t {
+                    if self.adt_name(&t) == Some("Future") {
+                        args.first().cloned().unwrap_or(Ty::Error)
+                    } else {
+                        self.error(
+                            "E_TYPE_MISMATCH",
+                            e.span,
+                            format!("expected Future<T>, found {}", self.show(&t)),
+                        );
+                        Ty::Error
+                    }
+                } else {
+                    if !t.is_error() {
+                        self.error(
+                            "E_TYPE_MISMATCH",
+                            e.span,
+                            format!("expected Future<T>, found {}", self.show(&t)),
+                        );
+                    }
+                    Ty::Error
+                }
+            }
+            ExprKind::Unsafe(b) => {
+                self.unsupported(e.span, "unsafe");
+                self.block(b, None);
+                Ty::Error
+            }
+            ExprKind::Return(value) => {
+                let ret = self.ret.clone();
+                let ty = value
+                    .as_ref()
+                    .map(|v| {
+                        let t = self.expr(v, Some(&ret));
+                        self.consume(v, &t);
+                        self.escape_region(&t, None, v.span);
+                        self.escape_closure(v);
+                        t
+                    })
+                    .unwrap_or(Ty::Unit);
+                self.expect(&ty, &ret, e.span);
+                self.check_live_resources(e.span);
+                self.flow.terminated = true;
+                Ty::Never
+            }
+            ExprKind::Break { label, value } => {
+                let target = self.loop_target(label.as_ref(), e.span);
+                let want = target.map(|i| self.loops[i].ty.clone());
+                let t = value
+                    .as_ref()
+                    .map(|v| {
+                        let t = self.expr(v, want.as_ref());
+                        self.consume(v, &t);
+                        t
+                    })
+                    .unwrap_or(Ty::Unit);
+                if let Some(n) = target {
+                    let want = self.loops[n].ty.clone();
+                    self.expect(&t, &want, e.span);
+                    self.loops[n].has_break = true;
+                }
+                self.flow.terminated = true;
+                Ty::Never
+            }
+            ExprKind::Continue { label } => {
+                self.loop_target(label.as_ref(), e.span);
+                self.flow.terminated = true;
+                Ty::Never
+            }
+        };
+        if let (Some(Ty::Fn { effects, .. }), Some(owner)) = (&expected, self.current) {
+            if effects.vars.is_empty() {
+                self.effect_checks
+                    .push((e.id, effects.clone(), owner, e.span));
+            }
+        }
+        let ty = if let Some(want) = &expected {
+            self.expect(&ty, want, e.span)
+        } else {
+            ty
+        };
+        if let ExprKind::Path(path) = &e.kind {
+            if let Some(res) = self.tables.res(path.id) {
+                self.tables.resolutions.insert(e.id, res);
+            }
+        }
+        self.record(e.id, &ty);
+        ty
+    }
+    pub fn literal(&mut self, l: &Lit, expected: Option<&Ty>, span: Span) -> Ty {
+        match l {
+            Lit::Int(n) => {
+                let k = if let Some(Ty::Int(k)) = expected {
+                    *k
+                } else {
+                    IntKind::I53
+                };
+                if *n > k.range().1 as u128 {
+                    self.error(
+                        "E_TYPE_MISMATCH",
+                        span,
+                        format!("integer literal {n} is outside {}", k.name()),
+                    );
+                }
+                Ty::Int(k)
+            }
+            Lit::Float(_) => {
+                if let Some(Ty::Float(k)) = expected {
+                    Ty::Float(*k)
+                } else {
+                    Ty::Float(FloatKind::F64)
+                }
+            }
+            Lit::Str(_) => Ty::Str,
+            Lit::Bytes(_) => Ty::Bytes,
+            Lit::Bool(_) => Ty::Bool,
+            Lit::Unit => Ty::Unit,
+        }
+    }
+    pub fn path_value(&mut self, p: &Path) -> Ty {
+        let Some(d) = self.resolve_path(p) else {
+            return Ty::Error;
+        };
+        self.use_def(d, p.span);
+        match self.tables.def(d).kind {
+            DefKind::Fn => {
+                let (_, sig) = self.instantiate(d, p);
+                self.sig_ty(&sig)
+            }
+            DefKind::Variant => {
+                let parent = self.tables.def(d).parent.unwrap_or(d);
+                let (ty, vars) = self.instantiate_adt(parent, p, None);
+                let fields = self.tables.fields.get(&d).cloned().unwrap_or_default();
+                if fields.is_empty() {
+                    ty
+                } else {
+                    Ty::Fn {
+                        is_async: false,
+                        params: fields.iter().map(|(_, t)| substitute(t, &vars)).collect(),
+                        ret: Box::new(ty),
+                        effects: EffectSet::empty(),
+                    }
+                }
+            }
+            DefKind::Record | DefKind::Enum | DefKind::Builtin | DefKind::Resource => {
+                self.error(
+                    "E_NOT_CALLABLE",
+                    p.span,
+                    format!("{} is a type, not a value", self.tables.def(d).name),
+                );
+                Ty::Error
+            }
+            _ => self.tables.def_types.get(&d).cloned().unwrap_or(Ty::Error),
+        }
+    }
+    pub fn field(&mut self, ty: &Ty, name: &str, span: Span) -> Ty {
+        let ty = self.infer.resolve(ty);
+        if let Ty::Region { inner, region } = &ty {
+            let inner = self.field(inner, name, span);
+            return Ty::Region {
+                inner: Box::new(inner),
+                region: *region,
+            };
+        }
+        if let Ty::Tuple(ts) = &ty {
+            if let Ok(n) = name.parse::<usize>() {
+                if let Some(t) = ts.get(n) {
+                    return t.clone();
+                }
+            }
+        }
+        if let Ty::Adt { def, args } = &ty {
+            if let Some((_, t)) = self
+                .tables
+                .fields
+                .get(def)
+                .into_iter()
+                .flatten()
+                .find(|(n, _)| n == name)
+            {
+                let vars = self
+                    .tables
+                    .generics
+                    .get(def)
+                    .into_iter()
+                    .flatten()
+                    .copied()
+                    .zip(args.iter().cloned())
+                    .collect();
+                return substitute(t, &vars);
+            }
+        }
+        if !ty.is_error() {
+            self.error(
+                "E_UNKNOWN_FIELD",
+                span,
+                format!("{} has no field {name}", self.show(&ty)),
+            );
+        }
+        Ty::Error
+    }
+    fn loop_body(&mut self, label: &Option<Ident>, body: &Block, expected: Option<&Ty>) -> Ty {
+        let ty = expected.cloned().unwrap_or_else(|| self.infer.fresh());
+        let def = label
+            .as_ref()
+            .map(|n| self.bind(n, DefKind::Label, Ty::Unit, false, None));
+        self.loops.push(Loop {
+            label: label.as_ref().map(|l| l.name.clone()),
+            def,
+            ty: ty.clone(),
+            has_break: false,
+        });
+        let initial = self.flow.clone();
+        self.block(body, None);
+        let mut after = self.flow.clone();
+        after.terminated = initial.terminated;
+        self.flow = self.merge_flow(&initial, &after);
+        self.flow.terminated = initial.terminated;
+        if let Some(lp) = self.loops.pop() {
+            if lp.has_break {
+                self.infer.resolve(&lp.ty)
+            } else if expected.is_some() {
+                Ty::Unit
+            } else {
+                Ty::Never
+            }
+        } else {
+            Ty::Error
+        }
+    }
+    fn loop_target(&mut self, label: Option<&Ident>, span: Span) -> Option<usize> {
+        let n = if let Some(label) = label {
+            self.loops
+                .iter()
+                .rposition(|l| l.label.as_ref() == Some(&label.name))
+        } else {
+            self.loops.len().checked_sub(1)
+        };
+        if let Some(n) = n {
+            if let (Some(label), Some(d)) = (label, self.loops[n].def) {
+                self.tables.resolutions.insert(label.id, Res::Def(d));
+            }
+        } else {
+            self.error(
+                "E_BREAK_OUTSIDE_LOOP",
+                span,
+                "break/continue has no matching enclosing loop",
+            );
+        }
+        n
+    }
+}

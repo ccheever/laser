@@ -1,0 +1,361 @@
+use crate::{builtins, infer::Infer, tables::*, types::*};
+use laser_core::{FileId, NodeId, Span, diag::Diagnostics};
+use laser_syntax::ast::*;
+use std::collections::{HashMap, HashSet};
+mod blocks;
+mod calls;
+mod expr;
+
+#[derive(Clone)]
+pub(crate) struct CallEdge {
+    pub callee: DefId,
+    pub span: Span,
+    pub provided: Vec<String>,
+    pub effect_args: HashMap<DefId, EffectSet>,
+}
+#[derive(Clone, Default)]
+pub(crate) struct Flow {
+    pub moved: HashSet<DefId>,
+    pub resources: HashSet<DefId>,
+    pub terminated: bool,
+}
+#[derive(Clone)]
+pub(crate) struct Loop {
+    pub label: Option<String>,
+    pub def: Option<DefId>,
+    pub ty: Ty,
+    pub has_break: bool,
+}
+pub(crate) struct Checker<'a> {
+    pub tables: Tables,
+    pub diags: &'a mut Diagnostics,
+    pub prelude: DefId,
+    pub module: DefId,
+    pub members: HashMap<DefId, HashMap<String, DefId>>,
+    pub scopes: Vec<HashMap<String, DefId>>,
+    pub items: HashMap<NodeId, DefId>,
+    pub infer: Infer,
+    pub current: Option<DefId>,
+    pub ret: Ty,
+    pub self_ty: Option<Ty>,
+    pub async_ok: bool,
+    pub test: bool,
+    pub flow: Flow,
+    pub loops: Vec<Loop>,
+    pub regions: Vec<DefId>,
+    pub local_regions: HashMap<DefId, Vec<DefId>>,
+    pub provided: Vec<String>,
+    pub direct: HashMap<DefId, EffectSet>,
+    pub calls: HashMap<DefId, Vec<CallEdge>>,
+    pub required: HashMap<DefId, Vec<String>>,
+    pub fn_insert: HashMap<DefId, Span>,
+    pub node_owner: HashMap<NodeId, DefId>,
+    pub capture_stack: Vec<(HashSet<DefId>, HashSet<DefId>)>,
+    pub aliases: HashMap<DefId, Ty>,
+    pub current_block: NodeId,
+    pub pattern_view: bool,
+    pub effect_checks: Vec<(NodeId, EffectSet, DefId, Span)>,
+    pub closure_origins: HashMap<DefId, NodeId>,
+    pub closure_functions: HashMap<NodeId, DefId>,
+}
+impl<'a> Checker<'a> {
+    pub fn new(diags: &'a mut Diagnostics) -> Self {
+        let mut tables = Tables::default();
+        let prelude = builtins::register(&mut tables);
+        let root = tables.add_def(builtins::info(DefKind::Module, "", None));
+        tables.module_paths.insert("".into(), root);
+        let mut members: HashMap<DefId, HashMap<String, DefId>> = HashMap::new();
+        for (i, d) in tables.defs.iter().enumerate() {
+            if let Some(p) = d.parent {
+                if p == prelude && tables.method_receivers.contains_key(&DefId(i as u32)) {
+                    continue;
+                }
+                if d.kind != DefKind::Generic && d.kind != DefKind::Param {
+                    members
+                        .entry(p)
+                        .or_default()
+                        .entry(d.name.clone())
+                        .or_insert(DefId(i as u32));
+                }
+            }
+        }
+        for name in ["Some", "None", "Ok", "Err"] {
+            if let Some((i, _)) = tables
+                .defs
+                .iter()
+                .enumerate()
+                .find(|(_, d)| d.kind == DefKind::Variant && d.name == name)
+            {
+                members
+                    .entry(prelude)
+                    .or_default()
+                    .insert(name.into(), DefId(i as u32));
+            }
+        }
+        Self {
+            tables,
+            diags,
+            prelude,
+            module: root,
+            members,
+            scopes: vec![],
+            items: HashMap::new(),
+            infer: Infer::default(),
+            current: None,
+            ret: Ty::Unit,
+            self_ty: None,
+            async_ok: false,
+            test: false,
+            flow: Flow::default(),
+            loops: vec![],
+            regions: vec![],
+            local_regions: HashMap::new(),
+            provided: vec![],
+            direct: HashMap::new(),
+            calls: HashMap::new(),
+            required: HashMap::new(),
+            fn_insert: HashMap::new(),
+            node_owner: HashMap::new(),
+            capture_stack: vec![],
+            aliases: HashMap::new(),
+            current_block: NodeId::DUMMY,
+            pattern_view: false,
+            effect_checks: vec![],
+            closure_origins: HashMap::new(),
+            closure_functions: HashMap::new(),
+        }
+    }
+    pub fn package(mut self, files: &[File], paths: &[(FileId, String)]) -> Tables {
+        let mut modules = HashMap::new();
+        for f in files {
+            let dir = paths
+                .iter()
+                .find(|(id, _)| *id == f.file)
+                .map(|(_, p)| p.rsplit_once('/').map(|(d, _)| d).unwrap_or(""))
+                .unwrap_or("");
+            let m = self.module_for(dir);
+            modules.insert(f.file, m);
+            self.tables.resolutions.insert(f.id, Res::Def(m));
+        }
+        for f in files {
+            self.module = modules[&f.file];
+            for i in &f.items {
+                self.declare(i, self.module);
+            }
+        }
+        for f in files {
+            self.module = modules[&f.file];
+            for i in &f.items {
+                if let ItemKind::Import(import) = &i.kind {
+                    self.import(import);
+                }
+            }
+        }
+        for f in files {
+            self.module = modules[&f.file];
+            let systems = f.profile.as_ref().is_some_and(|a| {
+                a.args
+                    .iter()
+                    .any(|a| matches!(a,AttrArg::Ident(i) if i.name=="systems"))
+            });
+            for i in &f.items {
+                if !matches!(i.kind, ItemKind::Impl(_)) {
+                    self.signature(i, systems);
+                }
+            }
+        }
+        for f in files {
+            self.module = modules[&f.file];
+            for i in &f.items {
+                if matches!(i.kind, ItemKind::Impl(_)) {
+                    self.signature(i, false);
+                }
+            }
+        }
+        self.check_containment();
+        for f in files {
+            self.module = modules[&f.file];
+            for i in &f.items {
+                self.body_item(i);
+            }
+        }
+        self.finish_effects();
+        self.finish_states();
+        for rule in [
+            "types",
+            "declared-effects",
+            "capability-provision",
+            "straight-line-moves",
+            "containment",
+            "region-escape",
+            "resource-cleanup",
+            "straight-line-closure-captures",
+        ] {
+            self.tables.enforcement.push(Enforcement {
+                rule,
+                mode: EnforcementMode::Static,
+            });
+        }
+        for rule in ["view-across-await", "general-closure-escape"] {
+            self.tables.enforcement.push(Enforcement {
+                rule,
+                mode: EnforcementMode::Unsupported,
+            });
+        }
+        for rule in [
+            "shared-access-reservation",
+            "iterator-invalidation",
+            "integer-traps",
+            "closed-resource-handles",
+            "retention",
+        ] {
+            self.tables.enforcement.push(Enforcement {
+                rule,
+                mode: EnforcementMode::Dynamic,
+            });
+        }
+        self.tables
+    }
+    pub fn error(&mut self, code: &'static str, span: Span, msg: impl Into<String>) {
+        self.diags.error(code, span, msg);
+        if let Some(d) = self.current {
+            self.state(d, ItemState::Invalid);
+        }
+    }
+    pub fn unsupported(&mut self, span: Span, name: &str) {
+        self.error(
+            "E_UNSUPPORTED",
+            span,
+            format!("{name} is outside the v0 subset"),
+        );
+    }
+    pub fn state(&mut self, d: DefId, state: ItemState) {
+        if self.tables.item_states.get(&d) == Some(&ItemState::Invalid) {
+            return;
+        }
+        self.tables.item_states.insert(d, state);
+        if let Some(info) = self.tables.defs.get_mut(d.0 as usize) {
+            info.state = Some(state);
+        }
+    }
+    pub fn record(&mut self, id: NodeId, ty: &Ty) {
+        if !ty.is_error() {
+            self.tables.types.insert(id, ty.clone());
+            if let Some(d) = self.current {
+                self.node_owner.insert(id, d);
+            }
+        }
+    }
+    pub fn expect(&mut self, got: &Ty, want: &Ty, span: Span) -> Ty {
+        let a = self.infer.resolve(got);
+        let b = self.infer.resolve(want);
+        if self.infer.unify(&a, &b) {
+            return self
+                .infer
+                .resolve(if matches!(a, Ty::Never | Ty::Fn { .. }) {
+                    &a
+                } else {
+                    &b
+                });
+        }
+        let code = if matches!(a, Ty::Region { .. }) && !matches!(b, Ty::Region { .. }) {
+            "E_REGION_ESCAPE"
+        } else if numeric(&a) && numeric(&b) {
+            "E_IMPLICIT_CONVERSION"
+        } else {
+            "E_TYPE_MISMATCH"
+        };
+        self.error(
+            code,
+            span,
+            format!("expected {}, found {}", self.show(&b), self.show(&a)),
+        );
+        Ty::Error
+    }
+    pub fn effect(&mut self, e: Effect) {
+        if let Some(d) = self.current {
+            self.direct.entry(d).or_default().insert(e);
+        }
+    }
+    pub fn builtin_ty(&self, name: &str, args: Vec<Ty>) -> Ty {
+        self.members
+            .get(&self.prelude)
+            .and_then(|m| m.get(name))
+            .map(|d| Ty::adt(*d, args))
+            .unwrap_or(Ty::Error)
+    }
+    pub fn adt_name<'b>(&'b self, ty: &Ty) -> Option<&'b str> {
+        if let Ty::Adt { def, .. } = ty {
+            self.tables
+                .defs
+                .get(def.0 as usize)
+                .map(|d| d.name.as_str())
+        } else {
+            None
+        }
+    }
+    pub fn show(&self, ty: &Ty) -> String {
+        match ty {
+            Ty::Bool => "bool".into(),
+            Ty::Int(k) => k.name().into(),
+            Ty::Float(FloatKind::F32) => "f32".into(),
+            Ty::Float(FloatKind::F64) => "f64".into(),
+            Ty::Str => "string".into(),
+            Ty::Bytes => "bytes".into(),
+            Ty::Unit => "()".into(),
+            Ty::Never => "Never".into(),
+            Ty::Adt { def, args } => format!(
+                "{}{}",
+                self.tables.def(*def).name,
+                if args.is_empty() {
+                    String::new()
+                } else {
+                    format!(
+                        "<{}>",
+                        args.iter()
+                            .map(|t| self.show(t))
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    )
+                }
+            ),
+            Ty::Param(d) => self.tables.def(*d).name.clone(),
+            Ty::Tuple(ts) => format!(
+                "({})",
+                ts.iter()
+                    .map(|t| self.show(t))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+            Ty::Region { inner, region } => format!(
+                "{} @{}",
+                self.show(inner),
+                self.tables
+                    .defs
+                    .get(region.0 as usize)
+                    .map(|d| d.name.as_str())
+                    .unwrap_or("self")
+            ),
+            Ty::View { mutable, elem } => format!(
+                "[]{}{}",
+                if *mutable { "mut " } else { "" },
+                self.show(elem)
+            ),
+            Ty::Fn { params, ret, .. } => format!(
+                "fn({}) -> {}",
+                params
+                    .iter()
+                    .map(|t| self.show(t))
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                self.show(ret)
+            ),
+            Ty::Infer(_) => "unknown".into(),
+            Ty::Error => "<error>".into(),
+            t => format!("{t:?}"),
+        }
+    }
+}
+pub(crate) fn numeric(t: &Ty) -> bool {
+    matches!(t, Ty::Int(_) | Ty::Float(_))
+}

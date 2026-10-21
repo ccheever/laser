@@ -1,24 +1,35 @@
-//! Semantic analysis: name resolution, types, traits, effects, capabilities,
-//! and ownership. Output is [`Tables`] keyed by `NodeId`, plus diagnostics.
-//!
-//! Every pass reports all of its independent failures and continues; an
-//! error in one item never prevents checking the next. Constructs outside
-//! the v0 subset are rejected with `E_UNSUPPORTED` naming the construct.
-//! @ref LLP 0007#architecture — sema as a pipeline stage
-
+//! Semantic analysis over the shared AST, independent of the parser.
+//! @ref LLP 0007#architecture — checked facts consumed by Pilot and queries
 pub mod builtins;
+mod builtins_data;
+mod check;
+mod effects;
+mod exhaustive;
+mod infer;
+mod items;
+mod ownership;
+mod patterns;
+mod resolve;
 pub mod tables;
+#[cfg(test)]
+mod tests;
 pub mod types;
-
+use laser_core::{FileId, diag::Diagnostics};
+use laser_syntax::ast::File;
 pub use tables::{DefId, DefInfo, DefKind, ItemState, Res, Tables};
 pub use types::Ty;
 
-use laser_core::diag::Diagnostics;
-use laser_syntax::ast::File;
-
-/// Check one package's files. Lane 2 implements this; the signature is the
-/// contract with the CLI and Pilot.
+/// Files passed without paths belong to one module. Use the path-aware entry
+/// point when the package contains multiple directory modules.
 pub fn check_package(files: &[File], diags: &mut Diagnostics) -> Tables {
-    let _ = (files, diags);
-    todo!("lane 2: sema")
+    check_package_with_paths(files, &[], diags)
+}
+/// Paths are package-relative source paths; module identity is their directory.
+/// Missing paths place the corresponding file in the package root.
+pub fn check_package_with_paths(
+    files: &[File],
+    paths: &[(FileId, String)],
+    diags: &mut Diagnostics,
+) -> Tables {
+    check::Checker::new(diags).package(files, paths)
 }
