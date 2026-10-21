@@ -236,3 +236,7 @@ mod review_tests;
 #[cfg(test)]
 #[path = "eval/lifecycle_tests.rs"]
 mod lifecycle_tests;
+
+#[cfg(test)]
+#[path = "eval/checked_tests.rs"]
+mod checked_tests;

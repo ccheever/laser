@@ -213,22 +213,28 @@ impl Value {
             _ => None,
         }
     }
+    /// Fallback for runtime-created arguments without a checked expression type.
+    /// Checked reads use sema's predicate: an enum's inactive variants matter too.
     pub fn copyable(&self) -> bool {
-        matches!(
-            self,
+        match self {
             Self::Unit
-                | Self::Bool(_)
-                | Self::Int { .. }
-                | Self::Float(_)
-                | Self::Str(_)
-                | Self::Bytes(_)
-                | Self::Object(_)
-                | Self::Frozen(_)
-                | Self::Handle(_)
-                | Self::Region(_)
-                | Self::Cap(_)
-                | Self::Function { .. }
-        )
+            | Self::Bool(_)
+            | Self::Int { .. }
+            | Self::Float(_)
+            | Self::Str(_)
+            | Self::Bytes(_)
+            | Self::Object(_)
+            | Self::Frozen(_)
+            | Self::Handle(_)
+            | Self::Region(_)
+            | Self::Cap(_)
+            | Self::Function { .. }
+            | Self::Closure(_)
+            | Self::Range { .. } => true,
+            Self::Tuple(xs) | Self::Enum { payload: xs, .. } => xs.iter().all(Self::copyable),
+            Self::Record { fields, .. } => fields.iter().all(|(_, v)| v.copyable()),
+            _ => false,
+        }
     }
     pub fn references(&self, out: &mut Vec<HeapRef>) {
         if let Some(r) = self.reference() {

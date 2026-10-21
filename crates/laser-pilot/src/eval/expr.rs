@@ -181,7 +181,7 @@ impl Evaluator<'_> {
                 method,
                 args,
                 ..
-            } => self.method(e.id, receiver, &method.name, args),
+            } => self.method(e.id, receiver, method, args),
             ExprKind::Block(block) => self.block(block),
             ExprKind::If { cond, then, else_ } => {
                 if self.expr(cond)?.as_bool()? {

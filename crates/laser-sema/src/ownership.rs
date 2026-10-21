@@ -71,68 +71,8 @@ impl Checker<'_> {
         }
         visit(self, t, &mut HashSet::new())
     }
-    // @ref LLP 0001.002#81-sharing-discipline — copyability follows payloads, not nominal spelling
     pub fn copyable(&self, t: &Ty) -> bool {
-        self.copyable_inner(t, &mut HashSet::new())
-    }
-    fn copyable_inner(&self, t: &Ty, seen: &mut HashSet<DefId>) -> bool {
-        match t {
-            Ty::Bool
-            | Ty::Int(_)
-            | Ty::Float(_)
-            | Ty::Str
-            | Ty::Bytes
-            | Ty::Unit
-            | Ty::Never
-            | Ty::Error
-            | Ty::Fn { .. } => true,
-            Ty::Tuple(ts) => ts.iter().all(|t| self.copyable_inner(t, seen)),
-            Ty::Adt { def, args } => {
-                let info = self.tables.def(*def);
-                if info.kind == DefKind::Resource {
-                    return false;
-                }
-                if matches!(info.form, Some(Form::Object | Form::Frozen))
-                    || matches!(self.adt_name(t), Some("Handle" | "Range"))
-                    || self.capability(t)
-                {
-                    return true;
-                }
-                if !matches!(info.kind, DefKind::Record | DefKind::Enum) || !seen.insert(*def) {
-                    return false;
-                }
-                let vars = self
-                    .tables
-                    .generics
-                    .get(def)
-                    .into_iter()
-                    .flatten()
-                    .copied()
-                    .zip(args.iter().cloned())
-                    .collect();
-                let good = self
-                    .tables
-                    .fields
-                    .get(def)
-                    .into_iter()
-                    .flatten()
-                    .all(|(_, t)| self.copyable_inner(&substitute(t, &vars), seen))
-                    && self
-                        .tables
-                        .variants
-                        .get(def)
-                        .into_iter()
-                        .flatten()
-                        .all(|(_, ts)| {
-                            ts.iter()
-                                .all(|t| self.copyable_inner(&substitute(t, &vars), seen))
-                        });
-                seen.remove(def);
-                good
-            }
-            Ty::Region { .. } | Ty::View { .. } => true,
-            _ => false,
-        }
+        crate::is_copyable(&self.tables, t)
     }
     pub fn require_trait(&mut self, t: &Ty, name: &str, span: Span) {
         let t = self.infer.resolve(t);
