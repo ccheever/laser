@@ -5,8 +5,9 @@
 ## The current bar
 
 Keep one coherent language and toolchain design, preserve its rationale, and
-verify repository structure in under 60 seconds. Laser currently has no runnable
-compiler. LLP 0001 Part 8 proposes workload-led milestones for replacing Rust and
+verify repository structure in under 60 seconds. Laser has a v0 implementation
+of the subscription slice ([LLP 0007](../llp/0007-v0-implementation.plan.md));
+everything outside that subset is still design. LLP 0001 Part 8 proposes workload-led milestones for replacing Rust and
 TypeScript in exact2 and snapback4. They are not an assigned implementation
 project; the design RFC describes intent rather than delivered behavior.
 The target set now includes Exposé-owned operating-system software, as
@@ -15,7 +16,9 @@ a later ambition; it is not required to complete this project goal.
 
 ## Not building in this adoption
 
-- A compiler, runtime, or backend. This change installs the working process.
+- A compiler backend. v0 (LLP 0007) implements a checker and the Pilot
+  interpreter for the subscription slice; native, JavaScript, and Wasm
+  targets remain unallocated.
 - A separate Laser scripting dialect or a permanent TypeScript-only application
   tier. One Laser source language is the goal; JavaScript/TypeScript is an
   interop surface while adoption proceeds.
@@ -24,7 +27,7 @@ a later ambition; it is not required to complete this project goal.
 - A choice of implementation language or compiler framework by implication from these tools.
 - A full native/LLVM backend, remote Sunfish cache, GPU compiler, or SMT solver integration.
 - A web UI for Chandler or Pilot, or a hosted deployment.
-- Claims that sample syntax is accepted, that contracts are proved, or that performance targets are already met.
+- Claims that syntax outside the v0 subset is accepted, that contracts are proved, or that product performance targets are met. v0's measured budgets are recorded in LLP 0007.
 
 The larger compiler, cache, verification, and interop ideas remain in LLP 0001
 as proposals. Mentioning them there does not allocate an implementation project.

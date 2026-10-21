@@ -268,6 +268,44 @@ implemented in `laser-sema` with a fixture:
 resource only as `Handle<R>` and that floats are not `Ord`; their remaining
 findings are tracked as fixes with regression tests.
 
+## Status — 2026-10-21, end of the first build day
+
+[observed] The `staging` integration branch at this revision builds `laser`
+with zero external crates and passes `cargo test --workspace` (256 tests
+across the five crates), the 59-fixture conformance corpus (58 verified, one
+awaiting the checker fix below), the ten subscription negative fixtures, the
+subscription oracle (10 of 10 `test` blocks, including the census at the
+pending point and after drain), and the key encoder (4 of 4). The repository
+gate passes. Rust source is about 32,000 lines; 67 `why` pages cover every
+diagnostic code the sources can emit, checked by a test that enumerates the
+codes from source.
+
+[observed] Against the acceptance list: items 1–9 and 11–25 hold, each by the
+fixture or command the list names. Item 10 holds except for one fixture
+(`views/unsupported_analysis`), where a closure chosen by an `if` branch that
+captures a view and is held across an `await` reports only `E_UNSUPPORTED` and
+not `E_CLOSURE_CAPTURES_VIEW`; the fix is in progress. Item 23's session
+protocol is verified by seven pipe-driven tests covering every operation; the
+three `.session.jsonl` proposal scripts written before the protocol existed
+remain unverified as files. Item 24's measurements on this machine (Apple M5
+Ultra, dev profile): warm check of the subscription package 2.0 ms median,
+warm session evaluation of `40 + 2` 0.41 ms median.
+
+[observed] Every lane's delivery was reviewed blind by two families (GPT
+`gpt-6.1-sol`, Grok `grok-4.7`); the agreed findings were fixed in follow-up
+lanes with regression tests, and the single-family findings were verified and
+fixed or shown not reproducible, as each lane's report records. Decisions taken
+during integration are in the policy table above and in the amended decision
+table; they remain [inferred] until ccheever ratifies them.
+
+[inferred] Not done, deliberately: JavaScript emit, Sunfish beyond the in-process
+check, Chandler, `translate`/`diff`/`doc`/`pack`/`audit`/`edit`, random
+schedules, lockstep, threads, `Schema`, narrowing, guest heaps, GPU, C lowering,
+Wasm, `unsafe`/`extern`/layout, check elision. The uppercase-initial heuristic
+for constructor patterns is a filed issue. The `value`-default arm comparison,
+incumbent comparison, and agent-cost measurements that M1 asks for have not been
+run; v0 is the executable the comparison needs, not the comparison.
+
 ## What this displaces and unblocks
 
 [inferred] This moves "a compiler, runtime, or backend" and "claims that

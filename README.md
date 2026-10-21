@@ -10,7 +10,9 @@ records the rename from Fire and the tool names.
 An agent-native language with concrete targets: **replace Rust and TypeScript
 in exact2 and snapback4, and build Exposé-owned operating-system software**.
 Broader use across our software is a later ambition.
-**Design phase: no compiler exists.**
+**v0 exists** (2026-10-21): a checker and the Pilot interpreter for the
+first product slice, with 59 conformance fixtures and two example programs;
+see [LLP 0007](llp/0007-v0-implementation.plan.md) for what is in and out.
 
 Laser aims to make everyday application code easy to write and change while
 preserving the control needed for runtimes, storage engines, and hot paths:
@@ -50,8 +52,8 @@ this target does not require rewriting them or assign an OS port now.
 
 | Name | Role |
 |---|---|
-| `laser` | compiler, CLI, diagnostics, and semantic queries |
-| **Pilot** | checked interpreter and development session |
+| `laser` | compiler, CLI, diagnostics, and semantic queries (v0: check, run, test, fmt, why, query) |
+| **Pilot** | checked interpreter and development session (v0: evaluator, deterministic scheduler, fakes, trace, retention census, `laser pilot --session`) |
 | **Sunfish** | build and cache facilities, added as measurements justify them |
 | **Chandler** | future discovery, docs, and audits over npm distribution |
 
@@ -97,7 +99,18 @@ node scripts/issue.mjs new "Issue title" --systems "Compiler"
 
 Checks inspect tracked files; add new files to git before validating them.
 One CI check, `caps`, runs budgets, caps tests, issue formatting, and LLP validation.
-These are repository tools; there is no compiler build command yet.
+The compiler is a Rust workspace with no external crates:
+
+```sh
+cargo build --workspace            # builds ./target/debug/laser
+cargo test --workspace             # unit, integration, and conformance tests
+./target/debug/laser check examples/key_encoder
+./target/debug/laser test examples/key_encoder
+./target/debug/laser run tests/conformance/items/first_program.lsr --human
+./target/debug/laser why E_REGION_ESCAPE
+```
+
+`laser` emits JSON lines by default; add `--human` for prose.
 Project-local LLP, style, panel, and orchestration skills are installed for Codex
 and Claude Code. See [AGENTS.md](AGENTS.md) for the working conventions.
 

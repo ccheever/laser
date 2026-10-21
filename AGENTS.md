@@ -9,9 +9,13 @@ before making substantial changes. This repo uses
 the initial rules, checks, skills, and LLP scaffold. Future additions of process
 apparatus need explicit human authorization under the rules.
 
-Laser is in the design phase. The compiler and named toolchain components are
-proposals, not implemented software. Do not invent build commands or treat
-unimplemented design as a merge requirement.
+Laser v0 exists: a Rust workspace at the repo root (zero external crates)
+builds the `laser` executable, which checks, formats, runs, and tests the
+subscription slice of LLP 0001 §8.2 under Pilot ([LLP 0007](llp/0007-v0-implementation.plan.md)).
+Build with `cargo build --workspace`; test with `cargo test --workspace`;
+try it with `./target/debug/laser test examples/key_encoder`. Everything outside
+the v0 subset is rejected with `E_UNSUPPORTED`; the specs stay Draft and only
+the implemented subset binds.
 
 Run `npm run check` before handing off changes (Node.js 24+ and Python 3).
 It runs caps, their regression tests, issue formatting, and LLP reference and
