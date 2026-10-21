@@ -1,55 +1,66 @@
 # Subscription oracle
 
 [observed] This M0 program implements LLP 0001.002 §17.1 with the line protocol
-`seq=3\nrow=a\nrow=b\n`. The sequence is a nonnegative i53, row keys are
-nonempty UTF-8, and the final newline is mandatory. Decode allocates in scratch;
-`promote` copies retained rows out of the region.
+`seq=3\nrow=a\nrow=b\n`. Decode allocates in scratch; `promote` copies retained
+rows out. `create_client(scope, net, clock, origin)` obtains one origin-bound
+`HttpClient`. Watch queries are paths and each observation calls `get`.
 
-Each observation owns a distinct `Registration` and `Task` in its
-`Subscription`. A `Listener` is reusable across queries; closing one
-registration clears only its callback copy. Delivery copies the registration
-handles into a temporary list, then checks both watch generation and the
-registration's open flag immediately before each callback. A closing B or
-changing generation suppresses B in the same delivery.
+Each observation owns a distinct Registration and Task. A Listener is reusable
+across queries. Delivery copies registration handles, then rechecks generation
+and the registration's open flag before every callback. Closing a subscription
+detaches its callback and closes the task; the scope owns eventual drain.
+RegistrationGuard handles scope cancellation and old cleanup cannot remove a
+replacement watch.
 
-`Subscription.close(own self) ! {io}` disables and detaches its registration,
-then closes the task. The spawning scope owns the eventual drain. A task-local
-`RegistrationGuard` handles scope cancellation. Empty watches are removed;
-old cleanup is fenced before a replacement can be installed. Closed entries
-remaining in a live watch hold empty callbacks and are excluded from counts.
-The explicit snapshot loop copies registration handles in delivery order.
+[observed] `write(client, own key, own body)` returns
+`Future<Result<Receipt, OpError<NetError>>>`. The key is an origin-relative
+path. When polled, the future adds an entry to `state.pending` and posts the
+body. A monotonically increasing generation distinguishes concurrent writes,
+including repeated keys. PendingGuard removes only that entry on task cleanup.
+Removing it does not discharge an Unknown outcome: the caller owns the
+Unresolved resource until resolution, transfer, or explicit acceptance.
 
-[observed] `laser check examples/subscription/client.lsr
-examples/subscription/tests.lsr` passes. `laser run` of a package containing
-only those files passes. All ten tests pass. They cover registration order,
-repeated updates, late completion, A closing B, old generations, ended scopes, explicit
-completion retirement, independent shared-listener registrations and generation
-changes during delivery, and retention at the pending point and after drain.
+[observed] The **15 positive tests** include ten subscription lifecycle tests
+and five write tests: committed reply, certified failure, lost acknowledgement
+accepted with a reason, transferred to an externally owned Resolver and drained
+after Committed, and resolved directly. The committed and failed tests observe
+pending state before reply and its removal afterwards. The accepted case emits
+censuses before and after discharging the obligation.
 
-[observed] A directory argument includes every `.lsr` below it, including
-intentional negatives. `laser test examples/subscription` runs all ten positive
-tests and reports the independent negative diagnostics beside them, exiting 1.
-Tests with an invalid or incomplete checked closure report `incomplete` before
-execution. To get a clean package pass, copy `package.json`, `client.lsr` and
-`tests.lsr` into an isolated directory. No manifest exclusion rules have been added.
-The negative corpus runner
-executes all ten counterexamples with verified passing expectations. The orphan
-cycle fails the run through its after-drain census. The no-op mutator returns
-successfully but prints the wrong post-state digest. The reversed listener must fail its test.
-The late-completion negative explicitly cancels the task, releases its host
-completion later and checks the `retire` trace.
+Reproducible checks:
 
-[observed] The CLI integration test pins four retention records: baseline has
-2 reachable objects; pending has 10 with one operation whose named fake root set
-retains exactly a buffer and token; after the subscription block it returns to
-2; runner drain leaves 0. All four have zero orphan cycles. Client and scope
-bindings are still live at the pending point, so total reachability includes
-them. The child ends before the pending census; the later completion emits
-`retire` with `completed-after-close`. Task close requests cancellation and
-detaches synchronously; the scope owns later joining. The CLI session integration suite also requires the unsubscribe test to pass,
-checks pending and drained census points, and verifies reset fences and copied
-observations. Live `step`, `clock`, `state` and `retention` requests require the
-current response's `generation` after execution begins. Evaluation defaults to
-the package-root module (`module: ""`); named modules are package-relative dotted
-directory names. The paired session file retains proposed request spellings;
-the integration test adapts them to the implemented protocol.
+```sh
+./target/debug/laser check examples/subscription/client.lsr examples/subscription/tests.lsr
+cargo test -p laser-cli --test cli oracle_suites_pass_and_subscription_pins_pending_and_drained_retention
+cargo test -p laser-cli --test conformance subscription_negative_corpus
+cargo test -p laser-cli --test iteration2
+```
+
+[observed] The oracle integration test copies only `package.json`, `client.lsr`
+and `tests.lsr` to an isolated package and requires all 15 tests to pass; it also
+runs all four key-encoder tests. Directory test discovery intentionally includes
+negative files: `laser test examples/subscription` runs all positives but exits
+1 for the independent counterexamples. No exclusion rule was added. A clean
+copy of the three positive package files is required for a successful standalone
+`laser test` command.
+
+[observed] All **12 negative fixtures** pass their expected outcomes through
+the conformance runner. Dropping Unknown reports `E_RESOURCE_UNCLOSED`.
+The cancelled-write counterexample submits a post, cancels its waiter, observes
+Unknown and explicitly accepts it, retires the late completion, then fails its
+incorrect `not_sent` assertion. Unreachable cycles now succeed with the census
+pinned. The no-op mutator's byte output remains distinct from the real mutator,
+and the deliberately reversed listener still fails.
+
+[observed] The CLI pins the subscription retention counts at 2 reachable
+objects initially, 10 while one retired read still owns a buffer and token,
+2 after the block, and 0 after runner drain, with zero unreachable cycles.
+The child ends before the pending census; later completion reports
+`completed-after-close`. Queries for observe, Subscription.close, perform_write
+and write expose storage, capture/ownership facts, caller obligations, and
+source-linked tests. Query test evidence remains `not_run`.
+
+[observed] Live-pipe session tests verify pending/drained censuses, copied
+observations and reset generation fences. The paired session file remains a
+proposal adapted by those tests. New session fake installation is still refused
+atomically; language-level fakes exercise the new write, Random, Env and Fs APIs.

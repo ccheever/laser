@@ -401,3 +401,43 @@ fn rust_spelling_fixtures_name_the_versioned_divergence_ledger() {
         );
     }
 }
+
+#[test]
+fn pending_write_queries_expose_the_callers_unknown_outcome_obligation() {
+    let file = repo().join("examples/subscription/client.lsr");
+    let subject = format!("{}:perform_write", file.display());
+    let result = laser(&["query", "access", &subject]);
+    assert!(result.status.success(), "{result:?}");
+    let query = record(&result);
+    let facts = array(&query, "items")[0].get("facts").unwrap();
+    assert_eq!(text(facts, "result_owner"), "caller");
+    assert_eq!(
+        text(facts, "result_obligation"),
+        "resolve, transfer, or explicitly accept"
+    );
+    assert!(array(facts, "operations").iter().any(|operation| {
+        text(operation, "accountable_owner") == "outcome"
+            && text(operation, "type").contains("OpError<NetError>")
+            && text(operation, "status") == "potential"
+    }));
+    let result = laser(&["query", "storage", &subject]);
+    assert!(result.status.success(), "{result:?}");
+    let query = record(&result);
+    assert!(
+        !array(
+            array(&query, "items")[0].get("facts").unwrap(),
+            "allocations"
+        )
+        .is_empty()
+    );
+    let subject = format!("{}:write", file.display());
+    let result = laser(&["query", "context", &subject]);
+    assert!(result.status.success(), "{result:?}");
+    let query = record(&result);
+    assert!(text(&query, "signature").contains("own body: bytes"));
+    assert_eq!(array(&query, "tests").len(), 5);
+    assert_eq!(
+        text(query.get("obligations").unwrap(), "result_owner"),
+        "caller"
+    );
+}

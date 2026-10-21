@@ -284,16 +284,16 @@ fn records(text: &str) -> Result<Vec<Json>, String> {
         .filter(|line| !line.trim().is_empty())
         .enumerate()
         .map(|(n, line)| {
-            let value = Json::parse(line).map_err(|e| format!("stdout line {}: {e:?}", n + 1))?;
+            let value = Json::parse(line).map_err(|e| format!("records line {}: {e:?}", n + 1))?;
             if value.as_object().is_none() {
-                return Err(format!("stdout line {} is not an object", n + 1));
+                return Err(format!("records line {} is not an object", n + 1));
             }
             Ok(normalize(&value))
         })
         .collect()
 }
-pub fn compare(fixture: &Fixture, exit: i32, stdout: &str) -> Result<(), String> {
-    let actual = records(stdout)?;
+pub fn compare(fixture: &Fixture, exit: i32, record_text: &str) -> Result<(), String> {
+    let actual = records(record_text)?;
     let mut errors = expectation_errors(fixture, exit, &actual);
     if fixture.mode != "check" {
         match golden(fixture) {
