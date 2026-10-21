@@ -17,6 +17,7 @@ struct Argument {
     place: Option<Place>,
     copyable: bool,
     moving: bool,
+    type_key: Option<String>,
 }
 
 impl Evaluator<'_> {
@@ -29,6 +30,7 @@ impl Evaluator<'_> {
             place,
             copyable,
             moving: false,
+            type_key: None,
         }
     }
 
@@ -39,6 +41,7 @@ impl Evaluator<'_> {
         let mut arg = self.argument(value, place);
         if let Some(ty) = self.program.tables.ty(expr.id) {
             arg.copyable = is_copyable(&self.program.tables, ty);
+            arg.type_key = Some(self.program.checked_type_key(ty));
         }
         arg.moving = self.program.tables.moves.contains(&expr.id);
         arg
@@ -298,30 +301,25 @@ impl Evaluator<'_> {
                 prepared.push(arg);
             }
             if let Some(first) = prepared.first() {
-                let source = match self.operand(first.operand) {
-                    Value::Record { def, .. } | Value::Enum { def, .. } => Some(*def),
-                    Value::Object(r) | Value::Frozen(r) => {
-                        match self.cx.world().heap.read(&Place::root(*r))? {
-                            Value::Record { def, .. } => Some(def),
-                            _ => None,
-                        }
-                    }
-                    _ => None,
-                };
-                if let Some(source) = source {
-                    let generated = self
-                        .program
-                        .factories
-                        .get(&(name.to_owned(), source))
-                        .copied()
-                        .or_else(|| {
-                            let target = self.program.names.get(name.strip_suffix(".from")?)?;
-                            self.program.froms.get(&(*target, source)).copied()
-                        });
-                    if let Some(def) = generated {
-                        let function = self.program.functions[&def].clone();
-                        return self.invoke_function(def, function, prepared);
-                    }
+                let value = self.operand(first.operand);
+                let key = first
+                    .type_key
+                    .clone()
+                    .filter(|k| !k.is_empty())
+                    .unwrap_or_else(|| self.program.value_type_key(value, &self.cx.world().heap));
+                let source = key
+                    .strip_prefix('#')
+                    .and_then(|n| n.parse::<u32>().ok())
+                    .map(DefId);
+                let generated = source
+                    .and_then(|s| self.program.factories.get(&(name.to_owned(), s)).copied())
+                    .or_else(|| {
+                        let target = self.program.names.get(name.strip_suffix(".from")?)?;
+                        self.program.froms.get(&(*target, key)).copied()
+                    });
+                if let Some(def) = generated {
+                    let function = self.program.functions[&def].clone();
+                    return self.invoke_function(def, function, prepared);
                 }
             }
             if let (Some(def), Some(function)) = (def, function) {
@@ -591,6 +589,7 @@ impl Evaluator<'_> {
                 decl: Box::new(function.decl),
                 env: vec![frame],
                 type_args: self.type_args.clone(),
+                read_scope,
             }));
         }
         self.depth += 1;
@@ -601,10 +600,6 @@ impl Evaluator<'_> {
         if let Some(scope) = read_scope {
             self.cx.world_mut().end_read(scope);
         }
-        let result = match result {
-            Ok(value) | Err(Flow::Return(value)) => self.result_view(&function.decl, value),
-            other => other,
-        };
         match result {
             Err(Flow::Return(value)) => Ok(value),
             other => other,
@@ -711,6 +706,7 @@ impl Evaluator<'_> {
                 decl,
                 env,
                 type_args,
+                read_scope,
             } => {
                 if self.depth >= self.cx.world().call_limit {
                     return Err(
@@ -724,6 +720,11 @@ impl Evaluator<'_> {
                 self.type_args = saved_types;
                 self.exit_env();
                 self.depth -= 1;
+                if let Some(scope) = read_scope {
+                    if let Some(world) = self.cx.world.as_mut() {
+                        world.end_read(scope);
+                    }
+                }
                 result
             }
             FutureKind::Runtime {

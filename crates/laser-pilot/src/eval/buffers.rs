@@ -120,7 +120,11 @@ impl Evaluator<'_> {
                 }
                 let mut place = owner;
                 place.path.push(Projection::Field("buf".into()));
-                self.make_view(place, pos, n, name == "cursor.take")
+                let mut view = self.make_view(place, pos, n, name == "cursor.take")?;
+                if let Value::View { place, .. } = &mut view {
+                    place.readonly = true;
+                }
+                Ok(view)
             }
             _ => Err(Trap::unsupported(name).into()),
         }

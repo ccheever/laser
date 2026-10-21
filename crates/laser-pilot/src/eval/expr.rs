@@ -374,6 +374,32 @@ impl Evaluator<'_> {
                         variant: 0,
                         ..
                     } => {
+                        let mut v = v;
+                        if let Value::Enum {
+                            def: RESULT,
+                            variant: 1,
+                            payload,
+                        } = &mut v
+                        {
+                            if let Some(target) = self.error_targets.last().copied().flatten() {
+                                if let Some(error) = payload.first() {
+                                    let key = match self.program.tables.ty(expr.id) {
+                                        Some(Ty::Adt { args, .. }) if args.len() == 2 => {
+                                            self.program.checked_type_key(&args[1])
+                                        }
+                                        _ => self
+                                            .program
+                                            .value_type_key(error, &self.cx.world().heap),
+                                    };
+                                    if let Some(def) =
+                                        self.program.froms.get(&(target, key)).copied()
+                                    {
+                                        payload[0] =
+                                            self.call_function_values(def, vec![error.clone()])?;
+                                    }
+                                }
+                            }
+                        }
                         let task = self.cx.task;
                         self.cx
                             .world_mut()
@@ -620,6 +646,11 @@ impl Evaluator<'_> {
             self.cx.world().read(place)?
         } else {
             self.expr(iter)?
+        };
+        let value = if matches!(value, Value::View { .. }) {
+            self.materialize_view(&value)?
+        } else {
+            value
         };
         let guard = place
             .as_ref()

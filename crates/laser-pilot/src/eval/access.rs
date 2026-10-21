@@ -166,7 +166,7 @@ impl Evaluator<'_> {
     // @ref LLP 0001.019#1-zero-copy-apis-a-view-result-with-exactly-one-origin — the result loan survives call cleanup and return delivery
     pub(super) fn result_view(&mut self, decl: &FnDecl, value: Value) -> EvalResult {
         if let Some(Type {
-            kind: TypeKind::At { name, .. },
+            kind: TypeKind::At { name, inner },
             ..
         }) = &decl.ret
         {
@@ -188,16 +188,22 @@ impl Evaluator<'_> {
                 {
                     let own: Vec<_> = place
                         .loans
-                        .iter()
-                        .filter(|id| self.cx.world().view_loans.contains(id))
+                        .last()
                         .copied()
+                        .filter(|id| self.cx.world().view_loans.contains(id))
+                        .into_iter()
                         .collect();
                     for id in own {
                         self.cx.world_mut().release(Some(id));
                         self.cx.world_mut().view_loans.remove(&id);
                     }
                     place.readonly = false;
-                    return self.make_view(*place, start, len, true);
+                    let mut value = self.make_view(*place, start, len, true)?;
+                    if let Value::View { place, .. } = &mut value {
+                        place.readonly =
+                            !matches!(inner.kind, TypeKind::View { mutable: true, .. });
+                    }
+                    return Ok(value);
                 }
             }
         }
@@ -258,8 +264,17 @@ impl Evaluator<'_> {
                 }
             }
         }
-        for value in &self.task().operands {
-            view_ids(value, &mut live);
+        for (id, task) in &self.cx.world().schedule.tasks {
+            for value in &task.operands {
+                view_ids(value, &mut live);
+            }
+            if *id != self.cx.task {
+                for place in task.frames.iter().flatten().flat_map(|f| f.values()) {
+                    if let Ok(value) = self.cx.world().heap.read(place) {
+                        view_ids(&value, &mut live);
+                    }
+                }
+            }
         }
         let dead: Vec<_> = self
             .cx

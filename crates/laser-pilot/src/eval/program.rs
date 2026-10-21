@@ -35,8 +35,9 @@ pub struct Program {
     pub tests: Vec<(String, Block, DefId)>,
     pub newtypes: BTreeMap<String, (DefId, Option<Expr>)>,
     pub patches: std::collections::BTreeSet<DefId>,
-    pub froms: BTreeMap<(DefId, DefId), DefId>,
+    pub froms: BTreeMap<(DefId, String), DefId>,
     pub factories: BTreeMap<(String, DefId), DefId>,
+    pub generated_capture_uses: BTreeMap<NodeId, Vec<String>>,
     pub generated_closures: std::collections::BTreeSet<NodeId>,
     pub newtype_types: BTreeMap<String, Type>,
 }
@@ -58,6 +59,7 @@ impl Program {
             froms: Default::default(),
             factories: Default::default(),
             generated_closures: Default::default(),
+            generated_capture_uses: Default::default(),
         };
         p.library_records();
         for file in files {

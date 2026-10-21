@@ -44,6 +44,8 @@ pub struct Evaluator<'a> {
     pub cx: &'a mut TaskContext,
     pub(crate) depth: usize,
     captures: Vec<Vec<laser_core::Json>>,
+    error_targets: Vec<Option<laser_sema::DefId>>,
+    result_functions: Vec<laser_syntax::ast::FnDecl>,
     schema_types: Vec<laser_sema::Ty>,
     type_args: std::collections::HashMap<laser_sema::DefId, laser_sema::Ty>,
 }
@@ -66,6 +68,8 @@ impl<'a> Evaluator<'a> {
             cx,
             depth: 0,
             captures: vec![],
+            error_targets: vec![],
+            result_functions: vec![],
             schema_types: vec![],
             type_args: std::collections::HashMap::new(),
         }

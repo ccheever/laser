@@ -202,6 +202,8 @@ test "generation" {
 fn child_fault_retires_pending_io_abandons_obligations_and_restarts() {
     let source = r#"
 object type ChildState = { count: i53, net: Net }
+resource AppCleanup { }
+impl AppCleanup { fn close(own self) { trace_notify(99, "forbidden cleanup") } }
 fn init(caps: Caps) -> ChildState { ChildState { count: 0, net: caps.net } }
 async fn handle(inout state: ChildState, request: Frozen<i53>) -> Frozen<i53> {
     state.count += 1
@@ -209,6 +211,7 @@ async fn handle(inout state: ChildState, request: Frozen<i53>) -> Frozen<i53> {
     if request.clone_payload() == 0 {
         state.net.lose_acknowledgement()
         let unknown = await client.post("/write", "body".bytes())
+        using app = AppCleanup { }
         using scope = Scope.new()
         let pending = scope.spawn(async { await client.get("/read") })
         await yield_now()
@@ -239,10 +242,61 @@ test "isolated child" {
     trace_census("parent-after")
 }
 "#;
-    let report = reports(source).remove(0);
-    assert_eq!(report.status, "passed", "{:?}", report.message);
-    let actions: Vec<_> = report
+    let world = execute_world(source);
+    let child_trace = world.instance_traces.get(&0).expect("retained child trace");
+    assert!(
+        child_trace
+            .iter()
+            .any(|r| r.get("kind").and_then(Json::as_str) == Some("retire"))
+    );
+    let abandoned: Vec<_> = child_trace
+        .iter()
+        .filter(|r| r.get("action").and_then(Json::as_str) == Some("abandoned"))
+        .collect();
+    assert_eq!(abandoned.len(), 1);
+    assert!(
+        abandoned[0]
+            .get("recovery_id")
+            .and_then(Json::as_str)
+            .unwrap()
+            .contains("/instance-0:0:")
+    );
+    assert!(
+        !child_trace
+            .iter()
+            .any(|r| r.get("kind").and_then(Json::as_str) == Some("notify"))
+    );
+    let seqs: std::collections::BTreeSet<_> = child_trace
+        .iter()
+        .map(|r| {
+            (
+                r.get("incarnation").and_then(Json::as_i64),
+                r.get("seq").and_then(Json::as_i64),
+            )
+        })
+        .collect();
+    assert_eq!(
+        seqs.len(),
+        child_trace.len(),
+        "each incarnation's trace is retained exactly once"
+    );
+    assert_eq!(
+        world
+            .heap
+            .slots
+            .iter()
+            .filter(|s| matches!(s.payload, crate::heap::Payload::Object(_)))
+            .count(),
+        0,
+        "child objects never enter the parent heap"
+    );
+    assert_eq!(
+        world.census().get("pending_ops").and_then(Json::as_i64),
+        Some(0)
+    );
+    let actions: Vec<_> = world
         .trace
+        .records
         .iter()
         .filter(|r| r.get("kind").and_then(Json::as_str) == Some("instance"))
         .map(|r| r.get("action").and_then(Json::as_str).unwrap())
@@ -253,4 +307,213 @@ test "isolated child" {
             "spawn", "call", "call", "fault", "call", "restart", "call", "close"
         ]
     );
+}
+
+#[test]
+fn derived_from_converts_try_errors_in_sync_and_async_functions() {
+    passes(
+        r#"
+value type Network = { code: i53 }
+value type Decode = { message: string }
+#[derive(From)] enum Error { Net(Network), Decode(Decode), Text(string) }
+fn failed() -> Result<i53, Network> { Err(Network { code: 7 }) }
+fn convert() -> Result<i53, Error> { let n = failed()?
+Ok(n) }
+async fn async_convert() -> Result<i53, Error> { let n = failed()?
+Ok(n) }
+test "conversion" {
+    match convert() { Err(Error.Net(e)) => { assert e.code == 7 }, _ => { assert false } }
+    match await async_convert() { Err(Error.Net(e)) => { assert e.code == 7 }, _ => { assert false } }
+    match Error.from("text") { Error.Text(s) => { assert s == "text" }, _ => { assert false } }
+}
+"#,
+    );
+}
+
+#[test]
+fn borrowed_result_is_reserved_before_return_cleanup_delivery() {
+    conflicts(
+        r#"
+object type Owner = { xs: List<i53> }
+resource Delivery { alias: Owner }
+impl Delivery { fn close(own self) { self.alias.xs[0] = 2 } }
+fn lend(owner: Owner) -> []i53 @owner {
+    using delivery = Delivery { alias: owner }
+    owner.xs[0..1]
+}
+test "return delivery" {
+    let owner = Owner { xs: [1] }
+    let view = lend(owner)
+    assert view[0] == 1
+}
+"#,
+    );
+}
+
+#[test]
+fn generated_trait_functions_keep_provided_authority_after_scope_exit() {
+    passes(
+        r#"
+trait Access { fn run(self) -> i53 ! {io} }
+object type Service = { n: i53 }
+impl Access for Service { fn run(self) -> i53 ! {io} uses clock { self.n + clock.now() } }
+test "captured authority" {
+    let caps = Caps.fake()
+    let service = Service { n: 3 }
+    let slot = Box.new(None)
+    provide caps.clock as clock { slot.value = Some(Access.of(service)) }
+    caps.clock.advance(7)
+    let functions = slot.value.unwrap()
+    assert functions.run() == 10
+}
+"#,
+    );
+}
+
+#[test]
+fn read_handle_clone_cannot_regain_write_authority() {
+    conflicts(
+        r#"
+object type Node = { n: i53 }
+value type Wrapper = { node: Node }
+fn probe(read wrapper: Wrapper) {
+    let copied = wrapper.clone()
+    copied.node.n = 2
+}
+test "clone read" { probe(Wrapper { node: Node { n: 1 } }) }
+"#,
+    );
+}
+
+#[test]
+fn borrowed_callback_holding_mutable_view_conflicts_at_read_acquisition() {
+    conflicts(
+        r#"
+object type Owner = { xs: List<i53> }
+fn probe(read owner: Owner, callback: fn()) {
+    assert owner.xs.len() == 1 as size
+    callback()
+}
+test "preexisting exclusive" {
+    let owner = Owner { xs: [1] }
+    let view: []mut i53 = owner.xs
+    probe(owner, || { view[0] = 2 })
+}
+"#,
+    );
+}
+
+#[test]
+fn inout_result_is_exclusive_before_cleanup_and_writable_in_caller() {
+    conflicts(
+        r#"
+object type Owner = { xs: List<i53> }
+resource Delivery { alias: Owner }
+impl Delivery { fn close(own self) { let observed = self.alias.xs[0] } }
+fn lend(inout owner: Owner) -> []mut i53 @owner {
+    using delivery = Delivery { alias: owner }
+    owner.xs[0..1]
+}
+test "exclusive return delivery" {
+    let mut owner = Owner { xs: [1] }
+    let view = lend(owner)
+    assert view[0] == 1
+}
+"#,
+    );
+    passes(
+        r#"
+object type Owner = { xs: List<i53> }
+fn lend(inout owner: Owner) -> []mut i53 @owner { owner.xs[0..1] }
+test "mutable result" {
+    let mut owner = Owner { xs: [1] }
+    let view = lend(owner)
+    view[0] = 3
+    assert view[0] == 3
+    assert owner.xs[0] == 3
+}
+"#,
+    );
+}
+
+fn execute_world(source: &str) -> World {
+    let program = std::sync::Arc::new(crate::eval::program::Program::new(
+        &[parsed(source)],
+        &Tables::default(),
+    ));
+    let body = program.tests[0].1.clone();
+    let mut scheduler = Scheduler::new(World::default());
+    let root = scheduler
+        .spawn_root(Box::new(move |cx| {
+            Evaluator::new(program, cx).run_block(&body)
+        }))
+        .unwrap();
+    scheduler.run_until_idle().unwrap();
+    assert!(
+        matches!(scheduler.result(root), Some(Ok(_))),
+        "{:?}; child trace: {:?}",
+        scheduler.result(root),
+        scheduler.world().instance_traces
+    );
+    scheduler.into_world()
+}
+
+#[test]
+fn bytes_view_iteration_and_cursor_bounds_are_real_dispatches() {
+    passes(
+        r#"
+test "views" {
+    let bytes = "abc".bytes()
+    let view = bytes.view()
+    let mut sum = 0
+    for byte in view { sum += byte as i53 }
+    assert sum == 294
+    assert view.to_bytes() == bytes
+    assert Slice.new(bytes, 3, 1).is_none()
+    let mut cursor = Cursor.new([5 as u8])
+    assert cursor.peek(1).get(0).unwrap() == 5 as u8
+    assert cursor.position() == 0 as size
+    assert cursor.take(1).get(0).unwrap() == 5 as u8
+    assert cursor.remaining() == 0 as size
+}
+"#,
+    );
+    let report = reports(
+        r#"test "bounds" { let mut cursor = Cursor.new([1 as u8])
+cursor.take(2) }"#,
+    )
+    .remove(0);
+    assert!(report.message.unwrap().contains("E_INDEX_OUT_OF_RANGE"));
+}
+
+#[test]
+fn child_fake_adapters_share_scripts_and_message_payloads_are_copied() {
+    let world = execute_world(
+        r#"
+value type State = { net: Net, fs: Fs }
+fn init(caps: Caps) -> State { State { net: caps.net, fs: caps.fs } }
+async fn handle(inout state: State, request: Frozen<List<i53>>) -> Frozen<List<i53>> {
+    let client = state.net.https_origin("https://example.test").unwrap()
+    let response = await client.get("/child")
+    let mut payload = request.clone_payload()
+    payload.push(response.unwrap().status)
+    state.fs.seed("/child", "copied".bytes())
+    Frozen.new(payload)
+}
+test "broker" {
+    let caps = Caps.fake()
+    caps.net.respond(201, "ok".bytes())
+    let request = Frozen.new([7])
+    using worker = Instance.spawn(init, handle, caps).unwrap()
+    let reply = (await worker.call(request)).unwrap()
+    assert request.clone_payload() == [7]
+    assert reply.clone_payload() == [7, 201]
+    assert caps.net.requests().len() == 1 as size
+    assert caps.fs.read_dir("/").unwrap().read("child").unwrap() == "copied".bytes()
+}
+"#,
+    );
+    assert_eq!(world.instance_traces.len(), 1);
+    assert_eq!(world.caps[0].requests.len(), 1);
+    assert!(world.caps[0].responses.is_empty());
 }

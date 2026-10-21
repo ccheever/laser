@@ -19,6 +19,20 @@ impl Evaluator<'_> {
         if self.cx.world.is_none() {
             return result;
         }
+        let result_decl = self
+            .result_functions
+            .last()
+            .filter(|decl| matches!(&decl.body, FnBody::Block(body) if body.id == block.id))
+            .cloned();
+        if let Some(decl) = result_decl {
+            result = match result {
+                Ok(value) => self.result_view(&decl, value),
+                Err(Flow::Return(value)) => self
+                    .result_view(&decl, value)
+                    .map_or_else(Err, |v| Err(Flow::Return(v))),
+                other => other,
+            };
+        }
         if let Some(defs) = self.program.tables.cleanups.get(&block.id) {
             for def in defs {
                 if let Some(place) = self

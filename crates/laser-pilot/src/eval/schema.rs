@@ -894,3 +894,7 @@ fn shortest_float<T: std::fmt::Display + std::fmt::LowerExp>(value: T) -> String
         decimal
     }
 }
+
+#[cfg(test)]
+#[path = "schema_patch_tests.rs"]
+mod patch_tests;

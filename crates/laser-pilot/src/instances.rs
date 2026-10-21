@@ -2,7 +2,7 @@
 use crate::{
     eval::{Evaluator, program::Program},
     fault::{RuntimeResult, Trap},
-    heap::Payload,
+    heap::{Heap, Payload},
     instance_message::Message,
     sched::Scheduler,
     value::*,
@@ -20,6 +20,7 @@ use std::{
 
 pub(crate) struct Instance {
     pub id: u64,
+    incarnation: u64,
     init: DefId,
     handler: DefId,
     caps: Value,
@@ -32,12 +33,12 @@ struct Worker {
     handle: Option<JoinHandle<()>>,
 }
 enum Command {
-    Call(Message, Vec<FakeCaps>),
+    Call(Message, Vec<Adapter>),
     Close,
 }
 struct Reply {
     outcome: Result<Option<Message>, ChildFault>,
-    adapters: Vec<FakeCaps>,
+    adapters: Vec<Adapter>,
     trace: Vec<Json>,
 }
 struct ChildFault {
@@ -121,7 +122,7 @@ impl World {
         let result = if let Some(worker) = instance.worker.as_mut() {
             worker
                 .send
-                .send(Command::Call(request, copy_adapters(self)))
+                .send(Command::Call(request, copy_adapters(self)?))
                 .map_err(|_| Trap::new("E_DOMAIN_INVALID", "child worker disconnected"))?;
             let reply = worker
                 .receive
@@ -166,13 +167,16 @@ impl World {
             }
         }
         self.instance_event(task, instance.id, "restart");
+        instance.incarnation += 1;
         let (worker, reply) = launch(
             program,
             instance.id,
+            instance.incarnation,
+            self.domain.clone(),
             instance.init,
             instance.handler,
             instance.caps.clone(),
-            copy_adapters(self),
+            copy_adapters(self)?,
             self.call_limit,
             self.test_mode,
         )?;
@@ -226,10 +230,12 @@ impl World {
         let (worker, reply) = launch(
             program,
             id,
+            0,
+            self.domain.clone(),
             init,
             handler,
             caps.clone(),
-            copy_adapters(self),
+            copy_adapters(self)?,
             self.call_limit,
             self.test_mode,
         )?;
@@ -243,6 +249,7 @@ impl World {
                     resource,
                     Instance {
                         id,
+                        incarnation: 0,
                         init,
                         handler,
                         caps,
@@ -274,32 +281,73 @@ fn validate_caps(value: &Value, sets: usize) -> RuntimeResult<()> {
         )),
     }
 }
-fn copy_adapters(world: &World) -> Vec<FakeCaps> {
+struct Adapter {
+    config: FakeCaps,
+    requests: Vec<Message>,
+    responses: Vec<Message>,
+    resolutions: Vec<Message>,
+}
+fn copy_adapters(world: &World) -> RuntimeResult<Vec<Adapter>> {
     world
         .caps
         .iter()
         .map(|cap| {
-            let mut cap = cap.clone();
-            // Adapter scripts contain owned protocol values, never application roots.
-            cap.pending.clear();
-            cap
+            let mut config = cap.clone();
+            config.pending.clear();
+            let requests = std::mem::take(&mut config.requests)
+                .iter()
+                .map(|v| Message::copy(&world.heap, v))
+                .collect::<RuntimeResult<_>>()?;
+            let responses = std::mem::take(&mut config.responses)
+                .iter()
+                .map(|v| Message::copy(&world.heap, v))
+                .collect::<RuntimeResult<_>>()?;
+            let resolutions = std::mem::take(&mut config.resolutions)
+                .iter()
+                .map(|v| Message::copy(&world.heap, v))
+                .collect::<RuntimeResult<_>>()?;
+            Ok(Adapter {
+                config,
+                requests,
+                responses,
+                resolutions,
+            })
         })
         .collect()
 }
-fn merge_adapters(world: &mut World, adapters: Vec<FakeCaps>) {
-    for (target, mut updated) in world.caps.iter_mut().zip(adapters) {
+fn load_adapter(heap: &mut Heap, adapter: Adapter) -> FakeCaps {
+    let mut config = adapter.config;
+    config.requests = adapter.requests.into_iter().map(|v| v.load(heap)).collect();
+    config.responses = adapter
+        .responses
+        .into_iter()
+        .map(|v| v.load(heap))
+        .collect();
+    config.resolutions = adapter
+        .resolutions
+        .into_iter()
+        .map(|v| v.load(heap))
+        .collect();
+    config
+}
+fn merge_adapters(world: &mut World, adapters: Vec<Adapter>) {
+    for (target, adapter) in world.caps.iter_mut().zip(adapters) {
+        let mut updated = load_adapter(&mut world.heap, adapter);
         // Parent operations belong to its scheduler; child ids never enter it.
         updated.pending = std::mem::take(&mut target.pending);
         *target = updated;
     }
 }
+
 fn launch(
     program: Arc<Program>,
     id: u64,
+    incarnation: u64,
+    parent_domain: String,
     init: DefId,
     handler: DefId,
     caps: Value,
-    adapters: Vec<FakeCaps>,
+    adapters: Vec<Adapter>,
     limit: usize,
     test_mode: bool,
 ) -> RuntimeResult<(Worker, Reply)> {
@@ -308,10 +356,14 @@ fn launch(
     let handle = thread::Builder::new()
         .name(format!("laser-instance-{id}"))
         .spawn(move || {
-            let mut world = World::new(format!("instance-{id}"), test_mode);
+            let mut world = World::new(format!("{parent_domain}/instance-{id}"), test_mode);
             program.configure_world(&mut world);
             world.call_limit = limit;
-            world.caps = adapters;
+            world.generation = incarnation;
+            world.caps = adapters
+                .into_iter()
+                .map(|a| load_adapter(&mut world.heap, a))
+                .collect();
             for cap in &mut world.caps {
                 if cap.host_epoch.is_some() {
                     cap.host_epoch = Some(std::time::Instant::now());
@@ -343,7 +395,9 @@ fn launch(
             while let Ok(command) = receive.recv() {
                 match command {
                     Command::Close => {
-                        let _ = replies.send(abandon(&mut scheduler, None));
+                        let mut result = abandon(&mut scheduler, None);
+                        result.trace = result.trace.into_iter().skip(offset).collect();
+                        let _ = replies.send(result);
                         return;
                     }
                     Command::Call(request, adapters) => {
@@ -425,11 +479,34 @@ fn reply(
     offset: &mut usize,
 ) -> Reply {
     let world = scheduler.world();
-    let trace = world.trace.records[*offset..].to_vec();
+    let trace = world.trace.records[*offset..]
+        .iter()
+        .map(|r| {
+            let mut record = r.clone();
+            record.set("instance_domain", world.domain.clone());
+            record.set("incarnation", world.generation as i64);
+            record
+        })
+        .collect();
     *offset = world.trace.records.len();
+    let (outcome, adapters) = match copy_adapters(world) {
+        Ok(adapters) => (outcome, adapters),
+        Err(trap) => (
+            Err(ChildFault {
+                code: trap.code,
+                message: trap.message,
+                abandoned: world
+                    .obligations
+                    .values()
+                    .map(|o| o.recovery.clone())
+                    .collect(),
+            }),
+            vec![],
+        ),
+    };
     Reply {
         outcome,
-        adapters: copy_adapters(world),
+        adapters,
         trace,
     }
 }

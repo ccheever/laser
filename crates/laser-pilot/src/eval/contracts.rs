@@ -87,6 +87,30 @@ impl Evaluator<'_> {
         Err(trap.into())
     }
     pub(super) fn contracted_body(&mut self, def: laser_sema::DefId, decl: &FnDecl) -> EvalResult {
+        // LANE-STUB: replace declaration lookup with the checker's per-try From resolution.
+        let error = decl
+            .ret
+            .as_ref()
+            .and_then(|t| match &t.kind {
+                TypeKind::Path(path) if super::program::path_name(path) == "Result" => {
+                    path.segments.last()?.args.get(1)
+                }
+                _ => None,
+            })
+            .and_then(|t| {
+                self.program
+                    .names
+                    .get(&super::program::type_name(t))
+                    .copied()
+            });
+        self.error_targets.push(error);
+        self.result_functions.push(decl.clone());
+        let result = self.contracted_body_inner(def, decl);
+        self.error_targets.pop();
+        self.result_functions.pop();
+        result
+    }
+    fn contracted_body_inner(&mut self, def: laser_sema::DefId, decl: &FnDecl) -> EvalResult {
         let contract = self
             .program
             .tables

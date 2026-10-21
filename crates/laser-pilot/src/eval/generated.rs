@@ -6,6 +6,127 @@ use laser_syntax::ast::*;
 use std::collections::BTreeSet;
 
 impl Program {
+    fn nominal_key(&self, name: &str, args: Vec<String>) -> String {
+        let name = self
+            .names
+            .get(name)
+            .map(|d| format!("#{}", d.0))
+            .unwrap_or_else(|| name.into());
+        if args.is_empty() {
+            name
+        } else {
+            format!("{name}<{}>", args.join(","))
+        }
+    }
+    pub(super) fn type_key(&self, ty: &Type) -> String {
+        match &ty.kind {
+            TypeKind::Path(path) => self.nominal_key(
+                &path_name(path),
+                path.segments
+                    .last()
+                    .map(|s| s.args.iter().map(|t| self.type_key(t)).collect())
+                    .unwrap_or_default(),
+            ),
+            TypeKind::Tuple(xs) => format!(
+                "({})",
+                xs.iter()
+                    .map(|t| self.type_key(t))
+                    .collect::<Vec<_>>()
+                    .join(",")
+            ),
+            _ => type_text(ty),
+        }
+    }
+    pub(super) fn checked_type_key(&self, ty: &laser_sema::Ty) -> String {
+        use laser_sema::Ty;
+        match ty {
+            Ty::Adt { def, args } => {
+                let name = format!("#{}", def.0);
+                if args.is_empty() {
+                    name
+                } else {
+                    format!(
+                        "{name}<{}>",
+                        args.iter()
+                            .map(|t| self.checked_type_key(t))
+                            .collect::<Vec<_>>()
+                            .join(",")
+                    )
+                }
+            }
+            Ty::Tuple(xs) => format!(
+                "({})",
+                xs.iter()
+                    .map(|t| self.checked_type_key(t))
+                    .collect::<Vec<_>>()
+                    .join(",")
+            ),
+            Ty::Int(k) => k.name().into(),
+            Ty::Str => "string".into(),
+            Ty::Bytes => "bytes".into(),
+            Ty::Bool => "bool".into(),
+            Ty::Float(_) => "f64".into(),
+            Ty::Unit => "()".into(),
+            Ty::Region { inner, .. } => self.checked_type_key(inner),
+            _ => String::new(),
+        }
+    }
+    pub(super) fn value_type_key(
+        &self,
+        value: &crate::value::Value,
+        heap: &crate::heap::Heap,
+    ) -> String {
+        use crate::value::*;
+        match value {
+            Value::Record { def: CURSOR, .. } => self.nominal_key("Cursor", vec![]),
+            Value::Record { def, .. } => format!("#{}", def.0),
+            Value::Enum { def, payload, .. } => {
+                let name = enum_name(*def);
+                if name == "enum" {
+                    format!("#{}", def.0)
+                } else if *def == OPTION {
+                    self.nominal_key(
+                        name,
+                        payload
+                            .first()
+                            .map(|v| vec![self.value_type_key(v, heap)])
+                            .unwrap_or_default(),
+                    )
+                } else {
+                    self.nominal_key(name, vec![])
+                }
+            }
+            Value::Object(r) => heap
+                .read(&crate::place::Place::root(*r))
+                .map(|v| self.value_type_key(&v, heap))
+                .unwrap_or_default(),
+            Value::Frozen(r) => heap
+                .read(&crate::place::Place::root(*r))
+                .map(|v| self.nominal_key("Frozen", vec![self.value_type_key(&v, heap)]))
+                .unwrap_or_default(),
+            Value::List(xs) => self.nominal_key(
+                "List",
+                xs.first()
+                    .map(|v| vec![self.value_type_key(v, heap)])
+                    .unwrap_or_default(),
+            ),
+            Value::Tuple(xs) => format!(
+                "({})",
+                xs.iter()
+                    .map(|v| self.value_type_key(v, heap))
+                    .collect::<Vec<_>>()
+                    .join(",")
+            ),
+            Value::Slice { .. } => self.nominal_key("Slice", vec![]),
+            Value::Int { kind, .. } => kind.name().into(),
+            Value::Str(_) => "string".into(),
+            Value::Bytes(_) => "bytes".into(),
+            Value::Bool(_) => "bool".into(),
+            Value::Float(_) => "f64".into(),
+            Value::Unit => "()".into(),
+            _ => String::new(),
+        }
+    }
     pub(super) fn generate(&mut self, files: &[File]) {
         // LANE-STUB: synthesize from declaration field lists until the checker
         // exports generated AST bodies. Existing checked identities remain intact.
@@ -45,10 +166,7 @@ impl Program {
                             if types.len() != 1 {
                                 continue;
                             }
-                            let Some(source) = self.names.get(&type_name(&types[0])).copied()
-                            else {
-                                continue;
-                            };
+                            let source = self.type_key(&types[0]);
                             let method = format!("from{index}");
                             self.generated_source(&format!(
                                 "impl {} {{ fn {method}(own x: {}) -> {} {{ {}.{}(x) }} }}",
@@ -149,7 +267,8 @@ impl Program {
                 values.join(", ")
             ));
             if let Some(function) = self.names.get(&format!("{}.from", decl.name.name)) {
-                self.froms.insert((def, source_def), *function);
+                self.froms
+                    .insert((def, format!("#{}", source_def.0)), *function);
             }
         }
         true
@@ -195,6 +314,24 @@ impl Program {
             let Some(receiver_def) = self.names.get(&receiver).copied() else {
                 continue;
             };
+            let mut authority = BTreeSet::new();
+            for method in &methods {
+                if let Some(def) = self.names.get(&format!("{receiver}.{}", method.name.name)) {
+                    if let Some(sig) = self.tables.fn_sigs.get(def) {
+                        authority.extend(sig.uses.iter().cloned());
+                    } else if let Some(function) = self.functions.get(def) {
+                        authority.extend(function.decl.uses.iter().map(|u| u.name.clone()));
+                    }
+                }
+            }
+            let uses = if authority.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    " uses {}",
+                    authority.iter().cloned().collect::<Vec<_>>().join(", ")
+                )
+            };
             let record = format!("{}Fns{}", decl.name.name, receiver_def.0);
             let fields = methods
                 .iter()
@@ -226,7 +363,7 @@ impl Program {
                 .collect::<Vec<_>>()
                 .join(", ");
             let constructor = format!("{}of{}", decl.name.name, receiver_def.0);
-            self.generated_source(&format!("value type {record} = {{ {fields} }}\nfn {constructor}(own x: {receiver}) -> {record} {{ {record} {{ {values} }} }}"));
+            self.generated_source(&format!("value type {record} = {{ {fields} }}\nfn {constructor}(own x: {receiver}) -> {record}{uses} {{ {record} {{ {values} }} }}"));
             if let Some(def) = self.names.get(&constructor) {
                 self.factories
                     .insert((format!("{}.of", decl.name.name), receiver_def), *def);
@@ -272,6 +409,10 @@ impl Program {
                         }
                     });
                 }
+            }
+            for node in &nodes {
+                self.generated_capture_uses
+                    .insert(*node, decl.uses.iter().map(|u| u.name.clone()).collect());
             }
             self.generated_closures.extend(nodes);
         }
