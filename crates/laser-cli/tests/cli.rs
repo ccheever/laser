@@ -628,7 +628,7 @@ fn type_query_loads_neighbors_and_chooses_checked_node() {
     let source = "fn main(caps: Caps) { let answer = other() }\nobject type Cell = { n: i53 }\nimpl Cell { fn read(self) -> i53 { self.n } }\nfn identity() { let f = |x: i53| x }\n";
     let path = dir.file("b.lsr", source);
     for (needle, advance, expected) in [
-        ("other()", 0, "fn() -> i53 ! {}"),
+        ("other()", 0, "fn() -> i53 ! {} uses {}"),
         ("self)", 0, "Cell"),
         ("x: i53", 0, "i53"),
     ] {
