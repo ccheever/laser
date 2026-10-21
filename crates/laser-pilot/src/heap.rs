@@ -276,6 +276,11 @@ impl Heap {
         self.write(place, Value::Moved)?;
         Ok(value)
     }
+    pub(crate) fn structural_hash(&self,value:&Value)->u64 {
+        let mut hash=laser_core::sha256::Sha256::new();
+        hash.update(self.structural_json(value).to_string_compact().as_bytes());
+        u64::from_le_bytes(hash.finish()[..8].try_into().unwrap())
+    }
     pub fn equal(&self, a: &Value, b: &Value) -> bool {
         match (a, b) {
             (Value::Float(x), Value::Float(y)) => x == y,

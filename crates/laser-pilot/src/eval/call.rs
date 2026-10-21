@@ -33,6 +33,7 @@ impl Evaluator<'_> {
     }
 
     fn expression_argument(&mut self, expr: &Expr, value: Value, place: Option<Place>) -> Argument {
+        if place.is_some() { self.capture_expression(expr,&value); }
         let mut arg = self.argument(value, place);
         if let Some(ty) = self.program.tables.ty(expr.id) {
             arg.copyable = is_copyable(&self.program.tables, ty);
@@ -164,6 +165,8 @@ impl Evaluator<'_> {
         .unwrap_or_else(|| self.method_name(&value, method));
         let def = def.or_else(|| self.program.names.get(&name).copied());
         let mark = self.temp_len();
+        // transfer's Err(Closed) leaves the caller accountable: restore the consumed owner.
+        let transfer_owner = (name == "unresolved.transfer").then(|| (place.clone(),value.clone()));
         let receiver = self.expression_argument(receiver, value, place);
         let result = self.named_call(
             &name,
@@ -172,6 +175,9 @@ impl Evaluator<'_> {
             args,
             resolution.and_then(|r| r.self_mode),
         );
+        if result.as_ref().is_ok_and(Value::is_err) {
+            if let Some((Some(place),value))=transfer_owner { self.cx.world_mut().heap.write(&place,value)?; }
+        }
         self.temp_truncate(mark);
         result
     }
@@ -219,6 +225,11 @@ impl Evaluator<'_> {
                         | "option.unwrap_or"
                         | "option.ok_or"
                         | "result.unwrap"
+                        | "unresolved.resolve"
+                        | "unresolved.transfer"
+                        | "unresolved.accept"
+                        | "timer.wait"
+                        | "patch.apply"
                 ) {
                     ParamMode::Own
                 } else {
@@ -602,6 +613,7 @@ impl Evaluator<'_> {
     fn await_kind(&mut self, kind: FutureKind) -> EvalResult {
         match kind {
             FutureKind::Function { decl, env } => {
+                if self.depth >= self.cx.world().call_limit {return Err(Trap::new("E_STACK_OVERFLOW","Pilot call depth limit reached").into());}
                 self.depth += 1;
                 self.enter_env(env);
                 let result = self.contracted_body(&decl);

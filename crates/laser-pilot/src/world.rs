@@ -501,7 +501,8 @@ impl World {
                     payload: vec![Value::string("net unsupported in v0 host")],
                 }),
             );
-        } else if let Some(result) = self.caps[set].responses.pop_front() {
+        } else if let Some(index) = self.caps[set].responses.iter().position(|result| operation.write || !matches!(result,Value::Unit)) {
+            let result = self.caps[set].responses.remove(index).unwrap();
             self.caps[set].pending.retain(|id| *id != op);
             self.complete(op, result);
         }

@@ -63,7 +63,7 @@ impl Program {
         p
     }
     pub fn configure_world(&self, world: &mut crate::world::World) {
-        for name in ["Caps", "Response", "Request", "Box", "Scope", "Task"] {
+        for name in ["Caps", "Response", "Request", "Box", "Scope", "Task", "Receipt", "RecoveryId", "Metadata", "Number", "Limits", "Resolver", "Timer", "Unresolved"] {
             if let Some(def) = self.names.get(name) {
                 world.type_defs.insert(name.into(), *def);
             }

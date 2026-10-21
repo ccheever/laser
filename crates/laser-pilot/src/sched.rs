@@ -579,6 +579,7 @@ impl Scheduler {
                     ) if self.world().caps[cap.set].host_epoch.is_some() => Some((due, cap)),
                     _ => None,
                 })
+                .chain(self.world().deadlines.iter().filter(|(scope,cap,_)|self.world().is_open(*scope) && self.world().caps[cap.set].host_epoch.is_some()).map(|(_,cap,due)|(*due,*cap)))
                 .min_by_key(|(due, _)| *due);
             let Some((due, cap)) = next else {
                 return Ok(());

@@ -271,7 +271,8 @@ fn hash_map(
         return map(heap, &format!("map.{method}"), xs, args);
     }
     let key = arg(args, 0)?;
-    let index = xs.iter().position(|(k, _)| heap.equal(k, key));
+    let hash=heap.structural_hash(key);
+    let index = xs.iter().position(|(k, _)| heap.structural_hash(k)==hash && heap.equal(k, key));
     Ok(match method {
         "contains" => Value::Bool(index.is_some()),
         "get" => index
@@ -299,7 +300,8 @@ fn hash_set(heap: &Heap, name: &str, xs: &mut Vec<Value>, args: &[Value]) -> Run
         _ => {}
     }
     let key = arg(args, 0)?;
-    let index = xs.iter().position(|k| heap.equal(k, key));
+    let hash=heap.structural_hash(key);
+    let index = xs.iter().position(|k| heap.structural_hash(k)==hash && heap.equal(k, key));
     Ok(match name {
         "hashset.contains" => Value::Bool(index.is_some()),
         "hashset.remove" => {

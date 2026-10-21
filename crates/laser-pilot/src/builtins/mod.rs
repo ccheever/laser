@@ -14,7 +14,7 @@ use crate::{
     value::*,
     world::World,
 };
-use laser_core::sha256::Sha256;
+
 
 pub fn mutates(name: &str) -> bool {
     matches!(
@@ -309,19 +309,7 @@ pub fn invoke(
         )),
         "derive.debug" | "derive.display" => Ok(Value::string(arg(args, 0)?.display())),
         "derive.hash" => {
-            let mut h = Sha256::new();
-            h.update(
-                world
-                    .heap
-                    .structural_json(arg(args, 0)?)
-                    .to_string_compact()
-                    .as_bytes(),
-            );
-            let hash = h.finish();
-            Ok(Value::Int {
-                kind: laser_sema::types::IntKind::U64,
-                value: u64::from_le_bytes(hash[..8].try_into().expect("hash prefix")) as i128,
-            })
+            Ok(Value::Int { kind: laser_sema::types::IntKind::U64, value: world.heap.structural_hash(arg(args,0)?) as i128 })
         }
         "unreachable" => Err(Trap::new("E_UNREACHABLE", "unreachable code executed")),
         _ => Err(Trap::unsupported(format!("intrinsic {name}"))),

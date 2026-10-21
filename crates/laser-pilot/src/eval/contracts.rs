@@ -135,6 +135,8 @@ impl Evaluator<'_> {
         value: Value,
         seen: &mut std::collections::BTreeMap<HeapRef, Value>,
     ) -> EvalResult {
+        let hashed_map=matches!(value,Value::HashMap(_));
+        let hashed_set=matches!(value,Value::HashSet(_));
         Ok(match value {
             Value::Object(r) => {
                 if let Some(v) = seen.get(&r) {
@@ -168,6 +170,16 @@ impl Evaluator<'_> {
                     out.push(self.snapshot_old(v, seen)?);
                 }
                 Value::List(out)
+            }
+            Value::Map(xs) | Value::HashMap(xs) => {
+                let hashed=hashed_map;
+                let mut out=vec![];for (k,v) in xs {out.push((self.snapshot_old(k,seen)?,self.snapshot_old(v,seen)?));}
+                if hashed {Value::HashMap(out)}else{Value::Map(out)}
+            }
+            Value::Set(xs) | Value::HashSet(xs) => {
+                let hashed=hashed_set;
+                let mut out=vec![];for v in xs {out.push(self.snapshot_old(v,seen)?);}
+                if hashed {Value::HashSet(out)}else{Value::Set(out)}
             }
             Value::Tuple(xs) => {
                 let mut out = vec![];
@@ -234,6 +246,7 @@ impl Evaluator<'_> {
         })())
     }
     // LANE-STUB: wire ExprKind::RecordUpdate and Tables.record_updates here after the syntax lane lands.
+    #[allow(dead_code)] // The syntax lane supplies the expression variant at integration.
     pub(crate) fn record_update(
         &mut self,
         base: Value,
