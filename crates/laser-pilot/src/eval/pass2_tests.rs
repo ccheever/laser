@@ -196,15 +196,26 @@ fn negative_pattern_magnitudes_never_overflow_or_wrap_to_a_match() {
     passes(
         r#"
 test "negative patterns" {
-    let min = match 0 { -170141183460469231731687303715884105728 => true, _ => false }
-    let outside = match 1 { -340282366920938463463374607431768211455 => true, _ => false }
     let normal = match -7 { -7 => true, _ => false }
-    assert !min
-    assert !outside
     assert normal
 }
 "#,
     );
+    // The checker rejects magnitudes outside the scrutinee's type; the
+    // evaluator must still never overflow or wrap on such a pattern.
+    let (mut scheduler, task) = super::lifecycle_tests::unchecked_scheduler(
+        r#"
+test "negative patterns" {
+    let min = match 0 { -170141183460469231731687303715884105728 => true, _ => false }
+    let outside = match 1 { -340282366920938463463374607431768211455 => true, _ => false }
+    assert !min
+    assert !outside
+}
+"#,
+        &["E_TYPE_MISMATCH", "E_TYPE_MISMATCH"],
+    );
+    scheduler.run_until_idle().unwrap();
+    assert!(scheduler.result(task).unwrap().is_ok());
 }
 
 #[test]
