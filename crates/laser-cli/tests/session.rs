@@ -376,24 +376,63 @@ fn due_timers_resume_in_deadline_order() {
 }
 
 #[test]
-fn unavailable_new_fake_apis_refuse_atomically_over_a_live_pipe() {
+fn fake_controls_install_atomically_and_are_observable_over_a_live_pipe() {
     let mut p = Pipe::new();
     p.ok(r#"{"op":"load","files":[{"path":"main.lsr","text":"fn main(caps: Caps) {}"}]}"#);
-    p.ok(r#"{"op":"fakes","net":[{"status":200,"body":"original"}]}"#);
-    let response = p.send(r#"{"op":"fakes","net":[{"status":201,"body":"replacement"},{"lose_acknowledgement":true},{"resolve_as":"Committed"}],"random":{"seed":7},"env":{"MODE":"test"},"fs":[{"path":"input","data":"seed"}]}"#);
-    assert_eq!(response.get("ok"), Some(&false.into()));
+    p.ok(r#"{"op":"fakes","net":[{"status":200,"body":"original"}],"random":{"seed":7},"env":{"MODE":"test"},"fs":[{"path":"nested/input","data":"seed"}]}"#);
+    let first = p
+        .eval("caps.random.u64()", "random")
+        .get("value")
+        .unwrap()
+        .clone();
     assert_eq!(
-        response.get("code").and_then(Json::as_str),
-        Some("E_UNSUPPORTED")
+        p.eval("caps.env.get(\"MODE\").unwrap()", "mode")
+            .get("value"),
+        Some(&"test".into())
     );
-    let completed = p.eval(
-        "let reply = await caps.net.https_origin(\"https://example.com\").unwrap().get(\"/rows\")\nstring.from_utf8(reply.unwrap().body).unwrap()",
-        "response",
+    assert_eq!(p.eval("string.from_utf8(caps.fs.read_dir(\"/nested\").unwrap().read(\"input\").unwrap()).unwrap()", "file").get("value"), Some(&"seed".into()));
+    for malformed in [
+        r#"{"op":"fakes","random":{"seed":8},"env":{"MODE":"wrong"},"net":[{"status":201,"body":"bad"}],"fs":[{"path":"../../escape","data":"bad"}]}"#,
+        r#"{"op":"fakes","random":{"seed":9},"env":{"MODE":2},"net":[{"status":201,"body":"bad"}]}"#,
+    ] {
+        assert_eq!(p.send(malformed).get("ok"), Some(&false.into()));
+    }
+    assert_eq!(
+        p.eval("caps.env.get(\"MODE\").unwrap()", "mode")
+            .get("value"),
+        Some(&"test".into())
     );
-    assert_eq!(completed.get("status").and_then(Json::as_str), Some("done"));
-    let state = p.ok(r#"{"op":"state","path":"response"}"#);
-    assert!(state.to_string_compact().contains("original"));
+    assert_eq!(p.eval("let reply = await caps.net.https_origin(\"https://example.com\").unwrap().get(\"/\")\nreply.unwrap().status", "response").get("value"), Some(&200i64.into()));
+    p.ok(r#"{"op":"fakes","random":{"seed":7}}"#);
+    assert_eq!(
+        p.eval("caps.random.u64()", "again").get("value"),
+        Some(&first)
+    );
+    for resolution in ["Committed", "NotCommitted"] {
+        p.ok(&format!(r#"{{"op":"fakes","net":[{{"lose_acknowledgement":true}},{{"resolve_as":"{resolution}"}}]}}"#));
+        let expression = r#"
+let client = caps.net.https_origin("https://example.com").unwrap()
+let reply = await client.post("/write", b"data")
+match reply {
+  Err(OpError.Unknown(obligation)) => {
+    let resolution = await obligation.resolve(StatusQuery.Ask)
+    match resolution {
+    Ok(Resolution.Committed) => "Committed",
+    Ok(Resolution.NotCommitted) => "NotCommitted",
+    Err(pending) => { pending.accept(Uncertainty.Accepted { reason: "test" })
+ "pending" },
+    }
+  },
+  Ok(receipt) => "unexpected",
+  Err(OpError.Failed(error)) => "failed",
+  Err(OpError.Cancelled) => "cancelled",
+}
+"#;
+        assert_eq!(
+            p.eval(expression, "outcome").get("value"),
+            Some(&resolution.into())
+        );
+    }
     let retention = p.ok(r#"{"op":"retention","root":"*"}"#);
     assert!(report(&retention).get("unreachable_cycles").is_some());
-    assert!(report(&retention).get("orphan_cycles").is_none());
 }

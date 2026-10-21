@@ -124,7 +124,7 @@ impl Protocol {
                 .and_then(|r| r.get("retirement_pending_ops").and_then(Json::as_i64))
                 .unwrap_or(0)
                 > 0;
-        if pending {
+        if pending || matches!(self.net_script.front(), Some(Completion::Resolve { .. })) {
             if let Some(completion) = self.net_script.pop_front() {
                 self.runtime.install_net(vec![completion]);
                 return true;
@@ -236,7 +236,9 @@ impl Protocol {
                 r.set("policy", "scripted");
             }
             "fakes" => {
-                self.net_script = crate::session_fakes::parse(request)?.into();
+                let (script, state) = crate::session_fakes::parse(request)?;
+                self.runtime.install_fake_state(state)?;
+                self.net_script = script.into();
             }
             "eval" => {
                 self.runtime.enter()?;
@@ -304,6 +306,7 @@ impl Protocol {
                     .ok_or_else(|| malformed("load sources before test"))?;
                 let filter = optional_string(request, "filter")?;
                 let mut isolated = Session::new();
+                isolated.install_fake_state(self.runtime.fake_state().clone())?;
                 isolated.install_net(self.net_script.iter().cloned().collect());
                 self.execution_started = true;
                 let reports = crate::test_support::reports(loaded, filter, Some(&isolated));
