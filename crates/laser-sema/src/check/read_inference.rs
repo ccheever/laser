@@ -7,6 +7,51 @@ use laser_syntax::ast::*;
 use std::collections::HashSet;
 
 impl Checker<'_> {
+    pub fn finalize_read_parameters(&mut self, files: &[File]) {
+        let mut methods = vec![];
+        for file in files {
+            for i in &file.items {
+                collect(i, &mut methods);
+            }
+        }
+        for (i, f) in methods {
+            let Some(d) = self.items.get(&i.id).copied() else {
+                continue;
+            };
+            if let Some(s) = &f.self_param {
+                if let Some(Res::SelfValue(sd)) = self.tables.res(s.id) {
+                    self.read_parameter(
+                        sd,
+                        s.mode,
+                        s.span,
+                        Span::new(s.span.file, s.span.end.saturating_sub(4), s.span.end),
+                    );
+                    if s.mode == ParamMode::Read
+                        && !self.handle_bearing(&self.tables.def_types[&sd])
+                    {
+                        self.tables.fn_sigs.get_mut(&d).unwrap().self_mode =
+                            Some(ParamMode::Default);
+                        self.tables.defs[sd.0 as usize].param_mode = Some(ParamMode::Default);
+                    }
+                }
+            }
+            for p in &f.params {
+                if let Some(Res::Def(pd)) = self.tables.res(p.id) {
+                    self.read_parameter(pd, p.mode, p.span, p.name.span);
+                    if p.mode == ParamMode::Read
+                        && !self.handle_bearing(&self.tables.def_types[&pd])
+                    {
+                        for (id, mode, _) in &mut self.tables.fn_sigs.get_mut(&d).unwrap().params {
+                            if *id == pd {
+                                *mode = ParamMode::Default;
+                            }
+                        }
+                        self.tables.defs[pd.0 as usize].param_mode = Some(ParamMode::Default);
+                    }
+                }
+            }
+        }
+    }
     pub fn infer_read_methods(&mut self, files: &[File]) {
         let mut methods = vec![];
         for file in files {
@@ -20,7 +65,12 @@ impl Checker<'_> {
                 let d = *self.items.get(&i.id)?;
                 (f.self_param.as_ref()?.mode == ParamMode::Default
                     && matches!(f.body, FnBody::Block(_))
-                    && !self.tables.view_origins.contains_key(&d))
+                    && !self.tables.view_origins.contains_key(&d)
+                    && !self
+                        .tables
+                        .fn_sigs
+                        .get(&d)
+                        .is_some_and(|s| self.handle_bearing(&s.ret)))
                 .then_some(d)
             })
             .collect::<HashSet<_>>();
@@ -133,7 +183,10 @@ impl Checker<'_> {
                     .fn_sigs
                     .iter()
                     .filter(|(d, _)| self.tables.def(**d).name == method.name)
-                    .all(|(d, s)| s.self_mode == Some(ParamMode::Read) || candidates.contains(d));
+                    .all(|(d, s)| {
+                        s.self_mode == Some(ParamMode::Read)
+                            || (candidates.contains(d) && !self.tables.def(*d).is_pub)
+                    });
                 (!mentions(receiver, aliases) || known || method.name == "clone")
                     && args.iter().all(|e| !mentions(e, aliases))
             }
@@ -287,5 +340,100 @@ fn children(e: &Expr) -> Vec<&Expr> {
             })
             .collect(),
         _ => vec![],
+    }
+}
+
+impl Checker<'_> {
+    pub fn record_last_names(&mut self, item: &Item) {
+        self.last_name_uses.clear();
+        fn visit(c: &mut Checker<'_>, e: &Expr) {
+            if let ExprKind::Path(p) = &e.kind {
+                if let Some(s) = p.segments.first() {
+                    let end = c.last_name_uses.entry(s.name.name.clone()).or_default();
+                    *end = (*end).max(e.span.end);
+                }
+            }
+            for child in children(e) {
+                visit(c, child);
+            }
+        }
+        let body = match &item.kind {
+            ItemKind::Fn(FnDecl {
+                body: FnBody::Block(b),
+                ..
+            }) => Some(b),
+            ItemKind::Test(t) => Some(&t.body),
+            _ => None,
+        };
+        if let Some(b) = body {
+            for e in block_exprs(b) {
+                visit(self, e);
+            }
+        }
+    }
+}
+
+impl Checker<'_> {
+    pub fn record_view_lifetimes(&mut self, stmt: &Stmt) {
+        if let StmtKind::Let { pat, .. } = &stmt.kind {
+            if let Some(Res::Def(d)) = self.tables.res(pat.id) {
+                if matches!(
+                    self.tables.def_types.get(&d),
+                    Some(crate::types::Ty::View { .. })
+                ) {
+                    self.view_use_ends.entry(d).or_insert(stmt.span.end);
+                    self.tables
+                        .view_binding_last_uses
+                        .entry(d)
+                        .or_insert(stmt.id);
+                }
+            }
+        }
+        fn visit(c: &mut Checker<'_>, e: &Expr, stmt: &Stmt) {
+            if c.tables.view_loans.contains_key(&e.id)
+                && c.view_temporary_ends
+                    .get(&e.id)
+                    .is_none_or(|end| *end <= stmt.span.end)
+            {
+                c.view_temporary_ends.insert(e.id, stmt.span.end);
+                c.tables.view_temporary_last_uses.insert(e.id, stmt.id);
+            }
+            if let ExprKind::Path(_) = &e.kind {
+                if let Some(d) = c.place_def(e) {
+                    if matches!(
+                        c.tables.def_types.get(&d),
+                        Some(crate::types::Ty::View { .. })
+                    ) && c
+                        .view_use_ends
+                        .get(&d)
+                        .is_none_or(|end| *end <= stmt.span.end)
+                    {
+                        c.view_use_ends.insert(d, stmt.span.end);
+                        c.tables.view_binding_last_uses.insert(d, stmt.id);
+                    }
+                }
+            }
+            for e in children(e) {
+                visit(c, e, stmt);
+            }
+        }
+        let exprs = match &stmt.kind {
+            StmtKind::Let { init, .. } | StmtKind::Using { init, .. } | StmtKind::Expr(init) => {
+                vec![init]
+            }
+            StmtKind::Assign { target, value, .. } => vec![target, value],
+            StmtKind::Assert { cond, message } => {
+                std::iter::once(cond).chain(message.iter()).collect()
+            }
+            StmtKind::Provide { bindings, body } => bindings
+                .iter()
+                .map(|b| &b.value)
+                .chain(block_exprs(body))
+                .collect(),
+            StmtKind::Region { body, .. } => block_exprs(body),
+        };
+        for e in exprs {
+            visit(self, e, stmt);
+        }
     }
 }

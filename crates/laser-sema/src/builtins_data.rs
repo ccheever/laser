@@ -21,6 +21,7 @@ pub(crate) fn register_functions(b: &mut Builder<'_>) {
     b.function("Instance", "restart", "", Some(Default), &[], "Result<(), Fault>", &[Alloc, Io], "instance.restart");
     b.function("Instance", "faulted", "", Some(Default), &[], "bool", &[], "instance.faulted");
     b.function("Instance", "close", "", Some(Own), &[], "()", &[Io], "instance.close");
+    b.function("From", "from", "", None, &[("x", Own, "T")], "Self", &[], "");
     b.function("Eq", "eq", "", Some(Default), &[("other", Default, "Self")], "bool", &[], "derive.eq");
     b.function("Ord", "cmp", "", Some(Default), &[("other", Default, "Self")], "Ordering", &[], "derive.cmp");
     b.function("Clone", "clone", "", Some(Default), &[], "Self", &[Alloc], "derive.clone");

@@ -132,6 +132,11 @@ impl Checker<'_> {
         }
     }
     pub fn bind_access(&mut self, d: DefId, e: &Expr) {
+        if self.result_views.contains(&e.id) {
+            self.flow.result_views.insert(d);
+        } else {
+            self.flow.result_views.remove(&d);
+        }
         if self.read_path(e)
             && self
                 .tables
@@ -150,6 +155,38 @@ impl Checker<'_> {
             self.flow.origins.remove(&d);
         }
     }
+    pub fn pattern_access(&mut self, p: &Pattern, source: &Expr) {
+        let mut ids = vec![p.id];
+        match &p.kind {
+            PatternKind::Binding { sub, .. } => {
+                if let Some(p) = sub {
+                    self.pattern_access(p, source);
+                }
+            }
+            PatternKind::Tuple(ps) | PatternKind::TupleStruct { fields: ps, .. } => {
+                for p in ps {
+                    self.pattern_access(p, source);
+                }
+            }
+            PatternKind::Record { fields, .. } => {
+                for f in fields {
+                    if let Some(p) = &f.pat {
+                        self.pattern_access(p, source);
+                    } else {
+                        ids.push(f.id);
+                    }
+                }
+            }
+            _ => {}
+        }
+        for id in ids {
+            if let Some(Res::Def(d)) = self.tables.res(id) {
+                if self.tables.def(d).kind == DefKind::Local {
+                    self.bind_access(d, source);
+                }
+            }
+        }
+    }
     pub fn record_access(&mut self, e: &Expr, ty: &Ty) {
         fn tail(b: &Block) -> Option<NodeId> {
             match &b.stmts.last()?.kind {
@@ -163,6 +200,7 @@ impl Checker<'_> {
             ExprKind::MethodCall {
                 receiver, method, ..
             } if method.name == "clone" => vec![receiver.id],
+            ExprKind::RecordUpdate { base, .. } => vec![base.id],
             ExprKind::Block(b) => tail(b).into_iter().collect(),
             ExprKind::If { then, else_, .. } => tail(then)
                 .into_iter()
@@ -171,6 +209,13 @@ impl Checker<'_> {
             ExprKind::Match { arms, .. } => arms.iter().map(|a| a.body.id).collect(),
             _ => vec![],
         };
+        if sources.iter().any(|n| self.result_views.contains(n))
+            || self
+                .place_def(e)
+                .is_some_and(|d| self.flow.result_views.contains(&d))
+        {
+            self.result_views.insert(e.id);
+        }
         let read = self.read_path(e) || sources.iter().any(|n| self.tables.read_paths.contains(n));
         if read && self.handle_bearing(ty) {
             self.tables.read_paths.insert(e.id);
@@ -185,13 +230,20 @@ impl Checker<'_> {
                     .unwrap_or_else(|| vec![(d, false)]);
                 self.storage_origins.insert(e.id, origins);
             }
-        } else if !matches!(&e.kind,ExprKind::MethodCall {method,..} if method.name=="clone")
+        } else if !matches!(e.kind, ExprKind::RecordUpdate { .. })
+            && !matches!(&e.kind,ExprKind::MethodCall {method,..} if method.name=="clone")
             && !self.storage_origins.contains_key(&e.id)
             && !sources.is_empty()
         {
             let mut origins = sources
                 .iter()
-                .flat_map(|n| self.storage_origins.get(n).cloned().unwrap_or_default())
+                .flat_map(|n| {
+                    self.storage_origins
+                        .get(n)
+                        .filter(|os| !os.is_empty())
+                        .cloned()
+                        .unwrap_or_else(|| vec![(DefId(u32::MAX), true)])
+                })
                 .collect::<Vec<_>>();
             if matches!(e.kind, ExprKind::Field { .. } | ExprKind::Index { .. })
                 && matches!(ty,Ty::Adt {def,..} if self.tables.def(*def).form==Some(Form::Object))
@@ -310,6 +362,7 @@ impl Checker<'_> {
         }) else {
             return;
         };
+        self.result_views.insert(e.id);
         self.tables.view_loans.insert(
             e.id,
             ViewLoan {

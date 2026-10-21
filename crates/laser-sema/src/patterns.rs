@@ -209,13 +209,15 @@ impl Checker<'_> {
         discard: bool,
     ) -> Ty {
         let ty = self.expr(scrutinee, None);
-        let borrowed = self
-            .place_def(scrutinee)
-            .is_some_and(|d| self.tables.def(d).param_mode == Some(ParamMode::Default))
-            || matches!(
-                scrutinee.kind,
-                ExprKind::Field { .. } | ExprKind::Index { .. }
-            );
+        let borrowed = self.place_def(scrutinee).is_some_and(|d| {
+            matches!(
+                self.tables.def(d).param_mode,
+                Some(ParamMode::Default | ParamMode::Read)
+            )
+        }) || matches!(
+            scrutinee.kind,
+            ExprKind::Field { .. } | ExprKind::Index { .. }
+        );
         if !borrowed {
             self.consume(scrutinee, &ty);
         }
@@ -230,6 +232,7 @@ impl Checker<'_> {
             let old_view = self.pattern_view;
             self.pattern_view = borrowed;
             self.pattern(&arm.pat, &ty, false);
+            self.pattern_access(&arm.pat, scrutinee);
             self.pattern_view = old_view;
             if let Some(g) = &arm.guard {
                 self.expr(g, Some(&Ty::Bool));

@@ -412,11 +412,6 @@ impl Checker<'_> {
         };
         self.tables.fn_sigs.insert(d, sig);
         self.view_signature(d, f);
-        for p in &f.params {
-            if let Some(Res::Def(pd)) = self.tables.res(p.id) {
-                self.read_parameter(pd, p.mode, p.span, p.name.span);
-            }
-        }
         let pos = f.ret.as_ref().map(|t| t.span.end).or_else(|| {
             if !f.uses.is_empty() {
                 return None;
@@ -482,6 +477,7 @@ impl Checker<'_> {
         self.scopes.clear();
         self.generic_scope(d);
         self.flow = Flow::default();
+        self.record_last_names(i);
         #[cfg(not(test))]
         let budget = crate::infer::INFERENCE_BUDGET;
         #[cfg(test)]

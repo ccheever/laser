@@ -193,6 +193,7 @@ pub struct ProjectionField {
     pub name: String,
     pub source: String,
     pub conversion: Option<DefId>,
+    pub clone: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -226,6 +227,27 @@ pub struct InterfaceSummary {
     pub obligations: String,
 }
 
+impl InterfaceSummary {
+    pub fn facets(&self) -> [(&'static str, &str); 7] {
+        [
+            ("types_and_bounds", &self.types_and_bounds),
+            ("effects", &self.effects),
+            ("requirements", &self.requirements),
+            ("ownership_and_access", &self.ownership_and_access),
+            ("callback_retention", &self.callback_retention),
+            ("authority", &self.authority),
+            ("obligations", &self.obligations),
+        ]
+    }
+    /// Length-delimited UTF-8 facets in the RFC order, ready for the CLI's SHA-256.
+    pub fn canonical(&self) -> String {
+        self.facets()
+            .iter()
+            .map(|(name, value)| format!("{name}:{}:{value}\n", value.len()))
+            .collect()
+    }
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct Tables {
     pub trait_adapters: HashMap<(DefId, Ty), DefId>,
@@ -235,11 +257,16 @@ pub struct Tables {
     pub read_paths: HashSet<NodeId>,
     pub view_origins: HashMap<DefId, ViewOrigin>,
     pub view_loans: HashMap<NodeId, ViewLoan>,
+    /// Binding -> final enclosing statement; aliases retain their own view guard.
+    pub view_binding_last_uses: HashMap<DefId, NodeId>,
+    /// Unbound result call -> final enclosing statement that evaluates it.
+    pub view_temporary_last_uses: HashMap<NodeId, NodeId>,
     pub expansions: HashMap<DefId, Vec<String>>,
     pub generated_bodies: HashMap<DefId, GeneratedBody>,
     pub projections: HashMap<DefId, Ty>,
     pub patches: HashMap<DefId, Ty>,
     pub from_impls: HashMap<(Ty, Ty), DefId>,
+    pub try_conversion_args: HashMap<NodeId, Vec<Ty>>,
     pub try_conversions: HashMap<NodeId, DefId>,
     pub footprints: HashMap<DefId, Footprint>,
     pub summaries: HashMap<DefId, InterfaceSummary>,

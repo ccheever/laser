@@ -221,3 +221,163 @@ fn stub_bodies_preserve_example_file_diagnostics() {
         }
     }
 }
+
+#[test]
+fn read_patterns_and_flow_snapshots_do_not_leak_handles() {
+    for body in [
+        "fn f(read xs: List<Cell>) { for x in xs { x.n = 1 } }",
+        "fn f(read x: Option<Cell>) { match x { Some(c) => { c.n = 1 }, None => () } }",
+        "fn f(read x: Wrap) { let {cell} = x\n cell.n = 1 }",
+        "fn f(read x: Wrap) { let y = { ..x }\n y.cell.n = 1 }",
+    ] {
+        has(
+            &format!("object type Cell = {{ n: i53 }}\nvalue type Wrap = {{cell: Cell}}\n{body}"),
+            "E_READ_WRITE",
+        );
+    }
+    errors(
+        "object type Cell = { n: i53 }\nfn keep(own f: fn() -> i53) {}\nfn f(read x: Cell, other: Cell) { let mut y = x\n y = other\n keep(|| y.n) }",
+        &[],
+    );
+    has(
+        "object type Cell = { n: i53 }\nfn keep(own f: fn() -> i53) {}\nfn f(read x: Cell, other: Cell) { let mut y = x\n let callback = || y.n\n y = other\n keep(callback) }",
+        "E_READ_ESCAPE",
+    );
+}
+#[test]
+fn readonly_inference_does_not_change_handle_returning_getters() {
+    errors(
+        "object type Cell = {n:i53}\nobject type Outer = {cell:Cell}\nimpl Outer { fn get(self) -> Cell {self.cell} }\nfn f(x:Outer) -> Cell {x.get()}",
+        &[],
+    );
+}
+#[test]
+fn result_views_follow_last_use_and_existing_escape_checks() {
+    has(
+        "async fn f(data:bytes) { let v = data.view()\n let _ = await yield_now()\n let _ = v.len() }",
+        "E_VIEW_ACROSS_AWAIT",
+    );
+    errors(
+        "async fn f(data:bytes) { let v = data.view()\n let _ = v.len()\n let _ = await yield_now() }",
+        &[],
+    );
+    has(
+        "value type Bad = {view:[]u8}\nfn f(data:bytes) -> Bad {Bad {view:data.view()}}",
+        "E_VIEW_STORED",
+    );
+    has(
+        "fn keep(own f:fn()->size) {}\nfn f(data:bytes) {let v=data.view()\n keep(||v.len())}",
+        "E_CLOSURE_CAPTURES_VIEW",
+    );
+    has(
+        "fn bad(p:bytes, b:bool)->[]u8 @p { if b {p.view()} else {p.clone().view()} }",
+        "E_VIEW_ORIGIN",
+    );
+    let (t, d) = checked(
+        "fn take(inout p:List<u8>)->[]mut u8 @p {p[0..1]}\nfn f(own xs:List<u8>) {let mut p=xs\n let v=take(p)\n let _=v.len()}",
+    );
+    clean(&d);
+    assert!(t.view_loans.values().any(|v| v.mode == ParamMode::Inout));
+}
+#[test]
+fn projection_generation_is_forward_resolved_and_field_first() {
+    let (t, d) = checked(
+        "value type Card = A.{title:label}\nvalue type label = A.{label}\nvalue type A = {label:string}\nfn f(own a:A)->Card {Card.from(a)}",
+    );
+    clean(&d);
+    let card = DefId(t.defs.iter().position(|d| d.name == "Card").unwrap() as u32);
+    assert_eq!(t.fields[&card], vec![("title".into(), Ty::Str)]);
+    has(
+        "value type A = B.{n}\nvalue type B = A.{n}",
+        "E_TYPE_MISMATCH",
+    );
+}
+#[test]
+fn authority_bounds_survive_generic_return_and_join() {
+    has(
+        "fn identity<T>(own x:T)->T {x}\nfn accept(own f:fn() ! {io} uses clock) {}\nfn f(net:Net) { let cb=identity(|| {let _=net.https_origin(\"https://example.com\")})\n accept(cb) }",
+        "E_CAPTURE_AUTHORITY",
+    );
+    has(
+        "fn make(net:Net)->(fn() ! {io} uses clock) {|| {let _=net.https_origin(\"https://example.com\")}}",
+        "E_CAPTURE_AUTHORITY",
+    );
+    has(
+        "fn use_callback(f:fn() uses clock) {}\nfn f(own x:fn(),b:bool) {let y=if b {x} else {||()}\n use_callback(y)}",
+        "E_CAPTURE_AUTHORITY",
+    );
+}
+
+#[test]
+fn generic_derived_conversions_and_projection_instantiation() {
+    errors(
+        "enum Error {Failed}\n#[derive(From)] enum Wrapped<T> {Error(T)}\nfn source()->Result<i53,Error> {Ok(1)}\nfn f()->Result<i53,Wrapped<Error>> {Ok(source()?)}",
+        &[],
+    );
+    errors(
+        "value type A<T> = {value:T, other:i53}\nvalue type B<T> = A<T>.{value}\nfn f(own a:A<i53>)->B<i53> {B.from(a)}",
+        &[],
+    );
+    has(
+        "#[derive(From)] enum E<T> {First(T),Second(i53)}\nfn source()->Result<(),i53> {Err(1)}\nfn f()->Result<(),E<i53>> {source()?\n Ok(())}",
+        "E_AMBIGUOUS_FROM",
+    );
+}
+#[test]
+fn authority_diagnostic_identifies_the_capture_and_two_repairs() {
+    let (_, d) = checked(
+        "fn use_cb(own cb:fn() ! {io} uses clock) {}\nfn f(transport:Net) {use_cb(|| {let _=transport.https_origin(\"https://example.com\")})}",
+    );
+    let d = d
+        .items
+        .iter()
+        .find(|d| d.code == "E_CAPTURE_AUTHORITY")
+        .unwrap();
+    assert!(d.message.contains("transport"));
+    assert!(d.message.contains("widen"));
+    assert!(d.message.contains("argument"));
+}
+
+#[test]
+fn adapter_contracts_do_not_export_hidden_inference() {
+    has(
+        "trait Ping {fn ping(read self) ! {io}}\nvalue type Service = {n:i53}\nimpl Ping for Service {fn ping(read self) {let _=net.https_origin(\"https://example.com\")}}",
+        "E_CAPABILITY_NOT_PROVIDED",
+    );
+    errors(
+        "trait Ping {fn ping(read self) ! {io} uses net}\nvalue type Service = {n:i53}\nimpl Ping for Service {fn ping(read self) {let _=net.https_origin(\"https://example.com\")}}\nfn adapt(own x:Service)->Ping.Fns uses net {Ping.of(x)}",
+        &[],
+    );
+}
+
+#[test]
+fn summary_is_stable_across_body_edits_and_changes_with_authority() {
+    fn summary(source: &str) -> String {
+        let (t, d) = checked(source);
+        clean(&d);
+        let id = DefId(t.defs.iter().position(|d| d.name == "api").unwrap() as u32);
+        assert_eq!(t.summaries[&id].facets().len(), 7);
+        t.summaries[&id].canonical()
+    }
+    let first = summary("pub fn api(x:i53)->i53 ! {} {x}");
+    assert_eq!(
+        first,
+        summary("pub fn api(x:i53)->i53 ! {} {let result=x\n result}")
+    );
+    assert_ne!(
+        summary("pub fn api(f:fn() uses clock) ! {} {}"),
+        summary("pub fn api(f:fn() uses net) ! {} {}")
+    );
+}
+
+#[test]
+fn read_normalization_waits_for_forward_type_declarations() {
+    has(
+        "fn f(read x:Cell) {x.n=1}\nobject type Cell={n:i53}",
+        "E_READ_WRITE",
+    );
+    errors(
+        "fn identity(read n:i53)->i53 {n}\nfn apply(f:fn(i53)->i53)->i53 {f(1)}\nfn f()->i53 {apply(identity)}",
+        &[],
+    );
+}

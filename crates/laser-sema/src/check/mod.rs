@@ -22,6 +22,7 @@ pub(crate) struct CallEdge {
 }
 #[derive(Clone, Default)]
 pub(crate) struct Flow {
+    pub result_views: HashSet<DefId>,
     pub read: HashSet<DefId>,
     pub origins: HashMap<DefId, Vec<(DefId, bool)>>,
     pub moved: HashSet<DefId>,
@@ -85,6 +86,11 @@ pub(crate) struct Checker<'a> {
     pub pattern_view: bool,
     pub effect_checks: Vec<(NodeId, EffectSet, DefId, Span)>,
     pub closure_origins: HashMap<DefId, Vec<NodeId>>,
+    pub view_use_ends: HashMap<DefId, u32>,
+    pub view_temporary_ends: HashMap<NodeId, u32>,
+    pub last_name_uses: HashMap<String, u32>,
+    pub result_views: HashSet<NodeId>,
+    pub read_captures: HashMap<NodeId, HashSet<DefId>>,
     pub captured_closures: HashMap<NodeId, Vec<NodeId>>,
     pub closure_functions: HashMap<NodeId, DefId>,
     pub closure_sources: HashMap<NodeId, Vec<NodeId>>,
@@ -179,6 +185,11 @@ impl<'a> Checker<'a> {
             effect_checks: vec![],
             closure_origins: HashMap::new(),
             closure_functions: HashMap::new(),
+            view_use_ends: HashMap::new(),
+            view_temporary_ends: HashMap::new(),
+            last_name_uses: HashMap::new(),
+            result_views: HashSet::new(),
+            read_captures: HashMap::new(),
             captured_closures: HashMap::new(),
             closure_sources: HashMap::new(),
             checked_escapes: HashSet::new(),
@@ -244,6 +255,7 @@ impl<'a> Checker<'a> {
             }
         }
         self.finish_shapes();
+        self.finalize_read_parameters(files);
         self.infer_read_methods(files);
         self.finish_adapters();
         self.finish_nominal_modes();

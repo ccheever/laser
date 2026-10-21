@@ -111,6 +111,136 @@ impl Checker<'_> {
         }
         self.tables.recoverable.insert(e.id);
     }
+    fn effect_summary(&self, row: &EffectSet) -> String {
+        let mut names = row
+            .effects
+            .iter()
+            .map(|e| e.name().to_owned())
+            .chain(
+                row.vars
+                    .iter()
+                    .map(|d| format!("+{}", self.tables.def(*d).name)),
+            )
+            .collect::<Vec<_>>();
+        names.sort();
+        names.dedup();
+        names.join(",")
+    }
+    pub fn capture_names(&self, e: &Expr) -> Vec<String> {
+        let origins = self
+            .closure_origin(e)
+            .map(|n| self.closure_leaves(n))
+            .or_else(|| {
+                self.place_def(e)
+                    .and_then(|d| self.flow.closure_origins.get(&d).cloned())
+            })
+            .unwrap_or_else(|| vec![e.id]);
+        let mut names = origins
+            .iter()
+            .flat_map(|n| {
+                self.tables
+                    .closures
+                    .get(n)
+                    .into_iter()
+                    .flat_map(|c| &c.captures)
+            })
+            .filter(|(d, _)| {
+                self.tables.def_types.get(d).is_some_and(|t| {
+                    let f = self.footprint(t, &mut HashSet::new());
+                    f.unknown || !f.capabilities.is_empty()
+                })
+            })
+            .map(|(d, _)| self.tables.def(*d).name.clone())
+            .collect::<Vec<_>>();
+        names.sort();
+        names.dedup();
+        names
+    }
+    fn qualified_name(&self, d: DefId) -> String {
+        let mut parts = vec![];
+        let mut current = Some(d);
+        while let Some(d) = current {
+            let info = self.tables.def(d);
+            if info.name != "prelude" && !info.name.is_empty() {
+                parts.push(info.name.clone());
+            }
+            current = info.parent;
+        }
+        parts.reverse();
+        parts.join(".")
+    }
+    fn interface_type(&self, t: &Ty) -> String {
+        match t {
+            Ty::Adt { def, args } => format!(
+                "{}{}",
+                self.qualified_name(*def),
+                if args.is_empty() {
+                    String::new()
+                } else {
+                    format!(
+                        "<{}>",
+                        args.iter()
+                            .map(|t| self.interface_type(t))
+                            .collect::<Vec<_>>()
+                            .join(",")
+                    )
+                }
+            ),
+            Ty::Tuple(ts) => format!(
+                "({})",
+                ts.iter()
+                    .map(|t| self.interface_type(t))
+                    .collect::<Vec<_>>()
+                    .join(",")
+            ),
+            Ty::Array(n, t) => format!("[{n}]{}", self.interface_type(t)),
+            Ty::View { mutable, elem } => format!(
+                "[]{}{}",
+                if *mutable { "mut " } else { "" },
+                self.interface_type(elem)
+            ),
+            Ty::Region { inner, region } => format!(
+                "{} @{}",
+                self.interface_type(inner),
+                self.tables
+                    .defs
+                    .get(region.0 as usize)
+                    .map(|i| i.name.as_str())
+                    .unwrap_or("self")
+            ),
+            Ty::Fn {
+                is_async,
+                params,
+                param_modes,
+                ret,
+                effects,
+                uses,
+            } => format!(
+                "{}fn({})->{} ! {{{}}} uses {}",
+                if *is_async { "async " } else { "" },
+                params
+                    .iter()
+                    .enumerate()
+                    .map(|(i, t)| format!(
+                        "{:?} {}",
+                        param_modes.get(i).copied().unwrap_or(ParamMode::Default),
+                        self.interface_type(t)
+                    ))
+                    .collect::<Vec<_>>()
+                    .join(","),
+                self.interface_type(ret),
+                self.effect_summary(effects),
+                uses.as_ref()
+                    .map(|u| {
+                        let mut u = u.clone();
+                        u.sort();
+                        format!("{{{}}}", u.join(","))
+                    })
+                    .unwrap_or("unknown".into())
+            ),
+            _ => self.show(t),
+        }
+    }
     pub fn finish_interfaces(&mut self) {
         for i in 0..self.tables.defs.len() {
             let d = DefId(i as u32);
@@ -122,8 +252,11 @@ impl Checker<'_> {
         }
         let signatures = self.tables.fn_sigs.clone();
         for (d, sig) in signatures {
+            let mut uses = sig.uses.clone();
+            uses.sort();
+            uses.dedup();
             let mut authority = Footprint {
-                capabilities: sig.uses.clone(),
+                capabilities: uses.clone(),
                 unknown: false,
             };
             let mut handle_safe = sig
@@ -133,6 +266,7 @@ impl Checker<'_> {
             for (_, _, t) in &sig.params {
                 authority.include(self.footprint(t, &mut HashSet::new()));
             }
+            authority.include(self.footprint(&sig.ret, &mut HashSet::new()));
             if let Some(t) = self.tables.method_receivers.get(&d) {
                 authority.include(self.footprint(t, &mut HashSet::new()));
                 handle_safe &= sig.self_mode == Some(ParamMode::Read) || !self.handle_bearing(t);
@@ -185,14 +319,14 @@ impl Checker<'_> {
                 .join(",");
             let signature = format!(
                 "{}<{}>({})->{}",
-                self.tables.def(d).name,
+                self.qualified_name(d),
                 bounds,
                 sig.params
                     .iter()
-                    .map(|(_, _, t)| self.show(t))
+                    .map(|(_, _, t)| self.interface_type(t))
                     .collect::<Vec<_>>()
                     .join(","),
-                self.show(&sig.ret)
+                self.interface_type(&sig.ret)
             );
             let origin = self
                 .tables
@@ -217,7 +351,7 @@ impl Checker<'_> {
                 d,
                 InterfaceSummary {
                     types_and_bounds: signature,
-                    effects: format!("{:?}", sig.effects),
+                    effects: self.effect_summary(&sig.effects),
                     requirements: format!(
                         "creates_managed_storage={}; restrictions=[]; foreign=[]",
                         sig.effects.contains(Effect::Alloc)
@@ -244,7 +378,7 @@ impl Checker<'_> {
                         })
                         .collect::<Vec<_>>()
                         .join(","),
-                    authority: format!("uses={:?}; footprint={:?}", sig.uses, authority),
+                    authority: format!("uses={:?}; footprint={:?}", uses, authority),
                     obligations: if self.accountable(&sig.ret) {
                         "close or discharge result".into()
                     } else if matches!(self.adt_name(&sig.ret), Some("Result" | "Option")) {
@@ -263,16 +397,54 @@ impl Checker<'_> {
             }
             let fields = self.tables.fields.get(&d).cloned().unwrap_or_default();
             let variants = self.tables.variants.get(&d).cloned().unwrap_or_default();
+            let mut methods = self
+                .tables
+                .fn_sigs
+                .iter()
+                .filter(|(md, _)| self.tables.def(**md).parent == Some(d))
+                .map(|(md, s)| {
+                    format!(
+                        "{}:{}; self={:?}; effects={}; uses={:?}",
+                        self.tables.def(*md).name,
+                        self.interface_type(&self.sig_ty(s)),
+                        s.self_mode,
+                        self.effect_summary(&s.effects),
+                        s.uses
+                    )
+                })
+                .collect::<Vec<_>>();
+            methods.sort();
+            let mut derives = self.tables.derives.get(&d).cloned().unwrap_or_default();
+            derives.sort();
+            let bounds = self
+                .tables
+                .generics
+                .get(&d)
+                .into_iter()
+                .flatten()
+                .map(|g| {
+                    let mut bs = self.tables.bounds.get(g).cloned().unwrap_or_default();
+                    bs.sort();
+                    format!("{}:{}", self.tables.def(*g).name, bs.join("+"))
+                })
+                .collect::<Vec<_>>()
+                .join(",");
+            let declared = self
+                .tables
+                .def_types
+                .get(&d)
+                .map(|t| self.interface_type(t))
+                .unwrap_or_default();
             self.tables.summaries.insert(
                 d,
                 InterfaceSummary {
                     types_and_bounds: format!(
-                        "{} {:?} fields=[{}] variants=[{}]",
-                        info.name,
+                        "{} {:?} fields=[{}] variants=[{}] generics=[{bounds}] derives={derives:?} methods={methods:?} declared={declared}",
+                        self.qualified_name(d),
                         info.form,
                         fields
                             .iter()
-                            .map(|(n, t)| format!("{n}:{}", self.show(t)))
+                            .map(|(n, t)| format!("{n}:{}", self.interface_type(t)))
                             .collect::<Vec<_>>()
                             .join(","),
                         variants
@@ -281,7 +453,7 @@ impl Checker<'_> {
                                 "{}({})",
                                 self.tables.def(*v).name,
                                 ts.iter()
-                                    .map(|t| self.show(t))
+                                    .map(|t| self.interface_type(t))
                                     .collect::<Vec<_>>()
                                     .join(",")
                             ))
@@ -289,8 +461,7 @@ impl Checker<'_> {
                             .join(",")
                     ),
                     effects: "none".into(),
-                    requirements: "creates_managed_storage=false; restrictions=[]; foreign=[]"
-                        .into(),
+                    requirements: format!("creates_managed_storage={}; restrictions=[]; foreign=[]",matches!(info.form,Some(Form::Object|Form::Frozen))),
                     ownership_and_access: format!("{:?}", info.form),
                     callback_retention: "declared field types".into(),
                     authority: format!(

@@ -151,7 +151,23 @@ impl Checker<'_> {
                 name: f.name.name,
                 source: original,
                 conversion,
+                clone: false,
             });
+        }
+        let mut remaining = std::collections::HashMap::<String, usize>::new();
+        for f in &selected {
+            *remaining.entry(f.source.clone()).or_default() += 1;
+        }
+        for f in &mut selected {
+            let count = remaining.get_mut(&f.source).unwrap();
+            *count -= 1;
+            if let Some(t) = source_fields.get(&f.source) {
+                f.clone = !self.copyable(t)
+                    && (self.tables.def(source_def).form == Some(Form::Frozen) || *count > 0);
+                if f.clone {
+                    self.require_trait(t, "Clone", path.span);
+                }
+            }
         }
         self.tables.fields.insert(d, generated.clone());
         let output = self.tables.def_types[&d].clone();
@@ -184,6 +200,7 @@ impl Checker<'_> {
                 vec![("target".into(), ParamMode::Inout, source.clone())],
                 Ty::Unit,
             );
+            if generated.iter().any(|(_,t)|matches!(t,Ty::Adt {args,..} if args.first().is_some_and(|t|!self.copyable(t)))) {self.tables.fn_sigs.get_mut(&method).unwrap().effects.insert(Effect::Alloc);}
             self.tables.generated_bodies.insert(
                 method,
                 GeneratedBody::Patch {
@@ -191,7 +208,21 @@ impl Checker<'_> {
                     fields: selected.iter().map(|f| f.source.clone()).collect(),
                 },
             );
-            let body=selected.iter().map(|f|format!("match self.{} {{ Patch.Unchanged => (), Patch.Set(value) => target.{} = value.clone() }}",f.name,f.source)).collect::<Vec<_>>().join("\n  ");
+            let frozen = self.tables.def(source_def).form == Some(Form::Frozen);
+            let body=selected.iter().map(|f| {
+                let copy=source_fields.get(&f.source).is_some_and(|t|self.copyable(t));
+                let value=if copy {"value"}else{"value.clone()"};
+                let update=if frozen {format!("target = {{ ..target, {}: {value} }}",f.source)}else{format!("target.{} = {value}",f.source)};
+                format!("match self.{} {{ Patch.Unchanged => (), Patch.Set(value) => {{ {update} }} }}",f.name)
+            }).collect::<Vec<_>>().join("\n  ");
+            if frozen {
+                self.tables
+                    .fn_sigs
+                    .get_mut(&method)
+                    .unwrap()
+                    .effects
+                    .insert(Effect::Alloc);
+            }
             let rendering = format!(
                 "impl {} {{ fn apply(self, inout target: {}) {{\n  {body}\n}} }}\n// Schema: omitted = Unchanged; null on Option = Set(None); unknown = Shape",
                 self.tables.def(d).name,
@@ -206,6 +237,15 @@ impl Checker<'_> {
                 }
             }
         } else {
+            for (name, ty) in &source_fields {
+                if !selected.iter().any(|f| &f.source == name) && self.accountable(ty) {
+                    self.error(
+                        "E_RESOURCE_UNCLOSED",
+                        path.span,
+                        format!("projection would discard accountable source field {name}"),
+                    );
+                }
+            }
             self.tables.projections.insert(d, source.clone());
             let method = self.generated_function(
                 d,
@@ -214,6 +254,21 @@ impl Checker<'_> {
                 vec![("x".into(), ParamMode::Own, source.clone())],
                 output.clone(),
             );
+            if self.tables.def(d).form == Some(Form::Frozen)
+                || selected.iter().any(|f| {
+                    f.clone
+                        || f.conversion.is_some_and(|m| {
+                            self.tables.fn_sigs[&m].effects.contains(Effect::Alloc)
+                        })
+                })
+            {
+                self.tables
+                    .fn_sigs
+                    .get_mut(&method)
+                    .unwrap()
+                    .effects
+                    .insert(Effect::Alloc);
+            }
             self.tables
                 .from_impls
                 .insert((source.clone(), output.clone()), method);
@@ -232,12 +287,13 @@ impl Checker<'_> {
                         f.name,
                         if let Some(c) = f.conversion {
                             format!(
-                                "{}.from(x.{})",
+                                "{}.from(x.{}{})",
                                 self.tables.def(self.tables.def(c).parent.unwrap()).name,
-                                f.source
+                                f.source,
+                                if f.clone { ".clone()" } else { "" }
                             )
                         } else {
-                            format!("x.{}", f.source)
+                            format!("x.{}{}", f.source, if f.clone { ".clone()" } else { "" })
                         }
                     )
                 })
@@ -368,25 +424,79 @@ impl Checker<'_> {
             self.tables.expansions.entry(d).or_default().push(rendering);
         }
     }
+    pub fn derived_from(&mut self, source: &Ty, target: &Ty, span: Span) -> Option<DefId> {
+        if let Some(d) = self
+            .tables
+            .from_impls
+            .get(&(source.clone(), target.clone()))
+        {
+            return Some(*d);
+        }
+        let Ty::Adt { def, args } = target else {
+            return None;
+        };
+        let template = self.tables.def_types.get(def)?.clone();
+        let vars = self
+            .tables
+            .generics
+            .get(def)
+            .into_iter()
+            .flatten()
+            .copied()
+            .zip(args.iter().cloned())
+            .collect();
+        if let Some(input) = self.tables.projections.get(def) {
+            if substitute(input, &vars) == *source {
+                return self
+                    .tables
+                    .from_impls
+                    .get(&(input.clone(), template))
+                    .copied();
+            }
+        }
+        let matches = self
+            .tables
+            .variants
+            .get(def)
+            .into_iter()
+            .flatten()
+            .filter(|(_, ts)| ts.len() == 1 && substitute(&ts[0], &vars) == *source)
+            .filter_map(|(_, ts)| {
+                self.tables
+                    .from_impls
+                    .get(&(ts[0].clone(), template.clone()))
+                    .copied()
+            })
+            .collect::<Vec<_>>();
+        if matches.len() > 1 {
+            self.error(
+                "E_AMBIGUOUS_FROM",
+                span,
+                "generic substitution gives multiple variants the same From payload",
+            );
+            return None;
+        }
+        matches.first().copied()
+    }
     pub fn try_convert(&mut self, node: NodeId, source: &Ty, target: &Ty, span: Span) {
         if self.infer.unify(source, target) {
             return;
         }
-        if let Some(d) = self
-            .tables
-            .from_impls
-            .get(&(self.infer.resolve(source), self.infer.resolve(target)))
-            .copied()
-        {
+        let source = self.infer.resolve(source);
+        let target = self.infer.resolve(target);
+        if let Some(d) = self.derived_from(&source, &target, span) {
             self.tables.try_conversions.insert(node, d);
+            if let Ty::Adt { args, .. } = target {
+                self.tables.try_conversion_args.insert(node, args);
+            }
         } else {
             self.error(
                 "E_INVALID_TRY",
                 span,
                 format!(
                     "? cannot convert {} into {}; derive From on the error enum",
-                    self.show(source),
-                    self.show(target)
+                    self.show(&source),
+                    self.show(&target)
                 ),
             );
         }

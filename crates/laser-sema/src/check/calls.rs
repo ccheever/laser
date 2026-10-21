@@ -31,7 +31,8 @@ impl Checker<'_> {
             uses: vec![],
             uses_declared: false,
         });
-        if sig.ret == Ty::SelfTy && sig.self_mode.is_none() {
+        if sig.ret == Ty::SelfTy && sig.self_mode.is_none() && self.tables.def(d).name == "default"
+        {
             if let Some(first) = path.segments.first() {
                 let ty = if let Some(primitive) = crate::builtins::primitive(&first.name.name) {
                     primitive
@@ -132,9 +133,13 @@ impl Checker<'_> {
             }
             if path.segments.len() == 2 {
                 if let Some(owner) = self.lookup(&path.segments[0].name.name) {
-                    if let Some(ty) =
-                        self.generated_conversion_call(e, owner, &path.segments[1].name.name, args)
-                    {
+                    if let Some(ty) = self.generated_conversion_call(
+                        e,
+                        owner,
+                        &path.segments[1].name.name,
+                        args,
+                        expected,
+                    ) {
                         return ty;
                     }
                 }
@@ -196,7 +201,9 @@ impl Checker<'_> {
         if let ExprKind::Path(p) = &receiver.kind {
             if let Some(first) = p.segments.first() {
                 if let Some(owner) = self.lookup(&first.name.name) {
-                    if let Some(ty) = self.generated_conversion_call(e, owner, &name.name, args) {
+                    if let Some(ty) =
+                        self.generated_conversion_call(e, owner, &name.name, args, expected)
+                    {
                         return ty;
                     }
                 }

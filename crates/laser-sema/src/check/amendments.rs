@@ -92,8 +92,6 @@ impl Checker<'_> {
     }
 
     // @ref LLP 0001.018#32-lexical-structure-and-grammar — update borrows the base and clones omitted fields
-    // LANE-STUB: tested directly until the syntax lane supplies RecordUpdate.
-    #[allow(dead_code)]
     pub fn record_update(
         &mut self,
         e: &Expr,

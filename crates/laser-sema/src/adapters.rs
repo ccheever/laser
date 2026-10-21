@@ -31,6 +31,12 @@ impl Checker<'_> {
             let Some(fns) = self.trait_records.get(&trait_).copied() else {
                 continue;
             };
+            if self.contains_resource_owner(&receiver) {
+                self.unsupported(
+                    span,
+                    "trait adapter retaining a resource owner; capture a Handle instead",
+                );
+            }
             let mut fields = vec![];
             let mut chosen = vec![];
             let mut requirements = self
@@ -55,8 +61,41 @@ impl Checker<'_> {
                     );
                     continue;
                 };
-                let signature = self.tables.fn_sigs[&method].clone();
                 let requirement = self.tables.fn_sigs[&required].clone();
+                // An adapter exposes a declaration boundary. A private implementation
+                // inherits omitted contracts from the trait instead of exporting body inference.
+                let signature = self.tables.fn_sigs.get_mut(&method).unwrap();
+                if !signature.effects_declared {
+                    signature.effects = requirement.effects.clone();
+                    signature.effects_declared = true;
+                }
+                if !signature.uses_declared {
+                    signature.uses = requirement.uses.clone();
+                    signature.uses_declared = true;
+                }
+                let signature = signature.clone();
+                if matches!(signature.ret, Ty::View { .. }) {
+                    self.unsupported(
+                        span,
+                        "trait adapter method returning a view of its retained receiver",
+                    );
+                }
+                if !signature.generics.is_empty() {
+                    self.unsupported(span, "generic impl in a trait adapter");
+                }
+                if !(requirement.self_mode == Some(ParamMode::Read)
+                    && signature.self_mode == Some(ParamMode::Default)
+                    && !self.handle_bearing(&receiver))
+                    && signature.self_mode != requirement.self_mode
+                    && !(requirement.self_mode == Some(ParamMode::Default)
+                        && signature.self_mode == Some(ParamMode::Read))
+                {
+                    self.error(
+                        "E_TYPE_MISMATCH",
+                        span,
+                        format!("impl receiver mode for {name} does not satisfy the trait"),
+                    );
+                }
                 // Self may occur in argument/results as well as the receiver.
                 let required_type = replace_self(&self.sig_ty(&requirement), &receiver);
                 let method_type = self.sig_ty(&signature);
@@ -91,6 +130,13 @@ impl Checker<'_> {
                 vec![("x".into(), ParamMode::Own, receiver.clone())],
                 Ty::adt(fns, vec![]),
             );
+            let mut uses = chosen
+                .iter()
+                .flat_map(|(_, m)| self.tables.fn_sigs[m].uses.iter().cloned())
+                .collect::<Vec<_>>();
+            uses.sort();
+            uses.dedup();
+            self.tables.fn_sigs.get_mut(&constructor).unwrap().uses = uses;
             self.tables
                 .trait_adapters
                 .insert((trait_, receiver.clone()), constructor);
@@ -98,11 +144,26 @@ impl Checker<'_> {
                 constructor,
                 GeneratedBody::TraitAdapter {
                     receiver: receiver.clone(),
-                    methods: chosen,
+                    methods: chosen.clone(),
                 },
             );
+            let forwarding = chosen
+                .iter()
+                .map(|(name, method)| {
+                    let sig = &self.tables.fn_sigs[method];
+                    let args = sig
+                        .params
+                        .iter()
+                        .enumerate()
+                        .map(|(i, _)| format!("p{i}"))
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    format!("{name}: |{args}| x.{name}({args})")
+                })
+                .collect::<Vec<_>>()
+                .join(", ");
             let rendering = format!(
-                "value type {}.Fns = {{ {} }}\nimpl {} {{ fn of(own x: {}) -> {}.Fns {{ /* retain x; forward each method */ }} }}",
+                "value type {}.Fns = {{ {} }}\nimpl {} {{ fn of(own x: {}) -> {}.Fns {{ {}.Fns {{ {forwarding} }} }} }}",
                 self.tables.def(trait_).name,
                 fields
                     .iter()
@@ -111,6 +172,7 @@ impl Checker<'_> {
                     .join(", "),
                 self.tables.def(trait_).name,
                 self.show(&receiver),
+                self.tables.def(trait_).name,
                 self.tables.def(trait_).name
             );
             self.tables
@@ -126,6 +188,7 @@ impl Checker<'_> {
         owner: DefId,
         name: &str,
         args: &[Expr],
+        expected: Option<&Ty>,
     ) -> Option<Ty> {
         if !matches!(name, "from" | "of") {
             return None;
@@ -138,24 +201,40 @@ impl Checker<'_> {
                 .keys()
                 .any(|(_, t)| matches!(t,Ty::Adt {def,..} if *def==owner))
         };
+        if name == "from"
+            && self.tables.projections.contains_key(&owner)
+            && self
+                .tables
+                .generics
+                .get(&owner)
+                .is_some_and(|gs| !gs.is_empty())
+        {
+            return None;
+        }
         if !generated {
             return None;
         }
         self.arity(1, args.len(), e.span);
         let arg = args.first()?;
         let source = self.expr(arg, None);
-        let target = self
+        let template = self
             .tables
             .def_types
             .get(&owner)
             .cloned()
             .unwrap_or(Ty::Error);
+        let target = expected
+            .filter(|t| matches!(t,Ty::Adt {def,..} if *def==owner))
+            .cloned()
+            .unwrap_or(template);
         let method = if name == "of" {
-            self.tables.trait_adapters.get(&(owner, source.clone()))
+            self.tables
+                .trait_adapters
+                .get(&(owner, source.clone()))
+                .copied()
         } else {
-            self.tables.from_impls.get(&(source.clone(), target))
-        }
-        .copied();
+            self.derived_from(&source, &target, e.span)
+        };
         let Some(method) = method else {
             self.error(
                 "E_TYPE_MISMATCH",
@@ -171,11 +250,34 @@ impl Checker<'_> {
             e.id,
             MethodRes {
                 fn_def: method,
-                generic_args: vec![],
+                generic_args: if let Ty::Adt { args, .. } = &target {
+                    args.clone()
+                } else {
+                    vec![]
+                },
                 self_mode: None,
             },
         );
-        let ret = self.tables.fn_sigs[&method].ret.clone();
+        let signature = self.tables.fn_sigs[&method].clone();
+        for effect in &signature.effects.effects {
+            self.effect(*effect);
+        }
+        if let Some(caller) = self.current {
+            self.calls
+                .entry(caller)
+                .or_default()
+                .push(crate::check::CallEdge {
+                    callee: method,
+                    span: e.span,
+                    provided: self.provided.clone(),
+                    effect_args: std::collections::HashMap::new(),
+                });
+        }
+        let ret = if name == "from" {
+            target
+        } else {
+            signature.ret
+        };
         Some(ret)
     }
 }

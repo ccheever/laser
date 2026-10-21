@@ -642,7 +642,10 @@ impl Checker<'_> {
             if !matches!(self.tables.def(d).kind, DefKind::Local | DefKind::Param) {
                 return;
             }
-            if self.tables.def(d).param_mode == Some(ParamMode::Default) {
+            if matches!(
+                self.tables.def(d).param_mode,
+                Some(ParamMode::Default | ParamMode::Read)
+            ) {
                 self.error(
                     "E_MOVE_OUT_OF_PLACE",
                     e.span,
@@ -773,6 +776,7 @@ impl Checker<'_> {
             entry.dedup();
         }
         Flow {
+            result_views: a.result_views.union(&b.result_views).copied().collect(),
             read: a.read.union(&b.read).copied().collect(),
             origins,
             moved: a.moved.union(&b.moved).copied().collect(),
@@ -888,6 +892,7 @@ impl Checker<'_> {
         self.await_barrier = 0;
         self.closing_self = None;
         self.flow = Flow {
+            result_views: saved.flow.result_views.clone(),
             read: saved.flow.read.clone(),
             origins: saved.flow.origins.clone(),
             closure_origins: saved.flow.closure_origins.clone(),
@@ -942,6 +947,14 @@ impl Checker<'_> {
                     .copied()
             })
             .collect();
+        self.read_captures.insert(
+            e.id,
+            captures
+                .iter()
+                .copied()
+                .filter(|d| self.flow.read.contains(d))
+                .collect(),
+        );
         self.captured_closures.insert(e.id, captured_sources);
         let captures = captures
             .into_iter()
@@ -1178,7 +1191,7 @@ impl Checker<'_> {
                 c.escaping = true;
             }
             for (d, mode) in captures {
-                if self.tables.read_bindings.contains(&d) {
+                if self.read_captures.get(&n).is_some_and(|ds| ds.contains(&d)) {
                     self.error(
                         "E_READ_ESCAPE",
                         span,
