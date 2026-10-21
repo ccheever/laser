@@ -78,10 +78,27 @@ impl Parser<'_> {
             return Ok(None);
         }
         let is_pub = self.eat_kw("pub");
+        if is_pub {
+            self.rust_visibility()?;
+        }
         let kind = if self.kw("fn") || self.kw("async") {
             ItemKind::Fn(self.function()?)
         } else if self.kw("type") || self.kw("object") || self.kw("value") || self.kw("frozen") {
             ItemKind::Type(self.type_decl()?)
+        } else if self.rust_word("struct") {
+            self.divergence("D003", self.span());
+            self.bump();
+            let name = self.ident()?;
+            let generics = self.generics()?;
+            self.newlines();
+            ItemKind::Type(TypeDecl {
+                name,
+                form: None,
+                generics,
+                def: TypeDef::Record(self.fields()?),
+            })
+        } else if self.rust_word("use") {
+            ItemKind::Import(self.rust_import()?)
         } else if self.eat_kw("enum") {
             let name = self.ident()?;
             let generics = self.generics()?;
@@ -341,14 +358,14 @@ impl Parser<'_> {
         self.expect(Punct::RBrace)?;
         Ok(fields)
     }
-    fn signature_lines(&mut self) {
+    pub(super) fn signature_lines(&mut self) {
         let mut next = self.pos;
         while self.tokens[next].kind == TokenKind::Newline {
             next += 1;
         }
         if matches!(
             self.tokens[next].kind,
-            TokenKind::Keyword("uses" | "requires" | "ensures" | "todo")
+            TokenKind::Keyword("uses" | "requires" | "ensures" | "todo" | "where")
                 | TokenKind::Punct(Punct::Arrow | Punct::Bang | Punct::LBrace)
         ) {
             self.pos = next;
@@ -358,7 +375,8 @@ impl Parser<'_> {
         let is_async = self.eat_kw("async");
         self.expect_kw("fn")?;
         let name = self.ident()?;
-        let generics = self.generics()?;
+        let mut generics = self.generics()?;
+        self.rust_where_clause(&mut generics)?;
         self.expect(Punct::LParen)?;
         let mut self_param = None;
         let mut params = Vec::new();
@@ -379,7 +397,11 @@ impl Parser<'_> {
                 }
                 attrs.push(attr);
             }
-            let mode = if self.eat_kw("own") {
+            let mode = if self.kw("mut") {
+                self.divergence("D010", self.span());
+                self.bump();
+                ParamMode::Inout
+            } else if self.eat_kw("own") {
                 ParamMode::Own
             } else if self.eat_kw("inout") {
                 ParamMode::Inout
@@ -414,12 +436,14 @@ impl Parser<'_> {
         }
         self.expect(Punct::RParen)?;
         self.signature_lines();
+        self.rust_where_clause(&mut generics)?;
         let ret = if self.eat(Punct::Arrow) {
             Some(self.type_with_effects(false)?)
         } else {
             None
         };
         self.signature_lines();
+        self.rust_where_clause(&mut generics)?;
         let effects = if self.at(Punct::Bang) {
             Some(self.effects()?)
         } else {
@@ -436,6 +460,7 @@ impl Parser<'_> {
             }
         }
         self.signature_lines();
+        self.rust_where_clause(&mut generics)?;
         let mut requires = vec![];
         while self.eat_kw("requires") {
             requires.push(self.expression(false)?);

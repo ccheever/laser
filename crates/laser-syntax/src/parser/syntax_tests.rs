@@ -375,7 +375,7 @@ fn deterministic_malformed_token_corpus_recovers_without_panics() {
     let pieces = [
         "fn", "type", "const", "impl", "test", "pub", "x", "self", "1", "let", "async", "@", "#",
         "(", ")", "[", "]", "{", "}", "<", ">>", "+", "-", "?", "=", "..", "=>", ":", ",", "\n",
-        "|", "\"text\"",
+        "|", "\"text\"", "struct", "use", "dyn", "where", "mut", "&", "!", "::", "'", ";",
     ];
     let mut state = 0x6174_3a2bu32;
     for _ in 0..1000 {

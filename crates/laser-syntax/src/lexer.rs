@@ -441,12 +441,25 @@ impl Lexer<'_> {
         const PUNCTS: &[Punct] = &[
             DotDotEq, DotDot, ColonColon, Arrow, FatArrow, PipePipe, AmpAmp, EqEq, Ne, Le, Ge, Shl,
             Shr, PlusEq, MinusEq, StarEq, SlashEq, PercentEq, LParen, RParen, LBrace, RBrace,
-            LBracket, RBracket, Comma, Dot, Colon, Bang, Question, At, Hash, Pipe, Amp, Caret,
-            Plus, Minus, Star, Slash, Percent, Eq, Lt, Gt, Apostrophe,
+            LBracket, RBracket, Comma, Semicolon, Dot, Colon, Bang, Question, At, Hash, Pipe, Amp,
+            Caret, Plus, Minus, Star, Slash, Percent, Eq, Lt, Gt, Apostrophe,
         ];
         let p = *PUNCTS.iter().find(|p| self.starts(p.as_str()))?;
         let start = self.pos;
         self.pos += p.as_str().len();
+        if p == Semicolon {
+            self.diags.push(
+                Diagnostic::error(
+                    "E_UNEXPECTED_CHARACTER",
+                    self.span(start),
+                    "newline terminates statements; Laser has no `;`",
+                )
+                .with_divergence("D001")
+                .needs_intent(
+                    "replace statement separators with newlines; omit a trailing semicolon",
+                ),
+            );
+        }
         if p == ColonColon {
             let span = self.span(start);
             self.diags.push(
@@ -455,6 +468,7 @@ impl Lexer<'_> {
                     span,
                     "paths use `.`; `::` is reserved",
                 )
+                .with_divergence("D002")
                 .with_rewrite(Rewrite {
                     edits: vec![RewriteEdit {
                         span,

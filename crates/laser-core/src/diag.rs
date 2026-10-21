@@ -51,6 +51,8 @@ pub struct Diagnostic {
     pub severity: Severity,
     pub span: Span,
     pub message: String,
+    /// Stable entry in the surface-divergence ledger, when a Rust prior caused the error.
+    pub divergence: Option<&'static str>,
     pub rewrite: Option<Rewrite>,
     /// Present when `rewrite` is `None` because a fix needs the author's intent.
     pub no_rewrite_reason: Option<String>,
@@ -70,7 +72,12 @@ impl Diagnostic {
         Diagnostic::new(code, Severity::Note, span, message)
     }
 
-    pub fn new(code: &'static str, severity: Severity, span: Span, message: impl Into<String>) -> Diagnostic {
+    pub fn new(
+        code: &'static str,
+        severity: Severity,
+        span: Span,
+        message: impl Into<String>,
+    ) -> Diagnostic {
         debug_assert!(
             code.starts_with("E_") || code.starts_with("W_") || code.starts_with("N_"),
             "diagnostic code {code} is not in a known family"
@@ -80,6 +87,7 @@ impl Diagnostic {
             severity,
             span,
             message: message.into(),
+            divergence: None,
             rewrite: None,
             no_rewrite_reason: None,
             related: Vec::new(),
@@ -92,6 +100,11 @@ impl Diagnostic {
         self
     }
 
+    pub fn with_divergence(mut self, id: &'static str) -> Diagnostic {
+        self.divergence = Some(id);
+        self
+    }
+
     pub fn needs_intent(mut self, reason: impl Into<String>) -> Diagnostic {
         self.rewrite = None;
         self.no_rewrite_reason = Some(reason.into());
@@ -99,7 +112,10 @@ impl Diagnostic {
     }
 
     pub fn with_related(mut self, span: Span, note: impl Into<String>) -> Diagnostic {
-        self.related.push(Related { span, note: note.into() });
+        self.related.push(Related {
+            span,
+            note: note.into(),
+        });
         self
     }
 
@@ -117,6 +133,9 @@ impl Diagnostic {
         o.set("revision", revision);
         o.set("span", span_json(sm, self.span));
         o.set("message", self.message.as_str());
+        if let Some(id) = self.divergence {
+            o.set("divergence", id);
+        }
         match &self.rewrite {
             Some(r) => {
                 let mut rj = Json::object();
@@ -174,9 +193,22 @@ impl Diagnostic {
             self.code,
             self.message
         );
+        if let Some(id) = self.divergence {
+            if let Some(d) = crate::divergence::LEDGER.iter().find(|d| d.id == id) {
+                s.push_str(&format!(" (divergence {id}: {}; {})", d.laser, d.reason));
+            } else {
+                s.push_str(&format!(" (divergence {id}: unknown ledger entry)"));
+            }
+        }
         for r in &self.related {
             let rp = sm.pos(r.span.file, r.span.start);
-            s.push_str(&format!("\n  note: {}:{}:{}: {}", sm.path(r.span.file), rp.line, rp.col, r.note));
+            s.push_str(&format!(
+                "\n  note: {}:{}:{}: {}",
+                sm.path(r.span.file),
+                rp.line,
+                rp.col,
+                r.note
+            ));
         }
         if let Some(rw) = &self.rewrite {
             s.push_str(&format!("\n  fix: {}", rw.explains));
@@ -191,8 +223,14 @@ pub fn span_json(sm: &SourceMap, span: Span) -> Json {
     let e = sm.pos(span.file, span.end);
     let mut o = Json::object();
     o.set("file", sm.path(span.file));
-    o.set("start", Json::Array(vec![Json::from(s.line as i64), Json::from(s.col as i64)]));
-    o.set("end", Json::Array(vec![Json::from(e.line as i64), Json::from(e.col as i64)]));
+    o.set(
+        "start",
+        Json::Array(vec![Json::from(s.line as i64), Json::from(s.col as i64)]),
+    );
+    o.set(
+        "end",
+        Json::Array(vec![Json::from(e.line as i64), Json::from(e.col as i64)]),
+    );
     o
 }
 
@@ -232,7 +270,52 @@ impl Diagnostics {
     /// Stable order for output: by file, then start offset, then code.
     pub fn sort(&mut self) {
         self.items.sort_by(|a, b| {
-            (a.span.file, a.span.start, a.span.end, a.code).cmp(&(b.span.file, b.span.start, b.span.end, b.code))
+            (a.span.file, a.span.start, a.span.end, a.code).cmp(&(
+                b.span.file,
+                b.span.start,
+                b.span.end,
+                b.code,
+            ))
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn divergence_is_optional_and_renders_in_both_formats() {
+        let mut sources = SourceMap::new();
+        let file = sources.add("example.lsr", ";");
+        let diagnostic = Diagnostic::error(
+            "E_UNEXPECTED_CHARACTER",
+            Span::new(file, 0, 1),
+            "no semicolons",
+        );
+        assert_eq!(diagnostic.divergence, None);
+        assert!(
+            diagnostic
+                .to_json(&sources, "revision")
+                .get("divergence")
+                .is_none()
+        );
+        assert!(!diagnostic.to_human(&sources).contains("divergence"));
+
+        let diagnostic = diagnostic.with_divergence("D001");
+        assert_eq!(
+            diagnostic
+                .to_json(&sources, "revision")
+                .get("divergence")
+                .and_then(Json::as_str),
+            Some("D001")
+        );
+        let rendered = diagnostic.to_human(&sources);
+        assert!(
+            rendered.contains("(divergence D001: newline terminates; no ;"),
+            "{rendered}"
+        );
+        assert!(rendered.contains("one spelling per construct"));
+        assert_eq!(diagnostic.code, "E_UNEXPECTED_CHARACTER");
     }
 }

@@ -21,6 +21,17 @@ impl Parser<'_> {
         let mut saw_comparison = false;
         let mut saw_range = false;
         loop {
+            if min <= 24
+                && self.at(Punct::Bang)
+                && matches!(
+                    self.tokens.get(self.pos + 1).map(|t| &t.kind),
+                    Some(TokenKind::Punct(Punct::LParen))
+                )
+                && matches!(&lhs.kind, ExprKind::Path(_) | ExprKind::Field { .. })
+            {
+                self.divergence("D008", self.span());
+                self.bump();
+            }
             if binary(self.kind()).is_some_and(|op| op.precedence() * 2 < min) {
                 break;
             }
@@ -250,6 +261,10 @@ impl Parser<'_> {
                 ExprKind::Block(self.block()?)
             }
         } else if self.eat_kw("if") {
+            if self.kw("let") {
+                self.divergence("D005", self.span());
+                return Err(());
+            }
             let cond = self.expression(false)?;
             self.newlines();
             let then = self.block()?;
@@ -518,7 +533,13 @@ impl Parser<'_> {
             self.kind(),
             TokenKind::Newline
                 | TokenKind::Eof
-                | TokenKind::Punct(Punct::RBrace | Punct::RParen | Punct::RBracket | Punct::Comma)
+                | TokenKind::Punct(
+                    Punct::RBrace
+                        | Punct::RParen
+                        | Punct::RBracket
+                        | Punct::Comma
+                        | Punct::Semicolon
+                )
         )
     }
     fn label(&mut self) -> Parsed<Option<Ident>> {
@@ -541,6 +562,9 @@ impl Parser<'_> {
         let mut stmts = vec![];
         while !self.at(Punct::RBrace) {
             let stmt = self.statement()?;
+            if self.at(Punct::Semicolon) {
+                self.statement_semicolon(&stmt);
+            }
             let mutability = match &stmt.kind {
                 StmtKind::Let { mutable, .. } => Some(*mutable),
                 _ => None,
@@ -560,7 +584,12 @@ impl Parser<'_> {
                     });
                 }
             }
-            if !self.at(Punct::RBrace) && !matches!(self.kind(), TokenKind::Newline) {
+            if !self.at(Punct::RBrace)
+                && !matches!(
+                    self.kind(),
+                    TokenKind::Newline | TokenKind::Punct(Punct::Semicolon)
+                )
+            {
                 return self.expected("newline or `}` after statement");
             }
             self.newlines();
