@@ -42,15 +42,28 @@ pipeline stage made the critical path serial, the static-rule list
 over-committed, and the prelude a blocker for the runtime lane. This revision
 adopts those findings.
 
+[observed] A second pass on the revision ([GPT](reviews/0007-v0-implementation.panel2-astra.md),
+[Claude](reviews/0007-v0-implementation.panel2-fable.md),
+[Grok](reviews/0007-v0-implementation.panel2-grok.md)) found no further
+directional flaw in the slice definition, the evaluator, or the lane cut. Two
+seats raised the same structural condition: the census is exact only if a
+parked task's bindings live in the world rather than on its thread's Rust
+stack; one of them added that the measurement must be taken at the pending
+point, not only after drain, and that cancellation must resume a parked task
+at once so the pending operation retains only its buffer and token. The
+decision table carries those amendments. Stated confidence that competent
+execution yields the slice: 89, 65, and 64.
+
 [inferred] Decisions this plan makes, each reversible by ccheever:
 
 | Decision | Choice | Why |
 |---|---|---|
 | Implementation language | Rust, stable, edition 2024 | [LLP 0005 §4](0005-two-product-inventory-and-plan-assessment.research.md#4-recommended-changes) item 9; the products and their agents are Rust; sum types and pattern matching fit a compiler. Panel: keep, 80–96 |
 | External crates | None | Builds in seconds with no network on lanes; JSON and SHA-256 are hand-written in `laser-core`. Panel: two keep, one would allow a small pinned set; kept because it is already written |
-| Execution model | A tree-walking evaluator over the checked AST and sema tables. Each task runs on its own OS thread; the world (heap arena, scheduler, trace) is passed to the running task as a baton over a channel, so exactly one thread executes at a time. `await` is a baton exchange | Removes the IR, the lowering pass, and a second semantics to keep aligned with the checker. Resumable tasks, `step`, and scripted completions still hold. The checked AST with tables is the "checked IR" [LLP 0001.003 §3](0001.003-fire-toolchain.spec.md#3-pilot) names. Bytecode returns when Pilot speed is measured to matter |
-| Heap | An index-based arena; values are plain data holding indices, so they cross the baton. No in-evaluator reference counting | Keeps the evaluator simple and makes the census below exact |
-| Retention oracle | Root reachability plus a reference-count census: after drain, simulate counts from roots and live objects to a fixpoint; objects that are unreachable but still counted are orphan cycles and fail the fixture | [LLP 0001.002 §8.7](0001.002-fire-language.spec.md#87-cycles-retention-and-what-the-program-cannot-observe) distinguishes root reachability from allocator accounting; the panel showed the root walk alone passes a leaking program |
+| Execution model | A tree-walking evaluator over the checked AST and sema tables. Each task runs on its own OS thread; the world (heap arena, per-task frame stacks, scheduler, trace) is passed to the running task as a baton over a channel, so exactly one thread executes at a time. `await` is a baton exchange. **Every Laser binding lives in its task's frames inside the world; a task's Rust stack holds no value across an exchange** (v0 restricts `await` to statement position to guarantee it) | Removes the IR, the lowering pass, and a second semantics to keep aligned with the checker. Resumable tasks, `step`, and scripted completions still hold. The checked AST with tables is the "checked IR" [LLP 0001.003 §3](0001.003-fire-toolchain.spec.md#3-pilot) names. The frames-in-world rule is what makes the census below see a parked task's roots (pass 2). Bytecode returns when Pilot speed is measured to matter |
+| Heap | An index-based arena; values are plain data holding indices, so they cross the baton. No in-evaluator reference counting | Keeps the evaluator simple and makes the census below exact, given the frames-in-world rule |
+| Cancellation timing | Cancelling a parked task makes it runnable at once with `Err(Cancelled)` at its await; the host operation stays pending but detached, retaining only its buffer and a fenced token, and is retired when it completes | [LLP 0001 §8.2](0001-fire-language-design.rfc.md#82-milestones-and-falsifiers): pending operations must not retain the application graph merely to suppress a callback |
+| Retention oracle | Root reachability plus a reference-count census taken at two points: the pending point (after close and one scheduler turn, before the scripted completion), where the retained set must be exactly the operation's buffer and token; and after drain, where no orphan cycle may remain. The census counts every stored index, including in parked frames and unreachable objects, and eliminates zero-count objects to a fixpoint | [LLP 0001.002 §8.7](0001.002-fire-language.spec.md#87-cycles-retention-and-what-the-program-cannot-observe) distinguishes root reachability from allocator accounting; pass 1 showed the root walk alone passes a leaking program, pass 2 that a post-drain census alone misses an in-flight one |
 | Static versus dynamic enforcement | Static: types, declared effects on `pub`, `uses`/`provide`, straight-line moves, the containment table, region escape, unclosed resources. Dynamic, labelled: access reservations, iterator invalidation, `Err(Closed)`, integer traps, retention. `unsupported`, labelled: closure-capture escape and view-across-await analyses beyond the straight-line cases the slice needs; Pilot refuses such programs | The M1 allowance, with the honest third mode the panel asked for. Region escape stays static ahead of M2 |
 | Library | A Rust-side builtin signature table in `laser-sema` first; `std/prelude.lsr` with `#[builtin]`/`#[intrinsic]` lands when the checker accepts it, with a test that the two agree | Takes generics and impl resolution off the runtime lane's critical path |
 | Tests | `test "name" { }` bodies run as one task under the deterministic scheduler; `await` is allowed in them; `Caps.fake()` is a test-only root of fake capabilities | The slice needs async tests with scripted completions. Panel: keep, 68–96 |
@@ -192,7 +205,7 @@ count these items; the first eight are the vertical slice and come first.
 13. Dynamic access reservation: `E_ACCESS_CONFLICT` and `E_ITER_INVALIDATED` traps, labelled dynamic.
 14. Holes: `todo` checks against its signature; a test reaching one is `incomplete`.
 15. Listener delivery: registration order; A closing B during delivery prevents B; a late completion after close invokes nothing and the trace shows the fenced `retire`.
-16. Retention: `retention` reports reachable objects from a root; the census detects a deliberately orphaned cycle; after drain the slice returns to its declared baseline.
+16. Retention: `retention` reports reachable objects from a root; the census detects a deliberately orphaned cycle; at the pending point the slice retains only the operation's buffer and token; after drain it returns to its declared baseline.
 17. Trap after partial mutation: re-entry refused, `domain` record, restart reported.
 18. Deterministic replay: the same fixture and script produce byte-identical traces twice.
 19. `examples/subscription` passes its positive tests; every counterexample above fails as named; the no-op-mutator and seeded-wrong-listener fixtures fail.
