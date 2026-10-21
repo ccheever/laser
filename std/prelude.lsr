@@ -203,8 +203,10 @@ impl Task<T> {
   #[intrinsic("task.is_done")] fn is_done(self) -> bool
 }
 
-/// Lets other runnable tasks run before this one continues.
-#[intrinsic("yield_now")] pub fn yield_now() -> Future<()> ! {async}
+/// Lets other runnable tasks run before this one continues. Cancellation is
+/// delivered here as `Err(Cancelled)`.
+/// @ref LLP 0001.002#11-async-tasks-and-cancellation — cooperative cancellation at awaits
+#[intrinsic("yield_now")] pub fn yield_now() -> Future<Result<(), Cancelled>> ! {async}
 
 // ---------------------------------------------------------------------------
 // Capabilities. Opaque, copyable values that only trusted host primitives
@@ -230,8 +232,9 @@ impl Clock {
   /// Milliseconds since the program's epoch (0 under the fake).
   #[intrinsic("clock.now")] fn now(self) -> i53 ! {io}
   /// Resolves when the clock reaches `now + ms`; the fake advances only
-  /// through `advance` or the session's `clock` operation.
-  #[intrinsic("clock.sleep")] fn sleep(self, ms: i53) -> Future<()> ! {io, async}
+  /// through `advance` or the session's `clock` operation. Cancellation
+  /// is delivered here as `Err(Cancelled)`.
+  #[intrinsic("clock.sleep")] fn sleep(self, ms: i53) -> Future<Result<(), Cancelled>> ! {io, async}
   /// Fake only: advance simulated time, delivering due sleeps in order.
   #[intrinsic("clock.advance")] fn advance(self, ms: i53) ! {io}
 }
