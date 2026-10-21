@@ -442,3 +442,38 @@ test "retention baseline" {
     assert_eq!(census.get("reachable").and_then(Json::as_i64), Some(0));
     assert_eq!(census.get("orphan_cycles").and_then(Json::as_i64), Some(0));
 }
+
+#[test]
+fn temporary_assignment_target_is_rooted_across_await() {
+    let (mut scheduler, task) = source_scheduler(
+        r#"
+object type App = { n: i53 }
+fn make() -> App { App { n: 1 } }
+test "place operand" {
+    make().n = await async { await yield_now()
+        9 }
+}
+"#,
+    );
+    scheduler.step(task).unwrap();
+    assert_eq!(
+        scheduler.world().schedule.tasks[&task].place_operands.len(),
+        1
+    );
+    assert!(
+        scheduler
+            .world()
+            .census()
+            .get("reachable")
+            .and_then(Json::as_i64)
+            .unwrap()
+            >= 2
+    );
+    scheduler.run_until_idle().unwrap();
+    assert!(scheduler.result(task).unwrap().is_ok());
+    assert!(
+        scheduler.world().schedule.tasks[&task]
+            .place_operands
+            .is_empty()
+    );
+}

@@ -141,9 +141,12 @@ impl Evaluator<'_> {
                     None
                 };
                 self.temp_push(old.unwrap_or(Value::Unit));
+                self.hold_place(place);
                 let value = self.expr(value);
+                let place = self.take_place();
                 let old = self.temp_pop().unwrap_or(Value::Unit);
                 let value = value?;
+                let place = place.expect("assignment target in world");
                 let value = if let Some(op) = op {
                     self.binary(*op, old, value)?
                 } else {

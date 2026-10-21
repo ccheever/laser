@@ -41,6 +41,7 @@ pub struct TaskRecord {
     pub roots: Vec<HeapRef>,
     pub frames: Vec<Environment>,
     pub operands: Vec<Value>,
+    pub place_operands: Vec<crate::place::Place>,
     pub start: Option<FutureKind>,
 }
 
@@ -118,6 +119,7 @@ impl World {
                 roots,
                 frames: vec![],
                 operands: vec![],
+                place_operands: vec![],
                 start: None,
             },
         );
@@ -468,6 +470,7 @@ impl Scheduler {
         record.roots.clear();
         record.frames.clear();
         record.operands.clear();
+        record.place_operands.clear();
         record.start = None;
         record.delivery = None;
         record.waiting = None;

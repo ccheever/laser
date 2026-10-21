@@ -34,9 +34,12 @@ impl Evaluator<'_> {
                 let place = self.base_place(base)?;
                 let value = self.cx.world().read(&place)?;
                 self.temp_push(value);
+                self.hold_place(place);
                 let key = self.expr(index);
+                let place = self.take_place();
                 let value = self.temp_pop().unwrap_or(Value::Unit);
                 let key = key?;
+                let place = place.expect("index base in world");
                 let projection = if let Value::Map(xs) = &value {
                     let key = match self.cx.world().heap.search(xs, &key)? {
                         Ok(i) => xs[i].0.clone(),

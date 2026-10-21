@@ -545,6 +545,9 @@ impl World {
             for place in task.frames.iter().flatten().flat_map(|f| f.values()) {
                 place.references(&mut roots);
             }
+            for place in &task.place_operands {
+                place.references(&mut roots);
+            }
             for value in &task.operands {
                 value.references(&mut roots);
             }

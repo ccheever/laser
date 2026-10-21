@@ -123,6 +123,16 @@ impl<'a> Evaluator<'a> {
             self.task_mut().frames.pop();
         }
     }
+    fn hold_place(&mut self, place: Place) {
+        self.task_mut().place_operands.push(place);
+    }
+    fn take_place(&mut self) -> Option<Place> {
+        if self.cx.world.is_some() {
+            self.task_mut().place_operands.pop()
+        } else {
+            None
+        }
+    }
     fn operand(&self, index: usize) -> &Value {
         &self.task().operands[index]
     }
