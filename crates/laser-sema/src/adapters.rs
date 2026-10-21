@@ -27,6 +27,26 @@ impl Checker<'_> {
         self.trait_records.insert(d, fns);
     }
     pub fn finish_adapters(&mut self) {
+        // Generated constructors are parented on the trait too. Freeze the source
+        // requirements before creating any constructor for any implementation.
+        let requirements = self
+            .trait_records
+            .keys()
+            .map(|trait_| {
+                let mut methods = self
+                    .tables
+                    .fn_sigs
+                    .keys()
+                    .copied()
+                    .filter(|d| {
+                        self.tables.def(*d).parent == Some(*trait_)
+                            && !self.tables.generated_bodies.contains_key(d)
+                    })
+                    .collect::<Vec<_>>();
+                methods.sort();
+                (*trait_, methods)
+            })
+            .collect::<std::collections::HashMap<_, _>>();
         for (trait_, receiver, methods, span) in self.trait_impls.clone() {
             let Some(fns) = self.trait_records.get(&trait_).copied() else {
                 continue;
@@ -39,15 +59,7 @@ impl Checker<'_> {
             }
             let mut fields = vec![];
             let mut chosen = vec![];
-            let mut requirements = self
-                .tables
-                .fn_sigs
-                .keys()
-                .copied()
-                .filter(|d| self.tables.def(*d).parent == Some(trait_))
-                .collect::<Vec<_>>();
-            requirements.sort();
-            for required in requirements {
+            for &required in &requirements[&trait_] {
                 let name = self.tables.def(required).name.clone();
                 let Some(method) = methods
                     .iter()
@@ -105,7 +117,8 @@ impl Checker<'_> {
                     capabilities: signature.uses.clone(),
                     unknown: false,
                 });
-                let mut ty = self.sig_ty(&signature);
+                // @ref LLP 0001.019#4-reusable-interfaces-seven-facets-hashed-with-authority-on-function-types — every receiver shares the trait's callable contract
+                let mut ty = required_type;
                 if let Ty::Fn { uses, .. } = &mut ty {
                     *uses = (!footprint.unknown).then_some(footprint.capabilities);
                 }

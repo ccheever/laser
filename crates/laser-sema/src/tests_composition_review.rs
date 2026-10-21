@@ -46,3 +46,37 @@ fn fresh_storage_is_preserved_in_origin_branch_unions() {
     let (_, d) = checked("fn good(p:bytes,b:bool)->[]u8 @p {let mut x=p\n if b {x=p}\n x.view()}");
     clean(&d);
 }
+
+#[test]
+fn trait_adapter_contracts_survive_multiple_implementations() {
+    let prefix = "trait Ping {fn ping(self) ! {io}}\nvalue type Loud={out:Console}\nvalue type Quiet={n:i53}\n";
+    let loud = "impl Ping for Loud {fn ping(self) ! {io} {self.out.print(\"hello\")}}\n";
+    let quiet = "impl Ping for Quiet {fn ping(self) ! {} {}}\n";
+    for impls in [format!("{loud}{quiet}"), format!("{quiet}{loud}")] {
+        let (t, d) = checked(&format!("{prefix}{impls}"));
+        clean(&d);
+        let fns = decl(&t, "Ping");
+        let fns = t
+            .defs
+            .iter()
+            .position(|d| d.parent == Some(fns) && d.name == "Fns")
+            .unwrap();
+        assert!(
+            matches!(&t.fields[&DefId(fns as u32)][0].1, Ty::Fn {effects,..} if effects.contains(Effect::Io))
+        );
+        let (_, d) = checked(&format!(
+            "{prefix}{impls}fn run(own x:Loud) ! {{}} {{let p=Ping.of(x)\n p.ping()}}"
+        ));
+        has(&d, "E_EFFECT_NOT_DECLARED");
+        assert!(!codes(&d).contains(&"E_NO_METHOD"));
+    }
+}
+
+#[test]
+fn trait_adapter_fields_keep_the_declared_effect_row() {
+    let (t, _) = checked(
+        "trait Ping {fn ping(self) ! {io}}\nvalue type A={n:i53}\nvalue type B={n:i53}\nimpl Ping for A {fn ping(self) ! {io} {}}\nimpl Ping for B {fn ping(self) ! {} {}}",
+    );
+    let fns = DefId(t.defs.iter().position(|d| d.name == "Fns").unwrap() as u32);
+    assert!(matches!(&t.fields[&fns][0].1, Ty::Fn {effects,..} if effects.contains(Effect::Io)));
+}
