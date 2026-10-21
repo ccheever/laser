@@ -232,6 +232,9 @@ impl Parser<'_> {
         Ok(args)
     }
     pub(super) fn path(&mut self) -> Parsed<Path> {
+        self.type_path(false)
+    }
+    fn type_path(&mut self, shaping_source: bool) -> Parsed<Path> {
         let start = self.span();
         let mut segments = vec![];
         loop {
@@ -239,7 +242,7 @@ impl Parser<'_> {
             let args = self.type_args(false)?;
             segments.push(PathSegment { name, args });
             // A declaration's selection suffix is not part of its source path.
-            if self.shape_suffix().is_some()
+            if (shaping_source && self.shape_suffix().is_some())
                 || (!self.eat(Punct::Dot) && !self.eat(Punct::ColonColon))
             {
                 break;
@@ -276,9 +279,17 @@ impl Parser<'_> {
         Ok((types, comma))
     }
     pub(super) fn type_with_effects(&mut self, allow_effects: bool) -> Parsed<Type> {
-        self.type_with_origin(allow_effects, true)
+        self.type_with_origin(allow_effects, true, false)
     }
-    fn type_with_origin(&mut self, allow_effects: bool, allow_at: bool) -> Parsed<Type> {
+    pub(super) fn declaration_type(&mut self) -> Parsed<Type> {
+        self.type_with_origin(true, true, true)
+    }
+    fn type_with_origin(
+        &mut self,
+        allow_effects: bool,
+        allow_at: bool,
+        shaping_source: bool,
+    ) -> Parsed<Type> {
         // @ref LLP 0001.002#45-functions-closures-and-effects — the declaration owns its row.
         // An ungrouped return type leaves `! {…}` and `uses` for the enclosing function:
         // `fn f() -> fn() ! {io}` declares f's effects. Grouping resets that
@@ -323,7 +334,7 @@ impl Parser<'_> {
                 let mutable = self.eat_kw("mut");
                 TypeKind::View {
                     mutable,
-                    elem: Box::new(self.type_with_origin(allow_effects, false)?),
+                    elem: Box::new(self.type_with_origin(allow_effects, false, false)?),
                 }
             } else {
                 let len = match self.kind() {
@@ -337,7 +348,7 @@ impl Parser<'_> {
                 self.expect(Punct::RBracket)?;
                 TypeKind::Array {
                     len,
-                    elem: Box::new(self.type_with_origin(allow_effects, false)?),
+                    elem: Box::new(self.type_with_origin(allow_effects, false, false)?),
                 }
             }
         } else if self.eat(Punct::LParen) {
@@ -376,7 +387,7 @@ impl Parser<'_> {
                 uses,
             }
         } else {
-            TypeKind::Path(self.path()?)
+            TypeKind::Path(self.type_path(shaping_source)?)
         };
         let mut ty = Type {
             id: NodeId::DUMMY,

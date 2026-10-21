@@ -238,6 +238,19 @@ fn patch_in_an_expression_is_an_ordinary_record_path() {
 }
 
 #[test]
+fn patch_paths_remain_ordinary_in_impls_and_record_patterns() {
+    for source in [
+        "impl model.patch { fn inspect(self) {} }",
+        "fn f(x: T) { match x { model.patch { field } => field } }",
+        "fn f(x: T) { let model.patch { field } = x }",
+        "value type Edit = model.patch.patch { field }",
+        "value type Card = model.patch.{ field }",
+    ] {
+        roundtrip(source);
+    }
+}
+
+#[test]
 fn enum_payload_fields_preserve_bounded_callbacks() {
     let source = "enum E { V((fn() uses clock), i53) }";
     roundtrip(source);

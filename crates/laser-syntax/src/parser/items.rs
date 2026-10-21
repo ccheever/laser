@@ -323,7 +323,7 @@ impl Parser<'_> {
             if self.at(Punct::LBrace) {
                 TypeDef::Record(self.fields()?)
             } else {
-                let ty = self.ty()?;
+                let ty = self.declaration_type()?;
                 if let Some(patch) = self.shape_suffix() {
                     let TypeKind::Path(source) = ty.kind else {
                         return self.expected("source type path before a projection or patch");
