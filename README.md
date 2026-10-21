@@ -10,9 +10,14 @@ records the rename from Fire and the tool names.
 An agent-native language with concrete targets: **replace Rust and TypeScript
 in exact2 and snapback4, and build Exposé-owned operating-system software**.
 Broader use across our software is a later ambition.
-**v0 exists** (2026-10-21): a checker and the Pilot interpreter for the
-first product slice, with 59 conformance fixtures and two example programs;
-see [LLP 0007](llp/0007-v0-implementation.plan.md) for what is in and out.
+**v0 exists** (2026-10-21, three iterations in one day): a checker and the
+Pilot interpreter for the first product slice, the 2026-10-21 amendments
+(record forms, explicit discards, accountable outcomes, capabilities, JSON and
+`Schema`), and the composition improvements of
+[LLP 0001.019](llp/0001.019-six-composition-improvements.rfc.md) (`read`
+mode, `@p` view results, projections and patches, interface summaries, child
+instances), with over 130 conformance fixtures and five example packages; see
+[LLP 0007](llp/0007-v0-implementation.plan.md) for what is in and out.
 
 Laser aims to make everyday application code easy to write and change while
 preserving the control needed for runtimes, storage engines, and hot paths:
