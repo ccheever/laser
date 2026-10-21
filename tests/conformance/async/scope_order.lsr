@@ -2,6 +2,7 @@
 //! expect: ok
 //! note: LLP 0007 item 8; LLP 0001.002 §11: child cancellation precedes scope close.
 //! note: Inspected child cancel and end before its task resource and scope resource close, then passed handle assertion.
+//! note: Reverified root-resource close and final retention(after-drain): reachable=0, orphan_cycles=0, pending_ops=0, pending_retained=[].
 
 test "scope exit order" {
   let caps = Caps.fake()

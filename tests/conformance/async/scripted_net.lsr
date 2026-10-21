@@ -2,6 +2,7 @@
 //! expect: ok
 //! note: LLP 0007 items 7–8; LLP 0001.002 §11: explicit completions and child join.
 //! note: Inspected fetch, pending check, respond(200), child resume/end and passed nested Result/status assertions.
+//! note: Reverified root-resource close and final retention(after-drain): reachable=0, orphan_cycles=0, pending_ops=0, pending_retained=[].
 
 test "scripted fetch" {
   let caps = Caps.fake()

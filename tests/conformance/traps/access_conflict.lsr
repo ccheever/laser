@@ -2,6 +2,7 @@
 //! expect: trap E_ACCESS_CONFLICT
 //! note: LLP 0007 item 13; LLP 0001.002 §8.3: aliased mutation fails before invalidation.
 //! note: Inspected E_ACCESS_CONFLICT before the reserved view can be invalidated, matching diagnostic and run trap.
+//! note: Reverified trap epilogue without root-resource close and final retention(after-drain): reachable=0, orphan_cycles=0, pending_ops=0, pending_retained=[].
 
 object type Buffer = { xs: List<i53> }
 fn read_then_call(xs: []i53, f: fn() ! {alloc}) { f()

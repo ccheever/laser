@@ -2,6 +2,7 @@
 //! expect: error E_CLOSURE_CAPTURES_VIEW
 //! expect: error E_UNSUPPORTED
 //! status: unverified
+//! note: Defect in laser-sema/src/ownership.rs: check emits E_UNSUPPORTED at await but omits E_CLOSURE_CAPTURES_VIEW for the branch closure capturing xs.
 //! note: LLP 0007 item 10: the escaping branch closure captures xs; unsupported analysis cannot replace E_CLOSURE_CAPTURES_VIEW.
 
 async fn work(xs: []i53, flag: bool) {

@@ -2,6 +2,7 @@
 //! expect: ok
 //! note: LLP 0007 item 19: a newer generation wins even when the stale sequence is higher.
 //! note: Inspected task end and passed test after new and stale writes; the source asserts the retained value is new.
+//! note: Reverified root-resource close and final retention(after-drain): reachable=0, orphan_cycles=0, pending_ops=0, pending_retained=[].
 
 object type State = { generation: i53, value: string }
 fn update(state: State, generation: i53, value: string) {

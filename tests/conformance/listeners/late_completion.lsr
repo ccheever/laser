@@ -2,6 +2,7 @@
 //! expect: ok
 //! note: LLP 0007 item 15: the completion checks logical close before delivery.
 //! note: Inspected fetch/respond, child end and no Console.print after logical close; passed empty-output assertion.
+//! note: Reverified root-resource close and final retention(after-drain): reachable=0, orphan_cycles=0, pending_ops=0, pending_retained=[].
 
 object type Listener = { open: bool }
 test "late completion" {

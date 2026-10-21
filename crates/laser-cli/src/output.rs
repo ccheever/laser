@@ -58,6 +58,23 @@ impl<'a> Output<'a> {
 }
 fn human_record(value: &Json) -> String {
     let field = |key| value.get(key).and_then(Json::as_str).unwrap_or("");
+    // @ref LLP 0001.003#32-the-trace — keep every event and its task visible in human output
+    if let (Some(task), Some(seq)) = (value.get("task"), value.get("seq")) {
+        let fields = value
+            .as_object()
+            .unwrap_or_default()
+            .iter()
+            .filter(|(key, _)| !matches!(key.as_str(), "kind" | "task" | "seq" | "revision"))
+            .map(|(key, value)| format!("{key}={}", human_value(value)))
+            .collect::<Vec<_>>()
+            .join(", ");
+        return format!(
+            "{} task {} (seq {}): {fields}",
+            field("kind"),
+            human_value(task),
+            human_value(seq)
+        );
+    }
     match field("kind") {
         "summary" if field("command") == "test" => format!(
             "test: {} passed, {} failed, {} error(s)",
@@ -103,9 +120,66 @@ fn human_record(value: &Json) -> String {
         _ => value.to_string_compact(),
     }
 }
+
+fn human_value(value: &Json) -> String {
+    match value {
+        Json::Null => "none".into(),
+        Json::Object(fields) => format!(
+            "({})",
+            fields
+                .iter()
+                .map(|(key, value)| format!("{key}={}", human_value(value)))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+        Json::Array(items) => format!(
+            "[{}]",
+            items.iter().map(human_value).collect::<Vec<_>>().join(", ")
+        ),
+        // Quoting strings also escapes embedded newlines so one event stays on one line.
+        value => value.to_string_compact(),
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn traces_render_one_prose_line_without_changing_json_bytes() {
+        for kind in [
+            "value",
+            "error",
+            "trap",
+            "domain",
+            "effect",
+            "notify",
+            "resource",
+            "retire",
+            "task",
+            "region",
+            "promote",
+            "retention",
+            "enforcement",
+        ] {
+            let text = format!(
+                r#"{{"kind":"{kind}","task":2,"seq":7,"action":"close","detail":{{"message":"first\nsecond","ids":[1,null]}},"revision":"sha256:fixture"}}"#
+            );
+            let value = Json::parse(&text).unwrap();
+            let mut bytes = Vec::new();
+            Output::new(&mut bytes, false).emit(value.clone());
+            assert_eq!(String::from_utf8(bytes).unwrap(), format!("{text}\n"));
+            let mut bytes = Vec::new();
+            Output::new(&mut bytes, true).emit(value);
+            let human = String::from_utf8(bytes).unwrap();
+            assert_eq!(human.lines().count(), 1);
+            assert_eq!(
+                human,
+                format!(
+                    "{kind} task 2 (seq 7): action=\"close\", detail=(message=\"first\\nsecond\", ids=[1, none])\n"
+                )
+            );
+        }
+    }
+
     #[test]
     fn diagnostic_json_and_human_include_the_location() {
         let mut sm = SourceMap::new();

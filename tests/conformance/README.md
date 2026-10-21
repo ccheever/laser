@@ -1,7 +1,7 @@
 # Conformance fixtures
 
 [observed] `cargo test -p laser-cli --test conformance -- --nocapture` executes
-all 59 `.lsr` fixtures under this directory: 53 verified passing, six unverified,
+all 59 `.lsr` fixtures under this directory: 58 verified passing, one unverified,
 zero verified failures. Unverified fixtures execute and their full mismatches
 are printed together at the end. They never count as verified passes.
 `laser --list-fixtures` returns the area/name/mode/expect inventory and counts.
@@ -11,6 +11,9 @@ Only error expectations may repeat. `error CODE@line:col` checks one-based
 Unicode scalar coordinates. Errors are a multiset: missing, extra and repeated
 diagnostics are checked. Position-constrained expectations match first.
 Warnings cannot satisfy an error expectation; usage exit 2 cannot satisfy one.
+`failed` requires exit 1 and a failed run/test result. The orphan-cycle goldens
+also pin the census fields and failure message; a census record alone cannot
+satisfy the terminal-result expectation.
 
 For `run` and `test`, the sibling `.expected.jsonl` compares all ordered records,
 ignoring object key order and only top-level `revision` and `elapsed_ms`.
@@ -32,14 +35,21 @@ seeded reversed-listener fixture prints B then A and must fail its assertion.
 
 | Fixture | Missing evidence or observed mismatch |
 | --- | --- |
-| `listeners/registration_order` | Pilot traps on `clone` before delivering listeners. |
-| `traps/iteration_safe` | Pilot traps on `clone` before independent-list mutation. |
 | `views/unsupported_analysis` | Checker emits `E_UNSUPPORTED` but misses required `E_CLOSURE_CAPTURES_VIEW`. |
-| `retention/break_cycle` | No heap census establishing cycle reclamation. |
-| `retention/detach` | Source assertions pass, but no census of released captures. |
-| `retention/orphan_cycle` | Run succeeds, but no census establishing an orphan cycle. |
 
-Their unfinished goldens are retained instead of accepting incomplete evidence.
+[observed] All 41 runtime goldens across this corpus and the subscription
+negatives were reverified after the Pilot reconciliation. Notes identify the
+records inspected, including root-resource close and the final census. Fatal
+traps skip root close. Cancellation is delivered at the parked await; the
+child's returned `Err(Cancelled)` is inside a successful join result.
+
+[observed] Retention goldens pin `reachable`, `orphan_cycles`, `orphan_objects`,
+`pending_ops`, `pending_retained` and named roots. `break_cycle` drains to zero
+reachable objects and zero orphan cycles. `detach` measures 2 reachable at
+baseline, 7 attached, 4 after detachment with the client still live, 2 after its
+block, and 0 after runner drain, with zero orphan cycles throughout.
+`orphan_cycle` has zero reachable objects but one orphan cycle containing an
+object, a captured local and a closure; the census makes the run fail.
 
 The acceptance items of LLP 0007 covered here are:
 

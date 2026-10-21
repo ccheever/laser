@@ -2,6 +2,7 @@
 //! expect: trap E_ACCESS_CONFLICT
 //! note: LLP 0001.002 §§8.3, 17.1: a second handle mutates a reserved buffer.
 //! note: Inspected E_ACCESS_CONFLICT before the reserved view can be invalidated, matching diagnostic and run trap.
+//! note: Reverified trap epilogue without root-resource close and final retention(after-drain): reachable=0, orphan_cycles=0, pending_ops=0, pending_retained=[].
 
 object type Buffer = { rows: List<i53> }
 fn invoke(rows: []i53, callback: fn() ! {alloc}) {

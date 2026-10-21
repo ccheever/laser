@@ -2,6 +2,7 @@
 //! expect: ok
 //! note: LLP 0007 item 12; LLP 0001.002 §8.8: an ended handle returns Err(Closed).
 //! note: Inspected scope close followed by err_closed, no child spawn, and passed Err(Closed) arm.
+//! note: Reverified root-resource close and final retention(after-drain): reachable=0, orphan_cycles=0, pending_ops=0, pending_retained=[].
 
 test "ended handle" {
   let scope = Scope.new()

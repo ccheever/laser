@@ -17,32 +17,31 @@ then closes the task. The spawning scope owns the eventual drain. A task-local
 `RegistrationGuard` handles scope cancellation. Empty watches are removed;
 old cleanup is fenced before a replacement can be installed. Closed entries
 remaining in a live watch hold empty callbacks and are excluded from counts.
-The explicit snapshot loop avoids Pilot's currently unsupported `clone`
-dispatch without changing the delivery order or sharing behavior.
+The explicit snapshot loop copies registration handles in delivery order.
 
 [observed] `laser check examples/subscription/client.lsr
 examples/subscription/tests.lsr` passes. `laser run` of a package containing
-only those files passes. Its ten tests produce nine passes and one trap:
-`retention census at pending point and after drain` reaches unsupported
-`trace.census`. The nine passing tests cover registration order, repeated
-updates, late completion, A closing B, old generations, ended scopes, explicit
+only those files passes. All ten tests pass. They cover registration order,
+repeated updates, late completion, A closing B, old generations, ended scopes, explicit
 completion retirement, independent shared-listener registrations and generation
-changes during delivery. Heap-retention correctness remains unverified.
+changes during delivery, and retention at the pending point and after drain.
 
 [observed] A directory argument includes every `.lsr` below it, including
 intentional negatives. To run the positive package, copy `package.json`,
 `client.lsr` and `tests.lsr` into an isolated directory and run `laser test`
 there. No manifest exclusion rules have been added. The negative corpus runner
-executes all ten counterexamples: nine verified passing expectations, one
-unverified orphan-cycle census. The no-op mutator returns successfully but
-prints the wrong post-state digest. The reversed listener must fail its test.
+executes all ten counterexamples with verified passing expectations. The orphan
+cycle fails the run through its after-drain census. The no-op mutator returns
+successfully but prints the wrong post-state digest. The reversed listener must fail its test.
 The late-completion negative explicitly cancels the task, releases its host
 completion later and checks the `retire` trace.
 
-[observed] Two Pilot limitations matter for integration: `trace.census` is
-missing, and current task close suspends to join even though its prelude
-signature is synchronous. The source follows the pass-2 contract; these runtime
-gaps are recorded in `REPORT.md`. The paired session script remains unverified
-because the public Pilot session API is absent. Pending operations must retain
-only their buffer/token before completion; after drain the census must return
-to baseline without orphan cycles. Listener counts alone cannot establish that.
+[observed] The CLI integration test pins four retention records: baseline has
+2 reachable objects; pending has 10 with one operation whose named fake root set
+retains exactly a buffer and token; after the subscription block it returns to
+2; runner drain leaves 0. All four have zero orphan cycles. Client and scope
+bindings are still live at the pending point, so total reachability includes
+them. The child ends before the pending census; the later completion emits
+`retire` with `completed-after-close`. Task close requests cancellation and
+detaches synchronously; the scope owns later joining. The paired session script
+remains unverified because the public Pilot session API is absent.

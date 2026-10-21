@@ -319,6 +319,181 @@ fn host_console_is_json_effect_and_follows_human_run_record() {
 }
 
 #[test]
+fn run_and_test_render_each_trace_record_as_prose() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for (mode, fixture) in [
+        ("run", "tests/conformance/regions/promote.lsr"),
+        ("test", "tests/conformance/async/scripted_net.lsr"),
+    ] {
+        let path = root.join(fixture);
+        let json = laser(&[mode, path.to_str().unwrap()]);
+        let human = laser(&[mode, path.to_str().unwrap(), "--human"]);
+        assert!(json.status.success() && human.status.success());
+        let records = lines(&json.stdout);
+        let text = String::from_utf8(human.stdout).unwrap();
+        let prose = text.lines().collect::<Vec<_>>();
+        assert_eq!(prose.len(), records.len());
+        for (record, line) in records.iter().zip(prose) {
+            assert!(!line.starts_with('{'), "{line}");
+            if let Some(seq) = record.get("seq").and_then(Json::as_i64) {
+                let task = record.get("task").and_then(Json::as_i64).unwrap();
+                assert!(line.starts_with(&format!(
+                    "{} task {task} (seq {seq}): ",
+                    field(record, "kind")
+                )));
+                for (key, _) in record.as_object().unwrap() {
+                    if !matches!(key.as_str(), "kind" | "task" | "seq" | "revision") {
+                        assert!(line.contains(&format!("{key}=")), "{line}");
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn oracle_suites_pass_and_subscription_pins_pending_and_drained_retention() {
+    let dir = Temp::new();
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+    for name in ["client.lsr", "tests.lsr", "package.json"] {
+        std::fs::copy(root.join("subscription").join(name), dir.0.join(name)).unwrap();
+    }
+    for (path, count) in [(&dir.0, 10), (&root.join("key_encoder"), 4)] {
+        let result = laser(&["test", path.to_str().unwrap()]);
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stdout)
+        );
+        let records = lines(&result.stdout);
+        let summary = records.last().unwrap();
+        assert_eq!(summary.get("passed").and_then(Json::as_i64), Some(count));
+        assert_eq!(summary.get("failed").and_then(Json::as_i64), Some(0));
+        assert_eq!(summary.get("errors").and_then(Json::as_i64), Some(0));
+        if count != 10 {
+            continue;
+        }
+        let start = records
+            .iter()
+            .position(|r| field(r, "label") == "baseline")
+            .unwrap();
+        let censuses = records[start..]
+            .iter()
+            .filter(|r| field(r, "kind") == "retention")
+            .collect::<Vec<_>>();
+        assert_eq!(censuses.len(), 4);
+        for (record, label, reachable, pending) in [
+            (censuses[0], "baseline", 2, 0),
+            (censuses[1], "pending", 10, 1),
+            (censuses[2], "after-drain", 2, 0),
+            (censuses[3], "after-drain", 0, 0),
+        ] {
+            assert_eq!(field(record, "label"), label);
+            assert_eq!(
+                record.get("reachable").and_then(Json::as_i64),
+                Some(reachable)
+            );
+            assert_eq!(record.get("orphan_cycles").and_then(Json::as_i64), Some(0));
+            assert_eq!(
+                record
+                    .get("orphan_objects")
+                    .unwrap()
+                    .as_array()
+                    .unwrap()
+                    .len(),
+                0
+            );
+            assert_eq!(
+                record.get("pending_ops").and_then(Json::as_i64),
+                Some(pending)
+            );
+            let retained = record.get("pending_retained").unwrap().as_array().unwrap();
+            let roots = record
+                .get("root_sets")
+                .unwrap()
+                .get("fake_net_pending")
+                .unwrap()
+                .as_array()
+                .unwrap();
+            if pending == 1 {
+                assert_eq!(retained, &[Json::from("buffer"), Json::from("token")]);
+                assert_eq!(roots.len(), 2);
+            } else {
+                assert!(retained.is_empty() && roots.is_empty());
+            }
+        }
+        let pending = &records[start..];
+        let child_end = pending
+            .iter()
+            .position(|r| {
+                field(r, "kind") == "task"
+                    && field(r, "action") == "end"
+                    && r.get("id").and_then(Json::as_i64) == Some(1)
+            })
+            .unwrap();
+        let census = pending
+            .iter()
+            .position(|r| field(r, "label") == "pending")
+            .unwrap();
+        let retire = pending
+            .iter()
+            .position(|r| {
+                field(r, "kind") == "retire" && field(r, "outcome") == "completed-after-close"
+            })
+            .unwrap();
+        assert!(child_end < census && census < retire);
+    }
+}
+
+#[test]
+fn orphan_census_fails_both_run_and_test_without_a_trap() {
+    let dir = Temp::new();
+    let path = dir.file(
+        "orphan.lsr",
+        r#"
+object type Node = { callback: Option<fn()> }
+fn orphan() {
+  let node = Node { callback: None }
+  node.callback = Some(|| { let retained = node })
+}
+fn main(caps: Caps) { orphan() }
+test "orphan fails" { orphan() }
+"#,
+    );
+    for mode in ["run", "test"] {
+        let result = laser(&[mode, path.to_str().unwrap()]);
+        assert_eq!(result.status.code(), Some(1));
+        let records = lines(&result.stdout);
+        assert!(!records.iter().any(|r| field(r, "kind") == "trap"));
+        assert!(
+            records
+                .iter()
+                .any(|r| field(r, "kind") == mode && field(r, "status") == "failed")
+        );
+        let census = records
+            .iter()
+            .find(|r| field(r, "label") == "after-drain")
+            .unwrap();
+        assert_eq!(census.get("reachable").and_then(Json::as_i64), Some(0));
+        assert_eq!(census.get("orphan_cycles").and_then(Json::as_i64), Some(1));
+        assert_eq!(
+            census
+                .get("orphan_objects")
+                .unwrap()
+                .as_array()
+                .unwrap()
+                .len(),
+            3
+        );
+        assert!(
+            records
+                .iter()
+                .any(|r| field(r, "kind") == "retention" && field(r, "status") == "failed")
+        );
+    }
+}
+
+#[test]
 fn formatter_uses_syntax_ids_avoids_renamed_collisions_and_refuses_duplicates() {
     let dir = Temp::new();
     let path = dir.file("ids.lsr", "fn old() {}\n");

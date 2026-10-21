@@ -19,7 +19,8 @@
 {"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0}
 {"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null}
 {"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null}
-{"kind":"trap","task":0,"seq":5,"site":{"file":0,"start":482,"end":501},"code":"E_ACCESS_CONFLICT","message":"write conflicts with an active object-rooted view","domain":"program","generation":0}
+{"kind":"trap","task":0,"seq":5,"site":{"file":0,"start":645,"end":664},"code":"E_ACCESS_CONFLICT","message":"write conflicts with an active view","domain":"program","generation":0}
 {"kind":"task","task":0,"seq":6,"id":0,"action":"end","scope":null}
-{"kind":"diagnostic","code":"E_ACCESS_CONFLICT","severity":"error","span":{"file":"access_conflict.lsr","start":[14,26],"end":[14,45]},"message":"write conflicts with an active object-rooted view","rewrite":null,"related":[],"why":"laser why E_ACCESS_CONFLICT"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":8,"orphan_cycles":0,"orphan_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[]}}
+{"kind":"diagnostic","code":"E_ACCESS_CONFLICT","severity":"error","span":{"file":"access_conflict.lsr","start":[15,26],"end":[15,45]},"message":"write conflicts with an active view","rewrite":null,"related":[],"why":"laser why E_ACCESS_CONFLICT"}
 {"kind":"run","status":"trap"}

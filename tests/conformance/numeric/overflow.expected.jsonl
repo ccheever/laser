@@ -19,7 +19,8 @@
 {"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0}
 {"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null}
 {"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null}
-{"kind":"trap","task":0,"seq":5,"site":{"file":0,"start":270,"end":275},"code":"E_OVERFLOW","message":"result outside i53 range","domain":"program","generation":0}
+{"kind":"trap","task":0,"seq":5,"site":{"file":0,"start":433,"end":438},"code":"E_OVERFLOW","message":"result outside i53 range","domain":"program","generation":0}
 {"kind":"task","task":0,"seq":6,"id":0,"action":"end","scope":null}
-{"kind":"diagnostic","code":"E_OVERFLOW","severity":"error","span":{"file":"overflow.lsr","start":[7,2],"end":[7,7]},"message":"result outside i53 range","rewrite":null,"related":[],"why":"laser why E_OVERFLOW"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":3,"orphan_cycles":0,"orphan_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[]}}
+{"kind":"diagnostic","code":"E_OVERFLOW","severity":"error","span":{"file":"overflow.lsr","start":[8,2],"end":[8,7]},"message":"result outside i53 range","rewrite":null,"related":[],"why":"laser why E_OVERFLOW"}
 {"kind":"run","status":"trap"}

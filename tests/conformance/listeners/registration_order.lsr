@@ -1,7 +1,8 @@
 //! mode: test
 //! expect: ok
 //! note: LLP 0007 item 15: delivery uses registration order, never reverse order.
-//! status: unverified
+//! note: Inspected Console.print digests for A then B, no clone/callable-field trap, and passed ordered-output assertion.
+//! note: Reverified root-resource close and final retention(after-drain): reachable=0, orphan_cycles=0, pending_ops=0, pending_retained=[].
 
 object type Listener = { open: bool, callback: fn() ! {io} }
 fn deliver(listeners: List<Listener>) {

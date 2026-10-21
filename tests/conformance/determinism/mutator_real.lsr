@@ -2,6 +2,7 @@
 //! expect: ok
 //! note: LLP 0001.003 §3.2: a unit-returning mutator changes observable post-state.
 //! note: Inspected host Console.print with the independently computed SHA-256 of 1, task end, unit value and run ok.
+//! note: Reverified root-resource close and final retention(after-drain): reachable=0, orphan_cycles=0, pending_ops=0, pending_retained=[].
 
 object type State = { count: i53 }
 fn mutate(state: State) { state.count += 1 }

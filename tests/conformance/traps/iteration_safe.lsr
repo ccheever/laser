@@ -1,7 +1,8 @@
 //! mode: run
 //! expect: ok
 //! note: LLP 0007 item 13; LLP 0001.002 §5: iterating a copy avoids invalidation.
-//! status: unverified
+//! note: Inspected task end, unit value and run ok after cloning the list and asserting the independently mutated owner has length 2.
+//! note: Reverified root-resource close and final retention(after-drain): reachable=0, orphan_cycles=0, pending_ops=0, pending_retained=[].
 
 fn main(caps: Caps) { let mut xs = [1]
  let copy = xs.clone()

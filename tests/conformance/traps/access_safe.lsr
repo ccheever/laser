@@ -2,6 +2,7 @@
 //! expect: ok
 //! note: LLP 0007 item 13; LLP 0001.002 §8.3: mutation after a read is safe.
 //! note: Inspected task end, unit value and run ok after the nonoverlapping object access assertion.
+//! note: Reverified root-resource close and final retention(after-drain): reachable=0, orphan_cycles=0, pending_ops=0, pending_retained=[].
 
 object type Buffer = { xs: List<i53> }
 fn main(caps: Caps) { let b = Buffer { xs: [1] }
