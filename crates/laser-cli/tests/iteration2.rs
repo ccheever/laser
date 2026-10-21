@@ -729,42 +729,38 @@ pub fn answer(read n: i53, own callback: fn(i53) -> i53 ! {} uses clock) -> i53 
     assert_eq!(
         keys,
         [
-            "authority",
-            "callback_retention",
+            "types_and_bounds",
             "effects",
-            "obligations",
-            "ownership_and_access",
             "requirements",
-            "types_and_bounds"
+            "ownership_and_access",
+            "callback_retention",
+            "authority",
+            "obligations"
         ]
     );
     let mut hash = laser_core::sha256::Sha256::new();
-    hash.update(facets.to_string_compact().as_bytes());
+    // Hash the checker's length-delimited canonical facet order, independent of
+    // the JSON renderer and source bodies.
+    for (name, value) in facets.as_object().unwrap() {
+        let value = value.as_str().unwrap();
+        hash.update(format!("{name}:{}:{value}\n", value.len()).as_bytes());
+    }
     assert_eq!(
         text(&response, "summary_hash"),
         format!("sha256:{}", hash.finish_hex())
     );
-    assert_eq!(text(&response, "summary_status"), "partial");
+    assert_eq!(text(&response, "summary_status"), "complete");
     assert_eq!(text(&response, "hash_use"), "presentation");
-    assert_eq!(
-        text(facets.get("authority").unwrap(), "footprint"),
-        "unknown"
-    );
-    let bound = &array(facets.get("authority").unwrap(), "function_type_bounds")[0];
-    assert_eq!(array(bound, "uses"), &[Json::from("clock")]);
-    assert!(
-        array(facets.get("ownership_and_access").unwrap(), "parameters")
-            .iter()
-            .any(|p| text(p, "mode") == "read")
-    );
-    assert_eq!(
-        text(&array(facets, "callback_retention")[0], "retention"),
-        "retained"
-    );
+    assert!(text(facets, "authority").contains("clock"));
+    assert!(text(facets, "authority").contains("unknown: false"));
+    assert!(text(facets, "types_and_bounds").contains("uses {clock}"));
+    // The checker normalizes read on handle-free i53 to Default.
+    assert!(text(facets, "ownership_and_access").contains("Default, Own"));
+    assert_eq!(text(facets, "callback_retention"), "callback=retained");
     let context = record(&laser(&["query", "context", &subject]));
     assert_eq!(context.get("summary_hash"), response.get("summary_hash"));
     assert_eq!(context.get("pure"), Some(&Json::Bool(false)));
-    assert_eq!(text(&context, "purity_origin"), "unknown");
+    assert_eq!(text(&context, "purity_origin"), "checker");
     let by_id = Command::new(env!("CARGO_BIN_EXE_laser"))
         .current_dir(&dir.0)
         .args(["query", "interface", "answer-id"])
@@ -811,11 +807,14 @@ fn broken() -> i53 { missing }
     assert_eq!(String::from_utf8_lossy(&output.stdout).lines().count(), 1);
     let response = record(&output);
     assert_eq!(text(&response, "state"), "complete");
-    let authority = response.get("facets").unwrap().get("authority").unwrap();
-    assert_eq!(
-        text(&array(authority, "function_type_bounds")[0], "uses"),
-        "unknown"
-    );
+    assert!(text(response.get("facets").unwrap(), "authority").contains("unknown: true"));
+    let answer = record(&laser(&[
+        "query",
+        "context",
+        &format!("{}:answer", path.display()),
+    ]));
+    assert_eq!(answer.get("pure"), Some(&Json::Bool(true)));
+    assert_eq!(text(&answer, "purity_origin"), "checker");
     assert!(array(&response, "diagnostics").is_empty());
 }
 
@@ -940,9 +939,15 @@ fn composition_formatter_roundtrips_modes_origins_bounds_and_generated_declarati
     );
     let subject = format!("{}:Card", path.display());
     let expanded = laser(&["query", "expand", &subject]);
-    assert_eq!(expanded.status.code(), Some(1));
+    assert!(expanded.status.success(), "{expanded:?}");
     let response = record(&expanded);
-    assert_eq!(text(&response, "status"), "unknown");
-    assert!(array(&response, "items").is_empty());
-    assert!(text(&response, "reason").contains("unavailable"));
+    assert_eq!(text(&response, "status"), "complete");
+    let sources = array(&response, "items")
+        .iter()
+        .map(|i| text(i, "source"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(sources.contains("type Card"), "{sources}");
+    assert!(sources.contains("fn from"), "{sources}");
+    assert!(sources.contains("payload: x.data"), "{sources}");
 }

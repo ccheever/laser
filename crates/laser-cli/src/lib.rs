@@ -1,6 +1,5 @@
 //! @ref LLP 0001.003#1-the-laser-command — JSON lines and source revisions
 mod args;
-mod backend;
 mod commands;
 pub mod conformance;
 mod context;
@@ -23,7 +22,6 @@ mod stub_bodies;
 mod test_support;
 #[path = "../why/mod.rs"]
 pub mod why;
-pub use backend::install_stub_panic_filter;
 use std::io::{BufRead, Write};
 
 pub fn run(args: &[String], stdin: &mut dyn BufRead, stdout: &mut dyn Write) -> i32 {

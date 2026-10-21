@@ -381,3 +381,23 @@ fn read_normalization_waits_for_forward_type_declarations() {
         &[],
     );
 }
+
+#[test]
+fn contextual_closure_modes_govern_parameter_permissions_and_obligations() {
+    errors(
+        "fn invoke(f: fn(inout List<i53>) ! {alloc}, inout xs: List<i53>) { f(xs) }\nfn use_it() { let mut xs = [1]\ninvoke(|items| { items.push(2) }, xs) }",
+        &[],
+    );
+    has(
+        "object type Cell = { n: i53 }\nfn invoke(f: fn(read Cell), c: Cell) { f(c) }\nfn use_it(c: Cell) { invoke(|cell| { cell.n = 2 }, c) }",
+        "E_READ_WRITE",
+    );
+    has(
+        "fn invoke(f: fn(own Scope) ! {async}, own scope: Scope) { f(scope) }\nfn use_it() { invoke(|scope| {}, Scope.new()) }",
+        "E_RESOURCE_UNCLOSED",
+    );
+    errors(
+        "fn invoke(f: fn(own Scope) ! {async}, own scope: Scope) { f(scope) }\nfn use_it() { invoke(|scope| { scope.close() }, Scope.new()) }",
+        &[],
+    );
+}

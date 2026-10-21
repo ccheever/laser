@@ -10,13 +10,7 @@ pub(crate) fn apply(c: &mut Compilation) -> BTreeMap<FileId, String> {
     let mut diagnostics = Diagnostics::new();
     // Formatting remains useful on incomplete programs. Only a positive checker
     // proposal authorizes removing a mode; failed inference cannot do so.
-    if crate::backend::call("semantic checker", || {
-        laser_sema::check_package_with_paths(&c.files, &c.module_paths, &mut diagnostics)
-    })
-    .is_err()
-    {
-        return rewritten_sources;
-    }
+    laser_sema::check_package_with_paths(&c.files, &c.module_paths, &mut diagnostics);
     for file in &mut c.files {
         let source = c.inputs.sources.get(file.file);
         if let Some((rewritten, text)) = rewrite(file.file, &source.text, &diagnostics.items) {

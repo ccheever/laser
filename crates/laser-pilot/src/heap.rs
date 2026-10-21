@@ -107,7 +107,13 @@ pub enum Payload {
     Object(Value),
     Frozen(Value),
     Resource(Resource),
+    BoundMethod {
+        def: DefId,
+        receiver: Place,
+        env: Environment,
+    },
     Closure {
+        modes: Vec<laser_syntax::ast::ParamMode>,
         params: Vec<ClosureParam>,
         body: Arc<Expr>,
         env: Environment,
@@ -130,7 +136,7 @@ impl Slot {
             Payload::Object(_) => "object",
             Payload::Frozen(_) => "frozen",
             Payload::Resource(_) => "resource",
-            Payload::Closure { .. } => "closure",
+            Payload::Closure { .. } | Payload::BoundMethod { .. } => "closure",
             Payload::Future(_) => "future",
             Payload::Cell(_) => "local",
         }
@@ -148,6 +154,12 @@ impl Slot {
                 }
                 out.extend(r.resources.iter().copied());
                 out.extend(r.retained.iter().copied());
+            }
+            Payload::BoundMethod { receiver, env, .. } => {
+                receiver.references(&mut out);
+                for place in env.iter().flat_map(|f| f.values()) {
+                    place.references(&mut out);
+                }
             }
             Payload::Closure { env, .. } => {
                 for place in env.iter().flat_map(|f| f.values()) {
@@ -724,6 +736,7 @@ mod tests {
             kind: laser_syntax::ast::ExprKind::Lit(laser_syntax::ast::Lit::Unit),
         };
         let closure = Value::Closure(heap.alloc(Payload::Closure {
+            modes: vec![],
             params: vec![],
             body: Arc::new(body),
             env: vec![BTreeMap::from([("a".into(), cell)])],

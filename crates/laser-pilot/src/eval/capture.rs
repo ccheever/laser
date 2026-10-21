@@ -22,26 +22,19 @@ impl Evaluator<'_> {
                         .ok_or_else(|| Trap::new("E_UNRESOLVED_NAME", "capture definition missing"))
                 })
                 .collect::<Result<Vec<_>, _>>()?
-        } else if self.program.generated_closures.contains(&node)
-            || (cfg!(test) && self.program.tables.defs.is_empty())
-        {
+        } else if cfg!(test) && self.program.tables.defs.is_empty() {
             // Deliberately unchecked runtime fixtures have no checker identities.
             // Production and partially checked programs must never infer missing captures.
             let bound = params.iter().map(|p| p.name.name.clone()).collect();
             let mut free = BTreeSet::new();
             free_expr(body, &bound, &mut free);
-            if let Some(uses) = self.program.generated_capture_uses.get(&node) {
-                free.extend(uses.iter().cloned());
-            }
             free.into_iter()
                 .filter_map(|name| self.lookup(&name).map(|p| (name, p)))
                 .map(|(name, place)| {
                     let value = self.cx.world().read(&place)?;
                     Ok((
                         name,
-                        if self.program.generated_closures.contains(&node) {
-                            CaptureMode::View
-                        } else if value.copyable() {
+                        if value.copyable() {
                             CaptureMode::Copy
                         } else {
                             CaptureMode::Move

@@ -126,6 +126,19 @@ impl Session {
     pub fn install_net(&mut self, script: Vec<Completion>) {
         self.script.extend(script);
     }
+    /// Replaces pending completions only after every fake field has validated.
+    pub fn install_fakes(
+        &mut self,
+        script: Vec<Completion>,
+        state: FakeState,
+    ) -> RuntimeResult<()> {
+        self.install_fake_state(state)?;
+        self.script = script.into();
+        Ok(())
+    }
+    pub fn net_script(&self) -> Vec<Completion> {
+        self.script.iter().cloned().collect()
+    }
     pub fn fake_state(&self) -> &FakeState {
         &self.fake_state
     }

@@ -15,6 +15,7 @@ pub struct RunReport {
     pub trace: Vec<Json>,
     pub status: String,
     pub stdout: String,
+    pub returned_error: Option<Json>,
 }
 
 #[derive(Clone, Debug)]
@@ -32,6 +33,7 @@ pub fn run_main(files: &[File], tables: &Tables, diags: &mut Diagnostics) -> Run
             trace: vec![],
             status: "error".into(),
             stdout: String::new(),
+            returned_error: None,
         };
     }
     let program = Arc::new(Program::new(files, tables));
@@ -45,6 +47,7 @@ pub fn run_main(files: &[File], tables: &Tables, diags: &mut Diagnostics) -> Run
             trace: vec![],
             status: "error".into(),
             stdout: String::new(),
+            returned_error: None,
         };
     };
     let mut world = World::new("program", false);
@@ -67,9 +70,13 @@ pub fn run_main(files: &[File], tables: &Tables, diags: &mut Diagnostics) -> Run
     }));
     let result = run(&mut scheduler, root);
     let task = 0;
+    let mut returned_error = None;
     let mut status = match result {
         Ok(value) => {
             let snapshot = scheduler.world().snapshot(&value, 0);
+            if value.is_err() {
+                returned_error = Some(snapshot.clone());
+            }
             scheduler
                 .world_mut()
                 .trace
@@ -93,6 +100,7 @@ pub fn run_main(files: &[File], tables: &Tables, diags: &mut Diagnostics) -> Run
         trace: world.trace.records,
         status: status.into(),
         stdout: world.stdout,
+        returned_error,
     }
 }
 

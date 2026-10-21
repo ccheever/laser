@@ -396,10 +396,22 @@ pub(crate) fn build(c: &Compilation, name: &str, item: &Item, budget: usize) -> 
         "span",
         laser_core::diag::span_json(&c.inputs.sources, item.span),
     );
-    r.set("pure", crate::interface::pure(c, item));
-    r.set("purity_origin", "unknown");
+    r.set(
+        "pure",
+        crate::interface::purity(c, item)
+            .map(Json::Bool)
+            .unwrap_or(Json::Null),
+    );
+    r.set(
+        "purity_origin",
+        if crate::interface::purity(c, item).is_some() {
+            "checker"
+        } else {
+            "unknown"
+        },
+    );
     r.set("summary_hash", crate::interface::summary_hash(c, item));
-    r.set("summary_status", "partial");
+    r.set("summary_status", crate::interface::summary_status(c, item));
     r.set("hash_use", "presentation");
     r.set("budget_tokens", budget);
     let mut diagnostics = c

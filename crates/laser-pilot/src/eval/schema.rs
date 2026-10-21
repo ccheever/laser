@@ -861,7 +861,7 @@ impl Evaluator<'_> {
     }
 }
 
-fn substitute(ty: &Ty, vars: &HashMap<DefId, Ty>) -> Ty {
+pub(super) fn substitute(ty: &Ty, vars: &HashMap<DefId, Ty>) -> Ty {
     match ty {
         Ty::Param(id) => vars.get(id).cloned().unwrap_or_else(|| ty.clone()),
         Ty::Adt { def, args } => Ty::adt(*def, args.iter().map(|t| substitute(t, vars)).collect()),

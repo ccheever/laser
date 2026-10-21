@@ -35,11 +35,6 @@ pub struct Program {
     pub tests: Vec<(String, Block, DefId)>,
     pub newtypes: BTreeMap<String, (DefId, Option<Expr>)>,
     pub patches: std::collections::BTreeSet<DefId>,
-    pub froms: BTreeMap<(DefId, String), DefId>,
-    pub factories: BTreeMap<(String, DefId), DefId>,
-    pub generated_closure_modes: BTreeMap<NodeId, Vec<ParamMode>>,
-    pub generated_capture_uses: BTreeMap<NodeId, Vec<String>>,
-    pub generated_closures: std::collections::BTreeSet<NodeId>,
     pub newtype_types: BTreeMap<String, Type>,
 }
 
@@ -57,11 +52,6 @@ impl Program {
             newtypes: BTreeMap::new(),
             newtype_types: BTreeMap::new(),
             patches: Default::default(),
-            froms: Default::default(),
-            factories: Default::default(),
-            generated_closures: Default::default(),
-            generated_capture_uses: Default::default(),
-            generated_closure_modes: Default::default(),
         };
         p.library_records();
         for file in files {
@@ -74,7 +64,7 @@ impl Program {
                 p.item(item, None, if systems { Form::Value } else { Form::Object });
             }
         }
-        p.generate(files);
+        p.patches.extend(tables.patches.keys().copied());
         p
     }
     pub fn configure_world(&self, world: &mut crate::world::World) {

@@ -84,11 +84,18 @@ impl World {
 }
 
 impl Evaluator<'_> {
-    // LANE-STUB: consume the checker's per-expression read provenance when
-    // available; this AST fallback conservatively propagates every read input.
+    // Only checked read-valued expressions propagate permissions. In particular,
+    // computing a fresh object from a scalar read must not taint the new object.
     pub(super) fn read_binding_scopes(&self, expr: &Expr) -> Vec<u64> {
+        let unchecked = cfg!(test) && self.program.tables.defs.is_empty();
+        if !unchecked && !self.program.tables.read_paths.contains(&expr.id) {
+            return vec![];
+        }
         let mut scopes = vec![];
         super::contracts::visit(expr, &mut |e| {
+            if !unchecked && !self.program.tables.read_paths.contains(&e.id) {
+                return;
+            }
             if let ExprKind::Path(p) = &e.kind {
                 if let Some(place) = p.segments.first().and_then(|s| self.lookup(&s.name.name)) {
                     scopes.extend(place.read_scopes);
@@ -166,51 +173,61 @@ impl Evaluator<'_> {
         }
     }
     // @ref LLP 0001.019#1-zero-copy-apis-a-view-result-with-exactly-one-origin — the result loan survives call cleanup and return delivery
-    // LANE-STUB: use the checker's resolved result origin/mode instead of At.
-    pub(super) fn result_view(&mut self, decl: &FnDecl, value: Value) -> EvalResult {
-        if let Some(Type {
-            kind: TypeKind::At { name, inner },
-            ..
-        }) = &decl.ret
-        {
-            let inout = if name.name == "self" {
-                decl.self_param
-                    .as_ref()
-                    .is_some_and(|s| s.mode == ParamMode::Inout)
-            } else {
-                decl.params
-                    .iter()
-                    .any(|p| p.name.name == name.name && p.mode == ParamMode::Inout)
-            };
-            if inout {
-                if let Value::View {
-                    mut place,
-                    start,
-                    len,
-                } = value
-                {
-                    let own: Vec<_> = place
-                        .loans
-                        .last()
-                        .copied()
-                        .filter(|id| self.cx.world().view_loans.contains(id))
-                        .into_iter()
-                        .collect();
-                    for id in own {
-                        self.cx.world_mut().release(Some(id));
-                        self.cx.world_mut().view_loans.remove(&id);
-                    }
-                    place.readonly = false;
-                    let mut value = self.make_view(*place, start, len, true)?;
-                    if let Value::View { place, .. } = &mut value {
-                        place.readonly =
-                            !matches!(inner.kind, TypeKind::View { mutable: true, .. });
-                    }
-                    return Ok(value);
-                }
-            }
+    pub(super) fn result_view(&mut self, def: laser_sema::DefId, value: Value) -> EvalResult {
+        let Some(origin) = self.program.tables.view_origins.get(&def) else {
+            return Ok(value);
+        };
+        let mode = origin.mode;
+        let mutable = matches!(
+            self.program.tables.fn_sigs[&def].ret,
+            laser_sema::Ty::View { mutable: true, .. }
+        );
+        self.view_result_mode(value, mode, mutable)
+    }
+    pub(super) fn view_result_mode(
+        &mut self,
+        value: Value,
+        mode: ParamMode,
+        mutable: bool,
+    ) -> EvalResult {
+        let exclusive = mode == ParamMode::Inout;
+        if !exclusive {
+            return Ok(value);
         }
-        Ok(value)
+        if let Value::View {
+            mut place,
+            start,
+            len,
+        } = value
+        {
+            if place.loans.last().is_some_and(|id| {
+                self.cx
+                    .world()
+                    .reservations
+                    .iter()
+                    .any(|r| r.id == *id && r.kind == ReservationKind::Exclusive)
+            }) {
+                place.readonly = !mutable;
+                return Ok(Value::View { place, start, len });
+            }
+            if let Some(id) = place
+                .loans
+                .last()
+                .copied()
+                .filter(|id| self.cx.world().view_loans.contains(id))
+            {
+                self.cx.world_mut().release(Some(id));
+                self.cx.world_mut().view_loans.remove(&id);
+                place.loans.pop();
+            }
+            place.readonly = false;
+            let mut value = self.make_view(*place, start, len, true)?;
+            if let Value::View { place, .. } = &mut value {
+                place.readonly = !mutable;
+            }
+            return Ok(value);
+        }
+        Err(Trap::type_error("checked view result").into())
     }
     pub(super) fn slice_expression(&mut self, base: &Expr, range: &Expr) -> EvalResult {
         let place = if self.is_place(base) {
@@ -239,43 +256,82 @@ impl Evaluator<'_> {
             .ok_or_else(|| Trap::new("E_INDEX_OUT_OF_RANGE", "reversed range"))?;
         self.make_view(place, start, len, false)
     }
-    pub(super) fn release_dead_views(&mut self, remaining: &[Stmt], result: &Value) {
-        // LANE-STUB: use the checker's last-use facts when available. AST suffix
-        // names conservatively retain outer bindings across nested blocks/loops.
-        let mut names = BTreeSet::new();
-        for stmt in remaining {
-            visit_stmt(stmt, &mut |e| {
-                if let ExprKind::Path(p) = &e.kind {
-                    if let Some(s) = p.segments.first() {
-                        names.insert(s.name.name.clone());
+    pub(super) fn remember_view_bindings(&mut self, pattern: &Pattern) {
+        if let Some(def) = self.program.resolved(pattern.id) {
+            if self
+                .program
+                .tables
+                .view_binding_last_uses
+                .contains_key(&def)
+            {
+                if let Some(place) = self.program.binding_name(def).and_then(|n| self.lookup(&n)) {
+                    self.view_bindings.last_mut().unwrap().insert(def, place);
+                }
+            }
+        }
+        match &pattern.kind {
+            PatternKind::Binding { sub: Some(p), .. } => self.remember_view_bindings(p),
+            PatternKind::Tuple(ps) | PatternKind::TupleStruct { fields: ps, .. } => {
+                for p in ps {
+                    self.remember_view_bindings(p);
+                }
+            }
+            PatternKind::Record { fields, .. } => {
+                for f in fields {
+                    if let Some(p) = &f.pat {
+                        self.remember_view_bindings(p);
                     }
                 }
-            });
+            }
+            _ => {}
+        }
+    }
+    pub(super) fn release_dead_views(&mut self, stmt: &Stmt, result: &Value) {
+        let expired: Vec<_> = self
+            .program
+            .tables
+            .view_binding_last_uses
+            .iter()
+            .filter(|(_, end)| **end == stmt.id)
+            .map(|(d, _)| *d)
+            .collect();
+        for def in expired {
+            let place = self
+                .view_bindings
+                .iter_mut()
+                .rev()
+                .find_map(|bindings| bindings.remove(&def));
+            if let Some(place) = place {
+                for frame in self.task_mut().frames.last_mut().unwrap() {
+                    frame.retain(|_, p| p.root != place.root || p.path != place.path);
+                }
+            }
+        }
+        let ends = &self.program.tables.view_temporary_last_uses;
+        for temporaries in &mut self.temporary_views {
+            temporaries.retain(|node, _| ends.get(node) != Some(&stmt.id));
         }
         let mut live = BTreeSet::new();
-        view_ids(result, &mut live);
-        let frames = &self.task().frames;
-        for (env_index, env) in frames.iter().enumerate() {
-            for (frame_index, frame) in env.iter().enumerate() {
-                let current = env_index + 1 == frames.len() && frame_index + 1 == env.len();
-                for (name, place) in frame {
-                    if !current || names.contains(name) {
-                        if let Ok(value) = self.cx.world().heap.read(place) {
-                            view_ids(&value, &mut live);
-                        }
-                    }
-                }
-            }
+        let mut seen = BTreeSet::new();
+        let heap = &self.cx.world().heap;
+        view_ids(result, heap, &mut seen, &mut live);
+        for value in self.temporary_views.iter().flat_map(|t| t.values()) {
+            view_ids(value, heap, &mut seen, &mut live);
         }
-        for (id, task) in &self.cx.world().schedule.tasks {
+        for task in self.cx.world().schedule.tasks.values() {
             for value in &task.operands {
-                view_ids(value, &mut live);
+                view_ids(value, heap, &mut seen, &mut live);
             }
-            if *id != self.cx.task {
-                for place in task.frames.iter().flatten().flat_map(|f| f.values()) {
-                    if let Ok(value) = self.cx.world().heap.read(place) {
-                        view_ids(&value, &mut live);
-                    }
+            for place in task
+                .frames
+                .iter()
+                .flatten()
+                .flat_map(|f| f.values())
+                .chain(&task.place_operands)
+            {
+                live.extend(&place.loans);
+                if let Ok(value) = heap.read(place) {
+                    view_ids(&value, heap, &mut seen, &mut live);
                 }
             }
         }
@@ -292,42 +348,38 @@ impl Evaluator<'_> {
         }
     }
 }
-fn view_ids(value: &Value, out: &mut BTreeSet<u64>) {
+fn view_ids(
+    value: &Value,
+    heap: &crate::heap::Heap,
+    seen: &mut BTreeSet<HeapRef>,
+    out: &mut BTreeSet<u64>,
+) {
     match value {
-        Value::View { place, .. } => out.extend(&place.loans),
+        Value::View { place, .. } => {
+            out.extend(&place.loans);
+        }
         Value::Tuple(xs) | Value::List(xs) | Value::Enum { payload: xs, .. } => {
             for v in xs {
-                view_ids(v, out);
+                view_ids(v, heap, seen, out);
             }
         }
         Value::Record { fields, .. } => {
             for (_, v) in fields {
-                view_ids(v, out);
+                view_ids(v, heap, seen, out);
+            }
+        }
+        Value::Closure(r) if seen.insert(*r) => {
+            if let Ok(slot) = heap.get(*r) {
+                if let crate::heap::Payload::Closure { env, .. } = &slot.payload {
+                    for place in env.iter().flat_map(|f| f.values()) {
+                        out.extend(&place.loans);
+                        if let Ok(v) = heap.read(place) {
+                            view_ids(&v, heap, seen, out);
+                        }
+                    }
+                }
             }
         }
         _ => {}
-    }
-}
-fn visit_stmt(stmt: &Stmt, f: &mut impl FnMut(&Expr)) {
-    match &stmt.kind {
-        StmtKind::Let { init, .. } | StmtKind::Using { init, .. } => {
-            super::contracts::visit(init, f)
-        }
-        StmtKind::Expr(expr) => super::contracts::visit(expr, f),
-        StmtKind::Assign { target, value, .. } => {
-            super::contracts::visit(target, f);
-            super::contracts::visit(value, f);
-        }
-        StmtKind::Assert { cond, message } => {
-            super::contracts::visit(cond, f);
-            if let Some(e) = message {
-                super::contracts::visit(e, f);
-            }
-        }
-        StmtKind::Region { body, .. } | StmtKind::Provide { body, .. } => {
-            for s in &body.stmts {
-                visit_stmt(s, f);
-            }
-        }
     }
 }

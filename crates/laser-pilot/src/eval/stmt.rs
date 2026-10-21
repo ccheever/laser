@@ -5,11 +5,13 @@ use laser_syntax::ast::*;
 impl Evaluator<'_> {
     pub(crate) fn block(&mut self, block: &Block) -> EvalResult {
         self.push_frame();
+        self.view_bindings.push(Default::default());
+        self.temporary_views.push(Default::default());
         let mut cleanups = Vec::<Place>::new();
         let mut result = (|| {
             for (i, stmt) in block.stmts.iter().enumerate() {
                 let value = self.stmt(stmt, &mut cleanups)?;
-                self.release_dead_views(&block.stmts[i + 1..], &value);
+                self.release_dead_views(stmt, &value);
                 if i + 1 == block.stmts.len() {
                     return Ok(value);
                 }
@@ -22,13 +24,13 @@ impl Evaluator<'_> {
         let result_decl = self
             .result_functions
             .last()
-            .filter(|decl| matches!(&decl.body, FnBody::Block(body) if body.id == block.id))
+            .filter(|(_, decl)| matches!(&decl.body, FnBody::Block(body) if body.id == block.id))
             .cloned();
-        if let Some(decl) = result_decl {
+        if let Some((def, _)) = result_decl {
             result = match result {
-                Ok(value) => self.result_view(&decl, value),
+                Ok(value) => self.result_view(def, value),
                 Err(Flow::Return(value)) => self
-                    .result_view(&decl, value)
+                    .result_view(def, value)
                     .map_or_else(Err, |v| Err(Flow::Return(v))),
                 other => other,
             };
@@ -124,6 +126,8 @@ impl Evaluator<'_> {
             }
         }
         self.pop_frame();
+        self.view_bindings.pop();
+        self.temporary_views.pop();
         if !matches!(result, Err(Flow::Trap(_))) {
             let returned = match &result {
                 Ok(v) | Err(Flow::Return(v)) | Err(Flow::Break(_, v)) => Some(v),
@@ -174,6 +178,7 @@ impl Evaluator<'_> {
                     self.expr(init)?
                 };
                 self.bind_pattern(pat, value)?;
+                self.remember_view_bindings(pat);
                 if !inherited.is_empty() {
                     for (name, place) in self
                         .task_mut()
@@ -199,6 +204,7 @@ impl Evaluator<'_> {
             }
             StmtKind::Expr(expr) => self.expr(expr),
             StmtKind::Assign { target, op, value } => {
+                let inherited = self.read_binding_scopes(value);
                 let place = self.place(target)?;
                 self.cx.world().check_write(&place, false)?;
                 let old = if op.is_some() {
@@ -219,6 +225,16 @@ impl Evaluator<'_> {
                     value
                 };
                 self.cx.world_mut().write(&place, value, false)?;
+                if place.path.is_empty() {
+                    for frame in self.task_mut().frames.last_mut().unwrap() {
+                        for binding in frame
+                            .values_mut()
+                            .filter(|p| p.root == place.root && p.path.is_empty())
+                        {
+                            binding.read_scopes = inherited.clone();
+                        }
+                    }
+                }
                 Ok(Value::Unit)
             }
             StmtKind::Assert { cond, message } => {

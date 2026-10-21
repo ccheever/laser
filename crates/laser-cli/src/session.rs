@@ -8,20 +8,16 @@ use crate::{
 use laser_core::Json;
 use laser_pilot::{
     fault::Trap,
-    session::{Completion, Session, observation},
+    session::{Session, observation},
 };
 use laser_sema::Ty;
-use std::{
-    collections::{BTreeMap, VecDeque},
-    io::BufRead,
-};
+use std::{collections::BTreeMap, io::BufRead};
 
 pub struct Protocol {
     loaded: Option<Compilation>,
     runtime: Session,
     root_types: BTreeMap<String, Ty>,
     pending_types: BTreeMap<u64, (String, Ty)>,
-    net_script: VecDeque<Completion>,
     execution_started: bool,
     next_node: u32,
 }
@@ -37,7 +33,6 @@ impl Protocol {
             runtime: Session::new(),
             root_types: BTreeMap::new(),
             pending_types: BTreeMap::new(),
-            net_script: VecDeque::new(),
             execution_started: false,
             next_node: 0,
         }
@@ -110,36 +105,6 @@ impl Protocol {
             let (name, ty) = self.pending_types.remove(&task).unwrap();
             self.root_types.insert(name, ty);
         }
-    }
-    // LANE-STUB: replace when Pilot exposes replacement installation for its script.
-    // Keep unused completions here so fakes installs a script instead of extending it.
-    fn deliver_net(&mut self) -> bool {
-        let pending = self
-            .runtime
-            .world()
-            .operations
-            .values()
-            .any(|op| !op.retired)
-            || self
-                .runtime
-                .retention("*")
-                .ok()
-                .and_then(|r| r.get("retirement_pending_ops").and_then(Json::as_i64))
-                .unwrap_or(0)
-                > 0;
-        if pending || matches!(self.net_script.front(), Some(Completion::Resolve { .. })) {
-            if let Some(completion) = self.net_script.pop_front() {
-                self.runtime.install_net(vec![completion]);
-                return true;
-            }
-        }
-        false
-    }
-    fn drive_script(&mut self) -> Result<(), Trap> {
-        while self.deliver_net() {
-            self.runtime.drive()?;
-        }
-        Ok(())
     }
     fn revision(&self) -> String {
         self.loaded
@@ -240,8 +205,7 @@ impl Protocol {
             }
             "fakes" => {
                 let (script, state) = crate::session_fakes::parse(request)?;
-                self.runtime.install_fake_state(state)?;
-                self.net_script = script.into();
+                self.runtime.install_fakes(script, state)?;
             }
             "eval" => {
                 self.runtime.enter()?;
@@ -286,7 +250,6 @@ impl Protocol {
                     &expression.bindings,
                     root.map(str::to_string),
                 )?;
-                self.drive_script()?;
                 let outcome = self.runtime.outcome(task)?;
                 r.set("task", task as i64);
                 r.set("status", outcome.get("status").unwrap().clone());
@@ -310,7 +273,7 @@ impl Protocol {
                 let filter = optional_string(request, "filter")?;
                 let mut isolated = Session::new();
                 isolated.install_fake_state(self.runtime.fake_state().clone())?;
-                isolated.install_net(self.net_script.iter().cloned().collect());
+                isolated.install_net(self.runtime.net_script());
                 self.execution_started = true;
                 let reports = crate::test_support::reports(loaded, filter, Some(&isolated));
                 r.set(
@@ -334,7 +297,6 @@ impl Protocol {
             }
             "clock" => {
                 self.runtime.clock(integer(request, "advance_ms")?)?;
-                self.drive_script()?;
             }
             "step" => {
                 let task = integer(request, "task")?;
@@ -350,7 +312,6 @@ impl Protocol {
                 {
                     return Err(Trap::new("E_UNSUPPORTED", "unknown task"));
                 }
-                self.deliver_net();
                 match self.runtime.step(task as u64) {
                     Ok(ran) => {
                         r.set("ran", ran);
@@ -375,18 +336,17 @@ impl Protocol {
                 if instance < 0 {
                     return Err(malformed("instance must be nonnegative"));
                 }
-                return Err(instance_trace(instance as u64));
+                r.set("instance", instance);
+                r.set(
+                    "records",
+                    Json::Array(self.runtime.instance_trace(instance as u64)),
+                );
             }
             "state" => {
                 r.set("observation", self.runtime.state(string(request, "path")?)?);
             }
             "retention" => {
-                r.set(
-                    "report",
-                    crate::session_fakes::retention(
-                        self.runtime.retention(string(request, "root")?)?,
-                    ),
-                );
+                r.set("report", self.runtime.retention(string(request, "root")?)?);
             }
             "reset" => {
                 self.runtime.reset();
@@ -398,14 +358,6 @@ impl Protocol {
         }
         Ok(r)
     }
-}
-fn instance_trace(_instance: u64) -> Trap {
-    // LANE-STUB: Pilot Session/World expose neither child instances nor their
-    // retained traces. Never substitute the parent's trace for the child's.
-    Trap::new(
-        "E_UNSUPPORTED",
-        "Pilot child instance traces are unavailable",
-    )
 }
 fn step_faults(trace: &[Json]) -> Vec<Json> {
     trace

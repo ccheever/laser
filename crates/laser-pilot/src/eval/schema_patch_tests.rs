@@ -8,11 +8,11 @@ fn patch_codec_distinguishes_omission_null_set_and_rejects_unknown_members() {
     let mut diagnostics = Diagnostics::new();
     let (file, _) = laser_syntax::parse_file(
         FileId(0),
-        "value type Edit = { title: string, note: Option<string> }",
+        "value type Article = { title: string, note: Option<string> }\nvalue type Edit = Article.patch { title, note }",
         0,
         &mut diagnostics,
     );
-    let mut tables = laser_sema::check_package(std::slice::from_ref(&file), &mut diagnostics);
+    let tables = laser_sema::check_package(std::slice::from_ref(&file), &mut diagnostics);
     assert!(!diagnostics.has_errors(), "{:?}", diagnostics.items);
     let edit = tables
         .defs
@@ -20,23 +20,7 @@ fn patch_codec_distinguishes_omission_null_set_and_rejects_unknown_members() {
         .position(|d| d.name == "Edit")
         .map(|i| DefId(i as u32))
         .unwrap();
-    let patch = tables
-        .defs
-        .iter()
-        .position(|d| d.name == "Patch")
-        .map(|i| DefId(i as u32))
-        .unwrap();
-    // LANE-STUB: model the generated Patch<F> field types until the checker
-    // lane supplies them from the actual patch declaration.
-    for (_, ty) in tables.fields.get_mut(&edit).unwrap() {
-        *ty = Ty::Adt {
-            def: patch,
-            args: vec![ty.clone()],
-        };
-    }
-    let mut program = Program::new(&[file], &tables);
-    program.patches.insert(edit);
-    let program = Arc::new(program);
+    let program = Arc::new(Program::new(&[file], &tables));
     let mut scheduler = Scheduler::new(World::default());
     let root = scheduler
         .spawn_root(Box::new(move |cx| {

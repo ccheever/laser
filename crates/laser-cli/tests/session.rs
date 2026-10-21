@@ -455,12 +455,14 @@ fn instance_trace_validates_identity_and_never_returns_the_parent_trace() {
         stale.get("code").and_then(Json::as_str),
         Some("E_DOMAIN_INVALID")
     );
-    // LANE-STUB: replace this refusal with child trace assertions when Pilot
-    // provides its instance table and retained trace API.
-    let result = p.send(r#"{"op":"instance_trace","instance":0}"#);
-    assert_eq!(
-        result.get("code").and_then(Json::as_str),
-        Some("E_UNSUPPORTED")
+    let result = p.ok(r#"{"op":"instance_trace","instance":0}"#);
+    assert!(
+        result
+            .get("records")
+            .unwrap()
+            .as_array()
+            .unwrap()
+            .is_empty()
     );
     assert!(trace(&result).is_empty());
     let answer = p.ok(r#"{"op":"state","path":"answer"}"#);
@@ -494,4 +496,52 @@ assert false
         result.get("faults").unwrap().as_array().unwrap(),
         &[fault.clone()]
     );
+}
+
+#[test]
+fn instance_trace_retains_faults_and_restart_incarnations_separately_from_parent() {
+    let mut p = Pipe::new();
+    let source = r#"
+fn init(caps: Caps) -> i53 { 0 }
+fn handle(inout count: i53, request: Frozen<i53>) -> Frozen<i53> {
+    count += 1
+    assert request.clone_payload() != 0
+    Frozen.new(count)
+}
+async fn exercise(caps: Caps) -> i53 {
+    using worker = Instance.spawn(init, handle, caps).unwrap()
+    let failed = await worker.call(Frozen.new(0))
+    assert failed.is_err()
+    assert worker.restart().is_ok()
+    let reply = await worker.call(Frozen.new(1))
+    reply.unwrap().clone_payload()
+}
+"#;
+    let mut load = Json::object();
+    load.set("op", "load");
+    let mut file = Json::object();
+    file.set("path", "child.lsr");
+    file.set("text", source);
+    load.set("files", Json::Array(vec![file]));
+    p.ok(&load.to_string_compact());
+    let result = p.eval("await exercise(caps)", "answer");
+    assert_eq!(result.get("value"), Some(&Json::from(1i64)));
+    let child = p.ok(r#"{"op":"instance_trace","instance":0}"#);
+    assert_eq!(num(&child, "instance"), 0);
+    let records = child.get("records").unwrap().as_array().unwrap();
+    assert!(
+        records
+            .iter()
+            .any(|e| e.get("code").and_then(Json::as_str) == Some("E_ASSERT_FAILED"))
+    );
+    assert!(
+        records
+            .iter()
+            .any(|e| e.get("incarnation").and_then(Json::as_i64) == Some(1))
+    );
+    assert!(records.iter().all(|e| e.get("instance_domain").is_some()));
+    assert!(trace(&child).is_empty());
+    let again = p.ok(r#"{"op":"instance_trace","instance":0}"#);
+    assert_eq!(again.get("records"), child.get("records"));
+    p.eval("42", "healthy_parent");
 }

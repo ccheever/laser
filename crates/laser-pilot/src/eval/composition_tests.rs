@@ -1,9 +1,16 @@
 use super::review_tests::parsed;
 use super::*;
 
-// LANE-STUB: the checker lane supplies tables for the new syntax on integration.
+fn checked(source: &str) -> (laser_syntax::ast::File, Tables) {
+    let file = parsed(source);
+    let mut diagnostics = Diagnostics::new();
+    let tables = laser_sema::check_package(std::slice::from_ref(&file), &mut diagnostics);
+    assert!(!diagnostics.has_errors(), "{:#?}", diagnostics.items);
+    (file, tables)
+}
 fn reports(source: &str) -> Vec<TestReport> {
-    run_tests(&[parsed(source)], &Tables::default(), None)
+    let (file, tables) = checked(source);
+    run_tests(&[file], &tables, None)
 }
 fn passes(source: &str) {
     let results = reports(source);
@@ -17,7 +24,9 @@ fn passes(source: &str) {
     }
 }
 fn conflicts(source: &str) {
-    let report = reports(source).remove(0);
+    assert_conflict(reports(source).remove(0));
+}
+fn assert_conflict(report: TestReport) {
     assert_eq!(report.status, "trap", "{:?}", report.message);
     assert!(
         report
@@ -27,6 +36,29 @@ fn conflicts(source: &str) {
         "{:?}",
         report.trace
     );
+}
+// These deliberately invalid programs exercise Pilot's defense in depth after
+// asserting the checker rejects exactly the documented unsupported/static path.
+fn unchecked(source: &str, expected: &[&str]) -> laser_syntax::ast::File {
+    let file = parsed(source);
+    let mut diagnostics = Diagnostics::new();
+    laser_sema::check_package(std::slice::from_ref(&file), &mut diagnostics);
+    let actual: std::collections::BTreeSet<_> = diagnostics
+        .items
+        .iter()
+        .filter(|d| d.is_error())
+        .map(|d| d.code)
+        .collect();
+    assert_eq!(
+        actual,
+        expected.iter().copied().collect(),
+        "{:#?}",
+        diagnostics.items
+    );
+    file
+}
+fn unchecked_conflicts(expected: &[&str], source: &str) {
+    assert_conflict(run_tests(&[unchecked(source, expected)], &Tables::default(), None).remove(0));
 }
 #[test]
 fn read_alias_and_reentrant_callback_write_trap() {
@@ -202,7 +234,7 @@ test "generation" {
 fn child_fault_retires_pending_io_abandons_obligations_and_restarts() {
     let source = r#"
 object type ChildState = { count: i53, net: Net }
-resource AppCleanup { }
+resource AppCleanup { fn close(own self) ! {io} }
 impl AppCleanup { fn close(own self) { trace_notify(99, "forbidden cleanup") } }
 fn init(caps: Caps) -> ChildState { ChildState { count: 0, net: caps.net } }
 async fn handle(inout state: ChildState, request: Frozen<i53>) -> Frozen<i53> {
@@ -213,9 +245,15 @@ async fn handle(inout state: ChildState, request: Frozen<i53>) -> Frozen<i53> {
         let unknown = await client.post("/write", "body".bytes())
         using app = AppCleanup { }
         using scope = Scope.new()
-        let pending = scope.spawn(async { await client.get("/read") })
-        await yield_now()
+        using pending = scope.spawn(async { await client.get("/read") })
+        let _ = await yield_now()
         assert false, "child damaged"
+        match unknown {
+            Err(OpError.Unknown(u)) => u.accept(Uncertainty.Accepted { reason: "unreachable after trap" }),
+            Ok(_) => (),
+            Err(OpError.Failed(_)) => (),
+            Err(OpError.Cancelled) => (),
+        }
     }
     Frozen.new(state.count)
 }
@@ -224,7 +262,8 @@ test "isolated child" {
     trace_census("parent-before")
     using worker = Instance.spawn(init, handle, caps).unwrap()
     assert worker.faulted() == false
-    assert (await worker.call(Frozen.new(1))).unwrap().clone_payload() == 1
+    let response = await worker.call(Frozen.new(1))
+    assert response.unwrap().clone_payload() == 1
     let trapped = await worker.call(Frozen.new(0))
     match trapped {
         Err(Fault.Trapped { code, message, abandoned }) => {
@@ -238,11 +277,12 @@ test "isolated child" {
     match closed { Err(Fault.Closed) => (), _ => { assert false } }
     assert worker.restart().is_ok()
     assert worker.faulted() == false
-    assert (await worker.call(Frozen.new(1))).unwrap().clone_payload() == 1
+    let restarted = await worker.call(Frozen.new(1))
+    assert restarted.unwrap().clone_payload() == 1
     trace_census("parent-after")
 }
 "#;
-    let world = execute_world(source);
+    let world = execute_unchecked_world(source, &["E_TYPE_MISMATCH"]);
     let child_trace = world.instance_traces.get(&0).expect("retained child trace");
     assert!(
         child_trace
@@ -323,7 +363,8 @@ async fn async_convert() -> Result<i53, Error> { let n = failed()?
 Ok(n) }
 test "conversion" {
     match convert() { Err(Error.Net(e)) => { assert e.code == 7 }, _ => { assert false } }
-    match await async_convert() { Err(Error.Net(e)) => { assert e.code == 7 }, _ => { assert false } }
+    let converted = await async_convert()
+    match converted { Err(Error.Net(e)) => { assert e.code == 7 }, _ => { assert false } }
     match Error.from("text") { Error.Text(s) => { assert s == "text" }, _ => { assert false } }
 }
 "#,
@@ -335,7 +376,7 @@ fn borrowed_result_is_reserved_before_return_cleanup_delivery() {
     conflicts(
         r#"
 object type Owner = { xs: List<i53> }
-resource Delivery { alias: Owner }
+resource Delivery { alias: Owner, fn close(own self) ! {trap} }
 impl Delivery { fn close(own self) { self.alias.xs[0] = 2 } }
 fn lend(owner: Owner) -> []i53 @owner {
     using delivery = Delivery { alias: owner }
@@ -354,9 +395,9 @@ test "return delivery" {
 fn generated_trait_functions_keep_provided_authority_after_scope_exit() {
     passes(
         r#"
-trait Access { fn run(self) -> i53 ! {io} }
+trait Access { fn run(self) -> i53 ! {io, trap} uses clock }
 object type Service = { n: i53 }
-impl Access for Service { fn run(self) -> i53 ! {io} uses clock { self.n + clock.now() } }
+impl Access for Service { fn run(self) -> i53 ! {io, trap} uses clock { self.n + clock.now() } }
 test "captured authority" {
     let caps = Caps.fake()
     let service = Service { n: 3 }
@@ -372,7 +413,8 @@ test "captured authority" {
 
 #[test]
 fn read_handle_clone_cannot_regain_write_authority() {
-    conflicts(
+    unchecked_conflicts(
+        &["E_READ_WRITE"],
         r#"
 object type Node = { n: i53 }
 value type Wrapper = { node: Node }
@@ -387,10 +429,11 @@ test "clone read" { probe(Wrapper { node: Node { n: 1 } }) }
 
 #[test]
 fn borrowed_callback_holding_mutable_view_conflicts_at_read_acquisition() {
-    conflicts(
+    unchecked_conflicts(
+        &["E_TYPE_MISMATCH"],
         r#"
 object type Owner = { xs: List<i53> }
-fn probe(read owner: Owner, callback: fn()) {
+fn probe(read owner: Owner, callback: fn() ! {trap}) {
     assert owner.xs.len() == 1 as size
     callback()
 }
@@ -408,7 +451,7 @@ fn inout_result_is_exclusive_before_cleanup_and_writable_in_caller() {
     conflicts(
         r#"
 object type Owner = { xs: List<i53> }
-resource Delivery { alias: Owner }
+resource Delivery { alias: Owner, fn close(own self) ! {trap} }
 impl Delivery { fn close(own self) { let observed = self.alias.xs[0] } }
 fn lend(inout owner: Owner) -> []mut i53 @owner {
     using delivery = Delivery { alias: owner }
@@ -436,11 +479,19 @@ test "mutable result" {
     );
 }
 
+// The fixed prelude accepts a synchronous handler. These two broker defense
+// fixtures deliberately pass an async handler, whose sole expected checker error
+// is E_TYPE_MISMATCH; checked synchronous child coverage lives alongside them.
+fn execute_unchecked_world(source: &str, expected: &[&str]) -> World {
+    let file = unchecked(source, expected);
+    execute_program(file, Tables::default())
+}
 fn execute_world(source: &str) -> World {
-    let program = std::sync::Arc::new(crate::eval::program::Program::new(
-        &[parsed(source)],
-        &Tables::default(),
-    ));
+    let (file, tables) = checked(source);
+    execute_program(file, tables)
+}
+fn execute_program(file: laser_syntax::ast::File, tables: Tables) -> World {
+    let program = std::sync::Arc::new(crate::eval::program::Program::new(&[file], &tables));
     let body = program.tests[0].1.clone();
     let mut scheduler = Scheduler::new(World::default());
     let root = scheduler
@@ -488,7 +539,7 @@ cursor.take(2) }"#,
 
 #[test]
 fn child_fake_adapters_share_scripts_and_message_payloads_are_copied() {
-    let world = execute_world(
+    let world = execute_unchecked_world(
         r#"
 value type State = { net: Net, fs: Fs }
 fn init(caps: Caps) -> State { State { net: caps.net, fs: caps.fs } }
@@ -505,13 +556,15 @@ test "broker" {
     caps.net.respond(201, "ok".bytes())
     let request = Frozen.new([7])
     using worker = Instance.spawn(init, handle, caps).unwrap()
-    let reply = (await worker.call(request)).unwrap()
+    let result = await worker.call(request)
+    let reply = result.unwrap()
     assert request.clone_payload() == [7]
     assert reply.clone_payload() == [7, 201]
     assert caps.net.requests().len() == 1 as size
     assert caps.fs.read_dir("/").unwrap().read("child").unwrap() == "copied".bytes()
 }
 "#,
+        &["E_TYPE_MISMATCH"],
     );
     assert_eq!(world.instance_traces.len(), 1);
     assert_eq!(world.caps[0].requests.len(), 1);
@@ -523,7 +576,7 @@ fn generated_trait_function_fields_preserve_inout_and_own_parameter_modes() {
     passes(
         r#"
 value type Prefix = { n: i53 }
-trait Append { fn append(self, inout out: List<i53>, own tail: List<i53>) }
+trait Append { fn append(self, inout out: List<i53>, own tail: List<i53>) ! {alloc} }
 impl Append for Prefix {
     fn append(self, inout out: List<i53>, own tail: List<i53>) {
         out.push(self.n)
@@ -535,6 +588,104 @@ test "field parameter modes" {
     let mut out = [0]
     functions.append(out, [2, 3])
     assert out == [0, 1, 2, 3]
+}
+"#,
+    );
+}
+
+#[test]
+fn checked_child_fault_restart_and_copied_messages_follow_the_prelude() {
+    let world = execute_world(
+        r#"
+value type State = { count: i53, fs: Fs }
+fn init(caps: Caps) -> State { State { count: 0, fs: caps.fs } }
+fn handle(inout state: State, request: Frozen<i53>) -> Frozen<i53> {
+    state.count += 1
+    assert request.clone_payload() != 0
+    state.fs.seed("/child", "copied".bytes())
+    Frozen.new(state.count)
+}
+test "checked child" {
+    let caps = Caps.fake()
+    using worker = Instance.spawn(init, handle, caps).unwrap()
+    let request = Frozen.new(1)
+    let first = await worker.call(request)
+    assert first.unwrap().clone_payload() == 1
+    assert request.clone_payload() == 1
+    let trapped = await worker.call(Frozen.new(0))
+    match trapped {
+        Err(Fault.Trapped { code, message, abandoned }) => { assert code == "E_ASSERT_FAILED" },
+        _ => { assert false },
+    }
+    let closed = await worker.call(request)
+    match closed { Err(Fault.Closed) => (), _ => { assert false } }
+    assert worker.restart().is_ok()
+    let next = await worker.call(request)
+    assert next.unwrap().clone_payload() == 1
+    assert caps.fs.read_dir("/").unwrap().read("child").unwrap() == "copied".bytes()
+}
+"#,
+    );
+    assert!(
+        world.instance_traces[&0]
+            .iter()
+            .any(|r| r.get("incarnation").and_then(Json::as_i64) == Some(1))
+    );
+    assert_eq!(
+        world.census().get("pending_ops").and_then(Json::as_i64),
+        Some(0)
+    );
+}
+
+#[test]
+fn checked_generated_frozen_patch_and_generic_error_conversion() {
+    passes(
+        r#"
+frozen type Article = { title: string, tags: List<i53> }
+value type Edit = Article.patch { title, tags }
+value type Card = Article.{ title, tags }
+enum Failure { Failed }
+#[derive(From)] enum Wrapped<T> { Error(T) }
+fn source() -> Result<i53,Failure> { Err(Failure.Failed) }
+fn convert() -> Result<i53,Wrapped<Failure>> { Ok(source()?) }
+test "frozen generation" {
+    let mut article = Article { title: "before", tags: [1, 2] }
+    let old = article
+    let edit = Edit { title: Patch.Set("after"), tags: Patch.Set([3]) }
+    edit.apply(article)
+    assert old.title == "before"
+    assert old.tags == [1, 2]
+    assert article.title == "after"
+    assert article.tags == [3]
+    let card = Card.from(article)
+    assert card.tags == [3]
+    match convert() { Err(Wrapped.Error(Failure.Failed)) => (), _ => { assert false } }
+}
+"#,
+    );
+}
+
+#[test]
+fn checked_callable_modes_and_view_aliases_use_checker_facts() {
+    passes(
+        r#"
+fn call(f: fn(inout List<i53>) ! {alloc}, inout values: List<i53>) { f(values) }
+object type Owner = { xs: List<i53> }
+fn lend(owner: Owner) -> []i53 @owner { owner.xs[0..1] }
+test "modes and liveness" {
+    let mut values = [1]
+    call(|xs| { xs.push(2) }, values)
+    assert values == [1, 2]
+    let owner = Owner { xs: [3] }
+    let original = lend(owner)
+    let alias = original
+    assert alias[0] == 3
+    owner.xs[0] = 4
+    for n in 0..2 {
+        let view = lend(owner)
+        assert view[0] == 4
+    }
+    owner.xs[0] = 5
 }
 "#,
     );

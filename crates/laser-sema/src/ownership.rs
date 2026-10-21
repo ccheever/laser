@@ -831,13 +831,27 @@ impl Checker<'_> {
                     .map(|t| self.type_node(t))
                     .or_else(|| expects.get(n).cloned())
                     .unwrap_or_else(|| self.infer.fresh());
-            self.bind(
+            // @ref LLP 0001.019#4-reusable-interfaces-seven-facets-hashed-with-authority-on-function-types — the callable's checked modes also govern its parameter bindings
+            let mode = match expected {
+                Some(Ty::Fn { param_modes, .. }) => {
+                    param_modes.get(n).copied().unwrap_or(ParamMode::Default)
+                }
+                _ => ParamMode::Default,
+            };
+            let binding = self.bind(
                 &p.name,
                 DefKind::Param,
                 t.clone(),
-                false,
-                Some(ParamMode::Default),
+                mode == ParamMode::Inout,
+                Some(mode),
             );
+            if mode == ParamMode::Read && self.handle_bearing(&t) {
+                self.flow.read.insert(binding);
+                self.tables.read_bindings.insert(binding);
+            }
+            if mode == ParamMode::Own && self.accountable(&t) {
+                self.register_resource(binding, &t);
+            }
             self.record(p.id, &t);
             pts.push(t);
         }

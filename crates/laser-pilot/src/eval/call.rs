@@ -12,16 +12,15 @@ use laser_syntax::ast::*;
 use std::collections::BTreeMap;
 
 #[derive(Clone)]
-struct Argument {
-    operand: usize,
-    place: Option<Place>,
-    copyable: bool,
+pub(super) struct Argument {
+    pub(super) operand: usize,
+    pub(super) place: Option<Place>,
+    pub(super) copyable: bool,
     moving: bool,
-    type_key: Option<String>,
 }
 
 impl Evaluator<'_> {
-    fn argument(&mut self, value: Value, place: Option<Place>) -> Argument {
+    pub(super) fn argument(&mut self, value: Value, place: Option<Place>) -> Argument {
         let operand = self.temp_len();
         let copyable = value.copyable();
         self.temp_push(value);
@@ -30,7 +29,6 @@ impl Evaluator<'_> {
             place,
             copyable,
             moving: false,
-            type_key: None,
         }
     }
 
@@ -41,13 +39,24 @@ impl Evaluator<'_> {
         let mut arg = self.argument(value, place);
         if let Some(ty) = self.program.tables.ty(expr.id) {
             arg.copyable = is_copyable(&self.program.tables, ty);
-            arg.type_key = Some(self.program.checked_type_key(ty));
         }
         arg.moving = self.program.tables.moves.contains(&expr.id);
         arg
     }
 
-    pub(crate) fn call_expr(&mut self, callee: &Expr, args: &[Expr]) -> EvalResult {
+    pub(crate) fn call_expr(&mut self, node: NodeId, callee: &Expr, args: &[Expr]) -> EvalResult {
+        if let Some(method) = self.program.tables.methods.get(&node) {
+            if self
+                .program
+                .tables
+                .generated_bodies
+                .contains_key(&method.fn_def)
+            {
+                let def = method.fn_def;
+                let name = self.program.def_name(def).unwrap().to_owned();
+                return self.named_call(&name, Some(def), None, args, None);
+            }
+        }
         let value = self.expr(callee)?;
         self.call_expression_value(value, args)
     }
@@ -58,17 +67,7 @@ impl Evaluator<'_> {
                 let temp_mark = self.temp_len();
                 let guard_mark = self.cx.world().reservation_mark();
                 self.temp_push(Value::Closure(r));
-                // LANE-STUB: generated wrappers carry modes locally; use the
-                // checker's callable-mode facts for ordinary typed closures.
-                let modes = match &self.cx.world().heap.get(r)?.payload {
-                    Payload::Closure { body, .. } => self
-                        .program
-                        .generated_closure_modes
-                        .get(&body.id)
-                        .cloned()
-                        .unwrap_or_default(),
-                    _ => vec![],
-                };
+                let modes = self.closure_modes(r)?;
                 let result = (|| {
                     let mut prepared = vec![];
                     for expr in args {
@@ -315,27 +314,9 @@ impl Evaluator<'_> {
                 let arg = self.prepare(arg, mode)?;
                 prepared.push(arg);
             }
-            if let Some(first) = prepared.first() {
-                let value = self.operand(first.operand);
-                let key = first
-                    .type_key
-                    .clone()
-                    .filter(|k| !k.is_empty())
-                    .unwrap_or_else(|| self.program.value_type_key(value, &self.cx.world().heap));
-                let source = key
-                    .strip_prefix('#')
-                    .and_then(|n| n.parse::<u32>().ok())
-                    .map(DefId);
-                let generated = source
-                    .and_then(|s| self.program.factories.get(&(name.to_owned(), s)).copied())
-                    .or_else(|| {
-                        let target = self.program.names.get(name.strip_suffix(".from")?)?;
-                        self.program.froms.get(&(*target, key)).copied()
-                    });
-                if let Some(def) = generated {
-                    let function = self.program.functions[&def].clone();
-                    return self.invoke_function(def, function, prepared);
-                }
+            if let Some(def) = def.filter(|d| self.program.tables.generated_bodies.contains_key(d))
+            {
+                return self.generated(def, &prepared);
             }
             if let (Some(def), Some(function)) = (def, function) {
                 if function.intrinsic.is_none() && self.program.builtin(def).is_none() {
@@ -432,7 +413,7 @@ impl Evaluator<'_> {
         }
         result
     }
-    fn prepare(&mut self, mut arg: Argument, mode: ParamMode) -> Result<Argument, Flow> {
+    pub(super) fn prepare(&mut self, mut arg: Argument, mode: ParamMode) -> Result<Argument, Flow> {
         // @ref LLP 0007#checker-policy-decisions-taken-during-integration--2026-10-21 — own copies P1 types; only checked moves leave holes
         let mode = if arg.moving { ParamMode::Own } else { mode };
         if let Some(place) = &arg.place {
@@ -489,20 +470,23 @@ impl Evaluator<'_> {
         self.finish_entry(super::finish(result))
     }
     pub(crate) fn call_function_values(&mut self, def: DefId, values: Vec<Value>) -> EvalResult {
-        let function = self
-            .program
-            .functions
-            .get(&def)
-            .cloned()
-            .ok_or_else(|| Trap::new("E_UNRESOLVED_NAME", "function body unavailable"))?;
         let mark = self.temp_len();
-        let args = values.into_iter().map(|v| self.argument(v, None)).collect();
-        let result = self.invoke_function(def, function, args);
+        let args: Vec<_> = values.into_iter().map(|v| self.argument(v, None)).collect();
+        let result =
+            if self.program.tables.generated_bodies.contains_key(&def) {
+                self.generated(def, &args)
+            } else {
+                let function =
+                    self.program.functions.get(&def).cloned().ok_or_else(|| {
+                        Trap::new("E_UNRESOLVED_NAME", "function body unavailable")
+                    })?;
+                self.invoke_function(def, function, args)
+            };
         self.temp_truncate(mark);
         result
     }
 
-    fn invoke_function(
+    pub(super) fn invoke_function(
         &mut self,
         def: DefId,
         function: Function,
@@ -638,7 +622,8 @@ impl Evaluator<'_> {
                     return Ok(value);
                 }
                 if let Some(def) = def {
-                    if self.program.functions.contains_key(&def)
+                    if (self.program.functions.contains_key(&def)
+                        || self.program.tables.generated_bodies.contains_key(&def))
                         && self.program.builtin(def).is_none()
                     {
                         return self.call_function_values(def, args);
@@ -663,9 +648,15 @@ impl Evaluator<'_> {
         if self.depth >= self.cx.world().call_limit {
             return Err(Trap::new("E_STACK_OVERFLOW", "Pilot call depth limit reached").into());
         }
+        if let Payload::BoundMethod { def, receiver, env } =
+            self.cx.world().heap.get(r)?.payload.clone()
+        {
+            return self.bound_method(def, receiver, env, args);
+        }
         let Payload::Closure {
             params,
             body,
+            modes,
             mut env,
         } = self.cx.world().heap.get(r)?.payload.clone()
         else {
@@ -674,12 +665,6 @@ impl Evaluator<'_> {
         if params.len() != args.len() {
             return Err(Trap::type_error("closure argument count").into());
         }
-        let modes = self
-            .program
-            .generated_closure_modes
-            .get(&body.id)
-            .cloned()
-            .unwrap_or_default();
         let read_scope = modes
             .contains(&ParamMode::Read)
             .then(|| self.cx.world_mut().begin_read());

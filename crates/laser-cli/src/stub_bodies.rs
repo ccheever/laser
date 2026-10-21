@@ -1,53 +1,15 @@
 //! The interface completeness probe keeps source identities and spans intact.
 use crate::{commands::Compilation, query_support as q};
 use laser_core::{FileId, diag::Diagnostics};
-use laser_syntax::ast::*;
 
-// LANE-STUB: replace with sema's check_package_with_stubs when it lands.
-// This adapter does real AST substitution; it does not check the original bodies
-// and silently reuse their inferred facts, which would invalidate the probe.
 pub(crate) fn check(c: &mut Compilation, keep: FileId) -> Result<(), String> {
-    let mut files = c.files.clone();
-    for file in &mut files {
-        if file.file != keep {
-            stub(&mut file.items);
-        }
-    }
     let mut diagnostics = Diagnostics::new();
-    let tables = crate::backend::call("semantic checker", || {
-        laser_sema::check_package_with_paths(&files, &c.module_paths, &mut diagnostics)
-    })?;
+    let tables =
+        laser_sema::check_package_with_stubs(&c.files, keep, &c.module_paths, &mut diagnostics);
     diagnostics.sort();
     c.check_diags = diagnostics;
     c.tables = Some(tables);
     Ok(())
-}
-fn stub(items: &mut [Item]) {
-    for item in items {
-        match &mut item.kind {
-            ItemKind::Fn(f) => {
-                if let FnBody::Block(body) = &f.body {
-                    f.body = FnBody::Todo(body.span);
-                }
-            }
-            ItemKind::Impl(i) => {
-                for member in &mut i.items {
-                    if let ImplItem::Fn(i) | ImplItem::Type(i) = member {
-                        stub(std::slice::from_mut(i));
-                    }
-                }
-            }
-            ItemKind::Trait(t) => {
-                for member in &mut t.items {
-                    if let TraitItem::Fn(i) | TraitItem::Type(i) = member {
-                        stub(std::slice::from_mut(i));
-                    }
-                }
-            }
-            ItemKind::Resource(r) => stub(&mut r.signatures),
-            _ => (),
-        }
-    }
 }
 pub(crate) fn load(file: &str) -> Result<Compilation, String> {
     if !std::path::Path::new(file).is_file() || !file.ends_with(".lsr") {

@@ -136,18 +136,6 @@ fn malformed(message: &str) -> Trap {
     Trap::new("E_UNEXPECTED_TOKEN", message)
 }
 
-// LANE-STUB: remove this spelling adapter when Pilot renames its census field.
-pub(crate) fn retention(mut value: Json) -> Json {
-    if let Json::Object(fields) = &mut value {
-        for (key, _) in fields {
-            if key == "orphan_cycles" {
-                *key = "unreachable_cycles".into();
-            }
-        }
-    }
-    value
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

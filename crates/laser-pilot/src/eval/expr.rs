@@ -21,7 +21,15 @@ impl Evaluator<'_> {
         if let Some(ty) = generic {
             self.schema_types.push(ty);
         }
-        let result = self.expr_inner(expr);
+        let mut result = self.expr_inner(expr);
+        if let Some(loan) = self.program.tables.view_loans.get(&expr.id) {
+            let mode = loan.mode;
+            let mutable = matches!(
+                self.program.tables.ty(expr.id),
+                Some(Ty::View { mutable: true, .. })
+            );
+            result = result.and_then(|value| self.view_result_mode(value, mode, mutable));
+        }
         if has_generic {
             self.schema_types.pop();
         }
@@ -29,6 +37,16 @@ impl Evaluator<'_> {
             self.type_args = saved_types;
         }
         if let Ok(value) = &result {
+            if self
+                .program
+                .tables
+                .view_temporary_last_uses
+                .contains_key(&expr.id)
+            {
+                if let Some(temporaries) = self.temporary_views.last_mut() {
+                    temporaries.insert(expr.id, value.clone());
+                }
+            }
             self.capture_expression(expr, value);
         }
         result.map_err(|flow| match flow {
@@ -265,7 +283,7 @@ impl Evaluator<'_> {
                     kind,
                 })
             }
-            ExprKind::Call { callee, args } => self.call_expr(callee, args),
+            ExprKind::Call { callee, args } => self.call_expr(e.id, callee, args),
             ExprKind::MethodCall {
                 receiver,
                 method,
@@ -349,7 +367,12 @@ impl Evaluator<'_> {
             },
             ExprKind::Closure { params, body } => {
                 let env = self.capture(e.id, body, params)?;
+                let modes = match self.program.tables.ty(e.id) {
+                    Some(Ty::Fn { param_modes, .. }) => param_modes.clone(),
+                    _ => vec![],
+                };
                 let r = self.cx.world_mut().heap.alloc(Payload::Closure {
+                    modes,
                     params: params.clone(),
                     body: Arc::new((**body).clone()),
                     env,
@@ -402,23 +425,25 @@ impl Evaluator<'_> {
                             payload,
                         } = &mut v
                         {
-                            if let Some(target) = self.error_targets.last().copied().flatten() {
-                                if let Some(error) = payload.first() {
-                                    let key = match self.program.tables.ty(expr.id) {
-                                        Some(Ty::Adt { args, .. }) if args.len() == 2 => {
-                                            self.program.checked_type_key(&args[1])
-                                        }
-                                        _ => self
-                                            .program
-                                            .value_type_key(error, &self.cx.world().heap),
-                                    };
-                                    if let Some(def) =
-                                        self.program.froms.get(&(target, key)).copied()
-                                    {
-                                        payload[0] =
-                                            self.call_function_values(def, vec![error.clone()])?;
+                            if let Some(def) =
+                                self.program.tables.try_conversions.get(&e.id).copied()
+                            {
+                                let saved = self.type_args.clone();
+                                if let Some(args) =
+                                    self.program.tables.try_conversion_args.get(&e.id)
+                                {
+                                    let sig = &self.program.tables.fn_sigs[&def];
+                                    for (generic, ty) in sig.generics.iter().zip(args) {
+                                        self.type_args.insert(
+                                            *generic,
+                                            super::schema::substitute(ty, &saved),
+                                        );
                                     }
                                 }
+                                let converted =
+                                    self.call_function_values(def, vec![payload[0].clone()]);
+                                self.type_args = saved;
+                                payload[0] = converted?;
                             }
                         }
                         let task = self.cx.task;
