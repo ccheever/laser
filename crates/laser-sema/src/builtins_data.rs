@@ -16,7 +16,7 @@ pub(crate) fn register_functions(b: &mut Builder<'_>) {
     b.function("Cursor", "peek", "", Some(Default), &[("n", Default, "size")], "[]u8 @self", &[Trap], "cursor.peek");
     b.function("Cursor", "remaining", "", Some(Default), &[], "size", &[], "cursor.remaining");
     b.function("Cursor", "position", "", Some(Default), &[], "size", &[], "cursor.position");
-    b.function("Instance", "spawn", "S,Req,Resp", None, &[("init", Default, "fn(Caps) -> S ! {alloc, io}"), ("handle", Default, "fn(inout S, Frozen<Req>) -> Frozen<Resp> ! {alloc, io, async, trap}"), ("caps", Own, "Caps")], "Result<Instance<Req, Resp>, Fault>", &[Alloc, Io], "instance.spawn");
+    b.function("Instance", "spawn", "S,Req,Resp", None, &[("init", Default, "fn(Caps) -> S ! {alloc, io}"), ("handle", Default, "async fn(inout S, Frozen<Req>) -> Frozen<Resp> ! {alloc, io, async, trap}"), ("caps", Own, "Caps")], "Result<Instance<Req, Resp>, Fault>", &[Alloc, Io], "instance.spawn");
     b.function("Instance", "call", "", Some(Default), &[("request", Own, "Frozen<Req>")], "Future<Result<Frozen<Resp>, Fault>>", &[Io, Async], "instance.call");
     b.function("Instance", "restart", "", Some(Default), &[], "Result<(), Fault>", &[Alloc, Io], "instance.restart");
     b.function("Instance", "faulted", "", Some(Default), &[], "bool", &[], "instance.faulted");

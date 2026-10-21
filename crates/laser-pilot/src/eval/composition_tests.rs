@@ -232,58 +232,8 @@ test "generation" {
 
 #[test]
 fn child_fault_retires_pending_io_abandons_obligations_and_restarts() {
-    let source = r#"
-object type ChildState = { count: i53, net: Net }
-resource AppCleanup { fn close(own self) ! {io} }
-impl AppCleanup { fn close(own self) { trace_notify(99, "forbidden cleanup") } }
-fn init(caps: Caps) -> ChildState { ChildState { count: 0, net: caps.net } }
-async fn handle(inout state: ChildState, request: Frozen<i53>) -> Frozen<i53> {
-    state.count += 1
-    let client = state.net.https_origin("https://example.test").unwrap()
-    if request.clone_payload() == 0 {
-        state.net.lose_acknowledgement()
-        let unknown = await client.post("/write", "body".bytes())
-        using app = AppCleanup { }
-        using scope = Scope.new()
-        using pending = scope.spawn(async { await client.get("/read") })
-        let _ = await yield_now()
-        assert false, "child damaged"
-        match unknown {
-            Err(OpError.Unknown(u)) => u.accept(Uncertainty.Accepted { reason: "unreachable after trap" }),
-            Ok(_) => (),
-            Err(OpError.Failed(_)) => (),
-            Err(OpError.Cancelled) => (),
-        }
-    }
-    Frozen.new(state.count)
-}
-
-test "isolated child" {
-    let caps = Caps.fake()
-    trace_census("parent-before")
-    using worker = Instance.spawn(init, handle, caps).unwrap()
-    assert worker.faulted() == false
-    let response = await worker.call(Frozen.new(1))
-    assert response.unwrap().clone_payload() == 1
-    let trapped = await worker.call(Frozen.new(0))
-    match trapped {
-        Err(Fault.Trapped { code, message, abandoned }) => {
-            assert code == "E_ASSERT_FAILED"
-            assert abandoned.len() == 1 as size
-        },
-        _ => { assert false },
-    }
-    assert worker.faulted()
-    let closed = await worker.call(Frozen.new(1))
-    match closed { Err(Fault.Closed) => (), _ => { assert false } }
-    assert worker.restart().is_ok()
-    assert worker.faulted() == false
-    let restarted = await worker.call(Frozen.new(1))
-    assert restarted.unwrap().clone_payload() == 1
-    trace_census("parent-after")
-}
-"#;
-    let world = execute_unchecked_world(source, &["E_TYPE_MISMATCH"]);
+    let source = include_str!("../../../../tests/conformance/instances/lost_ack_fault.lsr");
+    let world = execute_world(&source);
     let child_trace = world.instance_traces.get(&0).expect("retained child trace");
     assert!(
         child_trace
@@ -480,13 +430,6 @@ test "mutable result" {
     );
 }
 
-// The fixed prelude accepts a synchronous handler. These two broker defense
-// fixtures deliberately pass an async handler, whose sole expected checker error
-// is E_TYPE_MISMATCH; checked synchronous child coverage lives alongside them.
-fn execute_unchecked_world(source: &str, expected: &[&str]) -> World {
-    let file = unchecked(source, expected);
-    execute_program(file, Tables::default())
-}
 fn execute_world(source: &str) -> World {
     let (file, tables) = checked(source);
     execute_program(file, tables)
@@ -540,7 +483,7 @@ cursor.take(2) }"#,
 
 #[test]
 fn child_fake_adapters_share_scripts_and_message_payloads_are_copied() {
-    let world = execute_unchecked_world(
+    let world = execute_world(
         r#"
 value type State = { net: Net, fs: Fs }
 fn init(caps: Caps) -> State { State { net: caps.net, fs: caps.fs } }
@@ -565,7 +508,6 @@ test "broker" {
     assert caps.fs.read_dir("/").unwrap().read("child").unwrap() == "copied".bytes()
 }
 "#,
-        &["E_TYPE_MISMATCH"],
     );
     assert_eq!(world.instance_traces.len(), 1);
     assert_eq!(world.caps[0].requests.len(), 1);
@@ -600,7 +542,7 @@ fn checked_child_fault_restart_and_copied_messages_follow_the_prelude() {
         r#"
 value type State = { count: i53, fs: Fs }
 fn init(caps: Caps) -> State { State { count: 0, fs: caps.fs } }
-fn handle(inout state: State, request: Frozen<i53>) -> Frozen<i53> {
+async fn handle(inout state: State, request: Frozen<i53>) -> Frozen<i53> {
     state.count += 1
     assert request.clone_payload() != 0
     state.fs.seed("/child", "copied".bytes())
@@ -756,8 +698,13 @@ fn child_fault_preserves_submitted_write_recovery() {
         "assert abandoned.is_empty()",
         "assert abandoned.len() == 1 as size",
     );
-    let world = execute_unchecked_world(&source, &["E_TYPE_MISMATCH"]);
+    let world = execute_world(&source);
     let trace = &world.instance_traces[&0];
+    assert!(
+        !trace
+            .iter()
+            .any(|r| r.get("kind").and_then(Json::as_str) == Some("notify"))
+    );
     assert_eq!(
         trace
             .iter()
@@ -772,4 +719,54 @@ fn child_fault_preserves_submitted_write_recovery() {
             .count(),
         1
     );
+}
+
+#[test]
+fn checked_child_falsifiers_expose_retirement_through_instance_trace() {
+    for (source, retired) in [
+        (
+            include_str!("../../../../tests/conformance/instances/pending_fault.lsr"),
+            2,
+        ),
+        (
+            include_str!("../../../../tests/conformance/instances/lost_ack_fault.lsr"),
+            1,
+        ),
+    ] {
+        let (file, tables) = checked(source);
+        let program = std::sync::Arc::new(crate::eval::program::Program::new(&[file], &tables));
+        let body = program.tests[0].1.clone();
+        let mut session = crate::session::Session::new();
+        let root = session.evaluate(program, body, &[], None).unwrap();
+        assert_eq!(
+            session
+                .outcome(root)
+                .unwrap()
+                .get("status")
+                .and_then(Json::as_str),
+            Some("done")
+        );
+        let trace = session.instance_trace(0);
+        assert_eq!(
+            trace
+                .iter()
+                .filter(|r| r.get("kind").and_then(Json::as_str) == Some("retire"))
+                .count(),
+            retired
+        );
+        assert!(
+            !trace
+                .iter()
+                .any(|r| r.get("kind").and_then(Json::as_str) == Some("notify"))
+        );
+        let abandoned: Vec<_> = trace
+            .iter()
+            .filter(|r| r.get("action").and_then(Json::as_str) == Some("abandoned"))
+            .collect();
+        assert_eq!(abandoned.len(), 1);
+        assert_eq!(
+            abandoned[0].get("recovery_id").and_then(Json::as_str),
+            Some("session/instance-0:0:0")
+        );
+    }
 }
