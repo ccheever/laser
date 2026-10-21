@@ -590,7 +590,11 @@ impl Checker<'_> {
                 "Caps.fake() is legal only in a test body",
             );
         }
-        if matches!(builtin.as_str(), "trace.notify" | "trace.census") && !self.test {
+        if matches!(
+            builtin.as_str(),
+            "trace.notify" | "trace.census" | "trace.value"
+        ) && !self.test
+        {
             if let Some(owner) = self.current {
                 self.test_probes.push((owner, e.span, builtin.clone()));
             }

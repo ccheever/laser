@@ -16,10 +16,10 @@ fn parsed(sources: &[(&str, &str)]) -> (Tables, Diagnostics) {
     let tables = check_package_with_paths(&files, &paths, &mut diags);
     (tables, diags)
 }
-fn checked(source: &str) -> (Tables, Diagnostics) {
+pub(super) fn checked(source: &str) -> (Tables, Diagnostics) {
     parsed(&[("test.lsr", source)])
 }
-fn errors(source: &str, expected: &[&str]) {
+pub(super) fn errors(source: &str, expected: &[&str]) {
     let (_, diags) = checked(source);
     let mut actual = diags
         .items

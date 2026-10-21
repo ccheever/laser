@@ -137,5 +137,6 @@ pub(crate) fn register_functions(b: &mut Builder<'_>) {
     b.function("[]u8", "to_bytes", "", Some(Default), &[], "bytes", &[Alloc], "view.to_bytes");
     b.function("", "trace_notify", "", None, &[("listener", Default, "i53"), ("payload", Default, "string")], "()", &[Io], "trace.notify");
     b.function("", "trace_census", "", None, &[("label", Default, "string")], "()", &[Io], "trace.census");
+    b.function("", "trace_value", "T", None, &[("value", Default, "T")], "()", &[Io], "trace.value");
     b.function("", "unreachable", "", None, &[], "Never", &[Trap], "unreachable");
 }

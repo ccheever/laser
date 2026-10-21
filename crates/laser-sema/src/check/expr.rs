@@ -185,7 +185,20 @@ impl Checker<'_> {
                 } else {
                     None
                 };
-                let (a, b) = self.numeric_pair(lhs, rhs, want.as_ref());
+                let (a, b) = if matches!(op, BinOp::Shl | BinOp::Shr) {
+                    let a = self.expr(lhs, want.as_ref());
+                    let b = self.expr(rhs, None);
+                    if !matches!(b, Ty::Int(_) | Ty::Error) {
+                        self.error(
+                            "E_TYPE_MISMATCH",
+                            rhs.span,
+                            "shift count must be an integer",
+                        );
+                    }
+                    (a, b)
+                } else {
+                    self.numeric_pair(lhs, rhs, want.as_ref())
+                };
                 let t = if a.is_error() || b.is_error() {
                     Ty::Error
                 } else {
