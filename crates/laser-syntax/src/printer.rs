@@ -432,10 +432,26 @@ fn statement(s: &Stmt, depth: usize) -> String {
         StmtKind::Expr(e) => expression(e, 0, depth),
     }
 }
+fn open_refinement(t: &Type) -> bool {
+    match &t.kind {
+        TypeKind::Refined { .. } => true,
+        TypeKind::View { elem, .. } | TypeKind::Array { elem, .. } | TypeKind::Newtype(elem) => {
+            open_refinement(elem)
+        }
+        TypeKind::Region { inner, .. } => open_refinement(inner),
+        TypeKind::Fn {
+            ret: Some(ret),
+            effects: None,
+            ..
+        } => open_refinement(ret),
+        _ => false,
+    }
+}
 fn precedence(e: &Expr) -> u8 {
     match &e.kind {
         ExprKind::Binary { op, .. } => op.precedence() * 2,
         ExprKind::Range { .. } => 5,
+        ExprKind::Cast { ty, .. } if open_refinement(ty) => 0,
         ExprKind::Cast { .. } => 20,
         ExprKind::Unary { .. } => 21,
         ExprKind::Try(_) => 22,
@@ -517,7 +533,11 @@ fn expression(e: &Expr, min: u8, depth: usize) -> String {
         ),
         ExprKind::Binary { op, lhs, rhs } => format!(
             "{} {} {}",
-            expression(lhs, op.precedence() * 2, depth),
+            expression(
+                lhs,
+                op.precedence() * 2 + u8::from(op.precedence() == 3),
+                depth
+            ),
             op.symbol(),
             expression(rhs, op.precedence() * 2 + 1, depth)
         ),
@@ -754,4 +774,22 @@ fn escaped(s: &str, template: bool) -> String {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use laser_core::{FileId, diag::Diagnostics};
+
+    #[test]
+    fn canonical_layout_and_identity_order() {
+        let src = "/// documentation  \n#[derive(Eq)] #[id(\"x\")] pub fn f(a:i53)->i53{\nmatch a{0=>1,_=>a+1}\n}\nconst X=0xFF\n";
+        let mut d = Diagnostics::new();
+        let (file, _) = crate::parse_file(FileId(0), src, 0, &mut d);
+        assert!(d.items.is_empty());
+        assert_eq!(
+            print_file(&file),
+            "/// documentation\n#[id(\"x\")]\n#[derive(Eq)]\npub fn f(a: i53) -> i53 {\n  match a {\n    0 => 1,\n    _ => a + 1,\n  }\n}\n\nconst X = 255\n"
+        );
+    }
 }

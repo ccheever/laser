@@ -90,7 +90,7 @@ impl Lexer<'_> {
                         continue;
                     }
                     let s = &self.text[content..self.pos];
-                    TokenKind::DocComment(s.strip_prefix(' ').unwrap_or(s).into())
+                    TokenKind::DocComment(s.strip_prefix(' ').unwrap_or(s).trim_end().into())
                 }
                 'b' if self.starts("b\"") => {
                     self.pos += 2;

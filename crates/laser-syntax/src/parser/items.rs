@@ -193,7 +193,11 @@ impl Parser<'_> {
             let mut fields = vec![];
             let mut signatures = vec![];
             while !self.at(Punct::RBrace) {
-                if matches!(self.kind(), TokenKind::Ident(_)) && signatures.is_empty() {
+                if matches!(
+                    self.kind(),
+                    TokenKind::Ident(_) | TokenKind::Keyword("value" | "self" | "Self")
+                ) && signatures.is_empty()
+                {
                     fields.push(self.field()?);
                     self.separator(Punct::RBrace)?;
                 } else {
@@ -362,7 +366,18 @@ impl Parser<'_> {
             let start = self.span();
             let mut attrs = Vec::new();
             while self.at(Punct::Hash) {
-                attrs.push(self.attr()?);
+                let attr = self.attr()?;
+                if attr.name.name == "profile" {
+                    self.diags.push(
+                        Diagnostic::error(
+                            "E_PROFILE_NOT_FIRST",
+                            attr.span,
+                            "module profile is not allowed on a parameter",
+                        )
+                        .needs_intent("move the module profile before the first item"),
+                    );
+                }
+                attrs.push(attr);
             }
             let mode = if self.eat_kw("own") {
                 ParamMode::Own

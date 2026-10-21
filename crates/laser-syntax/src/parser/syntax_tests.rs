@@ -290,3 +290,147 @@ fn profile_placement_and_eof() {
         ]
     );
 }
+
+#[test]
+fn operator_tree_roundtrips() {
+    let ops = [
+        "+", "-", "*", "/", "%", "==", "!=", "<", "<=", ">", ">=", "&&", "||", "&", "|", "^", "<<",
+        ">>", "..", "..=",
+    ];
+    for a in ops {
+        for b in ops {
+            roundtrip(&format!(
+                "const X = (a {a} b) {b} c\nconst Y = a {a} (b {b} c)\n"
+            ));
+        }
+    }
+}
+
+#[test]
+fn compound_expression_roundtrips() {
+    let atoms = [
+        "a",
+        "1",
+        "true",
+        "()",
+        "(a,)",
+        "[a]",
+        "X { value: a }",
+        "lower { value: a }",
+        "pkg.X<T> { value: a }",
+        "f<T>",
+        "-a",
+        "!a",
+        "await a",
+        "a?",
+        "a as i53",
+        "a + b",
+        "a..b",
+        "|x| x",
+        "|| 1",
+        "if a { b } else { c }",
+        "{ a }",
+        "async { a }",
+        "match a { _ => b }",
+        "loop { break 1 }",
+        "`hello ${a}`",
+    ];
+    for atom in atoms {
+        for expression in [
+            format!("({atom})"),
+            format!("({atom})?"),
+            format!("({atom})(b)"),
+            format!("({atom}).field"),
+            format!("({atom}).method<T>(b)"),
+            format!("({atom})[0]"),
+            format!("if ({atom}) {{ a }}"),
+            format!("while ({atom}) {{ break }}"),
+            format!("match ({atom}) {{ _ => 0 }}"),
+            format!("({atom}) as i53"),
+            format!("await ({atom})"),
+            format!("-({atom})"),
+        ] {
+            roundtrip(&format!("fn f() {{\n{expression}\n}}\n"));
+        }
+    }
+}
+
+#[test]
+fn nested_generic_spans_and_end_of_line() {
+    let src = "type A = List<Map<T>>\nresource R {\nx: List<T>\ny: Map<T>\nfn close(own self)\n}\n";
+    let file = parse(src);
+    let ItemKind::Type(t) = &file.items[0].kind else {
+        panic!()
+    };
+    let TypeDef::Alias(Type {
+        kind: TypeKind::Path(p),
+        ..
+    }) = &t.def
+    else {
+        panic!()
+    };
+    let inner = &p.segments[0].args[0];
+    assert_eq!(
+        &src[inner.span.start as usize..inner.span.end as usize],
+        "Map<T>"
+    );
+    roundtrip(src);
+}
+
+#[test]
+fn deterministic_malformed_token_corpus_recovers_without_panics() {
+    let pieces = [
+        "fn", "type", "const", "impl", "test", "pub", "x", "self", "1", "let", "async", "@", "#",
+        "(", ")", "[", "]", "{", "}", "<", ">>", "+", "-", "?", "=", "..", "=>", ":", ",", "\n",
+        "|", "\"text\"",
+    ];
+    let mut state = 0x6174_3a2bu32;
+    for _ in 0..1000 {
+        let mut src = String::new();
+        for _ in 0..24 {
+            state ^= state << 13;
+            state ^= state >> 17;
+            state ^= state << 5;
+            src.push_str(pieces[state as usize % pieces.len()]);
+            src.push(' ');
+        }
+        let mut d = Diagnostics::new();
+        let (file, _) = parse_file(FileId(0), &src, 0, &mut d);
+        roundtrip(&crate::print_file(&file));
+        for diag in &d.items {
+            assert!(diag.span.end as usize <= src.len(), "{src}");
+            assert!(src.is_char_boundary(diag.span.start as usize));
+            assert!(src.is_char_boundary(diag.span.end as usize));
+        }
+    }
+}
+
+#[test]
+fn refinement_expression_boundaries() {
+    roundtrip(
+        "fn f() {\n(a as T where x) + y\ny + (a as T where x)\n(a as T where x)?\n(a as T where x).f()\nlet bound @ -1 = x\nlet Upper @ Some(y) = x\n}\n",
+    );
+}
+
+#[test]
+fn mechanical_path_rewrite_and_parameter_profile() {
+    let source = "const X = Foo::Bar\n";
+    let mut d = Diagnostics::new();
+    parse_file(FileId(0), source, 0, &mut d);
+    assert_eq!(d.error_count(), 1);
+    let edit = &d.items[0].rewrite.as_ref().unwrap().edits[0];
+    let fixed = format!(
+        "{}{}{}",
+        &source[..edit.span.start as usize],
+        edit.text,
+        &source[edit.span.end as usize..]
+    );
+    roundtrip(&fixed);
+    d.items.clear();
+    parse_file(FileId(0), "fn f(#[profile(systems)] x: T) {}", 0, &mut d);
+    assert_eq!(
+        d.items.iter().map(|d| d.code).collect::<Vec<_>>(),
+        ["E_PROFILE_NOT_FIRST"]
+    );
+    roundtrip("resource R {\nvalue: List<T>\nfn close(own self)\n}\n");
+}

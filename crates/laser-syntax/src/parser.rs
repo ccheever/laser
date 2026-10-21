@@ -100,6 +100,7 @@ pub fn parse_file(
         text,
         tokens,
         pos: 0,
+        last_span: Span::new(file, 0, 0),
         diags,
     };
     let mut ast = File {
@@ -141,6 +142,7 @@ struct Parser<'a> {
     text: &'a str,
     tokens: Vec<Token>,
     pos: usize,
+    last_span: Span,
     diags: &'a mut Diagnostics,
 }
 
@@ -155,10 +157,11 @@ impl Parser<'_> {
         self.current().span
     }
     fn end_span(&self, start: Span) -> Span {
-        start.to(self.tokens[self.pos.saturating_sub(1)].span)
+        start.to(self.last_span)
     }
     fn bump(&mut self) -> Token {
         let token = self.current().clone();
+        self.last_span = token.span;
         if !self.eof() {
             self.pos += 1;
         }
@@ -356,3 +359,6 @@ mod tests {
 
 #[cfg(test)]
 mod syntax_tests;
+
+#[cfg(test)]
+mod spec_tests;

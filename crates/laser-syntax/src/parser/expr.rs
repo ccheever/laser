@@ -43,10 +43,12 @@ impl Parser<'_> {
                 let name = self.ident()?;
                 let args = self.expression_type_args();
                 let path_like = matches!(&lhs.kind, ExprKind::Path(p) if p.segments[0].name.name.starts_with(|c: char| c.is_ascii_uppercase()));
-                if path_like {
-                    let ExprKind::Path(mut path) = lhs.kind else {
-                        unreachable!()
-                    };
+                let qualified = record_path(&lhs).filter(|_| {
+                    path_like
+                        || (records && self.at(Punct::LBrace))
+                        || (!args.is_empty() && !self.at(Punct::LParen))
+                });
+                if let Some(mut path) = qualified {
                     path.segments.push(PathSegment { name, args });
                     path.span = self.end_span(start);
                     lhs = self.make_expr(start, ExprKind::Path(path));
@@ -158,20 +160,39 @@ impl Parser<'_> {
             return vec![];
         }
         // `<` is comparison unless a complete type argument list precedes a
-        // call, path continuation, or record. Failed lookahead emits no errors.
+        // postfix, operator, or expression boundary. Failed lookahead emits no errors.
         let saved_pos = self.pos;
+        let saved_span = self.last_span;
         let saved_tokens = self.tokens.clone();
         let saved_diagnostics = self.diags.items.len();
         let args = self.type_args();
         if let Ok(args) = args {
-            if matches!(
+            let split_operator = matches!(self.kind(), TokenKind::Punct(Punct::Gt | Punct::Eq))
+                && self.span().start == self.last_span.end;
+            let follower = matches!(
                 self.kind(),
-                TokenKind::Punct(Punct::LParen | Punct::Dot | Punct::LBrace)
-            ) {
+                TokenKind::Punct(
+                    Punct::LParen
+                        | Punct::LBracket
+                        | Punct::Dot
+                        | Punct::LBrace
+                        | Punct::RParen
+                        | Punct::RBracket
+                        | Punct::RBrace
+                        | Punct::Comma
+                        | Punct::Question
+                        | Punct::DotDot
+                        | Punct::DotDotEq
+                ) | TokenKind::Newline
+                    | TokenKind::Eof
+                    | TokenKind::Keyword("as" | "else")
+            ) || binary(self.kind()).is_some();
+            if !split_operator && follower {
                 return args;
             }
         }
         self.pos = saved_pos;
+        self.last_span = saved_span;
         self.tokens = saved_tokens;
         self.diags.items.truncate(saved_diagnostics);
         vec![]
@@ -374,6 +395,7 @@ impl Parser<'_> {
                             text: self.text,
                             tokens,
                             pos: 0,
+                            last_span: Span::new(self.file, span.start, span.start),
                             diags: self.diags,
                         };
                         hole.newlines();

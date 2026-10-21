@@ -47,6 +47,7 @@ impl Parser<'_> {
             None
         };
         if let Some(p) = replacement {
+            self.last_span = Span::new(self.file, self.span().start, self.span().start + 1);
             self.tokens[self.pos].kind = TokenKind::Punct(p);
             self.tokens[self.pos].span.start += 1;
             Ok(())

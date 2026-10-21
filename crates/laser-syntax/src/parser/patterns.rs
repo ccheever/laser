@@ -40,10 +40,11 @@ impl Parser<'_> {
                 self.record_pattern(Some(path))?
             } else if path.segments.len() == 1
                 && path.segments[0].args.is_empty()
-                && !path.segments[0]
-                    .name
-                    .name
-                    .starts_with(|c: char| c.is_ascii_uppercase())
+                && (self.at(Punct::At)
+                    || !path.segments[0]
+                        .name
+                        .name
+                        .starts_with(|c: char| c.is_ascii_uppercase()))
             {
                 let name = path.segments.into_iter().next().unwrap().name;
                 if name.name == "_" {
