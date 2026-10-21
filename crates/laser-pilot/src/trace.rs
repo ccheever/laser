@@ -1,3 +1,26 @@
+//! Deterministic Pilot event stream. Each record starts with `kind`, `task`, and
+//! a monotonically increasing `seq`; field insertion order is stable too.
+//!
+//! @ref LLP 0001.003#32-the-trace — logical close and host retirement are separate events
+//! @ref LLP 0007#summary — census includes task frames and detached fake operation roots
+//!
+//! Runner epilogue (part of the fixture trace contract): once every task ends
+//! without a fatal trap, consuming the root task result emits one `resource`
+//! record with `action: "close"`, its resource `id`, and `owner: 0`. `run_main`
+//! then emits its result `value`; test runs have no implicit result observation.
+//! Both runners emit a `retention` census labelled `after-drain` if all tasks
+//! ended, or `stopped` otherwise. A fatal trap skips root close but still emits
+//! the census. A valid drained run with orphan cycles appends a second
+//! `retention` record carrying `status: "failed"` and a diagnostic `message`.
+//!
+//! Explicit `trace.census(label)` uses the same census fields: `label`, `live`,
+//! `collectable`, `orphan_cycles`, `orphan_objects`, `reachable`, `pending_ops`,
+//! `pending_retained`, and `root_sets`. `root_sets.fake_net_pending` is distinct
+//! from task roots; detached operations retain their buffer and fenced token.
+//! Heap IDs, root names, and pending operation IDs are walked in ordered
+//! collections. Neither wall time nor Rust hash iteration enters the stream.
+//! Changes to this epilogue or census shape require re-verifying CLI goldens.
+
 use crate::value::TaskId;
 use laser_core::{Json, sha256::Sha256};
 

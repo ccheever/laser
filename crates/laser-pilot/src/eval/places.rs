@@ -71,7 +71,7 @@ impl Evaluator<'_> {
             _ => false,
         }
     }
-    fn project(&self, mut place: Place, projection: Projection) -> RuntimeResult<Place> {
+    pub(super) fn project(&self, mut place: Place, projection: Projection) -> RuntimeResult<Place> {
         let value = self.cx.world().read(&place)?;
         match value {
             Value::Object(r) => place = Place::root(r),

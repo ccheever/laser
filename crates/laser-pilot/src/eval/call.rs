@@ -3,11 +3,11 @@ use crate::{
     builtins,
     fault::Trap,
     heap::{FutureKind, Payload},
-    place::{Place, ReservationKind},
+    place::{Place, Projection, ReservationKind},
     value::*,
 };
 use laser_core::NodeId;
-use laser_sema::{DefId, tables::ItemState};
+use laser_sema::{DefId, Ty, is_copyable, tables::ItemState};
 use laser_syntax::ast::*;
 use std::{collections::BTreeMap, sync::Arc};
 
@@ -15,17 +15,37 @@ use std::{collections::BTreeMap, sync::Arc};
 struct Argument {
     operand: usize,
     place: Option<Place>,
+    copyable: bool,
+    moving: bool,
 }
 
 impl Evaluator<'_> {
     fn argument(&mut self, value: Value, place: Option<Place>) -> Argument {
         let operand = self.temp_len();
+        let copyable = value.copyable();
         self.temp_push(value);
-        Argument { operand, place }
+        Argument {
+            operand,
+            place,
+            copyable,
+            moving: false,
+        }
+    }
+
+    fn expression_argument(&mut self, expr: &Expr, value: Value, place: Option<Place>) -> Argument {
+        let mut arg = self.argument(value, place);
+        if let Some(ty) = self.program.tables.ty(expr.id) {
+            arg.copyable = is_copyable(&self.program.tables, ty);
+        }
+        arg.moving = self.program.tables.moves.contains(&expr.id);
+        arg
     }
 
     pub(crate) fn call_expr(&mut self, callee: &Expr, args: &[Expr]) -> EvalResult {
         let value = self.expr(callee)?;
+        self.call_expression_value(value, args)
+    }
+    fn call_expression_value(&mut self, value: Value, args: &[Expr]) -> EvalResult {
         match value {
             Value::Function { name, def } => self.named_call(&name, def, None, args, None),
             Value::Closure(r) => {
@@ -45,7 +65,7 @@ impl Evaluator<'_> {
                         } else {
                             self.expr(expr)?
                         };
-                        let arg = self.argument(value, place);
+                        let arg = self.expression_argument(expr, value, place);
                         let argument = self.prepare(arg, ParamMode::Default)?;
                         prepared.push(argument);
                     }
@@ -64,7 +84,7 @@ impl Evaluator<'_> {
         &mut self,
         node: NodeId,
         receiver: &Expr,
-        method: &str,
+        method: &Ident,
         args: &[Expr],
     ) -> EvalResult {
         let place = if self.is_place(receiver) {
@@ -79,7 +99,17 @@ impl Evaluator<'_> {
         };
         let resolution = self.program.tables.methods.get(&node).cloned();
         let def = resolution.as_ref().map(|r| r.fn_def);
-        if let Value::Function { name, .. } = &value {
+        if resolution.is_none() && matches!(self.program.tables.ty(method.id), Some(Ty::Fn { .. }))
+        {
+            let place = place.unwrap_or_else(|| self.cx.world_mut().heap.cell(value));
+            let field = self.project(place, Projection::Field(method.name.clone()))?;
+            let callable = self.cx.world().read(&field)?;
+            return self.call_expression_value(callable, args);
+        }
+        let method = method.name.as_str();
+        if (method != "clone" || resolution.as_ref().is_some_and(|r| r.self_mode.is_none()))
+            && let Value::Function { name, .. } = &value
+        {
             let name = format!("{name}.{method}");
             return self.named_call(
                 &name,
@@ -115,17 +145,20 @@ impl Evaluator<'_> {
             return result;
         }
         let name = if let Some(def) = def {
-            self.program
-                .builtin(def)
-                .map(str::to_owned)
-                .or_else(|| self.program.def_name(def).map(str::to_owned))
+            self.program.builtin(def).map(str::to_owned).or_else(|| {
+                if method == "clone" && !self.program.functions.contains_key(&def) {
+                    Some("derive.clone".into())
+                } else {
+                    self.program.def_name(def).map(str::to_owned)
+                }
+            })
         } else {
             None
         }
         .unwrap_or_else(|| self.method_name(&value, method));
         let def = def.or_else(|| self.program.names.get(&name).copied());
         let mark = self.temp_len();
-        let receiver = self.argument(value, place);
+        let receiver = self.expression_argument(receiver, value, place);
         let result = self.named_call(
             &name,
             def,
@@ -237,12 +270,7 @@ impl Evaluator<'_> {
                 } else {
                     self.expr(expr)?
                 };
-                let mode = if self.program.tables.moves.contains(&expr.id) {
-                    ParamMode::Own
-                } else {
-                    mode
-                };
-                let arg = self.argument(value, place);
+                let arg = self.expression_argument(expr, value, place);
                 let arg = self.prepare(arg, mode)?;
                 prepared.push(arg);
             }
@@ -327,6 +355,8 @@ impl Evaluator<'_> {
         result
     }
     fn prepare(&mut self, mut arg: Argument, mode: ParamMode) -> Result<Argument, Flow> {
+        // @ref LLP 0007#checker-policy-decisions-taken-during-integration--2026-10-21 — own copies P1 types; only checked moves leave holes
+        let mode = if arg.moving { ParamMode::Own } else { mode };
         if let Some(place) = &arg.place {
             match mode {
                 ParamMode::Inout => {
@@ -343,14 +373,14 @@ impl Evaluator<'_> {
                         .unwrap();
                     arg.place.as_mut().unwrap().loans.push(id);
                 }
-                ParamMode::Own => {
+                ParamMode::Own if arg.moving || !arg.copyable => {
                     self.cx.world().check_write(place, true)?;
                     let value = self.cx.world_mut().heap.take(place)?;
                     self.task_mut().operands[arg.operand] = value;
                     arg.place = None;
                     return Ok(arg);
                 }
-                ParamMode::Default if !self.operand(arg.operand).copyable() => {
+                ParamMode::Default if !arg.copyable => {
                     self.cx.world_mut().reserve(place, ReservationKind::Read);
                 }
                 _ => {}
@@ -419,7 +449,7 @@ impl Evaluator<'_> {
         for ((name, mode), arg) in params.into_iter().zip(args) {
             let value = std::mem::replace(&mut self.task_mut().operands[arg.operand], Value::Unit);
             let mut place =
-                if mode == ParamMode::Inout || (mode == ParamMode::Default && !value.copyable()) {
+                if mode == ParamMode::Inout || (mode == ParamMode::Default && !arg.copyable) {
                     arg.place
                         .unwrap_or_else(|| self.cx.world_mut().heap.cell(value))
                 } else {
@@ -531,7 +561,7 @@ impl Evaluator<'_> {
         env.push(BTreeMap::new());
         for (param, arg) in params.iter().zip(args) {
             let value = std::mem::replace(&mut self.task_mut().operands[arg.operand], Value::Unit);
-            let mut place = if value.copyable() {
+            let mut place = if arg.copyable {
                 self.cx.world_mut().heap.cell(value)
             } else {
                 arg.place
