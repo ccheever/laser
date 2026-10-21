@@ -457,6 +457,7 @@ impl Checker<'_> {
                 let t = self.expr(value, None);
                 self.consume(value, &t);
                 self.latent_call(value);
+                self.escape_live_closures(e.span);
                 self.effect(Effect::Async);
                 if let Ty::Adt { args, .. } = &t {
                     if self.adt_name(&t) == Some("Future") {

@@ -975,6 +975,22 @@ impl Checker<'_> {
             self.escape_origin(n, e.span, &mut HashSet::new());
         }
     }
+    pub fn escape_live_closures(&mut self, span: Span) {
+        // @ref LLP 0001.002#83-borrows-are-second-class-the-one-rule — suspension also retains every alternative's captures
+        let mut origins = self
+            .scopes
+            .iter()
+            .flat_map(|scope| scope.values())
+            .filter(|d| !self.flow.moved.contains(d))
+            .filter_map(|d| self.closure_origins.get(d).copied())
+            .collect::<Vec<_>>();
+        origins.sort();
+        origins.dedup();
+        let mut seen = HashSet::new();
+        for origin in origins {
+            self.escape_origin(origin, span, &mut seen);
+        }
+    }
     fn escape_origin(&mut self, origin: NodeId, span: Span, seen: &mut HashSet<NodeId>) {
         for n in self.closure_leaves(origin) {
             if !seen.insert(n) || !self.checked_escapes.insert((n, span)) {
