@@ -184,6 +184,12 @@ pub const LEDGER: &[Divergence] = &[
         laser: "let _ = … or handle it",
         reason: "discarding a Result/Option is an error",
     },
+    Divergence {
+        id: "D030",
+        rust: "Name { field: value, ..base }",
+        laser: "{ ..base, field: value }",
+        reason: "record updates infer their nominal type from the base and put it first",
+    },
 ];
 
 #[cfg(test)]
@@ -195,8 +201,8 @@ mod tests {
     fn ids_are_unique_and_complete() {
         let ids = LEDGER.iter().map(|d| d.id).collect::<BTreeSet<_>>();
         assert_eq!(ids.len(), LEDGER.len());
-        assert_eq!(LEDGER.len(), 29);
-        for n in 1..=29 {
+        assert_eq!(LEDGER.len(), 30);
+        for n in 1..=30 {
             assert!(ids.contains(format!("D{n:03}").as_str()));
         }
         assert!(

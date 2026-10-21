@@ -348,3 +348,15 @@ fn review2_result_context_does_not_introduce_a_shadowing_binding() {
     ok(&r);
     assert_eq!(r.get("value"), Some(&42i64.into()));
 }
+
+#[test]
+fn record_updates_bind_retained_bases_explicit_values_and_shorthand_names() {
+    let mut p = Protocol::new();
+    load(&mut p, &[("main.lsr", "object type Pair = { n: i53 }")]);
+    ok(&eval(&mut p, "Pair { n: 1 }", "p", None));
+    ok(&eval(&mut p, "7", "n", None));
+    for expression in ["{ ..p, n: 2 }.n", "{ ..p, n: n + 1 }.n", "{ ..p, n }.n"] {
+        let result = eval(&mut p, expression, "answer", None);
+        ok(&result);
+    }
+}

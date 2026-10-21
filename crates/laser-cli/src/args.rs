@@ -12,11 +12,11 @@ pub(crate) enum Command {
     Session,
     Fixtures(Option<String>),
 }
-pub(crate) const HELP: &str = "laser check <paths>\nlaser run <path> [--target pilot] [--records <path>]\nlaser test <path> [filter]\nlaser fmt <paths> [--check]\nlaser fmt --package <file.lsr>\nlaser why <CODE>\nlaser query <symbols|type|effects|capabilities|storage|access> <subject>\nlaser query context <item-id|file:name> [--budget <tokens>]\nlaser query divergences\nlaser pilot --session\nlaser --version\nlaser --help\nAdd --human for prose; run reserves stdout for the program; other commands default to JSON lines.";
+pub(crate) const HELP: &str = "laser check <paths>\nlaser run <path> [--target pilot] [--records <path>]\nlaser test <path> [filter]\nlaser fmt <paths> [--check]\nlaser fmt --package <file.lsr>\nlaser why <CODE>\nlaser query <symbols|type|effects|capabilities|storage|access> <subject>\nlaser query context <item-id|file:name> [--budget <tokens>]\nlaser query divergences\nlaser pilot --session\nlaser --version\nlaser --help\nAdd --human for prose; run defaults to human stderr diagnostics (--json for JSON); run reserves stdout for the program; other commands default to JSON lines.";
 pub(crate) fn parse(args: &[String]) -> Result<Command, String> {
     let args = args
         .iter()
-        .filter(|a| a.as_str() != "--human")
+        .filter(|a| !matches!(a.as_str(), "--human" | "--json"))
         .map(String::as_str)
         .collect::<Vec<_>>();
     let Some((name, rest)) = args.split_first() else {

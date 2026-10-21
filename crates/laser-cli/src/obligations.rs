@@ -146,6 +146,7 @@ pub(crate) fn storage(c: &Compilation, item: &Item) -> Json {
             let mut kinds = Vec::new();
             match &e.kind {
                 ExprKind::Record { .. } => kinds.push("record"),
+                ExprKind::RecordUpdate { .. } => kinds.push("record_update"),
                 ExprKind::List(_) => kinds.push("list"),
                 _ => (),
             }
@@ -192,8 +193,10 @@ pub(crate) fn storage(c: &Compilation, item: &Item) -> Json {
                 }
                 if let Some(ty) = t.types.get(&e.id) {
                     let (storage, sharing) = query::type_forms(ty, t);
-                    if matches!(e.kind, ExprKind::Record { .. })
-                        && sharing.as_str() == Some("object")
+                    if matches!(
+                        e.kind,
+                        ExprKind::Record { .. } | ExprKind::RecordUpdate { .. }
+                    ) && sharing.as_str() == Some("object")
                     {
                         let mut r = site(c, e.span, "object");
                         r.set("type", query::type_name(ty, t));
@@ -213,7 +216,53 @@ pub(crate) fn storage(c: &Compilation, item: &Item) -> Json {
                     r.set("type", query::type_name(ty, t));
                     let (storage, sharing) = query::type_forms(ty, t);
                     r.set("storage", storage);
-                    r.set("sharing", sharing);
+                    r.set("sharing", sharing.clone());
+                    if let ExprKind::RecordUpdate { base, fields } = &e.kind {
+                        // @ref LLP 0007#second-iteration--folding-in-the-2026-10-21-amendments — P16 borrows the base, clones unlisted fields, and gives objects a fresh identity.
+                        r.set("base_access", "view");
+                        r.set("new_object_identity", sharing.as_str() == Some("object"));
+                        let plain = match ty {
+                            Ty::Region { inner, .. } => inner.as_ref(),
+                            ty => ty,
+                        };
+                        if let Ty::Adt { def, args } = plain {
+                            let vars = t
+                                .generics
+                                .get(def)
+                                .into_iter()
+                                .flatten()
+                                .copied()
+                                .zip(args.iter().cloned())
+                                .collect();
+                            let cloned = t
+                                .fields
+                                .get(def)
+                                .into_iter()
+                                .flatten()
+                                .filter(|(name, _)| !fields.iter().any(|f| f.name.name == *name))
+                                .map(|(name, ty)| {
+                                    let ty = q::substitute(ty, &vars);
+                                    let mut field = Json::object();
+                                    field.set("name", name.clone());
+                                    field.set("type", query::type_name(&ty, t));
+                                    field.set(
+                                        "operation",
+                                        if laser_sema::is_copyable(t, &ty) {
+                                            "copy"
+                                        } else {
+                                            "clone"
+                                        },
+                                    );
+                                    field
+                                })
+                                .collect();
+                            r.set("cloned_fields", Json::Array(cloned));
+                        }
+                        r.set(
+                            "base_span",
+                            laser_core::diag::span_json(&c.inputs.sources, base.span),
+                        );
+                    }
                 } else {
                     r.set("origin", "unknown");
                 }
@@ -269,23 +318,34 @@ fn owns_resource(ty: &Ty, t: &Tables, seen: &mut BTreeSet<DefId>) -> bool {
             if d.kind == DefKind::Resource {
                 return true;
             }
-            if matches!(d.form, Some(Form::Object | Form::Frozen))
-                || d.name == "Handle"
-                || !seen.insert(*def)
-            {
+            if d.name == "Handle" || !seen.insert(*def) {
                 return false;
             }
-            let result = args.iter().any(|ty| owns_resource(ty, t, seen))
-                || t.fields
-                    .get(def)
-                    .into_iter()
-                    .flatten()
-                    .any(|(_, ty)| owns_resource(ty, t, seen))
-                || t.variants
-                    .get(def)
-                    .into_iter()
-                    .flatten()
-                    .any(|(_, ts)| ts.iter().any(|ty| owns_resource(ty, t, seen)));
+            let vars = t
+                .generics
+                .get(def)
+                .into_iter()
+                .flatten()
+                .copied()
+                .zip(args.iter().cloned())
+                .collect();
+            // @ref LLP 0007#second-iteration--folding-in-the-2026-10-21-amendments — P17 carries the inner obligation through a newtype.
+            let result = if let Some(inner) = t.newtype_inners.get(def) {
+                owns_resource(&q::substitute(inner, &vars), t, seen)
+            } else if matches!(d.form, Some(Form::Object | Form::Frozen)) {
+                false
+            } else {
+                args.iter().any(|ty| owns_resource(ty, t, seen))
+                    || t.fields
+                        .get(def)
+                        .into_iter()
+                        .flatten()
+                        .any(|(_, ty)| owns_resource(&q::substitute(ty, &vars), t, seen))
+                    || t.variants.get(def).into_iter().flatten().any(|(_, ts)| {
+                        ts.iter()
+                            .any(|ty| owns_resource(&q::substitute(ty, &vars), t, seen))
+                    })
+            };
             seen.remove(def);
             result
         }
@@ -384,14 +444,16 @@ pub(crate) fn signature_obligations(c: &Compilation, item: &Item) -> Json {
             if let Some(id) = q::definition(t, item) {
                 if let Some(ty) = t.method_receivers.get(&id) {
                     r.set("self_type", query::type_name(ty, t));
-                    r.set(
-                        "self_resource_obligation",
-                        if owns_resource(ty, t, &mut BTreeSet::new()) && mode_ == ParamMode::Own {
-                            "close or transfer before scope exit"
-                        } else {
-                            "caller retains ownership"
-                        },
-                    );
+                    if owns_resource(ty, t, &mut BTreeSet::new()) {
+                        r.set(
+                            "self_resource_obligation",
+                            if mode_ == ParamMode::Own {
+                                "close or transfer before scope exit"
+                            } else {
+                                "caller retains close obligation"
+                            },
+                        );
+                    }
                 }
             }
         }
@@ -587,4 +649,49 @@ fn loan(
     r.set("mode", mode(mode_));
     r.set("type", query::type_name(ty, t));
     loans.push(r);
+}
+
+#[cfg(test)]
+mod resource_tests {
+    use super::*;
+    #[test]
+    fn generic_newtype_substitution_and_cycles_are_bounded() {
+        let c = Compilation::from_inputs(
+            crate::session_compile::inputs(std::collections::BTreeMap::from([(
+                "a.lsr".into(),
+                "type W<T> = T as newtype".into(),
+            )])),
+            true,
+        )
+        .unwrap();
+        let mut t = c.tables.unwrap();
+        let def = t
+            .defs
+            .iter()
+            .position(|d| d.name == "W")
+            .map(|i| DefId(i as u32))
+            .unwrap();
+        let resolver = t
+            .defs
+            .iter()
+            .position(|d| d.name == "Resolver")
+            .map(|i| DefId(i as u32))
+            .unwrap();
+        assert!(owns_resource(
+            &Ty::adt(def, vec![Ty::adt(resolver, vec![])]),
+            &t,
+            &mut BTreeSet::new()
+        ));
+        assert!(!owns_resource(
+            &Ty::adt(def, vec![Ty::Unit]),
+            &t,
+            &mut BTreeSet::new()
+        ));
+        t.newtype_inners.insert(def, Ty::adt(def, vec![Ty::Unit]));
+        assert!(!owns_resource(
+            &Ty::adt(def, vec![Ty::Unit]),
+            &t,
+            &mut BTreeSet::new()
+        ));
+    }
 }

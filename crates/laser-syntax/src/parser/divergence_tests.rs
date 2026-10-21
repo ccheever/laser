@@ -62,6 +62,12 @@ const CASES: &[(&str, &str, &str, &str)] = &[
     ),
     ("D012", "E_UNEXPECTED_TOKEN", "fn f<'a, T>(x: T) {}", "@r"),
     (
+        "D017",
+        "E_UNEXPECTED_TOKEN",
+        "fn f() { let x; x = 1 }",
+        "let x =",
+    ),
+    (
         "D018",
         "E_UNEXPECTED_CHARACTER",
         "fn f() { return; }",
@@ -72,6 +78,12 @@ const CASES: &[(&str, &str, &str, &str)] = &[
         "E_UNEXPECTED_TOKEN",
         "fn f<T>(x: T) where T: Eq {}",
         "inline T: Bound",
+    ),
+    (
+        "D030",
+        "E_UNEXPECTED_TOKEN",
+        "const X = Point { n: 1, ..base }",
+        "{ ..base, field: value }",
     ),
 ];
 
@@ -92,9 +104,7 @@ fn every_rust_spelling_names_its_divergence_and_laser_form() {
             "{source}: {diagnostic:?}"
         );
         assert_eq!(file.items.last().unwrap().name().unwrap().name, "next");
-        if id != "D005" {
-            assert_eq!(file.items.len(), 2, "should recover the item: {source}");
-        }
+        assert_eq!(file.items.len(), 2, "should recover the item: {source}");
         for diagnostic in d.items {
             let id = diagnostic
                 .divergence
@@ -220,4 +230,90 @@ fn independent_rust_spellings_report_together() {
         .filter_map(|d| d.divergence)
         .collect::<BTreeSet<_>>();
     assert_eq!(emitted, CASES.iter().map(|case| case.0).collect(), "{d:?}");
+}
+
+#[test]
+fn if_let_recovery_keeps_following_statements_and_else_branches() {
+    let source = "fn f() { if let Some(x) = value { x } else { 0 }\nlet y = 1\ny }\nfn next() {}";
+    let mut d = Diagnostics::new();
+    let (file, _) = parse_file(FileId(0), source, 0, &mut d);
+    assert_eq!(file.items.len(), 2, "{d:?}");
+    let ItemKind::Fn(f) = &file.items[0].kind else {
+        panic!()
+    };
+    let FnBody::Block(body) = &f.body else {
+        panic!()
+    };
+    assert_eq!(body.stmts.len(), 3);
+    assert!(
+        d.items.iter().all(|d| d.divergence == Some("D005")),
+        "{d:?}"
+    );
+    roundtrip(&crate::print_file(&file));
+}
+
+#[test]
+fn deferred_bindings_name_d017_and_preserve_the_block() {
+    for source in [
+        "fn f() { let x; x = 1 }",
+        "fn f() { let x\nlet y = 1\ny }",
+        "fn f() { let x }",
+    ] {
+        let mut d = Diagnostics::new();
+        let (file, _) = parse_file(FileId(0), source, 0, &mut d);
+        assert!(
+            d.items.iter().any(|d| d.divergence == Some("D017")),
+            "{source}: {d:?}"
+        );
+        assert_eq!(file.items.len(), 1);
+        roundtrip(&crate::print_file(&file));
+    }
+}
+
+#[test]
+fn rust_record_update_recovery_skips_nested_literal_contents() {
+    let mut d = Diagnostics::new();
+    let (file, _) = parse_file(
+        FileId(0),
+        "const X = Point { n: 1, ..make({ 2 }) }\nfn next() {}",
+        0,
+        &mut d,
+    );
+    assert_eq!(file.items.len(), 2);
+    assert_eq!(d.items.len(), 1, "{d:?}");
+    assert_eq!(d.items[0].divergence, Some("D030"));
+    roundtrip(&crate::print_file(&file));
+}
+
+#[test]
+fn doubled_reference_tokens_report_d004_and_recover_the_type() {
+    for ty in ["&&T", "&&mut T", "&&&T"] {
+        let mut d = Diagnostics::new();
+        let (file, _) = parse_file(
+            FileId(0),
+            &format!("fn f(x: {ty}) {{}}\nfn next() {{}}"),
+            0,
+            &mut d,
+        );
+        assert_eq!(file.items.len(), 2, "{d:?}");
+        assert!(
+            d.items.iter().all(|d| d.divergence == Some("D004")),
+            "{d:?}"
+        );
+        assert!(!d.items.is_empty());
+        roundtrip(&crate::print_file(&file));
+    }
+}
+
+#[test]
+fn macro_groups_name_d008_and_recover_all_delimiters() {
+    for expression in ["vec![1]", "include!{ \"path\" }", "println!(f([1], { 2 }))"] {
+        let source = format!("fn f() {{ {expression}\nlet later = 1\nlater }}\nfn next() {{}}");
+        let mut d = Diagnostics::new();
+        let (file, _) = parse_file(FileId(0), &source, 0, &mut d);
+        assert_eq!(file.items.len(), 2, "{d:?}");
+        assert_eq!(d.items.len(), 1, "{d:?}");
+        assert_eq!(d.items[0].divergence, Some("D008"));
+        roundtrip(&crate::print_file(&file));
+    }
 }

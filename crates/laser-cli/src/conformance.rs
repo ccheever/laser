@@ -493,6 +493,31 @@ pub struct Report {
     pub failures: Vec<String>,
     pub unverified_mismatches: Vec<String>,
 }
+// Each fixture gets a records channel separate from application bytes and human diagnostics.
+struct RecordsChannel(PathBuf);
+impl RecordsChannel {
+    fn new() -> Result<Self, String> {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        loop {
+            let path = std::env::temp_dir().join(format!(
+                "laser-conformance-{}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            ));
+            match fs::create_dir(&path) {
+                Ok(()) => return Ok(Self(path)),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => (),
+                Err(e) => return Err(e.to_string()),
+            }
+        }
+    }
+}
+impl Drop for RecordsChannel {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
 pub fn run_directory(binary: &Path, root: &Path) -> Result<Report, String> {
     let binary = binary.canonicalize().map_err(|e| e.to_string())?;
     run_directory_with(root, |fixture| {
@@ -507,12 +532,23 @@ pub fn run_directory(binary: &Path, root: &Path) -> Result<Report, String> {
             )
             .arg(&fixture.mode)
             .arg(fixture.path.file_name().unwrap());
-        if fixture.mode == "run" {
-            command.args(["--records", "/dev/stderr"]);
+        let channel = if fixture.mode == "run" {
+            Some(RecordsChannel::new()?)
+        } else {
+            None
+        };
+        if let Some(channel) = &channel {
+            command
+                .arg("--records")
+                .arg(channel.0.join("records.jsonl"));
         }
         let result = command.output().map_err(|e| e.to_string())?;
         let (records, stdout) = if fixture.mode == "run" {
-            (result.stderr, result.stdout)
+            (
+                fs::read(channel.as_ref().unwrap().0.join("records.jsonl"))
+                    .map_err(|e| e.to_string())?,
+                result.stdout,
+            )
         } else {
             (result.stdout, Vec::new())
         };

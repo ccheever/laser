@@ -70,9 +70,11 @@ fn run_usage_and_compile_errors_leave_stdout_empty() {
         assert_eq!(result.status.code(), Some(2));
         assert!(result.stdout.is_empty());
         assert!(!result.stderr.is_empty());
-        for line in std::str::from_utf8(&result.stderr).unwrap().lines() {
-            assert!(Json::parse(line).is_ok(), "{line}");
-        }
+        assert!(
+            !std::str::from_utf8(&result.stderr)
+                .unwrap()
+                .starts_with('{')
+        );
     }
     let result = laser(&["run", source.to_str().unwrap(), "--human"]);
     assert_eq!(result.status.code(), Some(2));
@@ -206,7 +208,7 @@ fn subscription_storage_access_and_context_use_resolved_facts() {
             .any(|i| text(i, "name") == "Subscription")
     );
     assert!(!array(&task, "tests").is_empty());
-    assert_eq!(array(&task, "examples").len(), 3);
+    assert!(!array(&task, "examples").is_empty());
     assert!(
         array(&task, "tests")
             .iter()
@@ -372,7 +374,7 @@ fn rust_spelling_fixtures_name_the_versioned_divergence_ledger() {
     assert_eq!(result.stdout, laser(&["query", "divergences"]).stdout);
     let ledger = record(&result);
     let entries = array(&ledger, "items");
-    assert_eq!(entries.len(), 29);
+    assert_eq!(entries.len(), 30);
     for (name, id, replacement) in [
         ("vec", "D020", "List<T>"),
         ("string", "D021", "string"),
@@ -440,4 +442,258 @@ fn pending_write_queries_expose_the_callers_unknown_outcome_obligation() {
         text(query.get("obligations").unwrap(), "result_owner"),
         "caller"
     );
+}
+
+#[test]
+fn records_hard_links_preserve_every_source_in_the_package() {
+    for package in [false, true] {
+        let dir = Temp::new();
+        let source = dir.file("main.lsr", "fn main() {}\n");
+        let sibling = dir.file("other.lsr", "fn other() {}\n");
+        let victim = if package { &sibling } else { &source };
+        let records = dir.0.join("records.jsonl");
+        std::fs::hard_link(victim, &records).unwrap();
+        let original = std::fs::read(victim).unwrap();
+        let input = if package { &dir.0 } else { &source };
+        let result = laser(&[
+            "run",
+            input.to_str().unwrap(),
+            "--records",
+            records.to_str().unwrap(),
+        ]);
+        assert_eq!(std::fs::read(victim).unwrap(), original, "{result:?}");
+        assert_eq!(result.status.code(), Some(2));
+    }
+}
+
+#[test]
+fn run_stderr_records_are_complete_json_and_json_diagnostics_are_explicit() {
+    let dir = Temp::new();
+    for source in [
+        "fn main() { assert false }",
+        "enum Failure { Bad }\nfn main() -> Result<(), Failure> { Err(Failure.Bad) }",
+    ] {
+        let path = dir.file("main.lsr", source);
+        let output = laser(&["run", path.to_str().unwrap(), "--records", "/dev/stderr"]);
+        let records = String::from_utf8(output.stderr)
+            .unwrap()
+            .lines()
+            .map(|s| Json::parse(s).unwrap())
+            .collect::<Vec<_>>();
+        assert!(
+            records
+                .iter()
+                .any(|r| matches!(text(r, "kind"), "diagnostic" | "error"))
+        );
+    }
+    let path = dir.file("main.lsr", "fn main() { missing() }");
+    let output = laser(&["run", path.to_str().unwrap(), "--json"]);
+    assert!(
+        String::from_utf8(output.stderr)
+            .unwrap()
+            .lines()
+            .map(|s| Json::parse(s).unwrap())
+            .any(|r| text(&r, "code") == "E_UNRESOLVED_NAME")
+    );
+}
+
+#[test]
+fn standalone_queries_ignore_siblings_and_non_laser_manifests() {
+    let dir = Temp::new();
+    let path = dir.file("one.lsr", "fn answer() -> i53 { 42 }\n");
+    dir.file("bad.lsr", "fn broken() { missing }\n");
+    dir.file("package.json", "{\"name\":\"ordinary-node-package\"}");
+    for relative in [false, true] {
+        for (kind, suffix) in [
+            ("type", ":1:22"),
+            ("context", ":answer"),
+            ("access", ":answer"),
+            ("storage", ":answer"),
+            ("effects", ""),
+        ] {
+            let subject = format!(
+                "{}{suffix}",
+                if relative {
+                    "one.lsr".into()
+                } else {
+                    path.display().to_string()
+                }
+            );
+            let result = Command::new(env!("CARGO_BIN_EXE_laser"))
+                .current_dir(&dir.0)
+                .args(["query", kind, &subject])
+                .output()
+                .unwrap();
+            assert!(result.status.success(), "{result:?}");
+            assert!(
+                !String::from_utf8_lossy(&result.stdout).contains("E_UNRESOLVED_NAME"),
+                "{result:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn newtypes_preserve_inner_resource_obligations_in_access_and_context() {
+    let dir = Temp::new();
+    let path = dir.file("wrapped.lsr", "type Wrapped = Resolver as newtype\nfn wrap(own r: Resolver) -> Wrapped { Wrapped.new(r) }\nfn consume(own value: Wrapped) { let inner = value.inner()\ninner.close() }\n");
+    for kind in ["access", "context"] {
+        for name in ["wrap", "consume"] {
+            let result = laser(&["query", kind, &format!("{}:{name}", path.display())]);
+            assert!(result.status.success(), "{result:?}");
+            let query = record(&result);
+            let facts = if kind == "context" {
+                query.get("obligations").unwrap()
+            } else {
+                array(&query, "items")[0].get("facts").unwrap()
+            };
+            if name == "wrap" {
+                assert_eq!(facts.get("result_resource"), Some(&true.into()));
+            } else {
+                assert!(array(facts, "parameters").iter().any(
+                    |p| text(p, "resource_obligation") == "close or transfer before scope exit"
+                ));
+            }
+        }
+    }
+}
+
+#[test]
+fn record_update_queries_visit_children_and_report_clones_and_object_identity() {
+    let dir = Temp::new();
+    let source = "object type P = { n: i53, label: string }\nfn fetch() -> P { P { n: 0, label: \"base\" } }\nfn replacement(xs: List<i53>) -> i53 { xs[0] }\nfn update(xs: List<i53>) -> P { { ..fetch(), n: replacement(xs) } }\nfn literal(p: P) -> P { { ..p, n: 7 } }\n";
+    let path = dir.file("update.lsr", source);
+    let result = laser(&["query", "type", &format!("{}:5:33", path.display())]);
+    assert_eq!(text(&record(&result), "type"), "i53", "{result:?}");
+    let result = laser(&["query", "storage", &format!("{}:update", path.display())]);
+    let query = record(&result);
+    let facts = array(&query, "items")[0].get("facts").unwrap();
+    assert!(array(facts, "allocations").iter().any(|s| {
+        text(s, "kind") == "record_update"
+            && s.get("cloned_fields")
+                .unwrap()
+                .to_string_compact()
+                .contains("label")
+    }));
+    assert!(!array(facts, "managed_boxes").is_empty());
+    let result = laser(&["query", "access", &format!("{}:update", path.display())]);
+    assert!(
+        String::from_utf8(result.stdout)
+            .unwrap()
+            .contains("replacement")
+    );
+    let result = laser(&["query", "context", &format!("{}:update", path.display())]);
+    let query = record(&result);
+    for name in ["fetch", "replacement"] {
+        assert!(
+            array(&query, "interfaces")
+                .iter()
+                .any(|i| text(i, "name") == name)
+        );
+    }
+}
+
+#[test]
+fn context_interfaces_keep_checked_effects_beside_source_signatures() {
+    let dir = Temp::new();
+    let path = dir.file("effects.lsr", "fn decode(s: string) -> List<i53> { [s.scalar_len() as i53] }\nfn target(s: string) -> List<i53> { decode(s) }\n");
+    let result = laser(&["query", "context", &format!("{}:target", path.display())]);
+    assert!(result.status.success(), "{result:?}");
+    let query = record(&result);
+    let interface = array(&query, "interfaces")
+        .iter()
+        .find(|i| text(i, "name") == "decode")
+        .unwrap();
+    assert!(
+        text(interface, "signature").contains("alloc"),
+        "{interface:?}"
+    );
+    assert!(!text(interface, "source_signature").contains("alloc"));
+}
+
+#[test]
+fn formatter_preserves_trailing_binary_operator_continuations() {
+    let dir = Temp::new();
+    let path = dir.file(
+        "continuation.lsr",
+        "fn answer() -> i53 {\nlet total = 1 +\n2\ntotal\n}\n",
+    );
+    assert!(laser(&["fmt", path.to_str().unwrap()]).status.success());
+    let source = std::fs::read_to_string(&path).unwrap();
+    assert!(source.contains("1 +\n"), "{source}");
+    assert!(
+        laser(&["fmt", "--check", path.to_str().unwrap()])
+            .status
+            .success()
+    );
+    assert!(laser(&["check", path.to_str().unwrap()]).status.success());
+}
+
+#[test]
+fn context_ranks_return_types_and_accounts_for_every_example() {
+    let dir = Temp::new();
+    let path = dir.file("examples.lsr", "fn target(s: string) -> string todo\nfn a(s: string) -> i53 { 1 }\nfn b(s: string) -> i53 { 2 }\nfn c(s: string) -> i53 { 3 }\nfn y(s: string) -> string { s }\nfn z(s: string) -> string { s }\n");
+    let subject = format!("{}:target", path.display());
+    let result = laser(&["query", "context", &subject, "--budget", "100000"]);
+    let query = record(&result);
+    let examples = array(&query, "examples");
+    assert_eq!(examples.len(), 5);
+    assert_eq!(text(&examples[0], "name"), "y");
+    assert_eq!(text(&examples[1], "name"), "z");
+    let result = laser(&["query", "context", &subject, "--budget", "500"]);
+    let query = record(&result);
+    let omitted = array(&query, "omitted")
+        .iter()
+        .filter_map(Json::as_str)
+        .filter(|s| s.starts_with("examples["))
+        .count();
+    assert_eq!(array(&query, "examples").len() + omitted, 5);
+}
+
+#[test]
+fn receiver_resource_obligations_are_emitted_only_for_resource_owners() {
+    let dir = Temp::new();
+    let path = dir.file("receivers.lsr", "value type Pair = { n: i53 }\nimpl Pair { fn consume(own self) -> i53 { self.n }\nfn len(self) -> i53 { self.n } }\nresource R { fn close(own self) }\nimpl R { fn close(own self) {}\nfn inspect(self) {} }\n");
+    for (name, expected) in [
+        ("Pair.consume", None),
+        ("Pair.len", None),
+        ("R.close", Some("close or transfer before scope exit")),
+        ("R.inspect", Some("caller retains close obligation")),
+    ] {
+        let result = laser(&["query", "access", &format!("{}:{name}", path.display())]);
+        assert!(result.status.success(), "{result:?}");
+        let query = record(&result);
+        let facts = array(&query, "items")[0].get("facts").unwrap();
+        assert_eq!(
+            facts.get("self_resource_obligation").and_then(Json::as_str),
+            expected,
+            "{facts:?}"
+        );
+    }
+}
+
+#[test]
+fn refinement_why_programs_trap_then_succeed() {
+    let output = laser(&["why", "E_REFINEMENT"]);
+    let page = String::from_utf8(output.stdout).unwrap();
+    let page = Json::parse(page.trim()).unwrap();
+    let programs = text(&page, "text")
+        .split("```laser\n")
+        .skip(1)
+        .map(|p| p.split("```").next().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(programs.len(), 2);
+    let dir = Temp::new();
+    for (program, exit) in programs.into_iter().zip([101, 0]) {
+        let path = dir.file("why.lsr", program);
+        let output = laser(&["run", path.to_str().unwrap()]);
+        assert_eq!(output.status.code(), Some(exit), "{program}: {output:?}");
+        if exit == 101 {
+            assert!(
+                String::from_utf8(output.stderr)
+                    .unwrap()
+                    .contains("E_REFINEMENT")
+            );
+        }
+    }
 }

@@ -1,10 +1,13 @@
 //! Parse fake scripts atomically before changing the retained session.
 use laser_core::Json;
-use laser_pilot::{fault::Trap, session::Completion};
+use laser_pilot::{
+    fault::Trap,
+    session::{Completion, FakeState},
+};
 
-pub(crate) fn parse(request: &Json) -> Result<Vec<Completion>, Trap> {
+pub(crate) fn parse(request: &Json) -> Result<(Vec<Completion>, FakeState), Trap> {
     let mut script = Vec::new();
-    let mut unavailable = Vec::new();
+    let mut state = FakeState::default();
     for (key, value) in request.as_object().unwrap() {
         match key.as_str() {
             "id" | "op" | "generation" => (),
@@ -22,14 +25,16 @@ pub(crate) fn parse(request: &Json) -> Result<Vec<Completion>, Trap> {
                                 "lose_acknowledgement requires true and no other completion fields",
                             ));
                         }
-                        unavailable.push("net.lose_acknowledgement");
+                        script.push(Completion::LoseAcknowledgement);
                     } else if let Some(value) = completion.get("resolve_as") {
                         if fields.len() != 1
                             || !matches!(value.as_str(), Some("Committed" | "NotCommitted"))
                         {
                             return Err(malformed("resolve_as requires Committed or NotCommitted"));
                         }
-                        unavailable.push("net.resolve_as");
+                        script.push(Completion::Resolve {
+                            committed: value.as_str() == Some("Committed"),
+                        });
                     } else if let Some(error) = completion.get("error") {
                         if fields.len() != 1 {
                             return Err(malformed(
@@ -72,7 +77,7 @@ pub(crate) fn parse(request: &Json) -> Result<Vec<Completion>, Trap> {
                 {
                     return Err(malformed("random.seed must be a nonnegative integer"));
                 }
-                unavailable.push("random.seed");
+                state.random_seed = Some(value.get("seed").and_then(Json::as_i64).unwrap() as u64);
             }
             "env" => {
                 let fields = value
@@ -81,9 +86,12 @@ pub(crate) fn parse(request: &Json) -> Result<Vec<Completion>, Trap> {
                 if fields.iter().any(|(_, v)| v.as_str().is_none()) {
                     return Err(malformed("env values must be strings"));
                 }
-                if !fields.is_empty() {
-                    unavailable.push("env");
-                }
+                state.env = Some(
+                    fields
+                        .iter()
+                        .map(|(k, v)| (k.clone(), v.as_str().unwrap().to_owned()))
+                        .collect(),
+                );
             }
             "fs" => {
                 let seeds = value
@@ -97,9 +105,21 @@ pub(crate) fn parse(request: &Json) -> Result<Vec<Completion>, Trap> {
                         return Err(malformed("fs seed requires exactly string path and data"));
                     }
                 }
-                if !seeds.is_empty() {
-                    unavailable.push("fs");
-                }
+                state.fs = Some(
+                    seeds
+                        .iter()
+                        .map(|seed| {
+                            (
+                                seed.get("path").and_then(Json::as_str).unwrap().to_owned(),
+                                seed.get("data")
+                                    .and_then(Json::as_str)
+                                    .unwrap()
+                                    .as_bytes()
+                                    .to_vec(),
+                            )
+                        })
+                        .collect(),
+                );
             }
             "console" if value == &Json::Null || value.as_array() == Some(&[]) => (),
             _ => {
@@ -110,20 +130,7 @@ pub(crate) fn parse(request: &Json) -> Result<Vec<Completion>, Trap> {
             }
         }
     }
-    if !unavailable.is_empty() {
-        unavailable.sort();
-        unavailable.dedup();
-        // LANE-STUB: Pilot exposes only Response/Error completion installation;
-        // lost acknowledgements, resolution, RNG, env and fs seed APIs must land there.
-        return Err(Trap::new(
-            "E_UNSUPPORTED",
-            format!(
-                "Pilot fake installation API unavailable for: {}",
-                unavailable.join(", ")
-            ),
-        ));
-    }
-    Ok(script)
+    Ok((script, state))
 }
 fn malformed(message: &str) -> Trap {
     Trap::new("E_UNEXPECTED_TOKEN", message)
@@ -145,19 +152,13 @@ pub(crate) fn retention(mut value: Json) -> Json {
 mod tests {
     use super::*;
     #[test]
-    fn new_fake_fields_are_validated_and_fail_without_silently_installing_half_a_script() {
+    fn fake_fields_are_validated_before_installing_any_state() {
         let request = Json::parse(r#"{"op":"fakes","net":[{"status":200,"body":"ok"},{"lose_acknowledgement":true},{"resolve_as":"Committed"}],"random":{"seed":7},"env":{"MODE":"test"},"fs":[{"path":"input","data":"seed"}]}"#).unwrap();
-        let error = parse(&request).unwrap_err();
-        assert_eq!(error.code, "E_UNSUPPORTED");
-        for name in [
-            "net.lose_acknowledgement",
-            "net.resolve_as",
-            "random.seed",
-            "env",
-            "fs",
-        ] {
-            assert!(error.message.contains(name));
-        }
+        let (script, state) = parse(&request).unwrap();
+        assert_eq!(script.len(), 3);
+        assert_eq!(state.random_seed, Some(7));
+        assert_eq!(state.env.unwrap()["MODE"], "test");
+        assert_eq!(state.fs.unwrap()[0], ("input".into(), b"seed".to_vec()));
         for text in [
             r#"{"net":[{"lose_acknowledgement":false}]}"#,
             r#"{"net":[{"resolve_as":"rollback"}]}"#,

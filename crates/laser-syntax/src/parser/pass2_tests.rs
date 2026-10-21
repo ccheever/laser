@@ -150,3 +150,46 @@ fn provide_control_flow_casts_preserve_grouping() {
         roundtrip(&format!("fn f() {{ provide ({value}) as cap {{}} }}"));
     }
 }
+
+#[test]
+fn dyn_is_an_ordinary_identifier_except_in_trait_object_shape() {
+    for source in [
+        "type dyn = i53\nfn id(x: dyn) -> dyn { x }",
+        "fn id<dyn>(x: dyn) -> dyn { x }",
+        "fn id(x: dyn<i53>) -> dyn.Inner { x }",
+    ] {
+        roundtrip(source);
+    }
+    let mut d = Diagnostics::new();
+    let (file, _) = parse_file(FileId(0), "fn id(x: dyn Trait) {}", 0, &mut d);
+    assert_eq!(file.items.len(), 1);
+    assert!(d.items.iter().any(|d| d.divergence == Some("D011")));
+}
+
+#[test]
+fn recovery_words_remain_operands_in_refinement_comparisons() {
+    for name in ["use", "struct"] {
+        equivalent(
+            &format!("const {name} = 0\ntype X = List<i53 where self > {name}>"),
+            &format!("const {name} = 0\ntype X = List<(i53 where self > {name})>"),
+        );
+    }
+}
+
+#[test]
+fn rust_self_where_bounds_recover_the_body_and_name_the_divergence() {
+    let mut d = Diagnostics::new();
+    let (file, _) = parse_file(
+        FileId(0),
+        "fn f() -> i53 where Self: Eq { 1 }\nfn next() {}",
+        0,
+        &mut d,
+    );
+    assert!(
+        d.items.iter().any(|d| d.divergence == Some("D019")),
+        "{d:?}"
+    );
+    assert_eq!(file.items.len(), 2);
+    assert!(matches!(&file.items[0].kind, ItemKind::Fn(f) if matches!(f.body, FnBody::Block(_))));
+    roundtrip("type R = i53 where Self > 0");
+}

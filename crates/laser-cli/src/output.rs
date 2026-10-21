@@ -12,6 +12,7 @@ pub(crate) struct Output<'a> {
     errors: Option<&'a mut dyn Write>,
     pub human: bool,
     records_to_stderr: bool,
+    json_errors: bool,
     failed: bool,
 }
 impl<'a> Output<'a> {
@@ -22,6 +23,7 @@ impl<'a> Output<'a> {
             errors: None,
             human,
             records_to_stderr: false,
+            json_errors: false,
             failed: false,
         }
     }
@@ -31,6 +33,7 @@ impl<'a> Output<'a> {
         records: Option<&'a mut dyn Write>,
         human: bool,
         records_to_stderr: bool,
+        json_errors: bool,
     ) -> Self {
         Self {
             writer: records,
@@ -38,6 +41,7 @@ impl<'a> Output<'a> {
             errors: Some(errors),
             human,
             records_to_stderr,
+            json_errors,
             failed: false,
         }
     }
@@ -46,11 +50,18 @@ impl<'a> Output<'a> {
             self.failed |= writer.write_all(bytes.as_bytes()).is_err();
         }
     }
-    pub fn run_error(&mut self, message: &str) {
+    pub fn run_error(&mut self, value: Json) {
+        self.emit(value.clone());
+        if self.records_to_stderr {
+            return;
+        }
+        let message = if self.json_errors {
+            value.to_string_compact()
+        } else {
+            human_record(&value)
+        };
         if let Some(writer) = &mut self.errors {
             self.failed |= writeln!(writer, "{message}").is_err();
-        } else {
-            self.text(message);
         }
     }
     pub fn failed(&self) -> bool {
@@ -72,22 +83,36 @@ impl<'a> Output<'a> {
     pub fn emit(&mut self, value: Json) {
         if self.records_to_stderr {
             if let Some(writer) = &mut self.errors {
-                self.failed |= writeln!(writer, "{}", value.to_string_compact()).is_err();
+                self.failed |= writeln!(
+                    writer,
+                    "{}",
+                    if self.human {
+                        human_record(&value)
+                    } else {
+                        value.to_string_compact()
+                    }
+                )
+                .is_err();
             }
             return;
         }
         if self.writer.is_none() {
             return;
         }
-        if self.human && self.application.is_none() {
+        if self.human {
             self.text(&human_record(&value));
         } else {
             self.text(&value.to_string_compact());
         }
     }
     pub fn diagnostic(&mut self, diagnostic: &Diagnostic, sources: &SourceMap, revision: &str) {
-        if let Some(writer) = &mut self.errors {
-            let mut out = Output::new(*writer, self.human);
+        if self.errors.is_some() {
+            self.emit(diagnostic.to_json(sources, revision));
+            if self.records_to_stderr {
+                return;
+            }
+            let writer = self.errors.as_mut().unwrap();
+            let mut out = Output::new(*writer, !self.json_errors);
             out.diagnostic(diagnostic, sources, revision);
             self.failed |= out.failed();
             return;
@@ -155,6 +180,12 @@ fn human_record(value: &Json) -> String {
         "help" => field("text").into(),
         "version" => format!("laser {}", field("version")),
         "error" => format!("error: {}", field("message")),
+        "diagnostic" => format!(
+            "{}[{}]: {}",
+            field("severity"),
+            field("code"),
+            field("message")
+        ),
         "run" => format!("run: {} {}", field("status"), field("message"))
             .trim()
             .into(),

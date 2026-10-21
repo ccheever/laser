@@ -19,4 +19,4 @@ pub use forms::assign_forms;
 pub use ident::{assign_ids, duplicate_ids};
 pub use lexer::lex;
 pub use parser::parse_file;
-pub use printer::print_file;
+pub use printer::{print_file, print_file_with_source};
