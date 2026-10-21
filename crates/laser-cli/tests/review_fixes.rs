@@ -159,3 +159,53 @@ fn explicitly_selected_negative_fixtures_are_standalone_compilations() {
         "{real:?}"
     );
 }
+
+#[test]
+fn composition_ledger_forms_are_checked_and_keep_the_adapter_impl_prerequisite() {
+    let dir = Temp::new();
+    let adapter = "trait Probe { fn sample(self) -> i53 ! {} }\nvalue type Service = { n: i53 }\nimpl Probe for Service { fn sample(self) -> i53 ! {} { self.n } }\nfn inspect() -> i53 { let probe = Probe.of(Service { n: 7 })\nprobe.sample() }\n";
+    let mut failures = Vec::new();
+    for (id, source) in [
+        ("D011", adapter),
+        (
+            "D012",
+            "value type Message = { n: i53 }\nfn at(r: Region) -> Message @r ! {alloc} { r.new(Message { n: 1 }) }",
+        ),
+        ("D013", adapter),
+        (
+            "D014",
+            "#[derive(From)] enum Failure { Net(NetError), Decode(JsonError) }\nfn f() -> Result<(), NetError> { Err(NetError.Refused) }\nfn g() -> Result<(), Failure> { Ok(f()?) }",
+        ),
+        (
+            "D031",
+            "value type A = { field: i53, source: string }\nvalue type B = A.{ field, renamed: source }\nfn project(own a: A) -> B { B.from(a) }",
+        ),
+        ("D032", "fn header(p: bytes) -> []u8 @p { p.view() }"),
+        ("D033", adapter),
+        (
+            "D034",
+            "object type Graph = { n: i53 }\npub fn inspect(read x: Graph) -> i53 ! {} { x.n }",
+        ),
+    ] {
+        let path = dir.file(&format!("{id}.lsr"), source);
+        let output = dir.laser(&["check", path.to_str().unwrap()]);
+        if !output.status.success() {
+            failures.push(format!("{id}: {output:?}"));
+        }
+    }
+    let ledger = query(&dir.laser(&["query", "divergences"]));
+    let implementation = ledger
+        .get("items")
+        .unwrap()
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| text(r, "id") == "D013")
+        .unwrap();
+    if !text(implementation, "laser").contains("impl Trait for Type") {
+        failures.push(format!(
+            "D013 must retain the adapter's impl prerequisite: {implementation:?}"
+        ));
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}

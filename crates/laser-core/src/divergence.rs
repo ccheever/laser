@@ -70,28 +70,32 @@ pub const LEDGER: &[Divergence] = &[
         laser: "inout x: T",
         reason: "mutation of a caller's place is a parameter mode",
     },
+    // @ref LLP 0001.018#34-functions-generics-and-dispatch — generated records are the closed-dispatch subset.
     Divergence {
         id: "D011",
         rust: "dyn Trait",
         laser: "enum or function value, or Trait.of(x) for an eligible trait",
         reason: "trait adapters are inspectable records of function values",
     },
+    // @ref LLP 0001.002#83-borrows-are-second-class-the-one-rule — ordinary @p results still obey view restrictions.
     Divergence {
         id: "D012",
         rust: "'a lifetime parameter",
         laser: "@r region result, @p single-origin view result, index, handle, or scoped callback",
         reason: "no stored references",
     },
+    // @ref LLP 0007#third-iteration--llp-0001019-the-six-composition-improvements — P29 adapts a receiver's eligible impl.
     Divergence {
         id: "D013",
         rust: "impl Trait for Type (user trait)",
-        laser: "derive, Trait.of(x) for an eligible trait, or a function value",
-        reason: "the implemented trait subset uses generated records and conversions",
+        laser: "impl Trait for Type plus Trait.of(x) for an eligible closed adapter; derive or a function value otherwise",
+        reason: "the adapter retains the receiver and forwards to its declared impl methods",
     },
+    // @ref LLP 0001.018#34-functions-generics-and-dispatch — the Pilot subset converts through derived From only.
     Divergence {
         id: "D014",
         rust: "x? on a different error type with From",
-        laser: "#[derive(From)] on a single-payload error enum, or explicit conversion",
+        laser: "#[derive(From)] on an error enum with distinct single-payload types, or explicit conversion",
         reason: "? converts errors through derived From implementations only",
     },
     Divergence {
