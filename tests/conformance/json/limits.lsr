@@ -6,13 +6,13 @@ test "limits apply to untyped and typed ingress" {
   let defaults = json.limits()
   assert defaults.max_bytes == 1048576 as size
   assert defaults.max_depth == 64 as size
-  let bytes = Limits { max_bytes: 1, max_depth: 2 }
+  let bytes = Limits { max_bytes: 1, max_depth: 2, max_work: 8388608 }
   assert json.parse(b"0", bytes).is_ok()
   match json.parse(b"10", bytes) {
     Err(JsonError.Limit { what }) => { assert what == "max_bytes" },
     _ => { assert false },
   }
-  let depth = Limits { max_bytes: 128, max_depth: 2 }
+  let depth = Limits { max_bytes: 128, max_depth: 2, max_work: 8388608 }
   assert json.parse(b"[[]]", depth).is_ok()
   match json.parse(b"[[[]]]", depth) {
     Err(JsonError.Limit { what }) => { assert what == "max_depth" },
