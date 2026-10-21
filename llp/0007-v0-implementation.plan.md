@@ -240,6 +240,34 @@ fixtures across the pipeline.
 | B | tools | `fmt`, queries, session protocol, measurements |
 | B | conditional | Key encoder, traits, remaining library |
 
+## Checker policy decisions taken during integration — 2026-10-21
+
+[inferred] The first end-to-end check of the independently written subscription
+oracle against the checker exposed rules the spec leaves implicit. The
+orchestrator decided them as follows, each reversible by ccheever and each
+implemented in `laser-sema` with a fixture:
+
+| Id | Rule |
+|---|---|
+| P1 | A `value` record, enum, or tuple whose members are all copyable is copyable; `List`, `Map`, `Set`, `Future`, resources, and aggregates containing them are moved |
+| P2 | Function values are copyable handles over a managed capture environment |
+| P3 | Object handles implement `Clone` (handle copy) and `Eq` (identity); frozen handles, `Handle<R>`, capabilities, and function values implement `Clone`; builtin containers derive the builtin traits from their members; `value`/`frozen` records and enums get structural `Eq` and `Clone` without a derive |
+| P4 | A function value whose effect row is a subset of the expected row is accepted |
+| P5 | A block whose value is not consumed (expression statement, `if` without `else`, loop body, unit-returning body) discards a non-unit tail |
+| P6 | An integer literal takes the type of its other operand, declared type, or expected type; `i53` only when unconstrained |
+| P7 | Views have `len`, `is_empty`, `get`, `to_list`, indexing, and iteration; a `List<T>` or `bytes` argument is borrowed as a view at a view parameter |
+| P8 | A default-mode parameter of a copyable type is a copy, not a view |
+| P9 | Inside `close(own self)`, reaching the end of the body is the close; partial moves out of an owned aggregate or `own` parameter are legal |
+| P10 | `Closed` and `Cancelled` resolve unqualified to their sole variants in value and pattern position |
+| P11 | Containment rules apply to declarations and stores, not transient expression types; `promote` yields the owned type |
+| P12 | `main` may return `()` or `Result<(), E>` |
+| P13 | A method without `self` is an associated function called as `Type.f(args)` |
+
+[observed] Blind reviews of the checker (GPT and Grok, recorded under
+`.lane/` reports and applied as lane 2c) agreed that object fields may hold a
+resource only as `Handle<R>` and that floats are not `Ord`; their remaining
+findings are tracked as fixes with regression tests.
+
 ## What this displaces and unblocks
 
 [inferred] This moves "a compiler, runtime, or backend" and "claims that
