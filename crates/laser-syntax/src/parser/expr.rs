@@ -649,12 +649,27 @@ impl Parser<'_> {
         } else {
             None
         };
-        self.expect(Punct::Eq)?;
+        let init = if !self.at(Punct::Eq)
+            && matches!(
+                self.kind(),
+                TokenKind::Newline | TokenKind::Punct(Punct::Semicolon | Punct::RBrace)
+            ) {
+            self.divergence("D017", pat.span);
+            // The file remains rejected; a unit placeholder preserves later statements for recovery.
+            Expr {
+                id: NodeId::DUMMY,
+                span: pat.span,
+                kind: ExprKind::Lit(Lit::Unit),
+            }
+        } else {
+            self.expect(Punct::Eq)?;
+            self.expression(true)?
+        };
         Ok(StmtKind::Let {
             mutable,
             pat,
             ty,
-            init: self.expression(true)?,
+            init,
         })
     }
     fn statement(&mut self) -> Parsed<Stmt> {

@@ -62,6 +62,12 @@ const CASES: &[(&str, &str, &str, &str)] = &[
     ),
     ("D012", "E_UNEXPECTED_TOKEN", "fn f<'a, T>(x: T) {}", "@r"),
     (
+        "D017",
+        "E_UNEXPECTED_TOKEN",
+        "fn f() { let x; x = 1 }",
+        "let x =",
+    ),
+    (
         "D018",
         "E_UNEXPECTED_CHARACTER",
         "fn f() { return; }",
@@ -238,4 +244,22 @@ fn if_let_recovery_keeps_following_statements_and_else_branches() {
         "{d:?}"
     );
     roundtrip(&crate::print_file(&file));
+}
+
+#[test]
+fn deferred_bindings_name_d017_and_preserve_the_block() {
+    for source in [
+        "fn f() { let x; x = 1 }",
+        "fn f() { let x\nlet y = 1\ny }",
+        "fn f() { let x }",
+    ] {
+        let mut d = Diagnostics::new();
+        let (file, _) = parse_file(FileId(0), source, 0, &mut d);
+        assert!(
+            d.items.iter().any(|d| d.divergence == Some("D017")),
+            "{source}: {d:?}"
+        );
+        assert_eq!(file.items.len(), 1);
+        roundtrip(&crate::print_file(&file));
+    }
 }
