@@ -319,6 +319,16 @@ fn expr(e: &mut Expr, v: Visit<'_>) {
                 }
             }
         }
+        ExprKind::RecordUpdate { base, fields } => {
+            expr(base, v);
+            for f in fields {
+                v(&mut f.id);
+                ident(&mut f.name, v);
+                if let Some(e) = &mut f.value {
+                    expr(e, v);
+                }
+            }
+        }
         ExprKind::Tuple(es) | ExprKind::List(es) => {
             for e in es {
                 expr(e, v);

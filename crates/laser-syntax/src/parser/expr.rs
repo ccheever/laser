@@ -100,25 +100,7 @@ impl Parser<'_> {
             if records && min <= 24 && self.at(Punct::LBrace) {
                 if let Some(path) = record_path(&lhs) {
                     self.bump();
-                    self.newlines();
-                    let mut fields = Vec::new();
-                    while !self.at(Punct::RBrace) {
-                        let field_start = self.span();
-                        let name = self.ident()?;
-                        let value = if self.eat(Punct::Colon) {
-                            Some(self.expression(true)?)
-                        } else {
-                            None
-                        };
-                        fields.push(FieldInit {
-                            id: NodeId::DUMMY,
-                            span: self.end_span(field_start),
-                            name,
-                            value,
-                        });
-                        self.separator(Punct::RBrace)?;
-                    }
-                    self.expect(Punct::RBrace)?;
+                    let fields = self.field_initializers()?;
                     lhs = self.make_expr(start, ExprKind::Record { path, fields });
                     continue;
                 }
@@ -247,7 +229,26 @@ impl Parser<'_> {
             self.newlines();
             ExprKind::Unsafe(self.block()?)
         } else if self.at(Punct::LBrace) {
-            ExprKind::Block(self.block()?)
+            let next = self.tokens[self.pos + 1..]
+                .iter()
+                .find(|t| t.kind != TokenKind::Newline);
+            if next.is_some_and(|t| t.kind == TokenKind::Punct(Punct::DotDot)) {
+                if !records {
+                    return self.expected("parentheses around a record update in a condition");
+                }
+                self.bump();
+                self.newlines();
+                self.expect(Punct::DotDot)?;
+                let base = Box::new(self.expression(true)?);
+                self.newlines();
+                if !self.at(Punct::RBrace) {
+                    self.expect(Punct::Comma)?;
+                }
+                let fields = self.field_initializers()?;
+                ExprKind::RecordUpdate { base, fields }
+            } else {
+                ExprKind::Block(self.block()?)
+            }
         } else if self.eat_kw("if") {
             let cond = self.expression(false)?;
             self.newlines();
@@ -466,6 +467,28 @@ impl Parser<'_> {
         };
         self.bump();
         Some(lit)
+    }
+    fn field_initializers(&mut self) -> Parsed<Vec<FieldInit>> {
+        self.newlines();
+        let mut fields = Vec::new();
+        while !self.at(Punct::RBrace) {
+            let start = self.span();
+            let name = self.ident()?;
+            let value = if self.eat(Punct::Colon) {
+                Some(self.expression(true)?)
+            } else {
+                None
+            };
+            fields.push(FieldInit {
+                id: NodeId::DUMMY,
+                span: self.end_span(start),
+                name,
+                value,
+            });
+            self.separator(Punct::RBrace)?;
+        }
+        self.expect(Punct::RBrace)?;
+        Ok(fields)
     }
     fn nested_expression(&mut self) -> Parsed<Expr> {
         let stops = std::mem::take(&mut self.expr_stops);

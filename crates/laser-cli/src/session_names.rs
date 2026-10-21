@@ -94,6 +94,8 @@ impl Names {
     }
     fn expr(&mut self, e: &Expr) {
         match &e.kind {
+            // LANE-STUB: record update is handled by lane i2-sema/i2-pilot
+            ExprKind::RecordUpdate { .. } => (),
             ExprKind::Path(p) => {
                 if let Some(s) = p.segments.first() {
                     self.reference(&s.name.name);

@@ -407,3 +407,6 @@ mod review_tests;
 
 #[cfg(test)]
 mod pass2_tests;
+
+#[cfg(test)]
+mod record_update_tests;

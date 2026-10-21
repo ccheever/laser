@@ -35,6 +35,11 @@ impl Checker<'_> {
         }
         let expected = expected.map(|t| self.infer.resolve(t));
         let ty = match &e.kind {
+            // LANE-STUB: record update is handled by lane i2-sema/i2-pilot
+            ExprKind::RecordUpdate { .. } => {
+                self.unsupported(e.span, "record update");
+                Ty::Error
+            }
             ExprKind::Lit(l) => self.literal(l, expected.as_ref(), e.span),
             ExprKind::Path(p) => {
                 self.projecting = projecting;
