@@ -352,3 +352,6 @@ impl f64 {
 /// operations and what they retain. Tests call it at the pending point and
 /// after drain.
 #[intrinsic("trace.census")] pub fn trace_census(label: string) ! {io}
+/// Records an explicit value observation (a `value` trace record) without
+/// advancing the scheduler.
+#[intrinsic("trace.value")] pub fn trace_value<T>(value: T) ! {io}

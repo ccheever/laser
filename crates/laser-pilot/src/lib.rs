@@ -8,22 +8,20 @@
 //! @ref LLP 0007#architecture — execution model
 //! @ref LLP 0001.003#3-pilot — Pilot is the reference semantics
 
-use laser_core::diag::Diagnostics;
-use laser_core::Json;
-use laser_sema::Tables;
-use laser_syntax::ast::File;
+pub mod fault;
+pub mod heap;
+mod inspect;
+pub mod numbers;
+pub mod place;
+pub mod sched;
+pub mod trace;
+pub mod value;
+pub mod world;
+pub use sched::Scheduler;
+pub use world::World;
 
-/// Outcome of running `main` or one test.
-#[derive(Clone, Debug)]
-pub struct RunReport {
-    /// Trace records in program order. @ref LLP 0001.003#32-the-trace
-    pub trace: Vec<Json>,
-    /// Exit status: `ok`, `error` (main returned `Err`), `trap`, `incomplete`.
-    pub status: String,
-    pub stdout: String,
-}
+mod builtins;
+pub mod eval;
+mod runner;
 
-pub fn run_main(files: &[File], tables: &Tables, diags: &mut Diagnostics) -> RunReport {
-    let _ = (files, tables, diags);
-    todo!("lane 3: pilot")
-}
+pub use runner::{RunReport, TestReport, run_main, run_tests};
