@@ -350,6 +350,7 @@ caching, the evidence record, `laser edit`, and everything in v0.2.
 | P23 | The census reports unreachable cycles as information (`unreachable_cycles`), never as a run or test failure; retention fails only through a test's own assertions and the subscriber-reachability oracle |
 | P24 | Filesystem paths in v0 are `string` values resolved under a directory capability with anchored resolution; bytes-backed `OsPath` values are deferred with the `Process` capability to v0.2 |
 | P25 | `Unresolved.transfer(own self, to: Handle<Resolver>) -> Result<(), Unresolved>`: a closed resolver refuses the transfer and the obligation comes back as `Err(self)`, so a refused transfer never loses accountability; LLP 0001.018 §3.6 writes `transfer(own self, to) ! {}` and leaves the closed-resolver case unstated, so this is the smallest total answer [inferred] |
+| P26a | `Set<T>` and `HashSet<T>` are `Schema` members when `T` is, encoded as a JSON array in iteration order and decoded by insertion; LLP 0001.000 D.3 has no set row, so this is an extension of the mapping until that table gains one. `Limits` gains `max_work: size` (parse steps), which LLP 0001.018 §3.11 requires and the first prelude omitted [inferred] |
 
 ## What this displaces and unblocks
 
