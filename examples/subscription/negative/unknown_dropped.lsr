@@ -1,0 +1,17 @@
+//! mode: check
+//! expect: error E_RESOURCE_UNCLOSED
+//! note: A lost acknowledgement carries an Unresolved resource that cannot be dropped at scope exit.
+
+#[id("c5c7d20bbb5c")]
+test "unknown cannot disappear" {
+  let caps = Caps.fake()
+  let http = caps.net.https_origin("https://example.com").unwrap()
+  caps.net.lose_acknowledgement()
+  let outcome = await http.post("/write", b"payload")
+  match outcome {
+    Err(OpError.Unknown(unresolved)) => (),
+    Err(OpError.Failed(_)) => (),
+    Err(OpError.Cancelled) => (),
+    Ok(_) => (),
+  }
+}

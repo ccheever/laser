@@ -3,5 +3,10 @@
 //! note: LLP 0007 item 11; LLP 0001.002 §8.5: resources stay owned outside regions.
 //! note: Pass-2 async cleanup requires async main; P12: main takes Caps and may return unit.
 
-async fn main(caps: Caps) { using scope = Scope.new()
- region scratch { let data = scratch.new([1]) } }
+#[id("3d520ec74915")]
+async fn main(caps: Caps) {
+  using scope = Scope.new()
+  region scratch {
+    let data = scratch.new([1])
+  }
+}

@@ -1,0 +1,33 @@
+//! mode: test
+//! expect: ok
+//! note: Schema round trips bytes, large integers, tagged options and a closed value record; unknown fields and input limits reject before producing a value.
+
+#[id("0e0352a6e313")]
+#[derive(Schema)]
+value type Row = {
+  id: u64,
+  payload: bytes,
+  label: Option<string>,
+}
+
+#[id("01b36f6b9ffe")]
+test "typed JSON schema" {
+  let row = Row {id: 9007199254740992, payload: b"abc", label: Some("yes")}
+  let mut out: List<u8> = List.empty()
+  json.encode(row, out)
+  let encoded = bytes.from_list(out)
+  let text = string.from_utf8(encoded).unwrap()
+  assert text.contains("\"9007199254740992\"")
+  assert text.contains("YWJj")
+  let decoded: Row = json.decode<Row>(encoded, json.limits()).unwrap()
+  assert decoded == row
+  let dynamic = json.to_value(row)
+  let recovered: Row = json.from_value<Row>(dynamic).unwrap()
+  assert recovered == row
+  let valid: Result<Row, JsonError> = json.decode<Row>(b"{\"id\":\"1\",\"payload\":\"YWJj\",\"label\":{\"tag\":\"None\"}}", json.limits())
+  assert valid.is_ok()
+  let extra: Result<Row, JsonError> = json.decode<Row>(b"{\"id\":\"1\",\"payload\":\"YWJj\",\"label\":{\"tag\":\"None\"},\"extra\":1}", json.limits())
+  assert extra.is_err()
+  let limited: Result<Row, JsonError> = json.decode<Row>(encoded, Limits {max_bytes: 1, max_depth: 1})
+  assert limited.is_err()
+}

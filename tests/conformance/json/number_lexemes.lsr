@@ -1,0 +1,17 @@
+//! mode: test
+//! expect: ok
+//! note: Forwarding untyped JSON preserves whitespace and numeric lexemes; conversions reject fractional and out-of-i53 values explicitly.
+
+#[id("0b68af1a9189")]
+test "JSON numeric lexemes" {
+  let input = b" {\"n\":1.2300e+4, \"big\":9007199254740993} "
+  let parsed = json.parse(input, json.limits()).unwrap()
+  let mut out: List<u8> = List.empty()
+  json.print(parsed, out)
+  assert bytes.from_list(out) == input
+  assert Number {lexeme: "9007199254740993"}.to_i53() == Err(JsonError.Inexact)
+  assert Number {lexeme: "1.5"}.to_i53() == Err(JsonError.Inexact)
+  assert Number {lexeme: "12e2"}.to_i53().unwrap() == 1200
+  assert Number.from_i53(42).lexeme == "42"
+  assert Number {lexeme: "1.5"}.to_f64() == 1.5
+}

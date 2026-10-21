@@ -1,4 +1,7 @@
 //! @ref LLP 0007#acceptance-list — independent fixtures, all failures in one run
+//! Run fixtures compare structured records separately from application stdout.
+//! `//! stdout: "text\n"` is a JSON string; otherwise the value is a path
+//! relative to the fixture. Omission expects empty stdout. Bytes are exact.
 use crate::output::record;
 use laser_core::Json;
 use std::{
@@ -24,6 +27,7 @@ pub struct Fixture {
     pub mode: String,
     pub expect: Vec<Expectation>,
     pub unverified: bool,
+    pub stdout: Option<String>,
 }
 
 fn expectation(text: &str) -> Result<Expectation, String> {
@@ -72,6 +76,7 @@ pub fn parse_fixture(path: PathBuf, root: &Path, text: &str) -> Result<Fixture, 
     let mut expect = Vec::new();
     let mut note = false;
     let mut unverified = false;
+    let mut stdout = None;
     for line in text.lines() {
         if line.trim().is_empty() {
             continue;
@@ -90,6 +95,19 @@ pub fn parse_fixture(path: PathBuf, root: &Path, text: &str) -> Result<Fixture, 
             note |= !value.is_empty();
         } else if header == "status: unverified" {
             unverified = true;
+        } else if let Some(value) = header.strip_prefix("stdout: ") {
+            if stdout.is_some() || value.is_empty() {
+                return Err("invalid or duplicate stdout expectation".into());
+            }
+            if value.starts_with('"')
+                && Json::parse(value)
+                    .ok()
+                    .and_then(|v| v.as_str().map(str::to_owned))
+                    .is_none()
+            {
+                return Err("inline stdout must be a JSON string".into());
+            }
+            stdout = Some(value.to_owned());
         } else {
             return Err(format!("unknown fixture header `{header}`"));
         }
@@ -99,6 +117,9 @@ pub fn parse_fixture(path: PathBuf, root: &Path, text: &str) -> Result<Fixture, 
     }
     if expect.len() > 1 && !expect.iter().all(|e| matches!(e, Expectation::Error(..))) {
         return Err("only error expectations may repeat".into());
+    }
+    if stdout.is_some() && mode.as_deref() != Some("run") {
+        return Err("stdout expectations require run mode".into());
     }
     let relative = path.strip_prefix(root).unwrap_or(&path);
     let area = relative
@@ -119,6 +140,7 @@ pub fn parse_fixture(path: PathBuf, root: &Path, text: &str) -> Result<Fixture, 
         mode: mode.ok_or("fixture requires mode header")?,
         expect,
         unverified,
+        stdout,
     })
 }
 
@@ -276,7 +298,7 @@ pub fn compare(fixture: &Fixture, exit: i32, stdout: &str) -> Result<(), String>
     if fixture.mode != "check" {
         match golden(fixture) {
             Ok(expected) if actual != expected => errors.push(format!(
-                "stdout differs\nexpected: {}\nactual: {}",
+                "records differ\nexpected: {}\nactual: {}",
                 Json::Array(expected).to_string_compact(),
                 Json::Array(actual).to_string_compact()
             )),
@@ -288,6 +310,32 @@ pub fn compare(fixture: &Fixture, exit: i32, stdout: &str) -> Result<(), String>
         Ok(())
     } else {
         Err(errors.join("\n"))
+    }
+}
+
+fn compare_stdout(fixture: &Fixture, actual: &[u8]) -> Result<(), String> {
+    if fixture.mode != "run" {
+        return Ok(());
+    }
+    let expected = match fixture.stdout.as_deref() {
+        None => Vec::new(),
+        Some(value) if value.starts_with('"') => Json::parse(value)
+            .map_err(|e| format!("invalid stdout string: {e:?}"))?
+            .as_str()
+            .ok_or("stdout must be a string")?
+            .as_bytes()
+            .to_vec(),
+        Some(value) => {
+            let path = fixture.path.parent().unwrap_or(Path::new(".")).join(value);
+            fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?
+        }
+    };
+    if expected == actual {
+        Ok(())
+    } else {
+        Err(format!(
+            "application stdout differs\nexpected: {expected:?}\nactual: {actual:?}"
+        ))
     }
 }
 
@@ -463,18 +511,18 @@ pub fn run_directory(binary: &Path, root: &Path) -> Result<Report, String> {
             command.args(["--records", "/dev/stderr"]);
         }
         let result = command.output().map_err(|e| e.to_string())?;
-        let records = if fixture.mode == "run" {
-            result.stderr
+        let (records, stdout) = if fixture.mode == "run" {
+            (result.stderr, result.stdout)
         } else {
-            result.stdout
+            (result.stdout, Vec::new())
         };
-        let stdout = String::from_utf8(records).map_err(|e| e.to_string())?;
-        Ok((result.status.code().unwrap_or(-1), stdout))
+        let records = String::from_utf8(records).map_err(|e| e.to_string())?;
+        Ok((result.status.code().unwrap_or(-1), records, stdout))
     })
 }
 pub fn run_directory_with(
     root: &Path,
-    mut execute: impl FnMut(&Fixture) -> Result<(i32, String), String>,
+    mut execute: impl FnMut(&Fixture) -> Result<(i32, String, Vec<u8>), String>,
 ) -> Result<Report, String> {
     let fixtures = discover(root)?;
     if fixtures.is_empty() {
@@ -490,11 +538,20 @@ pub fn run_directory_with(
                 .failures
                 .push(format!("{}: {e}", fixture.path.display()));
         }
-        match execute(&fixture).and_then(|(exit, stdout)| {
-            compare(&fixture, exit, &stdout)?;
+        match execute(&fixture).and_then(|(exit, records, stdout)| {
+            let errors = [
+                compare(&fixture, exit, &records),
+                compare_stdout(&fixture, &stdout),
+            ]
+            .into_iter()
+            .filter_map(Result::err)
+            .collect::<Vec<_>>();
+            if !errors.is_empty() {
+                return Err(errors.join("\n"));
+            }
             if fixture.area == "determinism" {
                 let replay = execute(&fixture)?;
-                if replay != (exit, stdout) {
+                if replay != (exit, records, stdout) {
                     return Err("deterministic replay differed byte-for-byte".into());
                 }
             }

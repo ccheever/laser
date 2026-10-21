@@ -103,11 +103,11 @@ const LIFETIME: &str = r#"
 using scope = Scope.new()
 let net = caps.net
 let task = scope.spawn(async {
-  let response = await net.fetch(Request { method: "GET", url: "/rows", body: b"owned" })
+  let response = await net.https_origin("https://example.com").unwrap().get("/rows")
 })
-await caps.clock.sleep(1)
+let _ = await caps.clock.sleep(1)
 task.close()
-await caps.clock.sleep(100)
+let _ = await caps.clock.sleep(100)
 ()
 "#;
 
@@ -120,8 +120,8 @@ fn every_operation_over_a_live_pipe_and_two_retention_points() {
     p.ok(r#"{"op":"fakes","net":[{"status":200,"body":"first"},{"status":201,"body":"second"}],"console":null}"#);
     let fetched = p.eval(
         r#"
-let first = await caps.net.fetch(Request { method: "GET", url: "/1", body: b"" })
-let second = await caps.net.fetch(Request { method: "GET", url: "/2", body: b"" })
+let first = await caps.net.https_origin("https://example.com").unwrap().get("/1")
+let second = await caps.net.https_origin("https://example.com").unwrap().get("/2")
 (first.unwrap().status, second.unwrap().status)
 "#,
         "responses",
@@ -298,8 +298,8 @@ fn step_delivers_only_explicit_scripted_completions_and_stops_at_suspension() {
     p.ok(r#"{"op":"trace","on":true}"#);
     let start = p.eval(
         r#"
-let first = await caps.net.fetch(Request { method: "GET", url: "/1", body: b"" })
-let second = await caps.net.fetch(Request { method: "GET", url: "/2", body: b"" })
+let first = await caps.net.https_origin("https://example.com").unwrap().get("/1")
+let second = await caps.net.https_origin("https://example.com").unwrap().get("/2")
 second.unwrap().status
 "#,
         "response",
@@ -355,8 +355,8 @@ fn due_timers_resume_in_deadline_order() {
     let mut p = Pipe::new();
     p.ok(r#"{"op":"load","files":[{"path":"simple.lsr","text":"fn answer() -> i53 { 42 }"}]}"#);
     p.ok(r#"{"op":"trace","on":true}"#);
-    p.eval("await caps.clock.sleep(20)\n20", "later");
-    p.eval("await caps.clock.sleep(10)\n10", "earlier");
+    p.eval("let _ = await caps.clock.sleep(20)\n20", "later");
+    p.eval("let _ = await caps.clock.sleep(10)\n10", "earlier");
     let clock = p.ok(r#"{"op":"clock","advance_ms":20}"#);
     let resumed = trace(&clock)
         .iter()
@@ -387,7 +387,7 @@ fn unavailable_new_fake_apis_refuse_atomically_over_a_live_pipe() {
         Some("E_UNSUPPORTED")
     );
     let completed = p.eval(
-        "let reply = await caps.net.fetch(Request { method: \"GET\", url: \"/rows\", body: b\"\" })\nstring.from_utf8(reply.unwrap().body).unwrap()",
+        "let reply = await caps.net.https_origin(\"https://example.com\").unwrap().get(\"/rows\")\nstring.from_utf8(reply.unwrap().body).unwrap()",
         "response",
     );
     assert_eq!(completed.get("status").and_then(Json::as_str), Some("done"));

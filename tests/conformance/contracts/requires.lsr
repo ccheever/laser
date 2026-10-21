@@ -1,0 +1,13 @@
+//! mode: run
+//! expect: trap E_CONTRACT
+//! note: A false requires traps at entry and records the failing operand values.
+
+#[id("01f03828cea1")]
+fn positive(n: i53) -> i53 requires n > 0 {
+  n
+}
+
+#[id("e97f66c01451")]
+fn main(caps: Caps) {
+  positive(0)
+}

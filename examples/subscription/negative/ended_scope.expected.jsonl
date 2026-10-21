@@ -25,5 +25,5 @@
 {"kind":"task","task":0,"seq":8,"id":0,"action":"end","scope":null}
 {"kind":"resource","task":0,"seq":9,"id":0,"action":"close","owner":0}
 {"kind":"value","task":0,"seq":10,"value":null}
-{"kind":"retention","task":0,"seq":11,"label":"after-drain","live":0,"collectable":6,"orphan_cycles":0,"orphan_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[]}}
+{"kind":"retention","task":0,"seq":11,"label":"after-drain","live":0,"collectable":6,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]}}
 {"kind":"run","status":"ok"}

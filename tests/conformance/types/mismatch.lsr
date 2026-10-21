@@ -2,4 +2,7 @@
 //! expect: error E_TYPE_MISMATCH
 //! note: LLP 0001.002 §4.5: a function result matches its signature.
 
-fn answer() -> i53 { true }
+#[id("fe461dbf9e72")]
+fn answer() -> i53 {
+  true
+}

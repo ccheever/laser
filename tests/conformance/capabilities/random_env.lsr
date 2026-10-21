@@ -1,0 +1,18 @@
+//! mode: test
+//! expect: ok
+//! note: Fake RNG reseeding replays words and bytes; fake environment has explicit present and missing names.
+
+#[id("471b6af3ef3b")]
+test "random and environment fakes" {
+  let caps = Caps.fake()
+  caps.random.seed_for_test(0 as u64)
+  assert caps.random.u64().to_string() == "16294208416658607535"
+  caps.random.seed_for_test(7 as u64)
+  let bytes = caps.random.bytes(13)
+  caps.random.seed_for_test(7 as u64)
+  assert caps.random.bytes(13) == bytes
+  assert bytes.len() == 13
+  assert caps.env.get("MODE").is_none()
+  caps.env.set("MODE", "test")
+  assert caps.env.get("MODE").unwrap() == "test"
+}

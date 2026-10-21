@@ -3,4 +3,9 @@
 //! note: LLP 0007 item 11; LLP 0001.002 §8.5: region reclamation cannot close resources.
 //! note: P12: main takes Caps and may return unit.
 
-fn main(caps: Caps) { region scratch { let scope = scratch.new(Scope.new()) } }
+#[id("f38587443cf6")]
+fn main(caps: Caps) {
+  region scratch {
+    let scope = scratch.new(Scope.new())
+  }
+}

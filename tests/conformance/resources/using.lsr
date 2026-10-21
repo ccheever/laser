@@ -2,7 +2,10 @@
 //! expect: ok
 //! note: LLP 0007 item 12; LLP 0001.002 §8.8: using closes exactly once.
 //! note: Inspected exactly one close for the Scope resource after its open-handle assertion, then run ok.
-//! note: Reverified root-resource close and final retention(after-drain): reachable=0, orphan_cycles=0, pending_ops=0, pending_retained=[].
+//! note: Reverified root-resource close and final retention(after-drain): reachable=0, unreachable_cycles=0, pending_ops=0, pending_retained=[].
 
-async fn main(caps: Caps) { using scope = Scope.new()
- assert scope.handle().is_open() }
+#[id("afa83e96d8c0")]
+async fn main(caps: Caps) {
+  using scope = Scope.new()
+  assert scope.handle().is_open()
+}

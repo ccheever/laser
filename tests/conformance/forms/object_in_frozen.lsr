@@ -2,5 +2,12 @@
 //! expect: error E_OBJECT_IN_FROZEN
 //! note: LLP 0007 item 9; LLP 0001.002 §8.5: frozen data excludes objects.
 
-object type Cell = { n: i53 }
-frozen type Bad = { cell: Cell }
+#[id("39f6f441198b")]
+object type Cell = {
+  n: i53,
+}
+
+#[id("b62ae8f57614")]
+frozen type Bad = {
+  cell: Cell,
+}

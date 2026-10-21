@@ -46,6 +46,7 @@ pub(crate) fn execute(paths: &[String], check: bool, out: &mut Output<'_>) -> Re
                 continue;
             }
         };
+        let printed = with_fixture_header(&source.text, printed);
         let changed = printed != source.text;
         if changed && !check {
             if let Err(error) = std::fs::write(&c.inputs.paths[file.file.0 as usize], printed) {
@@ -109,6 +110,7 @@ pub(crate) fn package(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
         return Ok(1);
     }
     let printed = backend::call("canonical printer", || laser_syntax::print_file(file))?;
+    let printed = with_fixture_header(&c.inputs.sources.get(file.file).text, printed);
     let systems = file.profile.as_ref().is_some_and(|a| {
         a.args
             .iter()
@@ -143,4 +145,19 @@ pub(crate) fn package(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
     r.set("ids_assigned", assigned);
     out.emit(r);
     Ok(0)
+}
+
+fn with_fixture_header(source: &str, printed: String) -> String {
+    // The syntax AST deliberately omits ordinary comments. Fixture directives
+    // belong to the CLI runner, and losing them would destroy the test oracle.
+    let header = source
+        .lines()
+        .take_while(|line| line.starts_with("//!") || line.trim().is_empty())
+        .filter(|line| line.starts_with("//!"))
+        .collect::<Vec<_>>();
+    if header.is_empty() {
+        printed
+    } else {
+        format!("{}\n\n{printed}", header.join("\n"))
+    }
 }

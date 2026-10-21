@@ -2,6 +2,9 @@
 //! expect: error E_REGION_ESCAPE
 //! note: LLP 0001.002 §§8.4, 17.1: retain scratch storage beyond its block.
 
+#[id("5f8e0573a655")]
 fn retained() -> List<i53> {
- region scratch { return scratch.new([1]) }
+  region scratch {
+    return scratch.new([1])
+  }
 }

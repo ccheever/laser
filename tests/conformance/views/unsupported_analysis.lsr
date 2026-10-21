@@ -3,8 +3,13 @@
 //! expect: error E_UNSUPPORTED
 //! note: LLP 0007 item 10: the escaping branch closure captures xs; unsupported analysis cannot replace E_CLOSURE_CAPTURES_VIEW.
 
+#[id("9f0a5e8f5bfd")]
 async fn work(xs: []i53, flag: bool) {
- let f = if flag { || xs[0] } else { || 0 }
- await yield_now()
- assert f() == 1
+  let f = if flag {
+    || xs[0]
+  } else {
+    || 0
+  }
+  let _ = await yield_now()
+  assert f() == 1
 }

@@ -1,0 +1,8 @@
+//! mode: check
+//! expect: error E_ARITY
+//! note: No entry-sequence constructor supplies an implicit collision policy.
+
+#[id("4302f85b1194")]
+fn invalid() {
+  let _ = Map.from_entries([(1, 2)])
+}

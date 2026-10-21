@@ -2,15 +2,18 @@
 //! expect: ok
 //! note: LLP 0007 item 18; LLP 0001.002 §15: evaluation and ordered iteration replay identically.
 //! note: Inspected task end, unit value and run ok after ordered-map and decimal-fold assertions; raw replay must match.
-//! note: Reverified root-resource close and final retention(after-drain): reachable=0, orphan_cycles=0, pending_ops=0, pending_retained=[].
+//! note: Reverified root-resource close and final retention(after-drain): reachable=0, unreachable_cycles=0, pending_ops=0, pending_retained=[].
 
+#[id("693a00ceb3d2")]
 fn main(caps: Caps) {
   let mut map: Map<string, i53> = Map.empty()
-  map.insert("b", 2)
-  map.insert("a", 1)
+  let _ = map.insert("b", 2)
+  let _ = map.insert("a", 1)
   assert map.keys() == ["a", "b"]
   let xs = [1, 2, 3]
   let mut total = 0
-  for x in xs { total = total * 10 + x }
+  for x in xs {
+    total = total * 10 + x
+  }
   assert total == 123
 }

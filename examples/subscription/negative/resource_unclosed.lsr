@@ -2,4 +2,7 @@
 //! expect: error E_RESOURCE_UNCLOSED
 //! note: LLP 0001.002 §8.8: ownership requires an explicit close or using.
 
-fn main(caps: Caps) { let scope = Scope.new() }
+#[id("d1c2a49b97e2")]
+fn main(caps: Caps) {
+  let scope = Scope.new()
+}

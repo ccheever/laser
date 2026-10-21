@@ -3,5 +3,12 @@
 //! expect: error E_UNRESOLVED_NAME
 //! note: LLP 0007 item 4: report both independent bad function bodies.
 
-fn first() { missing_first() }
-fn second() { missing_second() }
+#[id("6c9e0b83a1ac")]
+fn first() {
+  missing_first()
+}
+
+#[id("32858143d052")]
+fn second() {
+  missing_second()
+}

@@ -2,14 +2,32 @@
 //! expect: ok
 //! note: LLP 0007 item 3; LLP 0001.002 §§4–5: records, enums, match, List, arithmetic.
 //! note: Inspected task end, unit value and run ok after the record/enum/List/match arithmetic assertion of 5.
-//! note: Reverified root-resource close and final retention(after-drain): reachable=0, orphan_cycles=0, pending_ops=0, pending_retained=[].
+//! note: Reverified root-resource close and final retention(after-drain): reachable=0, unreachable_cycles=0, pending_ops=0, pending_retained=[].
 
-value type Pair = { a: i53, b: i53 }
-enum Choice { Left(i53), Right(i53) }
-fn sum(pair: Pair) -> i53 { pair.a + pair.b }
+#[id("c02ef958fc88")]
+value type Pair = {
+  a: i53,
+  b: i53,
+}
+
+#[id("942f8e7cfcf0")]
+enum Choice {
+  Left(i53),
+  Right(i53),
+}
+
+#[id("9ce61ab99c39")]
+fn sum(pair: Pair) -> i53 {
+  pair.a + pair.b
+}
+
+#[id("e2859f1d01d5")]
 fn main(caps: Caps) {
-  let xs = [sum(Pair { a: 2, b: 3 }), 7]
+  let xs = [sum(Pair {a: 2, b: 3}), 7]
   let choice = Choice.Left(xs[0])
-  let answer = match choice { Choice.Left(n) => n, Choice.Right(n) => n + 1 }
+  let answer = match choice {
+    Choice.Left(n) => n,
+    Choice.Right(n) => n + 1,
+  }
   assert answer == 5
 }

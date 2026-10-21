@@ -372,7 +372,7 @@ fn oracle_suites_pass_and_subscription_pins_pending_and_drained_retention() {
     for name in ["client.lsr", "tests.lsr", "package.json"] {
         std::fs::copy(root.join("subscription").join(name), dir.0.join(name)).unwrap();
     }
-    for (path, count) in [(&dir.0, 10), (&root.join("key_encoder"), 4)] {
+    for (path, count) in [(&dir.0, 15), (&root.join("key_encoder"), 4)] {
         let result = laser(&["test", path.to_str().unwrap()]);
         assert!(
             result.status.success(),
@@ -384,7 +384,7 @@ fn oracle_suites_pass_and_subscription_pins_pending_and_drained_retention() {
         assert_eq!(summary.get("passed").and_then(Json::as_i64), Some(count));
         assert_eq!(summary.get("failed").and_then(Json::as_i64), Some(0));
         assert_eq!(summary.get("errors").and_then(Json::as_i64), Some(0));
-        if count != 10 {
+        if count != 15 {
             continue;
         }
         let start = records
@@ -393,6 +393,7 @@ fn oracle_suites_pass_and_subscription_pins_pending_and_drained_retention() {
             .unwrap();
         let censuses = records[start..]
             .iter()
+            .take_while(|r| field(r, "kind") != "test")
             .filter(|r| field(r, "kind") == "retention")
             .collect::<Vec<_>>();
         assert_eq!(censuses.len(), 4);
@@ -407,10 +408,13 @@ fn oracle_suites_pass_and_subscription_pins_pending_and_drained_retention() {
                 record.get("reachable").and_then(Json::as_i64),
                 Some(reachable)
             );
-            assert_eq!(record.get("orphan_cycles").and_then(Json::as_i64), Some(0));
+            assert_eq!(
+                record.get("unreachable_cycles").and_then(Json::as_i64),
+                Some(0)
+            );
             assert_eq!(
                 record
-                    .get("orphan_objects")
+                    .get("unreachable_cycle_objects")
                     .unwrap()
                     .as_array()
                     .unwrap()
@@ -460,7 +464,7 @@ fn oracle_suites_pass_and_subscription_pins_pending_and_drained_retention() {
 }
 
 #[test]
-fn orphan_census_fails_both_run_and_test_without_a_trap() {
+fn unreachable_cycle_census_is_informational_in_run_and_test() {
     let dir = Temp::new();
     let path = dir.file(
         "orphan.lsr",
@@ -471,7 +475,7 @@ fn orphan() {
   node.callback = Some(|| { let retained = node })
 }
 fn main(caps: Caps) { orphan() }
-test "orphan fails" { orphan() }
+test "unreachable cycle is garbage" { orphan() }
 "#,
     );
     for mode in ["run", "test"] {
@@ -486,27 +490,27 @@ test "orphan fails" { orphan() }
         } else {
             laser(&[mode, path.to_str().unwrap()])
         };
-        assert_eq!(result.status.code(), Some(1));
+        assert_eq!(result.status.code(), Some(0));
         let records = if mode == "run" {
             lines(&std::fs::read(records_path).unwrap())
         } else {
             lines(&result.stdout)
         };
         assert!(!records.iter().any(|r| field(r, "kind") == "trap"));
-        assert!(
-            records
-                .iter()
-                .any(|r| field(r, "kind") == mode && field(r, "status") == "failed")
-        );
+        assert!(records.iter().any(|r| field(r, "kind") == mode
+            && field(r, "status") == if mode == "run" { "ok" } else { "passed" }));
         let census = records
             .iter()
             .find(|r| field(r, "label") == "after-drain")
             .unwrap();
         assert_eq!(census.get("reachable").and_then(Json::as_i64), Some(0));
-        assert_eq!(census.get("orphan_cycles").and_then(Json::as_i64), Some(1));
+        assert_eq!(
+            census.get("unreachable_cycles").and_then(Json::as_i64),
+            Some(1)
+        );
         assert_eq!(
             census
-                .get("orphan_objects")
+                .get("unreachable_cycle_objects")
                 .unwrap()
                 .as_array()
                 .unwrap()
@@ -514,7 +518,7 @@ test "orphan fails" { orphan() }
             3
         );
         assert!(
-            records
+            !records
                 .iter()
                 .any(|r| field(r, "kind") == "retention" && field(r, "status") == "failed")
         );
@@ -740,7 +744,7 @@ fn review2_subscription_directory_keeps_all_positive_tests() {
             _ => None,
         })
         .collect::<Vec<_>>();
-    assert_eq!(positive.len(), 10);
+    assert_eq!(positive.len(), 15);
     for name in positive {
         assert!(
             records.iter().any(|r| field(r, "kind") == "test"
