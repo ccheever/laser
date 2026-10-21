@@ -610,3 +610,21 @@ fn context_interfaces_keep_checked_effects_beside_source_signatures() {
     );
     assert!(!text(interface, "source_signature").contains("alloc"));
 }
+
+#[test]
+fn formatter_preserves_trailing_binary_operator_continuations() {
+    let dir = Temp::new();
+    let path = dir.file(
+        "continuation.lsr",
+        "fn answer() -> i53 {\nlet total = 1 +\n2\ntotal\n}\n",
+    );
+    assert!(laser(&["fmt", path.to_str().unwrap()]).status.success());
+    let source = std::fs::read_to_string(&path).unwrap();
+    assert!(source.contains("1 +\n"), "{source}");
+    assert!(
+        laser(&["fmt", "--check", path.to_str().unwrap()])
+            .status
+            .success()
+    );
+    assert!(laser(&["check", path.to_str().unwrap()]).status.success());
+}

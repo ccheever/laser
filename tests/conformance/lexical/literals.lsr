@@ -5,7 +5,8 @@
 
 #[id("f68b29558069")]
 fn main(caps: Caps) {
-  let total = 1 + 2
+  let total = 1 +
+    2
   let text = `value=${total}`
   let data = b"abc"
   let yes = true
