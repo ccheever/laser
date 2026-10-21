@@ -341,7 +341,7 @@ caching, the evidence record, `laser edit`, and everything in v0.2.
 | Id | Rule |
 |---|---|
 | P16 | In `{ ..base, f: v }`, `base` is borrowed, listed fields take the given values, unlisted fields are cloned (each must be `Clone`); an object base yields a new object identity |
-| P17 | A newtype or refinement synthesizes `T.new(v)` (traps `E_REFINEMENT` when a refinement fails), `T.try_new(v) -> Option<T>`, and `x.inner()`; it inherits `Eq`, `Ord`, `Hash`, `Clone`, `Debug`, `Display` and copyability from its inner type; no implicit conversion either way |
+| P17 | A newtype or refinement synthesizes `T.new(v)` (traps `E_REFINEMENT` when a refinement fails), `T.try_new(v) -> Option<T>`, and `x.inner()`; when the inner type is not copyable, `new` and `try_new` take `own v` and `inner` consumes `own self`, so no hidden clone or duplicated resource occurs; it inherits `Eq`, `Ord`, `Hash`, `Clone`, `Debug`, `Display` and copyability from its inner type; no implicit conversion either way. A refinement predicate is effect-free and total by a conservative rule: no effects, no capability use, no loops, no recursion |
 | P18 | The explicit discard of a `Result` or `Option` is `let _ = e`; every other discard of those types is `E_RESULT_DISCARDED` |
 | P19 | `Unresolved` is `#[must_discharge]`: `using` and `close` on it are errors; `resolve`, `transfer`, and `accept` are its only discharges; `accept` is an observable `effect` record |
 | P20 | Reads through `HttpClient.get` report an ordinary `NetError`; writes (`post`, `put`, `delete`) report `OpError`; a cancelled write whose request was submitted completes as `Unknown`, never `Cancelled` |
