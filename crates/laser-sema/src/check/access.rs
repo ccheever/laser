@@ -35,11 +35,10 @@ impl Checker<'_> {
             Ty::Fn { .. } | Ty::View { .. } | Ty::Region { .. } => true,
             Ty::Param(_) | Ty::SelfTy => true,
             Ty::Infer(_) | Ty::Error => boundary,
-            Ty::Adt { def, .. } => {
-                self.tables.def(*def).form == Some(Form::Object)
-                    || self.tables.def(*def).kind == DefKind::Resource
-                    || self.capability(ty)
-                    || matches!(self.tables.def(*def).name.as_str(), "Handle" | "Future")
+            Ty::Adt { .. } => {
+                // Opaque builtins have no fields to reveal their retained backing.
+                self.shared_storage_handle(ty)
+                    || matches!(self.adt_name(ty), Some("Cursor" | "Slice"))
             }
             _ => false,
         };
