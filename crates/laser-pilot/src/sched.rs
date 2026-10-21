@@ -1,5 +1,7 @@
 use crate::{
     fault::{RuntimeResult, Trap},
+    heap::FutureKind,
+    place::Environment,
     value::*,
     world::World,
 };
@@ -29,13 +31,17 @@ pub enum TaskState {
 
 #[derive(Clone, Debug)]
 pub struct TaskRecord {
+    // Scheduler identities are weak; frames, operands and unconsumed outcomes are roots.
     pub scope: Option<ResRef>,
     pub resource: ResRef,
     pub state: TaskState,
     pub cancelled: bool,
-    pub delivery: Option<Value>,
+    pub delivery: Option<RuntimeResult<Value>>,
     pub waiting: Option<Wait>,
     pub roots: Vec<HeapRef>,
+    pub frames: Vec<Environment>,
+    pub operands: Vec<Value>,
+    pub start: Option<FutureKind>,
 }
 
 pub type TaskBody = Box<dyn FnOnce(&mut TaskContext) -> RuntimeResult<Value> + Send + 'static>;
@@ -50,6 +56,12 @@ pub struct ScheduleState {
 }
 
 impl ScheduleState {
+    fn wake_result(&mut self, task: TaskId, result: RuntimeResult<Value>) {
+        self.wake(task, Value::Unit);
+        if let Some(record) = self.tasks.get_mut(&task) {
+            record.delivery = Some(result);
+        }
+    }
     pub(crate) fn wake(&mut self, task: TaskId, value: Value) {
         let Some(record) = self.tasks.get_mut(&task) else {
             return;
@@ -57,7 +69,7 @@ impl ScheduleState {
         if matches!(record.state, TaskState::Done(_)) {
             return;
         }
-        record.delivery = Some(value);
+        record.delivery = Some(Ok(value));
         record.state = TaskState::Runnable;
         if !self.runnable.contains(&task) {
             self.runnable.push_back(task);
@@ -104,6 +116,9 @@ impl World {
                 delivery: None,
                 waiting: None,
                 roots,
+                frames: vec![],
+                operands: vec![],
+                start: None,
             },
         );
         self.schedule.runnable.push_back(id);
@@ -140,6 +155,9 @@ impl World {
         let state = task.state.clone();
         self.task_event(by, id, "cancel");
         if let TaskState::Parked(wait) = state {
+            if let Wait::Fetch(op) = wait {
+                self.detach_fetch(op);
+            }
             if !matches!(wait, Wait::Join { drain: true, .. }) {
                 self.schedule
                     .wake(id, Value::cancelled(matches!(wait, Wait::Fetch(_))));
@@ -157,7 +175,7 @@ impl World {
 
 struct Grant {
     world: World,
-    value: Value,
+    value: RuntimeResult<Value>,
 }
 struct Event {
     task: TaskId,
@@ -190,11 +208,13 @@ impl TaskContext {
     // @ref LLP 0007#architecture — the entire world crosses at each await
     pub fn suspend(&mut self, wait: Wait, roots: Vec<HeapRef>) -> RuntimeResult<Value> {
         let id = self.task;
-        let mut world = self.world.take().expect("task owns baton");
-        let record = world.schedule.tasks.get_mut(&id).expect("running task");
-        record.roots = roots.clone();
-        let resource = record.resource;
-        world.heap.resource_mut(resource)?.retained = roots;
+        self.world_mut()
+            .schedule
+            .tasks
+            .get_mut(&id)
+            .expect("running task")
+            .roots = roots;
+        let world = self.world.take().expect("task owns baton");
         self.send
             .send(Event {
                 task: id,
@@ -207,7 +227,7 @@ impl TaskContext {
             .recv()
             .map_err(|_| Trap::unsupported("scheduler stopped"))?;
         self.world = Some(grant.world);
-        Ok(grant.value)
+        grant.value
     }
     pub fn yield_now(&mut self) -> RuntimeResult<Value> {
         let roots = self.world().schedule.tasks[&self.task].roots.clone();
@@ -244,27 +264,51 @@ impl TaskContext {
     }
     pub fn close_resource(&mut self, r: ResRef, roots: Vec<HeapRef>) -> RuntimeResult<()> {
         let task = self.task;
-        let resource = self.world().heap.resource(r)?.clone();
+        let resource = self.world().heap.resource(r)?;
         if resource.closed {
             return Ok(());
         }
+        let (is_scope, child, children, resources) = (
+            resource.is_scope,
+            resource.task,
+            resource.children.clone(),
+            resource.resources.clone(),
+        );
         self.world_mut().heap.resource_mut(r)?.fenced = true;
-        if resource.is_scope {
+        let mut failure = None;
+        if is_scope {
             self.world_mut().cancel_scope(task, r)?;
             // @ref LLP 0001.002#11-async-tasks-and-cancellation — join in spawn order after fencing
-            for child in resource.children {
-                let _ = self.join(child, true, roots.clone())?;
+            for child in children {
+                if child == task {
+                    continue;
+                }
+                if let Err(error) = self.join(child, true, roots.clone()) {
+                    if self.world.is_none() {
+                        return Err(error);
+                    }
+                    failure.get_or_insert(error);
+                }
                 let child_resource = self.world().schedule.tasks[&child].resource;
                 self.world_mut().mark_closed(task, child_resource)?;
             }
-            for child in resource.resources {
-                self.close_resource(child, roots.clone())?;
+            for child in resources {
+                if self.world().heap.resource(child)?.task == Some(task) {
+                    continue;
+                }
+                if let Err(error) = self.close_resource(child, roots.clone()) {
+                    if self.world.is_none() {
+                        return Err(error);
+                    }
+                    failure.get_or_insert(error);
+                }
             }
-        } else if let Some(child) = resource.task {
+        } else if let Some(child) = child {
+            // Closing the owner detaches synchronously; the scope still drains the child.
             self.world_mut().cancel(task, child);
-            let _ = self.join(child, true, roots)?;
         }
-        self.world_mut().mark_closed(task, r)
+        self.world_mut().mark_closed(task, r)?;
+        failure.map_or(Ok(()), Err)
     }
 }
 
@@ -342,11 +386,11 @@ impl Scheduler {
         world.schedule.runnable.retain(|id| *id != task);
         let record = world.schedule.tasks.get_mut(&task).expect("selected task");
         record.state = TaskState::Running;
-        let mut value = record.delivery.take().unwrap_or(Value::Unit);
+        let mut value = record.delivery.take().unwrap_or(Ok(Value::Unit));
         if record.cancelled {
             if let Some(wait) = &record.waiting {
                 if !matches!(wait, Wait::Join { drain: true, .. }) {
-                    value = Value::cancelled(matches!(wait, Wait::Fetch(_)));
+                    value = Ok(Value::cancelled(matches!(wait, Wait::Fetch(_))));
                 }
             }
         }
@@ -378,6 +422,7 @@ impl Scheduler {
                 .schedule
                 .wake(id, Value::cancelled(matches!(wait, Wait::Fetch(_))));
             if let Wait::Fetch(op) = wait {
+                world.detach_fetch(op);
                 world.release_queued_response(op);
             }
             return Ok(());
@@ -393,19 +438,11 @@ impl Scheduler {
             Wait::Join { task, .. } => {
                 if let Some(TaskRecord {
                     state: TaskState::Done(result),
-                    cancelled,
                     ..
                 }) = world.schedule.tasks.get(&task)
                 {
-                    let value = if *cancelled {
-                        Value::cancelled(false)
-                    } else {
-                        match result {
-                            Ok(v) => Value::ok(v.clone()),
-                            Err(t) => return Err(t.clone()),
-                        }
-                    };
-                    world.schedule.wake(id, value);
+                    let result = result.clone().map(Value::ok);
+                    world.schedule.wake_result(id, result);
                 }
             }
         }
@@ -429,13 +466,21 @@ impl Scheduler {
         }
         let record = world.schedule.tasks.get_mut(&id).expect("finished task");
         record.roots.clear();
+        record.frames.clear();
+        record.operands.clear();
+        record.start = None;
+        record.delivery = None;
+        record.waiting = None;
         record.state = TaskState::Done(result.clone());
-        let cancelled = record.cancelled;
         let resource = record.resource;
         if let Ok(slot) = world.heap.resource_mut(resource) {
             slot.retained.clear();
-            if let Ok(value) = &result {
-                slot.fields = vec![("result".into(), value.clone())];
+            if !slot.closed {
+                if let Ok(value) = &result {
+                    slot.fields = vec![("result".into(), value.clone())];
+                }
+            } else if result.is_ok() {
+                world.schedule.tasks.get_mut(&id).unwrap().state = TaskState::Done(Ok(Value::Unit));
             }
         }
         world.task_event(id, id, "end");
@@ -451,19 +496,13 @@ impl Scheduler {
                 }
             })
             .collect();
-        if let Ok(value) = result {
-            for waiter in waiters {
-                world.schedule.wake(
-                    waiter,
-                    if cancelled {
-                        Value::cancelled(false)
-                    } else {
-                        Value::ok(value.clone())
-                    },
-                );
-            }
+        for waiter in waiters {
+            world
+                .schedule
+                .wake_result(waiter, result.clone().map(Value::ok));
         }
     }
+
     pub fn run_until_idle(&mut self) -> RuntimeResult<()> {
         loop {
             if !self.world().valid {

@@ -66,6 +66,12 @@ pub fn intrinsic(name: &str, args: &[Value]) -> RuntimeResult<Value> {
         return Err(Trap::type_error("integer receiver"));
     };
     let (kind, a) = (*kind, *a);
+    if name == "try_from" {
+        let value = args.get(1).unwrap_or(&args[0]).as_int()?;
+        return Ok(checked(kind, value)
+            .map(Value::some)
+            .unwrap_or_else(|_| Value::none()));
+    }
     let b = args.get(1).map(Value::as_int).transpose()?.unwrap_or(0);
     let (lo, hi) = kind.range();
     let op = name.rsplit('_').next().unwrap_or(name);

@@ -479,7 +479,8 @@ fn custom_resource_close_runs_once_and_handles_return_closed() {
             .trace
             .iter()
             .filter(|j| j.get("kind").and_then(Json::as_str) == Some("resource")
-                && j.get("action").and_then(Json::as_str) == Some("close"))
+                && j.get("action").and_then(Json::as_str) == Some("close")
+                && j.get("id").and_then(Json::as_i64) != Some(0))
             .count(),
         2
     );

@@ -22,6 +22,21 @@ pub enum FutureKind {
     Join { task: TaskId, resource: ResRef },
 }
 
+impl FutureKind {
+    pub fn references(&self, out: &mut Vec<HeapRef>) {
+        match self {
+            Self::Body { env, .. } => {
+                for place in env.iter().flat_map(|f| f.values()) {
+                    place.references(out);
+                }
+            }
+            Self::Fetch { request, .. } => request.references(out),
+            Self::Join { resource, .. } => out.push(*resource),
+            _ => {}
+        }
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Resource {
     pub def: DefId,
@@ -38,6 +53,10 @@ pub struct Resource {
 
 #[derive(Clone, Debug)]
 pub enum Payload {
+    OperationBuffer(Value),
+    CompletionToken {
+        fenced: bool,
+    },
     Object(Value),
     Frozen(Value),
     Resource(Resource),
@@ -59,6 +78,8 @@ pub struct Slot {
 impl Slot {
     pub fn kind(&self) -> &'static str {
         match self.payload {
+            Payload::OperationBuffer(_) => "buffer",
+            Payload::CompletionToken { .. } => "token",
             Payload::Object(_) => "object",
             Payload::Frozen(_) => "frozen",
             Payload::Resource(_) => "resource",
@@ -70,9 +91,10 @@ impl Slot {
     pub fn references(&self) -> Vec<HeapRef> {
         let mut out = Vec::new();
         match &self.payload {
-            Payload::Object(v) | Payload::Frozen(v) | Payload::Cell(Some(v)) => {
-                v.references(&mut out)
-            }
+            Payload::OperationBuffer(v)
+            | Payload::Object(v)
+            | Payload::Frozen(v)
+            | Payload::Cell(Some(v)) => v.references(&mut out),
             Payload::Resource(r) => {
                 for (_, v) in &r.fields {
                     v.references(&mut out);
@@ -81,7 +103,9 @@ impl Slot {
                 out.extend(r.retained.iter().copied());
             }
             Payload::Closure { env, .. } | Payload::Future(Some(FutureKind::Body { env, .. })) => {
-                out.extend(env.iter().flat_map(|f| f.values().map(|p| p.root)))
+                for place in env.iter().flat_map(|f| f.values()) {
+                    place.references(&mut out);
+                }
             }
             Payload::Future(Some(FutureKind::Fetch { request, .. })) => {
                 request.references(&mut out)

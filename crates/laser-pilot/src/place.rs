@@ -25,6 +25,14 @@ impl Place {
             loans: vec![],
         }
     }
+    pub fn references(&self, out: &mut Vec<HeapRef>) {
+        out.push(self.root);
+        for projection in &self.path {
+            if let Projection::Key(value) = projection {
+                value.references(out);
+            }
+        }
+    }
     pub fn overlaps(&self, other: &Self) -> bool {
         self.root == other.root && self.path.iter().zip(&other.path).all(|(a, b)| a == b)
     }

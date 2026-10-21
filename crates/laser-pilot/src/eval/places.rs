@@ -33,9 +33,9 @@ impl Evaluator<'_> {
             ExprKind::Index { base, index } => {
                 let place = self.base_place(base)?;
                 let value = self.cx.world().read(&place)?;
-                self.temporaries.push(value.clone());
+                self.temp_push(value);
                 let key = self.expr(index);
-                self.temporaries.pop();
+                let value = self.temp_pop().unwrap_or(Value::Unit);
                 let key = key?;
                 let projection = if let Value::Map(xs) = &value {
                     let key = match self.cx.world().heap.search(xs, &key)? {

@@ -7,13 +7,13 @@ use crate::{
 };
 use laser_sema::DefId;
 
-fn parsed(source: &str) -> File {
+pub(super) fn parsed(source: &str) -> File {
     let mut diags = Diagnostics::new();
     let (file, _) = laser_syntax::parse_file(FileId(0), source, 0, &mut diags);
     assert!(!diags.has_errors(), "parse: {:?}", diags.items);
     file
 }
-fn checked(source: &str) -> (Vec<File>, Tables) {
+pub(super) fn checked(source: &str) -> (Vec<File>, Tables) {
     let files = vec![parsed(source)];
     let mut diags = Diagnostics::new();
     let tables = laser_sema::check_package(&files, &mut diags);
@@ -174,4 +174,196 @@ fn local_view_binding_is_explicitly_unsupported() {
             .unwrap()
             .contains("E_UNSUPPORTED: local-view-binding")
     );
+}
+
+#[test]
+fn integer_try_from_uses_each_destination_type() {
+    use laser_sema::types::IntKind;
+    for kind in [
+        IntKind::I8,
+        IntKind::I16,
+        IntKind::I32,
+        IntKind::I64,
+        IntKind::U8,
+        IntKind::U16,
+        IntKind::U32,
+        IntKind::U64,
+        IntKind::I53,
+        IntKind::Size,
+    ] {
+        let (lo, hi) = kind.range();
+        for n in [lo - 1, lo, hi, hi + 1] {
+            let value = crate::numbers::intrinsic(
+                "try_from",
+                &[
+                    Value::Int { kind, value: 0 },
+                    Value::Int {
+                        kind: IntKind::I64,
+                        value: n,
+                    },
+                ],
+            )
+            .unwrap();
+            assert_eq!(
+                value,
+                if (lo..=hi).contains(&n) {
+                    Value::some(Value::Int { kind, value: n })
+                } else {
+                    Value::none()
+                }
+            );
+        }
+        let file = parsed(&format!(
+            "test \"conversion\" {{\nlet x = {}.try_from(1)\nassert x.is_some()\n}}",
+            kind.name()
+        ));
+        let report = run_tests(&[file], &Tables::default(), None).remove(0);
+        assert_eq!(report.status, "passed", "{:?}", report.message);
+    }
+}
+
+#[test]
+fn view_intrinsics_preserve_elements_and_check_bounds() {
+    let mut world = World::default();
+    for source in [
+        Value::List(vec![Value::Int {
+            kind: laser_sema::types::IntKind::U8,
+            value: 65,
+        }]),
+        Value::Bytes(vec![65].into()),
+    ] {
+        assert_eq!(
+            builtins::invoke(&mut world, 0, "view.len", &mut [source.clone()]).unwrap(),
+            Value::size(1)
+        );
+        assert_eq!(
+            builtins::invoke(&mut world, 0, "view.is_empty", &mut [source.clone()]).unwrap(),
+            Value::Bool(false)
+        );
+        assert_eq!(
+            builtins::invoke(
+                &mut world,
+                0,
+                "view.get",
+                &mut [source.clone(), Value::size(1)]
+            )
+            .unwrap(),
+            Value::none()
+        );
+        assert_eq!(
+            builtins::invoke(
+                &mut world,
+                0,
+                "view.get",
+                &mut [source.clone(), Value::size(0)]
+            )
+            .unwrap(),
+            Value::some(Value::Int {
+                kind: laser_sema::types::IntKind::U8,
+                value: 65
+            })
+        );
+        assert_eq!(
+            builtins::invoke(&mut world, 0, "view.to_bytes", &mut [source.clone()]).unwrap(),
+            Value::Bytes(vec![65].into())
+        );
+        assert_eq!(
+            builtins::invoke(&mut world, 0, "view.to_list", &mut [source]).unwrap(),
+            Value::List(vec![Value::Int {
+                kind: laser_sema::types::IntKind::U8,
+                value: 65
+            }])
+        );
+    }
+}
+
+#[test]
+fn same_named_enums_in_distinct_modules_keep_resolved_identity() {
+    let mut diags = Diagnostics::new();
+    let (left, next) =
+        laser_syntax::parse_file(FileId(0), "pub enum Message { Number(i53) }", 0, &mut diags);
+    let (right, _) = laser_syntax::parse_file(
+        FileId(1),
+        "pub enum Message { Number(i53) }",
+        next,
+        &mut diags,
+    );
+    let files = vec![left, right];
+    let tables = laser_sema::check_package_with_paths(
+        &files,
+        &[
+            (FileId(0), "left/mod.lsr".into()),
+            (FileId(1), "right/mod.lsr".into()),
+        ],
+        &mut diags,
+    );
+    assert!(!diags.has_errors(), "{:?}", diags.items);
+    let program = Program::new(&files, &tables);
+    let enums: Vec<_> = tables
+        .defs
+        .iter()
+        .enumerate()
+        .filter(|(_, d)| d.name == "Message" && d.kind == laser_sema::DefKind::Enum)
+        .map(|(i, _)| DefId(i as u32))
+        .collect();
+    assert_eq!(enums.len(), 2);
+    for parent in enums {
+        let variant = tables.variants[&parent][0].0;
+        assert_eq!(
+            program.constructor_def(variant, vec![Value::int(7)]),
+            Some(Value::Enum {
+                def: parent,
+                variant: 0,
+                payload: vec![Value::int(7)]
+            })
+        );
+    }
+}
+
+#[test]
+fn host_console_remains_buffered() {
+    let mut world = World::new("host", false);
+    world.fresh_caps(true);
+    let cap = Value::Cap(CapRef {
+        set: 0,
+        kind: CapKind::Console,
+    });
+    builtins::invoke(
+        &mut world,
+        0,
+        "console.print",
+        &mut [cap, Value::string("buffered")],
+    )
+    .unwrap();
+    assert_eq!(world.stdout, "buffered");
+    assert_eq!(world.caps[0].output, ["buffered"]);
+}
+
+#[test]
+fn smoke_program_buffers_expected_output() {
+    let (files, tables) = checked(
+        r#"
+value type Pair = { a: i53, b: i53 }
+enum Choice { Left(i53), Right(i53) }
+fn sum(pair: Pair) -> i53 { pair.a + pair.b }
+fn pick(c: Choice) -> i53 {
+  match c {
+    Choice.Left(n) => n,
+    Choice.Right(n) => n + 1,
+  }
+}
+fn main(caps: Caps) -> Result<(), NetError> ! {io, alloc, trap} {
+  let xs = [sum(Pair { a: 2, b: 3 }), 7]
+  let mut total: i53 = 0
+  for x in xs { total += x }
+  let c = pick(Choice.Right(xs[1]))
+  caps.console.print(`sum=${xs[0]} total=${total} pick=${c}\n`)
+  Ok(())
+}
+"#,
+    );
+    let mut diags = Diagnostics::new();
+    let report = run_main(&files, &tables, &mut diags);
+    assert_eq!(report.status, "ok", "{:?}", diags.items);
+    assert_eq!(report.stdout, "sum=5 total=12 pick=8\n");
 }

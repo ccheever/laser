@@ -26,9 +26,12 @@ pub struct FakeCaps {
 #[derive(Clone, Debug)]
 pub struct Operation {
     pub task: TaskId,
+    // This is a weak generation fence, never ownership of the application's scope.
     pub scope: Option<ResRef>,
     pub cap: CapRef,
-    pub request: Value,
+    pub buffer: HeapRef,
+    pub token: HeapRef,
+    pub detached: bool,
     pub retired: bool,
 }
 
@@ -39,6 +42,7 @@ pub struct World {
     pub generation: u64,
     pub domain: String,
     pub valid: bool,
+    pub failure: Option<Trap>,
     pub test_mode: bool,
     pub caps: Vec<FakeCaps>,
     pub operations: BTreeMap<u64, Operation>,
@@ -69,6 +73,7 @@ impl World {
             generation: 0,
             domain: domain.into(),
             valid: true,
+            failure: None,
             test_mode,
             caps: vec![],
             operations: BTreeMap::new(),
@@ -137,6 +142,7 @@ impl World {
             ],
         );
         self.valid = false;
+        self.failure = Some(trap.clone());
     }
     pub(crate) fn type_def(&self, name: &str, fallback: DefId) -> DefId {
         self.type_defs.get(name).copied().unwrap_or(fallback)
@@ -299,6 +305,7 @@ impl World {
         Value::closed()
     }
     pub fn mark_closed(&mut self, task: TaskId, r: ResRef) -> RuntimeResult<()> {
+        self.roots.remove(&format!("refused_cleanup:{}", r.index));
         let slot = self.heap.resource_mut(r)?;
         if slot.closed {
             return Ok(());
@@ -310,6 +317,11 @@ impl World {
         slot.retained.clear();
         let owner = slot.owner;
         let completed_task = slot.task;
+        if let Some(record) = completed_task.and_then(|id| self.schedule.tasks.get_mut(&id)) {
+            if let TaskState::Done(Ok(value)) = &mut record.state {
+                *value = Value::Unit;
+            }
+        }
         if let Some(scope) = completed_task
             .and_then(|id| self.schedule.tasks.get(&id))
             .and_then(|t| t.scope)
@@ -362,17 +374,31 @@ impl World {
         let op = self.next_operation;
         self.next_operation += 1;
         let scope = self.schedule.tasks.get(&task).and_then(|t| t.scope);
+        let snapshot = self.request_snapshot(&request);
+        let bytes = match &snapshot {
+            Value::Record { fields, .. } => fields
+                .iter()
+                .find(|(n, _)| n == "body")
+                .map(|(_, v)| v.clone())
+                .unwrap_or(Value::Unit),
+            Value::Bytes(_) => snapshot.clone(),
+            _ => Value::Unit,
+        };
+        let buffer = self.heap.alloc(Payload::OperationBuffer(bytes));
+        let token = self.heap.alloc(Payload::CompletionToken { fenced: false });
         self.operations.insert(
             op,
             Operation {
                 task,
                 scope,
                 cap,
-                request: request.clone(),
+                buffer,
+                token,
+                detached: false,
                 retired: false,
             },
         );
-        self.caps[cap.set].requests.push(request);
+        self.caps[cap.set].requests.push(snapshot);
         self.caps[cap.set].pending.push_back(op);
         op
     }
@@ -411,13 +437,16 @@ impl World {
             return;
         }
         let task = operation.task;
-        let deliver = self.valid
+        let set = operation.cap.set;
+        let deliver = !operation.detached
+            && self.valid
             && operation.scope.is_none_or(|s| self.is_open(s))
             && self.schedule.tasks.get(&task).is_some_and(|t| {
                 matches!(t.state,TaskState::Parked(crate::sched::Wait::Fetch(id)) if id==op)
                     && !t.cancelled
                     && self.is_open(t.resource)
             });
+        self.caps[set].pending.retain(|id| *id != op);
         if deliver {
             self.schedule.wake(task, result);
         } else {
@@ -433,7 +462,8 @@ impl World {
         }
         let operation = self.operations.get_mut(&op).expect("operation exists");
         operation.retired = true;
-        operation.request = Value::Unit;
+        self.heap.slots[operation.buffer.index].payload = Payload::Cell(None);
+        self.heap.slots[operation.token.index].payload = Payload::Cell(None);
     }
     pub fn advance(&mut self, set: usize, ms: i128) -> RuntimeResult<()> {
         if ms < 0 {
@@ -473,26 +503,105 @@ impl World {
     pub fn retention(&self, root: &Value) -> Json {
         self.heap.retention(root, 1024)
     }
+    fn request_snapshot(&self, value: &Value) -> Value {
+        match value {
+            Value::Frozen(r) => self
+                .heap
+                .read(&Place::root(*r))
+                .map(|v| self.request_snapshot(&v))
+                .unwrap_or(Value::Unit),
+            Value::Record { def, fields } => Value::Record {
+                def: *def,
+                fields: fields
+                    .iter()
+                    .map(|(n, v)| (n.clone(), self.request_snapshot(v)))
+                    .collect(),
+            },
+            Value::List(xs) => Value::List(xs.iter().map(|v| self.request_snapshot(v)).collect()),
+            _ if value.reference().is_some() => Value::Unit,
+            _ => value.clone(),
+        }
+    }
+    pub(crate) fn detach_fetch(&mut self, op: u64) {
+        if let Some(operation) = self.operations.get_mut(&op) {
+            operation.detached = true;
+            operation.scope = None;
+            if !operation.retired {
+                self.heap.slots[operation.token.index].payload =
+                    Payload::CompletionToken { fenced: true };
+            }
+        }
+    }
     pub fn census(&self) -> Json {
         let mut roots = Vec::new();
-        for value in self.roots.values() {
+        for value in self.roots.values().chain(self.constants.values()) {
             value.references(&mut roots);
         }
         for task in self.schedule.tasks.values() {
             if !matches!(task.state, TaskState::Done(_)) {
+                roots.push(task.resource);
                 roots.extend(&task.roots);
             }
-        }
-        for op in self.operations.values() {
-            if !op.retired {
-                op.request.references(&mut roots);
+            for place in task.frames.iter().flatten().flat_map(|f| f.values()) {
+                place.references(&mut roots);
+            }
+            for value in &task.operands {
+                value.references(&mut roots);
+            }
+            if let Some(start) = &task.start {
+                start.references(&mut roots);
+            }
+            if let Some(Ok(value)) = &task.delivery {
+                value.references(&mut roots);
+            }
+            // Only an unconsumed task result remains a root. Closed join handles release it.
+            if self.is_open(task.resource) {
+                if let TaskState::Done(Ok(value)) = &task.state {
+                    value.references(&mut roots);
+                }
             }
         }
+        for reservation in &self.reservations {
+            reservation.place.references(&mut roots);
+        }
+        let mut pending = Vec::new();
+        for op in self.operations.values().filter(|o| !o.retired) {
+            pending.extend([op.buffer, op.token]);
+        }
+        roots.extend(&pending);
         for caps in &self.caps {
             for value in caps.requests.iter().chain(&caps.responses) {
                 value.references(&mut roots);
             }
         }
-        self.heap.census(&roots)
+        let (retained, _) = self.heap.reachable(&pending, usize::MAX);
+        let mut report = self.heap.census(&roots);
+        report.set("reachable", report.get("live").cloned().unwrap());
+        report.set("pending_ops", (pending.len() / 2) as i64);
+        report.set(
+            "pending_retained",
+            Json::Array(
+                retained
+                    .iter()
+                    .map(|i| Json::from(self.heap.slots[*i].kind()))
+                    .collect(),
+            ),
+        );
+        let mut named = Json::object();
+        named.set(
+            "fake_net_pending",
+            Json::Array(pending.iter().map(|r| Json::from(r.index as i64)).collect()),
+        );
+        report.set("root_sets", named);
+        report
+    }
+    pub fn trace_census(&mut self, task: TaskId, label: &str) -> Json {
+        let report = self.census();
+        let mut fields = vec![("label", Json::from(label))];
+        if let Json::Object(entries) = &report {
+            fields.extend(entries.iter().map(|(k, v)| (k.as_str(), v.clone())));
+        }
+        self.trace.emit(task, "retention", fields);
+        report
     }
 }

@@ -259,15 +259,15 @@ impl Program {
             return None;
         }
         let parent = info.parent.or_else(|| {
-            let mut parents: Vec<_> = self
-                .tables
-                .variants
-                .iter()
-                .filter(|(_, vs)| vs.iter().any(|(v, _)| *v == def))
-                .map(|(d, _)| *d)
-                .collect();
-            parents.sort();
-            parents.into_iter().next()
+            self.tables.defs.iter().enumerate().find_map(|(i, _)| {
+                let parent = DefId(i as u32);
+                self.tables
+                    .variants
+                    .get(&parent)?
+                    .iter()
+                    .any(|(v, _)| *v == def)
+                    .then_some(parent)
+            })
         })?;
         let variant = self
             .tables
