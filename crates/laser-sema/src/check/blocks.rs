@@ -54,6 +54,7 @@ impl Checker<'_> {
             result = Ty::Unit;
         }
         self.record(b.id, &result);
+        self.record_block_integer_range(b, &result);
         result
     }
     fn stmt(&mut self, s: &Stmt, expected: Option<&Ty>, value_used: bool) -> Ty {
@@ -89,6 +90,7 @@ impl Checker<'_> {
                 self.check_capture_regions(init, destination);
                 if let Some(d) = destination {
                     self.bind_callable(d, init);
+                    self.bind_integer_range(d, init.id);
                 } else {
                     self.check_callable_erasure(init);
                 }
@@ -139,6 +141,9 @@ impl Checker<'_> {
                 let ty = if op.is_none() && matches!(target.kind, ExprKind::Path(_)) {
                     if let ExprKind::Path(p) = &target.kind {
                         let d = self.resolve_value_path(p);
+                        if let Some(d) = d {
+                            self.capture_def(d);
+                        }
                         let ty = d
                             .and_then(|d| self.tables.def_types.get(&d).cloned())
                             .unwrap_or(Ty::Error);

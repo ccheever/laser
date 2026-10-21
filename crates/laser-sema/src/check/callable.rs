@@ -1,4 +1,5 @@
 //! Callable identities retain contracts that plain source function types cannot spell.
+//! @ref LLP 0001.002#45-functions-closures-and-effects — function handles retain their calling convention
 use super::{CallEdge, Checker};
 use crate::{builtins, tables::*, types::*};
 use laser_core::{NodeId, Span};
@@ -13,6 +14,7 @@ impl Checker<'_> {
         sig: &FnSig,
         vars: &HashMap<DefId, Ty>,
     ) {
+        self.record(node, &self.sig_ty(sig));
         let builtin = self.tables.def(sig.def).builtin.as_deref();
         let test_only = builtin
             .filter(|n| *n == "caps.fake" || n.starts_with("trace."))
@@ -126,14 +128,17 @@ impl Checker<'_> {
                 });
             }
         }
-        self.apply_call(
+        let ty = self.apply_call(
             e,
             &first.sig,
             &first.type_args.into_iter().collect(),
             None,
             args,
             expected,
-        )
+        );
+        // Pilot must evaluate the actual handle, especially after a branch join.
+        self.tables.resolutions.remove(&e.id);
+        ty
     }
     pub fn bind_callable(&mut self, d: DefId, e: &Expr) {
         let contracts = self

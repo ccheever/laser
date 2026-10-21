@@ -6,6 +6,7 @@ mod blocks;
 mod callable;
 pub(crate) mod calls;
 mod expr;
+mod numeric;
 
 #[derive(Clone)]
 pub(crate) struct CallEdge {
@@ -70,6 +71,8 @@ pub(crate) struct Checker<'a> {
     pub await_barrier: usize,
     pub cleanup_checks: Vec<(DefId, DefId, Span, String)>,
     pub test_probes: Vec<(DefId, Span, String)>,
+    pub integer_ranges: HashMap<NodeId, (i128, i128)>,
+    pub integer_bindings: HashMap<DefId, (i128, i128)>,
     pub callable_bindings: HashMap<DefId, Vec<Callable>>,
     pub callable_checks: Vec<(DefId, DefId, Vec<String>, Span)>,
     pub callable_erasures: Vec<(DefId, DefId, Span)>,
@@ -148,6 +151,8 @@ impl<'a> Checker<'a> {
             await_barrier: 0,
             cleanup_checks: vec![],
             test_probes: vec![],
+            integer_ranges: HashMap::new(),
+            integer_bindings: HashMap::new(),
             callable_bindings: HashMap::new(),
             callable_checks: vec![],
             callable_erasures: vec![],

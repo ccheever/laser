@@ -577,6 +577,9 @@ impl Checker<'_> {
                 format!("{} was moved", self.tables.def(d).name),
             );
         }
+        self.capture_def(d);
+    }
+    pub fn capture_def(&mut self, d: DefId) {
         for (outer, captured) in &mut self.capture_stack {
             if outer.contains(&d) {
                 captured.insert(d);
@@ -827,6 +830,8 @@ impl Checker<'_> {
         saved
     }
     fn end_closure(&mut self, e: &Expr, saved: ClosureSaved) -> EffectSet {
+        self.discard_temporaries(&HashSet::new(), e.span);
+        self.check_live_resources(e.span);
         let d = self.current;
         let effects = d
             .and_then(|d| self.direct.get(&d))

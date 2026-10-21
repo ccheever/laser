@@ -302,7 +302,8 @@ impl Checker<'_> {
                 let safe = a == b && numeric(&a)
                     || match (&a, &b) {
                         (Ty::Int(a), Ty::Int(b)) => {
-                            a.range().0 >= b.range().0 && a.range().1 <= b.range().1
+                            let (lo, hi) = self.integer_range(expr.id).unwrap_or_else(|| a.range());
+                            lo >= b.range().0 && hi <= b.range().1
                         }
                         _ => false,
                     };
@@ -539,6 +540,7 @@ impl Checker<'_> {
             }
         }
         self.record(e.id, &ty);
+        self.record_integer_range(e, &ty);
         if self.accountable(&ty) && self.place_def(e).is_none() {
             self.flow.temporaries.insert(e.id, ty.clone());
         }

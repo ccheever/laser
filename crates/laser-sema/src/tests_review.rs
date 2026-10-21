@@ -277,3 +277,126 @@ fn k10_unknown_primitive_associated_functions_are_diagnosed() {
     errors("fn bad() { i53.nope() }", &["E_NO_METHOD"]);
     errors("fn bad(n: i53) { n.nope() }", &["E_NO_METHOD"]);
 }
+
+#[test]
+fn g1_contracts_survive_aliases_branches_and_inferred_effects() {
+    rejects(
+        r#"
+fn take(own xs: List<i53>) {}
+fn other(own xs: List<i53>) {}
+fn bad(flag: bool) {
+ let xs = [1]
+ let f = if flag { take } else { other }
+ let alias = f.clone()
+ alias(xs)
+ xs.len()
+}
+"#,
+        "E_USE_AFTER_MOVE",
+    );
+    rejects(
+        "fn change(inout n: i53) { n = 1 }\nfn bad() { let f = change\n let alias = f\n alias(1) }",
+        "E_ASSIGN_IMMUTABLE",
+    );
+    errors(
+        "fn change(inout n: i53) { n = 1 }\nfn good() { let f = change\n let mut n = 0\n f(n) }",
+        &[],
+    );
+    errors(
+        "fn g<T: Ord>(x: T) {}\nfn bad() { let f = g\n f(1.0) }",
+        &["E_MISSING_BOUND"],
+    );
+    rejects(
+        "pub fn bad() ! {} { let f = later\n f() }\nfn later() { assert false }",
+        "E_EFFECT_NOT_DECLARED",
+    );
+    rejects(
+        "fn read() -> i53 { clock.now() }\nfn main(caps: Caps) { let f = read }",
+        "E_CAPABILITY_NOT_PROVIDED",
+    );
+    rejects(
+        "fn take(own xs: List<i53>) {}\nfn bad() { let f: fn(List<i53>) = take }",
+        "E_TYPE_MISMATCH",
+    );
+    let (tables, diags) =
+        checked("fn take<T>(own xs: List<T>) {}\nfn good() { let f = take\n f([1]) }");
+    clean(&diags);
+    let contracts = tables.callables.values().flatten().collect::<Vec<_>>();
+    assert!(!contracts.is_empty());
+    for c in contracts {
+        assert_eq!(c.sig.params[0].1, ParamMode::Own);
+        assert!(!crate::infer::unresolved(&c.sig.params[0].2));
+        assert!(
+            c.type_args
+                .iter()
+                .all(|(_, ty)| !crate::infer::unresolved(ty))
+        );
+    }
+}
+
+#[test]
+fn g8_resource_temporaries_are_transferred_or_borrowed_until_statement_end() {
+    rejects(
+        "fn read(s: Scope) {}\nfn bad() { read(Scope.new()) }",
+        "E_RESOURCE_UNCLOSED",
+    );
+    rejects(
+        "fn bad() { let h = Scope.new().handle() }",
+        "E_RESOURCE_UNCLOSED",
+    );
+    rejects(
+        "fn bad() { if true { Scope.new() } }",
+        "E_RESOURCE_UNCLOSED",
+    );
+    errors(
+        "async fn take(own s: Scope) { s.close() }\nasync fn good() { let _ = await take(Scope.new()) }",
+        &[],
+    );
+    errors("fn make() -> Scope { Scope.new() }", &[]);
+    rejects(
+        "fn bad() { let f = || Scope.new().handle() }",
+        "E_RESOURCE_UNCLOSED",
+    );
+}
+
+#[test]
+fn k2_region_closure_cannot_escape_through_a_block_result() {
+    rejects(
+        "fn bad() { let go = { region r { let n = r.new(1)\n || promote(n) } }\n go() }",
+        "E_REGION_ESCAPE",
+    );
+}
+
+#[test]
+fn k6_masked_byte_cast_proves_safety() {
+    errors(
+        r#"
+fn byte(n: i64, high: bool) -> u8 ! {trap} {
+ let masked = n & 255
+ (if high { masked ^ 128 } else { masked }) as u8
+}
+"#,
+        &[],
+    );
+    errors(
+        "fn bad(n: i64) -> u8 { let masked = n & 511\n masked as u8 }",
+        &["E_TYPE_MISMATCH"],
+    );
+    errors(
+        "fn bad() -> u8 { let mut n: i64 = 1\n n = 256\n n as u8 }",
+        &["E_TYPE_MISMATCH"],
+    );
+    errors(
+        "fn bad() { let mut n: i64 = 1\n for i in 0..2 { let byte = n as u8\n n += 256 } }",
+        &["E_TYPE_MISMATCH"],
+    );
+    for kind in [
+        "i8", "i16", "i32", "i64", "u8", "u16", "u32", "u64", "i53", "size",
+    ] {
+        errors(
+            &format!("fn good(n: i64) -> Option<{kind}> ! {{}} {{ {kind}.try_from(n) }}"),
+            &[],
+        );
+    }
+    errors("fn bad() { i53.try_from(true) }", &["E_TYPE_MISMATCH"]);
+}
