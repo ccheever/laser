@@ -1,0 +1,72 @@
+//! mode: check
+//! expect: ok
+//! status: unverified
+//! note: RFC child pending-I/O falsifier is blocked: the prelude requires a synchronous handler, but awaiting submission requires async (E_TYPE_MISMATCH at spawn).
+
+#[id("c0520460bd2d")]
+object type ChildState = {
+  count: i53,
+  net: Net,
+}
+
+#[id("67734181c41a")]
+fn init(caps: Caps) -> ChildState {
+  ChildState {count: 0, net: caps.net}
+}
+
+#[id("9de6c7d95c47")]
+async fn handle(inout state: ChildState, request: Frozen<i53>) -> Frozen<i53> {
+  state.count += 1
+  if request.clone_payload() == 0 {
+    let client = state.net.https_origin("https://example.test").unwrap()
+    using scope = Scope.new()
+    using write = scope.spawn(async {
+      let result = await client.post("/pending-write", b"body")
+      match result {
+        Err(OpError.Unknown(u)) => u.accept(Uncertainty.Accepted {reason: "unreachable after child trap"}),
+        Ok(_) => (),
+        Err(OpError.Failed(_)) => (),
+        Err(OpError.Cancelled) => (),
+      }
+    })
+    using read = scope.spawn(async {
+      let _ = await client.get("/pending-read")
+    })
+    let _ = await yield_now()
+    assert state.net.pending() == 2 as size
+    trace_census("child-pending")
+    assert false, "child damaged after submission"
+  }
+  Frozen.new(state.count)
+}
+
+#[id("97351260383c")]
+test "pending operations are retired by the surviving broker" {
+  let caps = Caps.fake()
+  let parent = Box.new(17)
+  using worker = Instance.spawn(init, handle, caps).unwrap()
+  trace_census("parent-before-fault")
+  let result = await worker.call(Frozen.new(0))
+  match result {
+    Err(Fault.Trapped {code, message, abandoned}) => {
+      assert code == "E_ASSERT_FAILED"
+      assert abandoned.is_empty()
+    },
+    _ => {
+      assert false
+    },
+  }
+  trace_census("parent-after-fault")
+  assert parent.value == 17
+  let closed = await worker.call(Frozen.new(1))
+  match closed {
+    Err(Fault.Closed) => (),
+    _ => {
+      assert false
+    },
+  }
+  assert worker.restart().is_ok()
+  let restarted = await worker.call(Frozen.new(1))
+  assert restarted.unwrap().clone_payload() == 1
+  assert caps.net.requests().len() == 2 as size
+}

@@ -1,0 +1,18 @@
+//! mode: check
+//! expect: error E_INVALID_TRY
+//! note: A payload-shaped variant without derive does not authorize question-mark conversion.
+
+#[id("f72a1d7f8db6")]
+enum Error {
+  Net(NetError),
+}
+
+#[id("445c231e1b97")]
+fn fail() -> Result<i53, NetError> {
+  Err(NetError.Refused)
+}
+
+#[id("7f37d51fb041")]
+fn invalid() -> Result<i53, Error> {
+  Ok(fail()?)
+}

@@ -1,0 +1,25 @@
+//! mode: test
+//! expect: ok
+//! note: Message.header lends owned storage; the last caller use releases its reservation.
+
+#[id("9866f2c87706")]
+object type Message = {
+  data: List<u8>,
+}
+
+#[id("5d7ef3da5fd0")]
+impl Message {
+  #[id("230f6a4316bc")]
+  fn header(self) -> []u8 @self {
+    self.data[0..2]
+  }
+}
+
+#[id("19992382b733")]
+test "header and last use" {
+  let message = Message {data: [65 as u8, 66 as u8, 67 as u8]}
+  let header = message.header()
+  assert header.to_bytes() == b"AB"
+  message.data[0] = 90 as u8
+  assert message.header().to_bytes() == b"ZB"
+}

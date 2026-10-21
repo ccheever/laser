@@ -1,0 +1,28 @@
+{"kind":"enforcement","revision":"sha256:6289a72e7dc8be988c5fd1ae35b9c64c7c26333d9466881f1fd2a700339a061f","rule":"types","mode":"static"}
+{"kind":"enforcement","revision":"sha256:6289a72e7dc8be988c5fd1ae35b9c64c7c26333d9466881f1fd2a700339a061f","rule":"declared-effects","mode":"static"}
+{"kind":"enforcement","revision":"sha256:6289a72e7dc8be988c5fd1ae35b9c64c7c26333d9466881f1fd2a700339a061f","rule":"capability-provision","mode":"static"}
+{"kind":"enforcement","revision":"sha256:6289a72e7dc8be988c5fd1ae35b9c64c7c26333d9466881f1fd2a700339a061f","rule":"straight-line-moves","mode":"static"}
+{"kind":"enforcement","revision":"sha256:6289a72e7dc8be988c5fd1ae35b9c64c7c26333d9466881f1fd2a700339a061f","rule":"containment","mode":"static"}
+{"kind":"enforcement","revision":"sha256:6289a72e7dc8be988c5fd1ae35b9c64c7c26333d9466881f1fd2a700339a061f","rule":"region-escape","mode":"static"}
+{"kind":"enforcement","revision":"sha256:6289a72e7dc8be988c5fd1ae35b9c64c7c26333d9466881f1fd2a700339a061f","rule":"resource-cleanup","mode":"static"}
+{"kind":"enforcement","revision":"sha256:6289a72e7dc8be988c5fd1ae35b9c64c7c26333d9466881f1fd2a700339a061f","rule":"straight-line-closure-captures","mode":"static"}
+{"kind":"enforcement","revision":"sha256:6289a72e7dc8be988c5fd1ae35b9c64c7c26333d9466881f1fd2a700339a061f","rule":"view-across-await","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:6289a72e7dc8be988c5fd1ae35b9c64c7c26333d9466881f1fd2a700339a061f","rule":"general-closure-escape","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:6289a72e7dc8be988c5fd1ae35b9c64c7c26333d9466881f1fd2a700339a061f","rule":"await-in-expression","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:6289a72e7dc8be988c5fd1ae35b9c64c7c26333d9466881f1fd2a700339a061f","rule":"shared-access-reservation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:6289a72e7dc8be988c5fd1ae35b9c64c7c26333d9466881f1fd2a700339a061f","rule":"iterator-invalidation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:6289a72e7dc8be988c5fd1ae35b9c64c7c26333d9466881f1fd2a700339a061f","rule":"integer-traps","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:6289a72e7dc8be988c5fd1ae35b9c64c7c26333d9466881f1fd2a700339a061f","rule":"closed-resource-handles","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:6289a72e7dc8be988c5fd1ae35b9c64c7c26333d9466881f1fd2a700339a061f","rule":"retention","mode":"dynamic"}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:6289a72e7dc8be988c5fd1ae35b9c64c7c26333d9466881f1fd2a700339a061f"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:6289a72e7dc8be988c5fd1ae35b9c64c7c26333d9466881f1fd2a700339a061f"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:6289a72e7dc8be988c5fd1ae35b9c64c7c26333d9466881f1fd2a700339a061f"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:6289a72e7dc8be988c5fd1ae35b9c64c7c26333d9466881f1fd2a700339a061f"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:6289a72e7dc8be988c5fd1ae35b9c64c7c26333d9466881f1fd2a700339a061f"}
+{"kind":"reservation","task":0,"seq":5,"action":"acquire","mode":"view","owner":1,"loan":1,"revision":"sha256:6289a72e7dc8be988c5fd1ae35b9c64c7c26333d9466881f1fd2a700339a061f"}
+{"kind":"reservation","task":0,"seq":6,"action":"acquire","mode":"exclusive","owner":1,"loan":2,"revision":"sha256:6289a72e7dc8be988c5fd1ae35b9c64c7c26333d9466881f1fd2a700339a061f"}
+{"kind":"trap","task":0,"seq":7,"site":{"file":0,"start":391,"end":405},"code":"E_ACCESS_CONFLICT","message":"read conflicts with an exclusive view","domain":"test:exclusive before read","generation":0,"revision":"sha256:6289a72e7dc8be988c5fd1ae35b9c64c7c26333d9466881f1fd2a700339a061f"}
+{"kind":"task","task":0,"seq":8,"id":0,"action":"end","scope":null,"revision":"sha256:6289a72e7dc8be988c5fd1ae35b9c64c7c26333d9466881f1fd2a700339a061f"}
+{"kind":"retention","task":0,"seq":9,"label":"after-drain","live":1,"collectable":6,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":1,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:6289a72e7dc8be988c5fd1ae35b9c64c7c26333d9466881f1fd2a700339a061f"}
+{"kind":"test","revision":"sha256:6289a72e7dc8be988c5fd1ae35b9c64c7c26333d9466881f1fd2a700339a061f","name":"exclusive before read","status":"trap","message":"E_ACCESS_CONFLICT: read conflicts with an exclusive view","span":{"file":"exclusive_callback.lsr","start":[17,10],"end":[17,24]}}
+{"kind":"summary","revision":"sha256:6289a72e7dc8be988c5fd1ae35b9c64c7c26333d9466881f1fd2a700339a061f","command":"test","passed":0,"failed":1,"errors":0,"elapsed_ms":2}

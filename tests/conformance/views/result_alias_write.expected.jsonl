@@ -1,0 +1,27 @@
+{"kind":"enforcement","revision":"sha256:c12916e2a8b4634e068a9dccd7c1bd3b91a3af9638bf012ce9f734e51248c5fc","rule":"types","mode":"static"}
+{"kind":"enforcement","revision":"sha256:c12916e2a8b4634e068a9dccd7c1bd3b91a3af9638bf012ce9f734e51248c5fc","rule":"declared-effects","mode":"static"}
+{"kind":"enforcement","revision":"sha256:c12916e2a8b4634e068a9dccd7c1bd3b91a3af9638bf012ce9f734e51248c5fc","rule":"capability-provision","mode":"static"}
+{"kind":"enforcement","revision":"sha256:c12916e2a8b4634e068a9dccd7c1bd3b91a3af9638bf012ce9f734e51248c5fc","rule":"straight-line-moves","mode":"static"}
+{"kind":"enforcement","revision":"sha256:c12916e2a8b4634e068a9dccd7c1bd3b91a3af9638bf012ce9f734e51248c5fc","rule":"containment","mode":"static"}
+{"kind":"enforcement","revision":"sha256:c12916e2a8b4634e068a9dccd7c1bd3b91a3af9638bf012ce9f734e51248c5fc","rule":"region-escape","mode":"static"}
+{"kind":"enforcement","revision":"sha256:c12916e2a8b4634e068a9dccd7c1bd3b91a3af9638bf012ce9f734e51248c5fc","rule":"resource-cleanup","mode":"static"}
+{"kind":"enforcement","revision":"sha256:c12916e2a8b4634e068a9dccd7c1bd3b91a3af9638bf012ce9f734e51248c5fc","rule":"straight-line-closure-captures","mode":"static"}
+{"kind":"enforcement","revision":"sha256:c12916e2a8b4634e068a9dccd7c1bd3b91a3af9638bf012ce9f734e51248c5fc","rule":"view-across-await","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:c12916e2a8b4634e068a9dccd7c1bd3b91a3af9638bf012ce9f734e51248c5fc","rule":"general-closure-escape","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:c12916e2a8b4634e068a9dccd7c1bd3b91a3af9638bf012ce9f734e51248c5fc","rule":"await-in-expression","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:c12916e2a8b4634e068a9dccd7c1bd3b91a3af9638bf012ce9f734e51248c5fc","rule":"shared-access-reservation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:c12916e2a8b4634e068a9dccd7c1bd3b91a3af9638bf012ce9f734e51248c5fc","rule":"iterator-invalidation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:c12916e2a8b4634e068a9dccd7c1bd3b91a3af9638bf012ce9f734e51248c5fc","rule":"integer-traps","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:c12916e2a8b4634e068a9dccd7c1bd3b91a3af9638bf012ce9f734e51248c5fc","rule":"closed-resource-handles","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:c12916e2a8b4634e068a9dccd7c1bd3b91a3af9638bf012ce9f734e51248c5fc","rule":"retention","mode":"dynamic"}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:c12916e2a8b4634e068a9dccd7c1bd3b91a3af9638bf012ce9f734e51248c5fc"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:c12916e2a8b4634e068a9dccd7c1bd3b91a3af9638bf012ce9f734e51248c5fc"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:c12916e2a8b4634e068a9dccd7c1bd3b91a3af9638bf012ce9f734e51248c5fc"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:c12916e2a8b4634e068a9dccd7c1bd3b91a3af9638bf012ce9f734e51248c5fc"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:c12916e2a8b4634e068a9dccd7c1bd3b91a3af9638bf012ce9f734e51248c5fc"}
+{"kind":"reservation","task":0,"seq":5,"action":"acquire","mode":"view","owner":1,"loan":0,"revision":"sha256:c12916e2a8b4634e068a9dccd7c1bd3b91a3af9638bf012ce9f734e51248c5fc"}
+{"kind":"trap","task":0,"seq":6,"site":{"file":0,"start":0,"end":0},"code":"E_ACCESS_CONFLICT","message":"write conflicts with an active view","domain":"test:alias write","generation":0,"revision":"sha256:c12916e2a8b4634e068a9dccd7c1bd3b91a3af9638bf012ce9f734e51248c5fc"}
+{"kind":"task","task":0,"seq":7,"id":0,"action":"end","scope":null,"revision":"sha256:c12916e2a8b4634e068a9dccd7c1bd3b91a3af9638bf012ce9f734e51248c5fc"}
+{"kind":"retention","task":0,"seq":8,"label":"after-drain","live":1,"collectable":6,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":1,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:c12916e2a8b4634e068a9dccd7c1bd3b91a3af9638bf012ce9f734e51248c5fc"}
+{"kind":"test","revision":"sha256:c12916e2a8b4634e068a9dccd7c1bd3b91a3af9638bf012ce9f734e51248c5fc","name":"alias write","status":"trap","message":"E_ACCESS_CONFLICT: write conflicts with an active view","span":{"file":"result_alias_write.lsr","start":[1,1],"end":[1,1]}}
+{"kind":"summary","revision":"sha256:c12916e2a8b4634e068a9dccd7c1bd3b91a3af9638bf012ce9f734e51248c5fc","command":"test","passed":0,"failed":1,"errors":0,"elapsed_ms":2}

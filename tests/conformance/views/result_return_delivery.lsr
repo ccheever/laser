@@ -1,0 +1,42 @@
+//! mode: test
+//! expect: trap E_ACCESS_CONFLICT
+//! note: A queued listener delivered by call-scope cleanup conflicts before the caller first use.
+
+#[id("4de4e764521f")]
+object type Message = {
+  data: List<u8>,
+}
+
+#[id("5b7648241ff3")]
+resource Notifications {
+  queued: List<fn() ! {trap, io}>
+
+  #[id("bfd377443a81")]
+  fn close(own self) ! {trap, io}
+}
+
+#[id("25cbee7ca744")]
+impl Notifications {
+  #[id("74bef9f2dbef")]
+  fn close(own self) {
+    for listener in self.queued {
+      listener()
+    }
+  }
+}
+
+#[id("2768377ff0f6")]
+fn header(message: Message) -> []u8 @message {
+  using notifications = Notifications {queued: [|| {
+    trace_notify(1, "return delivery")
+    message.data[0] = 90 as u8
+  }]}
+  message.data[0..1]
+}
+
+#[id("6f4d49f4e790")]
+test "queued before first use" {
+  let message = Message {data: [65 as u8]}
+  let view = header(message)
+  assert view[0] == 65 as u8
+}

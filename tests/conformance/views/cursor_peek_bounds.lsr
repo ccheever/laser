@@ -1,0 +1,10 @@
+//! mode: test
+//! expect: trap E_INDEX_OUT_OF_RANGE
+//! note: Cursor.peek traps past the remaining bytes.
+
+#[id("a15fdb96b7bb")]
+test "peek bounds" {
+  let mut cursor = Cursor.new([1 as u8])
+  let view = cursor.peek(2)
+  assert view.len() == 2 as size
+}

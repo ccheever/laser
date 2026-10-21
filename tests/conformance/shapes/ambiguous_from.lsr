@@ -1,0 +1,11 @@
+//! mode: check
+//! expect: error E_AMBIGUOUS_FROM
+//! expect: error E_MISSING_BOUND
+//! note: Two variants with the same payload cannot select a unique derived conversion.
+
+#[id("8a84b968f70c")]
+#[derive(From)]
+enum Error {
+  First(NetError),
+  Second(NetError),
+}

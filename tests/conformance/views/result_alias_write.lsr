@@ -1,0 +1,25 @@
+//! mode: test
+//! expect: trap E_ACCESS_CONFLICT
+//! note: A second handle cannot mutate the backing before the returned view last use.
+
+#[id("0bd1c92ef202")]
+object type Message = {
+  data: List<u8>,
+}
+
+#[id("86e9ebbff721")]
+impl Message {
+  #[id("0a748be431d3")]
+  fn header(self) -> []u8 @self {
+    self.data[0..1]
+  }
+}
+
+#[id("08871f640454")]
+test "alias write" {
+  let message = Message {data: [65 as u8]}
+  let alias = message
+  let view = message.header()
+  alias.data[0] = 90 as u8
+  assert view[0] == 65 as u8
+}

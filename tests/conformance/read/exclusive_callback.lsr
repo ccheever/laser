@@ -1,0 +1,28 @@
+//! mode: test
+//! expect: trap E_ACCESS_CONFLICT
+//! note: First read touch fails against a live exclusive result captured by a borrowed callback.
+
+#[id("3fa978b68272")]
+object type Owner = {
+  xs: List<i53>,
+}
+
+#[id("1c2e57769a57")]
+fn lend(inout owner: Owner) -> []mut i53 @owner {
+  owner.xs[0..1]
+}
+
+#[id("77b4cc2f7f48")]
+fn probe(read owner: Owner, callback: fn() ! {trap}) {
+  assert owner.xs.len() == 1 as size
+  callback()
+}
+
+#[id("8a55f3f727cb")]
+test "exclusive before read" {
+  let mut owner = Owner {xs: [1]}
+  let view = lend(owner)
+  probe(owner, || {
+    view[0] = 2
+  })
+}

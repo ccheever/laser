@@ -1,0 +1,32 @@
+//! mode: test
+//! expect: ok
+//! note: Read protects touched objects only; an unread sibling may change and scopes release.
+
+#[id("d601496681ff")]
+object type State = {
+  n: i53,
+}
+
+#[id("f7f62d90a2d9")]
+value type Pair = {
+  a: State,
+  b: State,
+}
+
+#[id("64e1146aaffd")]
+fn probe(read pair: Pair, other: State) {
+  assert pair.a.n == 1
+  other.n = 9
+  assert pair.b.n == 9
+}
+
+#[id("69d4375aba45")]
+test "unread remainder" {
+  let a = State {n: 1}
+  let b = State {n: 2}
+  probe(Pair {a, b}, b)
+  a.n = 3
+  b.n = 4
+  assert a.n == 3
+  assert b.n == 4
+}

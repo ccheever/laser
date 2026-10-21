@@ -951,3 +951,322 @@ fn composition_formatter_roundtrips_modes_origins_bounds_and_generated_declarati
     assert!(sources.contains("fn from"), "{sources}");
     assert!(sources.contains("payload: x.data"), "{sources}");
 }
+
+// @ref LLP 0001.019#2-read-only-access-a-read-mode-enforced-by-what-the-scope-touched — check the real warning producer as well as the formatter consumer
+#[test]
+fn composition_redundant_read_formats_to_the_checked_corpus_source() {
+    let dir = Temp::new();
+    let canonical =
+        std::fs::read_to_string(repo().join("tests/conformance/read/redundant.lsr")).unwrap();
+    assert!(canonical.contains("identity(n: i53)"));
+    let path = dir.file(
+        "read.lsr",
+        &canonical.replace("identity(n: i53)", "identity(read n: i53)"),
+    );
+    let checked = laser(&["check", path.to_str().unwrap()]);
+    assert!(checked.status.success(), "{checked:?}");
+    let diagnostic = String::from_utf8(checked.stdout)
+        .unwrap()
+        .lines()
+        .map(|l| Json::parse(l).unwrap())
+        .find(|r| text(r, "code") == "W_READ_REDUNDANT")
+        .unwrap();
+    assert_eq!(text(&diagnostic, "severity"), "warning");
+    assert_ne!(diagnostic.get("rewrite"), Some(&Json::Null));
+    assert!(laser(&["fmt", path.to_str().unwrap()]).status.success());
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), canonical);
+    assert!(
+        laser(&["fmt", "--check", path.to_str().unwrap()])
+            .status
+            .success()
+    );
+    let checked = laser(&["check", path.to_str().unwrap()]);
+    assert!(checked.status.success());
+    assert!(!String::from_utf8_lossy(&checked.stdout).contains("W_READ_REDUNDANT"));
+}
+
+#[test]
+fn composition_corpus_queries_show_generated_shapes_and_receiver_authority() {
+    let mut failures = Vec::new();
+    for (file, item, expected) in [
+        (
+            "shapes/projection.lsr",
+            "ArticleCard",
+            vec![
+                "impl From<Article>",
+                "author: AuthorCard.from(x.author)",
+                "count: x.hits",
+            ],
+        ),
+        (
+            "shapes/projection.lsr",
+            "AuthorCard",
+            vec!["impl From<Author>", "name: x.name"],
+        ),
+        (
+            "shapes/projection.lsr",
+            "Title",
+            vec!["impl From<ArticleCard>", "title: x.title"],
+        ),
+        (
+            "shapes/patch.lsr",
+            "ArticleEdit",
+            vec![
+                "subtitle: Patch<Option<string>>",
+                "fn apply(self, inout target: Article)",
+                "null on Option = Set(None)",
+            ],
+        ),
+        (
+            "shapes/derived_from.lsr",
+            "DataError",
+            vec![
+                "impl From<NetError>",
+                "DataError.Net(x)",
+                "impl From<JsonError>",
+            ],
+        ),
+        (
+            "interfaces/trait_adapter.lsr",
+            "Probe.of",
+            vec!["Probe.Fns", "uses clock", "sample: || x.sample()"],
+        ),
+    ] {
+        let subject = format!(
+            "{}:{item}",
+            repo().join("tests/conformance").join(file).display()
+        );
+        let output = laser(&["query", "expand", &subject]);
+        let expanded = record(&output);
+        let sources = array(&expanded, "items")
+            .iter()
+            .map(|r| text(r, "source"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        if !output.status.success() || expected.iter().any(|e| !sources.contains(e)) {
+            failures.push(format!(
+                "{subject}: expected {expected:?}, got {sources}; {output:?}"
+            ));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn composition_read_queries_report_purity_and_unknown_callback_footprints() {
+    let path = repo().join("tests/conformance/read/inferred_receiver.lsr");
+    for name in ["identity", "inspect", "State.get"] {
+        let context = record(&laser(&[
+            "query",
+            "context",
+            &format!("{}:{name}", path.display()),
+        ]));
+        assert_eq!(
+            context.get("pure"),
+            Some(&Json::Bool(true)),
+            "{name}: {context:?}"
+        );
+        assert_eq!(text(&context, "purity_origin"), "checker");
+    }
+    let subject = format!("{}:inspect", path.display());
+    let first = laser(&["query", "interface", &subject]);
+    assert!(first.status.success());
+    assert_eq!(
+        first.stdout,
+        laser(&["query", "interface", &subject]).stdout
+    );
+    assert!(
+        text(
+            record(&first).get("facets").unwrap(),
+            "ownership_and_access"
+        )
+        .contains("Read")
+    );
+    let path = repo().join("tests/conformance/interfaces/unknown_callback.lsr");
+    let capabilities = record(&laser(&["query", "capabilities", path.to_str().unwrap()]));
+    for name in ["Callbacks", "Nested"] {
+        assert!(
+            array(&capabilities, "footprints")
+                .iter()
+                .any(|r| text(r, "name") == name && text(r, "footprint") == "unknown")
+        );
+    }
+}
+
+#[test]
+fn composition_examples_execute_all_their_tests_and_preserve_the_old_client() {
+    let mut failures = Vec::new();
+    for (name, count) in [("data_module", 7), ("field_evolution", 4), ("worker", 4)] {
+        let path = repo().join("examples").join(name);
+        let output = laser(&["test", path.to_str().unwrap()]);
+        let records = String::from_utf8_lossy(&output.stdout)
+            .lines()
+            .map(|l| Json::parse(l).unwrap())
+            .collect::<Vec<_>>();
+        let summary = records
+            .iter()
+            .find(|r| text(r, "kind") == "summary")
+            .unwrap();
+        if !output.status.success() || summary.get("passed").and_then(Json::as_i64) != Some(count) {
+            failures.push(format!("{name}: {output:?}"));
+        }
+    }
+    // Reverse exactly the five declarations affected by adding bio. Persistence,
+    // submit, UI shape, and the old client test are identical in both packages.
+    let root = repo().join("examples/field_evolution");
+    let source = std::fs::read_to_string(root.join("profile.lsr")).unwrap();
+    let mut before = source.clone();
+    for (from, to) in [
+        ("  bio: Option<string>,\n", ""),
+        (
+            "PublicProfile = Profile.{ id, name, bio }",
+            "PublicProfile = Profile.{ id, name }",
+        ),
+        (
+            "ProfileEdit = Profile.patch { name, bio }",
+            "ProfileEdit = Profile.patch { name }",
+        ),
+        (", bio: None", ""),
+        (
+            "  match profile.bio {\n    Some(bio) => {\n      if bio.scalar_len() > 80 as size {\n        return Some(\"bio exceeds 80 scalars\")\n      }\n    },\n    None => (),\n  }\n",
+            "",
+        ),
+    ] {
+        assert_eq!(
+            before.matches(from).count(),
+            1,
+            "field-evolution baseline changed: {from}"
+        );
+        before = before.replace(from, to);
+    }
+    assert!(!before.contains("bio"));
+    let legacy = std::fs::read_to_string(root.join("legacy.lsr")).unwrap();
+    for source in [before, source] {
+        let dir = Temp::new();
+        dir.file("package.json", "{\"laser\":{}}");
+        dir.file("profile.lsr", &source);
+        dir.file("legacy.lsr", &legacy);
+        let output = laser(&["test", dir.0.to_str().unwrap()]);
+        if !output.status.success() {
+            failures.push(format!("unchanged legacy client: {output:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn composition_child_falsifier_pins_parent_roots_and_reports_the_pending_io_gap() {
+    let root = repo().join("tests/conformance/instances");
+    let output = laser(&["test", root.join("fault_restart.lsr").to_str().unwrap()]);
+    assert!(output.status.success(), "{output:?}");
+    let records = String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .map(|l| Json::parse(l).unwrap())
+        .collect::<Vec<_>>();
+    let census = |label| records.iter().find(|r| text(r, "label") == label).unwrap();
+    let before = census("parent-before-fault");
+    let after = census("parent-after-fault");
+    // Temporary result cells change collectable counts, but no live parent root,
+    // pending operation, or obligation may change across the fault.
+    for key in [
+        "live",
+        "reachable",
+        "unreachable_cycles",
+        "unreachable_cycle_objects",
+        "pending_ops",
+        "pending_retained",
+        "root_sets",
+    ] {
+        assert_eq!(before.get(key), after.get(key), "{key}");
+    }
+    assert_eq!(after.get("reachable").and_then(Json::as_i64), Some(6));
+    let actions = records
+        .iter()
+        .filter(|r| text(r, "kind") == "instance")
+        .map(|r| text(r, "action"))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        actions,
+        [
+            "spawn", "call", "call", "fault", "call", "restart", "call", "close"
+        ]
+    );
+    // This is an explicitly unverified acceptance input, never a passing
+    // pending-I/O golden. If the handler contract changes, the owner should
+    // promote it to runtime mode and verify broker retirement via instance_trace.
+    let pending = root.join("pending_fault.lsr");
+    assert!(
+        std::fs::read_to_string(&pending)
+            .unwrap()
+            .contains("//! status: unverified")
+    );
+    let output = laser(&["check", pending.to_str().unwrap()]);
+    let diagnostics = String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .map(|l| Json::parse(l).unwrap())
+        .filter(|r| text(r, "kind") == "diagnostic")
+        .collect::<Vec<_>>();
+    assert_eq!(diagnostics.len(), 1, "{output:?}");
+    assert_eq!(text(&diagnostics[0], "code"), "E_TYPE_MISMATCH");
+    assert!(text(&diagnostics[0], "message").contains("found async fn"));
+}
+
+#[test]
+fn composition_slice_subshares_the_original_backing_without_a_payload_copy() {
+    use laser_core::{FileId, diag::Diagnostics};
+    use laser_pilot::{
+        session::{Session, checked_program},
+        value::Value,
+    };
+    use laser_syntax::ast::{FnBody, ItemKind};
+    use std::sync::Arc;
+    let source = r#"
+fn backing() -> (bytes, Slice, Slice) {
+ let bytes = b"abcdef"
+ let slice = Slice.new(bytes, 1, 4).unwrap()
+ let sub = slice.sub(1, 2).unwrap()
+ (bytes, slice, sub)
+}
+"#;
+    let mut diagnostics = Diagnostics::new();
+    let (file, _) = laser_syntax::parse_file(FileId(0), source, 0, &mut diagnostics);
+    let tables = laser_sema::check_package(std::slice::from_ref(&file), &mut diagnostics);
+    assert!(!diagnostics.has_errors(), "{:?}", diagnostics.items);
+    let ItemKind::Fn(function) = &file.items[0].kind else {
+        panic!("expected function")
+    };
+    let FnBody::Block(block) = &function.body else {
+        panic!("expected body")
+    };
+    let mut session = Session::new();
+    session
+        .evaluate(
+            checked_program(std::slice::from_ref(&file), &tables),
+            block.clone(),
+            &[],
+            Some("slices".into()),
+        )
+        .unwrap();
+    let Value::Tuple(values) = &session.world().roots["slices"] else {
+        panic!("expected tuple")
+    };
+    let Value::Bytes(original) = &values[0] else {
+        panic!("expected bytes")
+    };
+    for (value, range) in [(&values[1], (1, 4)), (&values[2], (2, 2))] {
+        let Value::Slice {
+            backing,
+            start,
+            len,
+        } = value
+        else {
+            panic!("expected slice")
+        };
+        assert!(
+            Arc::ptr_eq(original, backing),
+            "sub-slicing copied the immutable backing"
+        );
+        assert_eq!((*start, *len), range);
+        assert_eq!(backing.len(), 6, "a small slice retains the full backing");
+    }
+}

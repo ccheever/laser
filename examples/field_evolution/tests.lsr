@@ -1,0 +1,54 @@
+#[id("be9bcb906e9c")]
+test "nullable field reaches storage and UI, omission preserves it, null clears it" {
+  let caps = Caps.fake()
+  caps.fs.seed("/profiles/profile.json", b"{}")
+  let dir = caps.fs.write_dir("/profiles").unwrap()
+  let profile = initial()
+  assert save(dir, profile).is_ok()
+  let ui = form(profile)
+  assert submit(dir, ui, b"{\"bio\":\"Sailing\"}").is_ok()
+  assert load(dir).unwrap().bio.unwrap() == "Sailing"
+  assert ui.visible.bio.unwrap() == "Sailing"
+  assert submit(dir, ui, b"{\"name\":\"Ada Lovelace\"}").is_ok()
+  assert load(dir).unwrap().bio.unwrap() == "Sailing"
+  assert ui.visible.name == "Ada Lovelace"
+  assert submit(dir, ui, b"{\"bio\":null}").is_ok()
+  assert load(dir).unwrap().bio.is_none()
+  assert ui.visible.bio.is_none()
+  assert load(dir).unwrap().private_note == "staff only"
+}
+
+#[id("6deb5c8e76da")]
+test "invalid input leaves storage and public state unchanged" {
+  let caps = Caps.fake()
+  caps.fs.seed("/profiles/profile.json", b"{}")
+  let dir = caps.fs.write_dir("/profiles").unwrap()
+  assert save(dir, initial()).is_ok()
+  let ui = form(initial())
+  let original = dir.read("profile.json").unwrap()
+  let too_long = `{"bio":"${"x".repeat(81)}"}`.bytes()
+  match submit(dir, ui, too_long) {
+    Err(UpdateError.Invalid(message)) => {
+      assert message == "bio exceeds 80 scalars"
+    },
+    _ => {
+      assert false
+    },
+  }
+  assert dir.read("profile.json").unwrap() == original
+  assert ui.visible.bio.is_none()
+  assert ui.error.is_some()
+  assert submit(dir, ui, b"{\"private_note\":\"exposed\"}").is_err()
+  assert dir.read("profile.json").unwrap() == original
+}
+
+#[id("7ee46fd7102a")]
+test "public and legacy projections never disclose private fields" {
+  let profile = initial()
+  let mut out = List.empty()
+  json.encode(PublicProfile.from(profile), out)
+  let text = string.from_utf8(bytes.from_list(out)).unwrap()
+  assert text.contains("bio")
+  assert !text.contains("private_note")
+  assert !text.contains("staff only")
+}

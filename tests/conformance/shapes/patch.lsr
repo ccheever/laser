@@ -1,0 +1,59 @@
+//! mode: test
+//! expect: ok
+//! note: Generated patch preserves omissions, clears optional null, replaces lists whole, and rejects unknown members.
+
+#[id("f9f4e744587b")]
+value type Article = {
+  title: string,
+  subtitle: Option<string>,
+  tags: List<i53>,
+  secret: string,
+}
+
+#[id("822651fd734b")]
+pub value type ArticleEdit = Article.patch { title, subtitle, tags }
+
+#[id("18d27bf73423")]
+test "patch mapping and apply" {
+  let mut article = Article {title: "before", subtitle: Some("sub"), tags: [1, 2], secret: "private"}
+  let edit = json.decode<ArticleEdit>(b"{\"title\":\"after\",\"subtitle\":null}", json.limits()).unwrap()
+  match edit.tags {
+    Patch.Unchanged => (),
+    _ => {
+      assert false
+    },
+  }
+  match edit.subtitle {
+    Patch.Set(None) => (),
+    _ => {
+      assert false
+    },
+  }
+  edit.apply(article)
+  assert article.title == "after"
+  assert article.subtitle.is_none()
+  assert article.tags == [1, 2]
+  assert article.secret == "private"
+  let replace = json.decode<ArticleEdit>(b"{\"tags\":[3]}", json.limits()).unwrap()
+  replace.apply(article)
+  assert article.tags == [3]
+  let mut encoded = List.empty()
+  json.encode(edit, encoded)
+  assert bytes.from_list(encoded) == b"{\"title\":\"after\",\"subtitle\":null}"
+  match json.decode<ArticleEdit>(b"{\"secret\":\"oops\"}", json.limits()) {
+    Err(JsonError.Shape {path, expected}) => {
+      assert path == "$.secret"
+    },
+    _ => {
+      assert false
+    },
+  }
+  match json.decode<ArticleEdit>(b"{\"title\":null}", json.limits()) {
+    Err(JsonError.Shape {path, expected}) => {
+      assert path == "$.title"
+    },
+    _ => {
+      assert false
+    },
+  }
+}
