@@ -113,3 +113,19 @@ fn generic_dropping_operations_conservatively_preserve_obligations() {
     }
     errors("fn good() { let mut xs = [1]\n xs.clear() }", &[]);
 }
+
+#[test]
+fn refinement_constructors_participate_in_totality_cycles() {
+    for source in [
+        "type R = i53 where R.try_new(self).is_some()",
+        "type A = i53 where B.try_new(self).is_some()\ntype B = i53 where A.try_new(self).is_some()",
+        "fn check(x: i53) -> bool { R.try_new(x).is_some() }\ntype R = i53 where check(self)",
+    ] {
+        let (_, d) = checked(source);
+        has(&d, "E_TYPE_MISMATCH");
+    }
+    errors(
+        "type A = i53 where self > 0\ntype B = i53 where A.try_new(self).is_some()",
+        &[],
+    );
+}

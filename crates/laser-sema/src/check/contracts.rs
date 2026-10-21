@@ -60,6 +60,15 @@ impl Checker<'_> {
             info.builtin = Some(format!("newtype.{name}"));
             info.state = Some(ItemState::Complete);
             let method = self.tables.add_def(info);
+            if let Some(pred) = pred.filter(|_| mode.is_none()) {
+                // @ref LLP 0007#second-iteration--folding-in-the-2026-10-21-amendments — P17 includes the predicate invoked by synthesized constructors
+                self.calls.entry(method).or_default().push(super::CallEdge {
+                    callee: d,
+                    span: pred.span,
+                    provided: vec![],
+                    effect_args: Default::default(),
+                });
+            }
             self.members
                 .entry(d)
                 .or_default()
