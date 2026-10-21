@@ -7,8 +7,8 @@
 **Systems:** Language, Compiler, Sunfish, Pilot, Chandler, Interop
 **Author:** Original repository contributors; Codex (migration and replacement review)
 **Date:** 2026-10-20
-**Revision:** Codex, 2026-10-21 (Pacific), GPU experiment and version-control contract integration following the integrated-plan and prior-art updates; AOT guest-runtime requirements incorporated; candidate semantics remain Draft.
-**Related:** LLP 0000, LLP 0000.000, LLP 0001.000, LLP 0001.001, LLP 0001.002, LLP 0001.003, LLP 0001.004, LLP 0001.005, LLP 0001.006, LLP 0001.007, LLP 0001.008, LLP 0001.009, LLP 0001.010, LLP 0001.013, LLP 0001.014, LLP 0002, LLP 0003, LLP 0004, LLP 0005, LLP 0006.024
+**Revision:** Codex, 2026-10-21 (Pacific), GPU experiment and version-control contract integration following the integrated-plan and prior-art updates; AOT guest-runtime requirements incorporated; Claude (Fable 5.1), 2026-10-21, records the LLP 0006.035 fold-in and the v0 specification; candidate semantics remain Draft.
+**Related:** LLP 0000, LLP 0000.000, LLP 0001.000, LLP 0001.001, LLP 0001.002, LLP 0001.003, LLP 0001.004, LLP 0001.005, LLP 0001.006, LLP 0001.007, LLP 0001.008, LLP 0001.009, LLP 0001.010, LLP 0001.013, LLP 0001.014, LLP 0001.018, LLP 0002, LLP 0003, LLP 0004, LLP 0005, LLP 0006.024, LLP 0006.035
 **Provenance:** [observed] Originally migrated from docs/design.md at 4b090c5. Revised on 2026-10-20 against the research corpus, local consumer code, and three blind directional reviews. Earlier text remains in git history; mechanisms below are proposals, not implementation claims.
 
 ## Destination and design status
@@ -86,6 +86,30 @@ agent-productivity advantage follows from these surrogate results.
 [confirmed] ccheever, 2026-10-20 (Pacific): requested integrating the experiment
 findings into the main design drafts. This incorporates candidate contracts;
 it does not ratify them or assign compiler implementation.
+
+[confirmed] ccheever, 2026-10-21: asked to fold the proposals the corpus had
+decided to include into the language design and to produce a complete design
+and specification for the first implementation attempt. [observed] The
+[v0 specification](0001.018-laser-v0-implementation.spec.md) selects the
+subset of the three specs that the first implementation builds, fixes the
+decisions they left open, and sequences M1 and M2 as v0.1 and v0.2. The
+panel-selected amendments of [LLP 0006.035](0006.035-top-ten-portfolio.decision.md)
+are now in [LLP 0001.002 §8.8](0001.002-fire-language.spec.md#88-resources) and
+[LLP 0001.004 §6.1](0001.004-fire-targets-interop-and-migration.spec.md#61-component-boundary-eligibility).
+Both documents remain Draft and unassigned.
+
+[observed] A three-seat directional panel (Astra, Fable, Grok; Muse
+unavailable) reviewed this RFC, the three specs, and the v0 specification on
+2026-10-21; the reviews are [GPT](reviews/0001.018-laser-v0-design.astra.md),
+[Claude](reviews/0001.018-laser-v0-design.fable.md), and
+[Grok](reviews/0001.018-laser-v0-design.grok.md) over one
+[frozen packet](reviews/0001.018-laser-v0-design.panel-input.md). All three
+found that v0 as first written tested the TypeScript side of the migration and
+not the Rust, and built the agent toolchain before measuring it. The
+dispositions, the revised v0 sequence, the cycle-reclamation wording now in
+[LLP 0001.002 §8.7](0001.002-fire-language.spec.md#87-cycles-retention-and-what-the-program-cannot-observe),
+and the one sequencing split reserved for ccheever are in
+[LLP 0001.018 §11](0001.018-laser-v0-implementation.spec.md#11-panel-review-and-disposition--2026-10-21).
 
 | Status | What it means here |
 |---|---|
@@ -405,7 +429,12 @@ specified together in [LLP 0001.002 §§8–11](0001.002-fire-language.spec.md#8
 JS may use host GC. Pick a concrete cycle strategy for each experimental
 implementation before comparing it. The first portable subset excludes
 observable user finalizers and weak references, and requires explicit
-unsubscribe to break callback-retention edges. Closing is an observable state
+unsubscribe to break callback-retention edges. An unreachable managed graph is
+garbage regardless of cycles; the first native implementation pairs reference
+counting with a cycle collector confined to the object domain, and
+explicit-break-only reference counting is its comparison arm
+([LLP 0001.002 §8.7](0001.002-fire-language.spec.md#87-cycles-retention-and-what-the-program-cannot-observe)).
+Closing is an observable state
 transition; physical recycling time is a separately measured implementation
 cost. Portability does not promise identical allocation timing or heap layout.
 
@@ -485,6 +514,11 @@ safety by itself does not make a native task restartable after arbitrary faults.
 [inferred] Service contracts distinguish submission, close, cancellation,
 known or unknown remote outcome, and physical retirement. A lost reply can
 follow a committed write; retries and revocation need explicit contracts.
+An effectful operation's result carries its commitment knowledge, an unknown
+outcome is an obligation that scope exit must discharge, a resource transition
+carries its obligation forward, and a budget capability exposes admission and
+retirement by contract ([LLP 0001.002 §8.8](0001.002-fire-language.spec.md#88-resources),
+folded in from [LLP 0006.035](0006.035-top-ten-portfolio.decision.md#concrete-amendments-selected-for-integration)).
 Ordinary enums, resources, and runtime guards are the initial protocol tools.
 Typed service bundles, RPC pipelines, isolated mutable graphs, and collectors
 remain conditional experiments, not new core-language requirements.

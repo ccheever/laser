@@ -74,6 +74,7 @@ portable to every Laser target.
   [language](llp/0001.002-fire-language.spec.md), the
   [toolchain](llp/0001.003-fire-toolchain.spec.md), and
   [targets, interop, and migration](llp/0001.004-fire-targets-interop-and-migration.spec.md)
+- [Laser v0: what the first implementation builds, every open decision fixed, and the M1/M2 sequence](llp/0001.018-laser-v0-implementation.spec.md)
 - [The two-product inventory and what it changes in the plan](llp/0005-two-product-inventory-and-plan-assessment.research.md)
 - [Consumer applications: TypeScript convenience and Rust control, using Interview](llp/0001.011-consumer-apps-and-interview.research.md)
 - [Portable execution, OTA and reload: completed experiment and design consequences](llp/0001.007-portable-execution-and-reload.rfc.md#62-what-the-results-change-in-the-design)

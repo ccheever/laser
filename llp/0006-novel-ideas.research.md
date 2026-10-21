@@ -182,6 +182,17 @@ above. The already-integrated authority-manifest proposal remains linked in
 the earlier collection and governing specs; its individual current link makes
 room for this portfolio. No document status changes with the overlay selection.
 
+[confirmed] ccheever, 2026-10-21: asked that the proposals the corpus had
+decided to include be folded into the language design. [observed] The four
+amendments the portfolio decision selected were applied to the covering specs
+the same day; the [application record](0006.035-top-ten-portfolio.decision.md#applied--2026-10-21)
+names each destination. The [v0 specification](0001.018-laser-v0-implementation.spec.md)
+selects what the first implementation builds from the whole corpus, including
+these amendments; it folds in no learnability mechanism, because their pilots
+selected none. To make room for it, the current link to
+[0006.036](0006.036-learnable-execution-semantics.rfc.md) was removed; the
+document and its status are unchanged and remain reachable above.
+
 ## Method and governing context
 
 [observed] This collection builds on the current language and toolchain
@@ -467,6 +478,11 @@ experiments, which were dispatched to the fleet; it changes no child's status.
 [observed] All twelve experiments ran on 2026-10-21; each child carries an
 "Experiment result" section, the decision carries the tally, and the
 unabridged reports are under `llp/reviews/`.
+[observed] A third round on 2026-10-21 generated 310 further ideas on four axes
+(build, browser, agent, perf) against an exclusion index of everything above,
+tagged them, and screened the 290 survivors blind in two families; the
+decision is [LLP 0006.041](0006.041-idea-round-three-screen.decision.md), with
+GPT's screens in [its review artifact](reviews/0006.041-idea-round-three-screen.gpt.md).
 [confirmed] ccheever, 2026-10-21: the five killed proposals are Withdrawn and
 the five set-aside proposals are Shelved; see the decision's tally. Its link replaces the link to
 [0006.004](0006.004-edit-aware-optimization.rfc.md) in `llp/current/`, which

@@ -334,3 +334,179 @@ target sequencing — and one added M1 workload (cyclic, non-subscription).
 A second independent family reviewing the same snapshot would be worth
 buying before the scope decision, since concerns 1, 2, and 6 are judgment
 calls this single interactive review cannot settle.
+
+---
+
+## Re-review 2026-10-21 — full corpus including LLP 0001.018 (Laser v0)
+
+**Reviewer family:** Muse
+**Provider / runtime:** Muse Code, muse-wonder-full-1.0, interactive session (stone-cassiopeia)
+**Date:** 2026-10-21 (America/Los_Angeles)
+**Redacted:** no; repository design documents only
+**Method:** six-lane parallel read of the `llp/current/` corpus plus spot-checks by this session; not blind, not a panel. This session did not author the design under review. No status is changed and no document is accepted; the author decides.
+
+[observed] Scope read across lanes: LLP 0000, 0000.000, 0000.001, 0001,
+0001.000–0001.018 (core specs 0001.002/003/004 read in full), 0002, 0004,
+0005, 0006.024, 0006.035, 0006.037, 0006.040, samples of 0003, and prior
+reviews including the Grok v0 review. Foundation remains empty; every
+governing document remains Draft with `Implementer: none assigned`;
+no Laser program has executed.
+
+### Overall assessment
+
+[inferred] Verdict: **revise and stay Draft — do not start v0 as specified
+in LLP 0001.018.** Keep the destination (one exact-semantics language for
+agent-authored application + systems code, with Pilot/lockstep evidence).
+The center is sound; the breadth and the v0 sequencing are not. The single
+most fatal flaw is not a type rule: it is that v0 can succeed on its own
+gates (object-default subscription slice under Pilot) while never testing
+the claims the project exists for — Rust-scale performance/layout control
+over ~770k Rust LOC, and any measured agent advantage. Both core bets are
+currently unearned by the corpus's own experiments.
+
+### Strengths (keep)
+
+- [observed] Intellectual honesty is exceptional and load-bearing: surrogate
+  limits, `Pilot compared with Pilot exercises only the comparator`
+  (0001.003/004 lockstep), falsifier/`Reject-when` tables, 5/12 novel-idea
+  experiments KILLed (0006.024), holy grails retired (0004), and
+  0001.017's self-indictment (`largest remaining risk is composition`).
+- [inferred] The three-axis split — sharing form (`object`/`value`/`frozen`),
+  storage policy (owned/region/managed/fixed), accountable resources —
+  plus second-class borrows (0001.002 §8.3) and no ambient authority
+  (§9) is the right shape and should survive any rescoping.
+- [observed] Selective prior-art integration (0001.016: a
+  `deliberately does not follow` column per system; libraries before syntax)
+  and real hardware evidence where run (0001.013 GPU profitability honestly
+  separated from eligibility).
+- [inferred] Product anchoring with named oracles (exact2/snapback4, 0005's
+  reproducible inventory) beats designing in the abstract — provided scope
+  stops growing (Exposé OS currently has zero counted lines/budgets).
+
+### Concerns, ranked
+
+1. **CRITICAL — v0 is not minimal and tests the wrong pile first.**
+   0001.018 claims `smallest Laser` yet fixes 35 decisions, enforces
+   `every rule` of the covering spec, and bundles checker + Pilot + queries
+   + Sunfish + JS + C + lockstep. The agent/performance tie-break (§1.1)
+   lets the object default settle on TypeScript-shaped evidence before the
+   Rust-shaped ceiling (95% of migration volume, 0005) can veto it.
+   Independent Grok v0 review reaches the same `No` on sequencing.
+   *Resolves when:* first executed slice is the systems subset
+   (`value`/`frozen`/region/views/checked arithmetic via one compiled
+   target shadowing a real Rust module), with the portable default
+   explicitly revisable on a ceiling miss.
+2. **CRITICAL — `agent-native` is the headline and the weakest evidence.**
+   0001.016 §10: structured JSON used *more* tokens/time (60,790 vs 52,828;
+   31.62s vs 30.23s), missed the 20% target, 12/12 both arms after audit;
+   0006.037 shows ceiling effects with no compiler-derived retrieval tested;
+   0006.040 co-design ran no training/tokenizer change. `Humans never read
+   Laser` (0000.000) also conflicts with staying Rust-close for priors —
+   familiar spelling, different meaning (`i53` default, identity equality,
+   views die at `await`, profile-dependent unmarked `type`) is the exact
+   prior-collision class 0001 Part 7 warns about.
+   *Resolves when:* a matched repair comparison (Laser surface vs boring
+   control) on the value-subset slices shows a win, or the claim is
+   downgraded to hypothesis and query/Sunfish scope cut to what repairs use.
+3. **HIGH — Composition, not any single mechanism (0001.017 §1–2).**
+   Sharing × storage × reservations × scoped aggregates × cycle-breaks ×
+   retirement may be harder to *use* than Rust lifetimes are to *spell*.
+   Generics/captured authority (§9.4) lack a completed calculus, public
+   syntax, and separate-compilation representation; dynamic dispatch is
+   open. Two implementers would diverge here.
+   *Resolves when:* §9.4 gets an owner + calculus or claims depending on it
+   are downgraded; a handful of complete library patterns (subscription,
+   cursor, async buffer) are written out and priced.
+4. **HIGH — `No stored borrows` is unpriced against the Rust that must move.**
+   Stored `&'a`, `dyn Trait`, tokio/`thread::spawn`, macro-heavy code hole
+   out as `todo` (0001.004 §7.3); translator deferred to v1 while v0
+   hand-translates 3 modules. Lexers/cursors/frame views — the cases that
+   motivated regions/`#[scoped]` — are precisely stored-borrow cases, and
+   the SQLite surrogate found no speed case for scoped syntax (0001.009).
+   *Resolves when:* 2–3 borrow-retaining Rust modules are classified by
+   hand (replacement form + copy tax per stored reference) before the
+   checker freezes; `#[scoped]` in or out on that evidence.
+5. **HIGH — Trap domain trades availability for soundness, unmeasured.**
+   One trap invalidates the instance/process (0001.004 §1.1, 0001.016 §4.4);
+   JS/Wasm then need workers/guards at every re-entry. Poor default for
+   services/plugins/browsers without proven isolation; OTA modules fully
+   trust their producer (0001.007) and Apple 2.5.2 acceptance is explicitly
+   not guaranteed. *Resolves when:* failure-domain mechanism has an owner,
+   a product-level availability measurement, or the portability claim is
+   restated per-target honestly.
+6. **HIGH — Toolchain/target scope exceeds any plausible team; core choices open.**
+   One `laser` binary = compiler + Pilot + Sunfish + Chandler + translator
+   (12 commands, 16 queries, 0001.003) with compiler language and C-vs-LLVM
+   still undecided, budgets therefore unfalsifiable; §3.5 crams all evidence
+   work into 30s/60s so overflow becomes `not_run` agents act on. GPU plan
+   queries are specified for a backend that does not exist; AOT-TypeScript
+   (0001.012) is a second runtime program (roots/ephemerons/barriers)
+   whose own text undermines its premise; `ABI unstable, rebuilt together`
+   contradicts shipping prebuilt npm artifacts.
+   *Resolves when:* implementer + implementation language + one compiled
+   target are named; AOT-TS, GPU, OTA/reload leave the v0 critical path.
+7. **HIGH — Breadth dilutes the finish line.** 15 workload domains
+   (0001.015 §5) rest on 3 probes + 2 follow-ups; adoption thresholds are
+   deferred (`No numerical threshold is fabricated`, §6) so contracts are
+   unfalsifiable as Laser claims; one pin/lease vocabulary is asserted,
+   not shown, to serve page caches, game stores, media credits, and I/O
+   buffers (0001.006/009/010); the 0001.015 panel `did not converge` and
+   no human has ratified the draft. 48 prior-art sub-LLPs (0003) mostly
+   converge on generic advice. *Resolves when:* workload RFCs are
+   reclassified as non-blocking pressure tests (prior Muse review,
+   still open) and thresholds exist for the 2–3 domains v0 actually serves.
+8. **MED — Everyday data is underdesigned; perf is unmeasured.**
+   Closed nominal records without projection/update, manual cycle-breaking
+   vs TS convenience (0001.011); always-on traps + dynamic alias guards +
+   dict-passing vs `maximum performance` (0000.000), ceiling resting on
+   unmeasured bounded elision. `Querying a cost explains it without making
+   it small` (0001.017). Two managed runtimes (JS GC + C RC) are built in
+   v0 before either is justified. Lean (0002) is well-fenced (`blocks
+   nothing`, 2-week kill rule) but purification fails on exactly the
+   managed-graph/callback slice. Fire→Laser filename retention is a
+   permanent citation tax.
+9. **MED — Process is substituting for execution.** ~340k words, 7 commits,
+   zero foundation documents, zero code, five decisions still reserved to
+   the author (0001.018 §10). Prior reviews (Muse + Codex integrated,
+   Grok v0) already asked for implementer/language, two-product scope,
+   and target sequencing; all three remain open, which is the clearest
+   signal the binding constraint is implementation capacity, not design
+   knowledge. Novel-idea machinery (250 ideas → 1 unanimous `Fold now`,
+   honest cancellation 0006.028) generates overlap faster than consolidation.
+
+### Suggestions, in order
+
+1. Decide and record: implementer, implementation language, goal ranking,
+   Swift/Kotlin in-or-out, and a pre-stated stop condition (what M1 result
+   would make improving Rust/TS tooling the better investment).
+2. Re-cut v0: Pilot + checker + one compiled target (C) on the systems
+   subset first; key-encoder-style shadow + one borrow-retaining module +
+   subscription written in values/handles first. Defer JS emit, native
+   objects/RC, `Unresolved`-as-resource, schedule search, Sunfish breadth.
+3. Cut from the critical path (keep as research): AOT-TS runtime, GPU,
+   OTA/hot-reload, IFC calculus, model co-design/training, Lean `proved`
+   rung, Exposé-as-goal until inventoried.
+4. Keep and fold now: honest cancellation/commitment outcomes as ordinary
+   types, evidence ledger + lockstep (the actual differentiator is
+   toolchain evidence, not language novelty), types-as-schemas.
+5. Freeze new design documents until the re-cut slice executes; price the
+   reversible surface choices (file-per-item, newline termination,
+   `object`/`value` naming, `@r`) in the learnability lanes before a
+   translator bakes them in.
+
+### Open questions for the author
+
+- Is the binding constraint design knowledge or implementation capacity?
+- What evidence would make the project stop, stated in advance?
+- Is the three-target exact-semantics contract a goal or a hypothesis —
+  and if a hypothesis, what is its control arm?
+- Who owns the §9.4 capture calculus and the failure-domain mechanism,
+  and which milestone's claims block on each?
+
+### Recommended next step
+
+[inferred] Revise and stay Draft. Record the five reserved decisions,
+re-cut LLP 0001.018 per Suggestion 2, and execute the systems-subset slice.
+A second independent family has already reviewed v0 sequencing (Grok,
+above) and converged on `No` as specified; further breadth review has
+diminishing value until something runs.
