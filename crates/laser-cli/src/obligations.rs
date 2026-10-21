@@ -444,14 +444,16 @@ pub(crate) fn signature_obligations(c: &Compilation, item: &Item) -> Json {
             if let Some(id) = q::definition(t, item) {
                 if let Some(ty) = t.method_receivers.get(&id) {
                     r.set("self_type", query::type_name(ty, t));
-                    r.set(
-                        "self_resource_obligation",
-                        if owns_resource(ty, t, &mut BTreeSet::new()) && mode_ == ParamMode::Own {
-                            "close or transfer before scope exit"
-                        } else {
-                            "caller retains ownership"
-                        },
-                    );
+                    if owns_resource(ty, t, &mut BTreeSet::new()) {
+                        r.set(
+                            "self_resource_obligation",
+                            if mode_ == ParamMode::Own {
+                                "close or transfer before scope exit"
+                            } else {
+                                "caller retains close obligation"
+                            },
+                        );
+                    }
                 }
             }
         }

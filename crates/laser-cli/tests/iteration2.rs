@@ -649,3 +649,25 @@ fn context_ranks_return_types_and_accounts_for_every_example() {
         .count();
     assert_eq!(array(&query, "examples").len() + omitted, 5);
 }
+
+#[test]
+fn receiver_resource_obligations_are_emitted_only_for_resource_owners() {
+    let dir = Temp::new();
+    let path = dir.file("receivers.lsr", "value type Pair = { n: i53 }\nimpl Pair { fn consume(own self) -> i53 { self.n }\nfn len(self) -> i53 { self.n } }\nresource R { fn close(own self) }\nimpl R { fn close(own self) {}\nfn inspect(self) {} }\n");
+    for (name, expected) in [
+        ("Pair.consume", None),
+        ("Pair.len", None),
+        ("R.close", Some("close or transfer before scope exit")),
+        ("R.inspect", Some("caller retains close obligation")),
+    ] {
+        let result = laser(&["query", "access", &format!("{}:{name}", path.display())]);
+        assert!(result.status.success(), "{result:?}");
+        let query = record(&result);
+        let facts = array(&query, "items")[0].get("facts").unwrap();
+        assert_eq!(
+            facts.get("self_resource_obligation").and_then(Json::as_str),
+            expected,
+            "{facts:?}"
+        );
+    }
+}
