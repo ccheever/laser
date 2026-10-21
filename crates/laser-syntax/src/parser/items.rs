@@ -112,7 +112,7 @@ impl Parser<'_> {
                 let payload = if self.eat(Punct::LParen) {
                     let mut types = Vec::new();
                     while !self.at(Punct::RParen) {
-                        types.push(self.ty()?);
+                        types.push(self.list_type()?);
                         if !self.eat(Punct::Comma) {
                             break;
                         }

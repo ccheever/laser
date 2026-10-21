@@ -495,6 +495,7 @@ impl Parser<'_> {
                             last_span: Span::new(self.file, span.start, span.start),
                             expr_stops: Vec::new(),
                             type_args_in_expr: false,
+                            uses_boundary: UsesBoundary::Declaration,
                             diags: self.diags,
                         };
                         hole.newlines();

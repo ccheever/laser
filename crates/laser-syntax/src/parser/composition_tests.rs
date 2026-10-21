@@ -130,7 +130,7 @@ fn new_type_suffixes_roundtrip_in_nested_positions() {
     for ty in [
         "fn() uses clock, net",
         "fn() uses {}",
-        "fn() uses clock, value",
+        "fn() uses clock, console",
         "async fn(read Graph) -> (fn(inout T) ! {io} uses net) ! {alloc} uses clock",
         "[]u8 @self",
         "[](u8 @r)",
@@ -295,7 +295,7 @@ fn authority_bounds_end_before_complete_parameter_declarations() {
             ));
         }
     }
-    roundtrip("fn f(cb: fn() uses clock, read, value: Graph) todo");
+    roundtrip("fn f(cb: fn() uses clock, read: Graph) todo");
 }
 
 #[test]
@@ -313,6 +313,55 @@ fn enum_payload_fields_preserve_bounded_callbacks() {
     assert_eq!(fields.len(), 2, "{formatted}");
     assert!(matches!(&fields[0].kind, TypeKind::Fn { uses: Some(caps), .. } if caps.len() == 1));
     assert!(matches!(&fields[1].kind, TypeKind::Path(p) if p.segments[0].name.name == "i53"));
+}
+
+#[test]
+fn uses_bounds_do_not_swallow_unnamed_type_list_elements() {
+    for ty in [
+        "Pair<fn() uses clock, Net>",
+        "(fn() uses clock, Net)",
+        "fn(fn() uses clock, Net)",
+    ] {
+        let source = format!("type T = {ty}");
+        let file = parse(&source);
+        let ItemKind::Type(TypeDecl {
+            def: TypeDef::Alias(ty),
+            ..
+        }) = &file.items[0].kind
+        else {
+            panic!()
+        };
+        let types = match &ty.kind {
+            TypeKind::Path(p) => &p.segments[0].args,
+            TypeKind::Tuple(types) | TypeKind::Fn { params: types, .. } => types,
+            _ => panic!(),
+        };
+        assert_eq!(types.len(), 2, "{source}: {types:?}");
+        assert!(matches!(&types[0].kind, TypeKind::Fn { uses: Some(caps), .. } if caps.len() == 1));
+        roundtrip(&source);
+    }
+    for source in [
+        "type T = Pair<(fn() uses clock, net), Net>",
+        "type T = fn((fn() uses clock, net), Net)",
+        "enum E { V(fn() uses clock, Net) }",
+    ] {
+        roundtrip(source);
+    }
+}
+
+#[test]
+fn function_authority_bounds_diagnose_non_capability_names() {
+    for source in ["type T = fn() uses Net", "type T = fn() uses clock, bogus"] {
+        let mut diagnostics = Diagnostics::new();
+        parse_file(FileId(0), source, 0, &mut diagnostics);
+        assert!(
+            diagnostics
+                .items
+                .iter()
+                .any(|d| d.code == "E_UNRESOLVED_NAME" && d.message.contains("unknown capability")),
+            "{source}: {diagnostics:?}"
+        );
+    }
 }
 
 #[test]

@@ -107,6 +107,7 @@ pub fn parse_file(
         last_span: Span::new(file, 0, 0),
         expr_stops: Vec::new(),
         type_args_in_expr: false,
+        uses_boundary: UsesBoundary::Declaration,
         diags,
     };
     let mut ast = File {
@@ -143,6 +144,13 @@ pub fn parse_file(
 
 type Parsed<T> = Result<T, ()>;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum UsesBoundary {
+    Declaration,
+    Group,
+    List,
+}
+
 struct Parser<'a> {
     file: FileId,
     text: &'a str,
@@ -151,6 +159,7 @@ struct Parser<'a> {
     last_span: Span,
     expr_stops: Vec<Punct>,
     type_args_in_expr: bool,
+    uses_boundary: UsesBoundary,
     diags: &'a mut Diagnostics,
 }
 

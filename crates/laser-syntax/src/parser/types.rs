@@ -218,7 +218,7 @@ impl Parser<'_> {
             self.expr_stops.extend([Punct::Gt, Punct::Shr, Punct::Ge]);
             let saved_context = self.type_args_in_expr;
             self.type_args_in_expr = in_expr;
-            let arg = self.ty();
+            let arg = self.list_type();
             self.type_args_in_expr = saved_context;
             self.expr_stops.truncate(saved);
             args.push(arg?);
@@ -257,11 +257,21 @@ impl Parser<'_> {
     pub(super) fn ty(&mut self) -> Parsed<Type> {
         self.type_with_effects(true)
     }
+    pub(super) fn list_type(&mut self) -> Parsed<Type> {
+        let saved = self.uses_boundary;
+        self.uses_boundary = UsesBoundary::List;
+        let result = self.ty();
+        self.uses_boundary = saved;
+        result
+    }
     fn parenthesized_types(&mut self) -> Parsed<(Vec<Type>, bool)> {
         // A surrounding generic cannot close inside a grouped type or a
         // function parameter list, just as it cannot close inside an expression.
         let stops = std::mem::take(&mut self.expr_stops);
+        let boundary = self.uses_boundary;
+        self.uses_boundary = UsesBoundary::Group;
         let result = self.type_list_contents();
+        self.uses_boundary = boundary;
         self.expr_stops = stops;
         result
     }
@@ -455,7 +465,7 @@ impl Parser<'_> {
             let mut modes = Vec::new();
             while !self.at(Punct::RParen) {
                 modes.push(self.param_mode());
-                params.push(self.ty()?);
+                params.push(self.list_type()?);
                 if !self.eat(Punct::Comma) {
                     break;
                 }
@@ -473,23 +483,44 @@ impl Parser<'_> {
             self.expect(Punct::RBrace)?;
             return Ok(Vec::new());
         }
-        let mut uses = vec![self.ident()?];
+        let mut uses = vec![self.bound_capability()?];
         while self.at(Punct::Comma) {
-            // In a parameter/field list, `, name: T` starts the next declaration.
-            // In an unnamed type list, group the bounded function to end its bound.
+            // @ref LLP 0001.019#4-reusable-interfaces-seven-facets-hashed-with-authority-on-function-types — grouping delimits multi-capability bounds in unnamed lists.
+            // A group can also be a tuple: only capability names continue a
+            // bound there; other names start the next tuple element.
+            if self.uses_boundary == UsesBoundary::List {
+                break;
+            }
             let next = self.next_non_newline(self.pos + 1);
             if !matches!(
                 self.tokens.get(next).map(|t| &t.kind),
                 Some(TokenKind::Ident(_) | TokenKind::Keyword("self" | "Self" | "value"))
             ) || self.parameter_declaration_at(next)
+                || (self.uses_boundary == UsesBoundary::Group
+                    && !matches!(&self.tokens[next].kind, TokenKind::Ident(s) if capability_bound_name(s)))
             {
                 break;
             }
             self.bump();
             self.newlines();
-            uses.push(self.ident()?);
+            uses.push(self.bound_capability()?);
         }
         Ok(uses)
+    }
+    fn bound_capability(&mut self) -> Parsed<Ident> {
+        let name = self.ident()?;
+        if !capability_bound_name(&name.name) {
+            self.diags.push(Diagnostic::error(
+                "E_UNRESOLVED_NAME",
+                name.span,
+                format!(
+                    "unknown capability {}; use a capability name in a uses bound",
+                    name.name
+                ),
+            ));
+            return Err(());
+        }
+        Ok(name)
     }
     fn parameter_declaration_at(&self, start: usize) -> bool {
         let kind = |pos: usize| self.tokens.get(pos).map(|t| &t.kind);
@@ -535,4 +566,8 @@ impl Parser<'_> {
             plus,
         })
     }
+}
+
+fn capability_bound_name(name: &str) -> bool {
+    matches!(name, "clock" | "net" | "console" | "random" | "env" | "fs")
 }
