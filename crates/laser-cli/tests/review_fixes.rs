@@ -72,3 +72,53 @@ fn function_type_queries_preserve_modes_and_optional_authority() {
         );
     }
 }
+
+#[test]
+fn expansion_subjects_prefer_exact_ids_before_synthetic_of_suffixes() {
+    let dir = Temp::new();
+    dir.file(
+        "api.lsr",
+        r#"
+value type Article = { title: string }
+#[id("card-id")] value type Card = Article.{ title }
+#[id("card.of")] value type Literal = Article.{ title }
+#[id("shadow")] value type Base = Article.{ title }
+#[id("shadow.of")] value type Exact = Article.{ title }
+"#,
+    );
+    let mut failures = Vec::new();
+    for (subject, expected) in [
+        ("card-id.of", "Card"),
+        ("card.of", "Literal"),
+        ("shadow.of", "Exact"),
+        ("api.lsr:Card.of", "Card"),
+        ("card-id", "Card"),
+    ] {
+        let output = dir.laser(&["query", "expand", subject]);
+        if !output.status.success() {
+            failures.push(format!("{subject}: {output:?}"));
+            continue;
+        }
+        let response = query(&output);
+        let sources = response
+            .get("items")
+            .unwrap()
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| text(r, "source"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        if text(&response, "name") != expected || !sources.contains(&format!("type {expected}")) {
+            failures.push(format!("{subject}: {response:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+    dir.file(
+        "duplicate.lsr",
+        "#[id(\"shadow.of\")] value type Duplicate = { n: i53 }",
+    );
+    let ambiguous = dir.laser(&["query", "expand", "shadow.of"]);
+    assert_eq!(ambiguous.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&ambiguous.stdout).contains("matched 2 files"));
+}

@@ -365,36 +365,63 @@ pub(crate) fn identity(item: &Item) -> Option<String> {
 }
 
 pub(crate) fn load_subject(subject: &str) -> Result<Compilation, String> {
+    load_preferred_subject(subject, None).map(|(c, _)| c)
+}
+
+pub(crate) fn load_preferred_subject(
+    subject: &str,
+    fallback: Option<&str>,
+) -> Result<(Compilation, String), String> {
     let (path, name) = split_subject(subject);
     if name.is_some() {
-        return load_file_package(path);
+        let c = load_file_package(path)?;
+        let selection = if matching_items(&c, subject)?.is_empty() {
+            fallback.unwrap_or(subject)
+        } else {
+            subject
+        };
+        return Ok((c, selection.into()));
     }
-    let mut found = Vec::new();
+    let subjects = std::iter::once(subject).chain(fallback).collect::<Vec<_>>();
+    let mut found = vec![Vec::new(); subjects.len()];
     for path in source_paths(FsPath::new("."), false)? {
         let inputs = crate::input::Inputs::read(std::slice::from_ref(&path))?;
         let parsed = Compilation::from_inputs(inputs, false)?;
-        if items(&parsed)
-            .iter()
-            .any(|(_, item)| identity(item).as_deref() == Some(subject))
-        {
-            found.push(path);
+        for (index, subject) in subjects.iter().enumerate() {
+            if items(&parsed)
+                .iter()
+                .any(|(_, item)| identity(item).as_deref() == Some(*subject))
+            {
+                found[index].push(path.clone());
+            }
         }
     }
+    // An exact match wins even if it is ambiguous: a synthetic suffix must
+    // never hide duplicate identities or select a different declaration.
+    let index = found
+        .iter()
+        .position(|paths| !paths.is_empty())
+        .unwrap_or(0);
+    let subject = subjects[index];
+    let found = &found[index];
     if found.len() != 1 {
         return Err(format!(
             "item identity `{subject}` matched {} files; use file:name for an item without an id",
             found.len()
         ));
     }
-    load_file_package(&found[0])
+    Ok((load_file_package(&found[0])?, subject.into()))
 }
 
-pub(crate) fn select<'a>(c: &'a Compilation, subject: &str) -> Result<(String, &'a Item), String> {
+fn matching_items<'a>(
+    c: &'a Compilation,
+    subject: &str,
+) -> Result<Vec<(String, &'a Item)>, String> {
     let (path, name) = split_subject(subject);
     let canonical = name
         .map(|_| std::fs::canonicalize(path).map_err(|e| e.to_string()))
         .transpose()?;
-    let mut candidates = items(c)
+    Ok(items(c)
         .into_iter()
         .filter(|(n, item)| match name {
             Some(name) => {
@@ -403,7 +430,11 @@ pub(crate) fn select<'a>(c: &'a Compilation, subject: &str) -> Result<(String, &
             }
             None => identity(item).as_deref() == Some(subject),
         })
-        .collect::<Vec<_>>();
+        .collect())
+}
+
+pub(crate) fn select<'a>(c: &'a Compilation, subject: &str) -> Result<(String, &'a Item), String> {
+    let mut candidates = matching_items(c, subject)?;
     if candidates.len() > 1 {
         let bodies = candidates.iter().filter(|(_, item)| {
             matches!(&item.kind, ItemKind::Fn(f) if !matches!(f.body, FnBody::None))

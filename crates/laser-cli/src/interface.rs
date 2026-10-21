@@ -9,13 +9,11 @@ use laser_core::{Json, sha256::Sha256};
 use laser_syntax::ast::*;
 
 pub(crate) fn execute(kind: &str, subject: &str, out: &mut Output<'_>) -> Result<i32, String> {
-    let c = q::load_subject(subject)?;
-    let selection = if kind == "expand" {
-        subject.strip_suffix(".of").unwrap_or(subject)
-    } else {
-        subject
-    };
-    let (name, item) = q::select(&c, selection)?;
+    let fallback = (kind == "expand")
+        .then(|| subject.strip_suffix(".of"))
+        .flatten();
+    let (c, selection) = q::load_preferred_subject(subject, fallback)?;
+    let (name, item) = q::select(&c, &selection)?;
     if kind == "expand" {
         return expand(&c, &name, item, out);
     }
