@@ -101,6 +101,10 @@ pub const PAGES: &[(&str, &str)] = &[
         include_str!("E_RESOURCE_UNCLOSED.md"),
     ),
     (
+        "E_RESOURCE_IN_OBJECT",
+        include_str!("E_RESOURCE_IN_OBJECT.md"),
+    ),
+    (
         "E_RESOURCE_IN_REGION",
         include_str!("E_RESOURCE_IN_REGION.md"),
     ),
