@@ -106,6 +106,15 @@ pub struct FnSig {
     pub uses_declared: bool,
 }
 
+/// Contract retained when a declaration becomes a first-class function value.
+/// Parameter modes and lexical authority cannot be erased by copying a handle.
+#[derive(Clone, Debug)]
+pub struct Callable {
+    pub sig: FnSig,
+    pub type_args: Vec<(DefId, Ty)>,
+    pub test_only: Option<String>,
+}
+
 /// How a method call resolved: which function, and the instantiation of
 /// its generics (and of the receiver type's generics) at this call.
 #[derive(Clone, Debug)]
@@ -166,6 +175,8 @@ pub struct Tables {
     /// Enum variants in declaration order: (variant def, payload types).
     pub variants: HashMap<DefId, Vec<(DefId, Vec<Ty>)>>,
     pub closures: HashMap<NodeId, ClosureInfo>,
+    /// Possible callable contracts at a function-valued expression, including branch joins.
+    pub callables: HashMap<NodeId, Vec<Callable>>,
     /// Expression nodes whose evaluation moves an owned value out of a place.
     pub moves: HashSet<NodeId>,
     /// `using` and resource bindings that must be closed at block end, by block.

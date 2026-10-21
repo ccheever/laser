@@ -10,6 +10,31 @@ struct Constructor {
     fields: Vec<(String, Ty)>,
 }
 impl Checker<'_> {
+    pub fn require_irrefutable(&mut self, pat: &Pattern, ty: &Ty) {
+        let arms = [Arm {
+            id: pat.id,
+            span: pat.span,
+            pat: pat.clone(),
+            guard: None,
+            body: Expr {
+                id: pat.id,
+                span: pat.span,
+                kind: ExprKind::Lit(Lit::Unit),
+            },
+        }];
+        match self.missing_pattern(ty, &arms) {
+            Ok(Some(p)) if !ty.is_error() => self.error(
+                "E_NONEXHAUSTIVE_MATCH",
+                pat.span,
+                format!("binding pattern must be irrefutable: missing {p}"),
+            ),
+            Err(()) => {
+                self.unsupported(pat.span, "binding exhaustiveness analysis budget exceeded")
+            }
+            _ => {}
+        }
+    }
+
     pub fn missing_pattern(&self, ty: &Ty, arms: &[Arm]) -> Result<Option<String>, ()> {
         let rows = arms
             .iter()

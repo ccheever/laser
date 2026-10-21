@@ -49,7 +49,7 @@ fn parsed_prelude_agrees_in_names_arity_modes_effects() {
     clean(&diags);
     let mut checker_diags = Diagnostics::new();
     let checker = crate::check::Checker::new(&mut checker_diags);
-    fn visit(i: &Item, checker: &crate::check::Checker<'_>) {
+    fn visit(i: &Item, checker: &crate::check::Checker<'_>, owner: Option<&str>) {
         let t = &checker.tables;
         if let ItemKind::Fn(f) = &i.kind {
             if let Some(a) = i.attr("intrinsic") {
@@ -57,7 +57,15 @@ fn parsed_prelude_agrees_in_names_arity_modes_effects() {
                     let d = DefId(
                         t.defs
                             .iter()
-                            .position(|d| d.builtin.as_ref() == Some(name))
+                            .enumerate()
+                            .position(|(index, d)| {
+                                d.builtin.as_ref() == Some(name)
+                                    && owner.is_none_or(|owner| {
+                                        !name.starts_with("int.")
+                                            || t.method_receivers.get(&DefId(index as u32))
+                                                == crate::builtins::primitive(owner).as_ref()
+                                    })
+                            })
                             .unwrap() as u32,
                     );
                     let s = &t.fn_sigs[&d];
@@ -111,19 +119,22 @@ fn parsed_prelude_agrees_in_names_arity_modes_effects() {
             ItemKind::Impl(im) => {
                 for m in &im.items {
                     if let ImplItem::Fn(i) = m {
-                        visit(i, checker);
+                        let source = include_str!("../../../std/prelude.lsr");
+                        let owner =
+                            &source[im.for_type.span.start as usize..im.for_type.span.end as usize];
+                        visit(i, checker, Some(owner));
                     }
                 }
             }
             ItemKind::Resource(r) => {
                 for i in &r.signatures {
-                    visit(i, checker);
+                    visit(i, checker, None);
                 }
             }
             _ => {}
         }
     }
     for item in &file.items {
-        visit(item, &checker);
+        visit(item, &checker, None);
     }
 }

@@ -281,6 +281,7 @@ impl Checker<'_> {
                 }
             }
         }
+        self.finish_callable_contracts();
         self.check_test_probes();
         self.current = None;
     }

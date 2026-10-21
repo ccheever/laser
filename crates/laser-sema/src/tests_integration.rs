@@ -16,10 +16,10 @@ fn parsed(sources: &[(&str, &str)]) -> (Tables, Diagnostics) {
     let tables = check_package_with_paths(&files, &paths, &mut diags);
     (tables, diags)
 }
-fn checked(source: &str) -> (Tables, Diagnostics) {
+pub(super) fn checked(source: &str) -> (Tables, Diagnostics) {
     parsed(&[("test.lsr", source)])
 }
-fn errors(source: &str, expected: &[&str]) {
+pub(super) fn errors(source: &str, expected: &[&str]) {
     let (_, diags) = checked(source);
     let mut actual = diags
         .items
@@ -90,10 +90,11 @@ value type Plain = { n: i53 }
 fn good(x: Plain) { let copy = x.clone()
  assert copy == x }
 fn bad(x: Plain) { x.debug() }
-fn float_ord(x: f64, y: f64) { assert x < y }
+fn float_comparison(x: f64, y: f64) { assert x < y }
 fn float_hash(x: f64) { x.hash() }
 "#,
-        &["E_MISSING_BOUND", "E_MISSING_BOUND", "E_MISSING_BOUND"],
+        // §6 defines IEEE operators directly; float comparison does not require Ord.
+        &["E_MISSING_BOUND", "E_MISSING_BOUND"],
     );
     errors(
         r#"

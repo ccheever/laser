@@ -367,3 +367,6 @@ mod extended_cases;
 
 #[path = "tests_integration.rs"]
 mod parser_integration;
+
+#[path = "tests_review.rs"]
+mod review_cases;

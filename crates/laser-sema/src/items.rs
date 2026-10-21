@@ -320,6 +320,7 @@ impl Checker<'_> {
                 let ty = self.type_node(&f.ty);
                 let fd = self.decl(DefKind::Field, &f.name.name, f.id, f.span, d, true);
                 self.tables.resolutions.insert(f.name.id, Res::Def(fd));
+                self.field_type_spans.insert(fd, f.ty.span);
                 self.tables.def_types.insert(fd, ty.clone());
                 self.record(f.id, &ty);
                 (f.name.name.clone(), ty)
@@ -575,6 +576,17 @@ impl Checker<'_> {
             .collect::<Vec<_>>();
         let mut cannot_infer = false;
         for node in nodes {
+            if let Some(contracts) = self.tables.callables.get_mut(&node) {
+                for contract in contracts {
+                    contract.sig.ret = self.infer.resolve(&contract.sig.ret);
+                    for (_, _, ty) in &mut contract.sig.params {
+                        *ty = self.infer.resolve(ty);
+                    }
+                    for (_, ty) in &mut contract.type_args {
+                        *ty = self.infer.resolve(ty);
+                    }
+                }
+            }
             if let Some(t) = self.tables.types.get(&node).cloned() {
                 let t = self.infer.resolve(&t);
                 if unresolved(&t) {

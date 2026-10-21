@@ -8,7 +8,15 @@ impl Checker<'_> {
     pub fn pattern(&mut self, p: &Pattern, ty: &Ty, mutable: bool) {
         let ty = self.infer.resolve(ty);
         match &p.kind {
-            PatternKind::Wild => {}
+            PatternKind::Wild => {
+                if !self.pattern_view && self.accountable(&ty) {
+                    self.error(
+                        "E_RESOURCE_UNCLOSED",
+                        p.span,
+                        "wildcard discards an accountable resource",
+                    );
+                }
+            }
             PatternKind::Binding { name, sub } => {
                 let d = self.bind(
                     name,
@@ -135,8 +143,18 @@ impl Checker<'_> {
                     if let Some(p) = &f.pat {
                         self.pattern(p, &t, mutable);
                     } else {
-                        let d = self.bind(&f.name, DefKind::Local, t.clone(), mutable, None);
-                        self.tables.resolutions.insert(f.id, Res::Def(d));
+                        self.pattern(
+                            &Pattern {
+                                id: f.id,
+                                span: f.span,
+                                kind: PatternKind::Binding {
+                                    name: f.name.clone(),
+                                    sub: None,
+                                },
+                            },
+                            &t,
+                            mutable,
+                        );
                     }
                     self.record(f.id, &t);
                 }
