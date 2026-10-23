@@ -1,0 +1,92 @@
+--- /Users/ccheever/projects/laser-loop/ladder/01-subscription/laser/tests.lsr	2026-10-23 06:22:00
++++ tests.lsr	2026-10-23 06:24:43
+@@ -359,4 +359,89 @@
+     },
+   }
+   assert client.state.pending.is_empty()
++}
++
++#[id("f0b2d8517073")]
++test "observe once delivers only the first update" {
++  let caps = Caps.fake()
++  using scope = Scope.new()
++  let client = create_client(scope.handle(), caps.net, caps.clock, "https://example.com")
++  let sub = observe_once(client, "/rows", listening(caps.console, "once")).unwrap()
++  let _ = await yield_now()
++  caps.net.respond(200, b"seq=1\nrow=a\n")
++  let _ = await yield_now()
++  assert caps.console.output() == ["once"]
++  assert listener_count(client) == 0
++  while caps.net.pending() > 0 {
++    caps.net.respond(200, b"seq=2\nrow=b\n")
++  }
++  let _ = await yield_now()
++  apply_update(sub.watch, sub.watch.generation, 2, Frozen.new([Row {key: "b"}]))
++  assert caps.console.output() == ["once"]
++  unsubscribe(sub)
++  assert listener_count(client) == 0
++  assert caps.net.pending() == 0
+ }
++
++#[id("a90a6b554c22")]
++test "observe once fences a late response after self-close" {
++  let caps = Caps.fake()
++  using scope = Scope.new()
++  let client = create_client(scope.handle(), caps.net, caps.clock, "https://example.com")
++  let sub = observe_once(client, "/rows", listening(caps.console, "once")).unwrap()
++  let _ = await yield_now()
++  assert caps.net.pending() == 1
++  apply_update(sub.watch, sub.watch.generation, 1, Frozen.new([Row {key: "a"}]))
++  assert caps.console.output() == ["once"]
++  assert !sub.registration.open
++  caps.net.respond(200, b"seq=2\nrow=late\n")
++  let _ = await yield_now()
++  assert caps.console.output() == ["once"]
++  assert listener_count(client) == 0
++  assert caps.net.pending() == 0
++  unsubscribe(sub)
++}
++
++#[id("6ec1fae17565")]
++test "observe once on a closed scope fails with Closed" {
++  let caps = Caps.fake()
++  let scope = Scope.new()
++  let client = create_client(scope.handle(), caps.net, caps.clock, "https://example.com")
++  scope.close()
++  match observe_once(client, "/rows", listening(caps.console, "closed")) {
++    Err(Closed) => (),
++    Ok(unexpected) => {
++      unsubscribe(unexpected)
++      assert false
++    },
++  }
++  assert listener_count(client) == 0
++  assert caps.console.output().is_empty()
++}
++
++#[id("8fc42e9482a3")]
++test "once and ordinary registrations share the first update in order" {
++  let caps = Caps.fake()
++  using scope = Scope.new()
++  let client = create_client(scope.handle(), caps.net, caps.clock, "https://example.com")
++  let once = observe_once(client, "/rows", listening(caps.console, "once")).unwrap()
++  let ordinary = observe(client, "/rows", listening(caps.console, "ordinary")).unwrap()
++  let _ = await yield_now()
++  caps.net.respond(200, b"seq=1\nrow=a\n")
++  let _ = await yield_now()
++  assert caps.console.output() == ["once", "ordinary"]
++  assert listener_count(client) == 1
++  while caps.net.pending() > 0 {
++    caps.net.respond(200, b"seq=2\nrow=b\n")
++  }
++  let _ = await yield_now()
++  assert caps.console.output() == ["once", "ordinary", "ordinary"]
++  unsubscribe(once)
++  unsubscribe(ordinary)
++  let _ = await yield_now()
++  assert listener_count(client) == 0
++  while caps.net.pending() > 0 {
++    caps.net.respond(200, b"seq=99\nrow=retired\n")
++  }
++  assert caps.net.pending() == 0
++}

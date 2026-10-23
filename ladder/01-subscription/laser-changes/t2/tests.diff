@@ -1,0 +1,44 @@
+--- /Users/ccheever/projects/laser-loop/ladder/01-subscription/laser/tests.lsr	2026-10-23 06:22:00
++++ tests.lsr	2026-10-23 06:24:46
+@@ -359,4 +359,41 @@
+     },
+   }
+   assert client.state.pending.is_empty()
++}
++
++#[id("2309a5826731")]
++test "duplicate or older seq is discarded" {
++  let caps = Caps.fake()
++  let listener = Registration {open: true, detached: false, on_change: listening(caps.console, "update").on_change}
++  let watch = Watch {query: "/rows", generation: 1, sequence: -1, listeners: [listener]}
++  apply_update(watch, 1, 5, Frozen.new([Row {key: "a"}]))
++  apply_update(watch, 1, 5, Frozen.new([Row {key: "a"}]))
++  assert caps.console.output() == ["update"]
++  apply_update(watch, 1, 4, Frozen.new([Row {key: "older"}]))
++  assert caps.console.output() == ["update"]
++  apply_update(watch, 1, 6, Frozen.new([Row {key: "b"}]))
++  assert caps.console.output() == ["update", "update"]
++  assert watch.sequence == 6
+ }
++
++#[id("add28b128bd7")]
++test "server resend with the same seq calls listeners once" {
++  let caps = Caps.fake()
++  using scope = Scope.new()
++  let client = create_client(scope.handle(), caps.net, caps.clock, "https://example.com")
++  let sub = observe(client, "/rows", listening(caps.console, "update")).unwrap()
++  for seq in [5, 5, 4, 6] {
++    let _ = await yield_now()
++    let message = `seq=${seq}\nrow=a\n`
++    caps.net.respond(200, message.bytes())
++    let _ = await yield_now()
++  }
++  assert caps.console.output() == ["update", "update"]
++  unsubscribe(sub)
++  let _ = await yield_now()
++  while caps.net.pending() > 0 {
++    caps.net.respond(200, b"seq=99\nrow=retired\n")
++  }
++  assert caps.net.pending() == 0
++  assert listener_count(client) == 0
++}
