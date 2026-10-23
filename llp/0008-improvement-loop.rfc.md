@@ -653,6 +653,14 @@ correctness of stateful, performance-sensitive code is. The retrospective's
 Build 1 is unchanged by this: the parser-shaped module natively under the
 incumbent's tests is the first comparison that can show an advantage.
 
+[confirmed] ccheever, 2026-10-23 (after rung 3): "Make decisions without
+me. If you're not 80+% sure about a decision, ask the panel. I pre-approve
+rm -rf $whatever type stuff, etc. Don't get blocked on me." [inferred] The
+loop's operating rule from here: the orchestrator decides and logs; the
+panel is the escalation for any decision under 80% confidence; removals of
+the loop's own files and worktrees need no confirmation; nothing waits on
+ccheever, and the digest in this log is the veto channel.
+
 ### Rung 0 — 2026-10-23, baseline and the key encoder
 
 [observed] **Program.** The order-preserving key encoder of LLP 0001.002
