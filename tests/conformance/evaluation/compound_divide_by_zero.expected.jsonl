@@ -1,0 +1,26 @@
+{"kind":"enforcement","revision":"sha256:a7d21ff3bebc2e4141aec242c8c2d8786e7b5c3421fb2f89c07d080b9aa59e0f","rule":"types","mode":"static"}
+{"kind":"enforcement","revision":"sha256:a7d21ff3bebc2e4141aec242c8c2d8786e7b5c3421fb2f89c07d080b9aa59e0f","rule":"declared-effects","mode":"static"}
+{"kind":"enforcement","revision":"sha256:a7d21ff3bebc2e4141aec242c8c2d8786e7b5c3421fb2f89c07d080b9aa59e0f","rule":"capability-provision","mode":"static"}
+{"kind":"enforcement","revision":"sha256:a7d21ff3bebc2e4141aec242c8c2d8786e7b5c3421fb2f89c07d080b9aa59e0f","rule":"straight-line-moves","mode":"static"}
+{"kind":"enforcement","revision":"sha256:a7d21ff3bebc2e4141aec242c8c2d8786e7b5c3421fb2f89c07d080b9aa59e0f","rule":"containment","mode":"static"}
+{"kind":"enforcement","revision":"sha256:a7d21ff3bebc2e4141aec242c8c2d8786e7b5c3421fb2f89c07d080b9aa59e0f","rule":"region-escape","mode":"static"}
+{"kind":"enforcement","revision":"sha256:a7d21ff3bebc2e4141aec242c8c2d8786e7b5c3421fb2f89c07d080b9aa59e0f","rule":"resource-cleanup","mode":"static"}
+{"kind":"enforcement","revision":"sha256:a7d21ff3bebc2e4141aec242c8c2d8786e7b5c3421fb2f89c07d080b9aa59e0f","rule":"straight-line-closure-captures","mode":"static"}
+{"kind":"enforcement","revision":"sha256:a7d21ff3bebc2e4141aec242c8c2d8786e7b5c3421fb2f89c07d080b9aa59e0f","rule":"view-across-await","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:a7d21ff3bebc2e4141aec242c8c2d8786e7b5c3421fb2f89c07d080b9aa59e0f","rule":"general-closure-escape","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:a7d21ff3bebc2e4141aec242c8c2d8786e7b5c3421fb2f89c07d080b9aa59e0f","rule":"await-in-expression","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:a7d21ff3bebc2e4141aec242c8c2d8786e7b5c3421fb2f89c07d080b9aa59e0f","rule":"shared-access-reservation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:a7d21ff3bebc2e4141aec242c8c2d8786e7b5c3421fb2f89c07d080b9aa59e0f","rule":"iterator-invalidation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:a7d21ff3bebc2e4141aec242c8c2d8786e7b5c3421fb2f89c07d080b9aa59e0f","rule":"integer-traps","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:a7d21ff3bebc2e4141aec242c8c2d8786e7b5c3421fb2f89c07d080b9aa59e0f","rule":"closed-resource-handles","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:a7d21ff3bebc2e4141aec242c8c2d8786e7b5c3421fb2f89c07d080b9aa59e0f","rule":"retention","mode":"dynamic"}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:a7d21ff3bebc2e4141aec242c8c2d8786e7b5c3421fb2f89c07d080b9aa59e0f"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:a7d21ff3bebc2e4141aec242c8c2d8786e7b5c3421fb2f89c07d080b9aa59e0f"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:a7d21ff3bebc2e4141aec242c8c2d8786e7b5c3421fb2f89c07d080b9aa59e0f"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:a7d21ff3bebc2e4141aec242c8c2d8786e7b5c3421fb2f89c07d080b9aa59e0f"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:a7d21ff3bebc2e4141aec242c8c2d8786e7b5c3421fb2f89c07d080b9aa59e0f"}
+{"kind":"trap","task":0,"seq":5,"site":{"file":0,"start":198,"end":211},"code":"E_DIVIDE_BY_ZERO","message":"division or remainder by zero","domain":"test:compound divide","generation":0,"revision":"sha256:a7d21ff3bebc2e4141aec242c8c2d8786e7b5c3421fb2f89c07d080b9aa59e0f"}
+{"kind":"task","task":0,"seq":6,"id":0,"action":"end","scope":null,"revision":"sha256:a7d21ff3bebc2e4141aec242c8c2d8786e7b5c3421fb2f89c07d080b9aa59e0f"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":3,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:a7d21ff3bebc2e4141aec242c8c2d8786e7b5c3421fb2f89c07d080b9aa59e0f"}
+{"kind":"test","revision":"sha256:a7d21ff3bebc2e4141aec242c8c2d8786e7b5c3421fb2f89c07d080b9aa59e0f","name":"compound divide","status":"trap","message":"E_DIVIDE_BY_ZERO: division or remainder by zero","span":{"file":"compound_divide_by_zero.lsr","start":[8,3],"end":[8,16]}}
+{"kind":"summary","revision":"sha256:a7d21ff3bebc2e4141aec242c8c2d8786e7b5c3421fb2f89c07d080b9aa59e0f","command":"test","passed":0,"failed":1,"errors":0,"elapsed_ms":71}

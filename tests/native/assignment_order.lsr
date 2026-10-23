@@ -54,6 +54,12 @@ test "compound target before value" {
   xs[2] += 1 / zero
 }
 
+test "compound divide" {
+  let mut xs = [1]
+  let zero = 0
+  xs[0] /= zero
+}
+
 value type Row = { cells: List<i53> }
 
 test "nested target before value" {

@@ -194,6 +194,36 @@ fn local_view_binding_lends_the_backing_until_last_use() {
 }
 
 #[test]
+fn direct_view_binding_place_faults_have_the_initializer_span() {
+    // The checker rejects direct List-to-view bindings; exercise both the
+    // place-formation and backing-read paths without widening that subset.
+    for (source, initializer) in [
+        (
+            include_str!("../../../../tests/conformance/evaluation/view_missing_row.lsr"),
+            "rows[5].cells",
+        ),
+        (
+            "test \"missing list\" {\nlet rows = [[1]]\nlet view: []i53 = rows[5]\n}",
+            "rows[5]",
+        ),
+    ] {
+        let (files, tables) = unchecked(source, &["E_TYPE_MISMATCH"]);
+        let report = run_tests(&files, &tables, None).remove(0);
+        assert_eq!(report.status, "trap");
+        assert!(report.message.unwrap().starts_with("E_INDEX_OUT_OF_RANGE:"));
+        let start = source.find(initializer).unwrap() as u32;
+        assert_eq!(
+            report.span,
+            Some(Span::new(
+                FileId(0),
+                start,
+                start + initializer.len() as u32
+            ))
+        );
+    }
+}
+
+#[test]
 fn integer_try_from_uses_each_destination_type() {
     use laser_sema::types::IntKind;
     for kind in [

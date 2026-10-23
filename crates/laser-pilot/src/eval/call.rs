@@ -396,12 +396,21 @@ impl Evaluator<'_> {
                     .copied()
                     .unwrap_or(ParamMode::Default);
                 let place = if self.is_place(expr) {
-                    Some(self.place(expr)?)
+                    Some(self.place(expr).map_err(|flow| match flow {
+                        Flow::Trap(t) if t.span.is_empty() => Flow::Trap(t.at(expr.span)),
+                        other => other,
+                    })?)
                 } else {
                     None
                 };
                 let value = if let Some(place) = &place {
-                    self.cx.world().read(place)?
+                    self.cx.world().read(place).map_err(|t| {
+                        if t.span.is_empty() {
+                            t.at(expr.span)
+                        } else {
+                            t
+                        }
+                    })?
                 } else {
                     self.expr(expr)?
                 };

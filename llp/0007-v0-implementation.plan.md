@@ -1118,6 +1118,49 @@ New files remain untracked there; the repository check uses a disposable
 index/object directory under `target/p59-round2/` that includes them.
 No commit was made.
 
+[observed] Round 3 moves statement dispatch into `stmt_inner`, so every
+early return and `?` passes through `stmt`'s empty-span fallback. Compound
+arithmetic now gets the statement span, matching native lowering. Assignment
+reservation failures get the target span; direct view backing formation and
+reads get the initializer span; call-argument place formation and reads get
+the argument span. Existing expression spans and the P59 evaluation order
+are preserved. Whole-local assignment still skips projected-place validation
+so a moved local can be reinitialized.
+
+[observed] `evaluation/compound_divide_by_zero` pins `E_DIVIDE_BY_ZERO` at
+`[8,3]–[8,16]` (the before binary reported `[1,1]–[1,1]`); its concrete program
+also joins `tests/native/assignment_order.lsr`. The exact missing-row view
+program in review is rejected by the checker with `E_TYPE_MISMATCH`:
+`List<i53>` does not implicitly become `[]i53` in a local binding.
+`evaluation/view_missing_row` pins that diagnostic at `[9,21]`.
+The Pilot test `direct_view_binding_place_faults_have_the_initializer_span`
+replays this fixture without checker tables, plus a direct indexed backing
+read, and checks `E_INDEX_OUT_OF_RANGE` at each initializer.
+
+[observed] Comparing all 120 pre-existing runtime golden files changes only
+the trap site and terminal span in these seven files; all other record fields
+are preserved. Coordinates are one-based line and column pairs:
+
+| Golden under `tests/conformance/` | Before | After |
+|---|---|---|
+| `evaluation/inout_before_value` | `[10,3]–[10,25]` | `[10,9]–[10,14]` |
+| `forms/record_update` | `[36,34]–[36,47]` | `[24,3]–[24,12]` |
+| `read/alias_write` | `[19,3]–[19,22]` | `[13,3]–[13,10]` |
+| `read/listener_write` | `[19,20]–[22,4]` | `[21,5]–[21,12]` |
+| `semantics/bounds` | `[17,3]–[17,16]` | `[17,10]–[17,15]` |
+| `views/result_alias_write` | `[1,1]–[1,1]` | `[28,3]–[28,24]` |
+| `views/result_return_delivery` | `[35,52]–[38,4]` | `[37,5]–[37,26]` |
+
+[observed] Round 3's workspace build and tests pass, including conformance,
+the view-binding span regression, and native Pilot/C/Rust verdict comparison.
+The repository gate inspects all new files through a disposable index under
+`target/p59-round3/`; its Git wrapper excludes the cap regressions' temporary
+repositories from that index. Budgets (686 source files), all 22 cap
+regressions, issue formatting, and standalone reference/metadata validation
+pass individually. The combined gate exceeds 60 seconds under concurrent
+native-test load while starting its reference check. After native testing
+finishes, the final combined gate passes in 47.60 seconds. No commit was made.
+
 ## What this displaces and unblocks
 
 [inferred] This moves "a compiler, runtime, or backend" and "claims that
