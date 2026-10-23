@@ -36,3 +36,24 @@ test "a failed argument releases the object reservation" {
   assert extend_result(out, true) == Ok(4)
   assert out.xs == ["before", "after", "é", "\0"]
 }
+
+fn checked_extend(out: Output) -> Result<size, string>
+ensures out.xs == ["before"] {
+  out.xs.extend(result(false)?)
+  Ok(out.xs.len())
+}
+
+fn ensures_false(ok: bool) -> Result<size, string>
+ensures false {
+  let xs = result(ok)?
+  Ok(xs.len())
+}
+
+test "propagation releases reservations before ensures" {
+  let out = Output {xs: ["before"]}
+  assert checked_extend(out) == Err("failed\0é")
+}
+
+test "a failing postcondition after propagation is the contract's failure" {
+  assert ensures_false(true) == Ok(1)
+}
