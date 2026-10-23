@@ -1028,7 +1028,23 @@ impl<'t> Lower<'t> {
             let (a, c) = if operand_ty.is_scalar() {
                 (self.expr(b, lhs)?, self.expr(b, rhs)?)
             } else {
-                (self.reference(b, lhs)?, self.reference(b, rhs)?)
+                // Pilot reads the left operand before evaluating the right one.
+                // A borrowed left place would keep an address that a right
+                // operand with statements (a block, a call) can invalidate, so
+                // the left operand is copied unless the right one is a plain
+                // place or literal, which cannot write.
+                let rhs_is_plain =
+                    matches!(rhs.kind, ast::ExprKind::Lit(_)) || self.place(b, rhs)?.is_some();
+                let a = if rhs_is_plain {
+                    self.reference(b, lhs)?
+                } else {
+                    let value = self.expr(b, lhs)?;
+                    Expr {
+                        ty: value.ty.clone(),
+                        kind: ExprKind::BorrowTemp(Box::new(value)),
+                    }
+                };
+                (a, self.reference(b, rhs)?)
             };
             return Ok(Expr {
                 ty,

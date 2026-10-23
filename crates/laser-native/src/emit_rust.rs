@@ -48,6 +48,7 @@ pub fn emit(p: &Program, main: bool) -> String {
             locals: &f.locals,
             main,
             read_scoped: f.read_scoped.clone(),
+            last_check: String::new(),
             next: 0,
         };
         let params: Vec<_> = f
@@ -85,6 +86,7 @@ pub fn emit(p: &Program, main: bool) -> String {
             locals: &t.locals,
             main,
             read_scoped: vec![],
+            last_check: String::new(),
             next: 0,
         };
         let _ = writeln!(
@@ -153,6 +155,8 @@ struct Emitter<'a> {
     main: bool,
     read_scoped: Vec<LocalId>,
     next: usize,
+    /// The last write check `checked` produced, repeated before a store.
+    last_check: String,
 }
 
 /// What an access to a place must be checked for, when it crosses a handle.
@@ -192,10 +196,12 @@ impl Emitter<'_> {
                 self.expr(init)
             ),
             Stmt::Assign(place, value) => {
+                self.last_check.clear();
                 let (checks, lvalue) =
                     self.checked(place, true, Check::Write { structural: false });
+                let recheck = std::mem::take(&mut self.last_check);
                 let value = self.expr(value);
-                format!("{{ {checks}let v = {value}; {lvalue} = v; }}")
+                format!("{{ {checks}let v = {value}; {recheck}{lvalue} = v; }}")
             }
             Stmt::Expr(e) => format!("{};", self.expr(e)),
             Stmt::Assert(e) => format!(
@@ -272,10 +278,9 @@ impl Emitter<'_> {
                     write!(pre, "rt::check_read({handle}.addr(), &[{path}]); ")
                 }
                 Check::Write { structural } => {
-                    write!(
-                        pre,
-                        "rt::check_write({handle}.addr(), &[{path}], {structural}); "
-                    )
+                    self.last_check =
+                        format!("rt::check_write({handle}.addr(), &[{path}], {structural}); ");
+                    write!(pre, "{}", self.last_check)
                 }
                 Check::Reserve(_) => {
                     write!(pre, "rt::check_write({handle}.addr(), &[{path}], true); ")

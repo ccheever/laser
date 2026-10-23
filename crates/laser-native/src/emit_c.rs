@@ -119,6 +119,10 @@ struct Fx<'a> {
     main: bool,
     /// The function's read-scoped locals and the mark their scope began at.
     read_scoped: Vec<LocalId>,
+    /// The last write check `checked` emitted, repeated before a store so a
+    /// reservation the right-hand side established is seen (Pilot checks at
+    /// the store as well).
+    last_check: Option<String>,
 }
 
 impl<'a> Fx<'a> {
@@ -139,6 +143,7 @@ impl<'a> Fx<'a> {
             next: 0,
             main,
             read_scoped: vec![],
+            last_check: None,
         }
     }
 
@@ -324,8 +329,12 @@ impl<'a> Fx<'a> {
             }
             Stmt::Assign(place, value) => self.statement(|s| {
                 let dst = s.checked(place, Check::Write { structural: false });
+                let recheck = s.last_check.take();
                 let op = s.expr(value);
                 let v = s.consume(op);
+                if let Some(line) = recheck {
+                    let _ = writeln!(s.out, "{line}");
+                }
                 let drop = s.types.drop_of(&place.ty, &format!("&({dst})"));
                 let _ = writeln!(s.out, "{drop} {dst} = {v};");
             }),
@@ -470,6 +479,7 @@ impl<'a> Fx<'a> {
     /// handle crossed after the first, a read scope's first touch of each
     /// object, and the access itself against the reservations on its path.
     fn checked(&mut self, place: &Place, check: Check) -> String {
+        self.last_check = None;
         let (lvalue, crossings) = self.access(place);
         let scoped = self.read_scoped.contains(&place.root);
         for (k, (handle, _)) in crossings.iter().enumerate() {
@@ -493,6 +503,9 @@ impl<'a> Fx<'a> {
                 Check::Reserve(_) => format!("lsr_check_write({handle}, {args}, true);"),
             };
             let _ = writeln!(self.out, "{line}");
+            if matches!(check, Check::Write { .. }) {
+                self.last_check = Some(line);
+            }
             if let Check::Reserve(kind) = check {
                 let _ = writeln!(self.out, "lsr_reserve({handle}, {}, {args});", resv(kind));
             }
