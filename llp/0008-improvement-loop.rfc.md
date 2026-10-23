@@ -1417,6 +1417,82 @@ Pilot" is no longer the only reference). The three verification metrics
 stay unmeasured until stage 2. Stage 0's next slice is the subscription
 slice's subset (objects, async, resources), which the plan sequences.
 
+### Build 1, step 4 — 2026-10-23, the parser's native performance: 3.6× on CPU, the residual is the program's
+
+[observed] **Scope.** A performance lane (`lane-perf`, Sol at xhigh, 61
+minutes, 15.6 M input tokens of which 15.4 M cached, 106 K output) was told
+to halve the parser's native time without changing any program, fixture, or
+measurement, and to stop at the first change that altered a byte of output.
+It profiled the generated C (the process sampler was denied; it used `-O2
+-g` and a counting runtime) and found the time split roughly in thirds
+between JSON construction with float formatting, parsing proper, and
+everything else (resolution, cleanup copies, serialization, output
+conversion, the lexer). Seven changes, LLP 0007 P50–P56: stable borrows and
+consuming matches (the cursor handle's 54 clone sites became none and the
+whole-AST result copy went away); static string literals and eight-byte
+inline buffers (3.16 M allocations in JSON construction became none);
+consuming `list.extend` (864 K payload clones became none); direct numeric
+formatting (30,000 1,100-digit float searches eliminated, integers bypass
+`printf`); owned output buffers with geometric growth (three full-output
+copies became none, output finalization 122 → 2.6 ms); generic list capacity
+4 → 8 (a paired ablation, 468 → 430 ms); and removal of vacuous cursor
+reservations (26 generated check sites became none).
+
+[observed] **Acceptance**, re-measured by the orchestrator on the lane's
+build: all fifty fixture outputs unchanged on both emitters (47 goldens
+matched, the same three program-level disagreements as before), the 900 KB
+benchmark output byte-identical to the incumbent's on both emitters, the
+lexer's native output still identical to the incumbent's; ASan and UBSan
+clean over all fifty inputs and the benchmark (lane). Cargo workspace
+tests and `npm run check` pass.
+
+| Benchmark, 900 KB / 6,000 items, same hour, median of 5, load about 228 | Laser native C | Laser native Rust emit | Fresh Rust arm | Incumbent (dump tool) |
+|---|---|---|---|---|
+| CPU | 470 ms (was 1,635) | 930 ms (was 1,458) | 170 ms | 440 ms |
+| wall | 1,794 ms | 3,510 ms | 645 ms | 1,901 ms |
+| peak RSS | 210 MB | 220 MB | 65 MB | 99 MB |
+
+Wall times at this load are not comparable with step 3's (load about 200);
+CPU is the figure to read. The C emitter improved **3.5× on CPU** and now
+runs under the incumbent tool it was specified against; against the fresh
+Rust arm it is **2.8× slower on CPU** and uses 3.2× the memory, so the
+lane's 2× target was not met. The lane's final profile puts about 59% of
+the remaining time in JSON construction and serialization: the Laser arm
+builds an intermediate `Value` tree and serializes it, the Rust arm writes
+straight into a string. That is the program's shape, not the compiler's,
+and it is the shape the spec's output format invited; the Rust emit's
+smaller gain (1.6×) is the next compiler target if the panel wants one.
+
+[observed] **Review**, two families as the native rule requires. Sol (xhigh)
+found no confirmed defect. Grok produced nothing within its cap twice (15
+minutes at xhigh, 10 at high), as on every native diff this build; a fresh
+Fable reviewer with no session context took the second seat and found one
+memory-safety regression in P51: a `bytes.view` of an eight-byte-or-shorter
+literal pointed into the buffer struct's inline storage, so it dangled once
+the list holding the literal reallocated. The orchestrator reproduced it
+(the checker accepts the program, Pilot passes it, the C arm failed the
+assertion reading freed memory, the Rust emit does not compile it) and
+fixed it on the lane: byte literals are emitted static like strings, only
+strings, which have no view, take inline storage, and the two mutating
+buffer primitives copy static or inline storage before growing it (the
+reviewer's second finding, an unguarded invariant). A C-only regression test
+passes under ASan and UBSan; the Rust emitter's rustc rejection of a
+checker-accepted program is filed as an issue. The fix cost nothing
+measurable (C 500 ms CPU on the re-run against the Rust arm's 170). Landed
+on `main` after the full gate.
+
+[inferred] **What this is.** The matched native comparison now has its
+runtime leg measured twice: once as authored (4.9× wall) and once after the
+compiler, not the program, was improved (2.8× CPU, with a program-shaped
+residual). The expressiveness fence held: the fresh author's parser was not
+touched, no `unsafe`, no index plumbing, no trusted adapter. For the stop
+verdict (§9.6), the parser reads: construction at parity, change tasks near
+parity on cost and tokens with one wall outlier that Build 3 addresses,
+runtime 2.8× on CPU after one performance build, memory 3.2×. Whether a
+compiler whose generated C allocates a tree where the Rust author wrote a
+stream is a bounded gap or a directional one is the retrospective 2
+question, and it goes to the panel with D1 and C13.
+
 ## 11. Panel review and disposition — 2026-10-23
 
 [observed] The first draft went to the panel the day it was written. Astra
