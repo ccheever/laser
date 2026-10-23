@@ -927,7 +927,7 @@ not ratify a language policy or alter P1–P56.
 |---|---|
 | P57 | Pilot caches checked lexical addresses, frame layouts, parameter modes and bindings, and dense node facts when loading a program. Checked locals use frame slots; dynamic session/capture/contract names retain named access. Frames remain in the world across suspension; only cleared frame storage is recycled. Function declarations, including async bodies, are shared through `Arc`. Logical list copies share `Arc<Vec<Value>>` storage and detach before every write, including nested projections and partial moves. This changes representation only: argument snapshots, reservations, heap identities, root traversal order, contracts, trace evidence, traps, and cleanup stay as in P1–P56. Selected complete CLI tests share immutable loaded code and tables, each with an independent world |
 
-[observed] The supplied `bench_pilot` initially failed checking: seven
+[observed] The supplied `ladder/04-parser/bench_pilot` initially failed checking: seven
 references to `json_int`/`json_text` had no helpers and three assertions
 used `string.len`, which does not exist. The initial release run reported
 0 passed, 3 incomplete, 10 errors, 101 ms. Copying the two helpers from
