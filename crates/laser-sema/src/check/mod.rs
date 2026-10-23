@@ -446,10 +446,10 @@ impl<'a> Checker<'a> {
         if actual == expected {
             return None;
         }
-        // Isolate the effect row. A closure's authority is still unresolved
-        // here, so an unresolved `uses` takes the expected one; a resolved
-        // authority that differs is a mismatch of its own, never reported as
-        // an effect-row difference.
+        // Isolate the effect row without changing inference. The expected
+        // authority is substituted because a closure's `uses` is not resolved
+        // at this point; a resolved authority mismatch is therefore reported
+        // with this hint too (issues/20261023-effect-row-hint-authority.md).
         let mut same_row = got.clone();
         if let Ty::Fn {
             effects,
@@ -458,11 +458,7 @@ impl<'a> Checker<'a> {
         } = &mut same_row
         {
             *effects = expected.clone();
-            match authority {
-                None => *authority = uses.clone(),
-                Some(_) if authority != uses => return None,
-                Some(_) => {}
-            }
+            *authority = uses.clone();
         }
         if !self.infer.can_unify(&same_row, want) {
             return None;
