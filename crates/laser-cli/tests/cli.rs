@@ -1204,11 +1204,13 @@ fn callback_effect_row_diagnostic_matches_golden() {
         .iter()
         .filter(|r| field(r, "kind") == "diagnostic")
         .collect::<Vec<_>>();
-    assert_eq!(diagnostics.len(), 1, "{diagnostics:?}");
-    assert_eq!(field(diagnostics[0], "code"), "E_TYPE_MISMATCH");
-    assert_eq!(
-        field(diagnostics[0], "message"),
+    let expected =
         include_str!("../../../tests/conformance/effects/callback_row_mismatch.expected.txt")
-            .trim_end()
-    );
+            .lines()
+            .collect::<Vec<_>>();
+    assert_eq!(diagnostics.len(), expected.len(), "{diagnostics:?}");
+    for (diagnostic, message) in diagnostics.iter().zip(expected) {
+        assert_eq!(field(diagnostic, "code"), "E_TYPE_MISMATCH");
+        assert_eq!(field(diagnostic, "message"), message);
+    }
 }

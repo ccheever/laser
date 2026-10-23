@@ -447,3 +447,53 @@ fn effect_row_hints_do_not_hide_other_type_differences_or_reject_subsets() {
             .all(|d| !d.message.contains("differ only in their effect rows"))
     );
 }
+
+#[test]
+fn effect_row_repairs_preserve_required_body_effects() {
+    for (expected, widened, missing) in [("io", "io, trap", true), ("", "trap", false)] {
+        let signature = format!("fn wants(f: fn() ! {{{expected}}}) {{}}\n");
+        let body = "fn call() { wants(|| { assert false }) }";
+        let (_, diagnostics) = checked(&format!("{signature}{body}"));
+        let errors = diagnostics
+            .items
+            .iter()
+            .filter(|d| d.is_error())
+            .collect::<Vec<_>>();
+        assert_eq!(errors.len(), 1, "{:?}", diagnostics.items);
+        let diagnostic = errors[0];
+        assert_eq!(diagnostic.code, "E_TYPE_MISMATCH");
+        assert!(
+            diagnostic
+                .message
+                .contains("extra effects in found row: {trap}")
+        );
+        assert_eq!(
+            diagnostic
+                .message
+                .contains("missing effects in found row: {io}"),
+            missing
+        );
+        assert!(diagnostic.message.contains(&format!(
+            "widen the expected type's effect row to `! {{{widened}}}`"
+        )));
+        assert!(!diagnostic.message.contains("annotate"));
+
+        // Both advertised repairs must actually make the call type-check.
+        let (_, repaired) = checked(&format!("fn wants(f: fn() ! {{{widened}}}) {{}}\n{body}"));
+        assert!(!repaired.has_errors(), "{:?}", repaired.items);
+        let (_, repaired) = checked(&format!("{signature}fn call() {{ wants(|| ()) }}"));
+        assert!(!repaired.has_errors(), "{:?}", repaired.items);
+
+        // Neither annotating away trap nor annotating the union fixes the original call.
+        for annotation in [expected, widened] {
+            let (_, invalid) = checked(&format!(
+                "{signature}fn call() {{ let f: fn() ! {{{annotation}}} = || {{ assert false }}\n wants(f) }}"
+            ));
+            has(&invalid, "E_TYPE_MISMATCH");
+        }
+    }
+    errors(
+        "fn wants(f: fn() ! {io, trap}) {}\nfn call() { let f: fn() ! {io, trap} = || { assert false }\n wants(f) }",
+        &[],
+    );
+}

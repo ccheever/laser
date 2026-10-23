@@ -446,7 +446,10 @@ impl<'a> Checker<'a> {
         if actual == expected {
             return None;
         }
-        // Authority was checked above; isolate the effect row without changing inference.
+        // Isolate the effect row. A closure's authority is still unresolved
+        // here, so an unresolved `uses` takes the expected one; a resolved
+        // authority that differs is a mismatch of its own, never reported as
+        // an effect-row difference.
         let mut same_row = got.clone();
         if let Ty::Fn {
             effects,
@@ -455,7 +458,11 @@ impl<'a> Checker<'a> {
         } = &mut same_row
         {
             *effects = expected.clone();
-            *authority = uses.clone();
+            match authority {
+                None => *authority = uses.clone(),
+                Some(_) if authority != uses => return None,
+                Some(_) => {}
+            }
         }
         if !self.infer.can_unify(&same_row, want) {
             return None;
@@ -467,6 +474,7 @@ impl<'a> Checker<'a> {
                 .chain(row.vars.iter().map(|d| self.tables.def(*d).name.clone()))
                 .collect::<Vec<_>>()
         };
+        let widened = names(&actual.union(expected));
         let actual = names(actual);
         let expected = names(expected);
         let extra = actual
@@ -492,11 +500,22 @@ impl<'a> Checker<'a> {
                 missing.join(", ")
             ));
         }
+        // An annotation can widen a closure's row, but cannot erase body effects.
+        let repair = if extra.is_empty() {
+            format!(
+                "annotate the closure's type with `! {{{}}}`",
+                expected.join(", ")
+            )
+        } else {
+            format!(
+                "remove or handle {{{}}} in the closure, or widen the expected type's effect row to `! {{{}}}`",
+                extra.join(", "),
+                widened.join(", ")
+            )
+        };
         Some(format!(
-            "function types differ only in their effect rows ({}); annotate the closure with `! {{{}}}` or widen the expected type's effect row to include {{{}}}",
-            differences.join("; "),
-            expected.join(", "),
-            extra.join(", ")
+            "function types differ only in their effect rows ({}); {repair}",
+            differences.join("; ")
         ))
     }
     pub fn join_types(&mut self, a: &Ty, b: &Ty, span: Span) -> Ty {
