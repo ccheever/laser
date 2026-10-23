@@ -59,6 +59,15 @@ fn op(o: BinOp) -> &'static str {
         BinOp::Shr => "shr",
     }
 }
+fn contains_view(ty: &Ty) -> bool {
+    match ty {
+        Ty::View { .. } => true,
+        Ty::Tuple(ts) | Ty::Adt { args: ts, .. } => ts.iter().any(contains_view),
+        Ty::Array(_, t) | Ty::Region { inner: t, .. } => contains_view(t),
+        Ty::Fn { params, ret, .. } => params.iter().any(contains_view) || contains_view(ret),
+        _ => false,
+    }
+}
 struct Emitter<'a> {
     tables: &'a Tables,
     pending: BTreeSet<DefId>,
@@ -214,10 +223,10 @@ impl Emitter<'_> {
         let mut es = Vec::new();
         for s in &b.stmts {
             es.push(match &s.kind {
-                StmtKind::Let { pat, init, ty, .. } => {
-                    if ty
-                        .as_ref()
-                        .is_some_and(|t| matches!(t.kind, TypeKind::View { .. }))
+                StmtKind::Let { pat, init, .. } => {
+                    if [pat.id, init.id]
+                        .iter()
+                        .any(|id| self.tables.ty(*id).is_some_and(contains_view))
                     {
                         return refuse(s.span, "stored view binding");
                     }
@@ -578,10 +587,10 @@ pub(crate) fn emit(files: &[File], tables: &Tables, revision: &str) -> Result<St
             );
         }
         let sig = &tables.fn_sigs[&d];
-        e.ty(&sig.ret, item.span)?;
-        if matches!(sig.ret, Ty::View { .. }) {
+        if contains_view(&sig.ret) {
             return refuse(item.span, "view results require retained backing semantics");
         }
+        e.ty(&sig.ret, item.span)?;
         let mut params = Vec::new();
         for (id, mode, ty) in &sig.params {
             e.ty(ty, item.span)?;

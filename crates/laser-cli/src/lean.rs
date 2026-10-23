@@ -6,7 +6,6 @@ use crate::{
     output::{Output, record},
 };
 use laser_core::{Diagnostic, Json};
-use laser_syntax::ast::{BinOp, Expr, ExprKind, File, Item, ItemKind, StmtKind};
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -162,46 +161,6 @@ pub(crate) fn verify(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
     Ok(0)
 }
 
-/// Source rendering belongs to the observation adapter, not the semantics.
-/// It identifies the evaluated operand snapshots already present in Pilot's trace.
-fn expression_text(expr: &Expr) -> String {
-    let file = File {
-        id: expr.id,
-        span: expr.span,
-        file: expr.span.file,
-        profile: None,
-        items: vec![Item {
-            id: expr.id,
-            span: expr.span,
-            docs: vec![],
-            attrs: vec![],
-            is_pub: false,
-            kind: ItemKind::Test(laser_syntax::ast::TestDecl {
-                name_span: expr.span,
-                name: String::new(),
-                body: laser_syntax::ast::Block {
-                    id: expr.id,
-                    span: expr.span,
-                    stmts: vec![laser_syntax::ast::Stmt {
-                        id: expr.id,
-                        span: expr.span,
-                        kind: StmtKind::Expr(expr.clone()),
-                    }],
-                },
-            }),
-        }],
-    };
-    let printed = laser_syntax::print_file(&file);
-    printed
-        .strip_prefix("test \"\" {\n")
-        .unwrap_or(&printed)
-        .trim_end()
-        .trim_end_matches('}')
-        .trim()
-        .chars()
-        .take(2048)
-        .collect()
-}
 fn portable(c: &Compilation, report: &laser_pilot::TestReport) -> Result<Json, String> {
     let mut r = record("test", &c.inputs.revision);
     r.set("name", report.name.as_str());
@@ -220,47 +179,10 @@ fn portable(c: &Compilation, report: &laser_pilot::TestReport) -> Result<Json, S
     if code.as_str() != Some("E_ASSERT_FAILED") {
         return Ok(r);
     }
-    let mut operands = Vec::new();
-    for f in &c.files {
-        for item in &f.items {
-            crate::query_support::body(item, &mut |_| {}, &mut |s| {
-                if let StmtKind::Assert { cond, .. } = &s.kind {
-                    if report.span == Some(cond.span) {
-                        operands = match &cond.kind {
-                            ExprKind::Binary { op, lhs, rhs }
-                                if !matches!(op, BinOp::And | BinOp::Or) =>
-                            {
-                                vec![expression_text(lhs), expression_text(rhs)]
-                            }
-                            _ => vec![expression_text(cond)],
-                        };
-                    }
-                }
-            });
-        }
-    }
-    let captures = trap
-        .get("subexpressions")
-        .and_then(Json::as_array)
-        .ok_or("Pilot failed assertion has no values")?;
-    let mut before = captures.len();
-    // Completion order: right operand last, then the left operand before it.
-    let mut values = Vec::new();
-    for operand in operands.iter().rev() {
-        let at = captures[..before].iter().rposition(|j| j.get("text").and_then(Json::as_str) == Some(operand))
-            .ok_or_else(|| format!("Pilot assertion evidence omits operand `{operand}` (capture bound); comparison unknown"))?;
-        values.push(
-            captures[at]
-                .get("value")
-                .cloned()
-                .ok_or("operand lacks value")?,
-        );
-        before = at;
-    }
-    if operands.is_empty() {
-        return Err("cannot locate Pilot assertion".into());
-    }
-    values.reverse();
+    let values = report
+        .assertion_values
+        .clone()
+        .ok_or("Pilot failed assertion has no positional operand evidence; comparison unknown")?;
     r.set("values", Json::Array(values));
     Ok(r)
 }

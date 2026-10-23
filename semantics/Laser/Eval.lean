@@ -83,14 +83,15 @@ mutual
     | .whileE cond body => evalWhile fuel p cond body
     | .loop body => evalWhile fuel p (.lit (.bool true)) body
     | .forE pat iter body =>
-      let v ← eval fuel p iter
+      let (v, place?) ← match iter with
+        | .var _ | .index _ _ => do
+          let place ← evalPlace fuel p iter
+          pure (← readPlace place, Option.some place)
+        | _ => do pure (← eval fuel p iter, Option.none)
       let oldLoans := (← get).loans
-      -- A collection is reserved for the duration of iteration.
-      match iter with
-      | .var _ | .index _ _ =>
-        let place ← evalPlace fuel p iter
+      -- Reuse the evaluated place: index expressions may have effects.
+      if let .some place := place? then
         modify fun s => { s with loans := ⟨place, s.owner, true, false⟩ :: s.loans }
-      | _ => pure ()
       try
         let result ← match v with
           | .list vs => evalFor fuel p pat body vs
@@ -113,7 +114,7 @@ mutual
     | .call id args =>
       let f ← liftResult ((p.functions.find? (·.id == id)).toExcept (.invalid "missing function"))
       let s ← get
-      if s.depth ≥ 128 then throw (.trap .stackOverflow)
+      if s.depth ≥ 128 then throw (.unknown "function frame budget exhausted")
       let owner := s.nextOwner
       modify fun s => { s with nextOwner := owner + 1 }
       let params ← prepare fuel p owner f.params args

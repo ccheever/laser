@@ -1,0 +1,5 @@
+// Pilot: trap E_STACK_OVERFLOW. Verify: unknown (model frame budget).
+fn forever() -> i53 { forever() }
+test "recursive call exceeds model frame budget" {
+  assert forever() == 0
+}

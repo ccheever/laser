@@ -16,6 +16,7 @@ use std::sync::Arc;
 
 impl Evaluator<'_> {
     pub(crate) fn expr(&mut self, expr: &Expr) -> EvalResult {
+        self.begin_capture_expression();
         let saved_types = self.enter_call_types(expr);
         let generic = self.schema_call_type(expr);
         let has_generic = generic.is_some();
@@ -57,8 +58,8 @@ impl Evaluator<'_> {
                     temporaries.insert(expr.id, value.clone());
                 }
             }
-            self.capture_expression(expr, value);
         }
+        self.capture_expression(expr, result.as_ref().ok());
         result.map_err(|flow| match flow {
             Flow::Trap(mut t) => {
                 if t.span.is_empty() {

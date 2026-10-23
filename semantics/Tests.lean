@@ -16,6 +16,8 @@ def main : IO Unit := do
   expect "i64 minimum" (isInt (-(2^63)) (checked .i64 (-(2^63))))
   expect "division truncates" (isInt (-2) (binary .div (.int .i53 (-7)) (.int .i53 3)))
   expect "remainder sign" (isInt (-1) (binary .rem (.int .i53 (-7)) (.int .i53 3)))
+  expect "minimum i64 remainder fits" (isInt 0 (binary .rem (.int .i64 (-(2^63))) (.int .i64 (-1))))
+  expect "minimum i64 quotient overflows" (isTrap .overflow (binary .div (.int .i64 (-(2^63))) (.int .i64 (-1))))
   expect "arithmetic right shift" (isInt (-1) (binary .shr (.int .i64 (-1)) (.int .i53 63)))
   expect "shift count" (isTrap .overflow (binary .shr (.int .u8 1) (.int .size 8)))
   expect "division zero" (isTrap .divideByZero (binary .div (.int .i53 1) (.int .i53 0)))
@@ -27,4 +29,7 @@ def main : IO Unit := do
   let p : Program := ⟨[], [⟨"budget", .loop (.lit .unit)⟩]⟩
   let (result, _) := ((eval 20 p p.tests[0]!.body).run).run {}
   expect "exhaustion is unknown" (match result with | .error (.unknown _) => true | _ => false)
+  let recursion : Program := ⟨[⟨0, [], .call 0 []⟩], [⟨"frames", .call 0 []⟩]⟩
+  let (result, _) := ((eval 1000 recursion recursion.tests[0]!.body).run).run {}
+  expect "frame exhaustion is unknown" (match result with | .error (.unknown _) => true | _ => false)
   IO.println "semantics self-tests passed"

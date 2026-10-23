@@ -41,6 +41,13 @@ general arithmetic-refinement proof.
 
 ## Limits of this observation
 
+[observed] Round 2's `corpus/frame_budget.lsr` returns `unknown` from the model
+at 128 frames while Pilot reaches its own `E_STACK_OVERFLOW` limit.
+`corpus/finite_frame_budget.lsr` is also model `unknown`, while Pilot passes
+after 130 calls. Model frame limits are not specified language stack traps;
+neither case can contribute an equal verdict. These are reported separately
+from D1 as unknowns by the corpus script.
+
 [observed] Tests and their reachable direct-call closures are compared.
 Uncalled mains and run-only fixtures are refused. Effects, retention events,
 identity-bearing state, stored/view-return backing and scheduling are outside

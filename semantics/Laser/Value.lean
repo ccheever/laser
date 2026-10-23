@@ -20,7 +20,7 @@ inductive Value where
 /-- Named portable failures of this slice. Exhaustion is separately unknown. -/
 inductive Trap where
   | overflow | divideByZero | indexOutOfRange | unwrapNone | unwrapErr
-  | accessConflict | iterInvalidated | stackOverflow | unreachable
+  | accessConflict | iterInvalidated | unreachable
   deriving Repr, BEq
 
 def Trap.code : Trap → String
@@ -31,7 +31,6 @@ def Trap.code : Trap → String
   | .unwrapErr => "E_UNWRAP_ERR"
   | .accessConflict => "E_ACCESS_CONFLICT"
   | .iterInvalidated => "E_ITER_INVALIDATED"
-  | .stackOverflow => "E_STACK_OVERFLOW"
   | .unreachable => "E_UNREACHABLE"
 
 inductive Outcome where

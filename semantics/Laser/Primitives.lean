@@ -26,7 +26,6 @@ def binary (op : BinOp) (a b : Value) : Except Outcome Value := do
     | .mul => checked k (x * y)
     | .div | .rem =>
       if y == 0 then throw (.trap .divideByZero)
-      if k == .i64 && x == -(2^63) && y == -1 then throw (.trap .overflow)
       checked k (if op == .div then x.tdiv y else x.tmod y)
     | .bitAnd => checked k (bitwise k Nat.land x y)
     | .bitOr => checked k (bitwise k Nat.lor x y)

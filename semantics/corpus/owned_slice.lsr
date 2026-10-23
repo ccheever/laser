@@ -1,0 +1,7 @@
+// Pilot: passed. Verify: equal. In this branch List.slice returns List<T>,
+// not []T; the inferred-view witness uses xs[0..1] instead.
+test "inferred owned slice" {
+  let xs = [1, 2]
+  let v = xs.slice(0, 1)
+  assert v.len() == 1
+}

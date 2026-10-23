@@ -66,8 +66,10 @@ Files:
 Portable test records have `kind`, `revision`, `name`, `status`, `code`, and
 `values`. Passed records have no code or values. A failed assertion has
 `E_ASSERT_FAILED` and its predicate value, or its two top-level strict binary
-operand values, evaluated once. The Pilot adapter takes these from its existing
-subexpression snapshots in completion order. Messages, source spans, resource
+operand values, evaluated once. Pilot records dedicated positional operand
+snapshots, selected by checked AST node identity at the predicate's evaluation
+depth; recursive occurrences cannot replace an outer operand. These slots are
+independent of its bounded diagnostic subexpression trace. Messages, source spans, resource
 ids, timing, and retirement traces are outside this projection. Capture
 truncation that prevents comparison is an error, never equality. A test
 returning Err fails without assertion values. Unknown fuel exhaustion and
@@ -84,3 +86,15 @@ working tree, not for an uncreated commit: the orchestrator must rerun it after
 committing to attach clean evidence to that commit. It counts packages/fixtures
 as embedded/refused/equal/divergent and separately counts equal test verdicts.
 The script exits nonzero for divergences, unknown runs, or harness errors.
+
+Round 2 regression programs live in `corpus/`. `assertion_occurrences.lsr`,
+`indexed_iterator.lsr`, and `remainder_min.lsr` agree with Pilot, including
+failed assertions and the overflowing quotient. `inferred_view.lsr` is refused
+with `E_UNSUPPORTED` naming the stored view; inferred binding types and function
+results are searched recursively. `nested_view_binding.lsr` and
+`nested_view_result.lsr` retain the checker's aggregate-view refusals.
+`owned_slice.lsr` covers the review's `xs.slice(0, 1)` spelling: in this branch
+it returns an owned `List<T>` and agrees; `xs[0..1]` is the inferred-view case.
+`frame_budget.lsr` and `finite_frame_budget.lsr` produce model `unknown` against
+Pilot's stack trap and pass respectively. No specification-defined language
+stack trap is modeled by this slice.

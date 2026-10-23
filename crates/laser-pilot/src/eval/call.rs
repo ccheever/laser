@@ -38,7 +38,8 @@ impl Evaluator<'_> {
 
     fn expression_argument(&mut self, expr: &Expr, value: Value, place: Option<Place>) -> Argument {
         if place.is_some() {
-            self.capture_expression(expr, &value);
+            self.begin_capture_expression();
+            self.capture_expression(expr, Some(&value));
         }
         let mut arg = self.argument(value, place);
         if let Some(ty) = self.program.tables.ty(expr.id) {

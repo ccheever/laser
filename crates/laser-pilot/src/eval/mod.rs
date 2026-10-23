@@ -43,7 +43,7 @@ pub struct Evaluator<'a> {
     pub program: Arc<Program>,
     pub cx: &'a mut TaskContext,
     pub(crate) depth: usize,
-    captures: Vec<Vec<laser_core::Json>>,
+    captures: Vec<contracts::PredicateCapture>,
     view_bindings: Vec<BTreeMap<laser_sema::DefId, Place>>,
     temporary_views: Vec<BTreeMap<laser_core::NodeId, Value>>,
     schema_types: Vec<laser_sema::Ty>,

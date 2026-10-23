@@ -24,6 +24,7 @@ pub struct TestReport {
     pub status: String,
     pub message: Option<String>,
     pub span: Option<Span>,
+    pub assertion_values: Option<Vec<Json>>,
     pub trace: Vec<Json>,
 }
 
@@ -120,6 +121,10 @@ pub fn run_tests(files: &[File], tables: &Tables, filter: Option<&str>) -> Vec<T
             Evaluator::new(p, cx).run_block(&block)
         }));
         let result = run(&mut scheduler, root);
+        let assertion_values = result
+            .as_ref()
+            .err()
+            .and_then(|t| t.assertion_values.clone());
         let (mut status, mut message, span) = match result {
             Ok(value) if value.is_err() => (
                 "failed",
@@ -149,6 +154,7 @@ pub fn run_tests(files: &[File], tables: &Tables, filter: Option<&str>) -> Vec<T
             status: status.into(),
             message,
             span,
+            assertion_values,
             trace: scheduler.into_world().trace.records,
         });
     }
