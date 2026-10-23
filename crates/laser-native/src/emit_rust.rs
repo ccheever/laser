@@ -47,6 +47,8 @@ pub fn emit(p: &Program, main: bool) -> String {
             p,
             locals: &f.locals,
             main,
+            read_scoped: f.read_scoped.clone(),
+            next: 0,
         };
         let params: Vec<_> = f
             .params
@@ -61,9 +63,16 @@ pub fn emit(p: &Program, main: bool) -> String {
                 }
             })
             .collect();
+        // A read scope begins with the call; dropping its release ends it.
+        let scope = if f.read_scoped.is_empty() {
+            ""
+        } else {
+            "let _rs = rt::Release(rt::mark()); let rs = rt::mark(); "
+        };
+        // Object accesses dereference raw cell pointers.
         let _ = writeln!(
             out,
-            "fn f_{}({}) -> {} {}\n",
+            "#[allow(unused_unsafe)]\nfn f_{}({}) -> {} {{ {scope}unsafe {} }}\n",
             f.name,
             params.join(", "),
             ty(p, &f.ret),
@@ -75,8 +84,14 @@ pub fn emit(p: &Program, main: bool) -> String {
             p,
             locals: &t.locals,
             main,
+            read_scoped: vec![],
+            next: 0,
         };
-        let _ = writeln!(out, "fn t_{i}() {}\n", e.block(&t.body));
+        let _ = writeln!(
+            out,
+            "#[allow(unused_unsafe)]\nfn t_{i}() {{ unsafe {} }}\n",
+            e.block(&t.body)
+        );
     }
     out.push_str("const TESTS: &[(&str, fn())] = &[\n");
     for (i, t) in p.tests.iter().enumerate() {
@@ -109,6 +124,7 @@ fn ty(p: &Program, t: &Ty) -> String {
         Ty::Result(t, e) => format!("Result<{}, {}>", ty(p, t), ty(p, e)),
         Ty::Enum(i) => format!("E_{}", p.enums[*i].name),
         Ty::Record(i) => format!("R_{}", p.records[*i].name),
+        Ty::Object(i) => format!("rt::Obj<R_{}>", p.records[*i].name),
         Ty::Utf8Error => "rt::Utf8Error".into(),
     }
 }
@@ -135,6 +151,16 @@ struct Emitter<'a> {
     locals: &'a [Local],
     /// A failed assertion traps in a program and fails the test in a test.
     main: bool,
+    read_scoped: Vec<LocalId>,
+    next: usize,
+}
+
+/// What an access to a place must be checked for, when it crosses a handle.
+#[derive(Clone, Copy)]
+enum Check {
+    Read,
+    Write { structural: bool },
+    Reserve(Resv),
 }
 
 impl Emitter<'_> {
@@ -167,11 +193,10 @@ impl Emitter<'_> {
             ),
             Stmt::Assign(place, value) => {
                 // Evaluate the value before taking the place mutably.
-                format!(
-                    "{{ let v = {}; {} = v; }}",
-                    self.expr(value),
-                    self.place(place, true)
-                )
+                let value = self.expr(value);
+                let (checks, lvalue) =
+                    self.checked(place, true, Check::Write { structural: false });
+                format!("{{ let v = {value}; {checks}{lvalue} = v; }}")
             }
             Stmt::Expr(e) => format!("{};", self.expr(e)),
             Stmt::Assert(e) => format!(
@@ -186,21 +211,99 @@ impl Emitter<'_> {
         }
     }
 
-    /// A place expression denoting the value itself, dereferencing aliases.
-    fn place(&mut self, place: &Place, mutable: bool) -> String {
-        let local = &self.locals[place.root];
-        let mut s = match local.hold {
+    /// The statements an access needs first (index operands bound once,
+    /// then Pilot's checks), and the place expression itself. A place that
+    /// crosses no object handle needs neither.
+    fn checked(&mut self, place: &Place, mutable: bool, check: Check) -> (String, String) {
+        let root = &self.locals[place.root];
+        let steps = self.p.steps(&root.ty, place);
+        let crosses = steps.iter().any(|t| matches!(t, Ty::Object(_)));
+        let mut s = match root.hold {
             Hold::Owned => name(self.locals, place.root),
             Hold::Ref | Hold::MutRef => format!("(*{})", name(self.locals, place.root)),
         };
-        for proj in &place.proj {
-            s = match proj {
-                Proj::Index(i) if mutable => format!("(*rt::at_mut(&mut {s}, {}))", self.expr(i)),
-                Proj::Index(i) => format!("(*rt::at(&{s}, {}))", self.expr(i)),
-                Proj::TupleField(n) => format!("{s}.{n}"),
+        let mut pre = String::new();
+        let mut crossings: Vec<(String, Vec<String>)> = vec![];
+        for (proj, base) in place.proj.iter().zip(&steps) {
+            let elem = match proj {
+                Proj::Index(i) if crosses => {
+                    self.next += 1;
+                    let n = format!("i{}", self.next);
+                    let _ = write!(pre, "let {n}: u64 = {}; ", self.expr(i));
+                    n
+                }
+                Proj::Index(i) => self.expr(i),
+                Proj::TupleField(n) => n.to_string(),
+            };
+            // Each crossing's path runs to the next crossing, the last one's
+            // to the end of the place.
+            if matches!(base, Ty::Object(_)) {
+                crossings.push((s.clone(), vec![format!("{elem} as u64")]));
+            } else if let Some(last) = crossings.last_mut() {
+                last.1.push(format!("{elem} as u64"));
+            }
+            s = match (proj, base) {
+                (Proj::Index(_), _) if mutable => format!("(*rt::at_mut(&mut {s}, {elem}))"),
+                (Proj::Index(_), _) => format!("(*rt::at(&{s}, {elem}))"),
+                (Proj::TupleField(n), Ty::Object(_)) => format!("(*{s}.ptr()).{n}"),
+                (Proj::TupleField(n), _) => format!("{s}.{n}"),
             };
         }
-        s
+        let scoped = self.read_scoped.contains(&place.root);
+        for (k, (handle, _)) in crossings.iter().enumerate() {
+            if k > 0 {
+                let (outer, held) = &crossings[k - 1];
+                let _ = write!(
+                    pre,
+                    "rt::check_read({outer}.addr(), &[{}]); ",
+                    held.join(", ")
+                );
+            }
+            if scoped {
+                let _ = write!(pre, "rt::touch({handle}.addr(), rs); ");
+            }
+        }
+        if let Some((handle, path)) = crossings.last() {
+            let path = path.join(", ");
+            let _ = match check {
+                Check::Read | Check::Reserve(Resv::Read) => {
+                    write!(pre, "rt::check_read({handle}.addr(), &[{path}]); ")
+                }
+                Check::Write { structural } => {
+                    write!(
+                        pre,
+                        "rt::check_write({handle}.addr(), &[{path}], {structural}); "
+                    )
+                }
+                Check::Reserve(_) => {
+                    write!(pre, "rt::check_write({handle}.addr(), &[{path}], true); ")
+                }
+            };
+            if let Check::Reserve(kind) = check {
+                let _ = write!(
+                    pre,
+                    "rt::reserve({handle}.addr(), {}, &[{path}]); ",
+                    resv(kind)
+                );
+            }
+        }
+        (pre, s)
+    }
+
+    /// `make(place)` after the place's checks, as one expression.
+    fn access(
+        &mut self,
+        place: &Place,
+        mutable: bool,
+        check: Check,
+        make: impl FnOnce(String) -> String,
+    ) -> String {
+        let (pre, lvalue) = self.checked(place, mutable, check);
+        if pre.is_empty() {
+            make(lvalue)
+        } else {
+            format!("{{ {pre}{} }}", make(lvalue))
+        }
     }
 
     fn expr(&mut self, e: &Expr) -> String {
@@ -211,18 +314,61 @@ impl Emitter<'_> {
             },
             ExprKind::Bool(v) => v.to_string(),
             ExprKind::Str(s) => format!("String::from({s:?})"),
+            ExprKind::Bytes(v) => format!("{{ let v: Vec<u8> = vec!{v:?}; v }}"),
             ExprKind::Unit => "()".into(),
-            ExprKind::Read(place, Use::Copy | Use::Move) => self.place(place, false),
-            ExprKind::Read(place, Use::Clone) => format!("{}.clone()", self.place(place, false)),
-            ExprKind::Borrow(place) => format!("&{}", self.place(place, false)),
-            ExprKind::BorrowTemp(value) => format!("&({})", self.expr(value)),
-            ExprKind::BorrowMut(place) => format!("&mut {}", self.place(place, true)),
-            ExprKind::ViewOf(inner) => format!("rt::view({})", self.expr(inner)),
-            ExprKind::Call(f, args) => {
-                let args: Vec<_> = args.iter().map(|a| self.expr(a)).collect();
-                format!("f_{}({})", self.p.functions[*f].name, args.join(", "))
+            ExprKind::Read(place, Use::Copy | Use::Move) => {
+                self.access(place, false, Check::Read, |p| p)
             }
-            ExprKind::Builtin(op, args) => self.builtin(*op, &e.ty, args),
+            ExprKind::Read(place, Use::Clone) => {
+                self.access(place, false, Check::Read, |p| format!("{p}.clone()"))
+            }
+            ExprKind::Borrow(place) => self.access(place, false, Check::Read, |p| format!("&{p}")),
+            ExprKind::BorrowTemp(value) => format!("&({})", self.expr(value)),
+            ExprKind::ViewOf(inner) => format!("rt::view({})", self.expr(inner)),
+            ExprKind::BorrowMut(place) => {
+                let check = Check::Write { structural: true };
+                self.access(place, true, check, |p| format!("&mut {p}"))
+            }
+            ExprKind::Reserved(kind, inner) => match &inner.kind {
+                ExprKind::Borrow(place) => {
+                    self.access(place, false, Check::Reserve(*kind), |p| format!("&{p}"))
+                }
+                ExprKind::BorrowMut(place) => {
+                    self.access(place, true, Check::Reserve(*kind), |p| format!("&mut {p}"))
+                }
+                other => unreachable!("a reservation of {other:?}"),
+            },
+            ExprKind::Guard(kind, handle, path, inner) => {
+                let (pre, h) = self.checked(handle, false, Check::Read);
+                let path: Vec<_> = path
+                    .iter()
+                    .map(|p| match p {
+                        Proj::Index(i) => format!("({}) as u64", self.expr(i)),
+                        Proj::TupleField(n) => format!("{n}u64"),
+                    })
+                    .collect();
+                format!(
+                    "{{ let _g = rt::Release(rt::mark()); {pre}rt::reserve({h}.addr(), {}, &[{}]); {} }}",
+                    resv(*kind),
+                    path.join(", "),
+                    self.expr(inner)
+                )
+            }
+            ExprKind::Call(f, args) => {
+                let reserving = args
+                    .iter()
+                    .any(|a| matches!(a.kind, ExprKind::Reserved(..)));
+                let args: Vec<_> = args.iter().map(|a| self.expr(a)).collect();
+                let call = format!("f_{}({})", self.p.functions[*f].name, args.join(", "));
+                released(reserving, call)
+            }
+            ExprKind::Builtin(op, args) => {
+                let reserving = args
+                    .iter()
+                    .any(|a| matches!(a.kind, ExprKind::Reserved(..)));
+                let call = self.builtin(*op, &e.ty, args);
+                released(reserving, call)
+            }
             ExprKind::Variant(v, payload) => {
                 let payload: Vec<_> = payload.iter().map(|x| self.expr(x)).collect();
                 let head = match &e.ty {
@@ -244,6 +390,13 @@ impl Emitter<'_> {
                 let xs: Vec<_> = xs.iter().map(|x| self.expr(x)).collect();
                 match &e.ty {
                     Ty::Record(i) => format!("R_{}({})", self.p.records[*i].name, xs.join(", ")),
+                    Ty::Object(i) => {
+                        format!(
+                            "rt::Obj::new(R_{}({}))",
+                            self.p.records[*i].name,
+                            xs.join(", ")
+                        )
+                    }
                     _ => format!("({},)", xs.join(", ")),
                 }
             }
@@ -358,6 +511,16 @@ impl Emitter<'_> {
             ExprKind::Break(label) => format!("break{}", label_use(label)),
             ExprKind::Continue(label) => format!("continue{}", label_use(label)),
             ExprKind::Trap(code, message) => format!("rt::trap({code:?}, {message:?})"),
+            // Typed, so methods called on the never-produced value resolve.
+            ExprKind::Trapped(code, message, inner) => {
+                let t = ty(self.p, &inner.ty);
+                let t = match inner.kind {
+                    ExprKind::Borrow(_) | ExprKind::BorrowTemp(_) => format!("&{t}"),
+                    ExprKind::BorrowMut(_) => format!("&mut {t}"),
+                    _ => t,
+                };
+                format!("{{ let t: {t} = rt::trap({code:?}, {message:?}); t }}")
+            }
         }
     }
 
@@ -369,6 +532,7 @@ impl Emitter<'_> {
             Builtin::Len => format!("(({}).len() as u64)", a[0]),
             Builtin::StrBytes => format!("({}).as_bytes().to_vec()", a[0]),
             Builtin::BytesToList => format!("({}).clone()", a[0]),
+            Builtin::ViewToList => format!("({}).to_vec()", a[0]),
             Builtin::BytesFromList => a[0].clone(),
             Builtin::StrFromUtf8 => format!("rt::from_utf8({})", a[0]),
             Builtin::IsNone => format!("({}).is_none()", a[0]),
@@ -442,6 +606,23 @@ impl Emitter<'_> {
                 }
             }
         }
+    }
+}
+
+/// A call whose reserved arguments are released when it returns.
+fn released(reserving: bool, call: String) -> String {
+    if reserving {
+        format!("{{ let _m = rt::Release(rt::mark()); {call} }}")
+    } else {
+        call
+    }
+}
+
+fn resv(kind: Resv) -> &'static str {
+    match kind {
+        Resv::Read => "rt::READ",
+        Resv::Exclusive => "rt::EXCLUSIVE",
+        Resv::Iteration => "rt::ITERATION",
     }
 }
 

@@ -58,8 +58,10 @@ impl Types {
             _ if is_buf(&t) => return "lsr_buf".into(),
             _ => {}
         }
+        // An object handle is a pointer to its cell; zero is no object.
+        let pointer = if matches!(t, Ty::Object(_)) { "*" } else { "" };
         if let Some(id) = self.ids.get(&t) {
-            return format!("t{id}");
+            return format!("t{id}{pointer}");
         }
         let id = self.order.len();
         self.ids.insert(t.clone(), id);
@@ -67,14 +69,18 @@ impl Types {
         for part in parts(&t, None) {
             self.name(&part);
         }
-        format!("t{id}")
+        format!("t{id}{pointer}")
     }
 
     /// Registers every component of the user enums, then emits declarations
     /// and definitions for every registered type.
     pub fn emit(&mut self, p: &Program) -> String {
-        for i in 0..p.records.len() {
-            self.name(&Ty::Record(i));
+        for (i, r) in p.records.iter().enumerate() {
+            self.name(&if r.object {
+                Ty::Object(i)
+            } else {
+                Ty::Record(i)
+            });
         }
         for i in 0..p.enums.len() {
             self.name(&Ty::Enum(i));
@@ -103,9 +109,10 @@ impl Types {
         }
         for id in 0..self.order.len() {
             let n = format!("t{id}");
+            let v = self.value_type(id);
             let _ = writeln!(
                 out,
-                "static void drop_{n}({n} *x);\nstatic {n} clone_{n}({n} *x);\nstatic bool eq_{n}({n} *a, {n} *b);\nstatic int cmp_{n}({n} *a, {n} *b);"
+                "static void drop_{n}({v} *x);\nstatic {v} clone_{n}({v} *x);\nstatic bool eq_{n}({v} *a, {v} *b);\nstatic int cmp_{n}({v} *a, {v} *b);"
             );
         }
         for id in 0..self.order.len() {
@@ -122,8 +129,13 @@ impl Types {
         done[id] = true;
         let t = self.order[id].clone();
         if !matches!(t, Ty::List(_) | Ty::View(_)) {
-            for part in parts(&t, Some(p)) {
-                if let Some(&dep) = self.ids.get(&canon(&part)) {
+            // Lists, views, and object handles hold their parts by pointer,
+            // which needs only the typedef.
+            for part in parts(&t, Some(p))
+                .iter()
+                .filter(|p| !matches!(p, Ty::Object(_)))
+            {
+                if let Some(&dep) = self.ids.get(&canon(part)) {
                     self.body(p, dep, done, out);
                 }
             }
@@ -139,7 +151,10 @@ impl Types {
                 let e = self.name(e);
                 let _ = writeln!(s, "    {e} *ptr;\n    uint64_t len;");
             }
-            Ty::Tuple(_) | Ty::Record(_) => {
+            Ty::Tuple(_) | Ty::Record(_) | Ty::Object(_) => {
+                if matches!(t, Ty::Object(_)) {
+                    s.push_str("    uint64_t rc;\n");
+                }
                 for (i, t) in p.field_tys(&t).iter().enumerate() {
                     let t = self.name(t);
                     let _ = writeln!(s, "    {t} f{i};");
@@ -170,9 +185,31 @@ impl Types {
         out.push_str(&s);
     }
 
+    /// What a value of registered type `id` is in C: the struct, or a
+    /// pointer to an object's cell.
+    fn value_type(&self, id: usize) -> String {
+        match self.order[id] {
+            Ty::Object(_) => format!("t{id}*"),
+            _ => format!("t{id}"),
+        }
+    }
+
     fn functions(&mut self, p: &Program, id: usize, out: &mut String) {
         let t = self.order[id].clone();
         let n = format!("t{id}");
+        if let Ty::Object(_) = t {
+            // The cell drops its fields when the last handle goes; equality
+            // and order are the cell's identity.
+            let mut fields = String::new();
+            for (i, f) in p.field_tys(&t).iter().enumerate() {
+                let _ = write!(fields, " {}", self.drop_of(f, &format!("&o->f{i}")));
+            }
+            let _ = writeln!(
+                out,
+                "static void drop_{n}({n} **x) {{\n    {n} *o = *x;\n    if (o && --o->rc == 0) {{{fields} free(o); }}\n}}\nstatic {n} *clone_{n}({n} **x) {{\n    if (*x) (*x)->rc++;\n    return *x;\n}}\nstatic bool eq_{n}({n} **a, {n} **b) {{ return *a == *b; }}\nstatic int cmp_{n}({n} **a, {n} **b) {{ return lsr_cmp((uintptr_t)*a, (uintptr_t)*b); }}"
+            );
+            return;
+        }
         let (mut drop, mut clone, mut eq, mut cmp) =
             (String::new(), String::new(), String::new(), String::new());
         match &t {
@@ -314,7 +351,7 @@ impl Types {
         if name == "lsr_buf" {
             "buf".into()
         } else {
-            name
+            name.trim_end_matches('*').into()
         }
     }
 }
@@ -339,7 +376,7 @@ fn parts(t: &Ty, p: Option<&Program>) -> Vec<Ty> {
         Ty::List(e) | Ty::View(e) | Ty::Option(e) => vec![(**e).clone()],
         Ty::Result(x, e) => vec![(**x).clone(), (**e).clone()],
         Ty::Tuple(ts) => ts.clone(),
-        Ty::Record(_) => p.map(|p| p.field_tys(t)).unwrap_or_default(),
+        Ty::Record(_) | Ty::Object(_) => p.map(|p| p.field_tys(t)).unwrap_or_default(),
         Ty::Enum(_) => p
             .map(|p| variants(t, p).into_iter().flatten().collect())
             .unwrap_or_default(),

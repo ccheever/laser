@@ -160,6 +160,110 @@ mod rt {
         k_size: u64, 0, (1i128 << 53) - 1, 53, "size";
     }
 
+    /// An `object` record's shared cell. Accesses go through the raw
+    /// pointer; Pilot's reservations, checked below before every access
+    /// that crosses a handle, are what keep two of them from conflicting.
+    pub struct Obj<T>(std::rc::Rc<std::cell::UnsafeCell<T>>);
+    impl<T> Obj<T> {
+        pub fn new(value: T) -> Self {
+            Obj(std::rc::Rc::new(std::cell::UnsafeCell::new(value)))
+        }
+        pub fn ptr(&self) -> *mut T {
+            self.0.get()
+        }
+        pub fn addr(&self) -> usize {
+            std::rc::Rc::as_ptr(&self.0) as *const u8 as usize
+        }
+    }
+    impl<T> Clone for Obj<T> {
+        fn clone(&self) -> Self {
+            Obj(self.0.clone())
+        }
+    }
+    // Identity, as Pilot compares object handles.
+    impl<T> PartialEq for Obj<T> {
+        fn eq(&self, other: &Self) -> bool {
+            std::rc::Rc::ptr_eq(&self.0, &other.0)
+        }
+    }
+    impl<T> Eq for Obj<T> {}
+    impl<T> PartialOrd for Obj<T> {
+        fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+            Some(self.cmp(other))
+        }
+    }
+    impl<T> Ord for Obj<T> {
+        fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+            self.addr().cmp(&other.addr())
+        }
+    }
+    impl<T> std::fmt::Debug for Obj<T> {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            write!(f, "object@{:x}", self.addr())
+        }
+    }
+
+    // Pilot's access reservations (place.rs) on paths inside objects, as a
+    // stack: every reservation is released by the call or scope that made
+    // it, innermost first.
+    pub const READ: u8 = 0;
+    pub const EXCLUSIVE: u8 = 1;
+    pub const ITERATION: u8 = 2;
+    thread_local! {
+        static RESERVATIONS: std::cell::RefCell<Vec<(usize, u8, Vec<u64>)>> =
+            const { std::cell::RefCell::new(Vec::new()) };
+    }
+    pub fn mark() -> usize {
+        RESERVATIONS.with(|r| r.borrow().len())
+    }
+    /// Releases every reservation made after its mark when it drops,
+    /// including on a jump out of the guarded code.
+    pub struct Release(pub usize);
+    impl Drop for Release {
+        fn drop(&mut self) {
+            RESERVATIONS.with(|r| r.borrow_mut().truncate(self.0));
+        }
+    }
+    fn overlaps(r: &(usize, u8, Vec<u64>), obj: usize, path: &[u64]) -> bool {
+        r.0 == obj && r.2.iter().zip(path).all(|(a, b)| a == b)
+    }
+    pub fn reserve(obj: usize, kind: u8, path: &[u64]) {
+        RESERVATIONS.with(|r| r.borrow_mut().push((obj, kind, path.to_vec())));
+    }
+    pub fn check_read(obj: usize, path: &[u64]) {
+        let conflict = RESERVATIONS.with(|r| {
+            r.borrow().iter().any(|x| x.1 == EXCLUSIVE && overlaps(x, obj, path))
+        });
+        if conflict {
+            trap("E_ACCESS_CONFLICT", "read conflicts with an exclusive view")
+        }
+    }
+    pub fn check_write(obj: usize, path: &[u64], structural: bool) {
+        let conflict = RESERVATIONS.with(|r| {
+            r.borrow()
+                .iter()
+                .filter(|x| overlaps(x, obj, path))
+                .find(|x| !(x.1 == ITERATION && !structural && path.len() > x.2.len()))
+                .map(|x| x.1)
+        });
+        match conflict {
+            Some(ITERATION) => trap("E_ITER_INVALIDATED", "write conflicts with an active view"),
+            Some(_) => trap("E_ACCESS_CONFLICT", "write conflicts with an active view"),
+            None => {}
+        }
+    }
+    /// A read scope's first touch of an object reserves it for reading until
+    /// the scope, which began at `since`, ends (LLP 0001.019 §2).
+    pub fn touch(obj: usize, since: usize) {
+        let held = RESERVATIONS.with(|r| {
+            r.borrow()[since..].iter().any(|x| x.0 == obj && x.1 == READ && x.2.is_empty())
+        });
+        if !held {
+            check_read(obj, &[]);
+            reserve(obj, READ, &[]);
+        }
+    }
+
     // `<binary> --list` names the tests; `<binary> <n>` runs test n alone,
     // so a trap ends only its own test's process.
     pub fn main(tests: &[(&str, fn())]) {

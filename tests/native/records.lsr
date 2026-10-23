@@ -45,3 +45,20 @@ test "a trap inside a field initializer" {
   let q = { ..big, x: big.x + 1 }
   assert q.x > 0
 }
+
+frozen type Limits = { depth: i53, names: List<string> }
+
+fn deeper(l: Limits) -> Limits {
+  { ..l, depth: l.depth + 1 }
+}
+
+test "frozen records compare by value" {
+  let a = Limits { depth: 1, names: ["x"] }
+  let b = deeper(a)
+  assert b.depth == 2 && a.depth == 1
+  assert b != a
+  assert { ..b, depth: 1 } == a
+  let mut c = a
+  c = b
+  assert c == b
+}

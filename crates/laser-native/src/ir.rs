@@ -22,6 +22,10 @@ pub enum Ty {
     Enum(usize),
     /// A `value` record, by index into `Program::records`: a nominal tuple.
     Record(usize),
+    /// A handle to an `object` record's shared, reference-counted cell, by
+    /// index into `Program::records`. Copying the handle aliases the cell;
+    /// equality is identity. A field projection on a handle crosses it.
+    Object(usize),
     /// The prelude's `Utf8Error.InvalidAt { offset }`.
     Utf8Error,
     /// The capability record `main` receives, and its console; both carry no
@@ -53,6 +57,8 @@ impl Ty {
 pub struct RecordDef {
     pub name: String,
     pub fields: Vec<(String, Ty)>,
+    /// An `object` record: values of it are `Ty::Object` handles.
+    pub object: bool,
 }
 
 #[derive(Clone, Debug)]
@@ -87,6 +93,10 @@ pub struct Function {
     pub locals: Vec<Local>,
     pub ret: Ty,
     pub body: Block,
+    /// `read`-mode bindings that hold objects: each object first reached
+    /// through one is reserved for reading until the function returns
+    /// (LLP 0001.019 §2).
+    pub read_scoped: Vec<LocalId>,
 }
 
 #[derive(Clone, Debug)]
@@ -107,11 +117,11 @@ pub struct Program {
 }
 
 impl Program {
-    /// Positional component types of a tuple or record; empty otherwise.
+    /// Positional component types of a tuple, record, or object; empty otherwise.
     pub fn field_tys(&self, t: &Ty) -> Vec<Ty> {
         match t {
             Ty::Tuple(ts) => ts.clone(),
-            Ty::Record(i) => self.records[*i]
+            Ty::Record(i) | Ty::Object(i) => self.records[*i]
                 .fields
                 .iter()
                 .map(|(_, t)| t.clone())
@@ -119,6 +129,44 @@ impl Program {
             _ => vec![],
         }
     }
+
+    /// The type each projection of `place` starts from, root first.
+    pub fn steps(&self, root: &Ty, place: &Place) -> Vec<Ty> {
+        let mut ty = root.clone();
+        let mut out = vec![];
+        for proj in &place.proj {
+            out.push(ty.clone());
+            ty = match (proj, &ty) {
+                (Proj::Index(_), Ty::List(e) | Ty::View(e)) => (**e).clone(),
+                (Proj::TupleField(n), t) => self.field_tys(t)[*n].clone(),
+                _ => Ty::Unit,
+            };
+        }
+        out
+    }
+
+    /// Where `place` last crosses an object handle: the number of leading
+    /// projections that name the handle. The projections after it are the
+    /// path inside the object that reservations and their checks compare.
+    pub fn crossing(&self, root: &Ty, place: &Place) -> Option<usize> {
+        self.steps(root, place)
+            .iter()
+            .rposition(|t| matches!(t, Ty::Object(_)))
+    }
+}
+
+/// Pilot's dynamic reservations (`place.rs`), held on paths inside objects.
+/// Value places need none: the checker rules out aliasing them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Resv {
+    /// Conflicts with writes; an `inout`-free read argument or a record
+    /// update's base.
+    Read,
+    /// Conflicts with reads and writes; an `inout` argument.
+    Exclusive,
+    /// Conflicts with structural writes and with writes at or above the
+    /// iterated path; a `for` over an object's collection.
+    Iteration,
 }
 
 #[derive(Clone, Debug)]
@@ -173,6 +221,8 @@ pub enum ExprKind {
     Int(i128),
     Bool(bool),
     Str(String),
+    /// A `b"…"` literal.
+    Bytes(Vec<u8>),
     Unit,
     Read(Place, Use),
     /// A shared reference to a place, for a default-mode parameter or an
@@ -215,6 +265,18 @@ pub enum ExprKind {
     Continue(Option<String>),
     /// Ends the process with Pilot's trap code: a reached hole, a failed contract.
     Trap(&'static str, &'static str),
+    /// A call argument (a `Borrow` or `BorrowMut` of a place that crosses an
+    /// object handle): checked, then reserved until the enclosing `Call` or
+    /// `Builtin` returns.
+    Reserved(Resv, Box<Expr>),
+    /// An access Pilot refuses at this point in evaluation: it traps, and the
+    /// inner expression is never evaluated. C still emits the inner
+    /// expression, unreachable, so the surrounding code stays well typed.
+    Trapped(&'static str, &'static str, Box<Expr>),
+    /// Reserves the path inside the object `handle` names (unchecked, as
+    /// Pilot's iteration and record-update reservations are) while the inner
+    /// expression runs, including across any jump out of it.
+    Guard(Resv, Place, Vec<Proj>, Box<Expr>),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -288,6 +350,8 @@ pub enum Builtin {
     IntToString,
     /// (a: ref, b: ref) -> string
     StrConcat,
+    /// (view) -> an owned copy of its elements, as `List<T>` or `bytes`
+    ViewToList,
     /// An integer method on owned operands; the receiver's kind is the
     /// first operand's type.
     Int(IntOp),

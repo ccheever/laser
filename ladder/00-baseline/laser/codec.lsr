@@ -1,0 +1,121 @@
+#[id("82aaf33bf8bf")]
+#[derive(Eq, Ord, Clone)]
+pub enum Value {
+  Null,
+  Bool(bool),
+  Int(i64),
+  String(string),
+}
+
+#[id("60afa0e67801")]
+pub fn encode(values: []Value, inout out: List<u8>) ! {alloc, trap} {
+  for value in values {
+    match value {
+      Value.Null => out.push(0),
+      Value.Bool(b) => {
+        out.push(1)
+        if b {
+          out.push(1)
+        } else {
+          out.push(0)
+        }
+      },
+      Value.Int(n) => {
+        out.push(2)
+        out.push((n >> 56 as i64 & 255 as i64 ^ 128 as i64) as u8)
+        let mut shift: i64 = 48
+        while shift >= 0 {
+          out.push((n >> shift & 255 as i64) as u8)
+          shift -= 8
+        }
+      },
+      Value.String(s) => {
+        out.push(3)
+        for b in s.bytes().to_list() {
+          out.push(b)
+          if b == 0 as u8 {
+            out.push(255)
+          }
+        }
+        out.push(0)
+        out.push(0)
+      },
+    }
+  }
+}
+
+#[id("a2be4ea05d1d")]
+pub fn decode(input: []u8) -> Option<List<Value>> ! {alloc, trap} {
+  let mut values: List<Value> = []
+  let mut pos: size = 0
+  while pos < input.len() {
+    let tag = input[pos]
+    pos += 1
+    match tag {
+      0 => values.push(Value.Null),
+      1 => {
+        if pos == input.len() {
+          return None
+        }
+        let b = input[pos]
+        pos += 1
+        if b > 1 as u8 {
+          return None
+        }
+        values.push(Value.Bool(b == 1 as u8))
+      },
+      2 => {
+        if input.len() - pos < 8 as size {
+          return None
+        }
+        let mut n = (input[pos] ^ 128 as u8) as i64
+        if n >= 128 as i64 {
+          n -= 256
+        }
+        pos += 1
+        for i in 0..7 {
+          n = n * 256 + input[pos] as i64
+          pos += 1
+        }
+        values.push(Value.Int(n))
+      },
+      3 => {
+        let mut raw: List<u8> = []
+        let mut ended = false
+        while pos < input.len() && !ended {
+          let b = input[pos]
+          pos += 1
+          if b == 0 as u8 {
+            if pos == input.len() {
+              return None
+            }
+            let escape = input[pos]
+            pos += 1
+            if escape == 0 as u8 {
+              ended = true
+            } else if escape == 255 as u8 {
+              raw.push(0)
+            } else {
+              return None
+            }
+          } else {
+            raw.push(b)
+          }
+        }
+        if !ended {
+          return None
+        }
+        match string.from_utf8(bytes.from_list(raw)) {
+          Ok(s) => values.push(Value.String(s)),
+          Err(_) => {
+            return None
+          },
+        }
+      },
+      _ => {
+        return None
+      },
+    }
+  }
+  Some(values)
+}

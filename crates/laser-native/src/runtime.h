@@ -241,3 +241,59 @@ __attribute__((unused)) static lsr_buf lsr_unsigned_text(unsigned long long v) {
     int n = snprintf(text, sizeof text, "%llu", v);
     return lsr_buf_lit(text, (uint64_t)n);
 }
+
+/* Pilot's access reservations (place.rs) on paths inside objects. Value
+ * places need none: the checker rules out aliasing them. This is a stack
+ * because every reservation is released by the call or scope that made it,
+ * innermost first; it is the runtime's one piece of global state, as the
+ * reservation list is Pilot's. */
+#define LSR_DEPTH 16
+enum { LSR_READ, LSR_EXCLUSIVE, LSR_ITERATION };
+typedef struct {
+    const void *obj;
+    int kind;
+    uint64_t len;
+    uint64_t path[LSR_DEPTH];
+} lsr_resv;
+static lsr_resv *lsr_resvs;
+static uint64_t lsr_resv_len, lsr_resv_cap;
+__attribute__((unused)) static uint64_t lsr_mark(void) { return lsr_resv_len; }
+__attribute__((unused)) static void lsr_release(uint64_t mark) { lsr_resv_len = mark; }
+static bool lsr_overlaps(const lsr_resv *r, const void *obj, const uint64_t *path, uint64_t len) {
+    if (r->obj != obj) return false;
+    uint64_t n = r->len < len ? r->len : len;
+    for (uint64_t i = 0; i < n; i++)
+        if (r->path[i] != path[i]) return false;
+    return true;
+}
+__attribute__((unused)) static void lsr_reserve(const void *obj, int kind, const uint64_t *path, uint64_t len) {
+    if (len > LSR_DEPTH) lsr_trap("E_UNSUPPORTED", "reservation path deeper than the native runtime holds");
+    lsr_resvs = lsr_grow(lsr_resvs, &lsr_resv_cap, lsr_resv_len + 1, sizeof(lsr_resv));
+    lsr_resv *r = &lsr_resvs[lsr_resv_len++];
+    r->obj = obj;
+    r->kind = kind;
+    r->len = len;
+    if (len) memcpy(r->path, path, (size_t)len * sizeof(uint64_t));
+}
+__attribute__((unused)) static void lsr_check_read(const void *obj, const uint64_t *path, uint64_t len) {
+    for (uint64_t i = 0; i < lsr_resv_len; i++)
+        if (lsr_resvs[i].kind == LSR_EXCLUSIVE && lsr_overlaps(&lsr_resvs[i], obj, path, len))
+            lsr_trap("E_ACCESS_CONFLICT", "read conflicts with an exclusive view");
+}
+__attribute__((unused)) static void lsr_check_write(const void *obj, const uint64_t *path, uint64_t len, bool structural) {
+    for (uint64_t i = 0; i < lsr_resv_len; i++) {
+        const lsr_resv *r = &lsr_resvs[i];
+        if (!lsr_overlaps(r, obj, path, len)) continue;
+        if (r->kind == LSR_ITERATION && !structural && len > r->len) continue;
+        lsr_trap(r->kind == LSR_ITERATION ? "E_ITER_INVALIDATED" : "E_ACCESS_CONFLICT",
+                 "write conflicts with an active view");
+    }
+}
+/* A read scope's first touch of an object reserves it for reading until the
+ * scope, which began at `since`, ends (LLP 0001.019 §2). */
+__attribute__((unused)) static void lsr_touch(const void *obj, uint64_t since) {
+    for (uint64_t i = since; i < lsr_resv_len; i++)
+        if (lsr_resvs[i].obj == obj && lsr_resvs[i].kind == LSR_READ && lsr_resvs[i].len == 0) return;
+    lsr_check_read(obj, 0, 0);
+    lsr_reserve(obj, LSR_READ, 0, 0);
+}

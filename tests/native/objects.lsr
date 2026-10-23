@@ -1,0 +1,126 @@
+// Lockstep: native verdicts must equal Pilot's (laser-cli native.rs).
+object type Cell = { n: i53 }
+object type Buffer = { xs: List<i53>, label: string }
+object type Node = { value: i53, next: Option<Node> }
+value type Holder = { cell: Cell, tag: i53 }
+
+fn bump(c: Cell) -> i53 {
+  c.n += 1
+  c.n
+}
+
+fn total(xs: List<i53>) -> i53 {
+  let mut t = 0
+  for x in xs { t += x }
+  t
+}
+
+fn grow(inout xs: List<i53>, alias: Buffer) {
+  alias.label = "touched"
+  let n = xs.len() as i53
+  xs.push(n)
+}
+
+fn sneak(inout xs: List<i53>, alias: Buffer) {
+  alias.xs.push(9)
+  xs.push(1)
+}
+
+impl Cell {
+  fn get(self) -> i53 { self.n }
+  fn set(self, n: i53) { self.n = n }
+}
+
+test "aliases share one cell" {
+  let a = Cell { n: 1 }
+  let b = a
+  b.n = 2
+  assert a.n == 2
+  assert a == b
+  assert a != Cell { n: 2 }
+  assert bump(a) == 3 && b.n == 3
+  a.set(7)
+  assert b.get() == 7
+}
+
+test "handles inside values" {
+  let c = Cell { n: 5 }
+  let h = Holder { cell: c, tag: 1 }
+  let copy = h
+  copy.cell.n = 6
+  assert c.n == 6 && h.cell.n == 6
+  let list = [c, c]
+  list[1].n = 8
+  assert c.n == 8
+}
+
+test "collections inside objects" {
+  let b = Buffer { xs: [1], label: "b" }
+  let first = b.xs[0]
+  b.xs.push(2)
+  assert first == 1 && b.xs.len() == 2
+  assert total(b.xs) == 3
+  grow(b.xs, b)
+  assert b.xs == [1, 2, 2] && b.label == "touched"
+  let mut seen = 0
+  for x in b.xs {
+    seen += x
+    b.label = "iterating"
+  }
+  assert seen == 5
+}
+
+test "a linked chain of objects" {
+  let tail = Node { value: 2, next: None }
+  let head = Node { value: 1, next: Some(tail) }
+  tail.value = 20
+  match head.next {
+    Some(n) => { assert n.value == 20 },
+    None => { assert false },
+  }
+}
+
+test "an update makes a new object" {
+  let c = Cell { n: 1 }
+  let d = { ..c, n: 2 }
+  assert c.n == 1 && d.n == 2 && c != d
+  let b = Buffer { xs: [1], label: "x" }
+  let e = { ..b, label: "y" }
+  e.xs.push(2)
+  assert b.xs == [1] && e.xs == [1, 2]
+}
+
+test "an update whose field writes its base conflicts" {
+  let c = Cell { n: 0 }
+  let d = { ..c, n: bump(c) }
+  assert d.n == 1
+}
+
+test "iteration through an alias is invalidated" {
+  let b = Buffer { xs: [1, 2], label: "" }
+  let alias = b
+  for n in b.xs {
+    alias.xs.push(n)
+  }
+}
+
+// Pilot reserves a receiver before it evaluates the arguments, so reading
+// the receiver in an argument traps even for a plain local list.
+test "an argument reading an inout receiver conflicts" {
+  let mut ys: List<i53> = [1]
+  ys.push(ys.len() as i53)
+}
+
+test "reading a different field during an inout call is fine" {
+  let b = Buffer { xs: [1], label: "l" }
+  grow(b.xs, b)
+  let mut ys: List<i53> = [1]
+  let n = ys.len() as i53
+  ys.push(n)
+  assert ys == [1, 1]
+}
+
+test "an inout argument conflicts with an alias write" {
+  let b = Buffer { xs: [1], label: "" }
+  sneak(b.xs, b)
+}

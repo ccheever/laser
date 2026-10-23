@@ -1,4 +1,8 @@
 // Lockstep: native verdicts must equal Pilot's (laser-cli native.rs).
+fn firsts(xs: []i53) -> List<i53> {
+  xs.to_list()
+}
+
 fn half(n: i53) -> Result<i53, string> {
   if n % 2 == 0 { Ok(n / 2) } else { Err("odd") }
 }
@@ -70,4 +74,14 @@ test "unwrap none traps" {
 
 test "unwrap err traps" {
   assert half(3).unwrap() == 0
+}
+
+test "bytes and views" {
+  let backing = b"abcdef"
+  assert backing.len() == 6 as size
+  assert backing.view().to_bytes() == b"abcdef"
+  let xs: List<i53> = [1, 2, 3]
+  assert firsts(xs) == [1, 2, 3]
+  let empty = b""
+  assert empty.view().to_bytes() == b""
 }
