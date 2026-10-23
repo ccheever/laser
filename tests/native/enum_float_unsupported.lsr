@@ -1,0 +1,18 @@
+// Native: E_UNSUPPORTED the type Float(F64)
+// Pilot: passed
+// An unsupported later payload must not leave an empty enum for match lowering.
+enum Token { Ident(string), Number(f64), Eof }
+
+fn is_ident(token: Token) -> bool {
+  match token {
+    Token.Ident(name) => name == "x",
+    Token.Number(_) => false,
+    Token.Eof => false,
+  }
+}
+
+test "match an enum with an unsupported payload" {
+  assert is_ident(Token.Ident("x"))
+  assert !is_ident(Token.Number(1.0))
+  assert !is_ident(Token.Eof)
+}

@@ -691,6 +691,19 @@ arguments evaluate) is ccheever's decision.
 generic functions (5), byte-string and other literals (5), `view.to_bytes`
 (4), frozen records (3), and single library functions.
 
+[observed] Rung 2 B3: an enum with an unsupported payload type (`f64` in
+the lexer's `TokenKind.Number`) left an empty variant table after shape
+definition failed; later match lowering indexed that table and panicked.
+Lowering now reports all shape-definition refusals before lowering bodies
+that use those shapes. `tests/native/enum_float_unsupported.lsr` reproduces
+the panic and requires `E_UNSUPPORTED` under both emitters, with a passing
+Pilot verdict. The lexer still stops at `Float(F64)` on both emitters.
+Independent probes also refuse `string.split`, `string.starts_with`,
+`string.ends_with`, `list.last`, `list.pop`, prelude `Number` and JSON
+`Value`, `env.get`, and filesystem `Dir`. No new native constructs are
+implemented by this fix; the 23 public lexer fixtures have not been compared
+natively because the lexer cannot yet produce a native binary.
+
 ## What this displaces and unblocks
 
 [inferred] This moves "a compiler, runtime, or backend" and "claims that
