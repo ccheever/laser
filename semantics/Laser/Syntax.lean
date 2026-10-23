@@ -64,6 +64,11 @@ inductive Expr where
   | tryE (value : Expr)
   deriving Repr, Inhabited
 
+def Expr.rooted : Expr → Bool
+  | .var _ => true
+  | .index base _ | .field base _ => base.rooted
+  | _ => false
+
 structure Function where
   id : Nat
   /-- Parameter identity, inout mode, and whether a default argument is borrowed. -/

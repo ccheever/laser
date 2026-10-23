@@ -176,10 +176,10 @@ pub(crate) fn verify(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
     let mut r = record("verify", &c.inputs.revision);
     r.set(
         "status",
-        if unknown > 0 {
-            "unknown"
-        } else if divergent > 0 {
+        if divergent > 0 {
             "divergent"
+        } else if unknown > 0 {
+            "unknown"
         } else {
             "equal"
         },

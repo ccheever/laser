@@ -169,16 +169,119 @@ fn hidden() { if false { let x: f64 = 1.0 } }
 fn middle() { hidden() }
 fn ordinary(x: i53) -> i53 { x + 1 }
 fn uncalled() { let x: f64 = 2.0 }
+const LIMIT: i53 = 3
 test "first closure" { middle() }
 test "second closure" { hidden() }
-test "supported closure" { assert Some(ordinary(1)) == Some(2) }
+test "supported closure" {
+  assert Some(ordinary(1)) == Some(2)
+  assert i53.try_from(3 as i64) == Some(3)
+}
+// Reviewer B: Pilot passed; constant paths must appear in the inventory.
+test "constant" { assert LIMIT == 3 }
+// Pilot passed; a bare function path is a value even outside a let binding.
+test "function value" { ordinary }
+// Earlier tuple payload failures must not hide later constant/function paths.
+test "hidden constant path" { (1.0, LIMIT) }
+test "hidden function path" { (1.0, ordinary) }
 "#,
     );
+    assert!(
+        laser_pilot::run_tests(&files, &tables, None)
+            .iter()
+            .all(|r| r.status == "passed")
+    );
     let (tests, reasons) = lean_emit::refusal_counts(&files, &tables);
-    assert_eq!(tests, 3);
-    assert_eq!(reasons.len(), 1, "{reasons:?}");
-    assert_eq!(reasons.get("type outside stage 0: Float(F64)"), Some(&2));
+    assert_eq!(tests, 7);
+    assert_eq!(reasons.len(), 3, "{reasons:?}");
+    assert_eq!(reasons.get("type outside stage 0: Float(F64)"), Some(&4));
+    assert_eq!(
+        reasons.get("constant or first-class function value"),
+        Some(&2)
+    );
+    assert!(
+        reasons
+            .iter()
+            .any(|(reason, count)| reason.starts_with("type outside stage 0: Fn") && *count == 2)
+    );
     assert!(lean_emit::emit(&files, &tables, "fixture").is_err());
+}
+
+#[test]
+fn shorthand_record_payloads_are_checked_even_in_unexecuted_branches() {
+    for source in [
+        // Reviewer A's program: Pilot passed; the float payload is unexecuted.
+        r#"
+value type R = { number: f64 }
+test "unsupported shorthand payload" {
+  let r: Option<R> = None
+  match r {
+    Some({number}) => {},
+    None => {},
+  }
+}
+"#,
+        // Pilot passed. A constant outside the closure isolates construction:
+        // no float literal or explicit binding can refuse before the shorthand.
+        r#"
+value type R = { number: f64 }
+const number: f64 = 1.0
+test "unsupported shorthand construction" {
+  if false { let r = R {number} }
+}
+"#,
+    ] {
+        let (files, tables) = checked(source);
+        assert!(
+            laser_pilot::run_tests(&files, &tables, None)
+                .iter()
+                .all(|r| r.status == "passed")
+        );
+        let refusal = lean_emit::emit(&files, &tables, "fixture").unwrap_err();
+        assert_eq!(refusal.message, "type outside stage 0: Float(F64)");
+        let (_, reasons) = lean_emit::refusal_counts(&files, &tables);
+        assert_eq!(reasons.get(&refusal.message), Some(&1));
+    }
+}
+
+#[test]
+fn builtin_value_records_and_missing_record_layouts_are_explicit_refusals() {
+    // Reviewer B's program: Pilot passed; Caps itself is outside the slice.
+    let (files, tables) = checked(
+        "fn count(caps: Caps) -> i53 { 1 }\ntest \"caps param\" { assert count(Caps.fake()) == 1 }",
+    );
+    assert!(
+        laser_pilot::run_tests(&files, &tables, None)
+            .iter()
+            .all(|r| r.status == "passed")
+    );
+    let (_, reasons) = lean_emit::refusal_counts(&files, &tables);
+    assert_eq!(reasons.get("type `Caps` is outside stage 0"), Some(&1));
+
+    // Option<Caps> needs no capability producer: the type fence must suffice.
+    let (files, tables) = checked("test \"caps type\" { let caps: Option<Caps> = None }");
+    assert_eq!(
+        lean_emit::emit(&files, &tables, "fixture")
+            .unwrap_err()
+            .message,
+        "type `Caps` is outside stage 0"
+    );
+
+    let (files, mut tables) =
+        checked("value type R = { x: i53 }\ntest \"layout\" { let r = R {x: 1} }");
+    let def = laser_sema::DefId(
+        tables
+            .defs
+            .iter()
+            .position(|d| d.name == "R" && d.span.is_some())
+            .unwrap() as u32,
+    );
+    tables.fields.remove(&def);
+    assert_eq!(
+        lean_emit::emit(&files, &tables, "fixture")
+            .unwrap_err()
+            .message,
+        "record has no checked field layout"
+    );
 }
 
 #[test]

@@ -22,9 +22,8 @@ mutual
         (values.find? (·.1 == name)).toExcept (.invalid "missing record field"))
       return .record family ordered
     | .field base name =>
-      match base with
-      | .var _ | .index _ _ | .field _ _ => readPlace (← evalPlace fuel p (.field base name))
-      | _ =>
+      if base.rooted then readPlace (← evalPlace fuel p (.field base name))
+      else
         match ← eval fuel p base with
         | .record _ fs =>
           return (← liftResult ((fs.find? (·.1 == name)).toExcept (.invalid "missing field"))).2
@@ -96,11 +95,10 @@ mutual
     | .whileE cond body => evalWhile fuel p cond body
     | .loop body => evalWhile fuel p (.lit (.bool true)) body
     | .forE pat iter body =>
-      let (v, place?) ← match iter with
-        | .var _ | .index _ _ | .field _ _ => do
+      let (v, place?) ← if iter.rooted then do
           let place ← evalPlace fuel p iter
           pure (← readPlace place, Option.some place)
-        | _ => do pure (← eval fuel p iter, Option.none)
+        else do pure (← eval fuel p iter, Option.none)
       let oldLoans := (← get).loans
       -- Reuse the evaluated place: index expressions may have effects.
       if let .some place := place? then
@@ -146,7 +144,10 @@ mutual
         let oldLoans := (← get).loans
         let owner := (← get).nextOwner
         modify fun s => { s with nextOwner := owner + 1, loans := ⟨place, owner, false, true⟩ :: s.loans }
-        let vs ← evalItems fuel p args
+        let vs ← try evalItems fuel p args
+          catch e => do
+            modify fun s => { s with loans := oldLoans }
+            throw e
         modify fun s => { s with loans := oldLoans }
         match ← readPlace place with
         | .list xs =>
@@ -205,13 +206,12 @@ mutual
         if l.owner == s.owner && overlaps l.place place then { l with owner := owner } else l) }
       pure place
     else if borrowed then
-      match arg with
-      | .var _ | .index _ _ | .field _ _ => do
+      if arg.rooted then do
         let place ← evalPlace fuel p arg
         let v ← readPlace place
         modify fun s => { s with loans := ⟨place, owner, false, false⟩ :: s.loans }
         allocate v
-      | _ => allocate (← eval fuel p arg)
+      else allocate (← eval fuel p arg)
     else allocate (← eval fuel p arg)
     return (id, place) :: (← prepare fuel p owner ps args)
   | _, _, _, _, _ => throw (.invalid "arity")

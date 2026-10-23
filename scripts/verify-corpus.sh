@@ -55,7 +55,7 @@ for path in paths:
     try:
         records = [json.loads(line) for line in run.stdout.splitlines()]
         verdict = next(r for r in records if r.get('kind') == 'verify')
-        status = verdict['status']
+        status = 'divergent' if verdict['divergent'] > 0 else verdict['status']
         counts[status] += 1
         if status == 'equal':
             counts['tests'] += verdict['count']

@@ -43,12 +43,17 @@ pub(crate) fn refusal_counts(files: &[File], tables: &Tables) -> (usize, BTreeMa
             });
             let callee_nodes: BTreeSet<_> = expressions
                 .iter()
-                .filter_map(|e| {
-                    if let ExprKind::Call { callee, .. } = &e.kind {
-                        Some(callee.id)
-                    } else {
-                        None
+                .filter_map(|e| match &e.kind {
+                    ExprKind::Call { callee, .. } => Some(callee.id),
+                    ExprKind::MethodCall { receiver, .. }
+                        if tables
+                            .methods
+                            .get(&e.id)
+                            .is_some_and(|m| m.self_mode.is_none()) =>
+                    {
+                        Some(receiver.id)
                     }
+                    _ => None,
                 })
                 .collect();
             for expr in &expressions {
@@ -64,17 +69,8 @@ pub(crate) fn refusal_counts(files: &[File], tables: &Tables) -> (usize, BTreeMa
                 }
                 // Callee and static-receiver paths are resolved by apply rather
                 // than evaluated. Probing them alone invents first-class values.
-                if let ExprKind::Path(path) = &expr.kind {
-                    if callee_nodes.contains(&expr.id) {
-                        continue;
-                    }
-                    let local = [expr.id, path.id].iter().any(|id| {
-                        matches!(tables.res(*id), Some(Res::Def(d) | Res::SelfValue(d))
-                            if matches!(tables.def(d).kind, DefKind::Local | DefKind::Param | DefKind::Variant))
-                    });
-                    if !local {
-                        continue;
-                    }
+                if matches!(expr.kind, ExprKind::Path(_)) && callee_nodes.contains(&expr.id) {
+                    continue;
                 }
                 if let Err(r) = e.expr(expr) {
                     reasons.insert(r.message);

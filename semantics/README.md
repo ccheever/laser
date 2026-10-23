@@ -29,6 +29,10 @@ verdicts. The source revision and extraction scope are in the module.
 runs it with `lake env lean --run`, runs the same test blocks under Pilot,
 and prints test counts for equal, divergent and unknown verdicts, retaining
 the first differing verdict, or `equal` and the test count.
+Package status ranks `divergent` above `unknown` above `equal`: an observed
+difference remains divergent even when another test exhausts a model budget.
+Per-test counts retain both outcomes, and the corpus summary uses this same
+precedence. The first differing verdict may itself be unknown.
 A mismatch keeps its module in `.generated/` for reproduction. Lake is found
 in `~/.elan/bin` or on PATH. No external Rust crates or Lean packages are used.
 
@@ -119,3 +123,13 @@ it returns an owned `List<T>` and agrees; `xs[0..1]` is the inferred-view case.
 `frame_budget.lsr` and `finite_frame_budget.lsr` produce model `unknown` against
 Pilot's stack trap and pass respectively. No specification-defined language
 stack trap is modeled by this slice.
+
+Slice 3 review regressions add `temporary_fields.lsr` (Pilot passes for both
+reviewers' field chains, temporary iteration and borrowed arguments) and
+`mutation_argument_exit.lsr` (Pilot passes for `continue` inside push/extend
+arguments). `divergence_with_unknown.lsr` keeps D1 unresolved while pinning
+package-status precedence with a passing Pilot recursion test that the model
+cannot finish within its frame budget. Extractor/inventory tests in
+`crates/laser-cli/src/lean/tests.rs` preserve Pilot passes for unsupported
+shorthand float payloads, constants, function values and fake capabilities;
+these remain explicit extraction refusals.

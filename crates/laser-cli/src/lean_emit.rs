@@ -146,7 +146,9 @@ impl Emitter<'_> {
                     "List" | "Option" | "Result" | "Range" | "Utf8Error"
                 ) && info.span.is_none()
                     || info.kind == DefKind::Enum
-                    || info.kind == DefKind::Record && info.form == Some(Form::Value)
+                    || info.kind == DefKind::Record
+                        && info.form == Some(Form::Value)
+                        && info.span.is_some()
                 {
                     for arg in args {
                         self.ty(arg, span)?;
@@ -272,10 +274,14 @@ impl Emitter<'_> {
                         let pat = if let Some(pat) = &f.pat {
                             self.pattern(pat)?
                         } else {
-                            let d = self
-                                .def(f.name.id, f.span)
-                                .or_else(|_| self.def(f.id, f.span))?;
-                            format!("(.bind {} .wild)", d.0)
+                            self.pattern(&Pattern {
+                                id: f.id,
+                                span: f.span,
+                                kind: PatternKind::Binding {
+                                    name: f.name.clone(),
+                                    sub: None,
+                                },
+                            })?
                         };
                         Ok(format!("({}, {pat})", string(&f.name.name)))
                     })
@@ -478,17 +484,29 @@ impl Emitter<'_> {
                 if self.tables.def(*def).kind != DefKind::Record {
                     return refuse(e.span, "record-shaped enum constructor");
                 }
-                let layout = list(self.tables.fields[def].iter().map(|(n, _)| string(n)));
+                let declared = self.tables.fields.get(def).ok_or_else(|| Refusal {
+                    span: e.span,
+                    message: "record has no checked field layout".into(),
+                })?;
+                let layout = list(declared.iter().map(|(n, _)| string(n)));
                 let fields = fields
                     .iter()
                     .map(|f| {
                         let value = if let Some(value) = &f.value {
                             self.expr(value)?
                         } else {
-                            let d = self
-                                .def(f.name.id, f.span)
-                                .or_else(|_| self.def(f.id, f.span))?;
-                            format!("(.var {})", d.0)
+                            self.expr(&Expr {
+                                id: f.id,
+                                span: f.span,
+                                kind: ExprKind::Path(Path {
+                                    id: f.name.id,
+                                    span: f.span,
+                                    segments: vec![PathSegment {
+                                        name: f.name.clone(),
+                                        args: vec![],
+                                    }],
+                                }),
+                            })?
                         };
                         Ok(format!("({}, {value})", string(&f.name.name)))
                     })
