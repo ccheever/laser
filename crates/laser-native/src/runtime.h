@@ -78,7 +78,7 @@ typedef __int128 lsr_wide;
         if (b < 0 || b >= (BITS)) lsr_trap("E_OVERFLOW", "result outside " #K " range");    \
         return (unsigned)b;                                                                 \
     }                                                                                       \
-    __attribute__((unused)) static inline T k_##K##_shl(T a, lsr_wide b) { return k_##K##_fit((lsr_wide)a << k_##K##_amount(b)); } \
+    __attribute__((unused)) static inline T k_##K##_shl(T a, lsr_wide b) { return k_##K##_fit((lsr_wide)a * ((lsr_wide)1 << k_##K##_amount(b))); } /* multiply: a signed left shift of a negative value is undefined in C */ \
     __attribute__((unused)) static inline T k_##K##_shr(T a, lsr_wide b) { return k_##K##_fit((lsr_wide)a >> k_##K##_amount(b)); } \
     LSR_INT_LIBRARY(K, T, LO, HI)
 

@@ -35,3 +35,9 @@ test "i64 left by u8" {
   assert left_narrow(1, 7) == 128
   assert left_narrow(1, 62) == 4611686018427387904
 }
+
+test "negative i64 left by u8" {
+  assert left_narrow(-1, 1) == -2
+  assert left_narrow(-3, 2) == -12
+  assert left_narrow(-1, 62) == -4611686018427387904
+}
