@@ -16,7 +16,7 @@ use std::sync::Arc;
 
 impl Evaluator<'_> {
     pub(crate) fn expr(&mut self, expr: &Expr) -> EvalResult {
-        // @ref LLP 0007#pilot-call-representation--2026-10-23 — P50 skips only bookkeeping with no observable work
+        // @ref LLP 0007#pilot-call-representation--2026-10-23 — P57 skips only bookkeeping with no observable work
         let node = self.program.node(expr.id);
         let special_call = if node.method.is_some() {
             node.generic_call || node.schema_call

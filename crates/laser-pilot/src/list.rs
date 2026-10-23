@@ -1,5 +1,5 @@
 //! Logical list copies share storage until either copy is written.
-//! @ref LLP 0007#pilot-call-representation--2026-10-23 — P50 preserves value snapshots at call ingress
+//! @ref LLP 0007#pilot-call-representation--2026-10-23 — P57 preserves value snapshots at call ingress
 use crate::value::Value;
 use std::{
     ops::{Deref, DerefMut},

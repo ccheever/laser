@@ -1,5 +1,5 @@
 //! Dense copies of checked facts on the evaluator's hot paths; sema stays the source of truth.
-//! @ref LLP 0007#pilot-call-representation--2026-10-23 — P50 indexes parse-local NodeIds without re-hashing
+//! @ref LLP 0007#pilot-call-representation--2026-10-23 — P57 indexes parse-local NodeIds without re-hashing
 use super::layout::{Layouts, Slot};
 use laser_core::NodeId;
 use laser_sema::{

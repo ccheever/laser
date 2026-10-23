@@ -1,5 +1,5 @@
 //! Load-time lexical addresses; unchecked fixtures and session captures retain named frames.
-//! @ref LLP 0007#pilot-call-representation--2026-10-23 — P50 resolves a checked binding once
+//! @ref LLP 0007#pilot-call-representation--2026-10-23 — P57 resolves a checked binding once
 use crate::place::FrameLayout;
 use laser_core::NodeId;
 use laser_sema::{DefId, Res, Tables};

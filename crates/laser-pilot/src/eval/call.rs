@@ -66,7 +66,7 @@ impl Evaluator<'_> {
             && let ExprKind::Path(path) = &callee.kind
             && let [name] = path.segments.as_slice()
             // Path evaluation gives this unit constructor precedence even over
-            // a checked function. P50 preserves that existing trap verdict.
+            // a checked function. P57 preserves that existing trap verdict.
             && name.name.name != "None"
             && let Some(def) = self
                 .program

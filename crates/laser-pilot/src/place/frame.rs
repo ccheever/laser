@@ -1,4 +1,4 @@
-//! @ref LLP 0007#pilot-call-representation--2026-10-23 — P50 keeps slots in the world, with names for inspection
+//! @ref LLP 0007#pilot-call-representation--2026-10-23 — P57 keeps slots in the world, with names for inspection
 use super::Place;
 use laser_core::NodeId;
 use std::{collections::BTreeMap, sync::Arc};
