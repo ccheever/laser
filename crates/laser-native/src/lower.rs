@@ -22,7 +22,7 @@ mod access;
 mod calls;
 mod control;
 
-use access::{Step, conflicted};
+use access::conflicted;
 
 type R<T> = Result<T, Unsupported>;
 
@@ -138,7 +138,7 @@ struct Lower<'t> {
     /// reserves each argument as it evaluates, so a later argument touching
     /// an overlapping local place traps; locals cannot alias otherwise, so
     /// this is decided here rather than at run time.
-    held: Vec<(LocalId, Vec<Step>, ir::Resv)>,
+    held: Vec<(Place, ir::Resv)>,
     errors: Vec<Unsupported>,
 }
 
@@ -309,6 +309,7 @@ impl<'t> Lower<'t> {
     }
 
     fn function(&mut self, item: &ast::Item, decl: &ast::FnDecl, method: bool) -> R<()> {
+        self.held.clear();
         let def = self
             .item_def(item, Some(&decl.name))
             .ok_or_else(|| Unsupported {
@@ -573,6 +574,7 @@ impl<'t> Lower<'t> {
     }
 
     fn test(&mut self, test: &ast::TestDecl) -> R<()> {
+        self.held.clear();
         let mut body = Body::default();
         let block = discard(self.block(&mut body, &test.body)?);
         self.program.tests.push(ir::Test {
@@ -601,17 +603,14 @@ impl<'t> Lower<'t> {
                         span: target.span,
                         what: "assignment to a non-place".into(),
                     })?;
+                    self.stable_receiver(b, &place, target.span)?;
                     // @ref LLP 0007#objects--2026-10-23 — P43: check the write before its RHS, as Pilot does
                     if let Some((code, message)) = self.conflict(b, &place, true, target.span)? {
-                        for proj in &place.proj {
-                            if let Proj::Index(index) = proj {
-                                stmts.push(ir::Stmt::Expr((**index).clone()));
-                            }
-                        }
-                        stmts.push(ir::Stmt::Expr(Expr {
-                            ty: Ty::Never,
-                            kind: ExprKind::Trap(code, message),
-                        }));
+                        let access = Expr {
+                            ty: place.ty.clone(),
+                            kind: ExprKind::Borrow(place),
+                        };
+                        stmts.push(ir::Stmt::Expr(conflicted(Some((code, message)), access)));
                         continue;
                     }
                     let rhs = self.expr(b, value)?;
@@ -731,6 +730,7 @@ impl<'t> Lower<'t> {
     /// A shared reference to the operand, borrowing a place when it is one.
     fn reference(&mut self, b: &mut Body, e: &ast::Expr) -> R<Expr> {
         if let Some(place) = self.place(b, e)? {
+            self.stable_receiver(b, &place, e.span)?;
             let conflict = self.conflict(b, &place, false, e.span)?;
             return Ok(conflicted(
                 conflict,
@@ -750,6 +750,17 @@ impl<'t> Lower<'t> {
     /// A view operand: a view value as is, or a view of a whole list.
     fn view(&mut self, b: &mut Body, e: &ast::Expr) -> R<Expr> {
         let inner = self.reference(b, e)?;
+        if let ExprKind::Borrow(place) = &inner.kind {
+            if matches!(inner.ty, Ty::List(_)) && self.crosses(b, place) {
+                return refuse(
+                    e.span,
+                    format!(
+                        "a view of receiver `{}` across an object handle",
+                        self.receiver_name(b, place)
+                    ),
+                );
+            }
+        }
         Ok(match &inner.ty {
             Ty::View(_) => match inner.kind {
                 ExprKind::Borrow(place) => self.read(b, place, e.id),
@@ -775,6 +786,7 @@ impl<'t> Lower<'t> {
                     span: e.span,
                     what: "an inout argument that is not a place".into(),
                 })?;
+                self.stable_receiver(b, &place, e.span)?;
                 let crosses = self.crosses(b, &place);
                 let conflict = self.conflict(b, &place, true, e.span)?;
                 let borrow = conflicted(
@@ -794,6 +806,19 @@ impl<'t> Lower<'t> {
                 })
             }
             Hold::Ref => {
+                // Pilot copies these values before preparing later arguments.
+                // Borrowing their original storage would let a later write
+                // invalidate the address without an access reservation.
+                if self
+                    .tables
+                    .ty(e.id)
+                    .is_some_and(|t| laser_sema::is_copyable(self.tables, t))
+                {
+                    return Ok(Expr {
+                        ty: ty.clone(),
+                        kind: ExprKind::BorrowTemp(Box::new(self.expr(b, e)?)),
+                    });
+                }
                 let borrow = self.reference(b, e)?;
                 let reserve = matches!(&borrow.kind, ExprKind::Borrow(p) if self.crosses(b, p))
                     && !self

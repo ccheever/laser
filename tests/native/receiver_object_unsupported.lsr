@@ -1,0 +1,13 @@
+// Native: E_UNSUPPORTED receiver `h.child.xs`
+// Pilot: passed
+object type Buffer = { xs: List<u8> }
+object type Holder = { child: Buffer }
+
+test "nested object receiver survives ancestor replacement in Pilot" {
+  let h = Holder { child: Buffer { xs: [7] } }
+  let got = h.child.xs.slice({
+    h.child = Buffer { xs: [9] }
+    0
+  }, 1)
+  assert got == [7 as u8]
+}

@@ -323,9 +323,9 @@ impl<'a> Fx<'a> {
                 }
             }
             Stmt::Assign(place, value) => self.statement(|s| {
+                let dst = s.checked(place, Check::Write { structural: false });
                 let op = s.expr(value);
                 let v = s.consume(op);
-                let dst = s.checked(place, Check::Write { structural: false });
                 let drop = s.types.drop_of(&place.ty, &format!("&({dst})"));
                 let _ = writeln!(s.out, "{drop} {dst} = {v};");
             }),
@@ -429,7 +429,7 @@ impl<'a> Fx<'a> {
         }
     }
 
-    /// A C lvalue for the place (index operands are evaluated first), and
+    /// A C lvalue for the place (each index's base is resolved first), and
     /// each object handle it crosses: the C expression for the handle and the
     /// path after it, outermost first.
     fn access(&mut self, place: &Place) -> (String, Vec<(String, Vec<String>)>) {
@@ -441,7 +441,13 @@ impl<'a> Fx<'a> {
         let mut crossings: Vec<(String, Vec<String>)> = vec![];
         for (proj, base) in place.proj.iter().zip(&steps) {
             let elem = match proj {
-                Proj::Index(i) => self.expr(i).code,
+                Proj::Index(i) => {
+                    // Pilot resolves the base before evaluating this index.
+                    // In particular, an earlier index's bounds trap first.
+                    let _ = writeln!(self.out, "(void)({s});");
+                    let index = self.expr(i).code;
+                    self.temp(&i.ty, &index).code
+                }
                 Proj::TupleField(n) => n.to_string(),
             };
             // Each crossing's path runs to the next crossing, the last one's
@@ -864,6 +870,14 @@ impl<'a> Fx<'a> {
                 plain("0".into())
             }
             ExprKind::Trapped(code, message, inner) => {
+                if let ExprKind::Read(place, _)
+                | ExprKind::Borrow(place)
+                | ExprKind::BorrowMut(place) = &inner.kind
+                {
+                    // Resolve the path, including intermediate bounds, but
+                    // leave the final access after the conflict check.
+                    self.access(place);
+                }
                 let _ = writeln!(self.out, "lsr_trap({code:?}, {message:?});");
                 self.expr(inner)
             }

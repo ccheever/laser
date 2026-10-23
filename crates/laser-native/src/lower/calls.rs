@@ -311,7 +311,7 @@ impl Lower<'_> {
             self.refuse_read_scoped(b, arg)?;
             let pty = self.ty(pty, arg.span)?;
             let value = self.argument(b, arg, &pty, hold_for(*mode, &pty))?;
-            self.hold(b, &value, arg);
+            self.hold(&value, arg);
             lowered.push(value);
         }
         self.held.truncate(held);
@@ -349,13 +349,13 @@ impl Lower<'_> {
         if let (Some(receiver), Some(mode)) = (receiver, sig.self_mode) {
             let rty = self.node_ty(receiver.id, receiver.span)?;
             let value = self.argument(b, receiver, &rty, hold_for(mode, &rty))?;
-            self.hold(b, &value, receiver);
+            self.hold(&value, receiver);
             lowered.push(value);
         }
         for (arg, (_, mode, pty)) in args.iter().zip(&sig.params) {
             let pty = self.ty(pty, arg.span)?;
             let value = self.argument(b, arg, &pty, hold_for(*mode, &pty))?;
-            self.hold(b, &value, arg);
+            self.hold(&value, arg);
             lowered.push(value);
         }
         self.held.truncate(held);
@@ -446,17 +446,11 @@ impl Lower<'_> {
         for (operand, hold) in operands.into_iter().zip(holds) {
             let operand_ty = self.node_ty(operand.id, operand.span)?;
             let value = match hold {
-                // Strings are copyable: Pilot snapshots the receiver before
-                // the second operand, which may replace the original string.
-                Hold::Ref if op == Builtin::StrConcat && lowered.is_empty() => Expr {
-                    ty: operand_ty.clone(),
-                    kind: ExprKind::BorrowTemp(Box::new(self.expr(b, operand)?)),
-                },
                 // A view receiver is already a reference value.
                 Hold::Ref if matches!(operand_ty, Ty::View(_)) => self.expr(b, operand)?,
                 _ => self.argument(b, operand, &operand_ty, *hold)?,
             };
-            self.hold(b, &value, operand);
+            self.hold(&value, operand);
             lowered.push(value);
         }
         self.held.truncate(held);

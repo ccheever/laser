@@ -192,11 +192,10 @@ impl Emitter<'_> {
                 self.expr(init)
             ),
             Stmt::Assign(place, value) => {
-                // Evaluate the value before taking the place mutably.
-                let value = self.expr(value);
                 let (checks, lvalue) =
                     self.checked(place, true, Check::Write { structural: false });
-                format!("{{ let v = {value}; {checks}{lvalue} = v; }}")
+                let value = self.expr(value);
+                format!("{{ {checks}let v = {value}; {lvalue} = v; }}")
             }
             Stmt::Expr(e) => format!("{};", self.expr(e)),
             Stmt::Assert(e) => format!(
@@ -212,27 +211,30 @@ impl Emitter<'_> {
     }
 
     /// The statements an access needs first (index operands bound once,
-    /// then Pilot's checks), and the place expression itself. A place that
-    /// crosses no object handle needs neither.
+    /// then Pilot's checks), and the place expression itself.
     fn checked(&mut self, place: &Place, mutable: bool, check: Check) -> (String, String) {
         let root = &self.locals[place.root];
         let steps = self.p.steps(&root.ty, place);
-        let crosses = steps.iter().any(|t| matches!(t, Ty::Object(_)));
         let mut s = match root.hold {
             Hold::Owned => name(self.locals, place.root),
             Hold::Ref | Hold::MutRef => format!("(*{})", name(self.locals, place.root)),
         };
         let mut pre = String::new();
         let mut crossings: Vec<(String, Vec<String>)> = vec![];
-        for (proj, base) in place.proj.iter().zip(&steps) {
+        for (pos, (proj, base)) in place.proj.iter().zip(&steps).enumerate() {
             let elem = match proj {
-                Proj::Index(i) if crosses => {
+                Proj::Index(i) => {
+                    if place.proj[..pos]
+                        .iter()
+                        .any(|p| matches!(p, Proj::Index(_)))
+                    {
+                        let _ = write!(pre, "let _ = &{s}; ");
+                    }
                     self.next += 1;
                     let n = format!("i{}", self.next);
                     let _ = write!(pre, "let {n}: u64 = {}; ", self.expr(i));
                     n
                 }
-                Proj::Index(i) => self.expr(i),
                 Proj::TupleField(n) => n.to_string(),
             };
             // Each crossing's path runs to the next crossing, the last one's
@@ -513,13 +515,19 @@ impl Emitter<'_> {
             ExprKind::Trap(code, message) => format!("rt::trap({code:?}, {message:?})"),
             // Typed, so methods called on the never-produced value resolve.
             ExprKind::Trapped(code, message, inner) => {
+                let pre = match &inner.kind {
+                    ExprKind::Read(place, _)
+                    | ExprKind::Borrow(place)
+                    | ExprKind::BorrowMut(place) => self.checked(place, false, Check::Read).0,
+                    _ => String::new(),
+                };
                 let t = ty(self.p, &inner.ty);
                 let t = match inner.kind {
                     ExprKind::Borrow(_) | ExprKind::BorrowTemp(_) => format!("&{t}"),
                     ExprKind::BorrowMut(_) => format!("&mut {t}"),
                     _ => t,
                 };
-                format!("{{ let t: {t} = rt::trap({code:?}, {message:?}); t }}")
+                format!("{{ {pre}let t: {t} = rt::trap({code:?}, {message:?}); t }}")
             }
         }
     }

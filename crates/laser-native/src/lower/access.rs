@@ -80,8 +80,71 @@ impl Lower<'_> {
             .is_some()
     }
 
+    pub(super) fn receiver_name(&self, b: &Body, place: &Place) -> String {
+        let mut name = b.locals[place.root].name.clone();
+        for (proj, base) in place
+            .proj
+            .iter()
+            .zip(self.program.steps(&b.locals[place.root].ty, place))
+        {
+            match proj {
+                Proj::Index(i) => name.push_str(&match i.kind {
+                    ExprKind::Int(n) => format!("[{n}]"),
+                    _ => "[?]".into(),
+                }),
+                Proj::TupleField(n) => {
+                    let field = match base {
+                        Ty::Object(r) | Ty::Record(r) => {
+                            self.program.records[r].fields[*n].0.clone()
+                        }
+                        _ => n.to_string(),
+                    };
+                    name.push_str(&format!(".{field}"));
+                }
+            }
+        }
+        name
+    }
+
+    /// A reservation inside the last object does not keep its ancestors
+    /// alive. Single crossings are stable while their owning value stays
+    /// put (checked below); nested handles and effectful projections need
+    /// an owned handle snapshot. Nested indexed bases would also form Rust
+    /// references before the final reservation check.
+    pub(super) fn stable_receiver(&self, b: &Body, place: &Place, span: Span) -> R<()> {
+        let crossings = self
+            .program
+            .steps(&b.locals[place.root].ty, place)
+            .iter()
+            .filter(|t| matches!(t, Ty::Object(_)))
+            .count();
+        if crossings > 1 {
+            return refuse(
+                span,
+                format!(
+                    "receiver `{}` through nested object handles",
+                    self.receiver_name(b, place)
+                ),
+            );
+        }
+        if crossings > 0
+            && (place.proj.iter().filter(|p| matches!(p, Proj::Index(_))).count() > 1
+                || place.proj.iter().any(|p| matches!(p, Proj::Index(i) if !matches!(i.kind, ExprKind::Int(_) | ExprKind::Read(_, Use::Copy)))))
+        {
+            return refuse(
+                span,
+                format!(
+                    "receiver `{}` with complex indexing across an object handle",
+                    self.receiver_name(b, place)
+                ),
+            );
+        }
+        Ok(())
+    }
+
     /// A read of a place, unless an earlier argument holds it exclusively.
     pub(super) fn read_place(&self, b: &Body, place: Place, e: &ast::Expr) -> R<Expr> {
+        self.stable_receiver(b, &place, e.span)?;
         let conflict = self.conflict(b, &place, false, e.span)?;
         Ok(conflicted(conflict, self.read(b, place, e.id)))
     }
@@ -97,14 +160,12 @@ impl Lower<'_> {
         write: bool,
         span: Span,
     ) -> R<Option<(&'static str, &'static str)>> {
-        if self.crosses(b, place) {
-            return Ok(None);
-        }
         let path = steps(place);
-        for (root, held, kind) in &self.held {
-            if *root != place.root || (!write && *kind != ir::Resv::Exclusive) {
+        for (receiver, kind) in &self.held {
+            if receiver.root != place.root || (!write && *kind != ir::Resv::Exclusive) {
                 continue;
             }
+            let held = steps(receiver);
             let mut overlap = true;
             for (a, c) in held.iter().zip(&path) {
                 match (a, c) {
@@ -113,7 +174,10 @@ impl Lower<'_> {
                     (Step::Index(None), Step::Index(_)) | (Step::Index(_), Step::Index(None)) => {
                         return refuse(
                             span,
-                            "an access that may overlap an earlier argument at a computed index",
+                            format!(
+                                "an access that may overlap receiver `{}` at a computed index",
+                                self.receiver_name(b, receiver)
+                            ),
                         );
                     }
                     _ => {}
@@ -122,22 +186,69 @@ impl Lower<'_> {
                     break;
                 }
             }
-            if overlap && place.proj.iter().any(|p| matches!(p, Proj::Index(i) if !matches!(i.kind, ExprKind::Int(_) | ExprKind::Read(_, Use::Copy)))) {
-                return refuse(span, "a conflicting access with a computed index");
+            if !overlap {
+                // Rust cannot split borrows through Vec indexing, even at
+                // constant indices that Pilot knows are disjoint.
+                if write && held.iter().any(|p| matches!(p, Step::Index(_))) {
+                    return refuse(
+                        span,
+                        format!(
+                            "a write beside indexed receiver `{}`",
+                            self.receiver_name(b, receiver)
+                        ),
+                    );
+                }
+                continue;
             }
-            if overlap {
-                return Ok(Some(if write {
-                    ("E_ACCESS_CONFLICT", "write conflicts with an active view")
-                } else {
-                    ("E_ACCESS_CONFLICT", "read conflicts with an exclusive view")
-                }));
+            if let Some(crossing) = self.program.crossing(&b.locals[receiver.root].ty, receiver) {
+                if write && path.len() <= crossing {
+                    return refuse(
+                        span,
+                        format!(
+                            "a write to an ancestor of receiver `{}` across an object handle",
+                            self.receiver_name(b, receiver)
+                        ),
+                    );
+                }
+                // The paths inside objects are checked dynamically, including
+                // aliases with different source roots.
+                continue;
             }
+            if self.crosses(b, place) {
+                return refuse(
+                    span,
+                    format!(
+                        "an access through an object handle beneath receiver `{}`",
+                        self.receiver_name(b, receiver)
+                    ),
+                );
+            }
+            if *kind == ir::Resv::Exclusive
+                && path.iter().filter(|p| matches!(p, Step::Index(_))).count() > 1
+            {
+                return refuse(
+                    span,
+                    format!(
+                        "nested indexing beneath exclusive receiver `{}`",
+                        self.receiver_name(b, receiver)
+                    ),
+                );
+            }
+            return Ok(Some(if write {
+                ("E_ACCESS_CONFLICT", "write conflicts with an active view")
+            } else {
+                ("E_ACCESS_CONFLICT", "read conflicts with an exclusive view")
+            }));
         }
         Ok(None)
     }
 
     /// Records what argument `arg` of a call holds for the arguments after it.
-    pub(super) fn hold(&mut self, b: &Body, arg: &Expr, e: &ast::Expr) {
+    pub(super) fn hold(&mut self, arg: &Expr, e: &ast::Expr) {
+        let arg = match &arg.kind {
+            ExprKind::Reserved(_, inner) | ExprKind::ViewOf(inner) => inner,
+            _ => arg,
+        };
         let (kind, place) = match &arg.kind {
             ExprKind::BorrowMut(p) => (ir::Resv::Exclusive, p),
             ExprKind::Borrow(p)
@@ -150,9 +261,7 @@ impl Lower<'_> {
             }
             _ => return,
         };
-        if !self.crosses(b, place) {
-            self.held.push((place.root, steps(place), kind));
-        }
+        self.held.push((place.clone(), kind));
     }
 }
 

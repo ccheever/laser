@@ -1,5 +1,50 @@
 // Lockstep: native verdicts must equal Pilot's (laser-cli native.rs).
 fn divide(n: size) -> size { (1 as size) / n }
+fn second(s: string, n: size) -> string { s }
+object type Buffer = { xs: List<size> }
+
+test "copyable argument survives replacement of its list" {
+  let mut xs = ["hello"]
+  let got = second(xs[0], {
+    xs = ["y"]
+    0
+  })
+  assert got == "hello"
+}
+
+test "object field write check precedes RHS" {
+  let b = Buffer { xs: [1] }
+  let _ = b.xs.slice({
+    b.xs[0] = divide(0)
+    0
+  }, 1)
+}
+
+test "intermediate projection precedes the next index" {
+  let xs: List<List<List<u8>>> = [[[1]]]
+  let _ = xs[1][divide(0)].slice(0, 1)
+}
+
+test "conflicting write evaluates its computed index" {
+  let mut xs: List<u8> = [1]
+  let _ = xs.slice({
+    xs[divide(0)] = 1
+    0
+  }, 1)
+}
+
+test "conflicting read evaluates its computed index" {
+  let mut xs: List<size> = [1]
+  xs.push(xs[divide(0)])
+}
+
+test "conflicting write resolves intermediate bounds before its next index" {
+  let mut xs: List<List<size>> = [[1]]
+  let _ = xs.slice({
+    xs[9][divide(0)] = 1
+    0
+  }, 1)
+}
 
 test "slice start cannot write its receiver" {
   let mut xs: List<u8> = [1, 2]
