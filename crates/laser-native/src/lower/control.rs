@@ -93,10 +93,14 @@ impl Lower<'_> {
         // same as Pilot's read-then-match when no arm can touch that place.
         // Pilot reads the scrutinee; through an object handle another alias
         // could change it during an arm, so that read is a copy here too.
+        let value = place
+            .as_ref()
+            .map(|p| self.read(b, p.clone(), scrutinee))
+            .transpose()?;
         let borrow = place.as_ref().is_some_and(|p| {
             !p.ty.is_scalar()
                 && !self.crosses(b, p)
-                && !matches!(self.read(b, p.clone(), scrutinee.id).kind, ExprKind::Read(_, Use::Move))
+                && !matches!(value.as_ref().unwrap().kind, ExprKind::Read(_, Use::Move))
                 // @ref LLP 0007#q3-parser-native-performance--2026-10-23 — P50: an immutable value parameter stays put
                 && ((b.locals[p.root].hold == Hold::Ref
                     && !self.holds_object(&b.locals[p.root].ty))
@@ -114,7 +118,7 @@ impl Lower<'_> {
                 },
                 Hold::Ref,
             ),
-            Some(place) => (self.read(b, place, scrutinee.id), Hold::Owned),
+            Some(_) => (value.unwrap(), Hold::Owned),
             None => (self.expr(b, scrutinee)?, Hold::Owned),
         };
         let mut lowered = vec![];
@@ -205,7 +209,7 @@ impl Lower<'_> {
                     ty: steps[at].clone(),
                 };
                 guard = Some((handle, place.proj[at..].to_vec()));
-                (self.read(b, place, iter.id), true)
+                (self.read(b, place, iter)?, true)
             }
             Some(place) => {
                 let root = self.root_def(b, &place);

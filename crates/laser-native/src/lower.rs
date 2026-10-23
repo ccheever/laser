@@ -779,10 +779,10 @@ impl<'t> Lower<'t> {
         b.locals.len() - 1
     }
 
-    fn read(&self, b: &Body, place: Place, node: laser_core::NodeId) -> Expr {
+    fn read(&self, b: &Body, place: Place, e: &ast::Expr) -> R<Expr> {
         let use_ = if place.ty.is_scalar() {
             Use::Copy
-        } else if self.tables.moves.contains(&node)
+        } else if self.tables.moves.contains(&e.id)
             && place.proj.is_empty()
             && b.locals[place.root].hold == Hold::Owned
         {
@@ -790,10 +790,16 @@ impl<'t> Lower<'t> {
         } else {
             Use::Clone
         };
-        Expr {
+        if use_ == Use::Move && b.string_view_roots.contains(&place.root) {
+            return refuse(
+                e.span,
+                "moving string.view backing: native views cannot retain moved string storage",
+            );
+        }
+        Ok(Expr {
             ty: place.ty.clone(),
             kind: ExprKind::Read(place, use_),
-        }
+        })
     }
 
     /// A shared reference to the operand, borrowing a place when it is one.
@@ -832,7 +838,7 @@ impl<'t> Lower<'t> {
         }
         Ok(match &inner.ty {
             Ty::View(_) => match inner.kind {
-                ExprKind::Borrow(place) => self.read(b, place, e.id),
+                ExprKind::Borrow(place) => self.read(b, place, e)?,
                 ExprKind::BorrowTemp(value) => *value,
                 _ => unreachable!(),
             },
@@ -851,6 +857,7 @@ impl<'t> Lower<'t> {
     fn argument(
         &mut self,
         b: &mut Body,
+        call: &ast::Expr,
         e: &ast::Expr,
         ty: &Ty,
         hold: Hold,
@@ -903,6 +910,18 @@ impl<'t> Lower<'t> {
                     .ty(e.id)
                     .is_some_and(|t| laser_sema::is_copyable(self.tables, t))
                 {
+                    if !ty.is_scalar()
+                        && self
+                            .tables
+                            .view_loans
+                            .get(&call.id)
+                            .is_some_and(|loan| loan.backing == e.id)
+                    {
+                        return refuse(
+                            e.span,
+                            "view backing copied for a later argument: native cannot lend statement-temporary storage",
+                        );
+                    }
                     return Ok(Expr {
                         ty: ty.clone(),
                         kind: ExprKind::BorrowTemp(Box::new(self.expr(b, e)?)),
@@ -930,6 +949,9 @@ impl<'t> Lower<'t> {
 
     fn expr(&mut self, b: &mut Body, e: &ast::Expr) -> R<Expr> {
         self.note_string_view(b, e)?;
+        if matches!(e.kind, E::For { .. } | E::While { .. } | E::Loop { .. }) {
+            self.note_loop_string_views(b, e)?;
+        }
         let ty = self.node_ty(e.id, e.span)?;
         let kind = match &e.kind {
             E::Lit(lit) => match lit {

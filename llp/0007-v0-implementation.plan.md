@@ -1056,14 +1056,18 @@ requested on 2026-10-23 across sema, Pilot, C, and Rust.
 
 | P | Decision |
 |---|---|
-| P58 | `bytes` and `[]u8` iterate in order with `u8` elements and the existing backing-place iteration reservation. `string.view() -> []u8 @self` follows `bytes.view()`'s stored/escape rules. C materializes string storage through its place before exposing a view, so P51 inline bytes cannot dangle when the struct moves; Rust borrows `String`'s bytes. Native explicitly refuses computed temporary or object-aliased string backing and replacement/inout mutation after lending (conservatively for the remainder of the function), because its view does not retain Pilot's immutable payload; list push/extend preserve storage and remain supported. Prefix/suffix stripping returns an owned `Option<string>`, including empty matches. `string.slice(start: size, end: size) -> Result<string, Utf8Error>` copies a valid byte range; failures reuse `Utf8Error.InvalidAt { offset }` from `string.from_utf8`, checking invalid/reversed start before invalid end. There is no pre-existing `StringError`; this uses the existing error shape and `E_UNWRAP_ERR` on unwrap rather than adding an error type or trap code. |
+| P58 | `bytes` and `[]u8` iterate in order with `u8` elements and the existing backing-place iteration reservation. `string.view() -> []u8 @self` follows `bytes.view()`'s stored/escape rules. C materializes string storage through its place before exposing a view, so P51 inline bytes cannot dangle when the struct moves; Rust borrows `String`'s bytes. Native explicitly refuses computed temporary or object-aliased string backing, replacement/inout mutation, owner moves, and list push/extend after lending (conservatively for the remainder of the function), because its view does not retain Pilot's immutable payload and Rust cannot borrow list elements across growth. Loop backedges seed outer backing loans before checking writes. A call or method returning a view refuses an origin argument that must be copied into a statement temporary for later operands. Prefix/suffix stripping returns an owned `Option<string>`, including empty matches. `string.slice(start: size, end: size) -> Result<string, Utf8Error>` copies a valid byte range; failures reuse `Utf8Error.InvalidAt { offset }` from `string.from_utf8`, checking invalid/reversed start before invalid end. There is no pre-existing `StringError`; this uses the existing error shape and `E_UNWRAP_ERR` on unwrap rather than adding an error type or trap code. |
 
 [observed] `tests/native/string_views.lsr` and `string_substrings.lsr` are
 lockstep fixtures; matching conformance fixtures cover UTF-8, NUL, empty
 inputs, misses, ownership, and invalid byte ranges. The C
-`VIEW_ACROSS_REALLOCATION` regression includes a short literal and a computed
-short string in a list, grows the list, then reads both views; it runs with
-AddressSanitizer as well as the ordinary C build. The corpus case
+`VIEW_ACROSS_REALLOCATION` regression covers static byte storage. The C emitter
+regression `c_emitter_pins_inline_string_views_across_reallocation` uses actual
+inline string producers (`from_utf8`, `strip_prefix`, `to_string`), both direct
+views and views returned through a shared parameter, then injects growth at the
+IR boundary. Public lowering refuses that growth for both emitters. All supported
+native view fixtures and the owned-substring regressions run under AddressSanitizer
+and UndefinedBehaviorSanitizer as well as ordinary C builds. The corpus case
 `semantics/corpus/string_views_substrings.lsr` records Pilot's verdicts;
 string-library extraction remains outside the current Lean model.
 
@@ -1082,3 +1086,20 @@ their receiver definitions advance the user type numbers by eight (885→893,
 existing unlowered types including `Map` and `Handle`; this library addition
 does not claim native support for the subscription runtime. The corpus's
 three Pilot tests pass and `laser lean` names `string.view` as unsupported.
+
+
+[observed] Round 2 regression fixtures (2026-10-23) retain both reviewers' programs:
+`string_substring_owned.lsr` checks long heap-backed results from all three
+substring APIs after dropping or replacing the source. `lsr_substring` explicitly
+copies the range before optional inline compaction; the committed `lsr_buf_lit`
+already copied long strings, so that review concern is pinned without relying on
+its literal-named helper. `string_view_loop_unsupported.lsr` (plus `while` and
+unbounded-loop variants), `string_view_growth_unsupported.lsr` (plus `extend`),
+`string_view_move_unsupported.lsr` (plus push and scoped-wrapper moves), and
+`string_view_copied_argument_unsupported.lsr` (plus byte and method-receiver
+origins) pass in Pilot and require a named native refusal before either system
+compiler. `string_view_inline_growth_unsupported.lsr` preserves the three inline
+producers verbatim; its shared-parameter variant has the same refusal.
+`string_view_inline.lsr` checks those producers in Pilot/C/Rust and supplies the
+C emitter regression's typed IR before growth is inserted. These refusals bound
+P58's native support; they change no Pilot semantics.

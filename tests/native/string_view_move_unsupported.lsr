@@ -1,0 +1,10 @@
+// Native: E_UNSUPPORTED moving string.view backing
+// Pilot: passed
+value type Rec = { text: string, xs: List<u8> }
+fn eat(own r: Rec) -> size { r.xs.len() }
+test "view outlives moved owner" {
+  let r = Rec { text: "a".concat("b"), xs: [] }
+  let v = r.text.view()
+  let n = eat(r)
+  assert v[0] == 97 as u8
+}

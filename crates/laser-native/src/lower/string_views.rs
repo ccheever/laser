@@ -71,14 +71,44 @@ impl Lower<'_> {
         }
     }
 
-    pub(super) fn refuse_string_view_write(&self, b: &Body, e: &ast::Expr) -> R<()> {
-        if self
-            .syntax_root(b, e)
+    // A later iteration may still hold a view created after a write in the
+    // source order. Seed loans of outer locals before lowering any loop part;
+    // loop-local backing is recorded normally once its binding is available.
+    pub(super) fn note_loop_string_views(&self, b: &mut Body, e: &ast::Expr) -> R<()> {
+        let mut backings = HashSet::new();
+        let mut result = Ok(());
+        walk(e, &mut |node| {
+            if let Some(loan) = self.tables.view_loans.get(&node.id) {
+                match self.node_ty(loan.backing, node.span) {
+                    Ok(ty) if self.contains_string(&ty, &mut HashSet::new()) => {
+                        backings.insert(loan.backing);
+                    }
+                    Err(err) => result = Err(err),
+                    _ => {}
+                }
+            }
+        });
+        result?;
+        walk(e, &mut |node| {
+            if backings.contains(&node.id) {
+                if let Some(root) = self.syntax_root(b, node) {
+                    b.string_view_roots.insert(root);
+                }
+            }
+        });
+        Ok(())
+    }
+
+    pub(super) fn has_string_view(&self, b: &Body, e: &ast::Expr) -> bool {
+        self.syntax_root(b, e)
             .is_some_and(|root| b.string_view_roots.contains(&root))
-        {
+    }
+
+    pub(super) fn refuse_string_view_write(&self, b: &Body, e: &ast::Expr) -> R<()> {
+        if self.has_string_view(b, e) {
             return refuse(
                 e.span,
-                "replacing string.view backing: native views cannot retain replaced string storage (list push/extend remain supported)",
+                "replacing string.view backing: native views cannot retain replaced string storage",
             );
         }
         Ok(())

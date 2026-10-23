@@ -248,7 +248,12 @@ __attribute__((unused)) static bool lsr_str_boundary(lsr_buf *s, uint64_t i) {
     return i <= s->len && (i == s->len || (buf_data(s)[i] & 0xc0) != 0x80);
 }
 __attribute__((unused)) static lsr_buf lsr_substring(lsr_buf *s, uint64_t start, uint64_t end) {
-    return start == end ? (lsr_buf){0} : lsr_buf_lit((const char *)buf_data(s) + start, end - start);
+    if (start == end) return (lsr_buf){0};
+    /* Substrings own their bytes even when the source is heap-backed. */
+    lsr_buf range = { .ptr = buf_data(s) + start, .len = end - start, .cap = 0 };
+    lsr_buf result = copy_buf(&range);
+    lsr_compact_string(&result);
+    return result;
 }
 /* UTF-8 validation with the first bad offset, as Pilot's `string.from_utf8`. */
 __attribute__((unused)) static bool lsr_utf8(const uint8_t *s, uint64_t n, uint64_t *bad) {
