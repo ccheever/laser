@@ -13,7 +13,7 @@ arm; the harness is part of the deliverable.
 A watch on query `q` issues `GET q` against the client's origin and waits
 for a response. A `200` response body is a UTF-8 text of lines ending in
 `\n`: the first line `seq=N` (N a non-negative integer), then zero or more
-lines `row=KEY` with a non-empty KEY. Anything else (bad UTF-8, a missing
+lines `row=KEY` with a non-empty KEY that contains no `;`. Anything else (bad UTF-8, a missing
 trailing newline, a header that is not `seq=`, a negative or non-numeric
 seq, a line that is not `row=`, an empty key) is a **decode failure**: the
 response is ignored and the watch fetches again. A non-`200` status is
