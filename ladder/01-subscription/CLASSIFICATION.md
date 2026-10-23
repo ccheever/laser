@@ -195,6 +195,27 @@ Not counted: [observed] the `as u8` / `as i64` literal casts at B:25, B:28, B:36
 elsewhere. K:41 compares `byte == 0` without a cast, so the casts are authoring noise in the
 baseline, not a current-toolchain symptom [inferred].
 
+### 3.1 Recount on the 2026-10-23 evening toolchain (after Builds 1–3)
+
+[observed] Probed with `laser test` on main at 9042d31 (probe package in the
+session's scratch; one test per symptom asking for the direct form):
+
+| Symptom | Direct form tried | Result | Count |
+|---|---|---|---|
+| K:39, B:34 copy (`s.bytes().to_list()` to iterate) | `for b in s.bytes()` | refused, `expected iterable, found bytes`; `for b in s.bytes().view()` passes, removing the list copy but not the `bytes()` copy | still 1 each, reduced |
+| S:327-330 workaround (prefix drop by round trip) | `line.strip_prefix("seq=")`, `line.slice(4, 6)` | refused, `string has no method strip_prefix` / `slice` | still 1 |
+| D:105-107 workaround (`as_bytes` helper to reach `[]u8`) | pass a `List<u8>` to a `[]u8` parameter directly | passes | **cured**: the helper is now unnecessary |
+| D:106 copy, S:303 copy, S:112-119 plumbing, S:143, S:150-166 | not probed (no landed change targets them) | — | unchanged |
+
+Totals after the recount: S 5, K 1, B 1, D 2 (was 3). [inferred] Two
+bounded library candidates fall out, for the next bounded lane rather than a
+panel: iterate a string's bytes without copying (make `bytes` or a
+string-byte view iterable), and a string prefix/slice operation that
+returns a view, which would cure K:39, B:34, and S:327-330 together. The D
+cure came from the Q2/parser-native work's receiver materialization rules,
+not from a change aimed at it; the recount, not the change record, is what
+catches that.
+
 ## 4. Not decided by reading, and what would decide it
 
 1. Whether default-mode `string`/`bytes` parameters and duplications copy physically (S:92 `origin`,
