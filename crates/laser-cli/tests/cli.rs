@@ -370,7 +370,8 @@ fn native_build_requires_main_and_diagnoses_reached_unsupported_code() {
     assert!(!dir.0.join("target/native/tests-c").exists());
     std::fs::write(
         path,
-        "fn helper() { let xs = [1, 2].slice(0, 1) }\nfn main(caps: Caps) { helper() }\n",
+        // A closure value: the checker accepts it and the native target does not lower it yet.
+        "fn helper() -> i53 {\n  let f = |x: i53| x + 1\n  f(1)\n}\nfn main(caps: Caps) {\n  let _ = helper()\n}\n",
     )
     .unwrap();
     let result = laser(&["build", dir.0.to_str().unwrap(), "--target", "native"]);
@@ -379,7 +380,7 @@ fn native_build_requires_main_and_diagnoses_reached_unsupported_code() {
         lines(&result.stdout)
             .iter()
             .any(|r| field(r, "code") == "E_UNSUPPORTED"
-                && field(r, "message").contains("list.slice"))
+                && field(r, "message").contains("does not yet lower"))
     );
 }
 
