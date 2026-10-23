@@ -1493,6 +1493,79 @@ compiler whose generated C allocates a tree where the Rust author wrote a
 stream is a bounded gap or a directional one is the retrospective 2
 question, and it goes to the panel with D1 and C13.
 
+### Build 3 — 2026-10-23, Pilot's per-call cost: 5× on deep recursion, behavior unchanged
+
+[observed] **Scope.** The lane (`lane-pilot-speed`, Sol at xhigh, 127
+minutes, 29.1 M input tokens of which 28.5 M cached, 122 K output) was given
+the parser author's depth probes as acceptance and told to make Pilot's
+calls cheaper without changing any observable behavior or redesigning the
+baton-thread scheduler. Its instrumented profile of the 1,000-depth probe
+put 36% in argument reads and 22% in function setup. One representation
+decision, LLP 0007 P57 (the lane wrote P50; renumbered on landing behind
+the perf lane's P50–P56): checked lexical addresses, frame layouts,
+parameter modes and dense node facts are computed when a program loads;
+checked locals live in frame slots and cleared frames are recycled; function
+declarations are shared; logical list copies share storage and detach
+before every write (copy-on-write); test programs share their loaded code
+and tables. Snapshots, reservations, heap identities, traversal order,
+contracts, trace evidence, traps, and cleanup are stated unchanged.
+
+[observed] **Acceptance**, lane: 626 workspace tests, native lockstep,
+conformance goldens, `npm run check`; all 856 example trace records
+identical except timings; all 166 verification-corpus verdicts unchanged
+(including the D1 divergence and two unknowns). Orchestrator, same hour,
+main's binary against the lane's, median of 3 wall:
+
+| `laser test`, wall, median | main (0c968a2) | Build 3 |
+|---|---|---|
+| parser arm, 46 tests (3 runs, load about 136) | 5,420 ms | 2,324 ms |
+| lane's depth probes 200/500/1,000 (3 runs) | 4,388 ms | 1,323 ms |
+| subscription example, 15 tests (7 interleaved runs, load about 111) | 552 ms | 356 ms |
+| key encoder example, 8 tests (7 interleaved) | 332 ms | 225 ms |
+
+Trace records for all five examples (861 records) are identical between
+the two binaries once timings are stripped, and the four ladder suites
+(baseline, subscription, lexer, parser) pass unchanged under the new
+evaluator.
+
+The lane's own paired medians: depth 1,000 probe 2,221 → 497 ms, all three
+probes 4,040 → 781 ms (5.2×), the subscription example 113 → 57 ms. The
+10× target was not met; the lane's remaining profile is expression
+bookkeeping and dispatch, and cold checking costs about 90–100 ms per run.
+The author's 13.5-minute figure is not reproduced here: the author's probe
+package was not archived (only the diary and result), and the lane's
+probes, which the parser refuses above depth 100, are the acceptance that
+was supplied.
+
+[observed] **Review**, two families (Pilot is the reference executor, so
+the native rule's sizing applied). Sol (xhigh) reported one Pilot finding
+and two about the benchmark harness: the first, that the single-name
+binding shortcut could change the verdict for a parameter named `None`
+between captured and uncaptured evaluation, did not reproduce (the
+orchestrator's probe passes identically on both evaluators); the other two
+are defects in the parser arm's lexer, a program the harness copied, and are
+noted in `ladder/04-parser/NOTES.md` for a later rung's withheld fixtures.
+Grok answered within its cap for the first time this build, with four
+findings about the fast path skipping schema or type-argument setup and
+about the shared test batch; the probes for the two constructible ones (a
+schema-bearing record encoded through a path call; an incomplete test
+followed by checked tests) pass identically on both evaluators, and the
+five examples' identical records cover the generic paths. A fresh Fable
+reviewer traced each representation change to the code it replaces and
+found none that alters a trace, verdict, or trap for a program that parses:
+a latent panic on duplicate node ids reachable only from hand-built
+fixtures, the positional pairing of test reports with checked tests (an
+invariant that holds and is now the harness's to keep), and a performance
+note that builtins taking the list by mutable reference detach shared
+storage even for reads, which is where a second Pilot build would start.
+Landed on `main` after the full gate (628 tests).
+
+[inferred] **What this is.** The tooling set-aside of §9.6 in action: the
+one wall outlier in the parser change tasks was Pilot's, not the language's,
+and a day's build takes most of it back without touching semantics. The
+change-task wall ratio for T1 should be re-read with this evaluator before
+the stop verdict uses it; until then T1 stands at 2.76× with this caveat.
+
 ## 11. Panel review and disposition — 2026-10-23
 
 [observed] The first draft went to the panel the day it was written. Astra
