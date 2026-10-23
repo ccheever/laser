@@ -48,6 +48,6 @@ native panic; the Laser program itself was green at nine minutes.
 | B3 | Bug | The native lowering must not panic on a checked program; the lexer must build natively or be refused with a named construct | F3 | capability (native lexer); diagnostics_hit | None |
 | C15 | Bounded | `caps.fs.read_dir` under `laser run` resolves a relative path against the working directory, or its error says that paths must be absolute and why | F4 | lookups | None |
 | C16 | Bounded | Guide: `console.print` writes exactly its argument; consider `println` in the prelude (one item) | F5 | lookups | One prelude item, justified by every program that prints lines |
-| Q2 | Build queue | Whatever the lane leaves refused for the lexer natively (see the record) | F3 | capability | — |
+| Q2 | Build queue | What the lexer needs natively, in the order the lane's probes found it: `f64` (`Float(F64)` in enum payloads and arithmetic), `string.split`, `string.starts_with`, `string.ends_with`, `list.last`, `list.pop`, the `Number` lexeme type and JSON `Value`, `env.get`, and the `Dir` filesystem capability | F3; the lane's probes after the panic fix | capability (native lexer: 0 of 23 goldens today) | Ahead of generics in the queue: a compiler-shaped program is blocked on strings and floats before anything else |
 
 Directional: none. Carried: C5, C6, C7, C13 (to the rung 3 retrospective).
