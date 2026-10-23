@@ -131,6 +131,8 @@ mod host {
         for emitter in [Emitter::C, Emitter::Rust] {
             let work = dir.join(emitter.name());
             std::fs::create_dir_all(work.join("root/sub")).unwrap();
+            std::fs::create_dir_all(work.join("root/a/b")).unwrap();
+            std::fs::create_dir_all(work.join("root/a-b")).unwrap();
             std::fs::create_dir_all(work.join("outside")).unwrap();
             std::fs::write(work.join("root/source"), "inside").unwrap();
             std::fs::write(work.join("root/sub/secret"), "inside").unwrap();
@@ -221,6 +223,17 @@ int main(void) {
     lsr_buf root = lsr_buf_lit(getenv("HOST_ROOT"), strlen(getenv("HOST_ROOT")));
     lsr_host_result acquired = lsr_read_dir(&root);
     assert(acquired.error == -1);
+    char nested_path[8192], sibling_path[8192];
+    snprintf(nested_path, sizeof nested_path, "%s/a/b", getenv("HOST_ROOT"));
+    snprintf(sibling_path, sizeof sibling_path, "%s/a-b", getenv("HOST_ROOT"));
+    lsr_buf nested_name = lsr_buf_lit(nested_path, strlen(nested_path));
+    lsr_buf sibling_name = lsr_buf_lit(sibling_path, strlen(sibling_path));
+    lsr_host_result nested = lsr_read_dir(&nested_name), sibling = lsr_read_dir(&sibling_name);
+    assert(nested.error == -1 && sibling.error == -1);
+    assert(cmp_lsr_dir(&nested.dir, &sibling.dir) > 0);
+    assert(cmp_lsr_dir(&sibling.dir, &nested.dir) < 0);
+    drop_lsr_dir(&nested.dir); drop_lsr_dir(&sibling.dir);
+    drop_buf(&nested_name); drop_buf(&sibling_name);
     lsr_dir *dir = clone_lsr_dir(&acquired.dir);
     drop_lsr_dir(&acquired.dir);
     assert(rename(getenv("HOST_ROOT"), getenv("HOST_PINNED")) == 0);
@@ -261,6 +274,10 @@ enum E_prelude_FsError { NotFound, Denied, Exists, Escapes, NotADirectory, Io(St
 fn main() {
     let root = std::env::var("HOST_ROOT").unwrap();
     let dir = host::read_dir(&root).unwrap();
+    let nested = host::read_dir(&format!("{root}/a/b")).unwrap();
+    let sibling = host::read_dir(&format!("{root}/a-b")).unwrap();
+    assert!(nested > sibling);
+    assert!(sibling < nested);
     let copy = dir.clone();
     drop(dir);
     std::fs::rename(&root, std::env::var_os("HOST_PINNED").unwrap()).unwrap();

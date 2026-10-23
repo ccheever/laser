@@ -473,12 +473,55 @@ mod tests {
         let data_dir = dir.join("target/data");
         std::fs::create_dir_all(&data_dir).unwrap();
         std::fs::write(data_dir.join("source"), data).unwrap();
+        struct RestoreSearch(std::path::PathBuf);
+        impl Drop for RestoreSearch {
+            fn drop(&mut self) {
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::PermissionsExt;
+                    let _ =
+                        std::fs::set_permissions(&self.0, std::fs::Permissions::from_mode(0o755));
+                }
+            }
+        }
+        let _restore = RestoreSearch(data_dir.join("search-only"));
         let mut text = std::fs::read_to_string(root.join("tests/native/host.lsr"))
             .unwrap()
-            .replace("/__native_fixture_root__", data_dir.to_str().unwrap());
+            .replace("/__native_fixture_root__", data_dir.to_str().unwrap())
+            .replace(
+                "__native_eloop_message__",
+                &std::io::Error::from_raw_os_error(if cfg!(target_os = "macos") { 62 } else { 40 })
+                    .to_string(),
+            );
         #[cfg(unix)]
         {
-            use std::os::unix::fs::symlink;
+            use std::os::unix::fs::{PermissionsExt, symlink};
+            std::fs::create_dir_all(data_dir.join("search-only")).unwrap();
+            std::fs::write(data_dir.join("search-only/source"), "searchable").unwrap();
+            std::fs::set_permissions(
+                data_dir.join("search-only"),
+                std::fs::Permissions::from_mode(0o111),
+            )
+            .unwrap();
+            std::fs::create_dir_all(data_dir.join("a/b")).unwrap();
+            std::fs::create_dir_all(data_dir.join("a-b")).unwrap();
+            let limit = if cfg!(target_os = "macos") { 32 } else { 40 };
+            for (name, count) in [("below-limit", limit - 1), ("above-limit", limit + 1)] {
+                for i in 0..count {
+                    let link = if i == 0 {
+                        name.into()
+                    } else {
+                        format!("{name}-{i}")
+                    };
+                    let target = if i + 1 == count {
+                        "source".into()
+                    } else {
+                        format!("{name}-{}", i + 1)
+                    };
+                    symlink(target, data_dir.join(link)).unwrap();
+                }
+            }
+            symlink("../missing", data_dir.join("dangling-escape")).unwrap();
             std::fs::write(dir.join("target/outside"), "outside").unwrap();
             std::fs::create_dir_all(dir.join("target/outside-dir")).unwrap();
             std::fs::write(dir.join("target/outside-dir/secret"), "outside").unwrap();
@@ -504,13 +547,26 @@ mod tests {
             );
             text = text.replace("// HOST_LINK_CHECKS", &checks);
         }
-        std::fs::write(dir.join("main.lsr"), text).unwrap();
+        std::fs::write(dir.join("main.lsr"), &text).unwrap();
         let c = load(dir.to_str().unwrap()).unwrap();
-        assert_eq!(c.errors(), 0);
+        assert_eq!(c.errors(), 0, "{:?} {:?}", c.parse_diags, c.check_diags);
         let mut diags = laser_core::diag::Diagnostics::new();
         let pilot = laser_pilot::run_main(&c.files, c.tables.as_ref().unwrap(), &mut diags);
         assert_eq!(pilot.status, "ok", "{:?}", diags.items);
         assert_eq!(pilot.stdout, data);
+        // Pilot and native share the checker: the pair has no language-level
+        // ordering verdict. Keep that refusal while testing the runtime byte
+        // comparison directly in laser-native's host regression.
+        std::fs::write(dir.join("main.lsr"), text.replace("// ORDER: ", "")).unwrap();
+        let order = load(dir.to_str().unwrap()).unwrap();
+        assert!(order.errors() > 0);
+        assert!(
+            order.check_diags.items.iter().any(|d| {
+                d.code == "E_MISSING_BOUND" && d.message == "Dir requires trait bound Ord"
+            }),
+            "{:?}",
+            order.check_diags
+        );
         for emitter in [Emitter::C, Emitter::Rust] {
             let built = native(
                 &c,

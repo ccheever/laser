@@ -1,6 +1,31 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <unistd.h>
+#include <limits.h>
+
+#if defined(O_SEARCH)
+#define LSR_SEARCH O_SEARCH
+#elif defined(O_PATH)
+#define LSR_SEARCH O_PATH
+#elif defined(__linux__)
+/* O_PATH is hidden by strict X/Open feature selection; its Linux ABI is fixed. */
+#define LSR_SEARCH 010000000
+#else
+#define LSR_SEARCH O_RDONLY
+#endif
+static unsigned lsr_symlink_limit(void) {
+#ifdef SYMLOOP_MAX
+    return SYMLOOP_MAX;
+#elif defined(_SC_SYMLOOP_MAX)
+    long limit = sysconf(_SC_SYMLOOP_MAX);
+    if (limit > 0) return (unsigned)limit;
+#endif
+#ifdef __APPLE__
+    return 32;
+#else
+    return 40;
+#endif
+}
 
 typedef struct { uint64_t rc; int fd; char *path; } lsr_dir;
 typedef struct { int error; lsr_buf value, message; lsr_dir *dir; } lsr_host_result;
@@ -56,13 +81,13 @@ static int cmp_lsr_dir(lsr_dir **a, lsr_dir **b) {
 /* Canonical spelling is used only at acquisition and for absolute link text.
  * Walking it without following links closes the acquisition check/open hole. */
 static int lsr_open_root(char *path) {
-    int fd = open("/", O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    int fd = open("/", LSR_SEARCH | O_DIRECTORY | O_CLOEXEC);
     if (fd < 0) return -1;
     char *part = path + 1;
     while (*part) {
         char *end = strchr(part, '/');
         if (end) *end = 0;
-        int next = openat(fd, part, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+        int next = openat(fd, part, LSR_SEARCH | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
         int err = errno;
         if (end) *end = '/';
         close(fd);
@@ -143,7 +168,7 @@ static lsr_host_result lsr_dir_read(lsr_dir **base, lsr_buf *name) {
     int *dirs = lsr_grow(NULL, &cap, 1, sizeof(int));
     dirs[0] = (*base)->fd;
     depth = 0;
-    unsigned links = 0;
+    unsigned links = 0, limit = lsr_symlink_limit();
     char *todo = relative;
     lsr_host_result r;
     for (;;) {
@@ -161,7 +186,7 @@ static lsr_host_result lsr_dir_read(lsr_dir **base, lsr_buf *name) {
             if (!depth) { r = lsr_host_error(3); break; }
             close(dirs[depth--]);
         } else {
-            int fd = openat(dirs[depth], part, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | (end ? O_DIRECTORY : 0));
+            int fd = openat(dirs[depth], part, O_NOFOLLOW | O_CLOEXEC | (end ? LSR_SEARCH | O_DIRECTORY : O_RDONLY));
             if (fd >= 0) {
                 if (!end) { r = lsr_read_fd(fd); break; }
                 dirs = lsr_grow(dirs, &cap, depth + 2, sizeof(int));
@@ -172,7 +197,13 @@ static lsr_host_result lsr_dir_read(lsr_dir **base, lsr_buf *name) {
                 // another process replaces it: the text is walked without authority.
                 char *target = lsr_readlink(dirs[depth], part);
                 if (!target) { r = lsr_host_io(err); break; }
-                if (++links > 40) { free(target); r = lsr_host_io(ELOOP); break; }
+                if (++links > limit) { free(target); r = lsr_host_io(ELOOP); break; }
+                /* A dangling leaf follows Pilot's NotFound fallback, even when
+                 * its target text escapes. This probe never opens file contents
+                 * or grants authority to the subsequent no-follow walk. */
+                if (faccessat(dirs[depth], part, F_OK, 0) < 0) {
+                    int err = errno; free(target); r = lsr_host_io(err); break;
+                }
                 char *suffix = target;
                 if (*target == '/') {
                     size_t root_len = strlen((*base)->path);

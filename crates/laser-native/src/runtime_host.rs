@@ -21,8 +21,21 @@ mod host {
         all(target_os = "linux", target_arch = "riscv64")
     )))]
     compile_error!("native host directory resolution requires a supported Unix openat ABI");
+    // Darwin O_SEARCH and Linux O_PATH require search permission, not directory
+    // read permission. O_DIRECTORY still prevents O_PATH from pinning a symlink.
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    const SEARCH: c_int = 0x40000000;
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    const SEARCH: c_int = 0x200000;
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    const AT_FDCWD: c_int = -2;
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    const AT_FDCWD: c_int = -100;
     extern "C" {
         fn openat(fd: c_int, name: *const c_char, flags: c_int, ...) -> c_int;
+        fn faccessat(fd: c_int, name: *const c_char, mode: c_int, flags: c_int) -> c_int;
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
+        fn sysconf(name: c_int) -> std::os::raw::c_long;
         fn readlinkat(fd: c_int, name: *const c_char, buf: *mut c_char, size: usize) -> isize;
     }
     #[derive(Clone, Debug)]
@@ -31,7 +44,7 @@ mod host {
         fn eq(&self, other: &Self) -> bool { self.path == other.path }
     }
     impl PartialOrd for Dir {
-        fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> { self.path.partial_cmp(&other.path) }
+        fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> { self.path.as_os_str().as_bytes().partial_cmp(other.path.as_os_str().as_bytes()) }
     }
     fn io(e: std::io::Error) -> Error {
         match e.kind() {
@@ -45,7 +58,7 @@ mod host {
     fn open(parent: &File, name: &[u8], directory: bool) -> std::io::Result<File> {
         let name = CString::new(name)?;
         // Each syscall sees exactly one component. Never reopen a checked path by name.
-        let fd = unsafe { openat(parent.as_raw_fd(), name.as_ptr(), FLAGS.0 | FLAGS.2 | if directory { FLAGS.1 } else { 0 }) };
+        let fd = unsafe { openat(parent.as_raw_fd(), name.as_ptr(), FLAGS.0 | FLAGS.2 | if directory { FLAGS.1 | SEARCH } else { 0 }) };
         if fd < 0 { Err(std::io::Error::last_os_error()) }
         else { Ok(unsafe { File::from_raw_fd(fd) }) }
     }
@@ -54,7 +67,9 @@ mod host {
         let path = std::fs::canonicalize(path).map_err(io)?;
         // The canonical spelling is used only at acquisition and to interpret absolute
         // symlinks. Pin it with a no-follow walk so acquisition cannot reopen a swapped link.
-        let mut root = File::open("/").map_err(io)?;
+        let fd = unsafe { openat(AT_FDCWD, b"/\0".as_ptr().cast(), FLAGS.1 | FLAGS.2 | SEARCH) };
+        if fd < 0 { return Err(io(std::io::Error::last_os_error())); }
+        let mut root = unsafe { File::from_raw_fd(fd) };
         for part in path.as_os_str().as_bytes().split(|b| *b == b'/').filter(|p| !p.is_empty()) {
             root = open(&root, part, true).map_err(io)?;
         }
@@ -82,11 +97,22 @@ mod host {
             text.resize(text.len() * 2, 0);
         }
     }
+    fn symlink_limit() -> usize {
+        #[cfg(any(target_os = "macos", target_os = "ios"))]
+        {
+            // Darwin's _SC_SYMLOOP_MAX; -1 means indeterminate.
+            let limit = unsafe { sysconf(120) };
+            if limit > 0 { limit as usize } else { 32 }
+        }
+        #[cfg(any(target_os = "linux", target_os = "android"))]
+        { 40 }
+    }
     pub fn read(base: &Dir, name: &String) -> Result<Vec<u8>, Error> {
         let relative = relative(name)?;
         let mut todo: VecDeque<Vec<u8>> = relative.as_bytes().split(|b| *b == b'/').map(<[u8]>::to_vec).collect();
         let mut dirs = vec![base.root.clone()];
         let mut links = 0;
+        let limit = symlink_limit();
         while let Some(part) = todo.pop_front() {
             if part.is_empty() || part == b"." { continue; }
             if part == b".." {
@@ -107,7 +133,14 @@ mod host {
                     // between these calls can change the text, but cannot grant authority.
                     let mut target = match link(parent, &part) { Ok(t) => t, Err(_) => return Err(io(e)) };
                     links += 1;
-                    if links > 40 { return Err(io(std::io::Error::from_raw_os_error(FLAGS.3))); }
+                    if links > limit { return Err(io(std::io::Error::from_raw_os_error(FLAGS.3))); }
+                    // Pilot falls back to reading a dangling leaf rather than
+                    // classifying its unresolvable target as an escape. F_OK only
+                    // probes existence; successful reads still use our no-follow walk.
+                    let name = CString::new(part).map_err(|e| io(e.into()))?;
+                    if unsafe { faccessat(parent.as_raw_fd(), name.as_ptr(), 0, 0) } < 0 {
+                        return Err(io(std::io::Error::last_os_error()));
+                    }
                     if target.starts_with(b"/") {
                         let root = base.path.as_os_str().as_bytes();
                         if root == b"/" { target.remove(0); }

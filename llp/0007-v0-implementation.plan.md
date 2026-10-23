@@ -757,6 +757,21 @@ the component walk on Darwin and Linux; Rust declares libc directly, with
 explicit Darwin and Linux/Android x86/ARM flags (also Linux RISC-V64), and
 refuses unlisted ABIs rather than using guessed constants.
 
+[observed] Round 3 retains search-only directory descriptors (`O_SEARCH` on
+Darwin, `O_PATH | O_DIRECTORY` on Linux), so readable leaves beneath mode
+0111 directories remain readable. Symlink expansion follows the platform's
+limit (Darwin's `_SC_SYMLOOP_MAX`, with 32 as fallback; Linux 40). A
+`faccessat(F_OK)` probe from the held parent classifies dangling links before
+expanding their text: `link -> ../missing` returns `NotFound`, matching Pilot.
+The probe grants no file-content access; every content open still uses the
+no-follow descriptor walk. `host.lsr` and its CLI harness compare these cases
+against Pilot first, including chains one below and one above the platform
+limit. The Rust runtime compares canonical spelling bytes, matching C for
+`a/b` versus `a-b`; the direct runtime regressions exercise that pair. A Laser
+ordering expression over those directories remains refused by the shared
+checker (`E_MISSING_BOUND`: `Dir` has no `Ord`), also covered by the host
+harness; this change adds no language-level `Dir` ordering.
+
 [observed] The fresh checkout held only the five handwritten lexer tests. The
 rung's SPEC requires copying `fixtures/goldens.lsr` unchanged into the package;
 that copy restores its intended 28 Pilot tests. Both standalone native binaries
