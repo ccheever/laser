@@ -1,0 +1,1 @@
+{"output": "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/raw/integrated-development-1/guard9.proof.json", "status": "checked", "goals": {"G01": "proved", "G02": "counterexample", "G03": "dependency-unproved", "G04": "proved", "G05": "counterexample", "G06": "proved", "G07": "proved"}}

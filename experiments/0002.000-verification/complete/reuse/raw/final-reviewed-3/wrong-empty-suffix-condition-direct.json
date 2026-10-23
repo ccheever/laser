@@ -1,0 +1,178 @@
+{
+  "schema": "laser-real-reuse-report-v1",
+  "route": "direct",
+  "queries": [
+    {
+      "name": "structure.arbitrary-prefix-and-suffix",
+      "status": "proved",
+      "dependencies": [],
+      "wall_seconds": 0.042352708,
+      "cpu_seconds": 0.04235,
+      "seed": 17,
+      "timeout_ms": 10000,
+      "smt2_sha256": "d9f7b6bdde04b03320884a531e3e33f1b411089adfc87de2435115f216a401da",
+      "smt2_bytes": 5651,
+      "statistics": "(:added-eqs                 8806\n :arith-assert-diseq        3197\n :arith-assert-lower        5666\n :arith-assert-upper        2867\n :arith-assume-eqs          5\n :arith-bound-prop          358\n :arith-conflicts           10\n :arith-eq-adapter          464\n :arith-fixed-eqs           1253\n :arith-num-rows            85\n :arith-offset-eqs          979\n :arith-pivots              130\n :arith-row-summations      1157\n :arith-tableau-max-columns 128\n :arith-tableau-max-rows    85\n :binary-propagations       43681\n :bv-bit2core               8109\n :bv-dynamic-diseqs         132\n :bv->core-eq               497\n :conflicts                 1012\n :decisions                 17564\n :del-clause                9110\n :final-checks              37\n :interface-eqs             5\n :lazy-quant-instantiations 41\n :max-generation            20\n :max-memory                20.45\n :memory                    17.63\n :minimized-lits            1690\n :mk-bool-var               7411\n :mk-clause                 10478\n :mk-clause-binary          2495\n :num-allocs                2577550\n :num-checks                1\n :propagations              64560\n :quant-instantiations      300\n :restarts                  14\n :rlimit-count              380862\n :time                      0.04)"
+    },
+    {
+      "name": "structure.prefix-shorter-than-atom",
+      "status": "proved",
+      "dependencies": [],
+      "wall_seconds": 0.0007238329999999793,
+      "cpu_seconds": 0.0007310000000000094,
+      "seed": 17,
+      "timeout_ms": 10000,
+      "smt2_sha256": "6b8eb6a40ee429fe7db8e88138aab46396a9e2c52ed8b211cd3c8106e7795377",
+      "smt2_bytes": 3111,
+      "statistics": "(:arith-eq-adapter          8\n :arith-num-rows            1\n :arith-tableau-max-columns 4\n :arith-tableau-max-rows    1\n :conflicts                 1\n :max-memory                20.45\n :memory                    17.65\n :mk-bool-var               124\n :mk-clause                 7\n :mk-clause-binary          28\n :num-allocs                3847731\n :num-checks                1\n :rlimit-count              384167)"
+    },
+    {
+      "name": "structure.atom-below-prefix-end",
+      "status": "proved",
+      "dependencies": [],
+      "wall_seconds": 0.0014895000000000047,
+      "cpu_seconds": 0.001498000000000027,
+      "seed": 17,
+      "timeout_ms": 10000,
+      "smt2_sha256": "1715e2efed542138ee8951f9c35d13e707fa52b60c3947f8b215bf5890785c09",
+      "smt2_bytes": 3359,
+      "statistics": "(:arith-assert-lower        1\n :arith-num-rows            2\n :arith-row-summations      1\n :arith-tableau-max-columns 7\n :arith-tableau-max-rows    2\n :conflicts                 1\n :final-checks              1\n :max-generation            10\n :max-memory                20.45\n :memory                    17.61\n :mk-bool-var               2\n :num-allocs                6087572\n :num-checks                1\n :quant-instantiations      1\n :restarts                  1\n :rlimit-count              389051\n :solve-eqs-elim-vars       1\n :solve-eqs-steps           1\n :time                      0.00)"
+    },
+    {
+      "name": "structure.suffix-loop-capacity",
+      "status": "proved",
+      "dependencies": [],
+      "wall_seconds": 0.0011189159999999976,
+      "cpu_seconds": 0.0011339999999999961,
+      "seed": 17,
+      "timeout_ms": 10000,
+      "smt2_sha256": "d9f40a27c377335e38fd11e7efc11aa44dd6a436a38a66d304187acdb25863a0",
+      "smt2_bytes": 730,
+      "statistics": "(:arith-conflicts     1\n :arith-lower         2\n :arith-make-feasible 1\n :arith-max-columns   10\n :arith-max-rows      3\n :arith-upper         4\n :conflicts           1\n :max-memory          20.45\n :memory              18.29\n :mk-bool-var         6\n :num-allocs          8033803\n :num-checks          1\n :rlimit-count        389738\n :solve-eqs-elim-vars 1\n :solve-eqs-steps     4\n :time                0.00)"
+    },
+    {
+      "name": "structure.suffix-loop-termination",
+      "status": "proved",
+      "dependencies": [],
+      "wall_seconds": 0.000872958000000007,
+      "cpu_seconds": 0.0008830000000000227,
+      "seed": 17,
+      "timeout_ms": 10000,
+      "smt2_sha256": "f5cfcf77c118750fbfc374a28d05b09334c109b8f8642621cf64fa9cad3fbc4b",
+      "smt2_bytes": 408,
+      "statistics": "(:conflicts    1\n :max-memory   20.45\n :memory       18.29\n :mk-bool-var  3\n :num-allocs   10972719\n :num-checks   1\n :rlimit-count 390096)"
+    },
+    {
+      "name": "structure.suffix-loop-invariant-entry",
+      "status": "proved",
+      "dependencies": [],
+      "wall_seconds": 0.00021820799999999752,
+      "cpu_seconds": 0.00024199999999999222,
+      "seed": 17,
+      "timeout_ms": 10000,
+      "smt2_sha256": "e54ccbd65b5017a04abfe125f77f901a6f519465a79101633d5e412504d7b7e2",
+      "smt2_bytes": 909,
+      "statistics": "(:max-memory   20.45\n :memory       17.59\n :num-allocs   12912685\n :num-checks   1\n :rlimit-count 390398)"
+    },
+    {
+      "name": "structure.suffix-loop-invariant-step",
+      "status": "proved",
+      "dependencies": [],
+      "wall_seconds": 0.001187957999999989,
+      "cpu_seconds": 0.0011929999999999996,
+      "seed": 17,
+      "timeout_ms": 10000,
+      "smt2_sha256": "d3e8fe5ed3225f5fd2e8211fc090bc67c048dff9d848c695391e9f404d3cb168",
+      "smt2_bytes": 2197,
+      "statistics": "(:added-eqs                 32\n :arith-assert-diseq        2\n :arith-assert-lower        22\n :arith-assert-upper        7\n :arith-bound-prop          7\n :arith-conflicts           2\n :arith-eq-adapter          7\n :arith-fixed-eqs           1\n :arith-num-rows            7\n :arith-offset-eqs          3\n :arith-pivots              6\n :arith-row-summations      26\n :arith-tableau-max-columns 13\n :arith-tableau-max-rows    7\n :array-ax1                 1\n :array-ax2                 7\n :binary-propagations       10\n :bv-bit2core               22\n :bv-dynamic-diseqs         8\n :conflicts                 7\n :decisions                 42\n :del-clause                253\n :elim-unconstrained        2\n :max-generation            1\n :max-memory                20.45\n :memory                    17.61\n :mk-bool-var               244\n :mk-clause                 296\n :mk-clause-binary          12\n :num-allocs                14832230\n :num-checks                1\n :propagations              38\n :quant-instantiations      10\n :rlimit-count              394230\n :time                      0.00)"
+    },
+    {
+      "name": "structure.suffix-loop-exact-exit",
+      "status": "proved",
+      "dependencies": [],
+      "wall_seconds": 0.0008613330000000197,
+      "cpu_seconds": 0.0008819999999999939,
+      "seed": 17,
+      "timeout_ms": 10000,
+      "smt2_sha256": "f1901bb477d93078c640ad05c070131f2127131d84ea59d12f9f35b6cccc0c78",
+      "smt2_bytes": 1737,
+      "statistics": "(:added-eqs                 4\n :arith-assert-lower        4\n :arith-assert-upper        1\n :arith-num-rows            3\n :arith-pivots              2\n :arith-row-summations      2\n :arith-tableau-max-columns 8\n :arith-tableau-max-rows    3\n :binary-propagations       4\n :bv-dynamic-diseqs         2\n :conflicts                 2\n :decisions                 1\n :del-clause                66\n :max-generation            1\n :max-memory                20.45\n :memory                    17.61\n :mk-bool-var               53\n :mk-clause                 66\n :mk-clause-binary          3\n :num-allocs                16620843\n :num-checks                1\n :propagations              4\n :quant-instantiations      2\n :rlimit-count              396360\n :solve-eqs-elim-vars       1\n :solve-eqs-steps           1)"
+    },
+    {
+      "name": "consumer.interval-exists-iff",
+      "status": "proved",
+      "dependencies": [
+        "structure.arbitrary-prefix-and-suffix",
+        "structure.prefix-shorter-than-atom",
+        "structure.atom-below-prefix-end",
+        "structure.suffix-loop-capacity",
+        "structure.suffix-loop-termination",
+        "structure.suffix-loop-invariant-entry",
+        "structure.suffix-loop-invariant-step",
+        "structure.suffix-loop-exact-exit"
+      ],
+      "wall_seconds": 0.09391425000000003,
+      "cpu_seconds": 0.09370899999999999,
+      "seed": 17,
+      "timeout_ms": 10000,
+      "smt2_sha256": "483fbf82141e691bf114fe31b537ad3086472dbfbffca94a463d0f6d2c5e6adb",
+      "smt2_bytes": 12291,
+      "statistics": "(:added-eqs           6071\n :arith-lower         1\n :arith-make-feasible 1\n :arith-max-columns   7\n :arith-max-rows      1\n :arith-upper         2\n :binary-propagations 436117\n :bv-bit2core         115303\n :bv-diseqs           6\n :bv-dynamic-diseqs   384\n :bv->core-eq         2607\n :conflicts           1032\n :decisions           10365\n :del-clause          6987\n :max-memory          22.67\n :memory              18.29\n :minimized-lits      39829\n :mk-bool-var         27324\n :mk-clause           12901\n :mk-clause-binary    16195\n :num-allocs          100396546\n :num-checks          1\n :propagations        601512\n :restarts            7\n :rlimit-count        2012176\n :time                0.09)"
+    },
+    {
+      "name": "consumer.byte-membership-iff",
+      "status": "counterexample",
+      "dependencies": [
+        "structure.arbitrary-prefix-and-suffix",
+        "structure.prefix-shorter-than-atom",
+        "structure.atom-below-prefix-end",
+        "structure.suffix-loop-capacity",
+        "structure.suffix-loop-termination",
+        "structure.suffix-loop-invariant-entry",
+        "structure.suffix-loop-invariant-step",
+        "structure.suffix-loop-exact-exit"
+      ],
+      "wall_seconds": 0.10713908300000002,
+      "cpu_seconds": 0.10711800000000005,
+      "seed": 17,
+      "timeout_ms": 10000,
+      "smt2_sha256": "3be9982b977ce1c76c2ee330a8e44ed1c00b5270b608d45bed7746a48d978c3b",
+      "smt2_bytes": 19667,
+      "statistics": "(:added-eqs           1040\n :arith-fixed-eqs     1\n :arith-lower         2\n :arith-make-feasible 2\n :arith-max-columns   7\n :arith-max-rows      1\n :arith-upper         2\n :binary-propagations 27727\n :bv-bit2core         4390\n :bv-diseqs           9\n :bv-dynamic-diseqs   16\n :bv->core-eq         650\n :conflicts           8\n :decisions           1279\n :del-clause          192\n :final-checks        1\n :max-memory          25.84\n :memory              19.18\n :mk-bool-var         23391\n :mk-clause           18205\n :mk-clause-binary    39878\n :num-allocs          244425523\n :num-checks          1\n :propagations        44461\n :rlimit-count        4911482\n :time                0.11)",
+      "counterexample": "[consumer_low = 340282366920938463454151237593936691201,\n consumer_high = 340282366920938463458835263785202155779,\n consumer_prefix_length = 0,\n consumer_number = 340282366920938463458762921413340823552,\n consumer_suffix_length = 0]",
+      "witness": {}
+    }
+  ],
+  "source": {
+    "path": "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-empty-suffix-condition/scan.lsr",
+    "sha256": "6ad21eb15658614876c5ef9d13ef9b5dae4b542dcc4116bbe8dff30610b5ce0b"
+  },
+  "codec_source": {
+    "bytes": 2696,
+    "hash_bound_externally": true,
+    "path": "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17/codec.lsr",
+    "sha256": "9e6e43c8ec5e672a0d8d613ffc8f2aa4ce206fdffe0b71df6f0e14f65213f124"
+  },
+  "ir_sha256": "dacd04f4d6688811aba70ecf8a117640d314ffbb7c9ea7d667fb198c0d9e758d",
+  "library_report_sha256": "f4176a37e0e7b7e3344786f79c52795f6b3268d0dec10dfcc2461c2ff3b0cc29",
+  "library_dependencies": [
+    "G01",
+    "G06"
+  ],
+  "all_proved": false,
+  "statement": "All i64 low/high/x, arbitrary finite byte prefix/suffix with prefix.len+9+suffix.len<=usize64_max: normal returned interval exists iff low<high; encoded key membership iff low<=x<high.",
+  "assumptions": [
+    "same source codec/IR and exact successful library dependencies",
+    "64-bit host usize; successful host allocation/execution; no post-abort observation",
+    "immutable prefix/suffix views and unique mutable local lists; typed source calls",
+    "typed AST extraction, symbolic source interpreter, primitive list clone/push/iteration and first-difference lex semantics trusted"
+  ],
+  "comparison_laws": 0,
+  "direct_encoder_bundles": 3,
+  "contains_outcome_paths": 4,
+  "interval_outcome_paths": 2,
+  "wall_seconds": 0.419368917,
+  "cpu_seconds": 0.418738,
+  "peak_rss_bytes": 73056256,
+  "query_artifact_sha256": "ed2a699ed1766cd186d680091d4971547a76be976b390a11dd4bc393c775ac68"
+}

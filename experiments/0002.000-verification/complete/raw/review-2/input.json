@@ -1,0 +1,11 @@
+{
+  "created": "2026-10-23T22:05:15.400063+00:00",
+  "files": {
+    "experiments/0002.000-verification/complete/reuse/prove.py": "5a35e86186a42c9a3cfeb8ae5ce3ea6f61b285547ca12795f0868d215368969b",
+    "experiments/0002.000-verification/complete/reuse/run.py": "4bed68e716c7f98983b0d99fea7974c874910ea1e0d54dc434fa3e56a8cf4aa0",
+    "experiments/0002.000-verification/complete/reuse/bridge/src/main.rs": "bce0d2a15885a184616a2f9b0b1b81eb0a549603209af08d77a3ac5f24628ba6",
+    "experiments/0002.000-verification/complete/reuse/raw/review-repair-1/REPAIRS.md": "ea8f4d598bb06571f681fcac550e08749616ad94d1b5e051c82455be9ae3f25e",
+    "experiments/0002.000-verification/complete/run.py": "ef4e36159c1087ea1577f4c62ce3dd42a281c3c164cfac28bddde67a6acad7ff"
+  },
+  "packet_sha256": "e6aa78f8e93a696154545fbddc984ca57c69098855374ef224cf45a97df484ca"
+}

@@ -1,0 +1,10 @@
+{"query": "structure.arbitrary-prefix-and-suffix", "status": "proved", "wall_seconds": 0.08108391699999999}
+{"query": "structure.prefix-shorter-than-atom", "status": "proved", "wall_seconds": 0.0011040419999999995}
+{"query": "structure.atom-below-prefix-end", "status": "proved", "wall_seconds": 0.002890459000000012}
+{"query": "structure.suffix-loop-capacity", "status": "proved", "wall_seconds": 0.0018333329999999926}
+{"query": "structure.suffix-loop-termination", "status": "proved", "wall_seconds": 0.0013541250000000116}
+{"query": "structure.suffix-loop-invariant-entry", "status": "proved", "wall_seconds": 0.0003366670000000127}
+{"query": "structure.suffix-loop-invariant-step", "status": "proved", "wall_seconds": 0.0016792079999999876}
+{"query": "structure.suffix-loop-exact-exit", "status": "proved", "wall_seconds": 0.0012555000000000205}
+{"query": "consumer.interval-exists-iff", "status": "proved", "wall_seconds": 0.10441770899999997}
+{"query": "consumer.byte-membership-iff", "status": "proved", "wall_seconds": 0.595790083}

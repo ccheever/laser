@@ -1,0 +1,4545 @@
+{
+  "schema": "laser-codec-complete-proof-report-v1",
+  "source": {
+    "bytes": 2696,
+    "hash_bound_externally": true,
+    "path": "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/raw/final/original.lsr",
+    "sha256": "9e6e43c8ec5e672a0d8d613ffc8f2aa4ce206fdffe0b71df6f0e14f65213f124"
+  },
+  "ir_sha256": "e684404971e464919d47cc73048cf158b6d8940dca12a4b7fee0e5c343f2096c",
+  "solver": {
+    "name": "Z3",
+    "library": "4.15.3",
+    "package": "4.15.3.0"
+  },
+  "python": "3.9.6",
+  "seed": 17,
+  "timeout_ms": 1,
+  "trust": "solver-trusted unsat; no independently checked certificate; parser/typechecker/bridge, Python semantics and host correspondence are trusted",
+  "assumptions": [
+    "64-bit host usize; actual Pilot i128 numeric storage and checked target-kind arithmetic",
+    "decode entry immediately after successful tag2 read/advance: 1<=cursor<=size_max and cursor<=length<=usize_max",
+    "immutable input view; uniquely reserved mutable output place; no mutation/alias invalidation during selected branch",
+    "host resources may fatally abort at any evaluator transition; no assertion about observable postabort state",
+    "Continue/None/Laser Trap observations are conditional on host execution reaching that outcome; host failures are not catchable Laser allocation errors"
+  ],
+  "scope": "selected Value.Int/tag2 branches, including state/outcomes; no theorem for outer variable-length traversal or other enum/tag branches",
+  "bound_dependencies": {
+    "source_loop_bounds": {
+      "encode": [
+        {
+          "type": "i53",
+          "start": {
+            "kind": "int",
+            "span": [
+              499,
+              500
+            ],
+            "type": "i53",
+            "value": "0"
+          },
+          "end": {
+            "kind": "int",
+            "span": [
+              502,
+              503
+            ],
+            "type": "i53",
+            "value": "8"
+          },
+          "inclusive": false,
+          "span": [
+            490,
+            705
+          ]
+        }
+      ],
+      "decode": [
+        {
+          "type": "i53",
+          "start": {
+            "kind": "int",
+            "span": [
+              1708,
+              1709
+            ],
+            "type": "i53",
+            "value": "0"
+          },
+          "end": {
+            "kind": "int",
+            "span": [
+              1711,
+              1712
+            ],
+            "type": "i53",
+            "value": "7"
+          },
+          "inclusive": false,
+          "span": [
+            1699,
+            1791
+          ]
+        }
+      ]
+    },
+    "host_usize_bits": 64,
+    "numeric_storage_bits": 128,
+    "size_max": "9007199254740991",
+    "arithmetic_check_width": 256,
+    "expansion_resource_limit": 256,
+    "bound_policy": "all actual fixed source iterations; all i64 values/payload bytes and all modeled host lengths; no sampled buffer-length cutoff"
+  },
+  "primitive_contracts": {
+    "len": "returns usize length as unchecked positive i128 even above size_max",
+    "index": "absolute usize index; failed access traps before read",
+    "list_push_success": "append exactly one item; preserve old prefix and all disjoint state",
+    "allocation_failure": "fatal host failure; safe overapproximation allows abort at any evaluator transition; no postabort observable postcondition",
+    "capacity_failure": "attempted push at usize_max is fatal host capacity failure",
+    "numeric": "each actual typed intermediate checked, left-before-right and short-circuit preserved; signed i128 bit operations"
+  },
+  "goals": [
+    {
+      "goal": "G01",
+      "status": "unknown",
+      "statement": "All i64 values: complete selected encoder continues with exact tag2 and eight specified bytes on a successful host.",
+      "queries": [
+        "G01.checked-outcome",
+        "G01.exact-bytes"
+      ],
+      "wall_seconds": 0.004558791999999978
+    },
+    {
+      "goal": "G02",
+      "status": "unknown",
+      "statement": "All eight-byte payloads: each actual decoder intermediate remains in range on the normal cursor/length domain.",
+      "queries": [
+        "G02.complete-payload-outcome",
+        "G02.checked-intermediates"
+      ],
+      "wall_seconds": 0.004737749999999985
+    },
+    {
+      "goal": "G03",
+      "status": "dependency-unproved",
+      "statement": "All i64 values and absolute representable successful cursors: complete selected branch composition recovers the value, advances eight and appends once.",
+      "queries": [
+        "G03.roundtrip-complete"
+      ],
+      "wall_seconds": 0
+    },
+    {
+      "goal": "G04",
+      "status": "dependency-unproved",
+      "statement": "All i64 pairs: strict integer order iff exact complete nine-byte branch output compares lexicographically.",
+      "queries": [
+        "G04.order-iff"
+      ],
+      "wall_seconds": 0
+    },
+    {
+      "goal": "G05",
+      "status": "unknown",
+      "statement": "All host usize64 input lengths and reachable typed cursors: no bounds trap; exact normal, large-length and high-cursor overflow outcomes.",
+      "queries": [
+        "G05.no-bounds-trap",
+        "G05.outcome-cover",
+        "G05.exact-normal",
+        "G05.large-length-overflow",
+        "G05.high-cursor-overflow",
+        "G05.input-frame"
+      ],
+      "wall_seconds": 0.012676541000000041
+    },
+    {
+      "goal": "G06",
+      "status": "unknown",
+      "statement": "Arbitrary input/output prefixes: every modeled completed outcome preserves old prefix; normal encoder appends exact bytes, capacity failure is fatal host abort.",
+      "queries": [
+        "G06.old-prefix-all-outcomes",
+        "G06.append-exact-normal",
+        "G06.capacity-outcome",
+        "G06.decode-prefix-all-outcomes"
+      ],
+      "wall_seconds": 0.004799583000000052
+    },
+    {
+      "goal": "G07",
+      "status": "unknown",
+      "statement": "All tag2 entries with zero through seven remaining bytes: None, unchanged absolute cursor/output, zero payload reads/pushes and no Laser trap.",
+      "queries": [
+        "G07.truncated-none-no-read"
+      ],
+      "wall_seconds": 0.0021772499999999084
+    }
+  ],
+  "nonvacuity": {
+    "status": "unestablished",
+    "queries": [
+      "nonvacuity.decode-entry",
+      "nonvacuity.normal",
+      "nonvacuity.truncated",
+      "nonvacuity.large-length-overflow",
+      "nonvacuity.high-cursor-overflow",
+      "nonvacuity.roundtrip",
+      "nonvacuity.output-prefix",
+      "nonvacuity.abstract-capacity"
+    ]
+  },
+  "outcomes": {
+    "encoder": [
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 1,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 1,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 1,
+        "reads": 0,
+        "span": [
+          630,
+          640
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 1,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 2,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 2,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 2,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 3,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 3,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 3,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 4,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 4,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 4,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 5,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 5,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 5,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 6,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 6,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 6,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 7,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 7,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 7,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 8,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 8,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 8,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "Continue",
+        "trap": null,
+        "cursor": null,
+        "pushes": 9,
+        "reads": 0,
+        "span": null
+      }
+    ],
+    "decoder": [
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "dec_cursor",
+        "pushes": 0,
+        "reads": 0,
+        "span": [
+          1459,
+          1479
+        ]
+      },
+      {
+        "status": "None",
+        "trap": null,
+        "cursor": "dec_cursor",
+        "pushes": 0,
+        "reads": 0,
+        "span": null
+      },
+      {
+        "status": "Trap",
+        "trap": "E_INDEX_OUT_OF_RANGE",
+        "cursor": "dec_cursor",
+        "pushes": 0,
+        "reads": 0,
+        "span": [
+          1538,
+          1551
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "dec_cursor",
+        "pushes": 0,
+        "reads": 1,
+        "span": [
+          1537,
+          1558
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "dec_cursor",
+        "pushes": 0,
+        "reads": 1,
+        "span": [
+          1537,
+          1565
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "dec_cursor",
+        "pushes": 0,
+        "reads": 1,
+        "span": [
+          1618,
+          1628
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "dec_cursor",
+        "pushes": 0,
+        "reads": 1,
+        "span": [
+          1679,
+          1690
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "dec_cursor",
+        "pushes": 0,
+        "reads": 1,
+        "span": [
+          1679,
+          1690
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000001 dec_cursor)",
+        "pushes": 0,
+        "reads": 1,
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_INDEX_OUT_OF_RANGE",
+        "cursor": "(bvadd #x00000000000000000000000000000001 dec_cursor)",
+        "pushes": 0,
+        "reads": 1,
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000001 dec_cursor)",
+        "pushes": 0,
+        "reads": 2,
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000001 dec_cursor)",
+        "pushes": 0,
+        "reads": 2,
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000001 dec_cursor)",
+        "pushes": 0,
+        "reads": 2,
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000002 dec_cursor)",
+        "pushes": 0,
+        "reads": 2,
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_INDEX_OUT_OF_RANGE",
+        "cursor": "(bvadd #x00000000000000000000000000000002 dec_cursor)",
+        "pushes": 0,
+        "reads": 2,
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000002 dec_cursor)",
+        "pushes": 0,
+        "reads": 3,
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000002 dec_cursor)",
+        "pushes": 0,
+        "reads": 3,
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000002 dec_cursor)",
+        "pushes": 0,
+        "reads": 3,
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000003 dec_cursor)",
+        "pushes": 0,
+        "reads": 3,
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_INDEX_OUT_OF_RANGE",
+        "cursor": "(bvadd #x00000000000000000000000000000003 dec_cursor)",
+        "pushes": 0,
+        "reads": 3,
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000003 dec_cursor)",
+        "pushes": 0,
+        "reads": 4,
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000003 dec_cursor)",
+        "pushes": 0,
+        "reads": 4,
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000003 dec_cursor)",
+        "pushes": 0,
+        "reads": 4,
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000004 dec_cursor)",
+        "pushes": 0,
+        "reads": 4,
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_INDEX_OUT_OF_RANGE",
+        "cursor": "(bvadd #x00000000000000000000000000000004 dec_cursor)",
+        "pushes": 0,
+        "reads": 4,
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000004 dec_cursor)",
+        "pushes": 0,
+        "reads": 5,
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000004 dec_cursor)",
+        "pushes": 0,
+        "reads": 5,
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000004 dec_cursor)",
+        "pushes": 0,
+        "reads": 5,
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000005 dec_cursor)",
+        "pushes": 0,
+        "reads": 5,
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_INDEX_OUT_OF_RANGE",
+        "cursor": "(bvadd #x00000000000000000000000000000005 dec_cursor)",
+        "pushes": 0,
+        "reads": 5,
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000005 dec_cursor)",
+        "pushes": 0,
+        "reads": 6,
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000005 dec_cursor)",
+        "pushes": 0,
+        "reads": 6,
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000005 dec_cursor)",
+        "pushes": 0,
+        "reads": 6,
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000006 dec_cursor)",
+        "pushes": 0,
+        "reads": 6,
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_INDEX_OUT_OF_RANGE",
+        "cursor": "(bvadd #x00000000000000000000000000000006 dec_cursor)",
+        "pushes": 0,
+        "reads": 6,
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000006 dec_cursor)",
+        "pushes": 0,
+        "reads": 7,
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000006 dec_cursor)",
+        "pushes": 0,
+        "reads": 7,
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000006 dec_cursor)",
+        "pushes": 0,
+        "reads": 7,
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000007 dec_cursor)",
+        "pushes": 0,
+        "reads": 7,
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_INDEX_OUT_OF_RANGE",
+        "cursor": "(bvadd #x00000000000000000000000000000007 dec_cursor)",
+        "pushes": 0,
+        "reads": 7,
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000007 dec_cursor)",
+        "pushes": 0,
+        "reads": 8,
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000007 dec_cursor)",
+        "pushes": 0,
+        "reads": 8,
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000007 dec_cursor)",
+        "pushes": 0,
+        "reads": 8,
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000001 dec_cursor)",
+        "pushes": 0,
+        "reads": 1,
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_INDEX_OUT_OF_RANGE",
+        "cursor": "(bvadd #x00000000000000000000000000000001 dec_cursor)",
+        "pushes": 0,
+        "reads": 1,
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000001 dec_cursor)",
+        "pushes": 0,
+        "reads": 2,
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000001 dec_cursor)",
+        "pushes": 0,
+        "reads": 2,
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000001 dec_cursor)",
+        "pushes": 0,
+        "reads": 2,
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000002 dec_cursor)",
+        "pushes": 0,
+        "reads": 2,
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_INDEX_OUT_OF_RANGE",
+        "cursor": "(bvadd #x00000000000000000000000000000002 dec_cursor)",
+        "pushes": 0,
+        "reads": 2,
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000002 dec_cursor)",
+        "pushes": 0,
+        "reads": 3,
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000002 dec_cursor)",
+        "pushes": 0,
+        "reads": 3,
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000002 dec_cursor)",
+        "pushes": 0,
+        "reads": 3,
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000003 dec_cursor)",
+        "pushes": 0,
+        "reads": 3,
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_INDEX_OUT_OF_RANGE",
+        "cursor": "(bvadd #x00000000000000000000000000000003 dec_cursor)",
+        "pushes": 0,
+        "reads": 3,
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000003 dec_cursor)",
+        "pushes": 0,
+        "reads": 4,
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000003 dec_cursor)",
+        "pushes": 0,
+        "reads": 4,
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000003 dec_cursor)",
+        "pushes": 0,
+        "reads": 4,
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000004 dec_cursor)",
+        "pushes": 0,
+        "reads": 4,
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_INDEX_OUT_OF_RANGE",
+        "cursor": "(bvadd #x00000000000000000000000000000004 dec_cursor)",
+        "pushes": 0,
+        "reads": 4,
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000004 dec_cursor)",
+        "pushes": 0,
+        "reads": 5,
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000004 dec_cursor)",
+        "pushes": 0,
+        "reads": 5,
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000004 dec_cursor)",
+        "pushes": 0,
+        "reads": 5,
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000005 dec_cursor)",
+        "pushes": 0,
+        "reads": 5,
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_INDEX_OUT_OF_RANGE",
+        "cursor": "(bvadd #x00000000000000000000000000000005 dec_cursor)",
+        "pushes": 0,
+        "reads": 5,
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000005 dec_cursor)",
+        "pushes": 0,
+        "reads": 6,
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000005 dec_cursor)",
+        "pushes": 0,
+        "reads": 6,
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000005 dec_cursor)",
+        "pushes": 0,
+        "reads": 6,
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000006 dec_cursor)",
+        "pushes": 0,
+        "reads": 6,
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_INDEX_OUT_OF_RANGE",
+        "cursor": "(bvadd #x00000000000000000000000000000006 dec_cursor)",
+        "pushes": 0,
+        "reads": 6,
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000006 dec_cursor)",
+        "pushes": 0,
+        "reads": 7,
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000006 dec_cursor)",
+        "pushes": 0,
+        "reads": 7,
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000006 dec_cursor)",
+        "pushes": 0,
+        "reads": 7,
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000007 dec_cursor)",
+        "pushes": 0,
+        "reads": 7,
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_INDEX_OUT_OF_RANGE",
+        "cursor": "(bvadd #x00000000000000000000000000000007 dec_cursor)",
+        "pushes": 0,
+        "reads": 7,
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000007 dec_cursor)",
+        "pushes": 0,
+        "reads": 8,
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000007 dec_cursor)",
+        "pushes": 0,
+        "reads": 8,
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000007 dec_cursor)",
+        "pushes": 0,
+        "reads": 8,
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "status": "HostAbort",
+        "trap": "capacity overflow",
+        "cursor": "(bvadd #x00000000000000000000000000000008 dec_cursor)",
+        "pushes": 0,
+        "reads": 8,
+        "span": [
+          1800,
+          1825
+        ]
+      },
+      {
+        "status": "HostAbort",
+        "trap": "capacity overflow",
+        "cursor": "(bvadd #x00000000000000000000000000000008 dec_cursor)",
+        "pushes": 0,
+        "reads": 8,
+        "span": [
+          1800,
+          1825
+        ]
+      },
+      {
+        "status": "Continue",
+        "trap": null,
+        "cursor": "(bvadd #x00000000000000000000000000000008 dec_cursor)",
+        "pushes": 1,
+        "reads": 8,
+        "span": null
+      },
+      {
+        "status": "Continue",
+        "trap": null,
+        "cursor": "(bvadd #x00000000000000000000000000000008 dec_cursor)",
+        "pushes": 1,
+        "reads": 8,
+        "span": null
+      }
+    ],
+    "framed_encoder": [
+      {
+        "status": "HostAbort",
+        "trap": "capacity overflow",
+        "cursor": null,
+        "pushes": 0,
+        "reads": 0,
+        "span": [
+          470,
+          481
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 1,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 1,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 1,
+        "reads": 0,
+        "span": [
+          630,
+          640
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 1,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "HostAbort",
+        "trap": "capacity overflow",
+        "cursor": null,
+        "pushes": 1,
+        "reads": 0,
+        "span": [
+          597,
+          695
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 2,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 2,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 2,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "HostAbort",
+        "trap": "capacity overflow",
+        "cursor": null,
+        "pushes": 2,
+        "reads": 0,
+        "span": [
+          597,
+          695
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 3,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 3,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 3,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "HostAbort",
+        "trap": "capacity overflow",
+        "cursor": null,
+        "pushes": 3,
+        "reads": 0,
+        "span": [
+          597,
+          695
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 4,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 4,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 4,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "HostAbort",
+        "trap": "capacity overflow",
+        "cursor": null,
+        "pushes": 4,
+        "reads": 0,
+        "span": [
+          597,
+          695
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 5,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 5,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 5,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "HostAbort",
+        "trap": "capacity overflow",
+        "cursor": null,
+        "pushes": 5,
+        "reads": 0,
+        "span": [
+          597,
+          695
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 6,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 6,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 6,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "HostAbort",
+        "trap": "capacity overflow",
+        "cursor": null,
+        "pushes": 6,
+        "reads": 0,
+        "span": [
+          597,
+          695
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 7,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 7,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 7,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "HostAbort",
+        "trap": "capacity overflow",
+        "cursor": null,
+        "pushes": 7,
+        "reads": 0,
+        "span": [
+          597,
+          695
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 8,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 8,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 8,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "HostAbort",
+        "trap": "capacity overflow",
+        "cursor": null,
+        "pushes": 8,
+        "reads": 0,
+        "span": [
+          597,
+          695
+        ]
+      },
+      {
+        "status": "Continue",
+        "trap": null,
+        "cursor": null,
+        "pushes": 9,
+        "reads": 0,
+        "span": null
+      }
+    ]
+  },
+  "generated_checks": {
+    "encoder": [
+      {
+        "kind": "literal:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          479,
+          480
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          499,
+          500
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          502,
+          503
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          637,
+          640
+        ]
+      },
+      {
+        "kind": "^:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          630,
+          640
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      }
+    ],
+    "decoder": [
+      {
+        "kind": "-:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1459,
+          1479
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1482,
+          1483
+        ]
+      },
+      {
+        "kind": "input-bounds",
+        "code": "E_INDEX_OUT_OF_RANGE",
+        "span": [
+          1538,
+          1551
+        ]
+      },
+      {
+        "kind": "literal:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          1554,
+          1557
+        ]
+      },
+      {
+        "kind": "^:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          1537,
+          1558
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1537,
+          1565
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1602,
+          1605
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1625,
+          1628
+        ]
+      },
+      {
+        "kind": "-:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1618,
+          1628
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1689,
+          1690
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1679,
+          1690
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1689,
+          1690
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1679,
+          1690
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          1708,
+          1709
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          1711,
+          1712
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1733,
+          1736
+        ]
+      },
+      {
+        "kind": "*:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "kind": "input-bounds",
+        "code": "E_INDEX_OUT_OF_RANGE",
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "kind": "+:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1780,
+          1781
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1733,
+          1736
+        ]
+      },
+      {
+        "kind": "*:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "kind": "input-bounds",
+        "code": "E_INDEX_OUT_OF_RANGE",
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "kind": "+:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1780,
+          1781
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1733,
+          1736
+        ]
+      },
+      {
+        "kind": "*:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "kind": "input-bounds",
+        "code": "E_INDEX_OUT_OF_RANGE",
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "kind": "+:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1780,
+          1781
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1733,
+          1736
+        ]
+      },
+      {
+        "kind": "*:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "kind": "input-bounds",
+        "code": "E_INDEX_OUT_OF_RANGE",
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "kind": "+:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1780,
+          1781
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1733,
+          1736
+        ]
+      },
+      {
+        "kind": "*:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "kind": "input-bounds",
+        "code": "E_INDEX_OUT_OF_RANGE",
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "kind": "+:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1780,
+          1781
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1733,
+          1736
+        ]
+      },
+      {
+        "kind": "*:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "kind": "input-bounds",
+        "code": "E_INDEX_OUT_OF_RANGE",
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "kind": "+:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1780,
+          1781
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1733,
+          1736
+        ]
+      },
+      {
+        "kind": "*:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "kind": "input-bounds",
+        "code": "E_INDEX_OUT_OF_RANGE",
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "kind": "+:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1780,
+          1781
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          1708,
+          1709
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          1711,
+          1712
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1733,
+          1736
+        ]
+      },
+      {
+        "kind": "*:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "kind": "input-bounds",
+        "code": "E_INDEX_OUT_OF_RANGE",
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "kind": "+:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1780,
+          1781
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1733,
+          1736
+        ]
+      },
+      {
+        "kind": "*:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "kind": "input-bounds",
+        "code": "E_INDEX_OUT_OF_RANGE",
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "kind": "+:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1780,
+          1781
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1733,
+          1736
+        ]
+      },
+      {
+        "kind": "*:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "kind": "input-bounds",
+        "code": "E_INDEX_OUT_OF_RANGE",
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "kind": "+:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1780,
+          1781
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1733,
+          1736
+        ]
+      },
+      {
+        "kind": "*:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "kind": "input-bounds",
+        "code": "E_INDEX_OUT_OF_RANGE",
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "kind": "+:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1780,
+          1781
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1733,
+          1736
+        ]
+      },
+      {
+        "kind": "*:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "kind": "input-bounds",
+        "code": "E_INDEX_OUT_OF_RANGE",
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "kind": "+:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1780,
+          1781
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1733,
+          1736
+        ]
+      },
+      {
+        "kind": "*:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "kind": "input-bounds",
+        "code": "E_INDEX_OUT_OF_RANGE",
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "kind": "+:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1780,
+          1781
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1733,
+          1736
+        ]
+      },
+      {
+        "kind": "*:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "kind": "input-bounds",
+        "code": "E_INDEX_OUT_OF_RANGE",
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "kind": "+:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1780,
+          1781
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1770,
+          1781
+        ]
+      }
+    ],
+    "framed_encoder": [
+      {
+        "kind": "literal:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          479,
+          480
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          499,
+          500
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          502,
+          503
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          637,
+          640
+        ]
+      },
+      {
+        "kind": "^:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          630,
+          640
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      }
+    ]
+  },
+  "allocation_model": {
+    "policy": "host may abort at any interpreter transition; explicit primitive sites are illustrative, not a complete allocator census",
+    "primitive_sites": {
+      "encoder": 9,
+      "decoder": 4,
+      "framed_encoder": 9
+    },
+    "overapproximated_fatal_outcomes": {
+      "encoder": 186,
+      "decoder": 200,
+      "framed_encoder": 186
+    }
+  },
+  "queries": [
+    {
+      "name": "G01.checked-outcome",
+      "status": "unknown",
+      "dependencies": [],
+      "wall_seconds": 0.0023742079999999888,
+      "cpu_seconds": 0.0020870000000000055,
+      "seed": 17,
+      "timeout_ms": 1,
+      "smt2_sha256": "abd27f3079d496e0240eccb6c330e3886afccaaa3f3e6f30002401d60a9b9a13",
+      "smt2_bytes": 4780,
+      "statistics": "(:max-memory   17.43\n :memory       17.43\n :num-allocs   2541808\n :rlimit-count 107679\n :time         0.00)",
+      "reason": "timeout",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G01.exact-bytes",
+      "status": "unknown",
+      "dependencies": [],
+      "wall_seconds": 0.0021845839999999894,
+      "cpu_seconds": 0.0017619999999999858,
+      "seed": 17,
+      "timeout_ms": 1,
+      "smt2_sha256": "9d0823532caf084d34e1296913a808cef17d32ddf137c5b5e45b7b3bb8865ac9",
+      "smt2_bytes": 5522,
+      "statistics": "(:max-memory   17.45\n :memory       17.45\n :num-allocs   6704034\n :rlimit-count 110550\n :time         0.00)",
+      "reason": "timeout",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G02.complete-payload-outcome",
+      "status": "unknown",
+      "dependencies": [],
+      "wall_seconds": 0.002453999999999956,
+      "cpu_seconds": 0.0024150000000000005,
+      "seed": 17,
+      "timeout_ms": 1,
+      "smt2_sha256": "6c5b7fadc87d5289fcc267bbb305a99e02b374f9ed7ef187818372e6b13cfac1",
+      "smt2_bytes": 48898,
+      "statistics": "(:max-memory   17.81\n :memory       17.81\n :num-allocs   15720436\n :rlimit-count 293658\n :time         0.00)",
+      "reason": "timeout",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G02.checked-intermediates",
+      "status": "unknown",
+      "dependencies": [],
+      "wall_seconds": 0.002283750000000029,
+      "cpu_seconds": 0.0019429999999999725,
+      "seed": 17,
+      "timeout_ms": 1,
+      "smt2_sha256": "188f36bc9e377cae50cbc757ae78544be4c14609b35bf89c4415e8c6306b9790",
+      "smt2_bytes": 69101,
+      "statistics": "(:max-memory   17.81\n :memory       17.79\n :num-allocs   26316798\n :rlimit-count 297286\n :time         0.00)",
+      "reason": "timeout",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G03.roundtrip-complete",
+      "status": "dependency-unproved",
+      "dependencies": [
+        "G01.checked-outcome",
+        "G01.exact-bytes",
+        "G02.complete-payload-outcome",
+        "G02.checked-intermediates"
+      ],
+      "missing": [
+        "G01.checked-outcome",
+        "G01.exact-bytes",
+        "G02.complete-payload-outcome",
+        "G02.checked-intermediates"
+      ],
+      "wall_seconds": 0,
+      "cpu_seconds": 0,
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G04.order-iff",
+      "status": "dependency-unproved",
+      "dependencies": [
+        "G01.checked-outcome",
+        "G01.exact-bytes"
+      ],
+      "missing": [
+        "G01.checked-outcome",
+        "G01.exact-bytes"
+      ],
+      "wall_seconds": 0,
+      "cpu_seconds": 0,
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G05.no-bounds-trap",
+      "status": "unknown",
+      "dependencies": [],
+      "wall_seconds": 0.001823499999999978,
+      "cpu_seconds": 0.0017759999999999998,
+      "seed": 17,
+      "timeout_ms": 1,
+      "smt2_sha256": "73ade4c8b4d0f776518e896fd933c47f8d1ad46bafe9895b8e78845ac1bc004f",
+      "smt2_bytes": 47366,
+      "statistics": "(:max-memory   17.94\n :memory       17.94\n :num-allocs   46212821\n :rlimit-count 605405\n :time         0.00)",
+      "reason": "timeout",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G05.outcome-cover",
+      "status": "unknown",
+      "dependencies": [],
+      "wall_seconds": 0.004674625000000043,
+      "cpu_seconds": 0.004429000000000016,
+      "seed": 17,
+      "timeout_ms": 1,
+      "smt2_sha256": "4824f125ba249e0384cf9d234f725bdda5ea2b319fbe8bbb114ceff586697194",
+      "smt2_bytes": 75633,
+      "statistics": "(:max-memory   17.94\n :memory       17.94\n :num-allocs   67198339\n :rlimit-count 609292\n :time         0.00)",
+      "reason": "timeout",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G05.exact-normal",
+      "status": "unknown",
+      "dependencies": [],
+      "wall_seconds": 0.002193290999999986,
+      "cpu_seconds": 0.001962999999999937,
+      "seed": 17,
+      "timeout_ms": 1,
+      "smt2_sha256": "2243131ae2a4c44e8468d31d662793f0cf588c71c67223b75c82bda86e4bbe30",
+      "smt2_bytes": 48898,
+      "statistics": "(:max-memory   17.94\n :memory       17.84\n :num-allocs   90061492\n :rlimit-count 614582\n :time         0.00)",
+      "reason": "timeout",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G05.large-length-overflow",
+      "status": "unknown",
+      "dependencies": [],
+      "wall_seconds": 0.0016272079999999356,
+      "cpu_seconds": 0.0016440000000000898,
+      "seed": 17,
+      "timeout_ms": 1,
+      "smt2_sha256": "2c76c96d6603119f15db93aaa4849b9faaf3a883a7913717628f472ef9eb866a",
+      "smt2_bytes": 76800,
+      "statistics": "(:max-memory   17.94\n :memory       17.94\n :num-allocs   109579608\n :rlimit-count 621455\n :time         0.00)",
+      "reason": "timeout",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G05.high-cursor-overflow",
+      "status": "unknown",
+      "dependencies": [],
+      "wall_seconds": 0.0022416670000000583,
+      "cpu_seconds": 0.0022489999999999455,
+      "seed": 17,
+      "timeout_ms": 1,
+      "smt2_sha256": "a33968dd516c248b96b31b19222182f933972daa3dc65d8aeca1a634eb8e778c",
+      "smt2_bytes": 79010,
+      "statistics": "(:max-memory   18.07\n :memory       18.07\n :num-allocs   136642928\n :rlimit-count 631942\n :time         0.00)",
+      "reason": "timeout",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G05.input-frame",
+      "status": "proved",
+      "dependencies": [],
+      "wall_seconds": 0.00011625000000003993,
+      "cpu_seconds": 0.00011699999999992272,
+      "seed": 17,
+      "timeout_ms": 1,
+      "smt2_sha256": "75976626f318471731994421bd8ee474d266a870bb287756e4a8dd16e7c4064b",
+      "smt2_bytes": 898,
+      "statistics": "(:max-memory   18.07\n :memory       17.66\n :num-allocs   158595402\n :rlimit-count 633705)",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G06.old-prefix-all-outcomes",
+      "status": "unknown",
+      "dependencies": [],
+      "wall_seconds": 0.001361458000000093,
+      "cpu_seconds": 0.0013699999999999823,
+      "seed": 17,
+      "timeout_ms": 1,
+      "smt2_sha256": "4064f2c7be9b3f213a72f74cba0d1d80e32439b9ee469b4a00e55e6eb2507abf",
+      "smt2_bytes": 16695,
+      "statistics": "(:max-memory   18.07\n :memory       17.87\n :num-allocs   178337403\n :rlimit-count 703582\n :time         0.00)",
+      "reason": "timeout",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G06.append-exact-normal",
+      "status": "dependency-unproved",
+      "dependencies": [
+        "G01.checked-outcome",
+        "G01.exact-bytes"
+      ],
+      "missing": [
+        "G01.checked-outcome",
+        "G01.exact-bytes"
+      ],
+      "wall_seconds": 0,
+      "cpu_seconds": 0,
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G06.capacity-outcome",
+      "status": "unknown",
+      "dependencies": [],
+      "wall_seconds": 0.0017565840000000055,
+      "cpu_seconds": 0.0017320000000000668,
+      "seed": 17,
+      "timeout_ms": 1,
+      "smt2_sha256": "1ae961c9bc1b96d68c08cd71c089623a94bf653d03d32eaec37a9ff77cbb06e0",
+      "smt2_bytes": 16462,
+      "statistics": "(:max-memory   18.07\n :memory       17.88\n :num-allocs   203274010\n :rlimit-count 711181\n :time         0.00)",
+      "reason": "timeout",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G06.decode-prefix-all-outcomes",
+      "status": "unknown",
+      "dependencies": [],
+      "wall_seconds": 0.001681540999999953,
+      "cpu_seconds": 0.0014399999999999968,
+      "seed": 17,
+      "timeout_ms": 1,
+      "smt2_sha256": "749eaa8236b1f5a1162354ec1364a0f950b9bd7c1ba9f0b7656e1f1311cc5721",
+      "smt2_bytes": 49304,
+      "statistics": "(:max-memory   18.07\n :memory       17.68\n :num-allocs   220006071\n :rlimit-count 714865\n :time         0.00)",
+      "reason": "timeout",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G07.truncated-none-no-read",
+      "status": "unknown",
+      "dependencies": [],
+      "wall_seconds": 0.0021772499999999084,
+      "cpu_seconds": 0.0020979999999999333,
+      "seed": 17,
+      "timeout_ms": 1,
+      "smt2_sha256": "fb74d3116f2017d56842066e8a2964759b40b9b20a4466974b905750a33dbe0a",
+      "smt2_bytes": 77148,
+      "statistics": "(:max-memory   18.07\n :memory       17.98\n :num-allocs   243180208\n :rlimit-count 722523\n :time         0.00)",
+      "reason": "timeout",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "nonvacuity.decode-entry",
+      "status": "unknown",
+      "query_kind": "nonvacuity",
+      "dependencies": [],
+      "wall_seconds": 0.002108957999999994,
+      "cpu_seconds": 0.0017530000000000046,
+      "smt2_sha256": "2eb29fb00b2333b967261dbc2a997465fb2a659a62adf4cf3306ee396efa9b20",
+      "smt2_bytes": 903,
+      "reason": "timeout",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "nonvacuity.normal",
+      "status": "unknown",
+      "query_kind": "nonvacuity",
+      "dependencies": [],
+      "wall_seconds": 0.002040542000000034,
+      "cpu_seconds": 0.001986999999999961,
+      "smt2_sha256": "029b3ac5f15254d411de67a085c0f4b2abf925c07c1c2b75bd721541d2681f80",
+      "smt2_bytes": 1498,
+      "reason": "timeout",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "nonvacuity.truncated",
+      "status": "unknown",
+      "query_kind": "nonvacuity",
+      "dependencies": [],
+      "wall_seconds": 0.002089707999999968,
+      "cpu_seconds": 0.002035000000000009,
+      "smt2_sha256": "468c024c39a14929206e025db6c7f4bdf0844e8632ed0a2a8506d927f2a4e33b",
+      "smt2_bytes": 1308,
+      "reason": "timeout",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "nonvacuity.large-length-overflow",
+      "status": "unknown",
+      "query_kind": "nonvacuity",
+      "dependencies": [],
+      "wall_seconds": 0.0018649170000000215,
+      "cpu_seconds": 0.0018819999999999393,
+      "smt2_sha256": "4fd0a796f58a4827415bca7acbdf567d0f3154a2a417b165e8e4b698819b7161",
+      "smt2_bytes": 1099,
+      "reason": "timeout",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "nonvacuity.high-cursor-overflow",
+      "status": "unknown",
+      "query_kind": "nonvacuity",
+      "dependencies": [],
+      "wall_seconds": 0.0018995420000000873,
+      "cpu_seconds": 0.001915,
+      "smt2_sha256": "faa97e299f97306f9e2c5301e3fa11de6a86abcbc767f4c80d9ad5842aebb6df",
+      "smt2_bytes": 1397,
+      "reason": "timeout",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "nonvacuity.roundtrip",
+      "status": "unknown",
+      "query_kind": "nonvacuity",
+      "dependencies": [],
+      "wall_seconds": 0.002497041000000033,
+      "cpu_seconds": 0.0025129999999999875,
+      "smt2_sha256": "d7f15d2dcb0e9f29aad13e21bc3113c77c1fab89e25563561af6d57480e0b5c3",
+      "smt2_bytes": 296,
+      "reason": "timeout",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "nonvacuity.output-prefix",
+      "status": "unknown",
+      "query_kind": "nonvacuity",
+      "dependencies": [],
+      "wall_seconds": 0.0018194590000000233,
+      "cpu_seconds": 0.0018160000000000398,
+      "smt2_sha256": "b2404dfb3adda898ac1c42f57c44082f7821e5fc6d4f2a8de0a015ab92872307",
+      "smt2_bytes": 484,
+      "reason": "timeout",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "nonvacuity.abstract-capacity",
+      "status": "unknown",
+      "query_kind": "nonvacuity",
+      "dependencies": [],
+      "wall_seconds": 0.001813708000000025,
+      "cpu_seconds": 0.0018059999999999743,
+      "smt2_sha256": "74a8503a4c04596ed07251e9dc3179b457ef2d64f81ca965c6b1bb0d4a56a7f6",
+      "smt2_bytes": 384,
+      "reason": "timeout",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    }
+  ],
+  "wall_seconds": 13.577507542000001,
+  "cpu_seconds": 12.272789000000001,
+  "peak_rss_bytes": 131694592,
+  "query_artifact": {
+    "path": "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/raw/final/timeout.proof.queries.json.gz",
+    "bytes": 46365,
+    "sha256": "c8dbe7aada66ac6910308a4c96ac43b5c51c5a13fba0dd0d820e9eb5df927ba7"
+  },
+  "semantics_artifact": {
+    "path": "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/raw/final/timeout.proof.semantics.json.gz",
+    "bytes": 688645,
+    "sha256": "37be0039a12545f6157cd0366057d9a1c7c42e0e5286b7afd1e00456bc789bcb"
+  },
+  "certificate": {
+    "status": "not-emitted",
+    "reason": "SMT2 inputs are reproducibility artifacts, not independently checked proofs"
+  },
+  "process_wall_seconds_before_report_write": 14.324408583,
+  "process_cpu_seconds_before_report_write": 13.000891999999999
+}

@@ -1,0 +1,44 @@
+{
+  "case": {
+    "kind": "encode",
+    "n": "-9223372036854775808",
+    "output": []
+  },
+  "original": {
+    "status": "Continue",
+    "trap": null,
+    "offset": null,
+    "output": [
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "input": null,
+    "span": null
+  },
+  "mutated": {
+    "status": "Continue",
+    "trap": null,
+    "offset": null,
+    "output": [
+      2,
+      128,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      128
+    ],
+    "input": null,
+    "span": null
+  },
+  "kind": "actual Pilot source comparison; not a replay of the solver model"
+}

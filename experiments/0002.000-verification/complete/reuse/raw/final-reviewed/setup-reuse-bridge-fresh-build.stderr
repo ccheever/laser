@@ -1,0 +1,5 @@
+   Compiling laser-core v0.0.1 (/Users/ccheever/projects/laser/crates/laser-core)
+   Compiling laser-syntax v0.0.1 (/Users/ccheever/projects/laser/crates/laser-syntax)
+   Compiling laser-sema v0.0.1 (/Users/ccheever/projects/laser/crates/laser-sema)
+   Compiling reuse-bridge v0.1.0 (/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/bridge)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.59s

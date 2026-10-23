@@ -1,0 +1,25 @@
+{
+  "command": [
+    "grok",
+    "--prompt-file",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/raw/review-3/packet.md",
+    "-m",
+    "grok-4.7",
+    "--effort",
+    "xhigh",
+    "--output-format",
+    "json",
+    "--verbatim",
+    "--max-turns",
+    "1",
+    "--no-subagents",
+    "--disable-web-search",
+    "--disallowed-tools",
+    "bash,read,write,edit,glob,grep,agent,web_search,web_fetch,todo_write",
+    "--permission-mode",
+    "dontAsk"
+  ],
+  "pid": 12031,
+  "started_unix": 1792793361.776792,
+  "envelope_private": "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-complete-grok-delta-kxcrgj5y/envelope.json"
+}

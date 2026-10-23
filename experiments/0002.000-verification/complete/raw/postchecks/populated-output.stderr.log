@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/run.py", line 348, in <module>
+    raise SystemExit(main())
+  File "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/run.py", line 259, in main
+    output.mkdir(parents=True, exist_ok=False)
+  File "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/lib/python3.9/pathlib.py", line 1313, in mkdir
+    self._accessor.mkdir(self, mode)
+FileExistsError: [Errno 17] File exists: '/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/raw/final-checked'

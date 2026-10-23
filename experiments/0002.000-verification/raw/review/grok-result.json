@@ -1,0 +1,15 @@
+{
+  "usage": {
+    "input_tokens": 89187,
+    "cache_read_input_tokens": 345472,
+    "cache_creation_input_tokens": 0,
+    "output_tokens": 36740,
+    "reasoning_tokens": 35973,
+    "total_tokens": 471399
+  },
+  "exit": 0,
+  "seconds": 542.853519333,
+  "review_status": "incomplete: progress text and tool use, no final verdict",
+  "session_id": "01a16a7e-86d0-75f2-9d82-d0da0197d076",
+  "served_model": "grok-4.7-build"
+}

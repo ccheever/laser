@@ -1,0 +1,4600 @@
+{
+  "schema": "laser-codec-complete-proof-report-v1",
+  "source": {
+    "bytes": 2696,
+    "hash_bound_externally": true,
+    "path": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/original.lsr",
+    "sha256": "9e6e43c8ec5e672a0d8d613ffc8f2aa4ce206fdffe0b71df6f0e14f65213f124"
+  },
+  "ir_sha256": "2076d95e9f40a4d2907702dd2ac1c370aa573e868e454b07c4d745073c30a510",
+  "solver": {
+    "name": "Z3",
+    "library": "4.15.3",
+    "package": "4.15.3.0"
+  },
+  "python": "3.9.6",
+  "seed": 17,
+  "timeout_ms": 5000,
+  "trust": "solver-trusted unsat; no independently checked certificate; parser/typechecker/bridge, Python semantics and host correspondence are trusted",
+  "assumptions": [
+    "64-bit host usize; actual Pilot i128 numeric storage and checked target-kind arithmetic",
+    "decode entry immediately after successful tag2 read/advance: 1<=cursor<=size_max and cursor<=length<=usize_max",
+    "immutable input view; uniquely reserved mutable output place; no mutation/alias invalidation during selected branch",
+    "host resources may fatally abort at any evaluator transition; no assertion about observable postabort state",
+    "Continue/None/Laser Trap observations are conditional on host execution reaching that outcome; host failures are not catchable Laser allocation errors"
+  ],
+  "scope": "selected Value.Int/tag2 branches, including state/outcomes; no theorem for outer variable-length traversal or other enum/tag branches",
+  "bound_dependencies": {
+    "source_loop_bounds": {
+      "encode": [
+        {
+          "type": "i53",
+          "start": {
+            "kind": "int",
+            "span": [
+              499,
+              500
+            ],
+            "type": "i53",
+            "value": "0"
+          },
+          "end": {
+            "kind": "int",
+            "span": [
+              502,
+              503
+            ],
+            "type": "i53",
+            "value": "8"
+          },
+          "inclusive": false,
+          "span": [
+            490,
+            705
+          ]
+        }
+      ],
+      "decode": [
+        {
+          "type": "i53",
+          "start": {
+            "kind": "int",
+            "span": [
+              1708,
+              1709
+            ],
+            "type": "i53",
+            "value": "0"
+          },
+          "end": {
+            "kind": "int",
+            "span": [
+              1711,
+              1712
+            ],
+            "type": "i53",
+            "value": "7"
+          },
+          "inclusive": false,
+          "span": [
+            1699,
+            1791
+          ]
+        }
+      ]
+    },
+    "host_usize_bits": 64,
+    "numeric_storage_bits": 128,
+    "size_max": "9007199254740991",
+    "arithmetic_check_width": 256,
+    "expansion_resource_limit": 256,
+    "bound_policy": "all actual fixed source iterations; all i64 values/payload bytes and all modeled host lengths; no sampled buffer-length cutoff"
+  },
+  "primitive_contracts": {
+    "len": "returns usize length as unchecked positive i128 even above size_max",
+    "index": "absolute usize index; failed access traps before read",
+    "list_push_success": "append exactly one item; preserve old prefix and all disjoint state",
+    "allocation_failure": "fatal host failure; safe overapproximation allows abort at any evaluator transition; no postabort observable postcondition",
+    "capacity_failure": "attempted push at usize_max is fatal host capacity failure",
+    "numeric": "each actual typed intermediate checked, left-before-right and short-circuit preserved; signed i128 bit operations"
+  },
+  "goals": [
+    {
+      "goal": "G01",
+      "status": "proved",
+      "statement": "All i64 values: complete selected encoder continues with exact tag2 and eight specified bytes on a successful host.",
+      "queries": [
+        "G01.checked-outcome",
+        "G01.exact-bytes"
+      ],
+      "wall_seconds": 0.005099123999999955
+    },
+    {
+      "goal": "G02",
+      "status": "proved",
+      "statement": "All eight-byte payloads: each actual decoder intermediate remains in range on the normal cursor/length domain.",
+      "queries": [
+        "G02.complete-payload-outcome",
+        "G02.checked-intermediates"
+      ],
+      "wall_seconds": 1.496607583
+    },
+    {
+      "goal": "G03",
+      "status": "proved",
+      "statement": "All i64 values and absolute representable successful cursors: complete selected branch composition recovers the value, advances eight and appends once.",
+      "queries": [
+        "G03.roundtrip-complete"
+      ],
+      "wall_seconds": 0.276945542
+    },
+    {
+      "goal": "G04",
+      "status": "proved",
+      "statement": "All i64 pairs: strict integer order iff exact complete nine-byte branch output compares lexicographically.",
+      "queries": [
+        "G04.order-iff"
+      ],
+      "wall_seconds": 0.013154582999999942
+    },
+    {
+      "goal": "G05",
+      "status": "proved",
+      "statement": "All host usize64 input lengths and reachable typed cursors: no bounds trap; exact normal, large-length and high-cursor overflow outcomes.",
+      "queries": [
+        "G05.no-bounds-trap",
+        "G05.outcome-cover",
+        "G05.exact-normal",
+        "G05.large-length-overflow",
+        "G05.high-cursor-overflow",
+        "G05.input-frame"
+      ],
+      "wall_seconds": 4.255899209000001
+    },
+    {
+      "goal": "G06",
+      "status": "proved",
+      "statement": "Arbitrary input/output prefixes: every modeled completed outcome preserves old prefix; normal encoder appends exact bytes, capacity failure is fatal host abort.",
+      "queries": [
+        "G06.old-prefix-all-outcomes",
+        "G06.append-exact-normal",
+        "G06.capacity-outcome",
+        "G06.decode-prefix-all-outcomes"
+      ],
+      "wall_seconds": 0.3845400839999993
+    },
+    {
+      "goal": "G07",
+      "status": "proved",
+      "statement": "All tag2 entries with zero through seven remaining bytes: None, unchanged absolute cursor/output, zero payload reads/pushes and no Laser trap.",
+      "queries": [
+        "G07.truncated-none-no-read"
+      ],
+      "wall_seconds": 0.008292832999999611
+    }
+  ],
+  "nonvacuity": {
+    "status": "satisfiable",
+    "queries": [
+      "nonvacuity.decode-entry",
+      "nonvacuity.normal",
+      "nonvacuity.truncated",
+      "nonvacuity.large-length-overflow",
+      "nonvacuity.high-cursor-overflow",
+      "nonvacuity.roundtrip",
+      "nonvacuity.output-prefix",
+      "nonvacuity.abstract-capacity"
+    ]
+  },
+  "outcomes": {
+    "encoder": [
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 1,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 1,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 1,
+        "reads": 0,
+        "span": [
+          630,
+          640
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 1,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 2,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 2,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 2,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 3,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 3,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 3,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 4,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 4,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 4,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 5,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 5,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 5,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 6,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 6,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 6,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 7,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 7,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 7,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 8,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 8,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 8,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "Continue",
+        "trap": null,
+        "cursor": null,
+        "pushes": 9,
+        "reads": 0,
+        "span": null
+      }
+    ],
+    "decoder": [
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "dec_cursor",
+        "pushes": 0,
+        "reads": 0,
+        "span": [
+          1459,
+          1479
+        ]
+      },
+      {
+        "status": "None",
+        "trap": null,
+        "cursor": "dec_cursor",
+        "pushes": 0,
+        "reads": 0,
+        "span": null
+      },
+      {
+        "status": "Trap",
+        "trap": "E_INDEX_OUT_OF_RANGE",
+        "cursor": "dec_cursor",
+        "pushes": 0,
+        "reads": 0,
+        "span": [
+          1538,
+          1551
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "dec_cursor",
+        "pushes": 0,
+        "reads": 1,
+        "span": [
+          1537,
+          1558
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "dec_cursor",
+        "pushes": 0,
+        "reads": 1,
+        "span": [
+          1537,
+          1565
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "dec_cursor",
+        "pushes": 0,
+        "reads": 1,
+        "span": [
+          1618,
+          1628
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "dec_cursor",
+        "pushes": 0,
+        "reads": 1,
+        "span": [
+          1679,
+          1690
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "dec_cursor",
+        "pushes": 0,
+        "reads": 1,
+        "span": [
+          1679,
+          1690
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000001 dec_cursor)",
+        "pushes": 0,
+        "reads": 1,
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_INDEX_OUT_OF_RANGE",
+        "cursor": "(bvadd #x00000000000000000000000000000001 dec_cursor)",
+        "pushes": 0,
+        "reads": 1,
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000001 dec_cursor)",
+        "pushes": 0,
+        "reads": 2,
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000001 dec_cursor)",
+        "pushes": 0,
+        "reads": 2,
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000001 dec_cursor)",
+        "pushes": 0,
+        "reads": 2,
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000002 dec_cursor)",
+        "pushes": 0,
+        "reads": 2,
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_INDEX_OUT_OF_RANGE",
+        "cursor": "(bvadd #x00000000000000000000000000000002 dec_cursor)",
+        "pushes": 0,
+        "reads": 2,
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000002 dec_cursor)",
+        "pushes": 0,
+        "reads": 3,
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000002 dec_cursor)",
+        "pushes": 0,
+        "reads": 3,
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000002 dec_cursor)",
+        "pushes": 0,
+        "reads": 3,
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000003 dec_cursor)",
+        "pushes": 0,
+        "reads": 3,
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_INDEX_OUT_OF_RANGE",
+        "cursor": "(bvadd #x00000000000000000000000000000003 dec_cursor)",
+        "pushes": 0,
+        "reads": 3,
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000003 dec_cursor)",
+        "pushes": 0,
+        "reads": 4,
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000003 dec_cursor)",
+        "pushes": 0,
+        "reads": 4,
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000003 dec_cursor)",
+        "pushes": 0,
+        "reads": 4,
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000004 dec_cursor)",
+        "pushes": 0,
+        "reads": 4,
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_INDEX_OUT_OF_RANGE",
+        "cursor": "(bvadd #x00000000000000000000000000000004 dec_cursor)",
+        "pushes": 0,
+        "reads": 4,
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000004 dec_cursor)",
+        "pushes": 0,
+        "reads": 5,
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000004 dec_cursor)",
+        "pushes": 0,
+        "reads": 5,
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000004 dec_cursor)",
+        "pushes": 0,
+        "reads": 5,
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000005 dec_cursor)",
+        "pushes": 0,
+        "reads": 5,
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_INDEX_OUT_OF_RANGE",
+        "cursor": "(bvadd #x00000000000000000000000000000005 dec_cursor)",
+        "pushes": 0,
+        "reads": 5,
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000005 dec_cursor)",
+        "pushes": 0,
+        "reads": 6,
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000005 dec_cursor)",
+        "pushes": 0,
+        "reads": 6,
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000005 dec_cursor)",
+        "pushes": 0,
+        "reads": 6,
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000006 dec_cursor)",
+        "pushes": 0,
+        "reads": 6,
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_INDEX_OUT_OF_RANGE",
+        "cursor": "(bvadd #x00000000000000000000000000000006 dec_cursor)",
+        "pushes": 0,
+        "reads": 6,
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000006 dec_cursor)",
+        "pushes": 0,
+        "reads": 7,
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000006 dec_cursor)",
+        "pushes": 0,
+        "reads": 7,
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000006 dec_cursor)",
+        "pushes": 0,
+        "reads": 7,
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000007 dec_cursor)",
+        "pushes": 0,
+        "reads": 7,
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_INDEX_OUT_OF_RANGE",
+        "cursor": "(bvadd #x00000000000000000000000000000007 dec_cursor)",
+        "pushes": 0,
+        "reads": 7,
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000007 dec_cursor)",
+        "pushes": 0,
+        "reads": 8,
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000007 dec_cursor)",
+        "pushes": 0,
+        "reads": 8,
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000007 dec_cursor)",
+        "pushes": 0,
+        "reads": 8,
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000001 dec_cursor)",
+        "pushes": 0,
+        "reads": 1,
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_INDEX_OUT_OF_RANGE",
+        "cursor": "(bvadd #x00000000000000000000000000000001 dec_cursor)",
+        "pushes": 0,
+        "reads": 1,
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000001 dec_cursor)",
+        "pushes": 0,
+        "reads": 2,
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000001 dec_cursor)",
+        "pushes": 0,
+        "reads": 2,
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000001 dec_cursor)",
+        "pushes": 0,
+        "reads": 2,
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000002 dec_cursor)",
+        "pushes": 0,
+        "reads": 2,
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_INDEX_OUT_OF_RANGE",
+        "cursor": "(bvadd #x00000000000000000000000000000002 dec_cursor)",
+        "pushes": 0,
+        "reads": 2,
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000002 dec_cursor)",
+        "pushes": 0,
+        "reads": 3,
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000002 dec_cursor)",
+        "pushes": 0,
+        "reads": 3,
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000002 dec_cursor)",
+        "pushes": 0,
+        "reads": 3,
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000003 dec_cursor)",
+        "pushes": 0,
+        "reads": 3,
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_INDEX_OUT_OF_RANGE",
+        "cursor": "(bvadd #x00000000000000000000000000000003 dec_cursor)",
+        "pushes": 0,
+        "reads": 3,
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000003 dec_cursor)",
+        "pushes": 0,
+        "reads": 4,
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000003 dec_cursor)",
+        "pushes": 0,
+        "reads": 4,
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000003 dec_cursor)",
+        "pushes": 0,
+        "reads": 4,
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000004 dec_cursor)",
+        "pushes": 0,
+        "reads": 4,
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_INDEX_OUT_OF_RANGE",
+        "cursor": "(bvadd #x00000000000000000000000000000004 dec_cursor)",
+        "pushes": 0,
+        "reads": 4,
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000004 dec_cursor)",
+        "pushes": 0,
+        "reads": 5,
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000004 dec_cursor)",
+        "pushes": 0,
+        "reads": 5,
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000004 dec_cursor)",
+        "pushes": 0,
+        "reads": 5,
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000005 dec_cursor)",
+        "pushes": 0,
+        "reads": 5,
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_INDEX_OUT_OF_RANGE",
+        "cursor": "(bvadd #x00000000000000000000000000000005 dec_cursor)",
+        "pushes": 0,
+        "reads": 5,
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000005 dec_cursor)",
+        "pushes": 0,
+        "reads": 6,
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000005 dec_cursor)",
+        "pushes": 0,
+        "reads": 6,
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000005 dec_cursor)",
+        "pushes": 0,
+        "reads": 6,
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000006 dec_cursor)",
+        "pushes": 0,
+        "reads": 6,
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_INDEX_OUT_OF_RANGE",
+        "cursor": "(bvadd #x00000000000000000000000000000006 dec_cursor)",
+        "pushes": 0,
+        "reads": 6,
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000006 dec_cursor)",
+        "pushes": 0,
+        "reads": 7,
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000006 dec_cursor)",
+        "pushes": 0,
+        "reads": 7,
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000006 dec_cursor)",
+        "pushes": 0,
+        "reads": 7,
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000007 dec_cursor)",
+        "pushes": 0,
+        "reads": 7,
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_INDEX_OUT_OF_RANGE",
+        "cursor": "(bvadd #x00000000000000000000000000000007 dec_cursor)",
+        "pushes": 0,
+        "reads": 7,
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000007 dec_cursor)",
+        "pushes": 0,
+        "reads": 8,
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000007 dec_cursor)",
+        "pushes": 0,
+        "reads": 8,
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": "(bvadd #x00000000000000000000000000000007 dec_cursor)",
+        "pushes": 0,
+        "reads": 8,
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "status": "HostAbort",
+        "trap": "capacity overflow",
+        "cursor": "(bvadd #x00000000000000000000000000000008 dec_cursor)",
+        "pushes": 0,
+        "reads": 8,
+        "span": [
+          1800,
+          1825
+        ]
+      },
+      {
+        "status": "HostAbort",
+        "trap": "capacity overflow",
+        "cursor": "(bvadd #x00000000000000000000000000000008 dec_cursor)",
+        "pushes": 0,
+        "reads": 8,
+        "span": [
+          1800,
+          1825
+        ]
+      },
+      {
+        "status": "Continue",
+        "trap": null,
+        "cursor": "(bvadd #x00000000000000000000000000000008 dec_cursor)",
+        "pushes": 1,
+        "reads": 8,
+        "span": null
+      },
+      {
+        "status": "Continue",
+        "trap": null,
+        "cursor": "(bvadd #x00000000000000000000000000000008 dec_cursor)",
+        "pushes": 1,
+        "reads": 8,
+        "span": null
+      }
+    ],
+    "framed_encoder": [
+      {
+        "status": "HostAbort",
+        "trap": "capacity overflow",
+        "cursor": null,
+        "pushes": 0,
+        "reads": 0,
+        "span": [
+          470,
+          481
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 1,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 1,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 1,
+        "reads": 0,
+        "span": [
+          630,
+          640
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 1,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "HostAbort",
+        "trap": "capacity overflow",
+        "cursor": null,
+        "pushes": 1,
+        "reads": 0,
+        "span": [
+          597,
+          695
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 2,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 2,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 2,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "HostAbort",
+        "trap": "capacity overflow",
+        "cursor": null,
+        "pushes": 2,
+        "reads": 0,
+        "span": [
+          597,
+          695
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 3,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 3,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 3,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "HostAbort",
+        "trap": "capacity overflow",
+        "cursor": null,
+        "pushes": 3,
+        "reads": 0,
+        "span": [
+          597,
+          695
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 4,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 4,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 4,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "HostAbort",
+        "trap": "capacity overflow",
+        "cursor": null,
+        "pushes": 4,
+        "reads": 0,
+        "span": [
+          597,
+          695
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 5,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 5,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 5,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "HostAbort",
+        "trap": "capacity overflow",
+        "cursor": null,
+        "pushes": 5,
+        "reads": 0,
+        "span": [
+          597,
+          695
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 6,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 6,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 6,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "HostAbort",
+        "trap": "capacity overflow",
+        "cursor": null,
+        "pushes": 6,
+        "reads": 0,
+        "span": [
+          597,
+          695
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 7,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 7,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 7,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "HostAbort",
+        "trap": "capacity overflow",
+        "cursor": null,
+        "pushes": 7,
+        "reads": 0,
+        "span": [
+          597,
+          695
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 8,
+        "reads": 0,
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 8,
+        "reads": 0,
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "status": "Trap",
+        "trap": "E_OVERFLOW",
+        "cursor": null,
+        "pushes": 8,
+        "reads": 0,
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "status": "HostAbort",
+        "trap": "capacity overflow",
+        "cursor": null,
+        "pushes": 8,
+        "reads": 0,
+        "span": [
+          597,
+          695
+        ]
+      },
+      {
+        "status": "Continue",
+        "trap": null,
+        "cursor": null,
+        "pushes": 9,
+        "reads": 0,
+        "span": null
+      }
+    ]
+  },
+  "generated_checks": {
+    "encoder": [
+      {
+        "kind": "literal:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          479,
+          480
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          499,
+          500
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          502,
+          503
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          637,
+          640
+        ]
+      },
+      {
+        "kind": "^:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          630,
+          640
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      }
+    ],
+    "decoder": [
+      {
+        "kind": "-:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1459,
+          1479
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1482,
+          1483
+        ]
+      },
+      {
+        "kind": "input-bounds",
+        "code": "E_INDEX_OUT_OF_RANGE",
+        "span": [
+          1538,
+          1551
+        ]
+      },
+      {
+        "kind": "literal:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          1554,
+          1557
+        ]
+      },
+      {
+        "kind": "^:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          1537,
+          1558
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1537,
+          1565
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1602,
+          1605
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1625,
+          1628
+        ]
+      },
+      {
+        "kind": "-:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1618,
+          1628
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1689,
+          1690
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1679,
+          1690
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1689,
+          1690
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1679,
+          1690
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          1708,
+          1709
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          1711,
+          1712
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1733,
+          1736
+        ]
+      },
+      {
+        "kind": "*:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "kind": "input-bounds",
+        "code": "E_INDEX_OUT_OF_RANGE",
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "kind": "+:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1780,
+          1781
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1733,
+          1736
+        ]
+      },
+      {
+        "kind": "*:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "kind": "input-bounds",
+        "code": "E_INDEX_OUT_OF_RANGE",
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "kind": "+:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1780,
+          1781
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1733,
+          1736
+        ]
+      },
+      {
+        "kind": "*:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "kind": "input-bounds",
+        "code": "E_INDEX_OUT_OF_RANGE",
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "kind": "+:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1780,
+          1781
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1733,
+          1736
+        ]
+      },
+      {
+        "kind": "*:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "kind": "input-bounds",
+        "code": "E_INDEX_OUT_OF_RANGE",
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "kind": "+:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1780,
+          1781
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1733,
+          1736
+        ]
+      },
+      {
+        "kind": "*:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "kind": "input-bounds",
+        "code": "E_INDEX_OUT_OF_RANGE",
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "kind": "+:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1780,
+          1781
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1733,
+          1736
+        ]
+      },
+      {
+        "kind": "*:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "kind": "input-bounds",
+        "code": "E_INDEX_OUT_OF_RANGE",
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "kind": "+:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1780,
+          1781
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1733,
+          1736
+        ]
+      },
+      {
+        "kind": "*:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "kind": "input-bounds",
+        "code": "E_INDEX_OUT_OF_RANGE",
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "kind": "+:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1780,
+          1781
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          1708,
+          1709
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          1711,
+          1712
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1733,
+          1736
+        ]
+      },
+      {
+        "kind": "*:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "kind": "input-bounds",
+        "code": "E_INDEX_OUT_OF_RANGE",
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "kind": "+:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1780,
+          1781
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1733,
+          1736
+        ]
+      },
+      {
+        "kind": "*:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "kind": "input-bounds",
+        "code": "E_INDEX_OUT_OF_RANGE",
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "kind": "+:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1780,
+          1781
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1733,
+          1736
+        ]
+      },
+      {
+        "kind": "*:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "kind": "input-bounds",
+        "code": "E_INDEX_OUT_OF_RANGE",
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "kind": "+:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1780,
+          1781
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1733,
+          1736
+        ]
+      },
+      {
+        "kind": "*:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "kind": "input-bounds",
+        "code": "E_INDEX_OUT_OF_RANGE",
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "kind": "+:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1780,
+          1781
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1733,
+          1736
+        ]
+      },
+      {
+        "kind": "*:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "kind": "input-bounds",
+        "code": "E_INDEX_OUT_OF_RANGE",
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "kind": "+:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1780,
+          1781
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1733,
+          1736
+        ]
+      },
+      {
+        "kind": "*:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "kind": "input-bounds",
+        "code": "E_INDEX_OUT_OF_RANGE",
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "kind": "+:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1780,
+          1781
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1770,
+          1781
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1733,
+          1736
+        ]
+      },
+      {
+        "kind": "*:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1736
+        ]
+      },
+      {
+        "kind": "input-bounds",
+        "code": "E_INDEX_OUT_OF_RANGE",
+        "span": [
+          1739,
+          1752
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1739,
+          1759
+        ]
+      },
+      {
+        "kind": "+:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          1729,
+          1759
+        ]
+      },
+      {
+        "kind": "literal:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1780,
+          1781
+        ]
+      },
+      {
+        "kind": "+:size",
+        "code": "E_OVERFLOW",
+        "span": [
+          1770,
+          1781
+        ]
+      }
+    ],
+    "framed_encoder": [
+      {
+        "kind": "literal:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          479,
+          480
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          499,
+          500
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          502,
+          503
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          637,
+          640
+        ]
+      },
+      {
+        "kind": "^:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          630,
+          640
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          530,
+          531
+        ]
+      },
+      {
+        "kind": "-:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          529,
+          536
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          539,
+          540
+        ]
+      },
+      {
+        "kind": "*:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          541
+        ]
+      },
+      {
+        "kind": "cast:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          528,
+          548
+        ]
+      },
+      {
+        "kind": "shift-count:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": ">>:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          580
+        ]
+      },
+      {
+        "kind": "literal:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          583,
+          586
+        ]
+      },
+      {
+        "kind": "&:i64",
+        "code": "E_OVERFLOW",
+        "span": [
+          570,
+          586
+        ]
+      },
+      {
+        "kind": "literal:i53",
+        "code": "E_OVERFLOW",
+        "span": [
+          614,
+          615
+        ]
+      },
+      {
+        "kind": "cast:u8",
+        "code": "E_OVERFLOW",
+        "span": [
+          606,
+          694
+        ]
+      }
+    ]
+  },
+  "allocation_model": {
+    "policy": "host may abort at any interpreter transition; explicit primitive sites are illustrative, not a complete allocator census",
+    "primitive_sites": {
+      "encoder": 9,
+      "decoder": 4,
+      "framed_encoder": 9
+    },
+    "overapproximated_fatal_outcomes": {
+      "encoder": 186,
+      "decoder": 200,
+      "framed_encoder": 186
+    }
+  },
+  "queries": [
+    {
+      "name": "G01.checked-outcome",
+      "status": "proved",
+      "dependencies": [],
+      "wall_seconds": 0.0027009579999999755,
+      "cpu_seconds": 0.0023120000000000362,
+      "seed": 17,
+      "timeout_ms": 5000,
+      "smt2_sha256": "abd27f3079d496e0240eccb6c330e3886afccaaa3f3e6f30002401d60a9b9a13",
+      "smt2_bytes": 4780,
+      "statistics": "(:max-memory   17.43\n :memory       17.43\n :num-allocs   2541808\n :rlimit-count 107711\n :time         0.00)",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G01.exact-bytes",
+      "status": "proved",
+      "dependencies": [],
+      "wall_seconds": 0.0023981659999999794,
+      "cpu_seconds": 0.0022639999999999882,
+      "seed": 17,
+      "timeout_ms": 5000,
+      "smt2_sha256": "2709046d481962690f930dd9c5ed5bf1ecc2946ddce4ebca6f5475b3fb2e4527",
+      "smt2_bytes": 5522,
+      "statistics": "(:max-memory   17.45\n :memory       17.45\n :num-allocs   6705936\n :rlimit-count 111153\n :time         0.00)",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G02.complete-payload-outcome",
+      "status": "proved",
+      "dependencies": [],
+      "wall_seconds": 1.286541208,
+      "cpu_seconds": 1.1914289999999998,
+      "seed": 17,
+      "timeout_ms": 5000,
+      "smt2_sha256": "e5b695a3de3231751f4d745dc59120260fad4359f8b6a258a586649669570b85",
+      "smt2_bytes": 49161,
+      "statistics": "(:max-memory              28.17\n :memory                  18.37\n :num-allocs              211029706\n :rlimit-count            4409552\n :sat-backjumps           25449\n :sat-conflicts           25450\n :sat-decisions           45004\n :sat-del-clause          19602\n :sat-elim-bool-vars-res  1343\n :sat-elim-clauses        4496\n :sat-elim-literals       5067\n :sat-gc-clause           9865\n :sat-minimized-lits      357024\n :sat-mk-clause-2ary      6477\n :sat-mk-clause-3ary      2330\n :sat-mk-clause-nary      33162\n :sat-mk-var              3277\n :sat-probing-assigned    18\n :sat-propagations-2ary   1514953\n :sat-propagations-nary   2583336\n :sat-restarts            2594\n :sat-scc-elim-binary     14\n :sat-scc-elim-vars       44\n :sat-subs-resolution     154\n :sat-subs-resolution-dyn 20292\n :sat-subsumed            1981\n :sat-units               68\n :solve-eqs-elim-vars     1\n :solve-eqs-steps         1\n :time                    1.29)",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G02.checked-intermediates",
+      "status": "proved",
+      "dependencies": [],
+      "wall_seconds": 0.21006637500000003,
+      "cpu_seconds": 0.1977279999999999,
+      "seed": 17,
+      "timeout_ms": 5000,
+      "smt2_sha256": "72a612ed9dda790e950c63417c3053df13c13afead37b61ce7d12ae826ac3a9a",
+      "smt2_bytes": 69656,
+      "statistics": "(:max-memory              28.56\n :memory                  18.49\n :num-allocs              284640109\n :rlimit-count            4540577\n :sat-backjumps           137\n :sat-conflicts           138\n :sat-decisions           570\n :sat-del-clause          2023\n :sat-elim-clauses        1214\n :sat-elim-literals       1329\n :sat-minimized-lits      306\n :sat-mk-clause-2ary      7103\n :sat-mk-clause-nary      4793\n :sat-mk-var              3298\n :sat-propagations-2ary   32133\n :sat-propagations-nary   23934\n :sat-subs-resolution-dyn 24\n :sat-units               433\n :solve-eqs-elim-vars     1\n :solve-eqs-steps         1\n :time                    0.21)",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G03.roundtrip-complete",
+      "status": "proved",
+      "dependencies": [
+        "G01.checked-outcome",
+        "G01.exact-bytes",
+        "G02.complete-payload-outcome",
+        "G02.checked-intermediates"
+      ],
+      "wall_seconds": 0.276945542,
+      "cpu_seconds": 0.2729999999999997,
+      "seed": 17,
+      "timeout_ms": 5000,
+      "smt2_sha256": "3ecab5a1791f139442e92d154fa50351b39a670572d33223af807b7cd364d0b3",
+      "smt2_bytes": 57808,
+      "statistics": "(:max-memory              28.56\n :memory                  18.48\n :num-allocs              491848560\n :rlimit-count            5901932\n :sat-backjumps           3452\n :sat-conflicts           3453\n :sat-decisions           11445\n :sat-del-clause          12217\n :sat-elim-bool-vars-res  1183\n :sat-elim-clauses        6113\n :sat-elim-literals       6538\n :sat-minimized-lits      79710\n :sat-mk-clause-2ary      6414\n :sat-mk-clause-3ary      2520\n :sat-mk-clause-nary      10404\n :sat-mk-var              2763\n :sat-probing-assigned    19\n :sat-propagations-2ary   395150\n :sat-propagations-nary   564377\n :sat-restarts            223\n :sat-scc-elim-binary     5\n :sat-scc-elim-vars       2\n :sat-subs-resolution     31\n :sat-subs-resolution-dyn 1023\n :sat-subsumed            2044\n :sat-units               1431\n :time                    0.28)",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G04.order-iff",
+      "status": "proved",
+      "dependencies": [
+        "G01.checked-outcome",
+        "G01.exact-bytes"
+      ],
+      "wall_seconds": 0.013154582999999942,
+      "cpu_seconds": 0.013123999999999914,
+      "seed": 17,
+      "timeout_ms": 5000,
+      "smt2_sha256": "0eeed7a3960642fa4b6d0becf0fcd16a229211272b257dc8188fc018d46e9d3f",
+      "smt2_bytes": 11576,
+      "statistics": "(:max-memory              28.56\n :memory                  18.35\n :num-allocs              550951450\n :rlimit-count            5967483\n :sat-backjumps           580\n :sat-conflicts           581\n :sat-decisions           6393\n :sat-del-clause          1274\n :sat-elim-bool-vars-res  298\n :sat-elim-clauses        32\n :sat-elim-literals       42\n :sat-minimized-lits      321\n :sat-mk-clause-2ary      1105\n :sat-mk-clause-3ary      441\n :sat-mk-clause-nary      1868\n :sat-mk-var              603\n :sat-propagations-2ary   9226\n :sat-propagations-nary   10647\n :sat-scc-elim-vars       1\n :sat-subs-resolution     5\n :sat-subs-resolution-dyn 61\n :sat-subsumed            317\n :sat-units               4\n :time                    0.01)",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G05.no-bounds-trap",
+      "status": "proved",
+      "dependencies": [],
+      "wall_seconds": 1.8057016670000006,
+      "cpu_seconds": 1.4907080000000001,
+      "seed": 17,
+      "timeout_ms": 5000,
+      "smt2_sha256": "53aebf46090dcc2989cf372b0965ed38dfbea1de4bbdc2267ecc1c19a314fcf4",
+      "smt2_bytes": 47629,
+      "statistics": "(:max-memory              28.70\n :memory                  18.54\n :num-allocs              986809238\n :rlimit-count            10847664\n :sat-backjumps           30702\n :sat-conflicts           30703\n :sat-decisions           71342\n :sat-del-clause          17452\n :sat-elim-bool-vars-res  1596\n :sat-elim-clauses        310\n :sat-elim-literals       4641\n :sat-gc-clause           9830\n :sat-minimized-lits      264515\n :sat-mk-clause-2ary      6755\n :sat-mk-clause-3ary      4392\n :sat-mk-clause-nary      38947\n :sat-mk-var              3235\n :sat-probing-assigned    10\n :sat-propagations-2ary   1760123\n :sat-propagations-nary   3126146\n :sat-restarts            4134\n :sat-scc-elim-binary     14\n :sat-scc-elim-vars       45\n :sat-subs-resolution     30\n :sat-subs-resolution-dyn 7559\n :sat-subsumed            3222\n :sat-units               43\n :solve-eqs-elim-vars     1\n :solve-eqs-steps         1\n :time                    1.80)",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G05.outcome-cover",
+      "status": "proved",
+      "dependencies": [],
+      "wall_seconds": 0.2073753749999998,
+      "cpu_seconds": 0.20185400000000042,
+      "seed": 17,
+      "timeout_ms": 5000,
+      "smt2_sha256": "d2bf875ad2d68ea1cde9a5b1a8d2fb2c30c729d4505a70957ed09624870e617a",
+      "smt2_bytes": 76224,
+      "statistics": "(:max-memory              28.88\n :memory                  18.67\n :num-allocs              1142278152\n :rlimit-count            10958899\n :sat-backjumps           42\n :sat-conflicts           43\n :sat-decisions           986\n :sat-del-clause          118\n :sat-elim-clauses        50\n :sat-elim-literals       74\n :sat-minimized-lits      54\n :sat-mk-clause-2ary      6326\n :sat-mk-clause-nary      4718\n :sat-mk-var              3302\n :sat-propagations-2ary   12998\n :sat-propagations-nary   6886\n :sat-subs-resolution-dyn 2\n :sat-units               28\n :solve-eqs-elim-vars     1\n :solve-eqs-steps         1\n :time                    0.21)",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G05.exact-normal",
+      "status": "proved",
+      "dependencies": [],
+      "wall_seconds": 1.8657949170000006,
+      "cpu_seconds": 1.813669,
+      "seed": 17,
+      "timeout_ms": 5000,
+      "smt2_sha256": "e5b695a3de3231751f4d745dc59120260fad4359f8b6a258a586649669570b85",
+      "smt2_bytes": 49161,
+      "statistics": "(:max-memory              29.98\n :memory                  18.59\n :num-allocs              1761961556\n :rlimit-count            16736270\n :sat-backjumps           38292\n :sat-conflicts           38293\n :sat-decisions           65647\n :sat-del-clause          18070\n :sat-elim-bool-vars-res  1614\n :sat-elim-clauses        1461\n :sat-elim-literals       5122\n :sat-gc-clause           9862\n :sat-minimized-lits      310908\n :sat-mk-clause-2ary      6552\n :sat-mk-clause-3ary      4076\n :sat-mk-clause-nary      46197\n :sat-mk-var              3276\n :sat-probing-assigned    16\n :sat-propagations-2ary   1728077\n :sat-propagations-nary   4065772\n :sat-restarts            2981\n :sat-scc-elim-binary     17\n :sat-scc-elim-vars       44\n :sat-subs-resolution     95\n :sat-subs-resolution-dyn 10644\n :sat-subsumed            3014\n :sat-units               51\n :solve-eqs-elim-vars     1\n :solve-eqs-steps         1\n :time                    1.86)",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G05.large-length-overflow",
+      "status": "proved",
+      "dependencies": [],
+      "wall_seconds": 0.19916924999999974,
+      "cpu_seconds": 0.19174000000000024,
+      "seed": 17,
+      "timeout_ms": 5000,
+      "smt2_sha256": "93396ceec4652a2a300bcf18aaadf8430b034970b7a2808756ce0aeedf6c88cd",
+      "smt2_bytes": 77777,
+      "statistics": "(:max-memory            29.98\n :memory                18.66\n :num-allocs            1971817543\n :rlimit-count          16825955\n :sat-mk-clause-2ary    6548\n :sat-mk-clause-nary    4754\n :sat-mk-var            3356\n :sat-propagations-2ary 56\n :sat-propagations-nary 3\n :sat-units             3\n :solve-eqs-elim-vars   1\n :solve-eqs-steps       1\n :time                  0.20)",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G05.high-cursor-overflow",
+      "status": "proved",
+      "dependencies": [],
+      "wall_seconds": 0.17777962500000033,
+      "cpu_seconds": 0.17600700000000025,
+      "seed": 17,
+      "timeout_ms": 5000,
+      "smt2_sha256": "1820ef7ebe5b1cc27142e2c2f1a80e854597763f5344e2ca3274bd626c07e842",
+      "smt2_bytes": 81846,
+      "statistics": "(:max-memory              29.98\n :memory                  18.96\n :num-allocs              2197009709\n :rlimit-count            16949239\n :sat-backjumps           24\n :sat-conflicts           25\n :sat-decisions           83\n :sat-del-clause          1\n :sat-elim-literals       2\n :sat-minimized-lits      147\n :sat-mk-clause-2ary      4085\n :sat-mk-clause-nary      1966\n :sat-mk-var              1874\n :sat-propagations-2ary   9397\n :sat-propagations-nary   3839\n :sat-subs-resolution-dyn 28\n :sat-units               14\n :solve-eqs-elim-vars     51\n :solve-eqs-steps         51\n :time                    0.18)",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G05.input-frame",
+      "status": "proved",
+      "dependencies": [],
+      "wall_seconds": 7.837500000018593e-05,
+      "cpu_seconds": 0.00011999999999989797,
+      "seed": 17,
+      "timeout_ms": 5000,
+      "smt2_sha256": "dcd5889a4d4db05369637332f08bb9256b412395c882e378e9b0e61b53d0bf2b",
+      "smt2_bytes": 898,
+      "statistics": "(:max-memory   29.98\n :memory       18.63\n :num-allocs   2226114369\n :rlimit-count 16951044)",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G06.old-prefix-all-outcomes",
+      "status": "proved",
+      "dependencies": [],
+      "wall_seconds": 0.09704545799999931,
+      "cpu_seconds": 0.09370900000000049,
+      "seed": 17,
+      "timeout_ms": 5000,
+      "smt2_sha256": "6b683279077d0d7721dfb25e04d43f0c176cfa279d6a14b100bfe99a0edad42d",
+      "smt2_bytes": 16829,
+      "statistics": "(:added-eqs           4047\n :arith-make-feasible 1\n :arith-max-columns   4\n :array-ax1           9\n :array-ax2           9\n :binary-propagations 358463\n :bv-bit2core         12286\n :bv-diseqs           40\n :bv-dynamic-diseqs   1106\n :bv->core-eq         116\n :conflicts           1928\n :decisions           20941\n :del-clause          80432\n :max-memory          29.98\n :memory              19.03\n :minimized-lits      1071\n :mk-bool-var         25366\n :mk-clause           86021\n :mk-clause-binary    3071\n :num-allocs          2388148655\n :num-checks          1\n :propagations        651579\n :restarts            16\n :rlimit-count        18056749\n :time                0.10)",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G06.append-exact-normal",
+      "status": "proved",
+      "dependencies": [
+        "G01.checked-outcome",
+        "G01.exact-bytes"
+      ],
+      "wall_seconds": 0.008787666999999999,
+      "cpu_seconds": 0.008719000000000143,
+      "seed": 17,
+      "timeout_ms": 5000,
+      "smt2_sha256": "dd530904f1c3d8e9d572c669ce12748ae7ca39f8dbed0b3176042c76353e9407",
+      "smt2_bytes": 6595,
+      "statistics": "(:max-memory              29.98\n :memory                  18.74\n :num-allocs              2488413897\n :rlimit-count            18093188\n :sat-backjumps           44\n :sat-conflicts           45\n :sat-decisions           77\n :sat-del-clause          2447\n :sat-elim-clauses        1473\n :sat-elim-literals       1182\n :sat-minimized-lits      102\n :sat-mk-clause-2ary      2479\n :sat-mk-clause-nary      2489\n :sat-mk-var              1059\n :sat-propagations-2ary   9269\n :sat-propagations-nary   12401\n :sat-subs-resolution-dyn 2\n :sat-units               494\n :time                    0.01)",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G06.capacity-outcome",
+      "status": "proved",
+      "dependencies": [],
+      "wall_seconds": 0.007768291999999732,
+      "cpu_seconds": 0.0077550000000004005,
+      "seed": 17,
+      "timeout_ms": 5000,
+      "smt2_sha256": "9225b83bbbfa81ae7755fae016013fabf3aa6b3146fe7a4f3b4c86b98d7d0b5e",
+      "smt2_bytes": 17442,
+      "statistics": "(:max-memory            29.98\n :memory                18.71\n :num-allocs            2562695877\n :rlimit-count          18116281\n :sat-backjumps         11\n :sat-conflicts         12\n :sat-decisions         12\n :sat-del-clause        33\n :sat-elim-clauses      19\n :sat-elim-literals     29\n :sat-minimized-lits    30\n :sat-mk-clause-2ary    166\n :sat-mk-clause-nary    90\n :sat-mk-var            67\n :sat-propagations-2ary 286\n :sat-propagations-nary 165\n :sat-units             34\n :solve-eqs-elim-vars   60\n :solve-eqs-steps       60\n :time                  0.01)",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G06.decode-prefix-all-outcomes",
+      "status": "proved",
+      "dependencies": [],
+      "wall_seconds": 0.27093866700000024,
+      "cpu_seconds": 0.26737000000000055,
+      "seed": 17,
+      "timeout_ms": 5000,
+      "smt2_sha256": "24aa51fc984fac8f6af0b34e286e5717ebf8918b208798cc5ef1a5c446cf697b",
+      "smt2_bytes": 49567,
+      "statistics": "(:added-eqs            6267\n :arith-make-feasible  1\n :arith-max-columns    4\n :array-ax1            2\n :array-ax2            2\n :binary-propagations  57956\n :bv-bit2core          4798\n :bv-diseqs            155\n :bv-dynamic-diseqs    1\n :bv->core-eq          6030\n :conflicts            72\n :datatype-accessor-ax 2\n :decisions            9540\n :del-clause           17725\n :max-memory           29.98\n :memory               20.00\n :minimized-lits       20\n :mk-bool-var          17187\n :mk-clause            27370\n :mk-clause-binary     26768\n :num-allocs           3032330136\n :num-checks           1\n :propagations         96283\n :rlimit-count         22673092\n :time                 0.27)",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "G07.truncated-none-no-read",
+      "status": "proved",
+      "dependencies": [],
+      "wall_seconds": 0.008292832999999611,
+      "cpu_seconds": 0.008229000000000042,
+      "seed": 17,
+      "timeout_ms": 5000,
+      "smt2_sha256": "926d4d9306ecb6b9f4f3424a19de9dc9e80707f9a9cea67b3153c7df98378636",
+      "smt2_bytes": 79371,
+      "statistics": "(:elim-unconstrained    2\n :max-memory            29.98\n :memory                18.89\n :num-allocs            3186875218\n :rlimit-count          22697262\n :sat-backjumps         26\n :sat-conflicts         27\n :sat-decisions         124\n :sat-del-clause        4\n :sat-elim-clauses      2\n :sat-elim-literals     3\n :sat-mk-clause-2ary    1282\n :sat-mk-clause-nary    1016\n :sat-mk-var            756\n :sat-propagations-2ary 489\n :sat-propagations-nary 202\n :sat-units             12\n :solve-eqs-elim-vars   1\n :solve-eqs-steps       1\n :time                  0.01)",
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "nonvacuity.decode-entry",
+      "status": "satisfiable",
+      "query_kind": "nonvacuity",
+      "dependencies": [],
+      "wall_seconds": 0.0028335829999992512,
+      "cpu_seconds": 0.0028409999999992053,
+      "smt2_sha256": "0e04861a081cc8711c0992bf12356c761eead075d39cde34a9b5801875ba9c2b",
+      "smt2_bytes": 869,
+      "witness": {
+        "cursor": "1",
+        "length": "9007199237963775",
+        "output_length": "0",
+        "byte0": "2",
+        "byte1": "2",
+        "byte2": "2",
+        "byte3": "2",
+        "byte4": "2",
+        "byte5": "2",
+        "byte6": "2",
+        "byte7": "2"
+      },
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "nonvacuity.normal",
+      "status": "satisfiable",
+      "query_kind": "nonvacuity",
+      "dependencies": [],
+      "wall_seconds": 0.004304291000000404,
+      "cpu_seconds": 0.004305999999999699,
+      "smt2_sha256": "790a4d06e8dc72b0e371dadc3fd3f2ae09f8b21401ac62b9d5e7782a167218af",
+      "smt2_bytes": 1267,
+      "witness": {
+        "cursor": "3",
+        "length": "9007199254740989",
+        "output_length": "0",
+        "byte0": "2",
+        "byte1": "2",
+        "byte2": "2",
+        "byte3": "2",
+        "byte4": "2",
+        "byte5": "2",
+        "byte6": "2",
+        "byte7": "2"
+      },
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "nonvacuity.truncated",
+      "status": "satisfiable",
+      "query_kind": "nonvacuity",
+      "dependencies": [],
+      "wall_seconds": 0.004257584000000314,
+      "cpu_seconds": 0.004252999999999396,
+      "smt2_sha256": "737db9329f7e9829986f10d3dd4dda9b983e9be52647b123a101f2855eaefa95",
+      "smt2_bytes": 1099,
+      "witness": {
+        "cursor": "4503599627370496",
+        "length": "4503599627370502",
+        "output_length": "0",
+        "byte0": "2",
+        "byte1": "2",
+        "byte2": "2",
+        "byte3": "2",
+        "byte4": "2",
+        "byte5": "2",
+        "byte6": "2",
+        "byte7": "2"
+      },
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "nonvacuity.large-length-overflow",
+      "status": "satisfiable",
+      "query_kind": "nonvacuity",
+      "dependencies": [],
+      "wall_seconds": 0.00395583300000002,
+      "cpu_seconds": 0.003970999999999947,
+      "smt2_sha256": "e0a20136fbcd1c1cfefeb89097b53d2443ec641d06c41867e64d25466b7c277c",
+      "smt2_bytes": 976,
+      "witness": {
+        "cursor": "4503599627370496",
+        "length": "4706261610602168062",
+        "output_length": "0",
+        "byte0": "2",
+        "byte1": "2",
+        "byte2": "2",
+        "byte3": "2",
+        "byte4": "2",
+        "byte5": "2",
+        "byte6": "2",
+        "byte7": "2"
+      },
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "nonvacuity.high-cursor-overflow",
+      "status": "satisfiable",
+      "query_kind": "nonvacuity",
+      "dependencies": [],
+      "wall_seconds": 0.004431083000000058,
+      "cpu_seconds": 0.00433299999999992,
+      "smt2_sha256": "7a4c30d44c629c22611459505c20e40907999e0ea1e56af5fe7497c66beada91",
+      "smt2_bytes": 1118,
+      "witness": {
+        "cursor": "9007199254740991",
+        "length": "15064484632147031",
+        "output_length": "0",
+        "byte0": "2",
+        "byte1": "2",
+        "byte2": "2",
+        "byte3": "2",
+        "byte4": "2",
+        "byte5": "2",
+        "byte6": "2",
+        "byte7": "2"
+      },
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "nonvacuity.roundtrip",
+      "status": "satisfiable",
+      "query_kind": "nonvacuity",
+      "dependencies": [],
+      "wall_seconds": 0.0014094159999995526,
+      "cpu_seconds": 0.001420000000000421,
+      "smt2_sha256": "3b2cb1ff07901b4cc59bf38c8b669f3054838234d0898f8843856102653fa247",
+      "smt2_bytes": 279,
+      "witness": {
+        "cursor": "4503599627370496"
+      },
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "nonvacuity.output-prefix",
+      "status": "satisfiable",
+      "query_kind": "nonvacuity",
+      "dependencies": [],
+      "wall_seconds": 0.0021158750000003224,
+      "cpu_seconds": 0.002124000000000237,
+      "smt2_sha256": "c423f3e83bb95f3216077d868eba4c03e252840868a0d1450efb1efc120277d8",
+      "smt2_bytes": 521,
+      "witness": {
+        "length": "131072",
+        "index": "131070"
+      },
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    },
+    {
+      "name": "nonvacuity.abstract-capacity",
+      "status": "satisfiable",
+      "query_kind": "nonvacuity",
+      "dependencies": [],
+      "wall_seconds": 0.00150775000000003,
+      "cpu_seconds": 0.0014760000000002549,
+      "smt2_sha256": "d33f5d58ec9e251c8c9ec8f5600861f69633c6b539155a2a3c072d75840e59f5",
+      "smt2_bytes": 371,
+      "witness": {
+        "length": "18446744073709551608"
+      },
+      "bound_dependencies": "report.bound_dependencies; exact domain and source term in saved SMT2"
+    }
+  ],
+  "wall_seconds": 20.003461166,
+  "cpu_seconds": 18.633465,
+  "peak_rss_bytes": 144293888,
+  "query_artifact": {
+    "path": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/original.proof.queries.json.gz",
+    "bytes": 54562,
+    "sha256": "7c096cf32a04475cfd105082b8cbd8305cb5393f629daf96b4d3e0d37245baaf"
+  },
+  "semantics_artifact": {
+    "path": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/original.proof.semantics.json.gz",
+    "bytes": 688645,
+    "sha256": "37be0039a12545f6157cd0366057d9a1c7c42e0e5286b7afd1e00456bc789bcb"
+  },
+  "certificate": {
+    "status": "not-emitted",
+    "reason": "SMT2 inputs are reproducibility artifacts, not independently checked proofs"
+  },
+  "process_wall_seconds_before_report_write": 20.971647125,
+  "process_cpu_seconds_before_report_write": 19.578405
+}

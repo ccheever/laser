@@ -1,0 +1,39 @@
+{
+  "finished_at": "2026-10-23T21:55:12.504446+00:00",
+  "commands": [
+    {
+      "name": "oracle-tests",
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        "experiments/0002.000-verification/complete/pilot/Cargo.toml"
+      ],
+      "returncode": 0,
+      "wall_seconds": 0.491464959
+    },
+    {
+      "name": "oracle-format",
+      "command": [
+        "cargo",
+        "fmt",
+        "--manifest-path",
+        "experiments/0002.000-verification/complete/pilot/Cargo.toml",
+        "--",
+        "--check"
+      ],
+      "returncode": 0,
+      "wall_seconds": 0.23514608399999992
+    },
+    {
+      "name": "primitive-probes",
+      "command": [
+        "experiments/0002.000-verification/complete/pilot/target/debug/complete-pilot-oracle",
+        "--primitive-probes"
+      ],
+      "returncode": 0,
+      "wall_seconds": 0.3390385829999999
+    }
+  ],
+  "all_pass": true
+}

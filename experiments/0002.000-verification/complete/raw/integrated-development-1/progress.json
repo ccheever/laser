@@ -1,0 +1,294 @@
+[
+  {
+    "name": "original",
+    "expected": "proved",
+    "source_sha256": "9e6e43c8ec5e672a0d8d613ffc8f2aa4ce206fdffe0b71df6f0e14f65213f124",
+    "passed": true,
+    "ir_sha256": "b77e0245d29467415516c0bfd786233d67b8b1e64b7b95d5ac2d6883dde4187d",
+    "correspondence": true,
+    "mismatches": 0,
+    "goals": {
+      "G01": "proved",
+      "G02": "proved",
+      "G03": "proved",
+      "G04": "proved",
+      "G05": "proved",
+      "G06": "proved",
+      "G07": "proved"
+    },
+    "proof_report_valid": true
+  },
+  {
+    "name": "rename",
+    "expected": "proved",
+    "source_sha256": "b7e0647b13b2f4e8a592bdee1f9cd305b51004a7acacd2307e0895894a3b51bd",
+    "passed": true,
+    "ir_sha256": "ef54fcf3802a7ee26152bd1ea8a9530dc91b3345e5127807c5f4644ea9572b12",
+    "correspondence": true,
+    "mismatches": 0,
+    "goals": {
+      "G01": "proved",
+      "G02": "proved",
+      "G03": "proved",
+      "G04": "proved",
+      "G05": "proved",
+      "G06": "proved",
+      "G07": "proved"
+    },
+    "proof_report_valid": true
+  },
+  {
+    "name": "reassociate",
+    "expected": "proved",
+    "source_sha256": "628b2e57b95285c429529ed45988f955ca846bd6f64d087be275ba5a9f824c98",
+    "passed": true,
+    "ir_sha256": "ee14deaa6cf35468768ca73c1b2831ac8d4893c00a25e93b266126e880fae107",
+    "correspondence": true,
+    "mismatches": 0,
+    "goals": {
+      "G01": "proved",
+      "G02": "proved",
+      "G03": "proved",
+      "G04": "proved",
+      "G05": "proved",
+      "G06": "proved",
+      "G07": "proved"
+    },
+    "proof_report_valid": true
+  },
+  {
+    "name": "redundant_guard",
+    "expected": "proved",
+    "source_sha256": "8a084718c3b9f11b6020738f9baf6693621fd419ff4fc3b84a056c05ccc3cf42",
+    "passed": true,
+    "ir_sha256": "2d0a58aef96ed6d96716fcfffadb303a7518ee7da21d21e86c4cbdd01dfed94c",
+    "correspondence": true,
+    "mismatches": 0,
+    "goals": {
+      "G01": "proved",
+      "G02": "proved",
+      "G03": "proved",
+      "G04": "proved",
+      "G05": "proved",
+      "G06": "proved",
+      "G07": "proved"
+    },
+    "proof_report_valid": true
+  },
+  {
+    "name": "guard9",
+    "expected": "counterexample",
+    "source_sha256": "6873db15e11dbf5b18112f6707606ed6da052192d289244071b3bd17ccd3d1ab",
+    "passed": true,
+    "ir_sha256": "8b795e30b6ddd14e3cb381d170df89b8331d92255c569ae7ec3db25b05553ad0",
+    "correspondence": true,
+    "mismatches": 0,
+    "goals": {
+      "G01": "proved",
+      "G02": "counterexample",
+      "G03": "dependency-unproved",
+      "G04": "proved",
+      "G05": "counterexample",
+      "G06": "proved",
+      "G07": "proved"
+    },
+    "proof_report_valid": true
+  },
+  {
+    "name": "guard7",
+    "expected": "counterexample",
+    "source_sha256": "bc8f8e8b680d0776ee6e7fc517e070a921ba94792cbd29da1b0f707431a9b1e1",
+    "passed": true,
+    "ir_sha256": "c833e891ec37b2a757883a8672493a4fed7257c96d0356c6621b4036882db637",
+    "correspondence": true,
+    "mismatches": 0,
+    "goals": {
+      "G01": "proved",
+      "G02": "proved",
+      "G03": "proved",
+      "G04": "proved",
+      "G05": "counterexample",
+      "G06": "proved",
+      "G07": "counterexample"
+    },
+    "proof_report_valid": true
+  },
+  {
+    "name": "absolute_high_index",
+    "expected": "counterexample",
+    "source_sha256": "cbeb3e55337d7624f77dd79ff6ae23aec07da7587e6553bff4ecb9086591d4c4",
+    "passed": true,
+    "ir_sha256": "59013befba340fc9ed6c72c2ad9437b1194bf18d05867e35ec5937644428dfa8",
+    "correspondence": true,
+    "mismatches": 0,
+    "goals": {
+      "G01": "proved",
+      "G02": "counterexample",
+      "G03": "dependency-unproved",
+      "G04": "proved",
+      "G05": "counterexample",
+      "G06": "proved",
+      "G07": "proved"
+    },
+    "proof_report_valid": true
+  },
+  {
+    "name": "absolute_loop_index",
+    "expected": "counterexample",
+    "source_sha256": "9b93e668dd973fcc8a0484858c6f4c3a283a008990ddb4c1a9eba33074d73a50",
+    "passed": true,
+    "ir_sha256": "583be9a62304c153d92eb429cf6d932e85ee6b5d8845dbf709f74a558eb88687",
+    "correspondence": true,
+    "mismatches": 0,
+    "goals": {
+      "G01": "proved",
+      "G02": "counterexample",
+      "G03": "dependency-unproved",
+      "G04": "proved",
+      "G05": "counterexample",
+      "G06": "proved",
+      "G07": "proved"
+    },
+    "proof_report_valid": true
+  },
+  {
+    "name": "absolute_cursor_branch",
+    "expected": "counterexample",
+    "source_sha256": "23c1b90b17d5d887827b372e6ac15d761a2fa6df3e998bb31a519df9bcb5c2bd",
+    "passed": true,
+    "ir_sha256": "357f2da05f13fc1f49a189436d76eca4cccb747868bb2a83046dbca8ea6b49cc",
+    "correspondence": true,
+    "mismatches": 0,
+    "goals": {
+      "G01": "proved",
+      "G02": "counterexample",
+      "G03": "dependency-unproved",
+      "G04": "proved",
+      "G05": "counterexample",
+      "G06": "proved",
+      "G07": "proved"
+    },
+    "proof_report_valid": true
+  },
+  {
+    "name": "wrong_order",
+    "expected": "counterexample",
+    "source_sha256": "ee74a8ddb27edee967a2d580aa2ef923c17e12ee36febb87c70909717a98575a",
+    "passed": true,
+    "ir_sha256": "52c949cd021dda458bb17908e8fa1812c14d3ed64dc61552fcc8aeda33b8b084",
+    "correspondence": true,
+    "mismatches": 0,
+    "goals": {
+      "G01": "counterexample",
+      "G02": "proved",
+      "G03": "dependency-unproved",
+      "G04": "dependency-unproved",
+      "G05": "proved",
+      "G06": "dependency-unproved",
+      "G07": "proved"
+    },
+    "proof_report_valid": true
+  },
+  {
+    "name": "wrong_tag",
+    "expected": "counterexample",
+    "source_sha256": "59cbed8a561d02137fb4d7c4d095724fbf43f2d7a52125d38bf12b13ad3fe0b8",
+    "passed": true,
+    "ir_sha256": "a5860dd4b44124328df427248cf7d8ad519199e9efc1787a78f20cdf0fc06a90",
+    "correspondence": true,
+    "mismatches": 0,
+    "goals": {
+      "G01": "counterexample",
+      "G02": "proved",
+      "G03": "dependency-unproved",
+      "G04": "dependency-unproved",
+      "G05": "proved",
+      "G06": "dependency-unproved",
+      "G07": "proved"
+    },
+    "proof_report_valid": true
+  },
+  {
+    "name": "extra_append",
+    "expected": "counterexample",
+    "source_sha256": "170717ff27afc8393fe38890a4c5154b5e6b65eadcff7936d6ecac96c7beddb9",
+    "passed": true,
+    "ir_sha256": "bc7f495c22efca5bc01d0c23b138bf86b7a2dc92ef4c9644affe30e6299d24c1",
+    "correspondence": true,
+    "mismatches": 0,
+    "goals": {
+      "G01": "counterexample",
+      "G02": "proved",
+      "G03": "dependency-unproved",
+      "G04": "dependency-unproved",
+      "G05": "proved",
+      "G06": "dependency-unproved",
+      "G07": "proved"
+    },
+    "proof_report_valid": true
+  },
+  {
+    "name": "wrong_multiplier",
+    "expected": "counterexample",
+    "source_sha256": "a66e3e4f54911b7462ae937db29a2d5909e4f6725afb251364a1a49906712850",
+    "passed": false,
+    "ir_sha256": "d1e7fc7e429651e09343cab3db615ac3f6233de8ddbf26c7478ec3a6ad96570b",
+    "correspondence": true,
+    "mismatches": 0,
+    "goals": {
+      "G01": "proved",
+      "G02": "unknown",
+      "G03": "dependency-unproved",
+      "G04": "proved",
+      "G05": "unknown",
+      "G06": "proved",
+      "G07": "proved"
+    },
+    "proof_report_valid": true
+  },
+  {
+    "name": "overflow_sensitive",
+    "expected": "counterexample",
+    "source_sha256": "88da275f6716c94ed54fdac3fe6001442b0a208de440fb22d3561dc933c63158",
+    "passed": true,
+    "ir_sha256": "15d290551ceec8d26bcc2b77ec25fc818cfa42ea2ea38fe6b7cc7b8c0201db1a",
+    "correspondence": true,
+    "mismatches": 0,
+    "goals": {
+      "G01": "proved",
+      "G02": "counterexample",
+      "G03": "dependency-unproved",
+      "G04": "proved",
+      "G05": "counterexample",
+      "G06": "proved",
+      "G07": "proved"
+    },
+    "proof_report_valid": true
+  },
+  {
+    "name": "encoder_partial_trap",
+    "expected": "counterexample",
+    "source_sha256": "6dc1e3fade8c037efbfe90f993a4f16e0aeef011d3d107e06bed080f8c2b64a4",
+    "passed": false,
+    "extraction": "rejected"
+  },
+  {
+    "name": "early_none",
+    "expected": "counterexample",
+    "source_sha256": "7c318f5a2a03a20670cbfd3452f9bb192d661d9177aa38e0030903fcdd605ee9",
+    "passed": true,
+    "ir_sha256": "5dda45073ff6d81e539a24c2583605e9394696fb9a7684a024f17022f4c97136",
+    "correspondence": true,
+    "mismatches": 0,
+    "goals": {
+      "G01": "proved",
+      "G02": "counterexample",
+      "G03": "dependency-unproved",
+      "G04": "proved",
+      "G05": "counterexample",
+      "G06": "proved",
+      "G07": "proved"
+    },
+    "proof_report_valid": true
+  }
+]

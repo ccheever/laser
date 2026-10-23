@@ -1,0 +1,26 @@
+{
+  "usage": {
+    "input_tokens": 36328,
+    "cache_read_input_tokens": 2304,
+    "cache_creation_input_tokens": 0,
+    "output_tokens": 70978,
+    "reasoning_tokens": 70604,
+    "total_tokens": 109610
+  },
+  "exit": 0,
+  "wall_seconds": 978.092542886734,
+  "verdict_received": true,
+  "top_level_keys": [
+    "text",
+    "stopReason",
+    "sessionId",
+    "requestId",
+    "cwd",
+    "thought",
+    "usage",
+    "num_turns",
+    "total_cost_usd",
+    "total_cost_usd_ticks",
+    "modelUsage"
+  ]
+}

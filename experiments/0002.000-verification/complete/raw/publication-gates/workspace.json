@@ -1,0 +1,24 @@
+[
+  {
+    "name": "workspace-build",
+    "command": [
+      "cargo",
+      "build",
+      "--workspace"
+    ],
+    "pid": 78119,
+    "exit": 0,
+    "wall_seconds": 35.553461125
+  },
+  {
+    "name": "workspace-test",
+    "command": [
+      "cargo",
+      "test",
+      "--workspace"
+    ],
+    "pid": 83768,
+    "exit": 0,
+    "wall_seconds": 55.319620457999996
+  }
+]

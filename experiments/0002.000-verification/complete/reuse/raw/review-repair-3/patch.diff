@@ -1,0 +1,134 @@
+--- experiments/0002.000-verification/complete/reuse/raw/review-repair-3/before/prove.py
++++ experiments/0002.000-verification/complete/reuse/prove.py
+@@ -108,8 +108,9 @@
+     """
+     def __init__(self, ast, ir, route):
+         if ast.get('schema') != 'laser-real-reuse-v1': raise ValueError('bad consumer schema')
+-        self.functions = {f['name']: f for f in ast['functions']}
+-        if set(self.functions) != {'scan_range_gte_lt','scan_contains'}: raise ValueError('function set changed')
++        records=ast['functions']
++        if len(records)!=2 or [f['name'] for f in records]!=['scan_range_gte_lt','scan_contains']:raise ValueError('exactly the two distinct ordered consumer functions required')
++        self.functions = {f['name']: f for f in records}
+         expected = {'scan_range_gte_lt': (['[]u8','i64','i64'],'Option<(List<u8>,List<u8>)>'),
+                     'scan_contains': (['[]u8','i64','i64','i64','[]u8'],'bool')}
+         for name,(params,ret) in expected.items():
+@@ -223,20 +224,24 @@
+                 else:answer.extend(self.expression(n[3],branch))
+             return answer
+         elif kind=='match':
++            arms=n[2]
++            if len(arms)!=2 or sorted(p[1] for p,_ in arms if p and p[0]=='variant')!=['None','Some']:raise ValueError('exactly one Some and one None arm required')
++            selected={}
++            for pattern,body in arms:
++                if pattern[1]=='None':
++                    if pattern!=['variant','None']:raise ValueError('None requires a unit selector')
++                else:
++                    if len(pattern)!=3 or len(pattern[2])!=1:raise ValueError('Some requires one tuple payload')
++                    payload=pattern[2][0]
++                    if len(payload)!=3 or payload[0]!='tuple' or any(len(p)!=2 or p[0]!='bind' for p in payload[1:]) or payload[1][1]==payload[2][1]:raise ValueError('Some requires two distinct tuple bindings')
++                selected[pattern[1]]=(pattern,body)
+             state=self.one(n[1],state);value=state.value
+             if not isinstance(value,tuple) or value[0] not in ['Some','None']:raise ValueError('only Option match supported')
+             if contains_bytes(value):
+                 origin=self.name(n[1]);del state.env[origin]
+-            selected=[]
+-            for pattern,body in n[2]:
+-                if pattern[0]!='variant' or pattern[1] not in ['Some','None']:raise ValueError('Option patterns required')
+-                if pattern[1]!=value[0]:continue
+-                if value[0]=='Some':
+-                    if len(pattern)!=3 or len(pattern[2])!=1:raise ValueError('Some tuple pattern required')
+-                    self.bind(pattern[2][0],value[1],state)
+-                selected.extend(self.expression(body,state))
+-            if not selected:raise ValueError('missing Option case')
+-            return selected
++            pattern,body=selected[value[0]]
++            if value[0]=='Some':self.bind(pattern[2][0],value[1],state)
++            return self.expression(body,state)
+         elif kind=='for':
+             state=self.one(n[2],state)
+             if state.value!=Bytes((('suffix',),)) or n[1][0]!='bind':raise ValueError('only immutable arbitrary suffix loop supported')
+--- experiments/0002.000-verification/complete/reuse/raw/review-repair-3/before/run.py
++++ experiments/0002.000-verification/complete/reuse/run.py
+@@ -119,7 +119,9 @@
+             'wrong-empty-suffix-condition':original.replace('  match range {','  let prefix_guard = prefix.to_list()\n  let mut suffix_guard = prefix.to_list()\n  for guard_byte in suffix {\n    suffix_guard.push(guard_byte)\n  }\n  match range {').replace('!(key < lo) && key < hi','!(key < lo) && key < hi && prefix_guard < suffix_guard'),
+             'wrong-short-circuit-write':original.replace('    lo = lower','    let ignored = false && {\n      lo = lower\n      true\n    }'),
+             'wrong-nested-return-operand':original.replace('!(key < lo) && key < hi','!(key < lo) && !{ return !(key < hi) }'),
+-            'unsupported-composite-collections':original.replace('  hi.push(255)','  hi.push(255)\n  let (saved_lo, saved_hi) = (prefix.to_list(), prefix.to_list())')}
++            'unsupported-composite-collections':original.replace('  hi.push(255)','  hi.push(255)\n  let (saved_lo, saved_hi) = (prefix.to_list(), prefix.to_list())'),
++            'wrong-duplicate-some':original.replace('  match range {','  match range {\n    Some((bad_lo, bad_hi)) => if key < bad_hi { false } else { false },'),
++            'wrong-duplicate-none':original.replace('    None => false,','    None => true,\n    None => false,')}
+ 
+ 
+ 
+@@ -193,7 +195,7 @@
+                                         'query_bytes':sum(q.get('smt2_bytes',0) for q in result.get('queries',[]))}
+             report['trials'].append(trial)
+         baseline_package=out/'baseline-17';ir_path,library_path=libraries[digest(baseline_package/'codec.lsr')]
+-        for name in ['wrong-upper-value','wrong-lower-max','wrong-shadowed-lower','wrong-empty-suffix-condition','wrong-short-circuit-write','wrong-nested-return-operand','unsupported-early-return','unsupported-composite-collections','unsupported-suffix-effect','unsupported-extra-effect']:
++        for name in ['wrong-upper-value','wrong-lower-max','wrong-shadowed-lower','wrong-empty-suffix-condition','wrong-short-circuit-write','wrong-nested-return-operand','wrong-duplicate-some','wrong-duplicate-none','unsupported-early-return','unsupported-composite-collections','unsupported-suffix-effect','unsupported-extra-effect']:
+             package=out/name;package.mkdir()
+             for file in ['codec.lsr','tests.lsr','package.json']:(package/file).write_bytes((baseline_package/file).read_bytes())
+             (package/'scan.lsr').write_text(sources[name])
+--- experiments/0002.000-verification/complete/reuse/raw/review-repair-3/before/bridge-main.rs
++++ experiments/0002.000-verification/complete/reuse/bridge/src/main.rs
+@@ -68,6 +68,49 @@
+         ),
+         _ => return Err("unsupported pattern".into()),
+     })
++}
++// Option dispatch is a closed two-case split, not a general ordered-pattern
++// interpreter. Refuse duplicates before any arm body can enter the proof model.
++fn check_option_arms(arms: &[Arm]) -> R<()> {
++    if arms.len() != 2 {
++        return Err("exactly one Some and one None arm required".into());
++    }
++    let mut some = false;
++    let mut none = false;
++    for arm in arms {
++        if arm.guard.is_some() {
++            return Err("match guards unsupported".into());
++        }
++        match &arm.pat.kind {
++            PatternKind::Path(p) if path(p)? == "None" && !none => none = true,
++            PatternKind::TupleStruct { path: p, fields } if path(p)? == "Some" && !some => {
++                let [payload] = fields.as_slice() else {
++                    return Err("Some requires one tuple payload".into());
++                };
++                let PatternKind::Tuple(bindings) = &payload.kind else {
++                    return Err("Some requires a two-binding tuple".into());
++                };
++                if bindings.len() != 2
++                    || bindings
++                        .iter()
++                        .any(|p| !matches!(&p.kind, PatternKind::Binding { sub: None, .. }))
++                {
++                    return Err("Some requires a two-binding tuple".into());
++                }
++                some = true;
++            }
++            _ => {
++                return Err(
++                    "exactly one Some and one None arm required; other selectors unsupported"
++                        .into(),
++                );
++            }
++        }
++    }
++    if !some || !none {
++        return Err("exactly one Some and one None arm required".into());
++    }
++    Ok(())
+ }
+ struct Extract<'a> {
+     tables: &'a Tables,
+@@ -157,9 +200,7 @@
+             ),
+             ExprKind::Block(b) => list("block", vec![self.block(b)?]),
+             ExprKind::Match { scrutinee, arms } => {
+-                if arms.iter().any(|a| a.guard.is_some()) {
+-                    return Err("match guard".into());
+-                }
++                check_option_arms(arms)?;
+                 list(
+                     "match",
+                     vec![

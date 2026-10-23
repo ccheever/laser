@@ -1,0 +1,13 @@
+{
+  "command": [
+    "cargo",
+    "test",
+    "-p",
+    "laser-sema",
+    "k6_masked_byte_cast_proves_safety"
+  ],
+  "pid": 54383,
+  "exit": 0,
+  "seconds": 0.128988125,
+  "classification": "existing compiler regression only, not exported range proof evidence"
+}

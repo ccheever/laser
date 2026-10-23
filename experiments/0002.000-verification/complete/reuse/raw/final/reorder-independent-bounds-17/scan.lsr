@@ -1,0 +1,36 @@
+#[profile(systems)]
+
+/// @ref LLP 0002.000#62-baselines-edits-and-measurements — real Snapback scan_range port; integer gte/lt case only
+pub fn scan_range_gte_lt(prefix: []u8, low: i64, high: i64) -> Option<(List<u8>, List<u8>)> ! {alloc, trap} {
+  let mut lo = prefix.to_list()
+  let mut hi = prefix.to_list()
+  hi.push(255)
+  let mut upper = prefix.to_list()
+  encode([Value.Int(high)], upper)
+  if upper < hi {
+    hi = upper
+  }
+  let mut lower = prefix.to_list()
+  encode([Value.Int(low)], lower)
+  if lo < lower {
+    lo = lower
+  }
+  if lo < hi {
+    Some((lo, hi))
+  } else {
+    None
+  }
+}
+
+pub fn scan_contains(prefix: []u8, low: i64, high: i64, number: i64, suffix: []u8) -> bool ! {alloc, trap} {
+  let range = scan_range_gte_lt(prefix, low, high)
+  let mut key = prefix.to_list()
+  encode([Value.Int(number)], key)
+  for byte in suffix {
+    key.push(byte)
+  }
+  match range {
+    Some((lo, hi)) => !(key < lo) && key < hi,
+    None => false,
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "case": {
+    "kind": "decode",
+    "input": [
+      9,
+      8,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "offset": "3",
+    "output": [
+      {
+        "kind": "Null"
+      },
+      {
+        "kind": "Bool",
+        "value": true
+      },
+      {
+        "kind": "Int",
+        "value": "-9223372036854775808"
+      },
+      {
+        "kind": "String",
+        "value": "prefix\u0000\u03bb"
+      }
+    ]
+  },
+  "original": {
+    "status": "Continue",
+    "trap": null,
+    "offset": "11",
+    "output": [
+      {
+        "kind": "Null"
+      },
+      {
+        "kind": "Bool",
+        "value": true
+      },
+      {
+        "kind": "Int",
+        "value": "-9223372036854775808"
+      },
+      {
+        "kind": "String",
+        "value": "prefix\u0000\u03bb"
+      },
+      {
+        "kind": "Int",
+        "value": "-9223372036854775808"
+      }
+    ],
+    "input": [
+      9,
+      8,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "span": null
+  },
+  "mutated": {
+    "status": "Continue",
+    "trap": null,
+    "offset": "11",
+    "output": [
+      {
+        "kind": "Null"
+      },
+      {
+        "kind": "Bool",
+        "value": true
+      },
+      {
+        "kind": "Int",
+        "value": "-9223372036854775808"
+      },
+      {
+        "kind": "String",
+        "value": "prefix\u0000\u03bb"
+      },
+      {
+        "kind": "Int",
+        "value": "-8574853690513424384"
+      }
+    ],
+    "input": [
+      9,
+      8,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "span": null
+  },
+  "kind": "actual Pilot source comparison; not a replay of the solver model"
+}

@@ -1,0 +1,1 @@
+{"cases": [{"kind": "encode", "n": "-9223372036854775808", "output": [19, 255]}, {"kind": "decode", "input": [9, 2, 128, 0, 0, 0, 0, 0, 0, 1, 255], "offset": "2", "output": [{"kind": "String", "value": "prior"}]}, {"kind": "decode", "input": [2, 128, 0], "offset": "1", "output": [{"kind": "Null"}]}]}

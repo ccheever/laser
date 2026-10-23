@@ -1,0 +1,26 @@
+{"kind":"enforcement","revision":"sha256:27b053eff9338ad732dee76d7652d318f36c48d96c98ec8e7276f637a3e3c21b","rule":"types","mode":"static"}
+{"kind":"enforcement","revision":"sha256:27b053eff9338ad732dee76d7652d318f36c48d96c98ec8e7276f637a3e3c21b","rule":"declared-effects","mode":"static"}
+{"kind":"enforcement","revision":"sha256:27b053eff9338ad732dee76d7652d318f36c48d96c98ec8e7276f637a3e3c21b","rule":"capability-provision","mode":"static"}
+{"kind":"enforcement","revision":"sha256:27b053eff9338ad732dee76d7652d318f36c48d96c98ec8e7276f637a3e3c21b","rule":"straight-line-moves","mode":"static"}
+{"kind":"enforcement","revision":"sha256:27b053eff9338ad732dee76d7652d318f36c48d96c98ec8e7276f637a3e3c21b","rule":"containment","mode":"static"}
+{"kind":"enforcement","revision":"sha256:27b053eff9338ad732dee76d7652d318f36c48d96c98ec8e7276f637a3e3c21b","rule":"region-escape","mode":"static"}
+{"kind":"enforcement","revision":"sha256:27b053eff9338ad732dee76d7652d318f36c48d96c98ec8e7276f637a3e3c21b","rule":"resource-cleanup","mode":"static"}
+{"kind":"enforcement","revision":"sha256:27b053eff9338ad732dee76d7652d318f36c48d96c98ec8e7276f637a3e3c21b","rule":"straight-line-closure-captures","mode":"static"}
+{"kind":"enforcement","revision":"sha256:27b053eff9338ad732dee76d7652d318f36c48d96c98ec8e7276f637a3e3c21b","rule":"view-across-await","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:27b053eff9338ad732dee76d7652d318f36c48d96c98ec8e7276f637a3e3c21b","rule":"general-closure-escape","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:27b053eff9338ad732dee76d7652d318f36c48d96c98ec8e7276f637a3e3c21b","rule":"await-in-expression","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:27b053eff9338ad732dee76d7652d318f36c48d96c98ec8e7276f637a3e3c21b","rule":"shared-access-reservation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:27b053eff9338ad732dee76d7652d318f36c48d96c98ec8e7276f637a3e3c21b","rule":"iterator-invalidation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:27b053eff9338ad732dee76d7652d318f36c48d96c98ec8e7276f637a3e3c21b","rule":"integer-traps","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:27b053eff9338ad732dee76d7652d318f36c48d96c98ec8e7276f637a3e3c21b","rule":"closed-resource-handles","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:27b053eff9338ad732dee76d7652d318f36c48d96c98ec8e7276f637a3e3c21b","rule":"retention","mode":"dynamic"}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:27b053eff9338ad732dee76d7652d318f36c48d96c98ec8e7276f637a3e3c21b"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:27b053eff9338ad732dee76d7652d318f36c48d96c98ec8e7276f637a3e3c21b"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:27b053eff9338ad732dee76d7652d318f36c48d96c98ec8e7276f637a3e3c21b"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:27b053eff9338ad732dee76d7652d318f36c48d96c98ec8e7276f637a3e3c21b"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:27b053eff9338ad732dee76d7652d318f36c48d96c98ec8e7276f637a3e3c21b"}
+{"kind":"task","task":0,"seq":5,"id":0,"action":"end","scope":null,"revision":"sha256:27b053eff9338ad732dee76d7652d318f36c48d96c98ec8e7276f637a3e3c21b"}
+{"kind":"resource","task":0,"seq":6,"id":0,"action":"close","owner":0,"revision":"sha256:27b053eff9338ad732dee76d7652d318f36c48d96c98ec8e7276f637a3e3c21b"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":17551,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:27b053eff9338ad732dee76d7652d318f36c48d96c98ec8e7276f637a3e3c21b"}
+{"kind":"test","revision":"sha256:27b053eff9338ad732dee76d7652d318f36c48d96c98ec8e7276f637a3e3c21b","name":"real Snapback scan range integer port matches original application source fixtures","status":"passed","message":null,"span":null}
+{"kind":"summary","revision":"sha256:27b053eff9338ad732dee76d7652d318f36c48d96c98ec8e7276f637a3e3c21b","command":"test","passed":1,"failed":0,"errors":0,"elapsed_ms":320}

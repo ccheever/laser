@@ -1,0 +1,16 @@
+{"query": "G01.checked-outcome", "status": "proved", "wall_seconds": 0.001486375000000012}
+{"query": "G01.exact-bytes", "status": "proved", "wall_seconds": 0.002289417000000016}
+{"query": "G02.complete-payload-outcome", "status": "counterexample", "wall_seconds": 0.169946041}
+{"query": "G02.checked-intermediates", "status": "proved", "wall_seconds": 0.159736208}
+{"query": "G04.order-iff", "status": "proved", "wall_seconds": 0.010217291999999989}
+{"query": "G05.no-bounds-trap", "status": "proved", "wall_seconds": 0.573882875}
+{"query": "G05.outcome-cover", "status": "proved", "wall_seconds": 0.1411422499999999}
+{"query": "G05.exact-normal", "status": "counterexample", "wall_seconds": 0.21328687499999988}
+{"query": "G05.large-length-overflow", "status": "proved", "wall_seconds": 0.22005033299999988}
+{"query": "G05.high-cursor-overflow", "status": "proved", "wall_seconds": 0.22779479200000008}
+{"query": "G05.input-frame", "status": "proved", "wall_seconds": 0.00010291699999998016}
+{"query": "G06.old-prefix-all-outcomes", "status": "proved", "wall_seconds": 0.15091933300000004}
+{"query": "G06.append-exact-normal", "status": "proved", "wall_seconds": 0.02635108300000022}
+{"query": "G06.capacity-outcome", "status": "proved", "wall_seconds": 0.011687583000000057}
+{"query": "G06.decode-prefix-all-outcomes", "status": "proved", "wall_seconds": 0.2613230830000002}
+{"query": "G07.truncated-none-no-read", "status": "proved", "wall_seconds": 0.007468250000000065}
