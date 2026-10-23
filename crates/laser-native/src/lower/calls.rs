@@ -307,10 +307,11 @@ impl Lower<'_> {
         let sig = self.tables.fn_sigs[&def].clone();
         let mut lowered = vec![];
         let held = self.held.len();
-        for (arg, (_, mode, pty)) in args.iter().zip(&sig.params) {
+        for (i, (arg, (_, mode, pty))) in args.iter().zip(&sig.params).enumerate() {
             self.refuse_read_scoped(b, arg)?;
             let pty = self.ty(pty, arg.span)?;
-            let value = self.argument(b, arg, &pty, hold_for(*mode, &pty))?;
+            let later: Vec<_> = args[i + 1..].iter().collect();
+            let value = self.argument(b, arg, &pty, hold_for(*mode, &pty), &later)?;
             self.hold(&value, arg);
             lowered.push(value);
         }
@@ -348,13 +349,15 @@ impl Lower<'_> {
         let held = self.held.len();
         if let (Some(receiver), Some(mode)) = (receiver, sig.self_mode) {
             let rty = self.node_ty(receiver.id, receiver.span)?;
-            let value = self.argument(b, receiver, &rty, hold_for(mode, &rty))?;
+            let later: Vec<_> = args.iter().collect();
+            let value = self.argument(b, receiver, &rty, hold_for(mode, &rty), &later)?;
             self.hold(&value, receiver);
             lowered.push(value);
         }
-        for (arg, (_, mode, pty)) in args.iter().zip(&sig.params) {
+        for (i, (arg, (_, mode, pty))) in args.iter().zip(&sig.params).enumerate() {
             let pty = self.ty(pty, arg.span)?;
-            let value = self.argument(b, arg, &pty, hold_for(*mode, &pty))?;
+            let later: Vec<_> = args[i + 1..].iter().collect();
+            let value = self.argument(b, arg, &pty, hold_for(*mode, &pty), &later)?;
             self.hold(&value, arg);
             lowered.push(value);
         }
@@ -473,21 +476,62 @@ impl Lower<'_> {
         }
         let mut lowered = vec![];
         let held = self.held.len();
-        for (operand, hold) in operands.into_iter().zip(holds) {
+        for (i, (operand, hold)) in operands.iter().copied().zip(holds).enumerate() {
             let operand_ty = self.node_ty(operand.id, operand.span)?;
             let value = match hold {
                 // A view receiver is already a reference value.
                 Hold::Ref if matches!(operand_ty, Ty::View(_)) => self.expr(b, operand)?,
-                _ => self.argument(b, operand, &operand_ty, *hold)?,
+                _ => self.argument(b, operand, &operand_ty, *hold, &operands[i + 1..])?,
             };
             self.hold(&value, operand);
             lowered.push(value);
         }
         self.held.truncate(held);
+        // @ref LLP 0007#q3-parser-native-performance--2026-10-23 — P56: len has no later operand or reentrant body
+        if op == Builtin::Len {
+            if let ExprKind::Reserved(ir::Resv::Read, inner) = &lowered[0].kind {
+                if let ExprKind::Borrow(place) = &inner.kind {
+                    if !self
+                        .root_def(b, place)
+                        .is_some_and(|d| self.tables.read_bindings.contains(&d))
+                    {
+                        lowered[0] = *inner.clone();
+                    }
+                }
+            }
+        }
+        let op = if op == Builtin::StrConcat && matches!(lowered[0].kind, ExprKind::BorrowTemp(_)) {
+            let ExprKind::BorrowTemp(value) = lowered.remove(0).kind else {
+                unreachable!()
+            };
+            lowered.insert(0, *value);
+            Builtin::StrAppend
+        } else {
+            op
+        };
         Ok(Expr {
             ty,
             kind: ExprKind::Builtin(op, lowered),
         })
+    }
+
+    /// P50 proved a borrowed concat receiver survives its later operand. An
+    /// assignment replacing that owned local may consume it instead.
+    pub(super) fn reuse_concat(&self, b: &Body, target: &Place, value: &mut Expr) {
+        if target.ty != Ty::Str
+            || !target.proj.is_empty()
+            || b.locals[target.root].hold != Hold::Owned
+        {
+            return;
+        }
+        if let ExprKind::Builtin(op @ Builtin::StrConcat, args) = &mut value.kind {
+            if let ExprKind::Borrow(source) = &args[0].kind {
+                if source.root == target.root && source.proj.is_empty() {
+                    args[0].kind = ExprKind::Read(source.clone(), Use::Move);
+                    *op = Builtin::StrAppend;
+                }
+            }
+        }
     }
 
     /// `Option` and `Result` helpers, lowered to the `match` each one is, so

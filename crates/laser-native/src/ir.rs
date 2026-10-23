@@ -113,7 +113,7 @@ pub struct Test {
     pub body: Block,
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug)]
 pub struct Program {
     pub records: Vec<RecordDef>,
     pub enums: Vec<EnumDef>,
@@ -121,6 +121,22 @@ pub struct Program {
     pub tests: Vec<Test>,
     /// `fn main(caps: Caps)`, by index into `functions`.
     pub main: Option<usize>,
+    /// False only after lowering proved there are no dynamic reservations
+    /// anywhere in the closed program. Hand-built IR defaults conservatively.
+    pub reservations: bool,
+}
+
+impl Default for Program {
+    fn default() -> Self {
+        Self {
+            records: vec![],
+            enums: vec![],
+            functions: vec![],
+            tests: vec![],
+            main: None,
+            reservations: true,
+        }
+    }
 }
 
 impl Program {
@@ -408,6 +424,8 @@ pub enum Builtin {
     JsonPrint,
     /// (a: ref, b: ref) -> string
     StrConcat,
+    /// (a: owned, b: ref) -> string, reusing the consumed buffer's capacity.
+    StrAppend,
     StrSplit,
     StrRepeat,
     StrStartsWith,

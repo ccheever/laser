@@ -173,49 +173,81 @@ LSR_INT(i53, int64_t, -((1LL << 53) - 1), (1LL << 53) - 1, 54)
 LSR_INT(size, uint64_t, 0, (1ULL << 53) - 1, 53)
 #define lsr_cmp(a, b) (((a) > (b)) - ((a) < (b)))
 
-/* `string`, `bytes`, and `List<u8>` share one owned byte buffer. A zeroed
- * value is the empty buffer, so moving out of a place zeroes it. */
+/* `string`, `bytes`, and `List<u8>` share one byte buffer. Positive capacity
+ * owns the allocation; zero capacity with a non-null pointer is an immortal
+ * string literal; UINT64_MAX stores up to eight bytes inline. Mutable lists
+ * always get an owned copy of strings/bytes, never inline or static storage.
+ * @ref LLP 0007#q3-parser-native-performance--2026-10-23 — P51 */
 typedef struct {
-    uint8_t *ptr;
+    union { uint8_t *ptr; uint8_t small[8]; };
     uint64_t len;
     uint64_t cap;
 } lsr_buf;
-__attribute__((unused)) static void drop_buf(lsr_buf *b) { free(b->ptr); }
-__attribute__((unused)) static lsr_buf clone_buf(lsr_buf *b) {
+static uint8_t *buf_data(lsr_buf *b) { return b->cap == UINT64_MAX ? b->small : b->ptr; }
+__attribute__((unused)) static void drop_buf(lsr_buf *b) { if (b->cap && b->cap != UINT64_MAX) free(b->ptr); }
+__attribute__((unused)) static lsr_buf copy_buf(lsr_buf *b) {
     lsr_buf r = {0};
     if (b->len) {
         r.ptr = lsr_alloc((size_t)b->len);
-        memcpy(r.ptr, b->ptr, (size_t)b->len);
+        memcpy(r.ptr, buf_data(b), (size_t)b->len);
         r.len = r.cap = b->len;
     }
     return r;
+}
+__attribute__((unused)) static lsr_buf clone_buf(lsr_buf *b) {
+    return b->cap && b->cap != UINT64_MAX ? copy_buf(b) : *b;
 }
 __attribute__((unused)) static void push_buf(lsr_buf *b, uint8_t v) {
     b->ptr = lsr_grow(b->ptr, &b->cap, b->len + 1, 1);
     b->ptr[b->len++] = v;
 }
+__attribute__((unused)) static void append_buf(lsr_buf *b, const uint8_t *src, uint64_t n) {
+    b->ptr = lsr_grow(b->ptr, &b->cap, b->len + n, 1);
+    if (n) memcpy(b->ptr + b->len, src, (size_t)n);
+    b->len += n;
+}
 __attribute__((unused)) static bool eq_buf(lsr_buf *a, lsr_buf *b) {
-    return a->len == b->len && (a->len == 0 || memcmp(a->ptr, b->ptr, (size_t)a->len) == 0);
+    return a->len == b->len && (a->len == 0 || memcmp(buf_data(a), buf_data(b), (size_t)a->len) == 0);
 }
 __attribute__((unused)) static int cmp_buf(lsr_buf *a, lsr_buf *b) {
     uint64_t n = a->len < b->len ? a->len : b->len;
-    int c = n ? memcmp(a->ptr, b->ptr, (size_t)n) : 0;
+    int c = n ? memcmp(buf_data(a), buf_data(b), (size_t)n) : 0;
     if (c) return c < 0 ? -1 : 1;
     return lsr_cmp(a->len, b->len);
 }
 __attribute__((unused)) static lsr_buf lsr_buf_lit(const char *s, uint64_t n) {
     lsr_buf r = {0};
     if (n) {
+        if (n <= sizeof r.small) {
+            memcpy(r.small, s, (size_t)n);
+            r.len = n; r.cap = UINT64_MAX;
+            return r;
+        }
         r.ptr = lsr_alloc((size_t)n);
         memcpy(r.ptr, s, (size_t)n);
         r.len = r.cap = n;
     }
     return r;
 }
+static void lsr_compact_string(lsr_buf *b) {
+    if (b->len <= sizeof b->small && b->cap && b->cap != UINT64_MAX) {
+        lsr_buf small = lsr_buf_lit((const char *)b->ptr, b->len);
+        drop_buf(b);
+        *b = small;
+    }
+}
 /* UTF-8 validation with the first bad offset, as Pilot's `string.from_utf8`. */
 __attribute__((unused)) static bool lsr_utf8(const uint8_t *s, uint64_t n, uint64_t *bad) {
     uint64_t i = 0;
     while (i < n) {
+        /* JSON and source text are mostly ASCII; validate eight bytes at a time. */
+        while (n - i >= 8) {
+            uint64_t word;
+            memcpy(&word, s + i, sizeof word);
+            if (word & UINT64_C(0x8080808080808080)) break;
+            i += 8;
+        }
+        if (i == n) break;
         uint8_t c = s[i];
         uint64_t len = c < 0x80 ? 1 : (c >> 5) == 6 ? 2 : (c >> 4) == 14 ? 3 : (c >> 3) == 30 ? 4 : 0;
         if (!len || i + len > n) break;
@@ -236,30 +268,45 @@ __attribute__((unused)) static lsr_buf lsr_concat(lsr_buf *a, lsr_buf *b) {
     uint64_t n = a->len + b->len;
     if (n) {
         r.ptr = lsr_alloc((size_t)n);
-        if (a->len) memcpy(r.ptr, a->ptr, (size_t)a->len);
-        if (b->len) memcpy(r.ptr + a->len, b->ptr, (size_t)b->len);
+        if (a->len) memcpy(r.ptr, buf_data(a), (size_t)a->len);
+        if (b->len) memcpy(r.ptr + a->len, buf_data(b), (size_t)b->len);
         r.len = r.cap = n;
     }
     return r;
+}
+/* @ref LLP 0007#q3-parser-native-performance--2026-10-23 — P53: an owned receiver keeps geometric growth */
+static lsr_buf lsr_concat_owned(lsr_buf a, lsr_buf *b) {
+    if (!b->len) return a;
+    if (!a.cap || a.cap == UINT64_MAX) a = copy_buf(&a);
+    append_buf(&a, buf_data(b), b->len);
+    return a;
 }
 /* @ref LLP 0007#q3-parser-native--2026-10-23 — join counts bytes, including NULs */
 __attribute__((unused)) static lsr_buf lsr_join(lsr_buf *xs, uint64_t len, lsr_buf *sep) {
     lsr_buf r = {0};
     for (uint64_t i = 0; i < len; i++) {
-        if (i) for (uint64_t j = 0; j < sep->len; j++) push_buf(&r, sep->ptr[j]);
-        for (uint64_t j = 0; j < xs[i].len; j++) push_buf(&r, xs[i].ptr[j]);
+        if (i) append_buf(&r, buf_data(sep), sep->len);
+        append_buf(&r, buf_data(&xs[i]), xs[i].len);
     }
     return r;
 }
+/* @ref LLP 0007#q3-parser-native-performance--2026-10-23 — decimal spans avoid printf's format parser */
+static lsr_buf lsr_decimal(uint64_t magnitude, bool negative) {
+    char text[21];
+    uint64_t start = sizeof text;
+    do {
+        text[--start] = (char)('0' + magnitude % 10);
+        magnitude /= 10;
+    } while (magnitude);
+    if (negative) text[--start] = '-';
+    return lsr_buf_lit(text + start, sizeof text - start);
+}
 __attribute__((unused)) static lsr_buf lsr_signed_text(long long v) {
-    char text[24];
-    int n = snprintf(text, sizeof text, "%lld", v);
-    return lsr_buf_lit(text, (uint64_t)n);
+    uint64_t magnitude = v < 0 ? 0 - (uint64_t)v : (uint64_t)v;
+    return lsr_decimal(magnitude, v < 0);
 }
 __attribute__((unused)) static lsr_buf lsr_unsigned_text(unsigned long long v) {
-    char text[24];
-    int n = snprintf(text, sizeof text, "%llu", v);
-    return lsr_buf_lit(text, (uint64_t)n);
+    return lsr_decimal((uint64_t)v, false);
 }
 
 /* Pilot's access reservations (place.rs) on paths inside objects. Value
@@ -322,7 +369,7 @@ __attribute__((unused)) static void lsr_touch(const void *obj, uint64_t since) {
  * an empty separator visits scalar boundaries, as Pilot's str::split does. */
 static bool lsr_str_affix(lsr_buf *s, lsr_buf *part, bool suffix) {
     if (part->len > s->len) return false;
-    return !part->len || !memcmp(s->ptr + (suffix ? s->len - part->len : 0), part->ptr, (size_t)part->len);
+    return !part->len || !memcmp(buf_data(s) + (suffix ? s->len - part->len : 0), buf_data(part), (size_t)part->len);
 }
 static bool lsr_split_next(lsr_buf *s, lsr_buf *sep, uint64_t *cursor, lsr_buf *piece) {
     uint64_t start = *cursor, end;
@@ -330,7 +377,7 @@ static bool lsr_split_next(lsr_buf *s, lsr_buf *sep, uint64_t *cursor, lsr_buf *
         if (start > s->len) return false;
         end = start;
         while (end <= s->len && sep->len <= s->len - end) {
-            if (!memcmp(s->ptr + end, sep->ptr, (size_t)sep->len)) break;
+            if (!memcmp(buf_data(s) + end, buf_data(sep), (size_t)sep->len)) break;
             end++;
         }
         if (end <= s->len && sep->len <= s->len - end) *cursor = end + sep->len;
@@ -344,10 +391,10 @@ static bool lsr_split_next(lsr_buf *s, lsr_buf *sep, uint64_t *cursor, lsr_buf *
         }
         start--;
         end = start + 1;
-        while (end < s->len && (s->ptr[end] & 0xc0) == 0x80) end++;
+        while (end < s->len && (buf_data(s)[end] & 0xc0) == 0x80) end++;
         *cursor = end + 1;
     }
-    *piece = lsr_buf_lit((const char *)(s->ptr ? s->ptr + start : NULL), end - start);
+    *piece = lsr_buf_lit((const char *)(s->len ? buf_data(s) + start : NULL), end - start);
     return true;
 }
 
@@ -359,7 +406,7 @@ static lsr_buf lsr_str_repeat(lsr_buf *text, uint64_t count) {
     if (n) {
         out.ptr = lsr_alloc((size_t)n);
         out.len = out.cap = n;
-        for (uint64_t i = 0; i < count; i++) memcpy(out.ptr + i * text->len, text->ptr, (size_t)text->len);
+        for (uint64_t i = 0; i < count; i++) memcpy(out.ptr + i * text->len, buf_data(text), (size_t)text->len);
     }
     return out;
 }

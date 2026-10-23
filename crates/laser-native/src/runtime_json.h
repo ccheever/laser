@@ -2,7 +2,7 @@
  * lexemes; printing keeps object order and duplicate names, as Pilot does. */
 static void lsr_number_validate(lsr_buf *text) {
     uint64_t i = 0;
-    const uint8_t *s = text->ptr;
+    const uint8_t *s = buf_data(text);
     uint64_t n = text->len;
     if (i < n && s[i] == '-') i++;
     if (i < n && s[i] == '0') i++;
@@ -33,13 +33,18 @@ static double lsr_number_float(lsr_buf *text) {
     return value;
 }
 static void lsr_json_raw(lsr_buf *out, const char *text, uint64_t n) {
-    for (uint64_t i = 0; i < n; i++) push_buf(out, (uint8_t)text[i]);
+    append_buf(out, (const uint8_t *)text, n);
 }
 static void lsr_json_quote(lsr_buf *out, lsr_buf *text) {
     static const char hex[] = "0123456789abcdef";
     push_buf(out, '"');
+    uint64_t start = 0;
+    const uint8_t *data = buf_data(text);
     for (uint64_t i = 0; i < text->len; i++) {
-        uint8_t c = text->ptr[i];
+        uint8_t c = data[i];
+        if (c >= 32 && c != '"' && c != '\\') continue;
+        append_buf(out, data + start, i - start);
+        start = i + 1;
         switch (c) {
         case '"': lsr_json_raw(out, "\\\"", 2); break;
         case '\\': lsr_json_raw(out, "\\\\", 2); break;
@@ -52,8 +57,9 @@ static void lsr_json_quote(lsr_buf *out, lsr_buf *text) {
             if (c < 32) {
                 lsr_json_raw(out, "\\u00", 4);
                 push_buf(out, hex[c >> 4]); push_buf(out, hex[c & 15]);
-            } else push_buf(out, c);
+            }
         }
     }
+    if (text->len > start) append_buf(out, data + start, text->len - start);
     push_buf(out, '"');
 }

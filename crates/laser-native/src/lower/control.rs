@@ -96,11 +96,15 @@ impl Lower<'_> {
         let borrow = place.as_ref().is_some_and(|p| {
             !p.ty.is_scalar()
                 && !self.crosses(b, p)
-                && self.root_def(b, p).is_some_and(|root| {
-                    !self
-                        .mentions(|f| arms.iter().for_each(|a| walk_arm(a, f)))
-                        .contains(&root)
-                })
+                && !matches!(self.read(b, p.clone(), scrutinee.id).kind, ExprKind::Read(_, Use::Move))
+                // @ref LLP 0007#q3-parser-native-performance--2026-10-23 — P50: an immutable value parameter stays put
+                && ((b.locals[p.root].hold == Hold::Ref
+                    && !self.holds_object(&b.locals[p.root].ty))
+                    || self.root_def(b, p).is_some_and(|root| {
+                        !self
+                            .mentions(|f| arms.iter().for_each(|a| walk_arm(a, f)))
+                            .contains(&root)
+                    }))
         });
         let (scrutinee, hold) = match place {
             Some(place) if borrow => (

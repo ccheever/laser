@@ -134,6 +134,13 @@ pub(super) fn lower_with_host(
     let inner = std::mem::take(&mut cx.inner);
     cx.program.functions.extend(inner);
     if cx.errors.is_empty() {
+        for function in &mut cx.program.functions {
+            access::consume_dead_byte_lists(&function.locals, &mut function.body);
+        }
+        for test in &mut cx.program.tests {
+            access::consume_dead_byte_lists(&test.locals, &mut test.body);
+        }
+        cx.program.reservations = access::has_reservations(&mut cx.program);
         Ok(cx.program)
     } else {
         Err(cx.errors)
@@ -662,7 +669,10 @@ impl<'t> Lower<'t> {
                         stmts.push(ir::Stmt::Expr(conflicted(Some((code, message)), access)));
                         continue;
                     }
-                    let rhs = self.expr(b, value)?;
+                    let mut rhs = self.expr(b, value)?;
+                    if op.is_none() {
+                        self.reuse_concat(b, &place, &mut rhs);
+                    }
                     let value = match op {
                         None => rhs,
                         Some(op) => {
@@ -834,7 +844,14 @@ impl<'t> Lower<'t> {
     /// crosses an object handle is reserved for the call, as Pilot's
     /// `prepare` does: exclusively for `inout`, for reading when the value is
     /// not copyable.
-    fn argument(&mut self, b: &mut Body, e: &ast::Expr, ty: &Ty, hold: Hold) -> R<Expr> {
+    fn argument(
+        &mut self,
+        b: &mut Body,
+        e: &ast::Expr,
+        ty: &Ty,
+        hold: Hold,
+        later: &[&ast::Expr],
+    ) -> R<Expr> {
         match hold {
             Hold::MutRef => {
                 let place = self.place(b, e)?.ok_or_else(|| Unsupported {
@@ -861,6 +878,19 @@ impl<'t> Lower<'t> {
                 })
             }
             Hold::Ref => {
+                // @ref LLP 0007#q3-parser-native-performance--2026-10-23 — P50: preserve snapshots only where later operands can change them
+                if let Some(place) = self.place(b, e)? {
+                    if !ty.is_scalar()
+                        && !self.crosses(b, &place)
+                        && self.root_def(b, &place).is_some_and(|root| {
+                            !self
+                                .mentions(|f| later.iter().for_each(|e| walk(e, f)))
+                                .contains(&root)
+                        })
+                    {
+                        return self.reference(b, e);
+                    }
+                }
                 // Pilot copies these values before preparing later arguments.
                 // Borrowing their original storage would let a later write
                 // invalidate the address without an access reservation.
