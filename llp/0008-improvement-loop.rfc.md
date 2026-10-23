@@ -741,6 +741,197 @@ generics, closures, async and the host interface, `Caps` fakes natively,
 then C5.
 
 
+### Rung 1 — 2026-10-23, the subscription slice as the first reference task
+
+[observed] **Program and spec.** The live subscription client of LLP 0001.002
+§17.1, specified language-neutrally in `ladder/01-subscription/SPEC.md`
+(protocol, lifecycle, write outcomes, the fake harness, fifteen public
+fixture schedules), with the existing `examples/subscription` frozen as the
+Laser reference program and a TypeScript arm constructed from the spec by a
+fresh author so the two arms are matched (§9.6). Ten withheld schedules.
+
+[observed] **Change tasks.** Three matched changes applied to each arm by
+fresh authors (`claude-opus-5-5`, high, one per arm per task; rung 1
+rotated the author family to Claude): T1 a feature (`observe_once`), T2 a
+seeded bug (the duplicate-`seq` comparison planted in each base; the public
+tests still passed with the plant), T3 a schema evolution (optional row
+versions). Each task had withheld acceptance tests.
+
+| Task | Metric | Laser | TypeScript | Ratio |
+|---|---|---|---|---|
+| T1 | wall s / cost $ / output tokens | 98 / 0.58 / 8,176 | 101 / 0.56 / 8,123 | 0.97 / 1.03 / 1.01 |
+| T2 | wall s / cost $ / output tokens | 96 / 0.52 / 6,930 | 99 / 0.47 / 5,669 | 0.97 / 1.11 / 1.22 |
+| T3 | wall s / cost $ / output tokens | 221 / 1.26 / 18,244 | 152 / 0.65 / 10,530 | 1.45 / 1.93 / 1.73 |
+| T1–T3 | withheld defects | 0, 0, 0 | 0, 0, 1 | — |
+| TS construction | to green / done; cost; withheld | 312 / 359 s; $1.40; 0 of 8 | descriptive |
+| Behavioral review | 4 changes, one seeded-wrong control, no source | 4 of 4 correct; 74 s | — |
+
+Single trials: descriptive, not credit (§3.3; the calibration run has not
+happened). Both arms found the planted T2 defect from the bug report alone
+in about ninety seconds. The T3 gap is two frictions the Laser author paid
+for and the TypeScript author did not: adding a field broke five record
+literals (no field defaults), and the delivered `Frozen<List<Row>>` could
+not be iterated or read without a whole-list copy. The TypeScript T3
+accepted a doubled separator the Laser T3 rejected (its withheld defect).
+
+[observed] **Classification.** `CLASSIFICATION.md` (a reader agent):
+provisional copy budgets per reference module and ten expressiveness
+symptoms (subscription 5, each key encoder 1, data module 3), with the
+budget-dependent classes marked provisional until the budgets are ratified
+and eleven open questions.
+
+[observed] **Friction and changes** (`CHANGES.md`): twelve entries; three
+tooling (JSON-by-default output of 95 KB, `fmt --help`, `fmt`'s
+"formatting differs" after rewriting), one diagnostics cascade (second
+occurrence), one closure effect-row diagnostic, the `Frozen` list access
+(expressiveness: workaround plus copy), the field-addition cost
+(expressiveness: a rule consequence), two unfamiliarity entries for the
+guide, and two spec notes. Changes: C8–C12 and C4 bounded, dispatched to two
+lanes in the rung (`lane-cli`: C8, C9, C10, C4, C12; `lane-frozen`: C11);
+C13 (field defaults or an additive form) is a directional candidate held for
+the rung 3 retrospective; C14 is a process change: diaries tag frictions
+with the §4.8 attribution line from rung 2 on.
+
+[observed] **Lane dispositions.** `lane-cli` (Sol, one round plus a review
+round and an orchestrator fix): C8 prints the human report on a terminal
+and JSON lines on a pipe, with a summary line on stderr in JSON mode (`run`
+keeps its explicit `--json`, a compatibility choice the reviewers noted);
+C9 per-command help; C10 honest `fmt` wording; C4 same-file cascade
+suppression with a count note; C12 the effect-row diagnostic, whose
+suggestion the reviewers (Sol and Grok, agreeing) found could not
+type-check for an extra effect, fixed in round 2 to compute the difference
+both ways and offer an annotation only when it resolves the call. Grok's
+second finding, that the probe erases a resolved authority mismatch in the
+hint's wording, is real and is deferred as an issue after the orchestrator's
+direct comparison broke the plain case (`issues/20261023-effect-row-hint-*`).
+`lane-frozen` (Sol, two rounds): `for` over a frozen list iterates by
+reference; `Frozen`'s own methods win on a name collision, a precedence
+LLP 0001.002 §5 left unspecified and now records; a user method on a nested
+Frozen payload was misdispatched by Pilot (Sol's review; reproduced) and is
+fixed by recording the unwrap depth in the method resolution; the Grok
+reviewer of this lane stalled and was stopped. Both landed on `rung-01`.
+Regression fence on the merged toolchain (load average about 250): the
+key encoder's eight tests and three withheld tests pass on Pilot, C, and
+Rust emit; its benchmark 38 → 50 ms (C), 41 → 60 ms (Rust emit), cold
+compile 906 → 1,605 and 1,694 → 2,830 ms, all within the spread the load
+produces, binaries unchanged; the five examples' Pilot `test` wall 43–527
+ms (the subscription's 527 against 168 under a quarter of the load; a
+re-run under lower load is owed); the subscription reference's fifteen
+tests and the lexer's twenty-eight pass. Size vector: compiler lines
+65,721 → 66,406 (+685: the five CLI changes, the Frozen resolution and
+depth, the native shape refusals), prelude items 80 → 81 (frozen
+iteration), spec words 49,093 → 49,296 (+203: the Frozen precedence rule
+and the toolchain's output modes), diagnostic codes 78 and AST variants
+120 unchanged. No deterministic metric moved against Laser beyond noise.
+Adopted; merged to `main` and pushed with rung 2.
+
+[inferred] One follow-up the measurement exposed: the old binary already
+mirrored every record to stderr, so an agent author who captures both
+streams through a pipe still receives the full JSON stream after C8; the
+terminal default serves people, not the loop's authors. Whether the
+tools' default output should be the human summary for everyone, with JSON
+on request, contradicts LLP 0001.003's JSON-lines default and goes to the
+retrospective as a directional candidate (C17).
+
+[inferred] **Decided without asking.** The matched TypeScript arm was
+constructed rather than using the production snapback4 module, per the
+restated stop rule; the behavioral review used one planted-wrong control;
+rung 1 ran its lanes inside the rung because measurement finished in
+twenty-five minutes; the loop's own overhead again exceeded the measured
+authoring by an order of magnitude (seven author runs, about $6 and twenty
+minutes of wall-clock, against orchestration, a reader agent, reviews, and
+lanes), which the retrospective weighs.
+
+[inferred] **Next.** Rung 2: the Rust-shaped slice begins with exact2's
+indent-aware lexer (`contract/syntax/src/lexer.rs`), specified from the
+incumbent with goldens generated by the incumbent itself over a corpus of
+46 public and 18 withheld inputs; Laser and Rust arms constructed by fresh
+authors; the first stop condition evaluated as far as the lexer allows.
+
+### Rung 2 — 2026-10-23, the Rust-shaped slice begins with exact2's lexer
+
+[observed] **Program and spec.** exact2's indent-aware lexer
+(`contract/syntax/src/lexer.rs`, 584 lines: indentation stack with the
+attributes-only exception, bracket depth, declaration keywords closing an
+open bracket, hyphenated and vendor-prefixed identifiers, numbers with
+exponents, strings with escapes, raw templates with nested holes, hex
+colors, longest-match punctuation, per-line refusal with recovery and a
+cap of 20), specified language-neutrally in `ladder/02-lexer/SPEC.md`. The
+oracle is the incumbent itself: a dump tool over the real lexer generated
+goldens for a corpus of 46 public and 18 withheld inputs covering every
+rule; generated golden test files were handed to both arms unchanged.
+Each arm also prints JSON lines for a file, so the three programs are
+compared byte for byte.
+
+[observed] **Arms.** Both constructed by fresh `gpt-6.1-sol` authors at high
+(rung 2 rotated back to GPT); the Laser author had the README, the guide,
+all five examples, the prelude, and the toolchain; diaries tagged each
+friction with the §4.8 line (C14).
+
+| Metric | Laser | Rust | Ratio | Incumbent |
+|---|---|---|---|---|
+| Wall-clock to green | 554 s | 245 s | 2.3 | — |
+| Author process lifetime | 619 s | 284 s | 2.2 | — |
+| Input tokens (cached) | 2,095,878 (2,022,656) | 381,904 (358,400) | 5.5 | — |
+| Output tokens | 16,966 | 8,182 | 2.1 | — |
+| Distinct diagnostics hit | 16 (11 the same panic) | 1 | — | — |
+| Public goldens | 23 of 23 | 23 of 23 | — | oracle |
+| Withheld goldens | 9 of 9 | 9 of 9 | — | oracle |
+| Benchmark output on 330 KB / 24,400 lines | identical to incumbent (Pilot) | identical | — | — |
+| Benchmark wall, 330 KB | over 15 min (Pilot; stopped) | 480 ms | — | 938 ms (dump tool) |
+| Benchmark wall, 33 KB (tenth) | 117,873 ms (Pilot) | 55 ms | ~2,100 | 44 ms |
+| Native build | refused: `Float(F64)` (after B3) | n/a | — | — |
+| Grades: fit, correctness, diagnostics, library, loop | 3, 4, 3, 3, 3 | 5, 5, 4, 4, 4 | advisory | — |
+
+Construction ratios are descriptive. The Laser program was green on Pilot
+at nine minutes, and five of its extra minutes went to a compiler panic.
+The incumbent comparison is not a design claim either way: the dump tool
+prints 200,000 JSON lines and the load average was 250–290.
+
+[observed] **Friction** (`CHANGES.md`): eight entries. One bug: `laser build
+--target native` panicked ("index out of bounds") on the checked lexer; the
+author tried eleven workarounds over four minutes. Root cause (lane
+`lane-control`): refusing an `f64` enum payload left an empty enum
+definition that the match lowering indexed. Fixed: shape refusals are
+reported before bodies are lowered, and the lexer now refuses cleanly with
+`Float(F64)`. The lane's probes list what the lexer needs natively, which is
+the build queue entry Q2: `f64`, `string.split`/`starts_with`/`ends_with`,
+`list.last`/`pop`, `Number` and JSON `Value`, `env.get`, `Dir`. Two tooling
+entries (relative paths refused by `laser run`'s filesystem capability;
+`console.print` writes no newline) and four unfamiliarity or author
+entries. The Rust author hit one borrow-checker diagnostic.
+
+[observed] **Lane disposition.** `lane-control` (Sol, one round): the fix
+landed with a lockstep regression for the refusal; Sol's review found no
+defect; Grok's claim that unit variants and wildcard payloads still reach
+the index did not hold (they lower and pass on both emitters), and its
+request for a lockstep fixture of that shape was taken (`tests/native/
+enum_unit_wildcard.lsr`). Landed on `rung-01`.
+
+[inferred] **Stop condition.** The first condition of §9.6 cannot be
+evaluated yet: the Rust-shaped slice's defining shapes (a symbol table into
+a tree, a cursor kept across calls, several simultaneous borrows of one
+buffer) begin with the parser and are not in the lexer; nothing in the
+lexer needed `unsafe`, index plumbing, or a trusted adapter, and the
+author's one language-tagged friction was in Rust, not Laser. The native
+path is the gap: the slice cannot run natively until Q2 lands, and the
+second condition's "native within budget" clause is therefore unmeasurable.
+
+[inferred] **Decided without asking.** The Rust-shaped slice was split so
+that rung 2 is the lexer alone; the parser production family and the symbol
+table follow once Q2 lands. The incumbent's own output was used as the
+oracle instead of hand-written goldens. Both construction arms ran the same
+family as the lanes (GPT), which the rotation rule allows for a rung whose
+spec touches nothing the preceding build built.
+
+[inferred] **Next.** Rung 3 is the first retrospective (§9.5): the
+reference ratios, the symptom counts, the attribution tags, the calibration
+run that authoring credit needs, the loop's overhead against its measured
+work, and the stop verdict's deferral test; then the exact2 data module
+change tasks. Build Q2 (strings and floats natively) is the first build in
+the queue, ahead of generics, because a compiler-shaped program is blocked
+on it before anything else.
+
 ## 11. Panel review and disposition — 2026-10-23
 
 [observed] The first draft went to the panel the day it was written. Astra
