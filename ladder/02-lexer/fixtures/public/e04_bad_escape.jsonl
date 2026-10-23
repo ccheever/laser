@@ -1,0 +1,1 @@
+{"error":"syntax-bad-escape","message":"unknown escape `\\q`; a string accepts \\n \\t \\\" \\\\ \\` \\$","line":1,"col":5}

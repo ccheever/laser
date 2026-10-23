@@ -1,0 +1,9 @@
+{"token":{"ident":"a"},"line":1,"col":1,"end_col":2}
+{"token":{"punct":"="},"line":1,"col":3,"end_col":4}
+{"token":{"number":1},"line":1,"col":5,"end_col":6}
+{"token":"newline","line":1,"col":6,"end_col":6}
+{"token":{"ident":"b"},"line":5,"col":1,"end_col":2}
+{"token":{"punct":"="},"line":5,"col":3,"end_col":4}
+{"token":{"number":2},"line":5,"col":5,"end_col":6}
+{"token":"newline","line":5,"col":6,"end_col":6}
+{"token":"eof","line":6,"col":1,"end_col":1}

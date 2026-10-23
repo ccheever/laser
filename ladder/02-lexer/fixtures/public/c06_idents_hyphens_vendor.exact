@@ -1,0 +1,5 @@
+x = font-size - 1
+y = a - b
+z = x-1
+w = -webkit-text-stroke = 2
+v = -webkit-x + 1

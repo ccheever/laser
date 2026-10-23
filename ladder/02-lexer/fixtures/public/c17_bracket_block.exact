@@ -1,0 +1,6 @@
+component A
+  x = [
+    1,
+    2
+  ]
+  y = 1
