@@ -1,0 +1,1 @@
+{"error":"syntax-refused-idiom","message":"Contract has no `===`: write `==`, which compares lists and records by value","line":1,"col":32}

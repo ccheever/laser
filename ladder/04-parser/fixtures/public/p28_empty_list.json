@@ -1,0 +1,1 @@
+{"fn":"f","params":[{"name":"a","type":"number","line":1,"col":6,"end_col":7}],"ret":{"list":"number"},"body":{"k":"list","items":[],"line":1,"col":29,"end_col":30},"resolve":[]}

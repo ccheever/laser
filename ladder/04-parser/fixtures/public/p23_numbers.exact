@@ -1,0 +1,1 @@
+fn f(a: number): number = 1e3 + 2.5E-2 + 0.5 + 10

@@ -1,0 +1,1 @@
+fn f(a: number): number = clamp(a, low=0, high=10)

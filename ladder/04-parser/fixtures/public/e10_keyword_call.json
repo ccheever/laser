@@ -1,0 +1,1 @@
+{"error":"syntax-keyword-as-value","message":"`true` is reserved in Contract (it is a literal), so it names no shape or function","line":1,"col":27}

@@ -1,0 +1,1 @@
+{"error":"syntax-refused-idiom","message":"Contract has no `xs[i]`: write `xs.at(i)`, an option (`none` past the end; a negative index counts from the end, unlike `xs[i]`); for text, `s.slice(i, i + 1)`","line":1,"col":32}

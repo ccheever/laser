@@ -1,0 +1,1 @@
+fn f(a: boolean, b: boolean): boolean = a or b and not a

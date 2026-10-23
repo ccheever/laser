@@ -1,0 +1,1 @@
+{"error":"syntax-method-call","message":"`.frobnicate(…)` is a method call: `.` reads a record's field, and `frobnicate` is not one of the methods Contract has (`contract vocab frobnicate` says what is)","line":1,"col":25}

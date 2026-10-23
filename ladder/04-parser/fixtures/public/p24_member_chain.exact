@@ -1,0 +1,1 @@
+fn f(u: user): text = u.profile.name.first.toLowerCase()

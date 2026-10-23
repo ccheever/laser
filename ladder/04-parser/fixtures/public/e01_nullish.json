@@ -1,0 +1,1 @@
+{"error":"syntax-refused-idiom","message":"Contract has no `??`: absence is an option, so `x ?? d` is `match x { case some(v) => v, case none => d }` and `x?.f` is `match x { case some(v) => some(v.f), case none => none }`","line":1,"col":38}

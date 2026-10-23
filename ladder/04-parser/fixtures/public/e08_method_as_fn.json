@@ -1,0 +1,1 @@
+{"error":"syntax-method-form","message":"write `s.trim()`: `trim` is called on its value, as the web's method is","line":1,"col":23}

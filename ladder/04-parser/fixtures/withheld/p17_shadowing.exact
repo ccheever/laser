@@ -1,0 +1,1 @@
+fn f(x: number): number = [x].map(x => x + 1).at(0) + x

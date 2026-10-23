@@ -1,0 +1,1 @@
+fn f(o: option<number>): number = match o { case some(v) => match v { case some(w) => w, case none => 1, }, case none => 0, }

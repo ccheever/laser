@@ -1,0 +1,1 @@
+fn f(a: number): option<number> = some(a, 2)
