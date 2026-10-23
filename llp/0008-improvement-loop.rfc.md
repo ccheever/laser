@@ -1246,6 +1246,59 @@ and the interpreter is three orders of magnitude off the incumbent, as
 before; step 3 (lane `lane-parser-native`, dispatched) makes it build
 natively, which is the matched native comparison the stop rule reads.
 
+### Build 1, step 3 — 2026-10-23, the parser runs natively: the first matched native comparison
+
+[observed] **Scope.** What the fresh author's parser needed natively (lane
+`lane-parser-native`, Sol at xhigh, 23 minutes, 8.3 M input tokens of which
+8.1 M cached, 42 K output): the twelve refused expressions were all the
+`?` operator, lowered as propagation through an owned match that preserves
+cleanup and contract order; `list.extend` and string-list `join`; string
+literal patterns (with a corrected C guard); indexing through an object
+handle when the index is an effect-free local, field, arithmetic, or
+length expression, with reservation and bounds checks; recursive value
+payloads through owned indirection. Nine lockstep fixtures, four of them
+expected refusals (effectful indices, implicit `From` conversions, nested
+recursive patterns, non-string joins); LLP 0007 P47–P49. ASan and UBSan
+clean over all fifty inputs.
+
+[observed] **Acceptance**, measured by the orchestrator: `laser build ladder/04-parser/laser --target native` on each emitter, run over all fifty fixtures, matches **47 of 50 goldens** on both (40 public, 7 withheld), and prints output identical to the incumbent's on the 900 KB benchmark input.
+Native output equals Pilot's on all fifty inputs; the three the program
+misses on both are the program's own (filed as an issue by the lane; the
+spec now pins those messages).
+
+| Benchmark, 900 KB / 6,000 items, same hour | Laser native C | Laser native Rust emit | Fresh Rust arm | Incumbent (dump tool) |
+|---|---|---|---|---|
+| wall (median of 5, load about 200) | 1,822 ms | 1,871 ms | 369 ms | 529 ms |
+
+The lexer was at parity with the fresh Rust arm; the parser is **4.9×
+slower** on both emitters, the first native performance gap the loop has
+measured. Its output is 16 MB of JSON built by string concatenation over a
+recursive tree, so the suspects are value-copy semantics on list and string
+operations and the allocation pattern of the native runtime rather than
+the parser's algorithm; profiling the native binary is Build 1 step 4.
+
+[observed] **Review.** Sol found no runtime defect and one coverage gap (the
+`?` fixture never combined cleanup order with a postcondition); the
+orchestrator added the two lockstep cases (propagation releasing an
+argument reservation before `ensures`; a failing postcondition after
+propagation), which pass identically on Pilot, C, and Rust emit. Grok
+produced nothing within its cap, as on every native diff this build.
+Landed on `main` after the full gate (615 tests).
+
+[inferred] **What this is.** The first matched native comparison the stop
+rule can read: one spec, two fresh arms of the same model, the incumbent as
+oracle, both arms correct on 47 of 50 and identical on the benchmark, the
+Laser arm now native on both emitters. Construction was at parity (1.07×
+wall, 1.09× cost, 0.91× output tokens); the runtime ratio is above. The
+parser carries the shapes LLP 0001.018 §7.1 names (a symbol table pointing
+into a tree, a cursor kept across calls over the token list, a buffer
+several places read), and the author's language-tagged frictions were two.
+The first stop condition did not fire: no `unsafe`, no trusted adapter, no
+index plumbing beyond the token cursor the design intends. This is the
+comparison the rung 3 panel asked for; the retrospective that reads it is
+the next one, after Build 2's semantics slice lands and the change tasks on
+this module run (the maintenance half of the comparison).
+
 ### Build 2 — 2026-10-23, verification stage 0 begins
 
 [confirmed] ccheever, 2026-10-23: "Make sure we are incorporating the
