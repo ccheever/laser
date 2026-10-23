@@ -162,9 +162,7 @@ impl<'t> Lower<'t> {
     }
 
     /// Registers a non-generic `value` record. Object records need
-    /// Registers a non-generic `value` or `object` record. Frozen records
-    /// need shared immutable storage, which is not lowered yet, so they stay
-    /// unregistered and refuse at use.
+    /// Registers a non-generic record of any form.
     fn declare_record(
         &mut self,
         item: &ast::Item,
@@ -176,8 +174,11 @@ impl<'t> Lower<'t> {
         let Some(def) = self.item_def(item, Some(&decl.name)) else {
             return Ok(None);
         };
+        // A frozen record is a value record natively: its fields cannot be
+        // written (`E_ASSIGN_IMMUTABLE`), and its equality is structural, so
+        // sharing one copy or many is unobservable.
         let form = self.tables.def(def).form;
-        if !decl.generics.is_empty() || !matches!(form, Some(Form::Value | Form::Object)) {
+        if !decl.generics.is_empty() {
             return Ok(None);
         }
         self.records.insert(def, self.program.records.len());
@@ -807,6 +808,7 @@ impl<'t> Lower<'t> {
                 ast::Lit::Int(n) => ExprKind::Int(*n as i128),
                 ast::Lit::Bool(v) => ExprKind::Bool(*v),
                 ast::Lit::Str(s) => ExprKind::Str(s.clone()),
+                ast::Lit::Bytes(v) => ExprKind::Bytes(v.clone()),
                 ast::Lit::Unit => ExprKind::Unit,
                 _ => return refuse(e.span, "this literal"),
             },

@@ -314,6 +314,7 @@ impl Emitter<'_> {
             },
             ExprKind::Bool(v) => v.to_string(),
             ExprKind::Str(s) => format!("String::from({s:?})"),
+            ExprKind::Bytes(v) => format!("{{ let v: Vec<u8> = vec!{v:?}; v }}"),
             ExprKind::Unit => "()".into(),
             ExprKind::Read(place, Use::Copy | Use::Move) => {
                 self.access(place, false, Check::Read, |p| p)
@@ -531,6 +532,7 @@ impl Emitter<'_> {
             Builtin::Len => format!("(({}).len() as u64)", a[0]),
             Builtin::StrBytes => format!("({}).as_bytes().to_vec()", a[0]),
             Builtin::BytesToList => format!("({}).clone()", a[0]),
+            Builtin::ViewToList => format!("({}).to_vec()", a[0]),
             Builtin::BytesFromList => a[0].clone(),
             Builtin::StrFromUtf8 => format!("rt::from_utf8({})", a[0]),
             Builtin::IsNone => format!("({}).is_none()", a[0]),

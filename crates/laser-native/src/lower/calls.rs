@@ -378,6 +378,31 @@ impl Lower<'_> {
         if let Some(variant) = self.variant_method(b, e, &ty, name, &operands)? {
             return Ok(variant);
         }
+        // `is_empty` is `len() == 0`.
+        if let Some(family) = name.strip_suffix(".is_empty") {
+            if matches!(family, "list" | "view" | "bytes" | "string") && operands.len() == 1 {
+                let len = match family {
+                    "string" => "string.byte_len".to_string(),
+                    _ => format!("{family}.len"),
+                };
+                let len = self.builtin(b, e, Ty::Int(IntKind::Size), &len, receiver, args)?;
+                let zero = Expr {
+                    ty: Ty::Int(IntKind::Size),
+                    kind: ExprKind::Int(0),
+                };
+                return Ok(Expr {
+                    ty,
+                    kind: ExprKind::Compare(ir::CmpOp::Eq, Box::new(len), Box::new(zero)),
+                });
+            }
+        }
+        if name == "bytes.view" && operands.len() == 1 {
+            let inner = self.reference(b, operands[0])?;
+            return Ok(Expr {
+                ty,
+                kind: ExprKind::ViewOf(Box::new(inner)),
+            });
+        }
         let int_op = name.strip_prefix("int.").and_then(ir::IntOp::from_name);
         let (op, holds): (Builtin, &[Hold]) = match name {
             _ if int_op.is_some() => {
@@ -386,7 +411,9 @@ impl Lower<'_> {
             }
             "list.empty" => (Builtin::ListEmpty, &[]),
             "list.push" => (Builtin::ListPush, &[Hold::MutRef, Hold::Owned]),
-            "list.len" | "view.len" => (Builtin::Len, &[Hold::Ref]),
+            "list.len" | "view.len" | "bytes.len" | "string.byte_len" => {
+                (Builtin::Len, &[Hold::Ref])
+            }
             "string.bytes" => (Builtin::StrBytes, &[Hold::Ref]),
             "bytes.to_list" => (Builtin::BytesToList, &[Hold::Ref]),
             "bytes.from_list" => (Builtin::BytesFromList, &[Hold::Owned]),
@@ -397,6 +424,7 @@ impl Lower<'_> {
             "console.print" => (Builtin::Print, &[Hold::Owned, Hold::Ref]),
             "int.to_string" => (Builtin::IntToString, &[Hold::Owned]),
             "string.concat" => (Builtin::StrConcat, &[Hold::Ref, Hold::Ref]),
+            "view.to_bytes" | "view.to_list" => (Builtin::ViewToList, &[Hold::Ref]),
             _ => return refuse(e.span, format!("the library function {name}")),
         };
         if operands.len() != holds.len() {

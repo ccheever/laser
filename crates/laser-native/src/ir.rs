@@ -221,6 +221,8 @@ pub enum ExprKind {
     Int(i128),
     Bool(bool),
     Str(String),
+    /// A `b"…"` literal.
+    Bytes(Vec<u8>),
     Unit,
     Read(Place, Use),
     /// A shared reference to a place, for a default-mode parameter or an
@@ -348,6 +350,8 @@ pub enum Builtin {
     IntToString,
     /// (a: ref, b: ref) -> string
     StrConcat,
+    /// (view) -> an owned copy of its elements, as `List<T>` or `bytes`
+    ViewToList,
     /// An integer method on owned operands; the receiver's kind is the
     /// first operand's type.
     Int(IntOp),

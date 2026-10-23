@@ -506,6 +506,10 @@ impl<'a> Fx<'a> {
                 let lit = format!("lsr_buf_lit({}, {})", c_string(s.as_bytes()), s.len());
                 self.temp(&e.ty, &lit)
             }
+            ExprKind::Bytes(v) => {
+                let lit = format!("lsr_buf_lit({}, {})", c_string(v), v.len());
+                self.temp(&e.ty, &lit)
+            }
             ExprKind::Read(place, Use::Copy) => {
                 let p = self.checked(place, Check::Read);
                 self.temp(&e.ty, &p)
@@ -958,6 +962,28 @@ impl<'a> Fx<'a> {
                     format!("({x})->len")
                 };
                 self.temp(result, &len)
+            }
+            Builtin::ViewToList => {
+                let v = self.expr(&args[0]).code;
+                if crate::c_types::is_buf(result) {
+                    return self.temp(
+                        result,
+                        &format!("lsr_buf_lit((const char *)({v}).ptr, ({v}).len)"),
+                    );
+                }
+                let Ty::List(elem) = result else {
+                    unreachable!("a list of {result:?}")
+                };
+                let list = self.temp(result, "{0}");
+                let push = format!("push_{}", self.types.fn_name(result));
+                let i = self.fresh("i");
+                let item = self.types.clone_of(elem, &format!("&({v}).ptr[{i}]"));
+                let _ = writeln!(
+                    self.out,
+                    "for (uint64_t {i} = 0; {i} < ({v}).len; {i}++) {push}(&{}, {item});",
+                    list.code
+                );
+                list
             }
             Builtin::StrBytes | Builtin::BytesToList => {
                 let x = self.expr(&args[0]).code;
