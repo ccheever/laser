@@ -98,6 +98,68 @@ fn resource_handles_and_frozen_forward_read_only_methods() {
     clean(&b.run(vec![values]).1);
 }
 #[test]
+fn frozen_method_resolution_records_payload_depth() {
+    let source = r#"
+impl Frozen<List<i53>> {
+    pub fn total(self) -> i53 ! {trap} {
+        let mut n = 0
+        for x in self { n += x }
+        n
+    }
+}
+fn check(inner: Frozen<List<i53>>, outer: Frozen<Frozen<List<i53>>>,
+         deep: Frozen<Frozen<Frozen<List<i53>>>>) {
+    let _ = inner.total()
+    let _ = outer.total()
+    let _ = deep.total()
+    let _ = deep.len()
+}
+"#;
+    let (tables, diagnostics) = super::parser_integration::checked(source);
+    clean(&diagnostics);
+    let mut depths = tables
+        .methods
+        .values()
+        .filter(|m| tables.def(m.fn_def).name == "total")
+        .map(|m| m.frozen_depth)
+        .collect::<Vec<_>>();
+    depths.sort();
+    assert_eq!(depths, [0, 1, 2]);
+    let len = tables
+        .methods
+        .values()
+        .find(|m| tables.def(m.fn_def).builtin.as_deref() == Some("list.len"))
+        .unwrap();
+    assert_eq!(len.frozen_depth, 3);
+
+    let outer_method = r#"
+impl Frozen<Frozen<List<i53>>> {
+    pub fn len(self) -> i53 ! {alloc, trap} {
+        let inner = self.clone_payload()
+        let mut n = 10
+        for x in inner { n += x }
+        n
+    }
+}
+fn check_outer(outer: Frozen<Frozen<List<i53>>>) { let _ = outer.len() }
+"#;
+    let (tables, diagnostics) =
+        super::parser_integration::checked(&format!("{source}\n{outer_method}"));
+    clean(&diagnostics);
+    let mut depths = tables
+        .methods
+        .values()
+        .filter(|m| tables.def(m.fn_def).name == "len")
+        .map(|m| {
+            assert!(tables.def(m.fn_def).span.is_some());
+            m.frozen_depth
+        })
+        .collect::<Vec<_>>();
+    depths.sort();
+    assert_eq!(depths, [0, 1]);
+}
+
+#[test]
 fn cleanup_effects_and_early_try_exit_are_accounted() {
     let b = B::default();
     let mut f = b.fun(

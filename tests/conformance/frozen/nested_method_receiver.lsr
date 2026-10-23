@@ -1,0 +1,22 @@
+//! mode: test
+//! expect: ok
+//! note: A method declared on the outer Frozen type wins over its payload's method and receives the intact wrapper.
+// Native: E_UNSUPPORTED Frozen<T> payloads
+// Pilot: passed
+
+impl Frozen<Frozen<List<i53>>> {
+  pub fn len(self) -> i53 ! {alloc, trap} {
+    let inner = self.clone_payload()
+    let mut n = 10
+    for x in inner { n += x }
+    n
+  }
+}
+test "nested frozen receiver wins" {
+  let inner = Frozen.new([1, 2])
+  let outer = Frozen.new(inner)
+  assert inner.len() == 2
+  assert outer.len() == 13
+  assert Frozen.new(Frozen.new([1, 2])).len() == 13
+  assert Frozen.new(outer).len() == 13
+}
