@@ -1,0 +1,5 @@
+// Withheld acceptance for parser change task T1
+
+test "withheld T1 t1w_if_value" {
+  assert dump("fn f(a: number): number = if\n") == "{\"error\":\"syntax-keyword-as-value\",\"message\":\"`if` is reserved in Contract (it shapes an expression), so it is not a value\",\"line\":1,\"col\":27}"
+}
