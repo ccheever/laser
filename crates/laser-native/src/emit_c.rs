@@ -31,7 +31,11 @@ pub fn emit(p: &Program, main: bool) -> String {
     }
     let defs = types.emit(p);
     let mut out = String::from(RUNTIME);
+    out.push_str(include_str!("runtime_float.h"));
+    out.push_str(include_str!("runtime_host.h"));
+    out.push_str(include_str!("runtime_json.h"));
     out.push_str(&defs);
+    out.push_str(&emit_json(p, &mut types));
     out.push_str(&protos);
     out.push_str(&bodies);
     if let Some(f) = p.main.filter(|_| main) {
@@ -531,6 +535,7 @@ impl<'a> Fx<'a> {
         let plain = |code: String| Op { code, temp: false };
         match &e.kind {
             ExprKind::Int(n) => plain(self.int_lit(*n, &e.ty)),
+            ExprKind::Float(v) => plain(format!("lsr_float_bits(UINT64_C({}))", v.to_bits())),
             ExprKind::Bool(v) => plain(v.to_string()),
             ExprKind::Unit => plain("0".into()),
             ExprKind::Str(s) => {
@@ -689,6 +694,31 @@ impl<'a> Fx<'a> {
                     ArithOp::Shr => "shr",
                 };
                 self.temp(&e.ty, &format!("k_{}_{f}({a}, {b})", k.name()))
+            }
+            ExprKind::FloatArith(op, a, b) => {
+                let (a, b) = (self.expr(a).code, self.expr(b).code);
+                let code = match op {
+                    ArithOp::Rem => format!("fmod({a}, {b})"),
+                    _ => {
+                        let op = match op {
+                            ArithOp::Add => "+",
+                            ArithOp::Sub => "-",
+                            ArithOp::Mul => "*",
+                            ArithOp::Div => "/",
+                            _ => unreachable!(),
+                        };
+                        format!("({a} {op} {b})")
+                    }
+                };
+                self.temp(&Ty::F64, &code)
+            }
+            ExprKind::FloatNeg(a) => {
+                let a = self.expr(a).code;
+                self.temp(&Ty::F64, &format!("(-{a})"))
+            }
+            ExprKind::FloatCast(a) => {
+                let a = self.expr(a).code;
+                self.temp(&Ty::F64, &format!("((double){a})"))
             }
             ExprKind::Compare(op, a, b) => {
                 let operand = a.ty.clone();
@@ -978,6 +1008,33 @@ impl<'a> Fx<'a> {
         let plain = |code: String| Op { code, temp: false };
         match op {
             Builtin::ListEmpty => self.temp(result, "{0}"),
+            Builtin::ListLast | Builtin::ListPop => {
+                // @ref LLP 0007#q2-lexer-native--2026-10-23 — last clones; pop transfers the payload
+                let xs = self.expr(&args[0]).code;
+                let Ty::Option(elem) = result else {
+                    unreachable!()
+                };
+                let r = self.temp(result, "{0}");
+                let ptr = format!("&({xs})->ptr[({xs})->len - 1]");
+                let value = if op == Builtin::ListLast {
+                    self.types.clone_of(elem, &ptr)
+                } else {
+                    format!("*({ptr})")
+                };
+                let _ = writeln!(
+                    self.out,
+                    "if (({xs})->len) {{ {r}.tag = 1; {r}.u.v1.f0 = {value};",
+                    r = r.code
+                );
+                if op == Builtin::ListPop {
+                    let _ = writeln!(
+                        self.out,
+                        "memset({ptr}, 0, sizeof(*({ptr}))); ({xs})->len--;"
+                    );
+                }
+                self.out.push_str("}\n");
+                r
+            }
             Builtin::ListPush => {
                 let list = self.expr(&args[0]).code;
                 let item = self.expr(&args[1]);
@@ -1068,13 +1125,71 @@ impl<'a> Fx<'a> {
                 let init = self.types.clone_of(result, &x);
                 self.temp(result, &init)
             }
+            Builtin::EnvGet => {
+                self.expr(&args[0]);
+                let key = self.expr(&args[1]).code;
+                let r = self.temp(result, "{0}");
+                let _ = writeln!(
+                    self.out,
+                    "{r}.tag = lsr_env_get({key}, &{r}.u.v1.f0);",
+                    r = r.code
+                );
+                r
+            }
+            Builtin::FsReadDir | Builtin::DirRead => {
+                let a: Vec<_> = args.iter().map(|x| self.expr(x).code).collect();
+                let call = if op == Builtin::FsReadDir {
+                    format!("lsr_read_dir({})", a[1])
+                } else {
+                    format!("lsr_dir_read({}, {})", a[0], a[1])
+                };
+                let h = self.fresh("host");
+                let r = self.temp(result, "{0}");
+                let _ = writeln!(
+                    self.out,
+                    "{{ lsr_host_result {h} = {call}; if ({h}.error < 0) {r}.u.v0.f0 = {h}.value; else {{ {r}.tag = 1; {r}.u.v1.f0.tag = (uint32_t){h}.error; {r}.u.v1.f0.u.v5.f0 = {h}.message; }} }}",
+                    r = r.code
+                );
+                r
+            }
             Builtin::Print => {
+                self.expr(&args[0]);
                 let text = self.expr(&args[1]).code;
                 let _ = writeln!(
                     self.out,
                     "fwrite(({text})->ptr, 1, (size_t)({text})->len, stdout);"
                 );
                 plain("0".into())
+            }
+            Builtin::NumberFromInt => {
+                let x = self.expr(&args[0]).code;
+                let r = self.temp(result, "{0}");
+                let _ = writeln!(self.out, "{}.f0 = lsr_signed_text((long long){x});", r.code);
+                r
+            }
+            Builtin::NumberToFloat => {
+                let x = self.expr(&args[0]).code;
+                self.temp(result, &format!("lsr_number_float(&({x})->f0)"))
+            }
+            Builtin::JsonPrint => {
+                let value = self.expr(&args[0]).code;
+                let out = self.expr(&args[1]).code;
+                // Pilot constructs the text before extending the destination.
+                let text = self.temp(&Ty::Bytes, "{0}");
+                let _ = writeln!(
+                    self.out,
+                    "lsr_json_print({value}, &{text}); for (uint64_t i = 0; i < {text}.len; i++) push_buf({out}, {text}.ptr[i]);",
+                    text = text.code
+                );
+                plain("0".into())
+            }
+            Builtin::FloatIsNan => {
+                let x = self.expr(&args[0]).code;
+                self.temp(result, &format!("isnan({x})"))
+            }
+            Builtin::FloatToString => {
+                let x = self.expr(&args[0]).code;
+                self.temp(result, &format!("lsr_float_text({x})"))
             }
             Builtin::IntToString => {
                 let x = self.expr(&args[0]).code;
@@ -1085,6 +1200,30 @@ impl<'a> Fx<'a> {
                     format!("lsr_unsigned_text((unsigned long long)({x}))")
                 };
                 self.temp(result, &init)
+            }
+            Builtin::StrStartsWith | Builtin::StrEndsWith => {
+                let (a, b) = (self.expr(&args[0]).code, self.expr(&args[1]).code);
+                self.temp(
+                    result,
+                    &format!("lsr_str_affix({a}, {b}, {})", op == Builtin::StrEndsWith),
+                )
+            }
+            Builtin::StrRepeat => {
+                let (a, n) = (self.expr(&args[0]).code, self.expr(&args[1]).code);
+                self.temp(result, &format!("lsr_str_repeat({a}, {n})"))
+            }
+            Builtin::StrSplit => {
+                let (a, b) = (self.expr(&args[0]).code, self.expr(&args[1]).code);
+                let list = self.temp(result, "{0}");
+                let push = self.types.fn_name(result);
+                let cursor = self.fresh("cursor");
+                let piece = self.fresh("piece");
+                let _ = writeln!(
+                    self.out,
+                    "{{ uint64_t {cursor} = 0; lsr_buf {piece}; while (lsr_split_next({a}, {b}, &{cursor}, &{piece})) push_{push}(&{}, {piece}); }}",
+                    list.code
+                );
+                list
             }
             Builtin::StrConcat => {
                 let (a, b) = (self.expr(&args[0]).code, self.expr(&args[1]).code);
@@ -1145,5 +1284,46 @@ fn is_ref(e: &Expr) -> bool {
     matches!(
         e.kind,
         ExprKind::Borrow(_) | ExprKind::BorrowTemp(_) | ExprKind::BorrowMut(_)
+    )
+}
+
+/// JSON's recursive value uses the same generated nominal enum and list types.
+fn emit_json(p: &Program, types: &mut Types) -> String {
+    let Some(index) = p.enums.iter().position(|e| e.name == "prelude_Value") else {
+        return String::new();
+    };
+    let t = types.name(&Ty::Enum(index));
+    format!(
+        r#"
+static void lsr_json_print({t} *v, lsr_buf *out) {{
+    switch (v->tag) {{
+    case 0: lsr_json_raw(out, "null", 4); break;
+    case 1: if (v->u.v1.f0) lsr_json_raw(out, "true", 4); else lsr_json_raw(out, "false", 5); break;
+    case 2: {{
+        lsr_buf *n = &v->u.v2.f0.f0;
+        lsr_number_validate(n);
+        lsr_json_raw(out, (const char *)n->ptr, n->len);
+        break;
+    }}
+    case 3: lsr_json_quote(out, &v->u.v3.f0); break;
+    case 4:
+        push_buf(out, '[');
+        for (uint64_t i = 0; i < v->u.v4.f0.len; i++) {{
+            if (i) push_buf(out, ',');
+            lsr_json_print(&v->u.v4.f0.ptr[i], out);
+        }}
+        push_buf(out, ']'); break;
+    case 5:
+        push_buf(out, '{{');
+        for (uint64_t i = 0; i < v->u.v5.f0.len; i++) {{
+            if (i) push_buf(out, ',');
+            lsr_json_quote(out, &v->u.v5.f0.ptr[i].f0);
+            push_buf(out, ':');
+            lsr_json_print(&v->u.v5.f0.ptr[i].f1, out);
+        }}
+        push_buf(out, '}}'); break;
+    }}
+}}
+"#
     )
 }

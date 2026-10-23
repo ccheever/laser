@@ -44,6 +44,13 @@ mod rt {
             trap("E_INDEX_OUT_OF_RANGE", "collection index outside bounds")
         }).to_vec()
     }
+    pub fn str_repeat(text: &String, count: u64) -> String {
+        let count = usize::try_from(count).unwrap_or_else(|_| trap("E_OVERFLOW", "string length overflow"));
+        if text.len().checked_mul(count).filter(|n| *n <= isize::MAX as usize).is_none() {
+            trap("E_OVERFLOW", "string length overflow");
+        }
+        text.repeat(count)
+    }
     pub fn view<T>(xs: &[T]) -> &[T] {
         xs
     }

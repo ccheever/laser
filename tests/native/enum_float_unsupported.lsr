@@ -1,7 +1,7 @@
-// Native: E_UNSUPPORTED the type Float(F64)
+// Native: E_UNSUPPORTED the type Float(F32)
 // Pilot: passed
 // An unsupported later payload must not leave an empty enum for match lowering.
-enum Token { Ident(string), Number(f64), Eof }
+enum Token { Ident(string), Number(f32), Eof }
 
 fn is_ident(token: Token) -> bool {
   match token {

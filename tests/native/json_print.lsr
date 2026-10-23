@@ -1,0 +1,24 @@
+// Pilot: passed
+fn text(v: Value) -> string {
+  let mut out: List<u8> = [62]
+  json.print(v, out)
+  string.from_utf8(bytes.from_list(out)).unwrap()
+}
+test "JSON preserves lexemes order duplicate keys and Unicode" {
+  let n = Number {lexeme: "-0.0012300E+04"}
+  assert n.lexeme == "-0.0012300E+04"
+  assert n.to_f64() == -12.3
+  assert text(Value.Number(n)) == ">-0.0012300E+04"
+  let obj = Value.Object([("z", Value.Null), ("a", Value.Array([Value.Bool(true), Value.Bool(false)])), ("z", Value.Number(Number.from_i53(-9007199254740991)))])
+  assert text(obj) == ">{\"z\":null,\"a\":[true,false],\"z\":-9007199254740991}"
+  assert text(Value.String("é😀\"\\\u{8}\u{c}\n\r\t\0")) == ">\"é😀\\\"\\\\\\b\\f\\n\\r\\t\\u0000\""
+  assert text(Value.Array([])) == ">[]" && text(Value.Object([])) == ">{}"
+  assert obj == obj.clone()
+}
+test "number conversion extremes round and preserve negative zero" {
+  assert Number {lexeme: "9007199254740993"}.to_f64() == 9007199254740992.0
+  assert Number {lexeme: "-0"}.to_f64().to_string() == "-0"
+  assert Number {lexeme: "1e99999999999999999999999"}.to_f64().to_string() == "inf"
+  assert Number {lexeme: "-1e-99999999999999999999999"}.to_f64().to_string() == "-0"
+  assert Number {lexeme: "5e-324"}.to_f64() == 5e-324
+}

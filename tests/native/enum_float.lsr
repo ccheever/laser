@@ -1,0 +1,17 @@
+// Pilot: passed
+// A float payload must retain the other enum shapes during lowering.
+enum Token { Ident(string), Number(f64), Eof }
+
+fn is_ident(token: Token) -> bool {
+  match token {
+    Token.Ident(name) => name == "x",
+    Token.Number(_) => false,
+    Token.Eof => false,
+  }
+}
+
+test "match an enum with a float payload" {
+  assert is_ident(Token.Ident("x"))
+  assert !is_ident(Token.Number(1.0))
+  assert !is_ident(Token.Eof)
+}

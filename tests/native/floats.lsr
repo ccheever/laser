@@ -1,0 +1,56 @@
+// Pilot: passed
+// @ref LLP 0001.002#6-numeric-semantics — IEEE arithmetic and shortest decimal output
+value type Sample = { x: f64 }
+enum FloatBox { Number(f64), Empty }
+fn identity(x: f64) -> f64 { x }
+test "float arithmetic" {
+  let a = identity(1.5)
+  assert a + 2.0 == 3.5
+  assert a - 2.0 == -0.5
+  assert a * 2.0 == 3.0
+  assert a / 2.0 == 0.75
+  let x = identity(1.0000000000000002)
+  let y = identity(0.9999999999999998)
+  assert x * y - 1.0 == 0.0
+  let mut b = a
+  b += 1.0
+  b *= 2.0
+  b -= 1.0
+  b /= 2.0
+  b %= 1.5
+  assert b == 0.5
+  assert -5.5 % 2.0 == -1.5
+  assert a < 2.0 && a <= 1.5 && a > 1.0 && a >= 1.5
+  assert (a as f64) == a
+}
+test "NaN infinity and signed zero" {
+  let zero = identity(0.0)
+  let nan = zero / zero
+  let inf = 1.0 / zero
+  let neg_zero = -zero
+  assert nan.is_nan() && !zero.is_nan() && !inf.is_nan()
+  assert nan != nan
+  assert !(nan == nan) && !(nan < zero) && !(nan <= zero) && !(nan > zero) && !(nan >= zero)
+  assert inf > 1.0 && -inf < -1.0
+  assert inf.to_string() == "inf" && (-inf).to_string() == "-inf"
+  assert nan.to_string() == "NaN"
+  assert neg_zero == zero
+  assert zero.to_string() == "0" && neg_zero.to_string() == "-0"
+  assert (1.0 / neg_zero).to_string() == "-inf"
+  assert !(Sample {x: nan} == Sample {x: nan})
+  assert FloatBox.Number(nan) != FloatBox.Number(nan)
+  assert [nan] != [nan]
+}
+test "shortest decimal formatting" {
+  assert 887777373534812.25.to_string() == "887777373534812.3"
+  assert (-13909673957249.5625).to_string() == "-13909673957249.563"
+  assert 0.1.to_string() == "0.1"
+  assert 1e23.to_string() == "100000000000000000000000"
+  assert 1e-7.to_string() == "0.0000001"
+  assert 1.2345678901234567.to_string() == "1.2345678901234567"
+  let tiny = identity(5e-324)
+  assert tiny + tiny == 1e-323
+  assert tiny / 2.0 == 0.0
+  assert tiny.to_string() == "0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005"
+  assert 1.7976931348623157e308.to_string() == "179769313486231570000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+}

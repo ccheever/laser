@@ -363,6 +363,160 @@ mod tests {
         }
     }
 
+    #[test]
+    fn native_lexer_public_goldens_and_test_refusals() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let c = load(root.join("ladder/02-lexer/laser").to_str().unwrap()).unwrap();
+        assert_eq!(c.errors(), 0);
+        let pilot = crate::test_support::reports(&c, None, None);
+        assert_eq!(pilot.len(), 28);
+        assert!(pilot.iter().all(|r| r.status == "passed"));
+        let mut fixtures: Vec<_> = std::fs::read_dir(root.join("ladder/02-lexer/fixtures/public"))
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| p.extension().is_some_and(|e| e == "exact"))
+            .collect();
+        fixtures.sort();
+        assert_eq!(fixtures.len(), 23);
+        for emitter in [Emitter::C, Emitter::Rust] {
+            match try_native(
+                &c,
+                emitter,
+                Mode::Tests,
+                &format!("lexer-tests-{}", emitter.name()),
+            ) {
+                Err(BuildError::Unsupported(items)) => {
+                    assert!(
+                        items.iter().any(|u| u.what.contains("caps.fake")),
+                        "{items:?}"
+                    );
+                    assert!(
+                        items.iter().any(|u| u.what.contains("host capabilities")),
+                        "{items:?}"
+                    );
+                    assert!(
+                        items.iter().any(|u| u.what.contains("trace.value")),
+                        "{items:?}"
+                    );
+                }
+                _ => panic!("lexer test fakes must remain refused"),
+            }
+            let mut selected = c.files.clone();
+            for file in &mut selected {
+                file.items.retain(|item| match &item.kind {
+                    laser_syntax::ast::ItemKind::Fn(f) => f.name.name != "main",
+                    laser_syntax::ast::ItemKind::Test(t) => {
+                        t.name != "benchmark"
+                            && t.name != "native entry point through fake capabilities"
+                    }
+                    _ => true,
+                });
+            }
+            let dir = package(&format!("lexer-pure-{}", emitter.name()), &[]);
+            let tests = match laser_native::build(
+                &selected,
+                c.tables.as_ref().unwrap(),
+                emitter,
+                Mode::Tests,
+                &dir,
+            ) {
+                Ok(b) => b,
+                Err(BuildError::Unsupported(items)) => panic!("{items:?}"),
+                Err(BuildError::Toolchain(message)) => panic!("{message}"),
+            };
+            assert_eq!(tests.tests.len(), 26);
+            for i in 0..tests.tests.len() {
+                let result = laser_native::run_test(&tests.binary, i);
+                assert_eq!(
+                    result.status,
+                    "passed",
+                    "{} {}: {:?}",
+                    emitter.name(),
+                    tests.tests[i],
+                    result.message
+                );
+            }
+            let built = native(
+                &c,
+                emitter,
+                Mode::Main,
+                &format!("lexer-main-{}", emitter.name()),
+            );
+            for fixture in &fixtures {
+                let output = std::process::Command::new(&built.binary)
+                    .env("LEXER_INPUT", fixture.canonicalize().unwrap())
+                    .output()
+                    .unwrap();
+                assert!(
+                    output.status.success(),
+                    "{} {}: {}",
+                    emitter.name(),
+                    fixture.display(),
+                    String::from_utf8_lossy(&output.stderr)
+                );
+                assert_eq!(
+                    output.stdout,
+                    std::fs::read(fixture.with_extension("jsonl")).unwrap(),
+                    "{} {}",
+                    emitter.name(),
+                    fixture.display()
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn native_host_main_matches_pilot() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let dir = package("host-main", &[]);
+        let data = "é\0bytes\n";
+        let data_dir = dir.join("target/data");
+        std::fs::create_dir_all(&data_dir).unwrap();
+        std::fs::write(data_dir.join("source"), data).unwrap();
+        let mut text = std::fs::read_to_string(root.join("tests/native/host.lsr"))
+            .unwrap()
+            .replace("/__native_fixture_root__", data_dir.to_str().unwrap());
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::symlink;
+            std::fs::write(dir.join("target/outside"), "outside").unwrap();
+            symlink("source", data_dir.join("link")).unwrap();
+            symlink("../outside", data_dir.join("escape")).unwrap();
+            let checks = format!(
+                r#"
+              let dir = caps.fs.read_dir("{}").unwrap()
+              assert dir.read("link").unwrap() == dir.read("source").unwrap()
+              assert dir.read("escape").err() == Some(FsError.Escapes)
+            "#,
+                data_dir.display()
+            );
+            text = text.replace("// HOST_LINK_CHECKS", &checks);
+        }
+        std::fs::write(dir.join("main.lsr"), text).unwrap();
+        let c = load(dir.to_str().unwrap()).unwrap();
+        assert_eq!(c.errors(), 0);
+        let mut diags = laser_core::diag::Diagnostics::new();
+        let pilot = laser_pilot::run_main(&c.files, c.tables.as_ref().unwrap(), &mut diags);
+        assert_eq!(pilot.status, "ok", "{:?}", diags.items);
+        assert_eq!(pilot.stdout, data);
+        for emitter in [Emitter::C, Emitter::Rust] {
+            let built = native(
+                &c,
+                emitter,
+                Mode::Main,
+                &format!("host-main-{}", emitter.name()),
+            );
+            let output = std::process::Command::new(&built.binary).output().unwrap();
+            assert!(
+                output.status.success(),
+                "{}: {}",
+                emitter.name(),
+                String::from_utf8_lossy(&output.stderr)
+            );
+            assert_eq!(output.stdout, pilot.stdout.as_bytes(), "{}", emitter.name());
+        }
+    }
+
     // A standalone executable prints exactly what `laser run` prints.
     #[test]
     fn native_main_stdout_equals_pilot() {

@@ -1,0 +1,36 @@
+// Native: E_UNSUPPORTED host capabilities in a native test binary
+// Pilot: passed
+fn read_input(caps: Caps, root: string) -> string {
+  assert caps.env.get("").is_none()
+  assert caps.env.get("a=b").is_none()
+  assert caps.env.get("a\0b").is_none()
+  let dir = caps.fs.read_dir(root).unwrap()
+  assert dir.read("../escape").err() == Some(FsError.Escapes)
+  assert dir.read("/absolute").err() == Some(FsError.Escapes)
+  assert dir.read("bad\\name").err() == Some(FsError.Escapes)
+  assert dir.read("bad\0name").err() == Some(FsError.Escapes)
+  assert dir.read("missing").err() == Some(FsError.NotFound)
+  assert dir.read("source/child").err() == Some(FsError.NotADirectory)
+  assert caps.fs.read_dir(root.concat("/source")).err() == Some(FsError.NotADirectory)
+  string.from_utf8(dir.read("unused/.././source").unwrap()).unwrap()
+}
+fn authority(caps: Caps, inout seen: i53) -> Caps { seen += 1
+  caps
+}
+fn main(caps: Caps) {
+  let mut seen = 0
+  assert authority(caps, seen).env.get("").is_none()
+  assert authority(caps, seen).fs.read_dir("relative").is_err()
+  authority(caps, seen).console.print("")
+  assert seen == 3
+  assert caps.env.get("PATH").is_some()
+  assert caps.fs.read_dir("relative").err() == Some(FsError.Escapes)
+  assert caps.fs.read_dir("/bad\0path").err() == Some(FsError.Io {message: "file name contained an unexpected NUL byte"})
+  // HOST_LINK_CHECKS
+  caps.console.print(read_input(caps, "/__native_fixture_root__"))
+}
+test "fake authority stays refused natively" {
+  let caps = Caps.fake()
+  caps.fs.seed("/input/source", "é\0bytes\n".bytes())
+  assert read_input(caps, "/input") == "é\0bytes\n"
+}

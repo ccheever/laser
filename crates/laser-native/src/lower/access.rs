@@ -20,21 +20,28 @@ impl Lower<'_> {
     }
 
     fn holds_object(&self, t: &Ty) -> bool {
-        match t {
-            Ty::Object(_) => true,
-            Ty::List(t) | Ty::View(t) | Ty::Option(t) => self.holds_object(t),
-            Ty::Result(a, b) => self.holds_object(a) || self.holds_object(b),
-            Ty::Tuple(ts) => ts.iter().any(|t| self.holds_object(t)),
-            Ty::Record(r) => self.program.records[*r]
-                .fields
-                .iter()
-                .any(|(_, t)| self.holds_object(t)),
-            Ty::Enum(i) => self.program.enums[*i]
-                .variants
-                .iter()
-                .any(|(_, ts)| ts.iter().any(|t| self.holds_object(t))),
-            _ => false,
+        fn visit(cx: &Lower<'_>, t: &Ty, seen: &mut std::collections::HashSet<Ty>) -> bool {
+            if !seen.insert(t.clone()) {
+                return false;
+            }
+            match t {
+                Ty::Object(_) => true,
+                Ty::List(t) | Ty::View(t) | Ty::Option(t) => visit(cx, t, seen),
+                Ty::Result(a, b) => visit(cx, a, seen) || visit(cx, b, seen),
+                Ty::Tuple(ts) => ts.iter().any(|t| visit(cx, t, seen)),
+                Ty::Record(r) => cx.program.records[*r]
+                    .fields
+                    .iter()
+                    .any(|(_, t)| visit(cx, t, seen)),
+                Ty::Enum(i) => cx.program.enums[*i]
+                    .variants
+                    .iter()
+                    .any(|(_, ts)| ts.iter().any(|t| visit(cx, t, seen))),
+                _ => false,
+            }
         }
+        // Recursive value enums (notably JSON) form a type graph, not a tree.
+        visit(self, t, &mut std::collections::HashSet::new())
     }
 
     /// A read binding's scope covers what it reaches; Pilot extends that
