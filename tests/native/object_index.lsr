@@ -1,0 +1,23 @@
+object type Cursor = { xs: List<string>, pos: size }
+fn peek(c: Cursor) -> string { c.xs[c.pos] }
+fn last(c: Cursor) -> string { c.xs[c.xs.len() - 1] }
+fn hold(inout x: string, other: string) {}
+test "object indexing snapshots local field and arithmetic indices" {
+  let c = Cursor {xs: ["a", "b", "c"], pos: 1}
+  let i: size = 0
+  assert c.xs[i] == "a"
+  assert peek(c) == "b"
+  assert c.xs[c.pos - 1] == "a"
+  assert last(c) == "c"
+  c.xs[c.pos] = "updated"
+  assert peek(c) == "updated"
+}
+test "indexed reads through aliases respect reservations" {
+  let c = Cursor {xs: ["a"], pos: 0}
+  let alias = c
+  hold(c.xs[0], alias.xs[alias.pos])
+}
+test "computed object indexing keeps Pilot bounds traps" {
+  let c = Cursor {xs: [], pos: 0}
+  let value = peek(c)
+}

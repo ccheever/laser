@@ -5,6 +5,56 @@
 use super::*;
 
 impl Lower<'_> {
+    // @ref LLP 0007#q3-parser-native--2026-10-23 — P47: propagate the failure, never unwrap it
+    pub(super) fn try_(
+        &mut self,
+        b: &mut Body,
+        e: &ast::Expr,
+        ty: Ty,
+        inner: &ast::Expr,
+    ) -> R<Expr> {
+        if self.tables.try_conversions.contains_key(&e.id) {
+            return refuse(e.span, "an implicit error conversion in ?");
+        }
+        let value = self.expr(b, inner)?;
+        let ret = b.ret.clone().ok_or_else(|| Unsupported {
+            span: e.span,
+            what: "? outside a native function".into(),
+        })?;
+        let (success, failure, error) = match (&value.ty, &ret) {
+            (Ty::Option(_), Ty::Option(_)) => (1, 0, None),
+            (Ty::Result(_, a), Ty::Result(_, c)) if a == c => (0, 1, Some((**a).clone())),
+            _ => return refuse(e.span, "? with incompatible native return types"),
+        };
+        let found = self.temp_local(b, "try_value", ty.clone());
+        let error = error.map(|t| self.temp_local(b, "try_error", t));
+        let failure_value = Expr {
+            ty: ret,
+            kind: ExprKind::Variant(failure, error.map(|l| take(b, l)).into_iter().collect()),
+        };
+        Ok(Expr {
+            ty,
+            kind: ExprKind::Match(
+                Box::new(value),
+                vec![
+                    ir::Arm {
+                        pat: Pat::Variant(success, vec![Pat::Bind(found)]),
+                        guard: None,
+                        body: take(b, found),
+                    },
+                    ir::Arm {
+                        pat: Pat::Variant(failure, error.map(Pat::Bind).into_iter().collect()),
+                        guard: None,
+                        body: Expr {
+                            ty: Ty::Never,
+                            kind: ExprKind::Return(Some(Box::new(failure_value))),
+                        },
+                    },
+                ],
+            ),
+        })
+    }
+
     /// Defs referenced anywhere under `node`, for the borrow decisions below.
     pub(super) fn mentions(
         &self,
@@ -227,6 +277,7 @@ impl Lower<'_> {
             }
             PatternKind::Lit(ast::Lit::Int(n)) => Pat::Int(*n as i128),
             PatternKind::Lit(ast::Lit::Bool(v)) => Pat::Bool(*v),
+            PatternKind::Lit(ast::Lit::Str(s)) => Pat::Str(s.clone()),
             PatternKind::NegativeInt(n) => Pat::Int(-(*n as i128)),
             PatternKind::Range { lo, hi, inclusive } => Pat::Range(*lo, *hi, *inclusive),
             PatternKind::Tuple(ps) => {
@@ -251,6 +302,7 @@ impl Lower<'_> {
                     PatternKind::TupleStruct { fields, .. } => fields.as_slice(),
                     _ => &[],
                 };
+                self.indirect_patterns(ty, &payload, fields.iter())?;
                 Pat::Variant(
                     index,
                     fields
@@ -303,7 +355,10 @@ impl Lower<'_> {
                         return refuse(f.span, format!("the field {}", f.name.name));
                     };
                     let sub = match &f.pat {
-                        Some(sub) => self.pattern(b, sub, &tys[pos], hold)?,
+                        Some(sub) => {
+                            self.indirect_patterns(ty, &tys[pos..=pos], std::iter::once(sub))?;
+                            self.pattern(b, sub, &tys[pos], hold)?
+                        }
                         None => self.pattern(
                             b,
                             &ast::Pattern {
@@ -338,5 +393,27 @@ impl Lower<'_> {
             (Ty::Enum(i), v) => self.program.enums[*i].variants[v].1.clone(),
             _ => return refuse(span, "a variant pattern on this type"),
         })
+    }
+
+    fn indirect_patterns<'a>(
+        &self,
+        owner: &Ty,
+        payload: &[Ty],
+        patterns: impl Iterator<Item = &'a ast::Pattern>,
+    ) -> R<()> {
+        for (ty, p) in payload.iter().zip(patterns) {
+            if self.program.indirect(owner, ty)
+                && !matches!(
+                    p.kind,
+                    PatternKind::Wild | PatternKind::Binding { sub: None, .. }
+                )
+            {
+                return refuse(
+                    p.span,
+                    "a nested pattern through a recursive enum payload (bind it first)",
+                );
+            }
+        }
+        Ok(())
     }
 }

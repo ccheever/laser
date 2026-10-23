@@ -783,6 +783,51 @@ nor tracing under both emitters, using their unchanged AST bodies. Whole-package
 and test-capability fakes are outside this standalone Q2 extension. No native
 28/28 claim is made.
 
+### Q3 parser native — 2026-10-23
+
+[observed] Build 1 step 3 of [LLP 0008 §4](0008-improvement-loop.rfc.md#4-a-build)
+extends both native emitters to the fresh expression parser. All twelve
+generic expression refusals were `ExprKind::Try`: `parser.lsr` lines 230,
+275, 311, 377, 428, 472, 518, 571, 629, 659, 765, and 796 in the original
+source. After those first refusals were removed, the same construct lowered
+at the remaining `?` sites, including inside call arguments. The pattern
+refusal was a string literal, first reached at `binary_op`'s `"||"` arm.
+
+| P | Decision |
+|---|---|
+| P47 | `?` lowers to an owned `match`: success takes its payload, failure returns `None` or the original `Err` payload in the enclosing function's result type. It uses the ordinary return path, including `ensures` and lexical cleanup. C registers argument reservation marks for jump cleanup so propagation from a later operand releases earlier reservations. Implicit `From` error conversion remains refused explicitly; native does not yet lower its generated body. String literal patterns compare exact UTF-8 bytes, including embedded NUL; Rust expresses them as pattern guards, and C tests bytes before binding. A failed user guard must leave the scrutinee intact, so C clones owned bindings for guarded arms |
+| P48 | An enum payload whose inline type graph reaches its enclosing enum is stored behind owned indirection: a heap pointer in C, `Box` in Rust. The shared IR's `Program::indirect` decides the edges; existing list/view/object indirection ends traversal. Constructors allocate, clone is deep, drop recursively frees, and equality/ordering stay structural. Bindings transparently access the payload; nested destructuring through an indirect payload is refused until it can be lowered without unstable Rust box patterns (bind it, then match it) |
+| P49 | A single indexed projection across one object handle accepts effect-free integer indices: literals, local/field reads, checked arithmetic, and collection lengths. These cannot mutate or replace the indexed base during evaluation; both emitters evaluate the index once and retain reservation and bounds checks. Calls and blocks that could mutate the base, nested handles/indexing, and unresolved overlap with a held computed index remain refused. Later arguments still use P42–P43's reservations and ancestor-write refusals |
+
+[observed] `list.extend` takes its second operand by `own`, as sema and
+Pilot's `builtin_owned_args` require, then clones its elements into the
+receiver as Pilot's `collections.rs` does. `list.join` supports string
+elements and preserves separators, empty strings, UTF-8, and embedded NUL;
+other element types remain refused until native has Pilot's `Value::display`.
+The new `parser_try`, `string_patterns`, `recursive_values`, `object_index`,
+and `list_extend_join` lockstep fixtures exercise values, alias conflicts,
+bounds, and reservation release. `try_conversion_unsupported`,
+`recursive_pattern_unsupported`, `object_index_effect_unsupported`, and
+`list_join_display_unsupported` record the retained refusals and Pilot verdicts.
+
+[observed] The fresh package lacked its generated tests; copying
+`fixtures/goldens.lsr` unchanged restores 46 passing Pilot tests. Both native
+binaries match all 40 public goldens and seven of ten withheld goldens by
+`diff`. The same three withheld mismatches occur under Pilot, byte for byte:
+`e09_reserved_value`, `e13_list_missing_comma`, and `e17_depth`. The
+[filesystem issue](../issues/20261023-parser-disagrees-with-three-withheld-goldens.md)
+records their source-level causes. The CLI regression compares all 50 native
+outputs against Pilot, records those three oracle mismatches explicitly, and
+compares all 43 tests that need neither fake capabilities nor tracing.
+Whole-package native test mode still refuses host operations, `Caps.fake()`,
+and `trace.value`, as in Q2. No native 46/46 or 50/50 oracle claim is made.
+
+[observed] `cargo build --workspace`, `cargo test --workspace`, and
+`npm run check` pass. All 50 standalone parser inputs run cleanly under
+AddressSanitizer and UBSan with the generated C path. The `leaks` tool could
+not acquire the process task port on this machine, so no leak-tool result
+is claimed.
+
 ## What this displaces and unblocks
 
 [inferred] This moves "a compiler, runtime, or backend" and "claims that

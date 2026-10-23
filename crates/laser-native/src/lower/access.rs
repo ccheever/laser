@@ -135,8 +135,16 @@ impl Lower<'_> {
             );
         }
         if crossings > 0
-            && (place.proj.iter().filter(|p| matches!(p, Proj::Index(_))).count() > 1
-                || place.proj.iter().any(|p| matches!(p, Proj::Index(i) if !matches!(i.kind, ExprKind::Int(_) | ExprKind::Read(_, Use::Copy)))))
+            && (place
+                .proj
+                .iter()
+                .filter(|p| matches!(p, Proj::Index(_)))
+                .count()
+                > 1
+                || place
+                    .proj
+                    .iter()
+                    .any(|p| matches!(p, Proj::Index(i) if !pure_index(i))))
         {
             return refuse(
                 span,
@@ -269,6 +277,21 @@ impl Lower<'_> {
             _ => return,
         };
         self.held.push((place.clone(), kind));
+    }
+}
+
+// @ref LLP 0007#q3-parser-native--2026-10-23 — P49: an index cannot invalidate its base
+fn pure_index(e: &Expr) -> bool {
+    match &e.kind {
+        ExprKind::Int(_) => true,
+        ExprKind::Read(p, Use::Copy) | ExprKind::Borrow(p) => p.proj.iter().all(|p| match p {
+            Proj::TupleField(_) => true,
+            Proj::Index(i) => pure_index(i),
+        }),
+        ExprKind::Arith(_, _, a, c) => pure_index(a) && pure_index(c),
+        ExprKind::Reserved(ir::Resv::Read, inner) => pure_index(inner),
+        ExprKind::Builtin(Builtin::Len, args) => args.iter().all(pure_index),
+        _ => false,
     }
 }
 

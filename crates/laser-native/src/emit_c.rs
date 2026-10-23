@@ -325,7 +325,7 @@ impl<'a> Fx<'a> {
                     let t = s.types.name(&init.ty);
                     let _ = writeln!(s.out, "{t} {holder} = {value};");
                     s.register(&holder, &init.ty);
-                    s.bind(pat, &holder, &init.ty, &mut bound);
+                    s.bind(pat, &holder, &init.ty, &mut bound, false);
                 });
                 for (name, ty) in bound {
                     self.register(&name, &ty);
@@ -361,7 +361,14 @@ impl<'a> Fx<'a> {
     /// Declares a pattern's bindings from the value at C lvalue `access`.
     /// Owned bindings move out and zero their source; the caller registers
     /// them once the enclosing statement's temporaries are gone.
-    fn bind(&mut self, pat: &Pat, access: &str, ty: &Ty, bound: &mut Vec<(String, Ty)>) {
+    fn bind(
+        &mut self,
+        pat: &Pat,
+        access: &str,
+        ty: &Ty,
+        bound: &mut Vec<(String, Ty)>,
+        copy: bool,
+    ) {
         match pat {
             Pat::Bind(l) => {
                 let name = self.local(*l);
@@ -371,10 +378,15 @@ impl<'a> Fx<'a> {
                         let _ = writeln!(self.out, "{t} {name} = {access};");
                     }
                     Hold::Owned => {
-                        let _ = writeln!(
-                            self.out,
-                            "{t} {name} = {access}; memset(&({access}), 0, sizeof({t}));"
-                        );
+                        if copy {
+                            let value = self.types.clone_of(ty, &format!("&({access})"));
+                            let _ = writeln!(self.out, "{t} {name} = {value};");
+                        } else {
+                            let _ = writeln!(
+                                self.out,
+                                "{t} {name} = {access}; memset(&({access}), 0, sizeof({t}));"
+                            );
+                        }
                         bound.push((name, ty.clone()));
                     }
                     Hold::Ref | Hold::MutRef => {
@@ -385,16 +397,22 @@ impl<'a> Fx<'a> {
             Pat::Tuple(ps) => {
                 let ts = self.p.field_tys(ty);
                 for (i, (p, t)) in ps.iter().zip(&ts).enumerate() {
-                    self.bind(p, &format!("{access}.f{i}"), t, bound);
+                    self.bind(p, &format!("{access}.f{i}"), t, bound, copy);
                 }
             }
             Pat::Variant(v, ps) => {
                 let payload = variants(ty, self.p)[*v].clone();
                 for (j, (p, t)) in ps.iter().zip(&payload).enumerate() {
-                    self.bind(p, &format!("{access}.u.v{v}.f{j}"), t, bound);
+                    let field = format!("{access}.u.v{v}.f{j}");
+                    let field = if self.p.indirect(ty, t) {
+                        format!("(*({field}))")
+                    } else {
+                        field
+                    };
+                    self.bind(p, &field, t, bound, copy);
                 }
             }
-            Pat::Wild | Pat::Int(_) | Pat::Bool(_) | Pat::Range(..) => {}
+            Pat::Wild | Pat::Int(_) | Pat::Bool(_) | Pat::Str(_) | Pat::Range(..) => {}
         }
     }
 
@@ -404,6 +422,12 @@ impl<'a> Fx<'a> {
             Pat::Wild | Pat::Bind(_) => "1".into(),
             Pat::Int(n) => format!("({access} == {})", self.int_lit(*n, ty)),
             Pat::Bool(v) => format!("({access} == {v})"),
+            Pat::Str(s) => format!(
+                "(({access}).len == {} && (!({access}).len || memcmp(({access}).ptr, {}, {}) == 0))",
+                s.len(),
+                c_string(s.as_bytes()),
+                s.len()
+            ),
             Pat::Range(lo, hi, inclusive) => format!(
                 "({access} >= {} && {access} {} {})",
                 self.int_lit(*lo, ty),
@@ -424,7 +448,13 @@ impl<'a> Fx<'a> {
                 let payload = variants(ty, self.p)[*v].clone();
                 let mut parts = vec![format!("{access}.tag == {v}")];
                 for (j, (p, t)) in ps.iter().zip(&payload).enumerate() {
-                    parts.push(self.test(p, &format!("{access}.u.v{v}.f{j}"), t));
+                    let field = format!("{access}.u.v{v}.f{j}");
+                    let field = if self.p.indirect(ty, t) {
+                        format!("(*({field}))")
+                    } else {
+                        field
+                    };
+                    parts.push(self.test(p, &field, t));
                 }
                 format!("({})", parts.join(" && "))
             }
@@ -641,7 +671,16 @@ impl<'a> Fx<'a> {
                 let op = self.temp(&e.ty, "{0}");
                 let _ = write!(self.out, "{}.tag = {v};", op.code);
                 for (j, value) in values.iter().enumerate() {
-                    let _ = write!(self.out, " {}.u.v{v}.f{j} = {value};", op.code);
+                    let field = format!("{}.u.v{v}.f{j}", op.code);
+                    if self.p.indirect(&e.ty, &payload[j].ty) {
+                        let t = self.types.name(&payload[j].ty);
+                        let _ = write!(
+                            self.out,
+                            " {field} = lsr_alloc(sizeof({t})); *{field} = {value};"
+                        );
+                    } else {
+                        let _ = write!(self.out, " {field} = {value};");
+                    }
                 }
                 self.out.push('\n');
                 op
@@ -861,7 +900,7 @@ impl<'a> Fx<'a> {
                 self.frames.push(Frame::Scope(vec![]));
                 let mut bound = vec![];
                 let access = format!("{src}.ptr[{i}]");
-                self.bind(pat, &access, &elem, &mut bound);
+                self.bind(pat, &access, &elem, &mut bound, false);
                 for (name, ty) in bound {
                     self.register(&name, &ty);
                 }
@@ -937,12 +976,26 @@ impl<'a> Fx<'a> {
         }
         let mark = self.fresh("m");
         let _ = writeln!(self.out, "uint64_t {mark} = lsr_mark();");
+        // @ref LLP 0007#q3-parser-native--2026-10-23 — ? may return from a later argument
+        if let Some(Frame::Scope(items)) = self
+            .frames
+            .iter_mut()
+            .rev()
+            .find(|f| matches!(f, Frame::Scope(_)))
+        {
+            items.push(Owned::Release(mark.clone()));
+        }
         Some(mark)
     }
 
     fn release(&mut self, mark: Option<String>) {
         if let Some(mark) = mark {
             let _ = writeln!(self.out, "lsr_release({mark});");
+            for frame in self.frames.iter_mut().rev() {
+                if let Frame::Scope(items) = frame {
+                    items.retain(|i| !matches!(i, Owned::Release(m) if m == &mark));
+                }
+            }
         }
     }
 
@@ -979,9 +1032,19 @@ impl<'a> Fx<'a> {
             let _ = writeln!(self.out, "if ({test}) {{");
             self.frames.push(Frame::Scope(vec![]));
             let mut bound = vec![];
-            self.bind(&arm.pat, &access, &ty, &mut bound);
+            // @ref LLP 0007#q3-parser-native--2026-10-23 — a failed guard leaves the scrutinee intact
+            self.bind(&arm.pat, &access, &ty, &mut bound, arm.guard.is_some());
             for (name, t) in bound {
                 self.register(&name, &t);
+            }
+            if let Some(guard) = &arm.guard {
+                let condition = self.fresh("guard");
+                let _ = writeln!(self.out, "bool {condition};");
+                self.statement(|s| {
+                    let value = s.expr(guard).code;
+                    let _ = writeln!(s.out, "{condition} = {value};");
+                });
+                let _ = writeln!(self.out, "if ({condition}) {{");
             }
             let body = &arm.body;
             self.statement(|s| {
@@ -996,8 +1059,15 @@ impl<'a> Fx<'a> {
                     }
                 }
             });
-            self.pop_scope();
-            self.out.push_str("break;\n}\n");
+            if arm.guard.is_some() {
+                let drop = self.unwind(self.frames.len() - 1);
+                let _ = writeln!(self.out, "{drop}break;\n}}");
+                self.pop_scope();
+                self.out.push_str("}\n");
+            } else {
+                self.pop_scope();
+                self.out.push_str("break;\n}\n");
+            }
         }
         self.out
             .push_str("lsr_trap(\"E_UNREACHABLE\", \"no match arm applied\");\n} while (0);\n");
@@ -1042,6 +1112,29 @@ impl<'a> Fx<'a> {
                 let f = self.types.fn_name(&args[0].ty);
                 let _ = writeln!(self.out, "push_{f}({list}, {item});");
                 plain("0".into())
+            }
+            Builtin::ListExtend => {
+                let xs = self.expr(&args[0]).code;
+                let other = format!("(&{})", self.expr(&args[1]).code);
+                let Ty::List(elem) = &args[0].ty else {
+                    unreachable!()
+                };
+                let push = format!("push_{}", self.types.fn_name(&args[0].ty));
+                let i = self.fresh("i");
+                let item = self.types.clone_of(elem, &format!("&({other})->ptr[{i}]"));
+                let _ = writeln!(
+                    self.out,
+                    "for (uint64_t {i} = 0; {i} < ({other})->len; {i}++) {push}({xs}, {item});"
+                );
+                plain("0".into())
+            }
+            Builtin::ListJoin => {
+                let xs = self.expr(&args[0]).code;
+                let sep = self.expr(&args[1]).code;
+                self.temp(
+                    result,
+                    &format!("lsr_join(({xs})->ptr, ({xs})->len, {sep})"),
+                )
             }
             Builtin::ListSlice => {
                 let xs = self.expr(&args[0]).code;

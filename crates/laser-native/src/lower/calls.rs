@@ -382,6 +382,13 @@ impl Lower<'_> {
             );
         }
         let operands: Vec<&ast::Expr> = receiver.into_iter().chain(args).collect();
+        // Pilot displays elements before joining. Until native display exists
+        // for every value, only strings have the same representation directly.
+        if name == "list.join"
+            && !matches!(self.node_ty(operands[0].id, e.span)?, Ty::List(t) if *t == Ty::Str)
+        {
+            return refuse(e.span, "list.join on non-string elements");
+        }
         if let Some(variant) = self.variant_method(b, e, &ty, name, &operands)? {
             return Ok(variant);
         }
@@ -420,6 +427,8 @@ impl Lower<'_> {
             "list.last" => (Builtin::ListLast, &[Hold::Ref]),
             "list.pop" => (Builtin::ListPop, &[Hold::MutRef]),
             "list.push" => (Builtin::ListPush, &[Hold::MutRef, Hold::Owned]),
+            "list.extend" => (Builtin::ListExtend, &[Hold::MutRef, Hold::Owned]),
+            "list.join" => (Builtin::ListJoin, &[Hold::Ref, Hold::Ref]),
             // @ref LLP 0007#first-native-path--2026-10-22 — P32: borrow the source; own the copy
             "list.slice" => (Builtin::ListSlice, &[Hold::Ref, Hold::Owned, Hold::Owned]),
             "int.try_from" => {

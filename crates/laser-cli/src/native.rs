@@ -466,6 +466,143 @@ mod tests {
     }
 
     #[test]
+    fn native_parser_goldens_and_test_refusals() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let path = root.join("ladder/04-parser/laser");
+        let c = load(path.to_str().unwrap()).unwrap();
+        assert_eq!(c.errors(), 0);
+        let pilot = crate::test_support::reports(&c, None, None);
+        assert_eq!(pilot.len(), 46);
+        assert!(pilot.iter().all(|r| r.status == "passed"));
+        let mut selected = c.files.clone();
+        for file in &mut selected {
+            file.items.retain(|item| match &item.kind {
+                laser_syntax::ast::ItemKind::Fn(f) => f.name.name != "main",
+                laser_syntax::ast::ItemKind::Test(t) => {
+                    t.name != "benchmark"
+                        && t.name != "parser benchmark"
+                        && t.name != "native entry point through fake capabilities"
+                }
+                _ => true,
+            });
+        }
+        let selected_names: Vec<_> = selected
+            .iter()
+            .flat_map(|f| &f.items)
+            .filter_map(|i| match &i.kind {
+                laser_syntax::ast::ItemKind::Test(t) => Some(t.name.as_str()),
+                _ => None,
+            })
+            .collect();
+        let expected = verdicts(
+            pilot
+                .iter()
+                .filter(|r| selected_names.contains(&r.name.as_str()))
+                .map(|r| (r.name.clone(), r.status.clone(), None)),
+        );
+        assert_eq!(expected.len(), 43);
+        let mut fixtures = vec![];
+        for group in ["public", "withheld"] {
+            fixtures.extend(
+                std::fs::read_dir(root.join(format!("ladder/04-parser/fixtures/{group}")))
+                    .unwrap()
+                    .map(|e| e.unwrap().path())
+                    .filter(|p| p.extension().is_some_and(|e| e == "exact")),
+            );
+        }
+        fixtures.sort();
+        assert_eq!(fixtures.len(), 50);
+        let program = laser_pilot::session::checked_program(&c.files, c.tables.as_ref().unwrap());
+        let dump = program.names["dump"];
+        let pilot_outputs: Vec<_> = fixtures
+            .iter()
+            .map(|fixture| {
+                let src = std::fs::read_to_string(fixture).unwrap();
+                let mut world = laser_pilot::World::new("parser-native-lockstep", false);
+                program.configure_world(&mut world);
+                let mut scheduler = laser_pilot::Scheduler::new(world);
+                let program = program.clone();
+                let task = scheduler
+                    .spawn_root(Box::new(move |cx| {
+                        laser_pilot::eval::Evaluator::new(program, cx)
+                            .run_function(dump, vec![laser_pilot::value::Value::string(src)])
+                    }))
+                    .unwrap();
+                scheduler.run_until_idle().unwrap();
+                let value = scheduler.result(task).unwrap().as_ref().unwrap();
+                format!("{}\n", value.as_str().unwrap()).into_bytes()
+            })
+            .collect();
+        let mut outputs = vec![];
+        for emitter in [Emitter::C, Emitter::Rust] {
+            match try_native(
+                &c,
+                emitter,
+                Mode::Tests,
+                &format!("parser-refusal-{}", emitter.name()),
+            ) {
+                Err(BuildError::Unsupported(items)) => {
+                    for refusal in ["caps.fake", "host capabilities", "trace.value"] {
+                        assert!(items.iter().any(|u| u.what.contains(refusal)), "{items:?}");
+                    }
+                }
+                _ => panic!("parser test fakes and tracing must remain refused"),
+            }
+            let dir = package(&format!("parser-pure-{}", emitter.name()), &[]);
+            let tests = match laser_native::build(
+                &selected,
+                c.tables.as_ref().unwrap(),
+                emitter,
+                Mode::Tests,
+                &dir,
+            ) {
+                Ok(built) => built,
+                Err(BuildError::Unsupported(items)) => panic!("{items:?}"),
+                Err(BuildError::Toolchain(message)) => panic!("{message}"),
+            };
+            let got = verdicts(tests.tests.iter().enumerate().map(|(i, name)| {
+                let o = laser_native::run_test(&tests.binary, i);
+                (name.clone(), o.status, o.code)
+            }));
+            assert_eq!(got, expected, "{}", emitter.name());
+            let main = native(
+                &c,
+                emitter,
+                Mode::Main,
+                &format!("parser-main-{}", emitter.name()),
+            );
+            let mut mismatches = vec![];
+            let mut actual = vec![];
+            for fixture in &fixtures {
+                let output = std::process::Command::new(&main.binary)
+                    .env("LEXER_INPUT", fixture.canonicalize().unwrap())
+                    .output()
+                    .unwrap();
+                assert!(
+                    output.status.success(),
+                    "{} {}: {}",
+                    emitter.name(),
+                    fixture.display(),
+                    String::from_utf8_lossy(&output.stderr)
+                );
+                if output.stdout != std::fs::read(fixture.with_extension("json")).unwrap() {
+                    mismatches.push(fixture.file_stem().unwrap().to_string_lossy().to_string());
+                }
+                actual.push(output.stdout);
+            }
+            // These are fresh-author parser defects, also reproduced by Pilot;
+            // do not silently bless changed goldens to hide them.
+            assert_eq!(
+                mismatches,
+                ["e09_reserved_value", "e13_list_missing_comma", "e17_depth"]
+            );
+            assert_eq!(actual, pilot_outputs, "{}", emitter.name());
+            outputs.push(actual);
+        }
+        assert_eq!(outputs[0], outputs[1]);
+    }
+
+    #[test]
     fn native_host_main_matches_pilot() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         let dir = package("host-main", &[]);

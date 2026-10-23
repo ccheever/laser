@@ -1,0 +1,59 @@
+// Lockstep: ? returns the original Option/Result failure and unwinds arguments.
+object type Output = { xs: List<string> }
+
+fn result(ok: bool) -> Result<List<string>, string> {
+  if ok { Ok(["é", "\0"]) } else { Err("failed\0é") }
+}
+fn propagate(ok: bool) -> Result<string, string> {
+  let xs = result(ok)?
+  Ok(xs.join("/"))
+}
+fn optional(x: Option<string>) -> Option<List<string>> {
+  let value = x?
+  Some([value])
+}
+fn extend_result(out: Output, ok: bool) -> Result<size, string> {
+  out.xs.extend(result(ok)?)
+  Ok(out.xs.len())
+}
+fn checked(ok: bool) -> Result<string, string>
+ensures result.is_ok() || result == Err("failed\0é") {
+  let xs = result(ok)?
+  Ok(xs.join(""))
+}
+
+test "Result and Option propagate owned payloads" {
+  assert propagate(true) == Ok("é/\0")
+  assert propagate(false) == Err("failed\0é")
+  assert optional(Some("x")) == Some(["x"])
+  assert optional(None).is_none()
+  assert checked(false) == Err("failed\0é")
+}
+test "a failed argument releases the object reservation" {
+  let out = Output {xs: ["before"]}
+  assert extend_result(out, false) == Err("failed\0é")
+  out.xs.push("after")
+  assert extend_result(out, true) == Ok(4)
+  assert out.xs == ["before", "after", "é", "\0"]
+}
+
+fn checked_extend(out: Output) -> Result<size, string>
+ensures out.xs == ["before"] {
+  out.xs.extend(result(false)?)
+  Ok(out.xs.len())
+}
+
+fn ensures_false(ok: bool) -> Result<size, string>
+ensures false {
+  let xs = result(ok)?
+  Ok(xs.len())
+}
+
+test "propagation releases reservations before ensures" {
+  let out = Output {xs: ["before"]}
+  assert checked_extend(out) == Err("failed\0é")
+}
+
+test "a failing postcondition after propagation is the contract's failure" {
+  assert ensures_false(true) == Ok(1)
+}

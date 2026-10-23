@@ -1,0 +1,10 @@
+// Native: E_UNSUPPORTED an implicit error conversion in ?
+// Pilot: passed
+enum Inner { Failed }
+#[derive(From)]
+enum Outer { Wrapped(Inner) }
+fn fail() -> Result<i53, Inner> { Err(Inner.Failed) }
+fn convert() -> Result<i53, Outer> { Ok(fail()?) }
+test "implicit From remains refused rather than returning the wrong error" {
+  assert convert() == Err(Outer.Wrapped(Inner.Failed))
+}

@@ -28,7 +28,7 @@ pub fn emit(p: &Program, main: bool) -> String {
             tys.join(", ")
         );
     }
-    for e in &p.enums {
+    for (i, e) in p.enums.iter().enumerate() {
         let _ = writeln!(
             out,
             "#[derive(Clone, PartialEq, PartialOrd, Debug)]\npub enum E_{} {{",
@@ -38,7 +38,17 @@ pub fn emit(p: &Program, main: bool) -> String {
             if payload.is_empty() {
                 let _ = writeln!(out, "    {name},");
             } else {
-                let tys: Vec<_> = payload.iter().map(|t| ty(p, t)).collect();
+                let tys: Vec<_> = payload
+                    .iter()
+                    .map(|t| {
+                        let name = ty(p, t);
+                        if p.indirect(&Ty::Enum(i), t) {
+                            format!("Box<{name}>")
+                        } else {
+                            name
+                        }
+                    })
+                    .collect();
                 let _ = writeln!(out, "    {name}({}),", tys.join(", "));
             }
         }
@@ -52,6 +62,7 @@ pub fn emit(p: &Program, main: bool) -> String {
             read_scoped: f.read_scoped.clone(),
             last_check: String::new(),
             next: 0,
+            boxed_bindings: vec![],
         };
         let params: Vec<_> = f
             .params
@@ -90,6 +101,7 @@ pub fn emit(p: &Program, main: bool) -> String {
             read_scoped: vec![],
             last_check: String::new(),
             next: 0,
+            boxed_bindings: vec![],
         };
         let _ = writeln!(
             out,
@@ -159,6 +171,7 @@ struct Emitter<'a> {
     main: bool,
     read_scoped: Vec<LocalId>,
     next: usize,
+    boxed_bindings: Vec<LocalId>,
     /// The last write check `checked` produced, repeated before a store.
     last_check: String,
 }
@@ -196,7 +209,7 @@ impl Emitter<'_> {
             ),
             Stmt::Let(pat, init) => format!(
                 "let {} = {};",
-                self.pat(pat, Some(&init.ty)),
+                self.pat(pat, Some(&init.ty), &mut vec![]),
                 self.expr(init)
             ),
             Stmt::Assign(place, value) => {
@@ -229,6 +242,9 @@ impl Emitter<'_> {
             Hold::Owned => name(self.locals, place.root),
             Hold::Ref | Hold::MutRef => format!("(*{})", name(self.locals, place.root)),
         };
+        if self.boxed_bindings.contains(&place.root) {
+            s = format!("(*{s})");
+        }
         let mut pre = String::new();
         let mut crossings: Vec<(String, Vec<String>)> = vec![];
         for (pos, (proj, base)) in place.proj.iter().zip(&steps).enumerate() {
@@ -382,7 +398,17 @@ impl Emitter<'_> {
                 released(reserving, call)
             }
             ExprKind::Variant(v, payload) => {
-                let payload: Vec<_> = payload.iter().map(|x| self.expr(x)).collect();
+                let payload: Vec<_> = payload
+                    .iter()
+                    .map(|x| {
+                        let value = self.expr(x);
+                        if self.p.indirect(&e.ty, &x.ty) {
+                            format!("Box::new({value})")
+                        } else {
+                            value
+                        }
+                    })
+                    .collect();
                 let head = match &e.ty {
                     Ty::Option(_) => ["None", "Some"][*v].to_string(),
                     Ty::Result(..) => ["Ok", "Err"][*v].to_string(),
@@ -485,16 +511,17 @@ impl Emitter<'_> {
             ExprKind::Match(scrutinee, arms) => {
                 let mut s = format!("match {} {{\n", self.expr(scrutinee));
                 for arm in arms {
-                    let guard = match &arm.guard {
-                        Some(g) => format!(" if {}", self.expr(g)),
-                        None => String::new(),
+                    let mut guards = vec![];
+                    let pat = self.pat(&arm.pat, Some(&scrutinee.ty), &mut guards);
+                    if let Some(g) = &arm.guard {
+                        guards.push(self.expr(g));
+                    }
+                    let guard = if guards.is_empty() {
+                        String::new()
+                    } else {
+                        format!(" if {}", guards.join(" && "))
                     };
-                    let _ = writeln!(
-                        s,
-                        "{}{guard} => {{ {} }}",
-                        self.pat(&arm.pat, Some(&scrutinee.ty)),
-                        self.expr(&arm.body)
-                    );
+                    let _ = writeln!(s, "{pat}{guard} => {{ {} }}", self.expr(&arm.body));
                 }
                 s.push('}');
                 s
@@ -526,7 +553,7 @@ impl Emitter<'_> {
                 format!(
                     "{}for {} in ({}){} {}",
                     label_def(label),
-                    self.pat(pat, Some(&elem)),
+                    self.pat(pat, Some(&elem), &mut vec![]),
                     self.expr(source),
                     if *owned { "" } else { ".iter()" },
                     self.block(body)
@@ -563,6 +590,8 @@ impl Emitter<'_> {
             Builtin::ListLast => format!("({}).last().cloned()", a[0]),
             Builtin::ListPop => format!("({}).pop()", a[0]),
             Builtin::ListPush => format!("({}).push({})", a[0], a[1]),
+            Builtin::ListExtend => format!("({}).extend_from_slice(&({}))", a[0], a[1]),
+            Builtin::ListJoin => format!("({}).join(({}).as_str())", a[0], a[1]),
             Builtin::ListSlice => format!("rt::list_slice({}, {}, {})", a[0], a[1], a[2]),
             Builtin::Len => format!("(({}).len() as u64)", a[0]),
             Builtin::StrBytes => format!("({}).as_bytes().to_vec()", a[0]),
@@ -602,7 +631,7 @@ impl Emitter<'_> {
     }
 
     /// A pattern; `scrutinee` is the matched type, which names variants and records.
-    fn pat(&mut self, pat: &Pat, scrutinee: Option<&Ty>) -> String {
+    fn pat(&mut self, pat: &Pat, scrutinee: Option<&Ty>, guards: &mut Vec<String>) -> String {
         match pat {
             Pat::Wild => "_".into(),
             // Bindings through a reference keep the default binding mode.
@@ -612,6 +641,12 @@ impl Emitter<'_> {
             Pat::Bind(l) => name(self.locals, *l),
             Pat::Int(n) => n.to_string(),
             Pat::Bool(v) => v.to_string(),
+            Pat::Str(s) => {
+                self.next += 1;
+                let binding = format!("lit_{}", self.next);
+                guards.push(format!("{binding}.as_str() == {s:?}"));
+                binding
+            }
             Pat::Range(lo, hi, inclusive) => {
                 format!("{lo}..{}{hi}", if *inclusive { "=" } else { "" })
             }
@@ -620,7 +655,7 @@ impl Emitter<'_> {
                 let ps: Vec<_> = ps
                     .iter()
                     .enumerate()
-                    .map(|(i, p)| self.pat(p, tys.get(i)))
+                    .map(|(i, p)| self.pat(p, tys.get(i), guards))
                     .collect();
                 match scrutinee {
                     Some(Ty::Record(i)) => {
@@ -651,7 +686,16 @@ impl Emitter<'_> {
                     let fs: Vec<_> = fields
                         .iter()
                         .enumerate()
-                        .map(|(i, f)| self.pat(f, payload.get(i)))
+                        .map(|(i, f)| {
+                            if scrutinee.is_some_and(|t| {
+                                payload.get(i).is_some_and(|p| self.p.indirect(t, p))
+                            }) {
+                                if let Pat::Bind(l) = f {
+                                    self.boxed_bindings.push(*l);
+                                }
+                            }
+                            self.pat(f, payload.get(i), guards)
+                        })
                         .collect();
                     format!("{head}({})", fs.join(", "))
                 }

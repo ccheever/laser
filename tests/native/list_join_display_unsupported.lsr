@@ -1,0 +1,6 @@
+// Native: E_UNSUPPORTED list.join on non-string elements
+// Pilot: passed
+test "joining non-strings needs Pilot display semantics" {
+  let xs: List<i53> = [1, 2]
+  assert xs.join("/") == "1/2"
+}

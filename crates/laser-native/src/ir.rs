@@ -124,6 +124,38 @@ pub struct Program {
 }
 
 impl Program {
+    /// An enum payload that would close an inline value cycle needs owned
+    /// indirection. Lists and object handles already break such cycles.
+    // @ref LLP 0007#q3-parser-native--2026-10-23 — P48: one shared representation decision
+    pub fn indirect(&self, owner: &Ty, payload: &Ty) -> bool {
+        fn reaches(
+            p: &Program,
+            t: &Ty,
+            owner: &Ty,
+            seen: &mut std::collections::HashSet<Ty>,
+        ) -> bool {
+            if t == owner {
+                return true;
+            }
+            if !seen.insert(t.clone()) {
+                return false;
+            }
+            match t {
+                Ty::Tuple(ts) => ts.iter().any(|t| reaches(p, t, owner, seen)),
+                Ty::Record(_) => p.field_tys(t).iter().any(|t| reaches(p, t, owner, seen)),
+                Ty::Enum(i) => p.enums[*i]
+                    .variants
+                    .iter()
+                    .any(|(_, ts)| ts.iter().any(|t| reaches(p, t, owner, seen))),
+                Ty::Option(t) => reaches(p, t, owner, seen),
+                Ty::Result(a, b) => reaches(p, a, owner, seen) || reaches(p, b, owner, seen),
+                _ => false,
+            }
+        }
+        matches!(owner, Ty::Enum(_))
+            && reaches(self, payload, owner, &mut std::collections::HashSet::new())
+    }
+
     /// Positional component types of a tuple, record, or object; empty otherwise.
     pub fn field_tys(&self, t: &Ty) -> Vec<Ty> {
         match t {
@@ -327,6 +359,7 @@ pub enum Pat {
     Bind(LocalId),
     Int(i128),
     Bool(bool),
+    Str(String),
     Range(i128, i128, bool),
     /// Every field of a tuple or record, by position.
     Tuple(Vec<Pat>),
@@ -340,6 +373,8 @@ pub enum Builtin {
     ListEmpty,
     /// (list: mut ref, item: owned)
     ListPush,
+    ListExtend,
+    ListJoin,
     ListLast,
     ListPop,
     /// (list: ref, start: size, end: size) -> owned copy of start..end
