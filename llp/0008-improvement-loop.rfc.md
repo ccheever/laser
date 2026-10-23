@@ -625,6 +625,15 @@ progress faster."
    The orchestrator does not decide the verdict; the numbers go to the
    panel with that retrospective's packet, and the panel's answer and the
    orchestrator's recommendation go to ccheever together.
+   Third line, added by retrospective 2 (2026-10-23) because neither
+   condition could read a runtime gap while four of the six targets are
+   runtime products: CPU and peak RSS against the fresh Rust arm on the
+   rung's benchmark, after at most one compiler build per rung, each with
+   its own budget and falling-trend requirement across rungs, memory on the
+   tighter budget. A residual that one matched performance change task
+   (fresh author per arm, output unchanged, friction tags kept) closes
+   without a language-tagged friction is bounded; one the author cannot
+   reach, or reaches only through tagged frictions, is directional.
 
 ## 10. Status log
 
@@ -1566,6 +1575,108 @@ one wall outlier in the parser change tasks was Pilot's, not the language's,
 and a day's build takes most of it back without touching semantics. The
 change-task wall ratio for T1 should be re-read with this evaluator before
 the stop verdict uses it; until then T1 stands at 2.76× with this caveat.
+
+### Retrospective 2 — 2026-10-23, the matched native comparison read by the panel
+
+[observed] Packet: [`0008-retro-02.panel-input.md`](reviews/0008-retro-02.panel-input.md)
+(the step 3, change-task, step 4, and Build 3 records; divergence D1; C13).
+Seats: [Claude](reviews/0008-retro-02.fable.md), [Grok](reviews/0008-retro-02.grok.md), [GPT](reviews/0008-retro-02.astra.md);
+Muse quota-exhausted. The first Astra run at max effort exited without a
+response after 25 minutes; the rerun at xhigh answered in 20 minutes and is the
+seat recorded.
+
+**Q1, stop verdict.** No seat said stop. Fable CONTINUE (70): the first
+condition did not fire and the second is not evaluable from one point, so
+continuing is the default the rule leaves. Grok DEFER (74) on the runtime
+half only: expressiveness and authoring are conditions not met; the 2.8×
+CPU and 3.2× memory figures compare generated C after one compiler pass,
+forbidden to change the program, against an author who streamed, and the
+two emitters of the same program still differ 2× on CPU, so 2.8× is not a
+language constant. Astra DEFER (90): the residual's cause is unidentified; author-chosen
+data structures are part of the language's measured outcome, so calling
+the gap "the program's" does not establish independence from value
+semantics or the libraries, and one author choosing a tree does not
+establish a directional defect either; its single next experiment is to
+keep the parser and resolver fixed, replace only the `Value` serialization
+with direct-to-buffer encoding under frozen acceptance, effort, CPU and
+memory budgets, and read which of three outcomes occurs.
+Agreed by two or more: (1) the stop rule as written cannot read the runtime
+gap at all, since neither condition names CPU or memory and four of the six
+targets are runtime products, so §9.6 gains a third line (CPU and peak RSS
+against the fresh Rust arm on the rung's benchmark, after at most one
+compiler build per rung, with a falling-trend requirement like the other
+two, memory on the tighter budget); (2) "the residual is the program's
+shape" is the claim under review and was asserted from a profile, not
+tested, so the deciding measurement is a matched one: Fable's fourth change
+task T4 (fresh author per arm: bring CPU and peak memory within 1.5× of the
+reference with output unchanged, friction tags kept, resident bytes per AST
+node measured) and Grok's two-phase measurement (parse to a retained value
+against a Rust arm that retains an equivalent AST; serialize that value
+separately), which answer different questions, streaming expressibility and
+retained-value cost, and the loop runs both, together with Astra's controlled variant, as **Build 4**; (3) neither
+T1's 2.76× wall nor Build 3's 5× enters §9.6: the author's probe package was
+not archived and the lane's probes are a different workload, so the T1
+ratio stands with its caveat until a probe of the author's shape is re-run.
+Single-seat, checked: Fable's record correction (C "under the incumbent" is
+a wall claim; on CPU it is 470 against 440) held and is applied above;
+Fable's review-independence point (both seats on the P51 diff may have been
+one family if Sol is an Anthropic model) did not hold as stated, since Sol
+is OpenAI's model, but the finding behind it does: an empty Grok cap counts
+as an unfilled seat, and the native lockstep set now carries the
+allocation fixture it asked for (landed with the P51 fix).
+
+**Q2, divergence D1.** Split on direction. Fable (80): Pilot's order; a
+trap fires when the operation that needs validity executes, evaluating a
+place evaluates its operands and validating bounds is part of the store,
+the statement's last operation; under value semantics an indexed assignment
+is a functional update that cannot run before the value exists; Java, Go,
+Rust, C++17 and Python reach the same result; `inout` differs and should
+(bounds at argument position), which both evaluators already do. Grok (82):
+the model's order; evaluating an indexed place evaluates base and index,
+checks bounds and yields a location before that evaluation completes, so
+the right-hand side does not run, reserve, or start cleanup for a store that
+cannot happen; `inout` is the same rule (place at its source position), and
+Rust parity is the wrong principle because Rust's right-hand-first order is
+an exception for drop order and borrows. Astra (93): the model's order, stated as an explicit
+evaluation contract (base and index once, validate the place, establish
+the reservation, evaluate the right-hand side, store), the same rule for
+`inout` (each place validated at its position in argument evaluation);
+neither the model's current behavior nor incumbent parity should decide
+it.
+Both agree the decision must be an operand-order rule covering index
+effects, bounds, reservation, right-hand side, and the write, with fixtures
+for effectful index and value, `inout` before and after a faulting value,
+and compound assignment, not a tie-break for one statement. **Disposition**, orchestrator under the operating rule, two seats to one:
+the model's order is adopted as the evaluation contract, with Fable's
+dissent recorded (its strongest argument: under value semantics an indexed
+assignment is a functional update that cannot run before the value exists,
+and the chosen order needs a hoisted check site in both native targets).
+It goes to a lane as a Pilot change with the fixtures both seats named and
+LLP 0007 P59; D1 closes in the divergence log as decided, not observed.
+ccheever can reverse it; the fixtures make either order a one-line change.
+
+**Q3, C13.** Agreed: defer; do not decide from T3. Fable (70): the
+remaining T3 ratio after the Frozen fix lands near 1.07×, inside the band
+this retrospective treats as parity, and a type-system feature justified
+by a within-noise measurement is a wrong-problem decision; if built, (a)
+restricted to effect-free constant defaults, the primitive the SQLite-class
+target already has in column defaults; (b) rejected (80) because it makes
+omission a property of every `Option` field. Grok (84): keep (c); (b)
+deletes the check the hard targets keep (a dropped column reads as `None`
+and nothing marks the sites not updated); (a) needs an evaluation rule for
+one change task; judge on the schema-evolution slice. Astra (89): keep (c), defer to the
+schema-evolution slice, which should measure missed updates and semantic
+mistakes alongside edit cost; explicit defaults express an omission
+policy and `Option` alone expresses absence, and one change task cannot
+make those meanings interchangeable. Disposition:
+C13 held for the database schema-evolution slice; (b) is off the table.
+
+[inferred] **Process.** The retrospective's own overhead was one panel run
+(three seats, one rerun) against two builds and a bounded lane landed the
+same evening; the builds-first cadence holds. Build queue: Build 4 (the T4
+matched performance task and the two-phase retained-value measurement on
+the parser), then the next semantics slice as it lands, then the database
+schema-evolution slice as the next rung (C13's test).
 
 ## 11. Panel review and disposition — 2026-10-23
 
