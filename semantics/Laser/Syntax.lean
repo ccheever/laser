@@ -29,6 +29,7 @@ inductive Pattern where
   | range (lo hi : Int) (inclusive : Bool)
   | tuple (items : List Pattern)
   | variant (family : String) (tag : Nat) (items : List Pattern)
+  | record (family : Nat) (fields : List (String × Pattern))
   deriving Repr, Inhabited
 
 inductive Expr where
@@ -37,6 +38,9 @@ inductive Expr where
   | tuple (items : List Expr)
   | list (items : List Expr)
   | variant (family : String) (tag : Nat) (name : String) (items : List Expr)
+  -- @ref LLP 0001.002#42-composite-types — evaluate fields in source order, store in declared order
+  | record (family : Nat) (layout : List String) (fields : List (String × Expr))
+  | field (base : Expr) (name : String)
   | call (id : Nat) (args : List Expr)
   | builtin (name : String) (args : List Expr)
   | index (base index : Expr)
@@ -59,6 +63,11 @@ inductive Expr where
   | continueE
   | tryE (value : Expr)
   deriving Repr, Inhabited
+
+def Expr.rooted : Expr → Bool
+  | .var _ => true
+  | .index base _ | .field base _ => base.rooted
+  | _ => false
 
 structure Function where
   id : Nat

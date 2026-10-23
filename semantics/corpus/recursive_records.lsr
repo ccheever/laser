@@ -1,0 +1,23 @@
+// Pilot verdicts: both tests pass. Recursive values have no identity-bearing handles.
+#[derive(Eq, Clone, Debug)]
+enum Tree { Leaf(string), Branch(List<Node>) }
+#[derive(Eq, Clone, Debug)]
+value type Node = { tree: Tree, line: i53 }
+
+fn render(node: Node) -> Result<string, string> {
+  match node.tree {
+    Tree.Leaf(s) => match s { "bad" => Err(s), _ => Ok(s) },
+    Tree.Branch(nodes) => {
+      let mut parts: List<string> = []
+      for child in nodes { parts.push(render(child)?) }
+      Ok(parts.join(","))
+    },
+  }
+}
+test "recursive payloads and nested string match" {
+  let node = Node {line: 1, tree: Tree.Branch([Node {line: 2, tree: Tree.Leaf("a")}, Node {line: 3, tree: Tree.Leaf("b")}])}
+  assert render(node) == Ok("a,b")
+}
+test "propagate result through recursive records" {
+  assert render(Node {line: 0, tree: Tree.Branch([Node {line: 1, tree: Tree.Leaf("bad")}])}) == Err("bad")
+}

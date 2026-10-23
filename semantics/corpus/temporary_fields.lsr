@@ -1,0 +1,32 @@
+// Reviewer A: Pilot passed; temporary field chains must evaluate by value.
+value type Point = { x: i53 }
+value type Row = { point: Point }
+fn make() -> Row { Row {point: Point {x: 7}} }
+
+test "nested temporary fields" {
+  assert make().point.x == 7
+}
+
+// Reviewer B: Pilot passed for nested fields, indexed fields, and iteration.
+#[derive(Eq, Clone, Debug)]
+value type LabeledPoint = { x: i53, label: string }
+#[derive(Eq, Clone, Debug)]
+value type LabeledRow = { first: LabeledPoint, points: List<LabeledPoint> }
+fn mk() -> LabeledRow {
+  LabeledRow {first: LabeledPoint {x: 4, label: "a"}, points: [LabeledPoint {x: 7, label: "b"}]}
+}
+fn first_x(points: List<LabeledPoint>) -> i53 { points[0].x }
+
+test "field chains rooted in a call" {
+  assert mk().first.x == 4
+  assert mk().points[0].x == 7
+  for p in mk().points { assert p.x == 7 }
+}
+
+// Pilot passed: borrowed arguments and deeper temporary index chains too.
+test "borrowed temporary field argument" {
+  assert first_x(mk().points) == 7
+  assert [mk()][0].points[0].x == 7
+  for p in [mk()][0].points { assert p.x == 7 }
+  assert first_x([mk()][0].points) == 7
+}

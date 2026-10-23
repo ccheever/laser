@@ -1,0 +1,45 @@
+// Pilot: the first three pass; the remaining tests trap E_ITER_INVALIDATED.
+// The loop reads a snapshot. Deeper assignments do not invalidate it, while
+// replacing the collection, structural mutation and inout forwarding do.
+value type Point = { x: i53, label: string }
+value type Row = { points: List<Point> }
+
+test "field assignment during iteration" {
+  let mut row = Row {points: [Point {x: 1, label: "a"}, Point {x: 2, label: "b"}]}
+  for p in row.points { row.points[0].x = p.x }
+  assert row.points[0].x == 2
+}
+
+test "element assignment during iteration" {
+  let mut xs = [1, 2]
+  for x in xs { xs[0] = x }
+  assert xs == [2, 2]
+}
+
+test "compound assignment during iteration uses the snapshot" {
+  let mut xs = [1, 2]
+  for x in xs { xs[1] += x }
+  assert xs == [1, 5]
+}
+
+test "replacement of the iterated place is invalidating" {
+  let mut xs = [1, 2]
+  for _ in xs { xs = [3, 4] }
+}
+
+test "replacement of an ancestor of the iterated place is invalidating" {
+  let mut row = Row {points: [Point {x: 1, label: "a"}]}
+  for _ in row.points { row = Row {points: []} }
+}
+
+test "structural mutation below the iterated place is invalidating" {
+  let mut rows = [[1], [2]]
+  for _ in rows { rows[0].push(3) }
+}
+
+fn increment(inout n: i53) { n += 1 }
+
+test "inout forwarding below the iterated place is invalidating" {
+  let mut xs = [1, 2]
+  for _ in xs { increment(xs[0]) }
+}

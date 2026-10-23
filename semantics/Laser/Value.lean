@@ -14,6 +14,7 @@ inductive Value where
   | tuple (items : List Value)
   | list (items : List Value)
   | variant (family : String) (tag : Nat) (name : String) (items : List Value)
+  | record (family : Nat) (fields : List (String × Value))
   | range (kind : IntKind) (lo hi : Int) (inclusive : Bool)
   deriving Repr, Inhabited
 
@@ -100,6 +101,8 @@ mutual
   | .bool a, .bool b => compare a b
   | .str a, .str b | .bytes a, .bytes b => compare a b
   | .list a, .list b | .tuple a, .tuple b => compareValues a b
+  | .record a xs, .record b ys =>
+    match compare a b with | .eq => compareFields xs ys | o => o
   | .variant _ a _ xs, .variant _ b _ ys =>
     match compare a b with | .eq => compareValues xs ys | o => o
   | _, _ => .eq
@@ -108,6 +111,12 @@ mutual
   | [], _ => .lt
   | _, [] => .gt
   | x :: xs, y :: ys => match compareValue x y with | .eq => compareValues xs ys | o => o
+ def compareFields : List (String × Value) → List (String × Value) → Ordering
+  | [], [] => .eq
+  | [], _ => .lt
+  | _, [] => .gt
+  | (_, x) :: xs, (_, y) :: ys =>
+    match compareValue x y with | .eq => compareFields xs ys | o => o
 end
 
 def none : Value := .variant "Option" 0 "None" []
@@ -130,10 +139,14 @@ mutual
   | .bytes bs => toJson bs
   | .unit => .null
   | .list vs | .tuple vs => .arr (valuesJson vs).toArray
+  | .record _ fs => Lean.Json.mkObj (fieldsJson fs)
   | .variant fam tag _ vs => Lean.Json.mkObj [("type", toJson (if fam.startsWith "enum:" then "enum" else fam)), ("variant", toJson tag), ("payload", .arr (valuesJson vs).toArray)]
   | .range _ a b inclusive => toJson [toString a, toString b, toString inclusive]
  def valuesJson : List Value → List Lean.Json
   | [] => []
   | v :: vs => v.json :: valuesJson vs
+ def fieldsJson : List (String × Value) → List (String × Lean.Json)
+  | [] => []
+  | (name, v) :: fs => (name, v.json) :: fieldsJson fs
 end
 end Laser

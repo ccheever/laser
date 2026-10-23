@@ -1,0 +1,15 @@
+// Reviewer B: mixed evidence must report divergent regardless of test order.
+// Pilot passed; model unknown at its 128-frame budget.
+fn countdown(n: i53) -> i53 {
+  if n == 0 { 0 } else { countdown(n - 1) }
+}
+test "unknown before a divergence" {
+  assert countdown(129) == 0
+}
+
+// Existing D1, still undecided: Pilot E_DIVIDE_BY_ZERO, model E_INDEX_OUT_OF_RANGE.
+test "assignment target before value" {
+  let mut xs = [1]
+  let zero = 0
+  xs[2] = 1 / zero
+}

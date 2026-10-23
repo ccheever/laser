@@ -73,6 +73,48 @@ struct Emitter<'a> {
     pending: BTreeSet<DefId>,
 }
 impl Emitter<'_> {
+    fn function(&mut self, item: &Item, f: &FnDecl) -> Result<String> {
+        let d = self.def(item.id, item.span)?;
+        for (present, reason) in [
+            (f.is_async, "async function"),
+            (!f.generics.is_empty(), "generic function"),
+            (f.self_param.is_some(), "user method"),
+            (!f.uses.is_empty(), "authority-using function"),
+            (
+                !f.requires.is_empty() || !f.ensures.is_empty(),
+                "contracted function",
+            ),
+        ] {
+            if present {
+                return refuse(item.span, reason);
+            }
+        }
+        let sig = &self.tables.fn_sigs[&d];
+        if contains_view(&sig.ret) {
+            return refuse(item.span, "view results require retained backing semantics");
+        }
+        self.ty(&sig.ret, item.span)?;
+        let mut params = Vec::new();
+        for (id, mode, ty) in &sig.params {
+            self.ty(ty, item.span)?;
+            params.push(format!(
+                "({}, {}, {})",
+                id.0,
+                *mode == ParamMode::Inout,
+                matches!(mode, ParamMode::Default | ParamMode::Read)
+                    && !laser_sema::is_copyable(self.tables, ty)
+            ));
+        }
+        let FnBody::Block(body) = &f.body else {
+            return refuse(item.span, "hole or foreign function");
+        };
+        Ok(format!(
+            "⟨{}, {}, {}⟩",
+            d.0,
+            list(params),
+            self.block(body)?
+        ))
+    }
     fn def(&self, id: NodeId, span: Span) -> Result<DefId> {
         match self.tables.res(id) {
             Some(Res::Def(d) | Res::SelfValue(d)) => Ok(d),
@@ -104,15 +146,18 @@ impl Emitter<'_> {
                     "List" | "Option" | "Result" | "Range" | "Utf8Error"
                 ) && info.span.is_none()
                     || info.kind == DefKind::Enum
+                    || info.kind == DefKind::Record
+                        && info.form == Some(Form::Value)
+                        && info.span.is_some()
                 {
                     for arg in args {
                         self.ty(arg, span)?;
                     }
-                    if info.kind == DefKind::Enum && info.span.is_some() {
+                    if matches!(info.kind, DefKind::Enum | DefKind::Record) && info.span.is_some() {
                         // Recursively inspecting payloads would loop on recursive enums;
                         // concrete constructors and patterns check the reached payloads.
                         if self.tables.generics.get(def).is_some_and(|g| !g.is_empty()) {
-                            return refuse(span, "generic user enums");
+                            return refuse(span, "generic user enums or records");
                         }
                     }
                     Ok(())
@@ -216,7 +261,33 @@ impl Emitter<'_> {
                     .collect::<Result<Vec<_>>>()?;
                 format!("(.variant {} {tag} {})", string(&fam), list(fields))
             }
-            _ => return refuse(pat.span, "record pattern"),
+            PatternKind::Record { fields, .. } => {
+                let Ty::Adt { def, .. } = ty else {
+                    return refuse(pat.span, "record pattern without record type");
+                };
+                if self.tables.def(*def).kind != DefKind::Record {
+                    return refuse(pat.span, "record-shaped enum pattern");
+                }
+                let fields = fields
+                    .iter()
+                    .map(|f| {
+                        let pat = if let Some(pat) = &f.pat {
+                            self.pattern(pat)?
+                        } else {
+                            self.pattern(&Pattern {
+                                id: f.id,
+                                span: f.span,
+                                kind: PatternKind::Binding {
+                                    name: f.name.clone(),
+                                    sub: None,
+                                },
+                            })?
+                        };
+                        Ok(format!("({}, {pat})", string(&f.name.name)))
+                    })
+                    .collect::<Result<Vec<_>>>()?;
+                format!("(.record {} {})", def.0, list(fields))
+            }
         })
     }
     fn block(&mut self, b: &Block) -> Result<String> {
@@ -273,8 +344,11 @@ impl Emitter<'_> {
                     refuse(e.span, "nonlocal place")
                 }
             }
-            ExprKind::Index { base, .. } => self.place(base),
-            _ => refuse(e.span, "stage 0 place must be a local or list index"),
+            ExprKind::Index { base, .. } | ExprKind::Field { base, .. } => self.place(base),
+            _ => refuse(
+                e.span,
+                "stage 0 place must be a local, value field, or list index",
+            ),
         }
     }
     fn apply(&mut self, def: DefId, args: &[&Expr], span: Span) -> Result<String> {
@@ -304,13 +378,27 @@ impl Emitter<'_> {
             if !supported(builtin) {
                 return refuse(span, format!("library operation `{builtin}`"));
             }
-            if builtin == "list.push" {
+            if builtin == "list.join"
+                && !matches!(self.tables.ty(args[0].id), Some(Ty::Adt { args, .. }) if args == &[Ty::Str])
+            {
+                return refuse(span, "list.join with non-string Display");
+            }
+            if matches!(builtin, "list.push" | "list.pop" | "list.extend") {
                 self.place(args[0])?;
             }
-            let args = args
+            let mut args = args
                 .iter()
                 .map(|a| self.expr(a))
                 .collect::<Result<Vec<_>>>()?;
+            if builtin == "int.try_from" {
+                let Ty::Adt { args: types, .. } = &self.tables.fn_sigs[&def].ret else {
+                    return refuse(span, "integer conversion without destination");
+                };
+                args.insert(
+                    0,
+                    format!("(.lit (.int .{} 0))", self.int_kind(&types[0], span)?),
+                );
+            }
             return Ok(format!("(.builtin {} {})", string(builtin), list(args)));
         }
         if info.kind != DefKind::Fn {
@@ -388,6 +476,49 @@ impl Emitter<'_> {
             }
             ExprKind::Index { base, index } => {
                 format!("(.index {} {})", self.expr(base)?, self.expr(index)?)
+            }
+            ExprKind::Record { fields, .. } => {
+                let Ty::Adt { def, .. } = ty else {
+                    return refuse(e.span, "record without nominal type");
+                };
+                if self.tables.def(*def).kind != DefKind::Record {
+                    return refuse(e.span, "record-shaped enum constructor");
+                }
+                let declared = self.tables.fields.get(def).ok_or_else(|| Refusal {
+                    span: e.span,
+                    message: "record has no checked field layout".into(),
+                })?;
+                let layout = list(declared.iter().map(|(n, _)| string(n)));
+                let fields = fields
+                    .iter()
+                    .map(|f| {
+                        let value = if let Some(value) = &f.value {
+                            self.expr(value)?
+                        } else {
+                            self.expr(&Expr {
+                                id: f.id,
+                                span: f.span,
+                                kind: ExprKind::Path(Path {
+                                    id: f.name.id,
+                                    span: f.span,
+                                    segments: vec![PathSegment {
+                                        name: f.name.clone(),
+                                        args: vec![],
+                                    }],
+                                }),
+                            })?
+                        };
+                        Ok(format!("({}, {value})", string(&f.name.name)))
+                    })
+                    .collect::<Result<Vec<_>>>()?;
+                format!("(.record {} {layout} {})", def.0, list(fields))
+            }
+            ExprKind::Field { base, name } => {
+                if !matches!(self.tables.ty(base.id), Some(Ty::Adt { def, .. }) if self.tables.def(*def).kind == DefKind::Record)
+                {
+                    return refuse(e.span, "field access outside value records");
+                }
+                format!("(.field {} {})", self.expr(base)?, string(&name.name))
             }
             ExprKind::Unary {
                 op: UnOp::Neg,
@@ -478,10 +609,11 @@ impl Emitter<'_> {
             }
             ExprKind::Continue { label: None } => ".continueE".into(),
             ExprKind::Try(e) => format!("(.tryE {})", self.expr(e)?),
+            ExprKind::Template(_) => return refuse(e.span, "template expression"),
             _ => {
                 return refuse(
                     e.span,
-                    "expression outside stage 0 (records, closures, async, labels, or foreign code)",
+                    "expression outside stage 0 (closures, async, labels, updates, or foreign code)",
                 );
             }
         })
@@ -493,12 +625,22 @@ fn supported(name: &str) -> bool {
         "clone"
             | "list.empty"
             | "list.push"
+            | "list.pop"
+            | "list.extend"
+            | "list.last"
+            | "list.join"
             | "list.len"
             | "list.is_empty"
             | "list.get"
             | "list.slice"
             | "list.to_list"
             | "string.bytes"
+            | "string.is_empty"
+            | "string.concat"
+            | "string.starts_with"
+            | "string.ends_with"
+            | "string.split"
+            | "string.repeat"
             | "string.byte_len"
             | "string.scalar_len"
             | "string.from_utf8"
@@ -519,6 +661,7 @@ fn supported(name: &str) -> bool {
             | "result.ok"
             | "result.err"
             | "int.to_string"
+            | "int.try_from"
             | "bool.to_string"
             | "int.abs"
             | "int.min"
@@ -574,38 +717,7 @@ pub(crate) fn emit(files: &[File], tables: &Tables, revision: &str) -> Result<St
             span: files[0].span,
             message: "reachable user method or generated body".into(),
         })?;
-        if f.is_async
-            || !f.generics.is_empty()
-            || f.self_param.is_some()
-            || !f.uses.is_empty()
-            || !f.requires.is_empty()
-            || !f.ensures.is_empty()
-        {
-            return refuse(
-                item.span,
-                "async, generic, authority, method, or contracted function",
-            );
-        }
-        let sig = &tables.fn_sigs[&d];
-        if contains_view(&sig.ret) {
-            return refuse(item.span, "view results require retained backing semantics");
-        }
-        e.ty(&sig.ret, item.span)?;
-        let mut params = Vec::new();
-        for (id, mode, ty) in &sig.params {
-            e.ty(ty, item.span)?;
-            params.push(format!(
-                "({}, {}, {})",
-                id.0,
-                *mode == ParamMode::Inout,
-                matches!(mode, ParamMode::Default | ParamMode::Read)
-                    && !laser_sema::is_copyable(tables, ty)
-            ));
-        }
-        let FnBody::Block(body) = &f.body else {
-            return refuse(item.span, "hole or foreign function");
-        };
-        defs.push(format!("⟨{}, {}, {}⟩", d.0, list(params), e.block(body)?));
+        defs.push(e.function(item, f)?);
     }
     Ok(format!(
         "import Laser\nopen Laser\n\n-- Checked source revision: {revision}\n-- Scope: every test block and its transitive direct-call closure; main is not run.\nset_option maxRecDepth 100000\nset_option maxHeartbeats 0\n\ndef program : Laser.Program :=\n  ⟨{}, {}⟩\n\ndef main : IO Unit := Laser.Observe.print program {}\n",
@@ -614,3 +726,7 @@ pub(crate) fn emit(files: &[File], tables: &Tables, revision: &str) -> Result<St
         string(revision)
     ))
 }
+
+#[path = "lean_inventory.rs"]
+mod inventory;
+pub(crate) use inventory::refusal_counts;
