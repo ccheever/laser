@@ -134,10 +134,12 @@ orchestrator may merge or skip a step for a rung and must say so in the rung
 record. **A rung's spec must be writable in the implemented subset.** When
 an author reaches for a construct and gets `E_UNSUPPORTED`, that reach is
 recorded as capability evidence and feeds the build queue (§4); it is not a
-reason for the rung to build the feature. Rungs 0–3 run in order. After
-that a full rung runs only on an **event**: a reference task or ladder
-program newly runs natively, a directional change has landed, or a
-retrospective is due; between events the loop runs builds and probes (§4).
+reason for the rung to build the feature. Rungs 0–3 ran in order. From the
+rung 3 retrospective on, the loop runs **builds first**: a full rung runs
+only when a matched program newly runs natively (the next one is the
+parser-shaped module of Build 1), when a directional change has landed, or
+when a retrospective is due; between those, the loop runs probes and
+builds (§4), with one lane and one reviewer per bounded change.
 
 ### 3.1 Choose the program and the change set
 
@@ -265,15 +267,17 @@ three bins.
 ### 3.7 Panel the directional changes
 
 The directional bin goes to the panel as one packet, in the `panel` skill's
-scope. One pass; a second only if the first changed direction. The packet
+scope, at a retrospective or a matched native comparison, not per bounded
+change. One pass; a second only if the first changed direction. The packet
 and each seat's response are recorded under `llp/reviews/0008-rung-NN.*`,
 never summarized into one. The panel does not see the other bins.
 
 ### 3.8 Make the bug and bounded changes
 
 Bug and bounded changes land in the rung, following the `orchestrate`
-skill: small chunks, two blind code reviews from different families, three
-fix rounds then descope. Each change that implements a specified rule
+skill: small chunks, blind code review sized by risk (one reviewer as the
+baseline; two families for sema, ownership, access, or native lowering;
+one for CLI and documentation at any size), three fix rounds then descope. Each change that implements a specified rule
 carries an `@ref` to the section; when the code decides what the spec left
 open, the spec is amended in the same change, as LLP 0007 did with P1–P38,
 and the policy numbering continues from the last decision LLP 0007 records.
@@ -345,11 +349,14 @@ amended alongside the code; pushed or reverted. A build's adoption ground
 is capability (§3.9): the program or fixture it was meant to unblock
 passes. Consecutive builds run until an event (§3) calls a full rung.
 
-[inferred] The queue after rung 0 (native records and objects landed on
-`main` during the rung; `list.slice` and `try_from` landed in the rung):
-generics, closures, async and the host interface, `Caps` fakes in native
-tests, debug-line mapping, the prelude's integer byte conversions (C5);
-then Sunfish caching and the evidence record (v0.1b). Rung and probe evidence reorders this; it does not add to it
+[inferred] The queue after rung 3: **Build 1** is Q2 (floats, `string.split`
+and prefix tests, `list.last`/`pop`, `Number` and JSON `Value`, `env`,
+`Dir` natively) and then the parser-shaped module of LLP 0001.018 §7.1
+natively under exact2's own tests, because that is the program the stop
+rule can read; after it, generics, closures, async and the host
+interface, `Caps` fakes in native tests, debug-line mapping, the prelude's
+integer byte conversions (C5); then Sunfish caching and the evidence
+record (v0.1b). Rung and probe evidence reorders this; it does not add to it
 without passing through §3.6. Two ladder programs reach past the queue:
 the bounded profile and fixed memory of rung 8 and the scoped jobs of rung
 9 are deferred to v1 and M3 by [LLP 0001.018 §9](0001.018-laser-v0-implementation.spec.md#9-deferred-to-v1-with-return-conditions)
@@ -579,12 +586,15 @@ progress faster."
    sends the memory model back to design before any further build. Second
    condition, restated on the attribution lines of
    [§4.8](0001.018-laser-v0-implementation.spec.md#48-budgets-and-measurement):
-   repair turns attributed to prior clash and lookup are set aside, and
-   the rest is compared with the incumbent control arms, which have the
-   inexpensive tooling [LLP 0001 §8.3](0001-fire-language-design.rfc.md#83-evaluation-and-adoption-criteria)
+   repair turns attributed to prior clash and lookup (familiarity) and to
+   tooling are set aside, each reported as its own share with its own
+   falling-trend requirement, and the language line and the outcomes are
+   compared with the incumbent control arms, which have the inexpensive
+   tooling [LLP 0001 §8.3](0001-fire-language-design.rfc.md#83-evaluation-and-adoption-criteria)
    requires: completion, escaped defects against withheld fixtures, and
-   behavioral-review detection rate, which is where checked ownership,
-   effects, and the retention oracle should show. "Ceiling advantage" is
+   behavioral-review detection rate measured on both arms, which is where
+   checked ownership, effects, and the retention oracle should show. Until
+   the toolchain attributes repair turns, the diaries' tags stand in. "Ceiling advantage" is
    replaced by the §8.3 criterion: the Rust-shaped slice runs natively
    within its copy budget and the product budget without `unsafe` or a
    trusted adapter. The comparison is made only on **matched programs**:
@@ -931,6 +941,182 @@ work, and the stop verdict's deferral test; then the exact2 data module
 change tasks. Build Q2 (strings and floats natively) is the first build in
 the queue, ahead of generics, because a compiler-shaped program is blocked
 on it before anything else.
+
+### Rung 3 — 2026-10-23, the first retrospective
+
+[observed] **What moved.** Across rungs 0–2 the loop landed eight changes
+and one build: Pilot and native agree on mixed-width shifts; `laser fmt`
+keeps comments; `laser build` lowers only what `main` reaches and writes
+under the package; `list.slice` and the integer conversions lower natively
+with receiver evaluation made correct or refused; the native lowering no
+longer panics on a refused enum payload; the CLI prints prose on a
+terminal, per-command help, honest `fmt` wording, no diagnostic cascades
+after a parse error, and an effect-row hint that type-checks; frozen lists
+iterate by reference and `Frozen`'s methods win on a name collision, with
+nested payload dispatch recorded. Capability evidence: two new programs run
+on Pilot (the subscription client was already there; the exact2 lexer
+reproduces the incumbent byte for byte); natively, the key encoder is the
+only ladder program that builds, and the lexer's build queue (Q2) is known.
+Size vector over three rungs: compiler lines 62,827 → 66,406 (+5.7%),
+prelude items 80 → 81, spec words 48,936 → 49,296, diagnostic codes 78 and
+AST variants 120 unchanged. Runtime and build metrics on the reference
+program moved only with the machine's load.
+
+[observed] **Authoring.** Construction, one author per arm, descriptive:
+wall-clock to green 5.0× Rust (key encoder, rung 0) and 2.3× (lexer, rung
+2); output tokens 1.5× and 2.1×; input tokens 6.7× and 5.5×, almost all
+cached reads of the prelude and examples. Matched change tasks, one trial
+per arm: T1 and T2 at parity (0.97× wall, 1.03–1.11× cost, 1.0–1.2× output
+tokens); T3 at 1.45× wall and 1.9× cost, attributable to two frictions the
+diaries name (field addition touching every literal; frozen-list access
+forcing a copy), one of which landed in rung 1. Withheld defects: Laser 0
+across all seven tasks and both constructions; TypeScript 1 (T3). Review
+detection with a planted control: 4 of 4. Attribution tags (rung 2, Laser):
+12 tooling (one panic), 3 prior clash, 1 lookup, 0 language; Rust: 1
+language. The ratios cannot yet be credited: no calibration has run, and
+each is a single trial. **This rung runs the calibration** (the seeded T2
+task, five fresh authors per arm, one toolchain) and **re-authors T3** on
+the toolchain that carries the Frozen fix, which is the first direct test
+of attribution.
+
+[observed] **Expressiveness.** Ten symptoms counted (subscription 5, key
+encoders 1 each, data module 3), provisional budgets; the Frozen fix is
+predicted to remove the subscription's copy symptom (recount owed). One
+index-plumbing symptom (the pending-write guard scanning by generation)
+and three rule workarounds remain in the subscription client.
+
+[inferred] **Is the signal attributable?** Not yet shown: construction
+ratios fell from 5.0× to 2.3× between two different programs and two
+different authors, which familiarity alone can explain; the re-authoring
+of T3 is the first controlled before-and-after. The friction classification
+is working as an instrument: every bounded change this loop made traces to
+a diary entry, and no change was made from a ratio.
+
+[inferred] **Is the ladder pointed at the targets?** Yes: the subscription
+slice serves exact2 and snapback4, the lexer serves the AOT TypeScript
+compiler and exact2's Contract, and the build queue Q2 (floats, string
+operations, `Dir`, `env`) is what every compiler-shaped program needs
+natively before generics matter. The rung 1 reference set grew by the
+lexer; the data-module change tasks follow.
+
+[observed] **Overhead.** Author runs for three rungs: 9.1 M input tokens
+(97% cached), 135 K output tokens, about $5.45 for the Claude arms (codex
+arms are unpriced by their CLI), under thirty minutes of author wall-clock
+in total. The loop around them: eleven lane rounds, fifteen blind review
+runs (three stalled and were stopped), three grader runs, two panel passes,
+two reader agents, and the orchestrator, over about six hours. The
+overhead exceeds the measured work by more than an order of magnitude.
+Process changes adopted now: a diff under 150 lines gets one blind
+reviewer, not two; a Grok reviewer runs with the no-tools line and a
+fifteen-minute cap; lanes do not commit (the sandbox cannot write a linked
+worktree's index), the orchestrator does; the orchestrator never merges a
+lane before its tests are read (once, this retrospective's own merge ran
+ahead of a failing test and was corrected).
+
+[observed] **Removal packet.** No ladder author used `laser query` in three
+rungs; LLP 0007 asked which query kinds to delete after seeing which
+repairs used them, and the answer so far is none were used. Records
+mirrored to stderr (`records_to_stderr`) are the reason an agent reading
+both streams gets the full JSON twice. Both go to the panel as removals.
+
+[inferred] **Stop verdict (§9.6).** First condition: not evaluable; the
+Rust-shaped slice's defining shapes (a symbol table into a tree, a cursor
+across calls, several borrows of one buffer) are in the parser, not the
+lexer, and nothing in three rungs needed `unsafe` or a trusted adapter;
+one index-plumbing symptom exists. Second condition, on the attribution
+lines: familiarity (prior clash and lookup) is 25% of the Laser author's
+tagged frictions in rung 2, below the 50% deferral threshold; completion
+is 3 of 3 against 3 of 3; escaped defects 0 against 1; review detection 4
+of 4 (Laser only); wall at parity on two of three tasks. The native clause
+is unmeasurable until Q2 lands. The orchestrator's recommendation is to
+**continue**: neither condition has fired, and the loop has not yet had the
+measurement it needs to fire or clear the second. The panel decides.
+
+[inferred] **Directional candidates to the panel.** C13: field defaults or
+an additive form for a new optional field (the T3 cost). C17: the tools'
+default output is the human report for every caller with JSON on request,
+reversing LLP 0001.003's JSON-lines default, because the loop's authors are
+agents reading through pipes. Removals: unused query kinds; stderr record
+mirroring. Process: the review-sizing rule above; the cadence change to
+probes and builds now that rung 3 is reached (Q2 is the first build).
+
+[observed] **Panel** ([GPT](reviews/0008-rung-03.astra.md),
+[Claude](reviews/0008-rung-03.fable.md), [Grok](reviews/0008-rung-03.grok.md);
+Muse quota-exhausted). Stop verdict: Astra DEFER (95: the decisive
+workload is untested and the rule withholds the comparison until it runs
+natively), Fable CONTINUE (70), Grok CONTINUE (65); none said stop. All
+three: the loop is off the critical path to the targets and the next
+cycle must be the build that makes the stop rule evaluable, a native
+parser-shaped module (a symbol table into a tree, a cursor kept across
+calls, several borrows of one buffer) under the incumbent's own tests,
+with the apparatus collapsed for bounded changes. Candidates: C13 deferred
+by all three until the T3 re-authoring is read (prefer an additive form
+over defaults if it returns, Fable); C17 rejected (two reject, one adopt:
+the mirroring removal cures the measured symptom, and a pipe-default
+reversal would amend LLP 0001.003 for one population); removing the unused
+query kinds deferred (two defer, one adopt: non-use by authors with no
+Laser in their training is the familiarity confound; the guide never
+pointed them at queries); removing stderr record mirroring adopted by all
+three; the review rule adopted in substance by all three as risk-based,
+not line-count-based; the probes-and-builds cadence adopted by all three.
+Fundamental concerns, two of them from two or more seats: the second
+condition as measured counts tagged frictions, not repair turns, and its
+remainder after the familiarity set-aside is entirely tooling, which
+measures toolchain age, not design; and the calibration ran on the task
+with no signal while the attribution test ran at one trial.
+
+[observed] **Calibration** (seeded T2, five fresh `claude-opus-5-5`
+authors per arm, one toolchain): Laser wall median 138 s (spread 20),
+TypeScript 150 s (spread 9), ratio 0.92; cost $0.48 against $0.46 (1.05);
+output tokens 6,288 against 5,615 (1.12); withheld defects 0 of 5 on both
+arms. The noise band for a single trial is therefore about 7% on wall, 9%
+on cost, and 10–15% on output tokens: rung 1's T1 and T2 single trials sit
+inside it, T3's 1.45× wall and 1.9× cost sit outside.
+
+[observed] **T3 re-authored** on the toolchain with the Frozen fix (same
+request, fresh author): the author iterated the delivered rows with `for
+row in rows` directly; output tokens 18,244 → 13,417 (−26%), cost $1.26 →
+$0.90 (−28%), both outside the band; wall 221 → 245 s (within noise);
+withheld 0; twenty tests pass. The remaining frictions are the
+field-addition cost (six constructor sites) and two type mismatches. First
+attributable authoring effect of a landed change.
+
+[inferred] **Verdict and decisions.** Continue, as the panel said, with
+the process changed as follows, each recorded in the body (§9 rule 1):
+
+1. **Cadence.** From here the loop runs **Build 1**: Q2 (floats, string
+   operations, `Dir`, `env` natively) and then the parser-shaped module of
+   LLP 0001.018 §7.1 (exact2's parser production family and symbol table
+   over the lexer), built natively under the incumbent's tests, one lane
+   and one reviewer per bounded change, probes before each build, no
+   grader and no panel until the matched native comparison, which is the
+   next full rung and the next retrospective.
+2. **Review sizing by risk.** One blind reviewer is the baseline; two
+   families for changes to sema, ownership, access, or native lowering;
+   CLI and documentation changes get one at any size.
+3. **The second stop condition** sets aside three lines, not two:
+   familiarity (prior clash, lookup) and **tooling**, each reported as its
+   own share with its own falling-trend requirement; the comparison is on
+   the language line and the outcomes (completion, escaped defects,
+   detection); repair turns are counted from the diaries' tags until the
+   toolchain attributes them; detection needs an incumbent arm before it
+   counts.
+4. **Calibration** repeats at each retrospective on the task that showed
+   signal (T3) across both toolchains, five authors per arm; the T2 band
+   stands as the floor for identical tasks.
+5. **Removals.** stderr record mirroring for `check` and `test` (lane
+   dispatched in this rung); the unused query kinds stay until the guide
+   has advertised them for one rung.
+6. **Bounded changes** need no grader; the grader runs only at matched
+   comparisons.
+
+[inferred] **Decided without asking.** The T2 calibration ran although one
+seat would have run it on T3 (it was already launched; its band is still
+the floor for identical tasks); C17 is dropped rather than carried; the
+query-kind removal waits one rung on advertisement.
+
+[inferred] **Next.** Build 1, as above. The `exact2` repository beside this
+one supplies the parser and its tests.
 
 ## 11. Panel review and disposition — 2026-10-23
 
