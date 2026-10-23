@@ -43,7 +43,7 @@ pub(crate) fn execute(paths: &[String], check: bool, out: &mut Output<'_>) -> Re
             file,
             rewritten_sources.get(&file.file).unwrap_or(&source.text),
         );
-        let printed = with_fixture_header(&source.text, printed);
+        let printed = with_fixture_header(printed);
         let changed = printed != source.text;
         if changed && !check {
             if let Err(error) = std::fs::write(&c.inputs.paths[file.file.0 as usize], printed) {
@@ -115,7 +115,7 @@ pub(crate) fn package(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
             .get(&file.file)
             .unwrap_or(&c.inputs.sources.get(file.file).text),
     );
-    let printed = with_fixture_header(&c.inputs.sources.get(file.file).text, printed);
+    let printed = with_fixture_header(printed);
     let systems = file.profile.as_ref().is_some_and(|a| {
         a.args
             .iter()
@@ -152,17 +152,17 @@ pub(crate) fn package(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
     Ok(0)
 }
 
-fn with_fixture_header(source: &str, printed: String) -> String {
-    // The syntax AST deliberately omits ordinary comments. Fixture directives
-    // belong to the CLI runner, and losing them would destroy the test oracle.
-    let header = source
+fn with_fixture_header(printed: String) -> String {
+    // Trivia is already preserved; retain the runner's blank header separator.
+    let end = printed
         .lines()
-        .take_while(|line| line.starts_with("//!") || line.trim().is_empty())
-        .filter(|line| line.starts_with("//!"))
-        .collect::<Vec<_>>();
-    if header.is_empty() {
+        .take_while(|line| line.starts_with("//!"))
+        .map(|line| line.len() + 1)
+        .sum::<usize>();
+    if end == 0 {
         printed
     } else {
-        format!("{}\n\n{printed}", header.join("\n"))
+        let (header, body) = printed.split_at(end);
+        format!("{header}\n{}", body.trim_start_matches('\n'))
     }
 }

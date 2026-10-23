@@ -105,7 +105,23 @@ fn rewrite(file: FileId, source: &str, diagnostics: &[Diagnostic]) -> Option<(Fi
         if a > b || b > text.len() || !text.is_char_boundary(a) || !text.is_char_boundary(b) {
             return None;
         }
-        text.replace_range(a..b, &edit.text);
+        // A mode's proposal spans through the parameter name. Attributes and
+        // comment trivia in that prefix must survive the mechanical deletion.
+        let mut range = a..b;
+        if edit.text.is_empty() {
+            use laser_syntax::token::TokenKind;
+            let tokens = laser_syntax::lex(file, &source[a..b], &mut Diagnostics::new());
+            if let Some(token) = tokens
+                .iter()
+                .rev()
+                .find(|t| !matches!(t.kind, TokenKind::Eof | TokenKind::Newline))
+            {
+                if matches!(&token.kind, TokenKind::Ident(word) if word == "read") {
+                    range = a + token.span.start as usize..a + token.span.end as usize;
+                }
+            }
+        }
+        text.replace_range(range, &edit.text);
     }
     let mut diagnostics = Diagnostics::new();
     let (parsed, _) = laser_syntax::parse_file(file, &text, 0, &mut diagnostics);
@@ -159,6 +175,20 @@ mod tests {
         let printed = laser_syntax::print_file_with_source(&parsed, &rewritten);
         assert!(printed.contains("12345 +\n"), "{printed}");
         assert!(!printed.contains("read "), "{printed}");
+    }
+    #[test]
+    fn redundant_read_rewrites_preserve_prefix_attributes_and_comments() {
+        let source = "fn f(#[noescape] read // mode explanation\n x: i53) -> i53 { x }\n";
+        let a = source.find("#[noescape]").unwrap();
+        let b = source.find("x: i53").unwrap();
+        let diagnostics = [proposal(FileId(0), a, b, "")];
+        let (parsed, rewritten) = rewrite(FileId(0), source, &diagnostics).unwrap();
+        let first = laser_syntax::print_file_with_source(&parsed, &rewritten);
+        assert!(first.contains("#[noescape]"), "{first}");
+        assert_eq!(first.matches("// mode explanation").count(), 1, "{first}");
+        assert!(!first.contains("read "), "{first}");
+        let (again, _) = laser_syntax::parse_file(FileId(0), &first, 0, &mut Diagnostics::new());
+        assert_eq!(laser_syntax::print_file_with_source(&again, &first), first);
     }
     #[test]
     fn conflicting_invalid_or_unparseable_proposals_leave_source_untouched() {

@@ -1,7 +1,10 @@
 //! Fixture discovery stays live as other implementation lanes add their corpus.
 
 use laser_core::{FileId, SourceMap, diag::Diagnostics};
-use laser_syntax::{parse_file, print_file};
+use laser_syntax as syntax;
+use laser_syntax::{parse_file, print_file, print_file_with_source};
+#[path = "support/formatter.rs"]
+mod formatter;
 use std::path::{Path, PathBuf};
 
 /// Codes the parser itself emits; fixtures expecting one of these are
@@ -41,6 +44,7 @@ fn conformance_and_examples_roundtrip() {
     let mut files = Vec::new();
     collect(&root.join("tests/conformance"), &mut files);
     collect(&root.join("examples"), &mut files);
+    collect(&root.join("std"), &mut files);
     collect(
         &Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures"),
         &mut files,
@@ -69,6 +73,23 @@ fn conformance_and_examples_roundtrip() {
                 "{}: round-trip mismatch: {:?}",
                 path.display(),
                 again_d.items
+            ));
+        }
+        let commented = print_file_with_source(&ast, &source);
+        if source.contains("//") {
+            formatter::assert_preserved(&source, &commented);
+            let mut generated = ast.clone();
+            laser_syntax::assign_ids(&mut generated, "fixture.lsr");
+            laser_syntax::assign_forms(&mut generated);
+            formatter::assert_preserved(&source, &print_file_with_source(&generated, &source));
+        }
+        let mut commented_d = Diagnostics::new();
+        let (again, _) = parse_file(FileId(0), &commented, 0, &mut commented_d);
+        if commented_d.has_errors() || print_file_with_source(&again, &commented) != commented {
+            failures.push(format!(
+                "{}: source-trivia round-trip mismatch: {:?}",
+                path.display(),
+                commented_d.items
             ));
         }
     }

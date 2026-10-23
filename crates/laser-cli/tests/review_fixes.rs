@@ -57,6 +57,63 @@ fn text<'a>(r: &'a Json, key: &str) -> &'a str {
 }
 
 #[test]
+fn formatter_preserves_repro_comments_and_is_idempotent() {
+    let dir = Temp::new();
+    let source = include_str!("../../../tests/conformance/lexical/repro_fmt.lsr");
+    let path = dir.file("repro_fmt.lsr", source);
+    let output = dir.laser(&["fmt", "repro_fmt.lsr"]);
+    assert!(output.status.success(), "{output:?}");
+    let first = std::fs::read_to_string(&path).unwrap();
+    assert!(
+        // The exact following token is `fn`; its generated id is already above it.
+        first.contains("// A leading comment about the module.\nfn decode"),
+        "{first}"
+    );
+    assert!(
+        first.contains(
+            "  // Restore the sign: the first byte had its high bit flipped.\n  let high = n ^ 128"
+        ),
+        "{first}"
+    );
+    assert!(first.contains("  high // trailing comment\n"), "{first}");
+    for line in source
+        .lines()
+        .filter(|line| line.trim_start().starts_with("//"))
+    {
+        assert_eq!(first.matches(line.trim()).count(), 1, "{first}");
+    }
+    let check = dir.laser(&["fmt", "--check", "repro_fmt.lsr"]);
+    assert!(check.status.success(), "{check:?}");
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), first);
+    let output = dir.laser(&["fmt", "repro_fmt.lsr"]);
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), first);
+    let output = dir.laser(&["fmt", "--package", "repro_fmt.lsr"]);
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(
+        std::fs::read_to_string(dir.0.join("repro_fmt/repro_fmt.lsr")).unwrap(),
+        first
+    );
+}
+
+#[test]
+fn formatter_preserves_comments_when_removing_redundant_read() {
+    let dir = Temp::new();
+    let path = dir.file(
+        "mode.lsr",
+        "fn f(read // mode explanation\n x: i53) -> i53 { x }\n",
+    );
+    let output = dir.laser(&["fmt", "mode.lsr"]);
+    assert!(output.status.success(), "{output:?}");
+    let first = std::fs::read_to_string(&path).unwrap();
+    assert_eq!(first.matches("// mode explanation").count(), 1, "{first}");
+    assert!(!first.contains("read "), "{first}");
+    let output = dir.laser(&["fmt", "--check", "mode.lsr"]);
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), first);
+}
+
+#[test]
 fn function_type_queries_preserve_modes_and_optional_authority() {
     let dir = Temp::new();
     for bound in ["", " uses {}", " uses clock, net"] {

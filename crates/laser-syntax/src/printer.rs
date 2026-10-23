@@ -1,43 +1,66 @@
 //! Canonical Laser spelling: two-space indentation, one blank line between
 //! items, one attribute per line (`id` first), preserved doc comments, spaces
 //! around binary operators, one statement per line, and trailing commas on
-//! match arms. Argument lists never wrap; output has no trailing whitespace
-//! and ends with a newline. Parentheses preserve precedence and record literals
-//! in conditions. Ordinary comments are deliberately absent from the AST.
+//! match arms. Output has no trailing whitespace and ends with a newline.
+//! Parentheses preserve precedence and record literals in conditions. Ordinary
+//! comments are source trivia; nontrivial placements hoist before a statement/item.
 //! @ref LLP 0001.002#2-lexical-structure — one spelling per construct
 
 use crate::ast::*;
+use std::cell::RefCell;
+
+mod comments;
 
 pub fn print_file(file: &File) -> String {
-    Printer { source: None }.print_file(file)
+    Printer::default().print_file(file)
 }
 
-/// Preserve authored binary continuations while normalizing their indentation.
+/// Preserve ordinary comments and authored binary continuations.
 /// @ref LLP 0001.002#2-lexical-structure — a trailing operator continues on the next line.
 pub fn print_file_with_source(file: &File, source: &str) -> String {
-    Printer {
+    let printer = Printer {
         source: Some(source),
-    }
-    .print_file(file)
+        ..Printer::default()
+    };
+    let printed = printer.print_file(file);
+    comments::preserve(
+        file.file,
+        source,
+        printed,
+        &printer.boundaries.into_inner(),
+        &printer.item_outputs.into_inner(),
+    )
 }
 pub(crate) fn path_text(path: &Path) -> String {
-    Printer { source: None }.path_text(path)
+    Printer::default().path_text(path)
 }
 pub(crate) fn type_text(ty: &Type) -> String {
-    Printer { source: None }.type_text(ty)
+    Printer::default().type_text(ty)
 }
 
+#[derive(Default)]
 struct Printer<'a> {
     source: Option<&'a str>,
+    boundaries: RefCell<Vec<comments::Boundary>>,
+    item_outputs: RefCell<Vec<comments::ItemOutput>>,
 }
 impl Printer<'_> {
     fn print_file(&self, file: &File) -> String {
-        let mut pieces = Vec::new();
+        let mut out = String::new();
         if let Some(profile) = &file.profile {
-            pieces.push(self.attribute(profile));
+            out.push_str(&self.attribute(profile));
+            self.item_outputs.borrow_mut().push(comments::ItemOutput {
+                source: profile.span,
+                printed: 0..out.len(),
+            });
         }
-        pieces.extend(file.items.iter().map(|i| self.item(i, 0)));
-        let mut out = pieces.join("\n\n");
+        for item in &file.items {
+            if !out.is_empty() {
+                out.push_str("\n\n");
+            }
+            let start = out.len();
+            out.push_str(&self.item(item, 0, start));
+        }
         out.push('\n');
         out
     }
@@ -257,7 +280,10 @@ impl Printer<'_> {
         out.push_str(&format!("{}}}", self.indent(depth)));
         out
     }
-    fn item(&self, i: &Item, depth: usize) -> String {
+    fn item(&self, i: &Item, depth: usize, offset: usize) -> String {
+        self.boundaries
+            .borrow_mut()
+            .push(comments::Boundary::Item(i.span));
         let pad = self.indent(depth);
         let mut out = String::new();
         for doc in &i.docs {
@@ -296,7 +322,8 @@ impl Printer<'_> {
                 params.extend(f.params.iter().map(|p| {
                     let mut out = String::new();
                     for a in &p.attrs {
-                        out.push_str(&format!("{} ", self.attribute(a)));
+                        out.push_str(&self.attribute(a));
+                        out.push(' ');
                     }
                     out.push_str(&format!(
                         "{}{}: {}",
@@ -357,14 +384,14 @@ impl Printer<'_> {
                         } else {
                             "."
                         };
-                        let fields = self.joined(fields, |f| match &f.target {
+                        let selection = |f: &ShapeField| match &f.target {
                             Some(target) => format!("{}: {}", f.name.name, target.name),
                             None => f.name.name.clone(),
-                        });
+                        };
                         let fields = if fields.is_empty() {
                             "{}".into()
                         } else {
-                            format!("{{ {fields} }}")
+                            format!("{{ {} }}", self.joined(fields, selection))
                         };
                         out.push_str(&format!(" = {}{suffix}{fields}", self.path_text(source)));
                     }
@@ -411,17 +438,27 @@ impl Printer<'_> {
                             .join(" + ")
                     ));
                 }
-                let members = t
-                    .items
-                    .iter()
-                    .map(|i| match i {
-                        TraitItem::Fn(i) | TraitItem::Type(i) => self.item(i, depth + 1),
-                        TraitItem::AssocType(n) => {
-                            format!("{}type {}", self.indent(depth + 1), n.name)
+                out.push_str(" {");
+                for (index, member) in t.items.iter().enumerate() {
+                    out.push_str(if index == 0 { "\n" } else { "\n\n" });
+                    let start = offset + out.len();
+                    match member {
+                        TraitItem::Fn(i) | TraitItem::Type(i) => {
+                            out.push_str(&self.item(i, depth + 1, start));
                         }
-                    })
-                    .collect::<Vec<_>>();
-                out.push_str(&self.item_body(&members, depth));
+                        TraitItem::AssocType(n) => {
+                            out.push_str(&format!("{}type {}", self.indent(depth + 1), n.name));
+                            self.item_outputs.borrow_mut().push(comments::ItemOutput {
+                                source: n.span,
+                                printed: start..offset + out.len(),
+                            });
+                        }
+                    }
+                }
+                if !t.items.is_empty() {
+                    out.push_str(&format!("\n{pad}"));
+                }
+                out.push('}');
             }
             ItemKind::Impl(i) => {
                 out.push_str(&format!("impl{} ", self.generic_params(&i.generics)));
@@ -429,22 +466,32 @@ impl Printer<'_> {
                     out.push_str(&format!("{} for ", self.path_text(p)));
                 }
                 out.push_str(&self.type_text(&i.for_type));
-                let members = i
-                    .items
-                    .iter()
-                    .map(|i| match i {
-                        ImplItem::Fn(i) | ImplItem::Type(i) => self.item(i, depth + 1),
+                out.push_str(" {");
+                for (index, member) in i.items.iter().enumerate() {
+                    out.push_str(if index == 0 { "\n" } else { "\n\n" });
+                    let start = offset + out.len();
+                    match member {
+                        ImplItem::Fn(i) | ImplItem::Type(i) => {
+                            out.push_str(&self.item(i, depth + 1, start));
+                        }
                         ImplItem::AssocType(n, t) => {
-                            format!(
+                            out.push_str(&format!(
                                 "{}type {} = {}",
                                 self.indent(depth + 1),
                                 n.name,
                                 self.type_text(t)
-                            )
+                            ));
+                            self.item_outputs.borrow_mut().push(comments::ItemOutput {
+                                source: n.span.to(t.span),
+                                printed: start..offset + out.len(),
+                            });
                         }
-                    })
-                    .collect::<Vec<_>>();
-                out.push_str(&self.item_body(&members, depth));
+                    }
+                }
+                if !i.items.is_empty() {
+                    out.push_str(&format!("\n{pad}"));
+                }
+                out.push('}');
             }
             ItemKind::Resource(r) => {
                 out.push_str(&format!(
@@ -452,26 +499,30 @@ impl Printer<'_> {
                     r.name.name,
                     self.generic_params(&r.generics)
                 ));
-                let mut parts = Vec::new();
-                if !r.fields.is_empty() {
-                    parts.push(
-                        r.fields
-                            .iter()
-                            .map(|f| {
-                                format!(
-                                    "{}{}: {}",
-                                    self.indent(depth + 1),
-                                    f.name.name,
-                                    self.type_text(&f.ty)
-                                )
-                            })
-                            .collect::<Vec<_>>()
-                            .join("\n"),
-                    );
+                for f in &r.fields {
+                    out.push('\n');
+                    let start = offset + out.len();
+                    out.push_str(&format!(
+                        "{}{}: {}",
+                        self.indent(depth + 1),
+                        f.name.name,
+                        self.type_text(&f.ty)
+                    ));
+                    self.item_outputs.borrow_mut().push(comments::ItemOutput {
+                        source: f.span,
+                        printed: start..offset + out.len(),
+                    });
                 }
-                parts.extend(r.signatures.iter().map(|i| self.item(i, depth + 1)));
-                if !parts.is_empty() {
-                    out.push_str(&format!("\n{}\n{pad}", parts.join("\n\n")));
+                for (index, member) in r.signatures.iter().enumerate() {
+                    out.push_str(if index == 0 && r.fields.is_empty() {
+                        "\n"
+                    } else {
+                        "\n\n"
+                    });
+                    out.push_str(&self.item(member, depth + 1, offset + out.len()));
+                }
+                if !r.fields.is_empty() || !r.signatures.is_empty() {
+                    out.push_str(&format!("\n{pad}"));
                 }
                 out.push('}');
             }
@@ -504,14 +555,11 @@ impl Printer<'_> {
                 self.block(&t.body, depth)
             )),
         }
+        self.item_outputs.borrow_mut().push(comments::ItemOutput {
+            source: i.span,
+            printed: offset..offset + out.len(),
+        });
         out
-    }
-    fn item_body(&self, members: &[String], depth: usize) -> String {
-        if members.is_empty() {
-            " {}".into()
-        } else {
-            format!(" {{\n{}\n{}}}", members.join("\n\n"), self.indent(depth))
-        }
     }
     fn block(&self, b: &Block, depth: usize) -> String {
         if b.stmts.is_empty() {
@@ -529,6 +577,9 @@ impl Printer<'_> {
         out
     }
     fn statement(&self, s: &Stmt, depth: usize) -> String {
+        self.boundaries
+            .borrow_mut()
+            .push(comments::Boundary::Statement(s.span));
         match &s.kind {
             StmtKind::Let {
                 mutable,
@@ -981,19 +1032,4 @@ impl Printer<'_> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use laser_core::{FileId, diag::Diagnostics};
-
-    #[test]
-    fn canonical_layout_and_identity_order() {
-        let src = "/// documentation  \n#[derive(Eq)] #[id(\"x\")] pub fn f(a:i53)->i53{\nmatch a{0=>1,_=>a+1}\n}\nconst X=0xFF\n";
-        let mut d = Diagnostics::new();
-        let (file, _) = crate::parse_file(FileId(0), src, 0, &mut d);
-        assert!(d.items.is_empty());
-        assert_eq!(
-            print_file(&file),
-            "/// documentation\n#[id(\"x\")]\n#[derive(Eq)]\npub fn f(a: i53) -> i53 {\n  match a {\n    0 => 1,\n    _ => a + 1,\n  }\n}\n\nconst X = 255\n"
-        );
-    }
-}
+mod tests;
