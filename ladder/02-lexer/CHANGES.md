@@ -18,18 +18,20 @@ the §4.8 attribution lines, as C14 asked.
 | F7 | Laser | `rm -f` refused by the author's sandbox | — | Sandbox, not Laser | nothing |
 | F8 | orchestrator | The spec named the package directory `laser/` while the task said `exact_lexer/` | — | Spec | fixed in the task text |
 
-The Rust author's diary recorded no compiler diagnostics and no friction
-beyond its own arithmetic.
+The Rust author's diary recorded one compiler diagnostic, tagged language:
+`E0382: use of partially moved value` when a match arm bound the `String`
+out of a token's kind while the token was still used; fixed by borrowing.
+It was green at 245 s.
 
 ## Construction (descriptive; one author per arm)
 
 | Metric | Laser | Rust | Ratio | Incumbent |
 |---|---|---|---|---|
-| Wall-clock to green | 554 s | ~250 s (diary) | ~2.2 | — |
+| Wall-clock to green | 554 s | 245 s (diary) | 2.3 | — |
 | Author process lifetime | 619 s | 284 s | 2.2 | — |
 | Input tokens (cached) | 2,095,878 (2,022,656) | 381,904 (358,400) | 5.5 | — |
 | Output tokens | 16,966 | 8,182 | 2.1 | — |
-| Distinct diagnostics hit | 16 (11 the same panic) | 0 | — | — |
+| Distinct diagnostics hit | 16 (11 the same panic) | 1 | — | — |
 | Public goldens | 23 of 23 | 23 of 23 | — | oracle |
 | Withheld goldens | 9 of 9 | 9 of 9 | — | oracle |
 | Benchmark, 330 KB input | PILOT_BENCH | 480 ms | — | 938 ms (dump tool, buffered) |
