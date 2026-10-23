@@ -99,22 +99,31 @@ open level and then `eof`, all at (line count + 1, 1, 1).
 
 **Laser arm.** A package `laser/` (`package.json` with
 `{"name":"exact_lexer","laser":{"edition":"2026","profile":"systems"}}`)
-exporting `pub fn tokenize_all(src: string) -> Result<List<Token>, List<LexError>>`
-with `Token = { kind: TokenKind, line: i53, col: i53, end_col: i53 }` and
-`LexError = { id: string, message: string, line: i53, col: i53 }`;
-`TokenKind` an enum with the nine kinds above (`Number(f64)`); tests in
-`tests.lsr` that run every public fixture (read the `.exact` through
-`caps.fs` in a test or embed the texts) and compare with its golden; and
-`fn main(caps: Caps)` that reads a path from `caps.env`/`caps.fs` or from a
-fixed list and prints the JSON lines for the file named by the first
-command-line argument if the toolchain gives you one, else for every
-public fixture in order with a `#file NAME` line before each. The orchestrator
-runs your `main` natively and under Pilot to compare with the goldens.
+exporting exactly:
+
+```
+pub enum TokenKind { Ident(string), Number(f64), Str(string), Template(string), Punct(string), Newline, Indent, Dedent, Eof }
+pub value type Token = { kind: TokenKind, line: i53, col: i53, end_col: i53 }
+pub value type LexError = { id: string, message: string, line: i53, col: i53 }
+pub fn tokenize_all(src: string) -> Result<List<Token>, List<LexError>>
+```
+
+(derive `Eq`, `Clone`, `Debug` on all three). `fixtures/goldens.lsr` is a
+test file the maintainers generated from the goldens; copy it into your
+package unchanged and make it pass (it calls `tokenize_all` and compares
+structurally). `fn main(caps: Caps)` reads the path in the environment
+variable `LEXER_INPUT` (`caps.env.get`), reads that file through
+`caps.fs.read_dir(<its directory>)` and `dir.read(<its name>)`, lexes it, and
+prints the JSON lines above to the console, one `print` per line; this is
+how the maintainers run the arm natively.
 
 **Rust arm.** A Cargo package `exact_lexer` with no dependencies: `src/lib.rs`
 exporting `pub fn tokenize_all(src: &str) -> Result<Vec<Token>, Vec<LexError>>`
-with equivalent types, `src/main.rs` printing the JSON lines for the file
-named by its argument, and tests over the public fixtures.
+with `TokenKind`, `Token { kind, line: u32, col: u32, end_col: u32 }`, and
+`LexError { id: String, message: String, line: u32, col: u32 }` deriving
+`Debug, Clone, PartialEq`; `tests/goldens.rs` is the maintainers' generated
+test over the public fixtures, to be copied unchanged and made to pass;
+`src/main.rs` prints the JSON lines for the file named by its first argument.
 
 Keep the diary as DIARY.md asks; tag each friction entry with one of
 `prior-clash` (you expected another language's behavior), `lookup` (you had
