@@ -249,3 +249,7 @@ mod schema_tests;
 #[cfg(test)]
 #[path = "eval/composition_tests.rs"]
 mod composition_tests;
+
+#[cfg(test)]
+#[path = "eval/lending_tests.rs"]
+mod lending_tests;

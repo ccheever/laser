@@ -17,6 +17,9 @@ pub(super) struct Argument {
     pub(super) place: Option<Place>,
     pub(super) copyable: bool,
     moving: bool,
+    // The operand is an empty stand-in; the receiver stays in its place until
+    // an in-place builtin takes it.
+    shallow: bool,
 }
 
 impl Evaluator<'_> {
@@ -29,6 +32,7 @@ impl Evaluator<'_> {
             place,
             copyable,
             moving: false,
+            shallow: false,
         }
     }
 
@@ -112,14 +116,33 @@ impl Evaluator<'_> {
         } else {
             None
         };
-        let value = if let Some(place) = &place {
-            let inspected = self.cx.world().heap.inspect_place(place)?;
-            if matches!(inspected, Value::Record { def: CURSOR, .. })
-                && matches!(
-                    method.name.as_str(),
-                    "take" | "peek" | "remaining" | "position"
-                )
+        let resolution = self.program.tables.methods.get(&node).cloned();
+        let def = resolution.as_ref().map(|r| r.fn_def);
+        // Calling a builtin on a collection must not copy it on every call.
+        let shallow = match &place {
+            Some(place)
+                if place.range.is_none()
+                    && !self.capturing()
+                    && def
+                        .and_then(|d| self.program.builtin(d))
+                        .is_some_and(|b| builtins::in_place(b) || builtins::reads_in_place(b)) =>
             {
+                self.cx.world().shallow_read(place)?
+            }
+            _ => None,
+        };
+        let value = if let Some(value) = &shallow {
+            value.clone()
+        } else if let Some(place) = &place {
+            let cursor_method = matches!(
+                method.name.as_str(),
+                "take" | "peek" | "remaining" | "position"
+            );
+            let inspected = self.cx.world().heap.with_place(place, |v| {
+                Ok((cursor_method && matches!(v, Value::Record { def: CURSOR, .. }))
+                    .then(|| v.clone()))
+            })?;
+            if let Some(inspected) = inspected {
                 inspected
             } else {
                 self.cx.world().read(place)?
@@ -127,8 +150,6 @@ impl Evaluator<'_> {
         } else {
             self.expr(receiver)?
         };
-        let resolution = self.program.tables.methods.get(&node).cloned();
-        let def = resolution.as_ref().map(|r| r.fn_def);
         if resolution.is_none() && matches!(self.program.tables.ty(method.id), Some(Ty::Fn { .. }))
         {
             let place = place.unwrap_or_else(|| self.cx.world_mut().heap.cell(value));
@@ -198,7 +219,8 @@ impl Evaluator<'_> {
         .unwrap_or_else(|| self.method_name(&value, method));
         let def = def.or_else(|| self.program.names.get(&name).copied());
         let mark = self.temp_len();
-        let receiver = self.expression_argument(receiver, value, place);
+        let mut receiver = self.expression_argument(receiver, value, place);
+        receiver.shallow = shallow.is_some();
         let result = self.named_call(
             &name,
             def,
@@ -298,10 +320,29 @@ impl Evaluator<'_> {
         }
         let guard_mark = self.cx.world().reservation_mark();
         let temp_mark = self.temp_len();
+        let mut shallow = false;
+        let mut prior_holes = false;
         let result = (|| {
             let mut prepared = Vec::new();
-            if let Some(receiver) = receiver {
+            if let Some(mut receiver) = receiver {
                 let mode = modes.first().copied().unwrap_or(ParamMode::Default);
+                let lendable = if builtins::in_place(&builtin) {
+                    mode == ParamMode::Inout
+                } else {
+                    builtins::reads_in_place(&builtin)
+                        && matches!(mode, ParamMode::Default | ParamMode::Read)
+                };
+                if receiver.shallow
+                    && !(lendable
+                        && !receiver.moving
+                        && function.as_ref().is_none_or(|f| f.intrinsic.is_some())
+                        && def.is_none_or(|d| !self.program.tables.generated_bodies.contains_key(&d)))
+                {
+                    let place = receiver.place.as_ref().expect("shallow receiver place");
+                    self.task_mut().operands[receiver.operand] = self.cx.world().read(place)?;
+                    receiver.shallow = false;
+                }
+                shallow = receiver.shallow;
                 let receiver = if builtin.starts_with("cursor.") {
                     self.prepare_cursor_receiver(receiver, &builtin)?
                 } else {
@@ -337,15 +378,20 @@ impl Evaluator<'_> {
                     return self.invoke_function(def, function, prepared);
                 }
             }
+            // The argument tuple pushed below roots these values from here on.
             let values = prepared
                 .iter()
-                .map(|a| self.operand(a.operand).clone())
+                .map(|a| std::mem::replace(&mut self.task_mut().operands[a.operand], Value::Unit))
                 .collect::<Vec<_>>();
-            if let Some(value) = def
-                .and_then(|d| self.program.constructor_def(d, values.clone()))
-                .or_else(|| self.program.constructor(name, values.clone()))
+            if let Some((def, variant)) = def
+                .and_then(|d| self.program.def_variant(d))
+                .or_else(|| self.program.path_variant(name))
             {
-                return Ok(value);
+                return Ok(Value::Enum {
+                    def,
+                    variant,
+                    payload: values,
+                });
             }
             if builtin == "promote" {
                 let from = args
@@ -399,6 +445,17 @@ impl Evaluator<'_> {
                     .ok_or_else(|| Trap::type_error("integer conversion destination"))?;
                 values.insert(0, Value::Int { kind, value: 0 });
             }
+            if shallow {
+                let place = prepared[0].place.as_ref().expect("shallow receiver place");
+                prior_holes = self.cx.world().heap.holes;
+                match self.cx.world_mut().heap.lend(place) {
+                    Ok(value) => values[0] = value,
+                    Err(_) => {
+                        values[0] = self.cx.world().read(place)?;
+                        shallow = false;
+                    }
+                }
+            }
             let operand = self.temp_len();
             self.temp_push(Value::Tuple(values));
             let backing = prepared.first().and_then(|a| a.place.clone());
@@ -409,6 +466,13 @@ impl Evaluator<'_> {
             if backing.is_some() {
                 self.take_place();
             }
+            if shallow && (outcome.is_err() || !builtins::in_place(&builtin)) {
+                let receiver = self.take_intrinsic_arg(operand, 0);
+                let place = prepared[0].place.as_ref().expect("shallow receiver place");
+                self.cx.world_mut().heap.give_back(place, receiver)?;
+                // The receiver is back in place, so its hole no longer exists.
+                self.cx.world_mut().heap.holes = prior_holes;
+            }
             let value = outcome?;
             if builtins::mutates(&builtin) && builtin != "cursor.take" {
                 let index = usize::from(matches!(builtin.as_str(), "json.print" | "json.encode"));
@@ -416,8 +480,17 @@ impl Evaluator<'_> {
                     .get(index)
                     .and_then(|a| a.place.as_ref())
                     .ok_or_else(|| Trap::type_error("mutable receiver place"))?;
-                let receiver = self.intrinsic_arg(operand, index)?.clone();
-                self.cx.world_mut().write(place, receiver, true)?;
+                self.intrinsic_arg(operand, index)?;
+                let receiver = self.take_intrinsic_arg(operand, index);
+                if shallow {
+                    // A lent receiver goes back even if the write is refused.
+                    let checked = self.cx.world().check_write(place, true);
+                    self.cx.world_mut().heap.give_back(place, receiver)?;
+                    self.cx.world_mut().heap.holes = prior_holes;
+                    checked?;
+                } else {
+                    self.cx.world_mut().write(place, receiver, true)?;
+                }
             }
             Ok(value)
         })();
@@ -505,7 +578,7 @@ impl Evaluator<'_> {
     pub(super) fn invoke_function(
         &mut self,
         def: DefId,
-        function: Function,
+        function: std::sync::Arc<Function>,
         args: Vec<Argument>,
     ) -> EvalResult {
         self.program.check_entry(def)?;
@@ -601,7 +674,7 @@ impl Evaluator<'_> {
         if function.decl.is_async {
             return Ok(self.future(FutureKind::Function {
                 def,
-                decl: Box::new(function.decl),
+                decl: Box::new(function.decl.clone()),
                 env: vec![frame],
                 type_args: self.type_args.clone(),
                 read_scope,
@@ -631,11 +704,15 @@ impl Evaluator<'_> {
                 result
             }
             Value::Function { name, def } => {
-                if let Some(value) = def
-                    .and_then(|d| self.program.constructor_def(d, args.clone()))
-                    .or_else(|| self.program.constructor(&name, args.clone()))
+                if let Some((def, variant)) = def
+                    .and_then(|d| self.program.def_variant(d))
+                    .or_else(|| self.program.path_variant(&name))
                 {
-                    return Ok(value);
+                    return Ok(Value::Enum {
+                        def,
+                        variant,
+                        payload: args,
+                    });
                 }
                 if let Some(def) = def {
                     if (self.program.functions.contains_key(&def)
@@ -849,6 +926,12 @@ impl Evaluator<'_> {
         };
         builtins::arg(args, index)
     }
+    fn take_intrinsic_arg(&mut self, operand: usize, index: usize) -> Value {
+        let Value::Tuple(args) = &mut self.task_mut().operands[operand] else {
+            unreachable!()
+        };
+        std::mem::replace(&mut args[index], Value::Unit)
+    }
     fn intrinsic(&mut self, name: &str, args: Vec<Value>) -> EvalResult {
         let mark = self.temp_len();
         self.temp_push(Value::Tuple(args));
@@ -1017,9 +1100,23 @@ impl Evaluator<'_> {
             "derive.debug" | "derive.display" => {
                 Ok(Value::string(self.display(self.intrinsic_arg(operand, 0)?)))
             }
+            "view.len" | "view.is_empty"
+                if matches!(self.intrinsic_arg(operand, 0)?, Value::View { .. }) =>
+            {
+                let len = self.view_len(self.intrinsic_arg(operand, 0)?)?.unwrap_or(0);
+                Ok(if name == "view.len" {
+                    Value::size(len)
+                } else {
+                    Value::Bool(len == 0)
+                })
+            }
             _ => {
                 let task = self.cx.task;
-                let Value::Tuple(mut args) = self.operand(operand).clone() else {
+                // Moved out, not copied: only `trace.census` inspects roots
+                // during `invoke`, and its sole argument holds no references.
+                let Value::Tuple(mut args) =
+                    std::mem::replace(&mut self.task_mut().operands[operand], Value::Unit)
+                else {
                     unreachable!()
                 };
                 for arg in &mut args {

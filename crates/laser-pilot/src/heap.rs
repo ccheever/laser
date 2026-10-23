@@ -177,6 +177,9 @@ impl Slot {
 pub struct Heap {
     pub slots: Vec<Slot>,
     pub generation: u64,
+    // Set by the first partial move. Until then no value anywhere contains
+    // `Value::Moved`, so reads skip the walk over their whole structure.
+    pub(crate) holes: bool,
 }
 
 impl Heap {
@@ -227,49 +230,73 @@ impl Heap {
         }
     }
     pub fn read(&self, place: &Place) -> RuntimeResult<Value> {
-        let value = self.inspect_place(place)?;
-        ensure_initialized(&value)?;
-        Ok(value)
+        self.with_initialized(place, |value| Ok(value.clone()))
+    }
+    // `read` without the copy: fails exactly when `read` would.
+    pub(crate) fn with_initialized<R>(
+        &self,
+        place: &Place,
+        f: impl FnOnce(&Value) -> RuntimeResult<R>,
+    ) -> RuntimeResult<R> {
+        self.with_place(place, |value| {
+            if self.holes {
+                ensure_initialized(value)?;
+            }
+            f(value)
+        })
     }
     // Projection resolution may inspect aggregate structure without reading its
     // fields. Only the final selected place is validated for moves and loans.
     pub(crate) fn inspect_place(&self, place: &Place) -> RuntimeResult<Value> {
-        let value = match &self.get(place.root)?.payload {
-            Payload::Object(v) | Payload::Frozen(v) | Payload::Cell(Some(v)) => v.clone(),
-            Payload::Cell(None) => return Err(Trap::new("E_USE_AFTER_MOVE", "value has moved")),
-            Payload::Resource(r) => Value::Record {
-                def: r.def,
-                fields: r.fields.clone(),
-            },
-            _ => return Err(Trap::type_error("place")),
-        };
-        project(&value, &place.path)
+        self.with_place(place, |value| Ok(value.clone()))
+    }
+    // Resolves the place by reference so callers copy only what they keep;
+    // cloning the root first made every element access copy its whole list.
+    pub(crate) fn with_place<R>(
+        &self,
+        place: &Place,
+        f: impl FnOnce(&Value) -> RuntimeResult<R>,
+    ) -> RuntimeResult<R> {
+        match &self.get(place.root)?.payload {
+            Payload::Object(v) | Payload::Frozen(v) | Payload::Cell(Some(v)) => {
+                project(v, &place.path, f)
+            }
+            Payload::Cell(None) => Err(Trap::new("E_USE_AFTER_MOVE", "value has moved")),
+            Payload::Resource(r) => {
+                let record = Value::Record {
+                    def: r.def,
+                    fields: r.fields.clone(),
+                };
+                project(&record, &place.path, f)
+            }
+            _ => Err(Trap::type_error("place")),
+        }
     }
     pub fn write(&mut self, place: &Place, value: Value) -> RuntimeResult<()> {
+        self.replace(place, value).map(drop)
+    }
+    // `write` that hands back the previous value instead of dropping it.
+    fn replace(&mut self, place: &Place, value: Value) -> RuntimeResult<Value> {
         if place.readonly {
             return Err(Trap::new(
                 "E_ACCESS_CONFLICT",
                 "write through read-only view",
             ));
         }
-        match &mut self.get_mut(place.root)?.payload {
-            Payload::Object(v) => {
-                *project_mut(v, &place.path)? = value;
-            }
-            Payload::Cell(v) if place.path.is_empty() => *v = Some(value),
-            Payload::Cell(Some(v)) => {
-                *project_mut(v, &place.path)? = value;
-            }
+        Ok(match &mut self.get_mut(place.root)?.payload {
+            Payload::Object(v) => std::mem::replace(project_mut(v, &place.path)?, value),
+            Payload::Cell(v) if place.path.is_empty() => v.replace(value).unwrap_or(Value::Moved),
+            Payload::Cell(Some(v)) => std::mem::replace(project_mut(v, &place.path)?, value),
             Payload::Resource(r) => {
                 let mut v = Value::Record {
                     def: r.def,
                     fields: std::mem::take(&mut r.fields),
                 };
-                let result = project_mut(&mut v, &place.path).map(|p| *p = value);
+                let result = project_mut(&mut v, &place.path).map(|p| std::mem::replace(p, value));
                 if let Value::Record { fields, .. } = v {
                     r.fields = fields;
                 }
-                result?;
+                result?
             }
             Payload::Frozen(_) => {
                 return Err(Trap::new(
@@ -278,11 +305,10 @@ impl Heap {
                 ));
             }
             _ => return Err(Trap::new("E_USE_AFTER_MOVE", "write into a moved place")),
-        }
-        Ok(())
+        })
     }
     pub fn take(&mut self, place: &Place) -> RuntimeResult<Value> {
-        let value = self.read(place)?;
+        self.with_initialized(place, |_| Ok(()))?;
         if place.readonly {
             return Err(Trap::new(
                 "E_ACCESS_CONFLICT",
@@ -296,8 +322,21 @@ impl Heap {
                     .ok_or_else(|| Trap::new("E_USE_AFTER_MOVE", "value already moved"));
             }
         }
-        self.write(place, Value::Moved)?;
+        let value = self.replace(place, Value::Moved)?;
+        self.holes = true;
         Ok(value)
+    }
+    // Moves a builtin's receiver out for one call; `give_back` returns it
+    // before the program can observe the hole, so read-only places allow it.
+    pub(crate) fn lend(&mut self, place: &Place) -> RuntimeResult<Value> {
+        let mut place = place.clone();
+        place.readonly = false;
+        self.take(&place)
+    }
+    pub(crate) fn give_back(&mut self, place: &Place, value: Value) -> RuntimeResult<()> {
+        let mut place = place.clone();
+        place.readonly = false;
+        self.write(&place, value)
     }
     pub(crate) fn structural_hash(&self, value: &Value) -> u64 {
         let mut hash = laser_core::sha256::Sha256::new();
@@ -671,12 +710,16 @@ fn ensure_initialized(value: &Value) -> RuntimeResult<()> {
     Ok(())
 }
 
-fn project(value: &Value, path: &[Projection]) -> RuntimeResult<Value> {
+fn project<R>(
+    value: &Value,
+    path: &[Projection],
+    f: impl FnOnce(&Value) -> RuntimeResult<R>,
+) -> RuntimeResult<R> {
     if matches!(value, Value::Moved) {
         return Err(Trap::new("E_USE_AFTER_MOVE", "value has moved"));
     }
     let Some((first, rest)) = path.split_first() else {
-        return Ok(value.clone());
+        return f(value);
     };
     if let (Value::Bytes(xs), Projection::Index(i)) = (value, first) {
         let byte = xs
@@ -688,6 +731,7 @@ fn project(value: &Value, path: &[Projection]) -> RuntimeResult<Value> {
                 value: *byte as i128,
             },
             rest,
+            f,
         );
     }
     let next = match (value, first) {
@@ -701,7 +745,7 @@ fn project(value: &Value, path: &[Projection]) -> RuntimeResult<Value> {
         _ => None,
     }
     .ok_or_else(|| Trap::new("E_INDEX_OUT_OF_RANGE", "missing field, index, or map key"))?;
-    project(next, rest)
+    project(next, rest, f)
 }
 fn project_mut<'a>(value: &'a mut Value, path: &[Projection]) -> RuntimeResult<&'a mut Value> {
     let Some((first, rest)) = path.split_first() else {

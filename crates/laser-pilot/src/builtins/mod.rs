@@ -15,6 +15,45 @@ use crate::{
     world::World,
 };
 
+// Mutators that change their receiver only after their last fallible step,
+// so Pilot can move the receiver out of its place for the call.
+pub fn in_place(name: &str) -> bool {
+    matches!(
+        name,
+        "list.push"
+            | "list.pop"
+            | "list.insert"
+            | "list.remove"
+            | "list.clear"
+            | "list.extend"
+            | "list.reverse"
+            | "hashmap.insert"
+            | "hashmap.remove"
+            | "hashmap.clear"
+            | "hashset.insert"
+            | "hashset.remove"
+            | "map.insert"
+            | "map.remove"
+            | "map.clear"
+            | "set.insert"
+            | "set.remove"
+    )
+}
+// Readers that touch no heap state besides their receiver, so Pilot can lend
+// the receiver out of its place for the call and return it unchanged.
+pub fn reads_in_place(name: &str) -> bool {
+    matches!(
+        name,
+        "list.len"
+            | "list.is_empty"
+            | "list.get"
+            | "list.first"
+            | "list.last"
+            | "view.len"
+            | "view.is_empty"
+            | "view.get"
+    )
+}
 pub fn mutates(name: &str) -> bool {
     matches!(
         name,

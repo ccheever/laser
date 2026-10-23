@@ -42,8 +42,13 @@ pub(super) fn expression_text(expr: &Expr) -> String {
         .collect()
 }
 impl Evaluator<'_> {
+    // Whether some enclosing assertion still records subexpressions; each
+    // keeps at most 256, and a full one must not cost a snapshot per argument.
+    pub(super) fn capturing(&self) -> bool {
+        self.captures.iter().any(|capture| capture.len() < 256)
+    }
     pub(super) fn capture_expression(&mut self, expr: &Expr, value: &Value) {
-        if self.captures.is_empty() {
+        if !self.capturing() {
             return;
         }
         let snapshot = self.cx.world().snapshot(value, 0);

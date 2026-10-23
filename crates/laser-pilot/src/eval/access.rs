@@ -77,7 +77,8 @@ impl World {
         if kind == ReservationKind::Exclusive {
             self.check_write(place, false)?;
         } else {
-            self.read(place)?;
+            self.check_read(place)?;
+            self.heap.with_initialized(place, |_| Ok(()))?;
         }
         Ok(self.reserve(place, kind).expect("reservation id"))
     }
@@ -183,6 +184,24 @@ impl Evaluator<'_> {
                 .ok_or_else(|| Trap::new("E_INDEX_OUT_OF_RANGE", "view backing range")),
             _ => Err(Trap::type_error("view backing")),
         }
+    }
+    // `materialize_view`'s checks without copying the range: the view's length.
+    pub(super) fn view_len(&self, value: &Value) -> RuntimeResult<Option<usize>> {
+        let Value::View { place, start, len } = value else {
+            return Ok(None);
+        };
+        self.cx.world().check_read(place)?;
+        self.cx.world().heap.with_initialized(place, |backing| {
+            let size = match backing {
+                Value::Bytes(xs) => xs.len(),
+                Value::List(xs) => xs.len(),
+                _ => return Err(Trap::type_error("view backing")),
+            };
+            if start + len > size {
+                return Err(Trap::new("E_INDEX_OUT_OF_RANGE", "view backing range"));
+            }
+            Ok(Some(*len))
+        })
     }
     // @ref LLP 0001.019#1-zero-copy-apis-a-view-result-with-exactly-one-origin — the result loan survives call cleanup and return delivery
     pub(super) fn result_view(&mut self, def: laser_sema::DefId, value: Value) -> EvalResult {
@@ -328,6 +347,11 @@ impl Evaluator<'_> {
         for temporaries in &mut self.temporary_views {
             temporaries.retain(|node, _| ends.get(node) != Some(&stmt.id));
         }
+        // The liveness walk visits every frame of every task; with no view
+        // loans outstanding there is nothing it could release.
+        if self.cx.world().view_loans.is_empty() {
+            return;
+        }
         let mut live = BTreeSet::new();
         let mut seen = BTreeSet::new();
         let heap = &self.cx.world().heap;
@@ -347,9 +371,10 @@ impl Evaluator<'_> {
                 .chain(&task.place_operands)
             {
                 live.extend(&place.loans);
-                if let Ok(value) = heap.read(place) {
-                    view_ids(&value, heap, &mut seen, &mut live);
-                }
+                let _ = heap.with_initialized(place, |value| {
+                    view_ids(value, heap, &mut seen, &mut live);
+                    Ok(())
+                });
             }
         }
         let dead: Vec<_> = self
@@ -403,18 +428,20 @@ fn view_ids(
         | Value::Task(r)
             if seen.insert(*r) =>
         {
-            if let Ok(value) = heap.read(&Place::root(*r)) {
-                view_ids(&value, heap, seen, out);
-            }
+            let _ = heap.with_initialized(&Place::root(*r), |value| {
+                view_ids(value, heap, seen, out);
+                Ok(())
+            });
         }
         Value::Closure(r) if seen.insert(*r) => {
             if let Ok(slot) = heap.get(*r) {
                 if let crate::heap::Payload::Closure { env, .. } = &slot.payload {
                     for place in env.iter().flat_map(|f| f.values()) {
                         out.extend(&place.loans);
-                        if let Ok(v) = heap.read(place) {
-                            view_ids(&v, heap, seen, out);
-                        }
+                        let _ = heap.with_initialized(place, |v| {
+                            view_ids(v, heap, seen, out);
+                            Ok(())
+                        });
                     }
                 }
             }

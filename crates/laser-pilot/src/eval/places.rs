@@ -34,7 +34,13 @@ impl Evaluator<'_> {
             }
             ExprKind::Index { base, index } => {
                 let place = self.base_place(base)?;
-                let value = self.cx.world().heap.inspect_place(&place)?;
+                // Only a map base needs its entries to resolve the key.
+                let value = self.cx.world().heap.with_place(&place, |v| {
+                    Ok(match v {
+                        Value::Map(_) | Value::HashMap(_) => v.clone(),
+                        _ => Value::Unit,
+                    })
+                })?;
                 self.temp_push(value);
                 self.hold_place(place);
                 let key = self.expr(index);
@@ -87,13 +93,17 @@ impl Evaluator<'_> {
             .resolved(expr.id)
             .or_else(|| self.program.resolved(path.id))
         {
-            if let Some(name) = self.program.binding_name(def) {
-                if name.starts_with("$def") {
-                    return self.lookup(&name);
-                }
+            if self.program.source_less_param(def) {
+                return self.lookup(&format!("$def{}", def.0));
             }
         }
-        self.lookup(&path_name(path)).or_else(|| {
+        // A one-segment path is the common read; borrowing its name avoids an
+        // allocation per evaluation.
+        let found = match path.segments.as_slice() {
+            [only] => self.lookup(&only.name.name),
+            _ => self.lookup(&path_name(path)),
+        };
+        found.or_else(|| {
             path.segments
                 .first()
                 .and_then(|p| self.lookup(&p.name.name))
@@ -105,7 +115,17 @@ impl Evaluator<'_> {
         projection: Projection,
     ) -> RuntimeResult<Place> {
         // @ref LLP 0007#checker-policy-decisions-taken-during-integration--2026-10-21 — P9 permits reading an unmoved sibling
-        let value = self.cx.world().heap.inspect_place(&place)?;
+        let value = self.cx.world().heap.with_place(&place, |v| {
+            Ok(match v {
+                Value::View { .. }
+                | Value::Object(_)
+                | Value::Frozen(_)
+                | Value::Resource(_)
+                | Value::Handle(_)
+                | Value::Task(_) => v.clone(),
+                _ => Value::Unit,
+            })
+        })?;
         if let Value::View {
             place: backing,
             start,

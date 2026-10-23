@@ -282,6 +282,25 @@ impl World {
         }
     }
     pub fn read(&self, place: &Place) -> RuntimeResult<Value> {
+        self.check_read(place)?;
+        self.heap.read(place)
+    }
+    // A read's checks with only the collection's kind copied: an empty value
+    // of the same variant, or None when the place holds anything else.
+    pub fn shallow_read(&self, place: &Place) -> RuntimeResult<Option<Value>> {
+        self.check_read(place)?;
+        self.heap.with_initialized(place, |value| {
+            Ok(match value {
+                Value::List(_) => Some(Value::List(Vec::new())),
+                Value::Map(_) => Some(Value::Map(Vec::new())),
+                Value::HashMap(_) => Some(Value::HashMap(Vec::new())),
+                Value::Set(_) => Some(Value::Set(Vec::new())),
+                Value::HashSet(_) => Some(Value::HashSet(Vec::new())),
+                _ => None,
+            })
+        })
+    }
+    pub(crate) fn check_read(&self, place: &Place) -> RuntimeResult<()> {
         for r in &self.reservations {
             if r.kind == ReservationKind::Exclusive
                 && r.place.overlaps(place)
@@ -293,7 +312,7 @@ impl World {
                 ));
             }
         }
-        self.heap.read(place)
+        Ok(())
     }
     pub fn check_write(&self, place: &Place, structural: bool) -> RuntimeResult<()> {
         for r in &self.reservations {

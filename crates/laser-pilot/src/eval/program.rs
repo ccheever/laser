@@ -26,7 +26,8 @@ pub struct RecordInfo {
 
 pub struct Program {
     pub tables: Tables,
-    pub functions: BTreeMap<DefId, Function>,
+    // Shared so a call takes a handle, not a copy of the body's AST.
+    pub functions: BTreeMap<DefId, std::sync::Arc<Function>>,
     pub names: BTreeMap<String, DefId>,
     pub records: BTreeMap<DefId, RecordInfo>,
     pub enums: BTreeMap<DefId, EnumDecl>,
@@ -180,11 +181,11 @@ impl Program {
                     });
                 self.functions.insert(
                     def,
-                    Function {
+                    std::sync::Arc::new(Function {
                         decl: decl.clone(),
                         intrinsic,
                         owner,
-                    },
+                    }),
                 );
             }
             ItemKind::Type(decl) => {
@@ -289,6 +290,16 @@ impl Program {
         Ok(())
     }
     pub fn constructor_def(&self, def: DefId, payload: Vec<Value>) -> Option<Value> {
+        let (def, variant) = self.def_variant(def)?;
+        Some(Value::Enum {
+            def,
+            variant,
+            payload,
+        })
+    }
+    // Resolution apart from construction lets callers build the payload only
+    // for a real constructor, rather than copying arguments on every call.
+    pub fn def_variant(&self, def: DefId) -> Option<(DefId, usize)> {
         let info = self.tables.defs.get(def.0 as usize)?;
         if info.kind != DefKind::Variant {
             return None;
@@ -317,24 +328,34 @@ impl Program {
                     .position(|v| Some(v.name.name.as_str()) == info.name.rsplit('.').next())
             })?;
         if self.enums.contains_key(&parent) {
-            return Some(Value::Enum {
-                def: parent,
-                variant,
-                payload,
-            });
+            return Some((parent, variant));
         }
         // Only prelude enums use Pilot's builtin identities; user enums stay nominal.
         let name = self.def_name(parent)?;
         let variant_name = info.name.rsplit('.').next()?;
-        self.constructor(&format!("{name}.{variant_name}"), payload)
+        self.path_variant(&format!("{name}.{variant_name}"))
     }
 
     pub fn constructor_path(&self, path: &Path, payload: Vec<Value>) -> Option<Value> {
-        self.resolved(path.id)
-            .and_then(|def| self.constructor_def(def, payload.clone()))
-            .or_else(|| self.constructor(&path_name(path), payload))
+        let (def, variant) = self
+            .resolved(path.id)
+            .and_then(|def| self.def_variant(def))
+            .or_else(|| self.path_variant(&path_name(path)))?;
+        Some(Value::Enum {
+            def,
+            variant,
+            payload,
+        })
     }
     pub fn constructor(&self, path: &str, payload: Vec<Value>) -> Option<Value> {
+        let (def, variant) = self.path_variant(path)?;
+        Some(Value::Enum {
+            def,
+            variant,
+            payload,
+        })
+    }
+    pub fn path_variant(&self, path: &str) -> Option<(DefId, usize)> {
         let name = path.rsplit('.').next()?;
         let builtin = match name {
             "None" if !path.contains('.') || path == "Option.None" => Some((OPTION, 0)),
@@ -389,24 +410,18 @@ impl Program {
             };
             Some((def, names.iter().position(|n| *n == name)?))
         });
-        if let Some((def, variant)) = builtin {
-            return Some(Value::Enum {
-                def,
-                variant,
-                payload,
-            });
+        if builtin.is_some() {
+            return builtin;
         }
         for (def, en) in &self.enums {
-            if let Some(variant) = en
-                .variants
-                .iter()
-                .position(|v| path == format!("{}.{}", en.name.name, v.name.name))
-            {
-                return Some(Value::Enum {
-                    def: *def,
-                    variant,
-                    payload,
-                });
+            let Some(name) = path
+                .strip_prefix(en.name.name.as_str())
+                .and_then(|rest| rest.strip_prefix('.'))
+            else {
+                continue;
+            };
+            if let Some(variant) = en.variants.iter().position(|v| v.name.name == name) {
+                return Some((*def, variant));
             }
         }
         None
@@ -481,12 +496,19 @@ impl Program {
     }
     pub fn binding_name(&self, def: DefId) -> Option<String> {
         let info = self.tables.defs.get(def.0 as usize)?;
-        // An ensures result must not alias a real parameter also named result.
-        Some(if info.kind == DefKind::Param && info.node.is_none() {
+        Some(if self.source_less_param(def) {
             format!("$def{}", def.0)
         } else {
             info.name.clone()
         })
+    }
+    /// An ensures result must not alias a real parameter also named result,
+    /// so sema's source-less parameters bind under `$def<id>`.
+    pub fn source_less_param(&self, def: DefId) -> bool {
+        self.tables
+            .defs
+            .get(def.0 as usize)
+            .is_some_and(|info| info.kind == DefKind::Param && info.node.is_none())
     }
     pub fn is_local(&self, def: DefId) -> bool {
         self.tables.defs.get(def.0 as usize).is_some_and(|d| {
