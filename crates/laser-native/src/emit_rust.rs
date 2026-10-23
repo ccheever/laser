@@ -277,6 +277,9 @@ impl Emitter<'_> {
                 (Proj::TupleField(n), _) => format!("{s}.{n}"),
             };
         }
+        if !self.p.reservations {
+            return (pre, s);
+        }
         let scoped = self.read_scoped.contains(&place.root);
         for (k, (handle, _)) in crossings.iter().enumerate() {
             if k > 0 {
@@ -351,6 +354,13 @@ impl Emitter<'_> {
                 self.access(place, false, Check::Read, |p| format!("{p}.clone()"))
             }
             ExprKind::Borrow(place) => self.access(place, false, Check::Read, |p| format!("&{p}")),
+            // @ref LLP 0007#q3-parser-native-performance--2026-10-23 — P51: shared literal arguments need no per-call allocation
+            ExprKind::BorrowTemp(value) if matches!(value.kind, ExprKind::Str(_)) => {
+                let literal = self.expr(value);
+                format!(
+                    "{{ static S: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {literal}); &*S }}"
+                )
+            }
             ExprKind::BorrowTemp(value) => format!("&({})", self.expr(value)),
             ExprKind::ViewOf(inner) => format!("rt::view({})", self.expr(inner)),
             ExprKind::BorrowMut(place) => {
@@ -590,7 +600,7 @@ impl Emitter<'_> {
             Builtin::ListLast => format!("({}).last().cloned()", a[0]),
             Builtin::ListPop => format!("({}).pop()", a[0]),
             Builtin::ListPush => format!("({}).push({})", a[0], a[1]),
-            Builtin::ListExtend => format!("({}).extend_from_slice(&({}))", a[0], a[1]),
+            Builtin::ListExtend => format!("({}).extend({})", a[0], a[1]),
             Builtin::ListJoin => format!("({}).join(({}).as_str())", a[0], a[1]),
             Builtin::ListSlice => format!("rt::list_slice({}, {}, {})", a[0], a[1], a[2]),
             Builtin::Len => format!("(({}).len() as u64)", a[0]),
@@ -620,6 +630,10 @@ impl Emitter<'_> {
             Builtin::StrStartsWith => format!("({}).starts_with(({}).as_str())", a[0], a[1]),
             Builtin::StrEndsWith => format!("({}).ends_with(({}).as_str())", a[0], a[1]),
             Builtin::StrConcat => format!("format!(\"{{}}{{}}\", {}, {})", a[0], a[1]),
+            Builtin::StrAppend => format!(
+                "{{ let mut text = {}; text.push_str({}); text }}",
+                a[0], a[1]
+            ),
             Builtin::IntTryFrom(k) => format!("rt::k_{}::try_from(({}) as i128)", k.name(), a[0]),
             Builtin::Int(op) => {
                 let Ty::Int(k) = &args[0].ty else {

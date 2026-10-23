@@ -19,7 +19,7 @@ impl Lower<'_> {
         out
     }
 
-    fn holds_object(&self, t: &Ty) -> bool {
+    pub(super) fn holds_object(&self, t: &Ty) -> bool {
         fn visit(cx: &Lower<'_>, t: &Ty, seen: &mut std::collections::HashSet<Ty>) -> bool {
             if !seen.insert(t.clone()) {
                 return false;
@@ -326,4 +326,203 @@ pub(super) fn conflicted(conflict: Option<(&'static str, &'static str)>, access:
         },
         None => access,
     }
+}
+
+// @ref LLP 0007#q3-parser-native-performance--2026-10-23 — P54: bytes.from_list may consume an unaliased local at its last access
+pub(super) fn consume_dead_byte_lists(locals: &[Local], body: &mut ir::Block) {
+    let mut last = HashMap::new();
+    let mut borrowed = BTreeSet::new();
+    let mut position = 0;
+    byte_list_block(body, false, &mut |e, _, mutation| {
+        position += 1;
+        match &e.kind {
+            ExprKind::Read(p, _) | ExprKind::Borrow(p) | ExprKind::BorrowMut(p) => {
+                last.insert(p.root, position);
+                // A view or another function could retain a reference. Only
+                // these builtins' mutable arguments are known not to do so.
+                if matches!(e.kind, ExprKind::Borrow(_))
+                    || (matches!(e.kind, ExprKind::BorrowMut(_)) && !mutation)
+                {
+                    borrowed.insert(p.root);
+                }
+            }
+            _ => {}
+        }
+    });
+    position = 0;
+    byte_list_block(body, false, &mut |e, candidate, _| {
+        position += 1;
+        if let ExprKind::Read(p, use_ @ Use::Clone) = &mut e.kind {
+            if candidate
+                && p.proj.is_empty()
+                && locals[p.root].hold == Hold::Owned
+                && p.ty == Ty::List(Box::new(Ty::Int(IntKind::U8)))
+                && last.get(&p.root) == Some(&position)
+                && !borrowed.contains(&p.root)
+            {
+                *use_ = Use::Move;
+            }
+        }
+    });
+}
+
+pub(super) fn has_reservations(p: &mut ir::Program) -> bool {
+    let mut found = p.functions.iter().any(|f| !f.read_scoped.is_empty());
+    let mut visit = |e: &mut Expr, _: bool, _: bool| {
+        found |= matches!(e.kind, ExprKind::Reserved(..) | ExprKind::Guard(..));
+    };
+    for f in &mut p.functions {
+        byte_list_block(&mut f.body, false, &mut visit);
+    }
+    for t in &mut p.tests {
+        byte_list_block(&mut t.body, false, &mut visit);
+    }
+    found
+}
+
+/// Visit accesses in evaluation order. Candidates inside a repeating region
+/// stay copies, including a textual last access repeated on the next iteration.
+fn byte_list_block(b: &mut ir::Block, repeat: bool, f: &mut impl FnMut(&mut Expr, bool, bool)) {
+    for stmt in &mut b.stmts {
+        match stmt {
+            ir::Stmt::Let(_, e) | ir::Stmt::Expr(e) | ir::Stmt::Assert(e) => {
+                byte_list_expr(e, repeat, false, false, f)
+            }
+            ir::Stmt::Assign(p, e) => {
+                byte_list_indices(p, repeat, f);
+                byte_list_expr(e, repeat, false, false, f);
+                // A store occurs after its RHS and keeps the old storage live
+                // through that RHS. This synthetic access is never emitted.
+                f(
+                    &mut Expr {
+                        ty: p.ty.clone(),
+                        kind: ExprKind::Read(p.clone(), Use::Copy),
+                    },
+                    false,
+                    false,
+                );
+            }
+        }
+    }
+    if let Some(e) = &mut b.tail {
+        byte_list_expr(e, repeat, false, false, f);
+    }
+}
+
+fn byte_list_indices(p: &mut Place, repeat: bool, f: &mut impl FnMut(&mut Expr, bool, bool)) {
+    for proj in &mut p.proj {
+        if let Proj::Index(e) = proj {
+            byte_list_expr(e, repeat, false, false, f);
+        }
+    }
+}
+
+fn byte_list_expr(
+    e: &mut Expr,
+    repeat: bool,
+    candidate: bool,
+    mutation: bool,
+    f: &mut impl FnMut(&mut Expr, bool, bool),
+) {
+    match &mut e.kind {
+        ExprKind::Read(p, _) | ExprKind::Borrow(p) | ExprKind::BorrowMut(p) => {
+            byte_list_indices(p, repeat, f)
+        }
+        ExprKind::Builtin(op, args) => {
+            let consume = *op == Builtin::BytesFromList && !repeat;
+            let write = matches!(
+                op,
+                Builtin::ListPush | Builtin::ListExtend | Builtin::JsonPrint
+            );
+            for arg in args {
+                byte_list_expr(arg, repeat, consume, write, f);
+            }
+        }
+        ExprKind::Call(_, args)
+        | ExprKind::Variant(_, args)
+        | ExprKind::Tuple(args)
+        | ExprKind::List(args) => {
+            for arg in args {
+                byte_list_expr(arg, repeat, false, false, f);
+            }
+        }
+        ExprKind::Arith(_, _, a, b)
+        | ExprKind::FloatArith(_, a, b)
+        | ExprKind::Compare(_, a, b)
+        | ExprKind::And(a, b)
+        | ExprKind::Or(a, b) => {
+            byte_list_expr(a, repeat, false, false, f);
+            byte_list_expr(b, repeat, false, false, f);
+        }
+        ExprKind::BorrowTemp(a)
+        | ExprKind::ViewOf(a)
+        | ExprKind::FloatNeg(a)
+        | ExprKind::FloatCast(a)
+        | ExprKind::Not(a)
+        | ExprKind::Neg(_, a)
+        | ExprKind::Cast(_, a) => byte_list_expr(a, repeat, false, false, f),
+        ExprKind::Reserved(_, a) | ExprKind::Trapped(_, _, a) => {
+            byte_list_expr(a, repeat, candidate, mutation, f)
+        }
+        ExprKind::If(c, a, b) => {
+            byte_list_expr(c, repeat, false, false, f);
+            byte_list_block(a, repeat, f);
+            if let Some(b) = b {
+                byte_list_block(b, repeat, f);
+            }
+        }
+        ExprKind::Match(s, arms) => {
+            byte_list_expr(s, repeat, false, false, f);
+            for arm in arms {
+                if let Some(g) = &mut arm.guard {
+                    byte_list_expr(g, repeat, false, false, f);
+                }
+                byte_list_expr(&mut arm.body, repeat, false, false, f);
+            }
+        }
+        ExprKind::Block(b) => byte_list_block(b, repeat, f),
+        ExprKind::While(_, c, b) => {
+            byte_list_expr(c, true, false, false, f);
+            byte_list_block(b, true, f);
+        }
+        ExprKind::Loop(_, b) => byte_list_block(b, true, f),
+        ExprKind::ForRange(_, _, a, b, _, body) => {
+            byte_list_expr(a, repeat, false, false, f);
+            byte_list_expr(b, repeat, false, false, f);
+            byte_list_block(body, true, f);
+        }
+        ExprKind::ForEach(_, _, xs, _, body) => {
+            byte_list_expr(xs, repeat, false, false, f);
+            byte_list_block(body, true, f);
+        }
+        ExprKind::Guard(_, handle, path, inner) => {
+            byte_list_indices(handle, repeat, f);
+            for proj in path {
+                if let Proj::Index(i) = proj {
+                    byte_list_expr(i, repeat, false, false, f);
+                }
+            }
+            f(
+                &mut Expr {
+                    ty: handle.ty.clone(),
+                    kind: ExprKind::Borrow(handle.clone()),
+                },
+                false,
+                false,
+            );
+            byte_list_expr(inner, repeat, false, false, f);
+        }
+        ExprKind::Return(Some(a)) => byte_list_expr(a, repeat, false, false, f),
+        ExprKind::Int(_)
+        | ExprKind::Float(_)
+        | ExprKind::Bool(_)
+        | ExprKind::Str(_)
+        | ExprKind::Bytes(_)
+        | ExprKind::Unit
+        | ExprKind::Return(None)
+        | ExprKind::Break(_)
+        | ExprKind::Continue(_)
+        | ExprKind::Trap(_, _) => {}
+    }
+    f(e, candidate, mutation);
 }

@@ -72,6 +72,6 @@ mod json {
     pub fn print(value: &Value, out: &mut Vec<u8>) {
         let mut text = vec![];
         append(value, &mut text);
-        out.extend(text);
+        if out.is_empty() { *out = text; } else { out.extend(text); }
     }
 }

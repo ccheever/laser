@@ -246,9 +246,10 @@ impl Types {
                     "uint64_t n = a->len < b->len ? a->len : b->len;\n    for (uint64_t i = 0; i < n; i++) {{ int c = {}; if (c) return c; }}\n    return lsr_cmp(a->len, b->len);",
                     self.cmp_of(e, "&a->ptr[i]", "&b->ptr[i]")
                 );
+                // @ref LLP 0007#q3-parser-native-performance--2026-10-23 — P55: common record-field lists need five to seven slots
                 let _ = writeln!(
                     out,
-                    "__attribute__((unused)) static void push_{n}({n} *l, {en} v) {{\n    l->ptr = lsr_grow(l->ptr, &l->cap, l->len + 1, sizeof({en}));\n    l->ptr[l->len++] = v;\n}}"
+                    "__attribute__((unused)) static void push_{n}({n} *l, {en} v) {{\n    l->ptr = lsr_grow(l->ptr, &l->cap, l->len ? l->len + 1 : 8, sizeof({en}));\n    l->ptr[l->len++] = v;\n}}"
                 );
             }
             Ty::View(_) | Ty::Utf8Error => {

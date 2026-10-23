@@ -47,12 +47,12 @@ static lsr_host_result lsr_host_io(int err) {
 }
 static char *lsr_cstr(lsr_buf *s) {
     char *out = lsr_alloc((size_t)s->len + 1);
-    if (s->len) memcpy(out, s->ptr, (size_t)s->len);
+    if (s->len) memcpy(out, buf_data(s), (size_t)s->len);
     out[s->len] = 0;
     return out;
 }
 static bool lsr_env_get(lsr_buf *key, lsr_buf *out) {
-    if (!key->len || memchr(key->ptr, 0, (size_t)key->len) || memchr(key->ptr, '=', (size_t)key->len)) return false;
+    if (!key->len || memchr(buf_data(key), 0, (size_t)key->len) || memchr(buf_data(key), '=', (size_t)key->len)) return false;
     char *k = lsr_cstr(key);
     const char *value = getenv(k);
     free(k);
@@ -99,8 +99,8 @@ static int lsr_open_root(char *path) {
     return fd;
 }
 static lsr_host_result lsr_read_dir(lsr_buf *path) {
-    if (!path->len || path->ptr[0] != '/') return lsr_host_error(3);
-    if (memchr(path->ptr, 0, (size_t)path->len)) {
+    if (!path->len || buf_data(path)[0] != '/') return lsr_host_error(3);
+    if (memchr(buf_data(path), 0, (size_t)path->len)) {
         lsr_host_result r = lsr_host_error(5);
         r.message = lsr_buf_lit("file name contained an unexpected NUL byte", 42);
         return r;
@@ -143,22 +143,22 @@ static lsr_host_result lsr_read_fd(int fd) {
     return r;
 }
 static lsr_host_result lsr_dir_read(lsr_dir **base, lsr_buf *name) {
-    if (name->len && (name->ptr[0] == '/' || memchr(name->ptr, 0, (size_t)name->len) || memchr(name->ptr, '\\', (size_t)name->len))) return lsr_host_error(3);
+    if (name->len && (buf_data(name)[0] == '/' || memchr(buf_data(name), 0, (size_t)name->len) || memchr(buf_data(name), '\\', (size_t)name->len))) return lsr_host_error(3);
     char *relative = lsr_cstr(name);
     size_t *ends = lsr_alloc(((size_t)name->len + 1) * sizeof(size_t));
     size_t depth = 0, len = 0;
     for (size_t start = 0; start < name->len;) {
         size_t end = start;
-        while (end < name->len && name->ptr[end] != '/') end++;
+        while (end < name->len && buf_data(name)[end] != '/') end++;
         size_t n = end - start;
-        if (!n || (n == 1 && name->ptr[start] == '.')) {}
-        else if (n == 2 && name->ptr[start] == '.' && name->ptr[start + 1] == '.') {
+        if (!n || (n == 1 && buf_data(name)[start] == '.')) {}
+        else if (n == 2 && buf_data(name)[start] == '.' && buf_data(name)[start + 1] == '.') {
             if (!depth) { free(relative); free(ends); return lsr_host_error(3); }
             len = ends[--depth];
         } else {
             ends[depth++] = len;
             if (len) relative[len++] = '/';
-            memcpy(relative + len, name->ptr + start, n); len += n;
+            memcpy(relative + len, buf_data(name) + start, n); len += n;
         }
         start = end + 1;
     }

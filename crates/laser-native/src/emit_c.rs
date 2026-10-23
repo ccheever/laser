@@ -423,7 +423,7 @@ impl<'a> Fx<'a> {
             Pat::Int(n) => format!("({access} == {})", self.int_lit(*n, ty)),
             Pat::Bool(v) => format!("({access} == {v})"),
             Pat::Str(s) => format!(
-                "(({access}).len == {} && (!({access}).len || memcmp(({access}).ptr, {}, {}) == 0))",
+                "(({access}).len == {} && (!({access}).len || memcmp(buf_data(&({access})), {}, {}) == 0))",
                 s.len(),
                 c_string(s.as_bytes()),
                 s.len()
@@ -515,6 +515,9 @@ impl<'a> Fx<'a> {
     fn checked(&mut self, place: &Place, check: Check) -> String {
         self.last_check = None;
         let (lvalue, crossings) = self.access(place);
+        if !self.p.reservations {
+            return lvalue;
+        }
         let scoped = self.read_scoped.contains(&place.root);
         for (k, (handle, _)) in crossings.iter().enumerate() {
             if k > 0 {
@@ -569,11 +572,22 @@ impl<'a> Fx<'a> {
             ExprKind::Bool(v) => plain(v.to_string()),
             ExprKind::Unit => plain("0".into()),
             ExprKind::Str(s) => {
-                let lit = format!("lsr_buf_lit({}, {})", c_string(s.as_bytes()), s.len());
+                let lit = format!(
+                    "(lsr_buf){{(uint8_t *){}, {}, 0}}",
+                    c_string(s.as_bytes()),
+                    s.len()
+                );
                 self.temp(&e.ty, &lit)
             }
             ExprKind::Bytes(v) => {
-                let lit = format!("lsr_buf_lit({}, {})", c_string(v), v.len());
+                // Static like strings, never inline: a `bytes.view` points at the
+                // buffer's storage, and inline storage moves with the struct.
+                // @ref LLP 0007#q3-parser-native-performance--2026-10-23 — P51
+                let lit = format!(
+                    "(lsr_buf){{(uint8_t *){}, {}, 0}}",
+                    c_string(v),
+                    v.len()
+                );
                 self.temp(&e.ty, &lit)
             }
             ExprKind::Read(place, Use::Copy) => {
@@ -638,7 +652,12 @@ impl<'a> Fx<'a> {
             ExprKind::ViewOf(inner) => {
                 let p = self.expr(inner).code;
                 let t = self.types.name(&e.ty);
-                self.temp(&e.ty, &format!("({t}){{ ({p})->ptr, ({p})->len }}"))
+                let data = if crate::c_types::is_buf(&inner.ty) {
+                    format!("buf_data({p})")
+                } else {
+                    format!("({p})->ptr")
+                };
+                self.temp(&e.ty, &format!("({t}){{ {data}, ({p})->len }}"))
             }
             ExprKind::Call(f, args) => {
                 let mark = self.reserving(args);
@@ -1119,12 +1138,11 @@ impl<'a> Fx<'a> {
                 let Ty::List(elem) = &args[0].ty else {
                     unreachable!()
                 };
-                let push = format!("push_{}", self.types.fn_name(&args[0].ty));
-                let i = self.fresh("i");
-                let item = self.types.clone_of(elem, &format!("&({other})->ptr[{i}]"));
+                // @ref LLP 0007#q3-parser-native-performance--2026-10-23 — P52: extend consumes its source, including its elements
+                let elem = self.types.name(elem);
                 let _ = writeln!(
                     self.out,
-                    "for (uint64_t {i} = 0; {i} < ({other})->len; {i}++) {push}({xs}, {item});"
+                    "({xs})->ptr = lsr_grow(({xs})->ptr, &({xs})->cap, ({xs})->len + ({other})->len, sizeof({elem}));\nif (({other})->len) memcpy(({xs})->ptr + ({xs})->len, ({other})->ptr, ({other})->len * sizeof({elem}));\n({xs})->len += ({other})->len; ({other})->len = 0;"
                 );
                 plain("0".into())
             }
@@ -1169,7 +1187,7 @@ impl<'a> Fx<'a> {
                 if crate::c_types::is_buf(result) {
                     return self.temp(
                         result,
-                        &format!("lsr_buf_lit((const char *)({v}).ptr, ({v}).len)"),
+                        &format!("copy_buf(&(lsr_buf){{ .ptr = ({v}).ptr, .len = ({v}).len }})"),
                     );
                 }
                 let Ty::List(elem) = result else {
@@ -1188,7 +1206,7 @@ impl<'a> Fx<'a> {
             }
             Builtin::StrBytes | Builtin::BytesToList => {
                 let x = self.expr(&args[0]).code;
-                self.temp(result, &format!("clone_buf({x})"))
+                self.temp(result, &format!("copy_buf({x})"))
             }
             Builtin::BytesFromList => {
                 let x = self.expr(&args[0]);
@@ -1203,7 +1221,7 @@ impl<'a> Fx<'a> {
                 let r = self.temp(result, "{0}");
                 let _ = writeln!(
                     self.out,
-                    "{{ lsr_buf {bytes} = {x}; uint64_t {bad}; if (lsr_utf8({bytes}.ptr, {bytes}.len, &{bad})) {{ {r}.tag = 0; {r}.u.v0.f0 = {bytes}; }} else {{ drop_buf(&{bytes}); {r}.tag = 1; {r}.u.v1.f0.offset = {bad}; }} }}",
+                    "{{ lsr_buf {bytes} = {x}; uint64_t {bad}; if (lsr_utf8(buf_data(&{bytes}), {bytes}.len, &{bad})) {{ lsr_compact_string(&{bytes}); {r}.tag = 0; {r}.u.v0.f0 = {bytes}; }} else {{ drop_buf(&{bytes}); {r}.tag = 1; {r}.u.v1.f0.offset = {bad}; }} }}",
                     r = r.code
                 );
                 r
@@ -1255,7 +1273,7 @@ impl<'a> Fx<'a> {
                 let text = self.expr(&args[1]).code;
                 let _ = writeln!(
                     self.out,
-                    "fwrite(({text})->ptr, 1, (size_t)({text})->len, stdout);"
+                    "fwrite(buf_data({text}), 1, (size_t)({text})->len, stdout);"
                 );
                 plain("0".into())
             }
@@ -1276,7 +1294,7 @@ impl<'a> Fx<'a> {
                 let text = self.temp(&Ty::Bytes, "{0}");
                 let _ = writeln!(
                     self.out,
-                    "lsr_json_print({value}, &{text}); for (uint64_t i = 0; i < {text}.len; i++) push_buf({out}, {text}.ptr[i]);",
+                    "lsr_json_print({value}, &{text}); if (!({out})->len) {{ drop_buf({out}); *({out}) = {text}; memset(&{text}, 0, sizeof {text}); }} else append_buf({out}, {text}.ptr, {text}.len);",
                     text = text.code
                 );
                 plain("0".into())
@@ -1326,6 +1344,12 @@ impl<'a> Fx<'a> {
             Builtin::StrConcat => {
                 let (a, b) = (self.expr(&args[0]).code, self.expr(&args[1]).code);
                 self.temp(result, &format!("lsr_concat({a}, {b})"))
+            }
+            Builtin::StrAppend => {
+                let a = self.expr(&args[0]);
+                let a = self.consume(a);
+                let b = self.expr(&args[1]).code;
+                self.temp(result, &format!("lsr_concat_owned({a}, {b})"))
             }
             Builtin::IntTryFrom(k) => {
                 let x = self.expr(&args[0]).code;
@@ -1400,7 +1424,7 @@ static void lsr_json_print({t} *v, lsr_buf *out) {{
     case 2: {{
         lsr_buf *n = &v->u.v2.f0.f0;
         lsr_number_validate(n);
-        lsr_json_raw(out, (const char *)n->ptr, n->len);
+        lsr_json_raw(out, (const char *)buf_data(n), n->len);
         break;
     }}
     case 3: lsr_json_quote(out, &v->u.v3.f0); break;
