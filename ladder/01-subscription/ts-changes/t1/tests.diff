@@ -1,0 +1,97 @@
+--- /Users/ccheever/projects/laser-loop/ladder/01-subscription/ts/test/client.test.ts	2026-10-23 06:28:20
++++ test/client.test.ts	2026-10-23 06:32:31
+@@ -5,6 +5,7 @@
+   createClient,
+   listenerCount,
+   observe,
++  observeOnce,
+   unsubscribe,
+   write,
+   type Client,
+@@ -215,6 +216,86 @@
+   });
+ });
+ 
++describe("observe once", () => {
++  test("T1a. delivers the first update only, then closes itself", async () => {
++    const { net, console, client, printing } = setup();
++    const sub = observeOnce(client, "/rows", printing("once"));
++    await scheduler.yield();
++    const generation = watchOf(client, "/rows").generation;
++    net.respond(200, "seq=1\nrow=a\n");
++    await scheduler.yield();
++    expect(console.output()).toEqual(["once"]);
++    expect(sub.open).toBe(false);
++    expect(listenerCount(client)).toBe(0);
++
++    // The watch has gone, so the second update has nowhere to land.
++    expect(applyUpdate(client, "/rows", generation, { seq: 2, rows: ["b"] })).toBe(false);
++    expect(console.output()).toEqual(["once"]);
++    expect(net.pending()).toBe(0);
++
++    // Unsubscribing after the self-close is harmless.
++    unsubscribe(sub);
++    expect(listenerCount(client)).toBe(0);
++  });
++
++  test("T1b. a late response after the self-close is fenced", async () => {
++    const { net, console, client, printing } = setup();
++    observeOnce(client, "/rows", printing("once"));
++    await scheduler.yield();
++    expect(net.pending()).toBe(1);
++    const generation = watchOf(client, "/rows").generation;
++    expect(applyUpdate(client, "/rows", generation, { seq: 1, rows: ["a"] })).toBe(true);
++    expect(listenerCount(client)).toBe(0);
++
++    net.respond(200, "seq=2\nrow=late\n");
++    await scheduler.yield();
++    expect(console.output()).toEqual(["once"]);
++    expect(net.pending()).toBe(0);
++  });
++
++  test("T1c. observeOnce on a closed scope fails with Closed", async () => {
++    const { scope, client, printing } = setup();
++    await scope.close();
++    expect(() => observeOnce(client, "/rows", printing("once"))).toThrow(ClosedError);
++    expect(listenerCount(client)).toBe(0);
++  });
++
++  test("T1d. once and ordinary registrations share the first update", async () => {
++    const { net, console, client, printing } = setup();
++    const once = observeOnce(client, "/rows", printing("once"));
++    const always = observe(client, "/rows", printing("always"));
++    await scheduler.yield();
++    net.respond(200, "seq=1\nrow=a\n");
++    await scheduler.yield();
++    expect(console.output()).toEqual(["once", "always"]);
++    expect(once.open).toBe(false);
++    expect(listenerCount(client)).toBe(1);
++
++    net.respond(200, "seq=2\nrow=b\n");
++    await scheduler.yield();
++    expect(console.output()).toEqual(["once", "always", "always"]);
++
++    unsubscribe(always);
++    await drain(net);
++    expect(net.pending()).toBe(0);
++    expect(listenerCount(client)).toBe(0);
++  });
++
++  test("T1e. a re-entrant once-listener is called at most once", async () => {
++    const { net, console, client } = setup();
++    const sub = observeOnce(client, "/rows", () => {
++      console.print("once");
++      applyUpdate(client, "/rows", generation, { seq: 2, rows: ["b"] });
++    });
++    const generation = watchOf(client, "/rows").generation;
++    expect(applyUpdate(client, "/rows", generation, { seq: 1, rows: ["a"] })).toBe(true);
++    expect(console.output()).toEqual(["once"]);
++    expect(sub.open).toBe(false);
++    await drain(net);
++    expect(net.pending()).toBe(0);
++  });
++});
++
+ describe("writes", () => {
+   test("10. committed write records pending state until the reply", async () => {
+     const { scope, net, client } = setup();
