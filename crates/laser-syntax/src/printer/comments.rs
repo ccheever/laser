@@ -451,8 +451,20 @@ pub(super) fn preserve(
                 }
             } else if let Some(index) = after {
                 let position = canonical[index].span.start as usize;
-                let start = line_start(&printed, position);
+                let mut start = line_start(&printed, position);
                 if printed[start..position].trim().is_empty() {
+                    // An own-line comment before an item goes above the item's
+                    // attribute lines, generated `#[id]` included, so a file's
+                    // leading `//!` directives stay first.
+                    while start > 0 {
+                        let prev_start = line_start(&printed, start - 1);
+                        let prev = printed[prev_start..start].trim();
+                        if prev.starts_with("#[") && prev.ends_with(']') {
+                            start = prev_start;
+                        } else {
+                            break;
+                        }
+                    }
                     let pad = indentation(&printed, start);
                     insertions
                         .entry(start)
@@ -537,7 +549,7 @@ mod tests {
         );
 
         let first = print_file_with_source(&file, &source);
-        assert!(first.contains("\n// keep\n"), "{first}");
+        assert!(first.starts_with("// keep\n") || first.contains("\n// keep\n"), "{first}");
         super::super::tests::invariants::assert_preserved(&source, &first);
     }
 
