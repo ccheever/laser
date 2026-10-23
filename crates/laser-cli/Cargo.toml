@@ -14,3 +14,4 @@ laser-core.workspace = true
 laser-syntax.workspace = true
 laser-sema.workspace = true
 laser-pilot.workspace = true
+laser-native.workspace = true

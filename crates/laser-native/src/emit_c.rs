@@ -1,0 +1,839 @@
+//! C lowering of the native IR. Expressions flatten into temporaries so that
+//! evaluation is left to right as in Pilot, including which of two traps
+//! fires first. Owned temporaries drop at the end of their statement unless a
+//! consumer takes them; owned locals drop at block exit and on every jump.
+//! @ref LLP 0001.004#2-native — C lowering, the standalone native route
+
+use crate::{
+    c_types::{Types, primitive, variants},
+    ir::*,
+};
+use std::fmt::Write;
+
+const RUNTIME: &str = include_str!("runtime.h");
+
+/// The whole program; `main` selects `fn main` over the test harness.
+pub fn emit(p: &Program, main: bool) -> String {
+    let mut types = Types::default();
+    let mut protos = String::new();
+    let mut bodies = String::new();
+    for f in &p.functions {
+        let mut fx = Fx::new(p, &mut types, &f.locals, Some(f.ret.clone()));
+        let sig = fx.signature(f);
+        let _ = writeln!(protos, "{sig};");
+        bodies.push_str(&fx.function(f, &sig));
+    }
+    for (i, t) in p.tests.iter().enumerate() {
+        let mut fx = Fx::new(p, &mut types, &t.locals, None);
+        fx.out.push_str(&format!("static void t_{i}(void) "));
+        fx.block_into(&t.body, None);
+        bodies.push_str(&fx.out);
+    }
+    let defs = types.emit(p);
+    let mut out = String::from(RUNTIME);
+    out.push_str(&defs);
+    out.push_str(&protos);
+    out.push_str(&bodies);
+    if let Some(f) = p.main.filter(|_| main) {
+        let _ = writeln!(
+            out,
+            "int main(void) {{\n    f_{}(0);\n    fflush(stdout);\n    return 0;\n}}",
+            p.functions[f].name
+        );
+        return out;
+    }
+    out.push_str("static const char *lsr_names[] = {");
+    for t in &p.tests {
+        let _ = write!(out, "{}, ", c_string(t.name.as_bytes()));
+    }
+    out.push_str("0};\nstatic void (*lsr_tests[])(void) = {");
+    for i in 0..p.tests.len() {
+        let _ = write!(out, "t_{i}, ");
+    }
+    let _ = write!(
+        out,
+        "0}};\nint main(int argc, char **argv) {{\n    int n = {};\n    if (argc > 1 && strcmp(argv[1], \"--list\") == 0) {{\n        for (int i = 0; i < n; i++) printf(\"%s\\n\", lsr_names[i]);\n    }} else if (argc > 1) {{\n        long i = strtol(argv[1], 0, 10);\n        if (i < 0 || i >= n) return 2;\n        lsr_tests[i]();\n        fprintf(stderr, \"{{\\\"status\\\":\\\"passed\\\"}}\\n\");\n    }} else {{\n        for (int i = 0; i < n; i++) lsr_tests[i]();\n    }}\n    return 0;\n}}\n",
+        p.tests.len()
+    );
+    out
+}
+
+/// A C string literal with every byte outside `[A-Za-z0-9 ]` escaped in octal.
+fn c_string(bytes: &[u8]) -> String {
+    let mut s = String::from("\"");
+    for b in bytes {
+        if b.is_ascii_alphanumeric() || *b == b' ' {
+            s.push(*b as char);
+        } else {
+            let _ = write!(s, "\\{b:03o}");
+        }
+    }
+    s.push('"');
+    s
+}
+
+enum Frame {
+    /// Owned values to drop, innermost last.
+    Scope(Vec<(String, Ty)>),
+    Loop {
+        label: Option<String>,
+        brk: String,
+        cont: String,
+    },
+}
+
+/// A lowered expression: C code for its value, and whether that code names an
+/// owned temporary registered for drop.
+struct Op {
+    code: String,
+    temp: bool,
+}
+
+struct Fx<'a> {
+    p: &'a Program,
+    types: &'a mut Types,
+    locals: &'a [Local],
+    /// None inside a test body.
+    ret: Option<Ty>,
+    out: String,
+    frames: Vec<Frame>,
+    next: usize,
+}
+
+impl<'a> Fx<'a> {
+    fn new(p: &'a Program, types: &'a mut Types, locals: &'a [Local], ret: Option<Ty>) -> Self {
+        Fx {
+            p,
+            types,
+            locals,
+            ret,
+            out: String::new(),
+            frames: vec![],
+            next: 0,
+        }
+    }
+
+    fn fresh(&mut self, prefix: &str) -> String {
+        self.next += 1;
+        format!("{prefix}{}", self.next)
+    }
+
+    fn local(&self, l: LocalId) -> String {
+        format!("l{l}_{}", self.locals[l].name)
+    }
+
+    fn signature(&mut self, f: &Function) -> String {
+        let params: Vec<_> = f
+            .params
+            .iter()
+            .map(|l| {
+                let local = &self.locals[*l];
+                let t = self.types.name(&local.ty);
+                match local.hold {
+                    Hold::Owned => format!("{t} {}", self.local(*l)),
+                    Hold::Ref | Hold::MutRef => format!("{t} *{}", self.local(*l)),
+                }
+            })
+            .collect();
+        let ret = self.types.name(&f.ret);
+        let params = if params.is_empty() {
+            "void".into()
+        } else {
+            params.join(", ")
+        };
+        format!("static {ret} f_{}({params})", f.name)
+    }
+
+    fn function(&mut self, f: &Function, sig: &str) -> String {
+        let owned: Vec<_> = f
+            .params
+            .iter()
+            .filter(|l| self.locals[**l].hold == Hold::Owned && !primitive(&self.locals[**l].ty))
+            .map(|l| (self.local(*l), self.locals[*l].ty.clone()))
+            .collect();
+        let ret = self.types.name(&f.ret);
+        let _ = writeln!(self.out, "{sig} {{\n{ret} r = {{0}};");
+        self.frames.push(Frame::Scope(owned));
+        self.block_into(&f.body, Some("r"));
+        self.pop_scope();
+        self.out.push_str("return r;\n}\n");
+        std::mem::take(&mut self.out)
+    }
+
+    // --- frames -----------------------------------------------------------
+
+    fn register(&mut self, name: &str, ty: &Ty) {
+        if primitive(ty) || matches!(ty, Ty::View(_) | Ty::Utf8Error) {
+            return;
+        }
+        for frame in self.frames.iter_mut().rev() {
+            if let Frame::Scope(items) = frame {
+                items.push((name.to_string(), ty.clone()));
+                return;
+            }
+        }
+    }
+
+    fn drops(&mut self, items: &[(String, Ty)]) -> String {
+        let mut s = String::new();
+        for (name, ty) in items.iter().rev() {
+            s.push_str(&self.types.drop_of(ty, &format!("&{name}")));
+        }
+        s
+    }
+
+    fn pop_scope(&mut self) {
+        if let Some(Frame::Scope(items)) = self.frames.pop() {
+            let drops = self.drops(&items);
+            if !drops.is_empty() {
+                self.out.push_str(&drops);
+                self.out.push('\n');
+            }
+        }
+    }
+
+    /// Drops for every scope above frame `keep` (exclusive), innermost first.
+    fn unwind(&mut self, keep: usize) -> String {
+        let items: Vec<_> = self.frames[keep..]
+            .iter()
+            .rev()
+            .filter_map(|f| match f {
+                Frame::Scope(items) => Some(items.clone()),
+                _ => None,
+            })
+            .collect();
+        items.iter().map(|i| self.drops(i)).collect()
+    }
+
+    /// Takes ownership of an operand's value: its temporary no longer drops.
+    fn consume(&mut self, op: Op) -> String {
+        if op.temp {
+            for frame in self.frames.iter_mut().rev() {
+                if let Frame::Scope(items) = frame {
+                    if let Some(i) = items.iter().position(|(n, _)| *n == op.code) {
+                        items.remove(i);
+                        break;
+                    }
+                }
+            }
+        }
+        op.code
+    }
+
+    fn temp(&mut self, ty: &Ty, init: &str) -> Op {
+        let name = self.fresh("x");
+        let t = self.types.name(ty);
+        let _ = writeln!(self.out, "{t} {name} = {init};");
+        self.register(&name, ty);
+        Op {
+            temp: !primitive(ty) && !matches!(ty, Ty::View(_) | Ty::Utf8Error),
+            code: name,
+        }
+    }
+
+    /// Runs `f` as one statement: its temporaries drop when it ends.
+    fn statement(&mut self, f: impl FnOnce(&mut Self)) {
+        self.frames.push(Frame::Scope(vec![]));
+        f(self);
+        self.pop_scope();
+    }
+
+    // --- blocks and statements ----------------------------------------------
+
+    fn block_into(&mut self, b: &Block, dest: Option<&str>) {
+        self.out.push_str("{\n");
+        self.frames.push(Frame::Scope(vec![]));
+        for stmt in &b.stmts {
+            self.stmt(stmt);
+        }
+        if let Some(tail) = &b.tail {
+            self.statement(|s| {
+                let op = s.expr(tail);
+                match dest {
+                    Some(d) if tail.ty != Ty::Never => {
+                        let v = s.consume(op);
+                        let _ = writeln!(s.out, "{d} = {v};");
+                    }
+                    _ => {
+                        let _ = writeln!(s.out, "(void){};", op.code);
+                    }
+                }
+            });
+        }
+        self.pop_scope();
+        self.out.push_str("}\n");
+    }
+
+    fn stmt(&mut self, stmt: &Stmt) {
+        match stmt {
+            Stmt::Let(pat, init) => {
+                let mut bound = vec![];
+                self.statement(|s| {
+                    let op = s.expr(init);
+                    let value = s.consume(op);
+                    let holder = s.fresh("v");
+                    let t = s.types.name(&init.ty);
+                    let _ = writeln!(s.out, "{t} {holder} = {value};");
+                    s.register(&holder, &init.ty);
+                    s.bind(pat, &holder, &init.ty, &mut bound);
+                });
+                for (name, ty) in bound {
+                    self.register(&name, &ty);
+                }
+            }
+            Stmt::Assign(place, value) => self.statement(|s| {
+                let op = s.expr(value);
+                let v = s.consume(op);
+                let dst = s.place(place);
+                let drop = s.types.drop_of(&place.ty, &format!("&({dst})"));
+                let _ = writeln!(s.out, "{drop} {dst} = {v};");
+            }),
+            Stmt::Expr(e) => self.statement(|s| {
+                let op = s.expr(e);
+                let _ = writeln!(s.out, "(void){};", op.code);
+            }),
+            Stmt::Assert(e) => self.statement(|s| {
+                let op = s.expr(e);
+                let _ = writeln!(s.out, "if (!({})) lsr_assert_failed();", op.code);
+            }),
+        }
+    }
+
+    /// Declares a pattern's bindings from the value at C lvalue `access`.
+    /// Owned bindings move out and zero their source; the caller registers
+    /// them once the enclosing statement's temporaries are gone.
+    fn bind(&mut self, pat: &Pat, access: &str, ty: &Ty, bound: &mut Vec<(String, Ty)>) {
+        match pat {
+            Pat::Bind(l) => {
+                let name = self.local(*l);
+                let t = self.types.name(ty);
+                match self.locals[*l].hold {
+                    Hold::Owned if primitive(ty) => {
+                        let _ = writeln!(self.out, "{t} {name} = {access};");
+                    }
+                    Hold::Owned => {
+                        let _ = writeln!(
+                            self.out,
+                            "{t} {name} = {access}; memset(&({access}), 0, sizeof({t}));"
+                        );
+                        bound.push((name, ty.clone()));
+                    }
+                    Hold::Ref | Hold::MutRef => {
+                        let _ = writeln!(self.out, "{t} *{name} = &({access});");
+                    }
+                }
+            }
+            Pat::Tuple(ps) => {
+                let Ty::Tuple(ts) = ty else { return };
+                for (i, (p, t)) in ps.iter().zip(ts).enumerate() {
+                    self.bind(p, &format!("{access}.f{i}"), t, bound);
+                }
+            }
+            Pat::Variant(v, ps) => {
+                let payload = variants(ty, self.p)[*v].clone();
+                for (j, (p, t)) in ps.iter().zip(&payload).enumerate() {
+                    self.bind(p, &format!("{access}.u.v{v}.f{j}"), t, bound);
+                }
+            }
+            Pat::Wild | Pat::Int(_) | Pat::Bool(_) | Pat::Range(..) => {}
+        }
+    }
+
+    /// The C condition under which `pat` matches the value at `access`.
+    fn test(&mut self, pat: &Pat, access: &str, ty: &Ty) -> String {
+        match pat {
+            Pat::Wild | Pat::Bind(_) => "1".into(),
+            Pat::Int(n) => format!("({access} == {})", self.int_lit(*n, ty)),
+            Pat::Bool(v) => format!("({access} == {v})"),
+            Pat::Range(lo, hi, inclusive) => format!(
+                "({access} >= {} && {access} {} {})",
+                self.int_lit(*lo, ty),
+                if *inclusive { "<=" } else { "<" },
+                self.int_lit(*hi, ty)
+            ),
+            Pat::Tuple(ps) => {
+                let Ty::Tuple(ts) = ty else { return "1".into() };
+                let parts: Vec<_> = ps
+                    .iter()
+                    .zip(ts)
+                    .enumerate()
+                    .map(|(i, (p, t))| self.test(p, &format!("{access}.f{i}"), t))
+                    .collect();
+                format!("({})", parts.join(" && "))
+            }
+            Pat::Variant(v, ps) => {
+                let payload = variants(ty, self.p)[*v].clone();
+                let mut parts = vec![format!("{access}.tag == {v}")];
+                for (j, (p, t)) in ps.iter().zip(&payload).enumerate() {
+                    parts.push(self.test(p, &format!("{access}.u.v{v}.f{j}"), t));
+                }
+                format!("({})", parts.join(" && "))
+            }
+        }
+    }
+
+    fn int_lit(&mut self, n: i128, ty: &Ty) -> String {
+        let t = self.types.name(ty);
+        if n == i64::MIN as i128 {
+            "INT64_MIN".into()
+        } else if n > i64::MAX as i128 {
+            format!("(({t}){n}ULL)")
+        } else {
+            format!("(({t}){n}LL)")
+        }
+    }
+
+    /// A C lvalue for the place; index operands are evaluated first.
+    fn place(&mut self, place: &Place) -> String {
+        let mut s = match self.locals[place.root].hold {
+            Hold::Owned => self.local(place.root),
+            Hold::Ref | Hold::MutRef => format!("(*{})", self.local(place.root)),
+        };
+        for proj in &place.proj {
+            s = match proj {
+                Proj::Index(i) => {
+                    let i = self.expr(i).code;
+                    format!("{s}.ptr[lsr_index({i}, {s}.len)]")
+                }
+                Proj::TupleField(n) => format!("{s}.f{n}"),
+            };
+        }
+        s
+    }
+
+    // --- expressions ----------------------------------------------------------
+
+    fn expr(&mut self, e: &Expr) -> Op {
+        let plain = |code: String| Op { code, temp: false };
+        match &e.kind {
+            ExprKind::Int(n) => plain(self.int_lit(*n, &e.ty)),
+            ExprKind::Bool(v) => plain(v.to_string()),
+            ExprKind::Unit => plain("0".into()),
+            ExprKind::Str(s) => {
+                let lit = format!("lsr_buf_lit({}, {})", c_string(s.as_bytes()), s.len());
+                self.temp(&e.ty, &lit)
+            }
+            ExprKind::Read(place, Use::Copy) => {
+                let p = self.place(place);
+                self.temp(&e.ty, &p)
+            }
+            ExprKind::Read(place, Use::Move) => {
+                let p = self.place(place);
+                let op = self.temp(&e.ty, &p);
+                let _ = writeln!(self.out, "memset(&({p}), 0, sizeof({}));", op.code);
+                op
+            }
+            ExprKind::Read(place, Use::Clone) => {
+                let p = self.place(place);
+                let init = self.types.clone_of(&e.ty, &format!("&({p})"));
+                self.temp(&e.ty, &init)
+            }
+            ExprKind::Borrow(place) | ExprKind::BorrowMut(place) => {
+                let p = self.place(place);
+                plain(format!("(&({p}))"))
+            }
+            ExprKind::BorrowTemp(value) => {
+                let op = self.expr(value);
+                let op = if op.temp {
+                    op
+                } else {
+                    let v = op.code;
+                    self.temp(&value.ty, &v)
+                };
+                plain(format!("(&{})", op.code))
+            }
+            ExprKind::ViewOf(inner) => {
+                let p = self.expr(inner).code;
+                let t = self.types.name(&e.ty);
+                self.temp(&e.ty, &format!("({t}){{ ({p})->ptr, ({p})->len }}"))
+            }
+            ExprKind::Call(f, args) => {
+                let args: Vec<_> = args
+                    .iter()
+                    .map(|a| {
+                        let op = self.expr(a);
+                        self.consume(op)
+                    })
+                    .collect();
+                let call = format!("f_{}({})", self.p.functions[*f].name, args.join(", "));
+                self.temp(&e.ty, &call)
+            }
+            ExprKind::Builtin(op, args) => self.builtin(*op, &e.ty, args),
+            ExprKind::Variant(v, payload) => {
+                let values: Vec<_> = payload
+                    .iter()
+                    .map(|x| {
+                        let op = self.expr(x);
+                        self.consume(op)
+                    })
+                    .collect();
+                let op = self.temp(&e.ty, "{0}");
+                let _ = write!(self.out, "{}.tag = {v};", op.code);
+                for (j, value) in values.iter().enumerate() {
+                    let _ = write!(self.out, " {}.u.v{v}.f{j} = {value};", op.code);
+                }
+                self.out.push('\n');
+                op
+            }
+            ExprKind::Tuple(xs) => {
+                let values: Vec<_> = xs
+                    .iter()
+                    .map(|x| {
+                        let op = self.expr(x);
+                        self.consume(op)
+                    })
+                    .collect();
+                let op = self.temp(&e.ty, "{0}");
+                for (i, value) in values.iter().enumerate() {
+                    let _ = writeln!(self.out, "{}.f{i} = {value};", op.code);
+                }
+                op
+            }
+            ExprKind::List(xs) => {
+                let list = self.temp(&e.ty, "{0}");
+                let push = format!("push_{}", self.types.fn_name(&e.ty));
+                for x in xs {
+                    let op = self.expr(x);
+                    let v = self.consume(op);
+                    let _ = writeln!(self.out, "{push}(&{}, {v});", list.code);
+                }
+                list
+            }
+            ExprKind::Arith(op, k, a, b) => {
+                let (a, b) = (self.expr(a).code, self.expr(b).code);
+                let f = match op {
+                    ArithOp::Add => "add",
+                    ArithOp::Sub => "sub",
+                    ArithOp::Mul => "mul",
+                    ArithOp::Div => "div",
+                    ArithOp::Rem => "rem",
+                    ArithOp::BitAnd => "and",
+                    ArithOp::BitOr => "or",
+                    ArithOp::BitXor => "xor",
+                    ArithOp::Shl => "shl",
+                    ArithOp::Shr => "shr",
+                };
+                self.temp(&e.ty, &format!("k_{}_{f}({a}, {b})", k.name()))
+            }
+            ExprKind::Compare(op, a, b) => {
+                let operand = a.ty.clone();
+                let (a, b) = (self.expr(a).code, self.expr(b).code);
+                let code = if primitive(&operand) {
+                    let op = match op {
+                        CmpOp::Eq => "==",
+                        CmpOp::Ne => "!=",
+                        CmpOp::Lt => "<",
+                        CmpOp::Le => "<=",
+                        CmpOp::Gt => ">",
+                        CmpOp::Ge => ">=",
+                    };
+                    format!("({a} {op} {b})")
+                } else {
+                    match op {
+                        CmpOp::Eq => self.types.eq_of(&operand, &a, &b),
+                        CmpOp::Ne => format!("!{}", self.types.eq_of(&operand, &a, &b)),
+                        _ => {
+                            let rel = match op {
+                                CmpOp::Lt => "<",
+                                CmpOp::Le => "<=",
+                                CmpOp::Gt => ">",
+                                _ => ">=",
+                            };
+                            format!("({} {rel} 0)", self.types.cmp_of(&operand, &a, &b))
+                        }
+                    }
+                };
+                self.temp(&Ty::Bool, &code)
+            }
+            ExprKind::And(a, b) | ExprKind::Or(a, b) => {
+                let first = self.expr(a).code;
+                let result = self.temp(&Ty::Bool, &first);
+                let guard = if matches!(e.kind, ExprKind::And(..)) { "" } else { "!" };
+                let _ = writeln!(self.out, "if ({guard}{}) {{", result.code);
+                let name = result.code.clone();
+                self.statement(|s| {
+                    let second = s.expr(b).code;
+                    let _ = writeln!(s.out, "{name} = {second};");
+                });
+                self.out.push_str("}\n");
+                result
+            }
+            ExprKind::Not(a) => {
+                let a = self.expr(a).code;
+                self.temp(&Ty::Bool, &format!("!{a}"))
+            }
+            ExprKind::Neg(k, a) => {
+                let a = self.expr(a).code;
+                self.temp(&e.ty, &format!("k_{}_neg({a})", k.name()))
+            }
+            ExprKind::Cast(k, a) => {
+                let a = self.expr(a).code;
+                self.temp(&e.ty, &format!("k_{}_fit((lsr_wide)({a}))", k.name()))
+            }
+            ExprKind::If(c, then, else_) => {
+                let c = self.expr(c).code;
+                let result = self.temp(&e.ty, "{0}");
+                let dest = (e.ty != Ty::Unit).then(|| result.code.clone());
+                let _ = write!(self.out, "if ({c}) ");
+                self.block_into(then, dest.as_deref());
+                if let Some(f) = else_ {
+                    self.out.push_str("else ");
+                    self.block_into(f, dest.as_deref());
+                }
+                result
+            }
+            ExprKind::Match(scrutinee, arms) => self.match_(e, scrutinee, arms),
+            ExprKind::Block(b) => {
+                let result = self.temp(&e.ty, "{0}");
+                let dest = (e.ty != Ty::Unit).then(|| result.code.clone());
+                self.block_into(b, dest.as_deref());
+                result
+            }
+            ExprKind::While(label, c, body) => {
+                let (brk, cont) = self.open_loop(label);
+                let go = self.fresh("go");
+                let _ = writeln!(self.out, "for (;;) {{\nbool {go};\n{{");
+                self.statement(|s| {
+                    let c = s.expr(c).code;
+                    let _ = writeln!(s.out, "{go} = {c};");
+                });
+                let _ = writeln!(self.out, "}}\nif (!{go}) goto {brk};");
+                self.block_into(body, None);
+                let _ = writeln!(self.out, "{cont}: ;\n}}\n{brk}: ;");
+                self.frames.pop();
+                plain("0".into())
+            }
+            ExprKind::Loop(label, body) => {
+                let (brk, cont) = self.open_loop(label);
+                self.out.push_str("for (;;) ");
+                self.out.push_str("{\n");
+                self.block_into(body, None);
+                let _ = writeln!(self.out, "{cont}: ;\n}}\n{brk}: ;");
+                self.frames.pop();
+                plain("0".into())
+            }
+            ExprKind::ForRange(label, l, lo, hi, inclusive, body) => {
+                let (lo, hi) = (self.expr(lo).code, self.expr(hi).code);
+                let (brk, cont) = self.open_loop(label);
+                let t = self.types.name(&self.locals[*l].ty);
+                let i = self.local(*l);
+                let last = self.fresh("last");
+                let (test, end) = if *inclusive {
+                    ("<=", hi.clone())
+                } else {
+                    ("<", format!("{hi} - 1"))
+                };
+                let _ = writeln!(
+                    self.out,
+                    "if ({lo} {test} {hi}) {{\n{t} {last} = {end};\nfor ({t} {i} = {lo};; {i}++) {{"
+                );
+                self.block_into(body, None);
+                let _ = writeln!(self.out, "{cont}: ;\nif ({i} == {last}) break;\n}}\n}}\n{brk}: ;");
+                self.frames.pop();
+                plain("0".into())
+            }
+            // An owned source loses each element as the binding moves it out;
+            // its buffer drops with the statement.
+            ExprKind::ForEach(label, pat, source, _, body) => {
+                let elem = match &source.ty {
+                    Ty::List(t) | Ty::View(t) => (**t).clone(),
+                    _ => Ty::Unit,
+                };
+                let src = self.expr(source).code;
+                let (brk, cont) = self.open_loop(label);
+                let i = self.fresh("i");
+                let _ = writeln!(self.out, "for (uint64_t {i} = 0; {i} < {src}.len; {i}++) {{");
+                self.frames.push(Frame::Scope(vec![]));
+                let mut bound = vec![];
+                let access = format!("{src}.ptr[{i}]");
+                self.bind(pat, &access, &elem, &mut bound);
+                for (name, ty) in bound {
+                    self.register(&name, &ty);
+                }
+                self.block_into(body, None);
+                self.pop_scope();
+                let _ = writeln!(self.out, "{cont}: ;\n}}\n{brk}: ;");
+                self.frames.pop();
+                plain("0".into())
+            }
+            ExprKind::Return(value) => {
+                let v = value.as_ref().map(|v| {
+                    let op = self.expr(v);
+                    self.consume(op)
+                });
+                let unwind = self.unwind(0);
+                match (&self.ret, v) {
+                    (None, _) => {
+                        let _ = writeln!(self.out, "{unwind} return;");
+                    }
+                    (Some(_), Some(v)) => {
+                        let t = self.types.name(&self.ret.clone().unwrap());
+                        let rv = self.fresh("rv");
+                        let _ = writeln!(self.out, "{{ {t} {rv} = {v}; {unwind} return {rv}; }}");
+                    }
+                    (Some(_), None) => {
+                        let _ = writeln!(self.out, "{unwind} return 0;");
+                    }
+                }
+                plain("0".into())
+            }
+            ExprKind::Break(label) | ExprKind::Continue(label) => {
+                let is_break = matches!(e.kind, ExprKind::Break(_));
+                let target = self.frames.iter().rposition(|f| match f {
+                    Frame::Loop { label: l, .. } => label.is_none() || l == label,
+                    _ => false,
+                });
+                if let Some(index) = target {
+                    let Frame::Loop { brk, cont, .. } = &self.frames[index] else {
+                        unreachable!()
+                    };
+                    let goto = if is_break { brk.clone() } else { cont.clone() };
+                    let unwind = self.unwind(index + 1);
+                    let _ = writeln!(self.out, "{{ {unwind} goto {goto}; }}");
+                }
+                plain("0".into())
+            }
+        }
+    }
+
+    fn open_loop(&mut self, label: &Option<String>) -> (String, String) {
+        let brk = self.fresh("brk");
+        let cont = self.fresh("cont");
+        self.frames.push(Frame::Loop {
+            label: label.clone(),
+            brk: brk.clone(),
+            cont: cont.clone(),
+        });
+        (brk, cont)
+    }
+
+    fn match_(&mut self, e: &Expr, scrutinee: &Expr, arms: &[Arm]) -> Op {
+        let ty = scrutinee.ty.clone();
+        let op = self.expr(scrutinee);
+        let access = if matches!(
+            scrutinee.kind,
+            ExprKind::Borrow(_) | ExprKind::BorrowTemp(_)
+        ) {
+            let t = self.types.name(&ty);
+            let s = self.fresh("s");
+            let _ = writeln!(self.out, "{t} *{s} = {};", op.code);
+            format!("(*{s})")
+        } else {
+            op.code
+        };
+        let result = self.temp(&e.ty, "{0}");
+        let dest = (e.ty != Ty::Unit).then(|| result.code.clone());
+        self.out.push_str("do {\n");
+        for arm in arms {
+            let test = self.test(&arm.pat, &access, &ty);
+            let _ = writeln!(self.out, "if ({test}) {{");
+            self.frames.push(Frame::Scope(vec![]));
+            let mut bound = vec![];
+            self.bind(&arm.pat, &access, &ty, &mut bound);
+            for (name, t) in bound {
+                self.register(&name, &t);
+            }
+            let body = &arm.body;
+            self.statement(|s| {
+                let op = s.expr(body);
+                match &dest {
+                    Some(d) if body.ty != Ty::Never => {
+                        let v = s.consume(op);
+                        let _ = writeln!(s.out, "{d} = {v};");
+                    }
+                    _ => {
+                        let _ = writeln!(s.out, "(void){};", op.code);
+                    }
+                }
+            });
+            self.pop_scope();
+            self.out.push_str("break;\n}\n");
+        }
+        self.out
+            .push_str("lsr_trap(\"E_UNREACHABLE\", \"no match arm applied\");\n} while (0);\n");
+        result
+    }
+
+    fn builtin(&mut self, op: Builtin, result: &Ty, args: &[Expr]) -> Op {
+        let plain = |code: String| Op { code, temp: false };
+        match op {
+            Builtin::ListEmpty => self.temp(result, "{0}"),
+            Builtin::ListPush => {
+                let list = self.expr(&args[0]).code;
+                let item = self.expr(&args[1]);
+                let item = self.consume(item);
+                let f = self.types.fn_name(&args[0].ty);
+                let _ = writeln!(self.out, "push_{f}({list}, {item});");
+                plain("0".into())
+            }
+            Builtin::Len => {
+                let x = self.expr(&args[0]).code;
+                let len = if matches!(args[0].ty, Ty::View(_)) && !is_ref(&args[0]) {
+                    format!("({x}).len")
+                } else {
+                    format!("({x})->len")
+                };
+                self.temp(result, &len)
+            }
+            Builtin::StrBytes | Builtin::BytesToList => {
+                let x = self.expr(&args[0]).code;
+                self.temp(result, &format!("clone_buf({x})"))
+            }
+            Builtin::BytesFromList => {
+                let x = self.expr(&args[0]);
+                let x = self.consume(x);
+                self.temp(result, &x)
+            }
+            Builtin::StrFromUtf8 => {
+                let x = self.expr(&args[0]);
+                let x = self.consume(x);
+                let bytes = self.fresh("b");
+                let bad = self.fresh("bad");
+                let r = self.temp(result, "{0}");
+                let _ = writeln!(
+                    self.out,
+                    "{{ lsr_buf {bytes} = {x}; uint64_t {bad}; if (lsr_utf8({bytes}.ptr, {bytes}.len, &{bad})) {{ {r}.tag = 0; {r}.u.v0.f0 = {bytes}; }} else {{ drop_buf(&{bytes}); {r}.tag = 1; {r}.u.v1.f0.offset = {bad}; }} }}",
+                    r = r.code
+                );
+                r
+            }
+            Builtin::IsNone | Builtin::IsSome => {
+                let x = self.expr(&args[0]).code;
+                let tag = if op == Builtin::IsNone { 0 } else { 1 };
+                self.temp(&Ty::Bool, &format!("(({x})->tag == {tag})"))
+            }
+            Builtin::Clone => {
+                let x = self.expr(&args[0]).code;
+                let init = self.types.clone_of(result, &x);
+                self.temp(result, &init)
+            }
+            Builtin::Print => {
+                let text = self.expr(&args[1]).code;
+                let _ = writeln!(self.out, "fwrite(({text})->ptr, 1, (size_t)({text})->len, stdout);");
+                plain("0".into())
+            }
+            Builtin::IntToString => {
+                let x = self.expr(&args[0]).code;
+                let signed = matches!(&args[0].ty, Ty::Int(k) if k.is_signed());
+                let init = if signed {
+                    format!("lsr_signed_text((long long)({x}))")
+                } else {
+                    format!("lsr_unsigned_text((unsigned long long)({x}))")
+                };
+                self.temp(result, &init)
+            }
+            Builtin::StrConcat => {
+                let (a, b) = (self.expr(&args[0]).code, self.expr(&args[1]).code);
+                self.temp(result, &format!("lsr_concat({a}, {b})"))
+            }
+        }
+    }
+}
+
+fn is_ref(e: &Expr) -> bool {
+    matches!(
+        e.kind,
+        ExprKind::Borrow(_) | ExprKind::BorrowTemp(_) | ExprKind::BorrowMut(_)
+    )
+}
+

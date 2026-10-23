@@ -7,6 +7,7 @@ name = "laser-cli"
 version = "0.0.1"
 dependencies = [
  "laser-core",
+ "laser-native",
  "laser-pilot",
  "laser-sema",
  "laser-syntax",
@@ -15,6 +16,15 @@ dependencies = [
 [[package]]
 name = "laser-core"
 version = "0.0.1"
+
+[[package]]
+name = "laser-native"
+version = "0.0.1"
+dependencies = [
+ "laser-core",
+ "laser-sema",
+ "laser-syntax",
+]
 
 [[package]]
 name = "laser-pilot"

@@ -481,6 +481,131 @@ hash; the store or partition reservation of LLP 0001.006 §2; measurement of
 first-touch reservations against a frozen snapshot at exact2's scene sizes;
 everything in the earlier "not planned" lists.
 
+## Pilot profiling pass — 2026-10-22
+
+[observed] ccheever asked for one bounded profiling pass before native work.
+The five examples finish in under 100 ms each, so the pass used scaling
+workloads in a scratch package: the key encoder round-tripping 3N values,
+and a log scan that seeds a fake directory with 4N lines, decodes, splits,
+classifies, and counts them in a `HashMap`. Release build, `laser test`
+`elapsed_ms`, before → after:
+
+| Workload | Before | After |
+|---|---|---|
+| key encoder, N = 25 | 487 ms | 41 ms |
+| key encoder, N = 100 | 7,286 ms | 95 ms |
+| key encoder, N = 250 | 41,217 ms | 224 ms |
+| key encoder, N = 1,000 / 4,000 | not run | 784 / 2,670 ms |
+| log scan, 4,000 lines | 2,657 ms | 229 ms |
+| log scan, 64,000 lines | not run | 3.7–4.2 s |
+| examples (each) | 32–151 ms | 28–146 ms |
+
+[observed] Every cost was interpreter overhead in copying or root tracking,
+not application work, and each grew with heap size. Pilot `Value` lists are
+`Vec<Value>`, so each defect copied a whole collection per operation:
+`Heap::inspect_place` cloned a place's root before projecting, so `xs[i]`
+copied `xs`; `release_dead_views` read and walked every frame of every task
+after every statement even with no view loans outstanding; a builtin method
+call copied its receiver four to six times (receiver read, argument
+collection, two constructor lookups that also formatted every user enum
+variant, the intrinsic tuple, write-back); `reserve_checked` and `Heap::take`
+copied to validate; `view.len` materialized its range; `ensure_initialized`
+walked every value read; assertion captures snapshotted after their 256-entry
+cap. Fixes keep observable behavior, reservation ids, and trap codes:
+by-reference projection (`Heap::with_place`), an early return when no view
+loans exist, moved instead of cloned operands, constructor resolution apart
+from construction, a heap flag that skips the hole walk until the first
+partial move, and receivers lent out of their place for in-place mutators
+and pure length/element readers (`builtins::in_place`, `reads_in_place`)
+and given back after the call. The 566 workspace tests and the conformance
+goldens pass unchanged; `lending_tests` covers the lent paths.
+
+[observed] A second shape, 5,000 iterations of encoding and decoding two
+values from `main`, is linear but slow: 5.2 s of CPU before the pass, 1.25 s
+after (about 250 µs per iteration). Its profile is allocation spread across
+name-keyed environment lookups, `Tables` hashing, and per-call setup; two
+exact fixes landed (function bodies behind `Arc` instead of cloned per call,
+and no name allocation for one-segment paths). The remainder is the
+tree-walking design — names resolved through string-keyed frames at every
+use — and is left alone, as the pass was asked to be bounded.
+
+[inferred] What remains is representation, not accident: a whole-collection
+read (passing a list by value, `let b = a`, returning it) is still a deep
+copy, and the key encoder still grows superlinearly at the top of the range
+(1.6 s at N = 4,000, 6.3 s at N = 8,000; undiagnosed).
+A shared copy-on-write list is the representation the native path must
+choose anyway, so it is deferred to that measurement rather than retrofitted
+here. A bytecode VM or JIT is not indicated by these profiles.
+
+## First native path — 2026-10-22
+
+[observed] After the profiling pass ccheever asked to "start the native
+path". The [NOT-DOING scope movement](../rules/NOT-DOING.md#scope-movement--first-native-path-2026-10-22)
+records the scope change. `crates/laser-native` lowers the checked AST and
+sema tables to one native IR and prints it two ways, as decision 37 asks:
+C lowering (`emit_c.rs`, `c_types.rs`, `runtime.h`) and Rust emit
+(`emit_rust.rs`, `runtime.rs`). The system `cc` or `rustc` produces the
+machine code. `laser test <pkg> --target native [--emitter c|rust]` runs the
+package's tests natively and reports Pilot's record shape; `laser build <pkg>
+--target native` builds `fn main(caps: Caps)` as a standalone executable, or
+the test binary when there is no `main`. The key encoder's four tests pass
+under both emitters; native statuses equal Pilot's for the key encoder and a
+fault fixture, and a standalone `main` over the key encoder prints exactly
+what `laser run` prints (tests in `laser-native` and `laser-cli/src/native.rs`).
+The C binaries report no leaks (`leaks --atExit`) and run clean under
+AddressSanitizer and UBSan. Nine of the positive conformance fixtures lower
+today; the rest stop at `E_UNSUPPORTED`, most often at record types (30),
+`Caps.fake()` (7), and individual library functions.
+
+| P | Decision |
+|---|---|
+| P32 | The native IR makes representation and ownership explicit before either emitter runs: every place read is a copy, move (sema's `moves` table, an owned root, no projection), or clone; default- and `read`-mode non-scalar parameters are shared references, `inout` mutable references, `own` by value; `[]T` is a pointer and length passed by value. Both emitters print the same decisions, so the measurement compares emitters rather than two lowerings |
+| P33 | A `match` or `for` over a place borrows it when no arm or loop body mentions the place's root, and otherwise copies (`match`) or is refused (`for`, `E_UNSUPPORTED`); bindings through a borrowed scrutinee alias it. This is Pilot's read-then-match exactly when the place cannot change underneath |
+| P34 | Integer semantics are Pilot's on both emitters: native checked operations, then a range check for `i53` and `size`, with shifts through a 128-bit intermediate; division and shift-amount traps keep Pilot's codes. C flattens every operation into a temporary so evaluation, and therefore which trap fires first, stays left to right |
+| P35 | The process is the native trap boundary (LLP 0001.004 §2): a trap or failed assertion reports one JSON line on stderr and exits (101 or 1); a test binary runs one test per invocation so a trap ends only its test. Program stdout carries only the program's output |
+| P36 | C values are zero-is-empty: moving out of a place copies and zeroes it, and every generated drop is a no-op on zero, so drops at block exit and on every jump need no drop flags. `string`, `bytes`, and `List<u8>` share one byte buffer in C; Rust emit uses `String`, `Vec<u8>`, and `Vec<u8>` |
+
+[observed] Measurements, release `laser`, Apple Silicon, under a load average
+of 35–96 from other work on the machine (minimum of three runs; wall times
+noisy):
+
+| Workload | Pilot | C (`-O2`) | Rust (`-O`) |
+|---|---|---|---|
+| Key encoder round trip, N = 8,000 (24,000 values) | 3,560 ms, 149 MB | 20 ms, 3.5 MB | 10 ms, 3.4 MB |
+| Same, N = 1,000,000 | not run | 370 ms, 244 MB | 290 ms, 197 MB |
+| Standalone `main`, 200,000 small round trips | 96.6 s | 0.17 s | 0.13 s |
+| Compile the generated key-encoder test program, optimized | — | 0.23 s | 0.65 s |
+| Same, unoptimized | — | 0.12 s | 0.35 s |
+| Binary size | — | 37 KB | 488 KB |
+
+Lowering takes under 1 ms and emission 0.5–10 ms for either emitter; the
+system compiler is the whole build cost.
+
+[inferred] Decision 37 is not settled by this. Its measurement covers the key
+encoder *and* the Rust-shaped slice, which does not exist yet, and three of
+its criteria are unmeasured: the shadow pipe (incumbent Rust tests calling
+the generated module), Sunfish phase times on a real build graph, and debug
+information. On the key encoder, Rust emit compiles about 2.8× slower than C
+lowering (outside the ~2× the author's lean in LLP 0001.018 §10 allows),
+runs about 20% faster at a million values, uses about 20% less memory
+(niche-packed enums against the C emitter's tag-plus-union), and needs no
+generated drop code because rustc enforces the IR's ownership decisions a
+second time. C lowering builds binaries a thirteenth the size. Neither maps
+debug information to Laser lines yet; C can through `#line` directives,
+Rust emit has no direct equivalent. The tie rule keeps C lowering as the
+standalone route; ccheever chooses when the Rust-shaped slice exists.
+
+[inferred] Native execution does not remove copying the IR asks for: the
+benchmark's `assert decode(out) == Some(values)` still builds an owned copy
+of `values`, because a variant payload is owned. Representation choices
+(shared immutable lists, borrowed payloads in comparisons) are the next
+measurable wins on either emitter.
+
+[observed] Not done: records, objects, generics, closures, async, `Caps`
+fakes in tests, most of the library, debug-line mapping, lockstep projection
+comparison (step 13), and the log-explorer workload the proposal named, which
+does not exist in this repository.
+
 ## What this displaces and unblocks
 
 [inferred] This moves "a compiler, runtime, or backend" and "claims that

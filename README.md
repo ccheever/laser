@@ -57,7 +57,7 @@ this target does not require rewriting them or assign an OS port now.
 
 | Name | Role |
 |---|---|
-| `laser` | compiler, CLI, diagnostics, and semantic queries (v0: check, run, test, fmt, why, query) |
+| `laser` | compiler, CLI, diagnostics, and semantic queries (v0: check, run, test, fmt, why, query; `build` and `test --target native` through C or Rust) |
 | **Pilot** | checked interpreter and development session (v0: evaluator, deterministic scheduler, fakes, trace, retention census, `laser pilot --session`) |
 | **Sunfish** | build and cache facilities, added as measurements justify them |
 | **Chandler** | future discovery, docs, and audits over npm distribution |

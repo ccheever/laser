@@ -1,0 +1,261 @@
+//! The native IR: a checked program with representation and ownership made
+//! explicit, so the C and Rust emitters print the same decisions instead of
+//! each re-deriving them from the AST and sema tables.
+//! @ref LLP 0001.018#2-decisions-this-specification-fixes — decision 37 measures two emitters of one IR
+
+use laser_sema::types::IntKind;
+
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum Ty {
+    Unit,
+    Bool,
+    Int(IntKind),
+    Str,
+    Bytes,
+    List(Box<Ty>),
+    /// `[]T`: a borrowed range, passed by value as a pointer and a length.
+    View(Box<Ty>),
+    Tuple(Vec<Ty>),
+    Option(Box<Ty>),
+    Result(Box<Ty>, Box<Ty>),
+    /// A user enum, by index into `Program::enums`.
+    Enum(usize),
+    /// The prelude's `Utf8Error.InvalidAt { offset }`.
+    Utf8Error,
+    /// The capability record `main` receives, and its console; both carry no
+    /// data natively because the host supplies the authority.
+    Caps,
+    Console,
+    Never,
+}
+
+impl Ty {
+    /// Plain data: copied bit for bit, never cloned or dropped.
+    pub fn is_scalar(&self) -> bool {
+        matches!(
+            self,
+            Ty::Unit
+                | Ty::Bool
+                | Ty::Int(_)
+                | Ty::View(_)
+                | Ty::Utf8Error
+                | Ty::Never
+                | Ty::Caps
+                | Ty::Console
+        )
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct EnumDef {
+    pub name: String,
+    pub variants: Vec<(String, Vec<Ty>)>,
+}
+
+/// How a local holds its value. `Ref` and `MutRef` locals alias a value owned
+/// elsewhere: default- and `inout`-mode parameters, and bindings made while
+/// matching or iterating a borrowed value.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Hold {
+    Owned,
+    Ref,
+    MutRef,
+}
+
+#[derive(Clone, Debug)]
+pub struct Local {
+    pub name: String,
+    pub ty: Ty,
+    pub hold: Hold,
+}
+
+pub type LocalId = usize;
+
+#[derive(Clone, Debug)]
+pub struct Function {
+    pub name: String,
+    pub params: Vec<LocalId>,
+    pub locals: Vec<Local>,
+    pub ret: Ty,
+    pub body: Block,
+}
+
+#[derive(Clone, Debug)]
+pub struct Test {
+    pub name: String,
+    pub locals: Vec<Local>,
+    pub body: Block,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Program {
+    pub enums: Vec<EnumDef>,
+    pub functions: Vec<Function>,
+    pub tests: Vec<Test>,
+    /// `fn main(caps: Caps)`, by index into `functions`.
+    pub main: Option<usize>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Block {
+    pub stmts: Vec<Stmt>,
+    pub tail: Option<Box<Expr>>,
+}
+
+#[derive(Clone, Debug)]
+pub enum Stmt {
+    Let(Pat, Expr),
+    Assign(Place, Expr),
+    Expr(Expr),
+    Assert(Expr),
+}
+
+#[derive(Clone, Debug)]
+pub struct Place {
+    pub root: LocalId,
+    pub proj: Vec<Proj>,
+    /// The type at the end of the projection.
+    pub ty: Ty,
+}
+
+#[derive(Clone, Debug)]
+pub enum Proj {
+    /// Bounds-checked element of a list or view; the index is a `size`.
+    Index(Box<Expr>),
+    TupleField(usize),
+}
+
+/// What reading a place does with its value.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Use {
+    /// Scalar copy.
+    Copy,
+    /// Ownership leaves the place, which sema has proved is not read again.
+    Move,
+    /// A deep copy, because the place keeps its value.
+    Clone,
+}
+
+#[derive(Clone, Debug)]
+pub struct Expr {
+    pub ty: Ty,
+    pub kind: ExprKind,
+}
+
+#[derive(Clone, Debug)]
+pub enum ExprKind {
+    Int(i128),
+    Bool(bool),
+    Str(String),
+    Unit,
+    Read(Place, Use),
+    /// A shared reference to a place, for a default-mode parameter or an
+    /// operand that is only inspected.
+    Borrow(Place),
+    /// A shared reference to a temporary that lives to the end of the statement.
+    BorrowTemp(Box<Expr>),
+    BorrowMut(Place),
+    /// A view of a whole list (or of another view) held in a place or a temporary.
+    ViewOf(Box<Expr>),
+    Call(usize, Vec<Expr>),
+    Builtin(Builtin, Vec<Expr>),
+    Variant(usize, Vec<Expr>),
+    Tuple(Vec<Expr>),
+    List(Vec<Expr>),
+    /// Checked integer arithmetic; `kind` is the operand type.
+    Arith(ArithOp, IntKind, Box<Expr>, Box<Expr>),
+    /// Comparison through references; scalars compare by value.
+    Compare(CmpOp, Box<Expr>, Box<Expr>),
+    And(Box<Expr>, Box<Expr>),
+    Or(Box<Expr>, Box<Expr>),
+    Not(Box<Expr>),
+    Neg(IntKind, Box<Expr>),
+    /// Checked conversion to `to`; traps outside its range.
+    Cast(IntKind, Box<Expr>),
+    If(Box<Expr>, Block, Option<Block>),
+    /// The scrutinee is owned (bindings take its parts) or a reference
+    /// (bindings alias it), as `Pat` bindings record through their locals.
+    Match(Box<Expr>, Vec<Arm>),
+    Block(Block),
+    While(Option<String>, Box<Expr>, Block),
+    Loop(Option<String>, Block),
+    /// `for` over a half-open or inclusive integer range.
+    ForRange(Option<String>, LocalId, Box<Expr>, Box<Expr>, bool, Block),
+    /// `for` over a list or view; `owned` consumes a temporary list.
+    ForEach(Option<String>, Pat, Box<Expr>, bool, Block),
+    Return(Option<Box<Expr>>),
+    Break(Option<String>),
+    Continue(Option<String>),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ArithOp {
+    Add,
+    Sub,
+    Mul,
+    Div,
+    Rem,
+    BitAnd,
+    BitOr,
+    BitXor,
+    Shl,
+    Shr,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CmpOp {
+    Eq,
+    Ne,
+    Lt,
+    Le,
+    Gt,
+    Ge,
+}
+
+#[derive(Clone, Debug)]
+pub struct Arm {
+    pub pat: Pat,
+    pub guard: Option<Expr>,
+    pub body: Expr,
+}
+
+#[derive(Clone, Debug)]
+pub enum Pat {
+    Wild,
+    Bind(LocalId),
+    Int(i128),
+    Bool(bool),
+    Range(i128, i128, bool),
+    Tuple(Vec<Pat>),
+    /// Variant index of the scrutinee's enum, `Option`, or `Result`.
+    Variant(usize, Vec<Pat>),
+}
+
+/// Library operations the slice uses, after receiver modes are decided.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Builtin {
+    ListEmpty,
+    /// (list: mut ref, item: owned)
+    ListPush,
+    /// (list or view: ref) -> size
+    Len,
+    /// (string: ref) -> bytes
+    StrBytes,
+    /// (bytes: ref) -> List<u8>
+    BytesToList,
+    /// (list: owned) -> bytes
+    BytesFromList,
+    /// (bytes: owned) -> Result<string, Utf8Error>
+    StrFromUtf8,
+    /// (option: ref) -> bool
+    IsNone,
+    IsSome,
+    /// (value: ref) -> owned copy
+    Clone,
+    /// (console, text: ref)
+    Print,
+    /// (integer) -> decimal string
+    IntToString,
+    /// (a: ref, b: ref) -> string
+    StrConcat,
+}

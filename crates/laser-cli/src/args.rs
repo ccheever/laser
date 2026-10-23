@@ -5,7 +5,10 @@ pub(crate) enum Command {
     Check(Vec<String>),
     CheckStubBodies(String),
     Run(String, String, Option<String>),
-    Test(String, Option<String>),
+    /// Path, name filter, and the native emitter when `--target native`.
+    Test(String, Option<String>, Option<String>),
+    /// Path, emitter, output directory.
+    Build(String, String, Option<String>),
     Fmt(Vec<String>, bool),
     FmtPackage(String),
     Why(String),
@@ -13,7 +16,7 @@ pub(crate) enum Command {
     Session,
     Fixtures(Option<String>),
 }
-pub(crate) const HELP: &str = "laser check <paths>\nlaser check --stub-bodies <file.lsr>\nlaser run <path> [--target pilot] [--records <path>]\nlaser test <path> [filter]\nlaser fmt <paths> [--check]\nlaser fmt --package <file.lsr>\nlaser why <CODE>\nlaser query <symbols|type|effects|capabilities|storage|access> <subject>\nlaser query <interface|expand> <item-id|file:name>\nlaser query context <item-id|file:name> [--budget <tokens>]\nlaser query divergences\nlaser pilot --session\nlaser --version\nlaser --help\nAdd --human for prose; run defaults to human stderr diagnostics (--json for JSON); run reserves stdout for the program; other commands default to JSON lines.";
+pub(crate) const HELP: &str = "laser check <paths>\nlaser check --stub-bodies <file.lsr>\nlaser run <path> [--target pilot] [--records <path>]\nlaser test <path> [filter] [--target pilot|native] [--emitter c|rust]\nlaser build <path> --target native [--emitter c|rust] [--out <dir>]\nlaser fmt <paths> [--check]\nlaser fmt --package <file.lsr>\nlaser why <CODE>\nlaser query <symbols|type|effects|capabilities|storage|access> <subject>\nlaser query <interface|expand> <item-id|file:name>\nlaser query context <item-id|file:name> [--budget <tokens>]\nlaser query divergences\nlaser pilot --session\nlaser --version\nlaser --help\nAdd --human for prose; run defaults to human stderr diagnostics (--json for JSON); run reserves stdout for the program; other commands default to JSON lines.";
 pub(crate) fn parse(args: &[String]) -> Result<Command, String> {
     let args = args
         .iter()
@@ -69,9 +72,50 @@ pub(crate) fn parse(args: &[String]) -> Result<Command, String> {
                 records,
             )
         }
-        ("test", [p]) if !p.starts_with('-') => Command::Test(p.to_string(), None),
-        ("test", [p, filter]) if !p.starts_with('-') && !filter.starts_with('-') => {
-            Command::Test(p.to_string(), Some(filter.to_string()))
+        ("test" | "build", values) => {
+            let mut positional = vec![];
+            let (mut target, mut emitter, mut out) = (None, None, None);
+            let mut i = 0;
+            while i < values.len() {
+                let slot = match values[i] {
+                    "--target" => &mut target,
+                    "--emitter" => &mut emitter,
+                    "--out" if *name == "build" => &mut out,
+                    p if !p.starts_with('-') => {
+                        positional.push(p.to_string());
+                        i += 1;
+                        continue;
+                    }
+                    _ => return Err(usage()),
+                };
+                let value = values
+                    .get(i + 1)
+                    .filter(|v| !v.starts_with('-'))
+                    .ok_or_else(usage)?;
+                if slot.replace(value.to_string()).is_some() {
+                    return Err(usage());
+                }
+                i += 2;
+            }
+            let native = match target.as_deref() {
+                None | Some("pilot") if *name == "test" => None,
+                Some("native") => Some(emitter.take().unwrap_or_else(|| "c".into())),
+                _ => return Err(usage()),
+            };
+            if emitter.is_some() {
+                return Err(usage());
+            }
+            let mut positional = positional.into_iter();
+            let path = positional.next().ok_or_else(usage)?;
+            let filter = positional.next();
+            if positional.next().is_some() {
+                return Err(usage());
+            }
+            match (*name, native) {
+                ("test", native) => Command::Test(path, filter, native),
+                (_, Some(emitter)) if filter.is_none() => Command::Build(path, emitter, out),
+                _ => return Err(usage()),
+            }
         }
         ("fmt", ["--package", p]) if !p.starts_with('-') => Command::FmtPackage(p.to_string()),
         ("fmt", values) => {
@@ -127,5 +171,26 @@ mod tests {
             parse(&["fmt".into(), "--check".into(), "a.lsr".into()]).unwrap(),
             Command::Fmt(vec!["a.lsr".into()], true)
         );
+        let parsed = |args: &[&str]| parse(&args.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+        assert_eq!(
+            parsed(&["test", "p", "f", "--target", "native", "--emitter", "rust"]).unwrap(),
+            Command::Test("p".into(), Some("f".into()), Some("rust".into()))
+        );
+        assert_eq!(
+            parsed(&["test", "p", "--target", "pilot"]).unwrap(),
+            Command::Test("p".into(), None, None)
+        );
+        assert_eq!(
+            parsed(&["build", "p", "--target", "native", "--out", "o"]).unwrap(),
+            Command::Build("p".into(), "c".into(), Some("o".into()))
+        );
+        for args in [
+            &["build", "p"][..],
+            &["test", "p", "--emitter", "c"],
+            &["test", "p", "--out", "o"],
+            &["build", "p", "--target", "pilot"],
+        ] {
+            assert!(parsed(args).is_err(), "{args:?}");
+        }
     }
 }

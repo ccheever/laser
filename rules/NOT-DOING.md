@@ -16,9 +16,9 @@ a later ambition; it is not required to complete this project goal.
 
 ## Not building in this adoption
 
-- A compiler backend. v0 (LLP 0007) implements a checker and the Pilot
-  interpreter for the subscription slice; native, JavaScript, and Wasm
-  targets remain unallocated.
+- A compiler backend of our own. v0 (LLP 0007) implements a checker, the
+  Pilot interpreter, and a first native path that hands C or Rust to an
+  existing compiler; JavaScript and Wasm targets remain unallocated.
 - A separate Laser scripting dialect or a permanent TypeScript-only application
   tier. One Laser source language is the goal; JavaScript/TypeScript is an
   interop surface while adoption proceeds.
@@ -92,3 +92,18 @@ LLP 0006.039 in the working set. It unblocks M1 evidence and the M0 oracle.
 A compiler build/test gate joins `caps` only inside the 60-second budget.
 C lowering, Wasm, JavaScript emit, caching, the registry, and verification
 stay deferred.
+
+## Scope movement — first native path, 2026-10-22
+
+ccheever asked for a bounded Pilot profiling pass followed by native
+compilation ("keep going, then start the native path"), on a proposal that
+made native execution the next milestone. [LLP 0007](../llp/0007-v0-implementation.plan.md)
+records the work: decision 37's two emitters (C lowering and Rust emit) of
+one native IR, for the key encoder's subset, compiled by the system `cc` or
+`rustc`, with `laser build`/`laser test --target native`. This moves C
+lowering off the list for that subset only and pulls step 14 of LLP
+0001.018 §8 ahead of step 13 (lockstep projections). It unblocks native
+throughput, memory, and build-time evidence. It displaces further Pilot
+speed work beyond the profiling pass (no bytecode VM or JIT). The full
+native lowering of step 15, objects, the cycle collector, JavaScript emit,
+Wasm, caching, the registry, and verification stay deferred.

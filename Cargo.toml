@@ -5,6 +5,7 @@ members = [
   "crates/laser-syntax",
   "crates/laser-sema",
   "crates/laser-pilot",
+  "crates/laser-native",
   "crates/laser-cli",
 ]
 
@@ -21,6 +22,7 @@ laser-core = { path = "crates/laser-core" }
 laser-syntax = { path = "crates/laser-syntax" }
 laser-sema = { path = "crates/laser-sema" }
 laser-pilot = { path = "crates/laser-pilot" }
+laser-native = { path = "crates/laser-native" }
 
 [profile.dev]
 opt-level = 1

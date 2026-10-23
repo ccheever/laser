@@ -172,7 +172,13 @@ pub(crate) fn execute(
             Ok(i32::from(c.errors() != 0))
         }
         Command::Run(path, target, _) => run_program(&path, &target, out),
-        Command::Test(path, filter) => test_program(&path, filter.as_deref(), out),
+        Command::Test(path, filter, None) => test_program(&path, filter.as_deref(), out),
+        Command::Test(path, filter, Some(emitter)) => {
+            crate::native::test(&path, filter.as_deref(), crate::native::emitter(&emitter)?, out)
+        }
+        Command::Build(path, emitter, dir) => {
+            crate::native::build(&path, crate::native::emitter(&emitter)?, dir.as_deref(), out)
+        }
         Command::Fmt(paths, check) => format::execute(&paths, check, out),
         Command::Query(kind, subject, budget) => {
             query::execute_budget(&kind, &subject, budget, out)
