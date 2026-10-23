@@ -15,6 +15,7 @@ enum Key {
 struct Token {
     key: Key,
     span: Span,
+    literal_end: Option<u32>,
 }
 struct Comment<'a> {
     start: usize,
@@ -104,6 +105,7 @@ fn tokens<'a>(
                 out.push(Token {
                     key: Key::TemplateStart,
                     span: Span::new(file, token.span.start, token.span.start + 1),
+                    literal_end: Some(token.span.end),
                 });
                 for part in parts {
                     if let TemplateRaw::Hole(span) = part {
@@ -120,26 +122,44 @@ fn tokens<'a>(
                 out.push(Token {
                     key: Key::TemplateEnd,
                     span: Span::new(file, token.span.end - 1, token.span.end),
+                    literal_end: None,
                 });
             }
-            kind => out.push(Token {
-                key: Key::Token(kind),
-                span: token.span,
-            }),
+            kind => {
+                let literal_end = matches!(kind, TokenKind::Str(_) | TokenKind::Bytes(_))
+                    .then_some(token.span.end);
+                out.push(Token {
+                    key: Key::Token(kind),
+                    span: token.span,
+                    literal_end,
+                });
+            }
         }
     }
 }
 
 // Myers alignment accounts for generated ids/forms, reordered attributes, and
 // canonical parentheses/commas without relying on the spelling of literals.
-fn align(source: &[Token], printed: &[Token]) -> Vec<Option<usize>> {
+// Each visited diagonal and each token comparison costs one unit. Compact
+// traces therefore store at most 65,536 isizes (512 KiB on a 64-bit host),
+// even for one function with tens of thousands of inserted `let` tokens.
+const ALIGNMENT_WORK_BUDGET: usize = 65_536;
+
+fn align(source: &[Token], printed: &[Token]) -> Option<Vec<Option<usize>>> {
     let limit = source.len() + printed.len();
-    let offset = limit as isize + 1;
-    let mut frontier = vec![0; 2 * limit + 3];
+    // Reaching distance d already visits at least d*(d+1)/2 diagonals.
+    let max_distance = limit.min(2 * ALIGNMENT_WORK_BUDGET.isqrt());
+    let offset = max_distance as isize + 1;
+    let mut frontier = vec![0; 2 * max_distance + 3];
+    let mut work = 0;
     let mut trace: Vec<Vec<isize>> = Vec::new();
-    for distance in 0..=limit as isize {
+    for distance in 0..=max_distance as isize {
         let mut step = Vec::new();
         for diagonal in (-distance..=distance).step_by(2) {
+            work += 1;
+            if work > ALIGNMENT_WORK_BUDGET {
+                return None;
+            }
             let index = (offset + diagonal) as usize;
             let mut x = if diagonal == -distance
                 || (diagonal != distance && frontier[index - 1] < frontier[index + 1])
@@ -149,10 +169,14 @@ fn align(source: &[Token], printed: &[Token]) -> Vec<Option<usize>> {
                 frontier[index - 1] + 1
             };
             let mut y = x - diagonal;
-            while x < source.len() as isize
-                && y < printed.len() as isize
-                && source[x as usize].key == printed[y as usize].key
-            {
+            while x < source.len() as isize && y < printed.len() as isize {
+                work += 1;
+                if work > ALIGNMENT_WORK_BUDGET {
+                    return None;
+                }
+                if source[x as usize].key != printed[y as usize].key {
+                    break;
+                }
                 x += 1;
                 y += 1;
             }
@@ -184,18 +208,17 @@ fn align(source: &[Token], printed: &[Token]) -> Vec<Option<usize>> {
                     y -= 1;
                     mapping[x as usize] = Some(y as usize);
                 }
-                return mapping;
+                return Some(mapping);
             }
         }
         trace.push(step);
     }
-    unreachable!("deleting and inserting every token always aligns")
+    None
 }
 
 struct AttributeAnchor {
     before: Option<usize>,
     after: Option<usize>,
-    closed: bool,
 }
 
 fn attribute_anchor(
@@ -259,7 +282,6 @@ fn attribute_anchor(
         return Some(AttributeAnchor {
             before: (next > start).then(|| position + next - start - 1),
             after: (next < end).then(|| position + next - start),
-            closed: next == end,
         });
     }
     None
@@ -277,61 +299,67 @@ fn indentation(text: &str, start: usize) -> &str {
     let line = &text[start..line_end(text, start)];
     &line[..line.len() - line.trim_start().len()]
 }
-fn item_start(text: &str, mut start: usize) -> usize {
-    // A newly assigned id belongs to the item after its leading comment.
-    while start > 0 {
-        let previous = line_start(text, start - 1);
-        let line = text[previous..start].trim_start();
-        if !line.starts_with("#[") && !line.starts_with("///") {
-            break;
-        }
-        start = previous;
-    }
-    start
-}
-
-fn same_line_gap(tokens: &[Token], before: usize, after: usize, printed: &str) -> bool {
-    let end = tokens[before].span.end as usize;
-    let next = tokens[after].span.start as usize;
-    end <= next
-        && line_start(printed, end) == line_start(printed, next)
-        && printed[end..next].trim().is_empty()
-}
-
-fn grouped_gap(tokens: &[Token], before: usize) -> bool {
-    let mut groups = Vec::new();
-    for (index, token) in tokens[..=before].iter().enumerate() {
-        match token.key {
-            Key::Token(TokenKind::Punct(Punct::LParen | Punct::LBracket)) => groups.push(true),
-            Key::Token(TokenKind::Punct(Punct::LBrace)) => {
-                // Effect rows and shape selections can wrap within an item;
-                // expression/block braces retain their statement boundaries.
-                let previous = index.checked_sub(1).map(|i| &tokens[i].key);
-                let shape_patch = matches!(previous, Some(Key::Token(TokenKind::Ident(name))) if name == "patch")
-                    && index >= 2
-                    && tokens[index - 2].key == Key::Token(TokenKind::Punct(Punct::Dot));
-                groups.push(
-                    shape_patch
-                        || matches!(
-                            previous,
-                            Some(Key::Token(TokenKind::Punct(Punct::Bang | Punct::Dot)))
-                        ),
-                );
+// Nested literal intervals are covered by their outer template. In particular,
+// a template hole remains protected even when it contains a multiline block.
+fn literal_ranges(tokens: &[Token]) -> Vec<Range<usize>> {
+    let mut ranges: Vec<Range<usize>> = Vec::new();
+    for token in tokens {
+        if let Some(end) = token.literal_end {
+            let start = token.span.start as usize;
+            if ranges.last().is_none_or(|range| start >= range.end) {
+                ranges.push(start..end as usize);
             }
-            Key::Token(TokenKind::Punct(Punct::RParen | Punct::RBracket | Punct::RBrace)) => {
-                groups.pop();
-            }
-            _ => {}
         }
     }
-    groups.last().copied().unwrap_or(false)
+    ranges
 }
 
-#[derive(Default)]
-struct Insertion {
-    text: String,
-    closing_indent: Option<String>,
-    replace_until: Option<usize>,
+fn literal_open(ranges: &[Range<usize>], position: usize) -> bool {
+    let next = ranges.partition_point(|range| range.start < position);
+    next > 0 && position < ranges[next - 1].end
+}
+
+fn hoist_position(
+    comment: usize,
+    original: &[Token],
+    canonical: &[Token],
+    mapping: &[Option<usize>],
+    boundaries: &[Boundary],
+    items: &[ItemOutput],
+    printed: &str,
+) -> usize {
+    let mut enclosing = boundaries
+        .iter()
+        .filter(|b| b.span().start as usize <= comment && comment < b.span().end as usize)
+        .collect::<Vec<_>>();
+    enclosing.sort_by_key(|b| b.span().len());
+    for boundary in enclosing {
+        let span = boundary.span();
+        let position = match boundary {
+            Boundary::Item(_) => items
+                .iter()
+                .find(|item| item.source == span)
+                .map(|item| item.printed.start),
+            Boundary::Statement(_) => {
+                let first = original.partition_point(|t| t.span.start < span.start);
+                let last = original.partition_point(|t| t.span.start < span.end);
+                mapping[first..last]
+                    .iter()
+                    .flatten()
+                    .next()
+                    .map(|&i| canonical[i].span.start as usize)
+            }
+        };
+        if let Some(position) = position {
+            return line_start(printed, position);
+        }
+    }
+    // Leading/trailing file trivia has no enclosing item.
+    items
+        .iter()
+        .filter(|item| comment <= item.source.start as usize)
+        .min_by_key(|item| item.printed.start)
+        .map_or(printed.len(), |item| item.printed.start)
 }
 
 pub(super) fn preserve(
@@ -358,164 +386,101 @@ pub(super) fn preserve(
         &mut Vec::new(),
         &mut canonical,
     );
-    // Generated identities add edits to every item. Sharing a Myers trace across
-    // the file makes those independent edits quadratic in the number of items.
+    let literals = literal_ranges(&canonical);
     let mut mapping = vec![None; original.len()];
+    let mut skipped = Vec::new();
     for (input, output) in alignment_chunks(&original, &canonical, items) {
-        for (i, matched) in align(&original[input.clone()], &canonical[output.clone()])
-            .into_iter()
-            .enumerate()
-        {
-            mapping[input.start + i] = matched.map(|j| output.start + j);
+        if let Some(aligned) = align(&original[input.clone()], &canonical[output.clone()]) {
+            for (i, matched) in aligned.into_iter().enumerate() {
+                mapping[input.start + i] = matched.map(|j| output.start + j);
+            }
+        } else {
+            // The chunk's first item includes its generated metadata. No partial
+            // alignment escapes: every comment in this chunk takes this anchor.
+            let first = canonical
+                .get(output.start)
+                .map_or(0, |t| t.span.start as usize);
+            let last = output
+                .end
+                .checked_sub(1)
+                .map_or(first, |i| canonical[i].span.end as usize);
+            let position = items
+                .iter()
+                .filter(|item| item.printed.start <= first && last <= item.printed.end)
+                .min_by_key(|item| item.printed.len())
+                .map_or(line_start(&printed, first), |item| item.printed.start);
+            skipped.push((input, position));
         }
     }
     if canonical.is_empty() {
         printed.clear();
     }
-    let mut insertions: BTreeMap<usize, Insertion> = BTreeMap::new();
+    let mut insertions: BTreeMap<usize, String> = BTreeMap::new();
     for comment in comments {
         let next = original.partition_point(|t| (t.span.start as usize) < comment.start);
-        let mut before = (0..next).rev().find_map(|i| mapping[i]);
-        let mut after = (next..original.len()).find_map(|i| mapping[i]);
         let trailing = !source[line_start(source, comment.start)..comment.start]
             .trim()
             .is_empty();
-        // `id` is sorted first. Match an attribute locally so its trailing
-        // comment moves with it instead of merging into another attribute's line.
-        if let Some(anchor) =
-            attribute_anchor(&original, &canonical, &mapping, items, next, trailing)
-        {
-            if anchor.closed {
-                let position = line_end(
-                    &printed,
-                    canonical[anchor.before.unwrap()].span.end as usize,
-                );
-                insertions
-                    .entry(position)
-                    .or_default()
-                    .text
-                    .push_str(&format!(" {}", comment.text));
-                continue;
-            }
-            before = anchor.before;
-            after = anchor.after;
-        }
-        let previous_end = before.map(|i| canonical[i].span.end as usize);
-        let next_start = after.map(|i| canonical[i].span.start as usize);
-        let boundary = boundaries
+        let skipped_position = skipped
             .iter()
-            .filter(|b| {
-                b.span().start as usize <= comment.start && comment.start < b.span().end as usize
-            })
-            .min_by_key(|b| b.span().end - b.span().start);
-        let empty_block = before.zip(after).is_some_and(|(a, b)| {
-            canonical[a].key == Key::Token(TokenKind::Punct(Punct::LBrace))
-                && canonical[b].key == Key::Token(TokenKind::Punct(Punct::RBrace))
-                && printed[canonical[a].span.end as usize..canonical[b].span.start as usize]
-                    .trim()
-                    .is_empty()
-        });
-        if empty_block {
-            let position = next_start.unwrap();
-            let pad = indentation(&printed, line_start(&printed, position));
-            let insertion = insertions.entry(position).or_default();
-            if trailing && insertion.text.is_empty() {
-                insertion.text.push_str(&format!(" {}", comment.text));
-            } else {
-                insertion
-                    .text
-                    .push_str(&format!("\n{pad}  {}", comment.text));
-            }
-            insertion.closing_indent = Some(pad.into());
-        } else if trailing
-            && previous_end.is_some_and(|end| {
-                next_start.is_none_or(|next| line_start(&printed, next) > line_start(&printed, end))
-            })
-        {
-            let position = line_end(&printed, previous_end.unwrap());
-            insertions
-                .entry(position)
-                .or_default()
-                .text
-                .push_str(&format!(" {}", comment.text));
-        } else if before.zip(after).is_some_and(|(a, b)| {
-            same_line_gap(&canonical, a, b, &printed)
-                && ((matches!(boundary, Some(Boundary::Item(_)))
-                    && (trailing || grouped_gap(&canonical, a)))
-                    || (canonical[a].key == Key::Token(TokenKind::Punct(Punct::RBrace))
-                        && canonical[b].key == Key::Token(TokenKind::Keyword("else"))))
-        }) {
-            // A joined declaration or `} else` line must split before its next
-            // token to keep a trailing comment attached to the authored token.
-            let position = previous_end.unwrap();
-            let pad = indentation(&printed, line_start(&printed, position));
-            let insertion = insertions.entry(position).or_default();
-            if trailing && insertion.text.is_empty() {
-                insertion.text.push_str(&format!(" {}", comment.text));
-            } else {
-                insertion
-                    .text
-                    .push_str(&format!("\n{pad}  {}", comment.text));
-            }
-            let is_else =
-                after.is_some_and(|i| canonical[i].key == Key::Token(TokenKind::Keyword("else")));
-            insertion.closing_indent = Some(if is_else {
-                pad.into()
-            } else {
-                format!("{pad}  ")
-            });
-            insertion.replace_until = next_start;
-        } else {
-            // Hoist collapsed expression trivia to the nearest containing
-            // statement/item, rather than into a continuation or `} else` line.
-            let mut position = next_start.or(previous_end).unwrap_or(printed.len());
-            // Paired bindings acquire a `let`: their matched name is mid-line
-            // but still starts the following statement, rather than the item.
-            let following_statement = !trailing
-                && original.get(next).is_some_and(|token| {
-                    boundaries.iter().any(|boundary| {
-                    matches!(boundary, Boundary::Statement(span) if span.start == token.span.start)
-                })
-                });
-            if !following_statement
-                && !printed[line_start(&printed, position)..position]
-                    .trim()
-                    .is_empty()
+            .find(|(input, _)| input.contains(&next) || (trailing && input.end == next))
+            .map(|(_, position)| *position);
+        if skipped_position.is_none() {
+            // Only the immediately adjacent source token may supply a trivial
+            // anchor. Searching past deleted tokens can cross a join or literal.
+            let mut before = next.checked_sub(1).and_then(|i| mapping[i]);
+            let mut after = mapping.get(next).copied().flatten();
+            if let Some(anchor) =
+                attribute_anchor(&original, &canonical, &mapping, items, next, trailing)
             {
-                if let Some(boundary) = boundary {
-                    let first = original.partition_point(|t| t.span.start < boundary.span().start);
-                    if let Some(index) = (first..next).find_map(|i| mapping[i]) {
-                        position = canonical[index].span.start as usize;
+                before = anchor.before;
+                after = anchor.after;
+            }
+            if trailing {
+                if let Some(index) = before {
+                    let end = canonical[index].span.end as usize;
+                    if !literal_open(&literals, end)
+                        && printed[end..line_end(&printed, end)].trim().is_empty()
+                    {
+                        insertions
+                            .entry(end)
+                            .or_default()
+                            .push_str(&format!(" {}", comment.text));
+                        continue;
                     }
                 }
+            } else if let Some(index) = after {
+                let position = canonical[index].span.start as usize;
+                let start = line_start(&printed, position);
+                if printed[start..position].trim().is_empty() {
+                    let pad = indentation(&printed, start);
+                    insertions
+                        .entry(start)
+                        .or_default()
+                        .push_str(&format!("{pad}{}\n", comment.text));
+                    continue;
+                }
             }
-            let mut start = line_start(&printed, position);
-            if after.is_none() && !trailing {
-                start = printed.len();
-            }
-            let mut pad = indentation(&printed, start).to_string();
-            if next_start == Some(position)
-                && after.is_some_and(|i| {
-                    canonical[i].key == Key::Token(TokenKind::Punct(Punct::RBrace))
-                })
-                && printed[start..position].trim().is_empty()
-            {
-                pad.push_str("  ");
-            }
-            start = item_start(&printed, start);
-            insertions
-                .entry(start)
-                .or_default()
-                .text
-                .push_str(&format!("{pad}{}\n", comment.text));
         }
+        let position = skipped_position.unwrap_or_else(|| {
+            hoist_position(
+                comment.start,
+                &original,
+                &canonical,
+                &mapping,
+                boundaries,
+                items,
+                &printed,
+            )
+        });
+        let pad = indentation(&printed, position);
+        insertions
+            .entry(position)
+            .or_default()
+            .push_str(&format!("{pad}{}\n", comment.text));
     }
-    for (position, insertion) in insertions.into_iter().rev() {
-        let mut text = insertion.text;
-        if let Some(pad) = insertion.closing_indent {
-            text.push_str(&format!("\n{pad}"));
-        }
-        printed.replace_range(position..insertion.replace_until.unwrap_or(position), &text);
+    for (position, text) in insertions.into_iter().rev() {
+        printed.insert_str(position, &text);
     }
     printed
 }
@@ -572,10 +537,8 @@ mod tests {
         );
 
         let first = print_file_with_source(&file, &source);
-        assert!(first.starts_with("// keep\n#[id("));
-        let (second, _) = crate::parse_file(file.file, &first, 0, &mut diagnostics);
-        assert!(!diagnostics.has_errors());
-        assert_eq!(print_file_with_source(&second, &first), first);
+        assert!(first.contains("\n// keep\n"), "{first}");
+        super::super::tests::invariants::assert_preserved(&source, &first);
     }
 
     #[test]
@@ -584,5 +547,42 @@ mod tests {
         check_alignment_chunks("impl T {\n", "(self) {}", "}\n", 2_002);
         check_alignment_chunks("trait T {\n", "(self) {}", "}\n", 2_002);
         check_alignment_chunks("resource T {\nslot: i53\n", "(self)", "}\n", 2_003);
+    }
+
+    #[test]
+    fn twenty_thousand_paired_bindings_use_the_budget_and_hoist_the_whole_chunk() {
+        let mut source = "fn f() {\n".to_string();
+        for i in 0..20_000 {
+            let value = if i == 10_000 { "(1 // budget\n)" } else { "1" };
+            source.push_str(&format!("let a{i} = {value}, b{i} = 2\n"));
+        }
+        source.push_str("}\n");
+        let mut diagnostics = Diagnostics::new();
+        let (mut file, _) = crate::parse_file(FileId(0), &source, 0, &mut diagnostics);
+        assert!(!diagnostics.has_errors(), "{:?}", diagnostics.items);
+        crate::assign_ids(&mut file, "paired.lsr");
+        let printed = crate::printer::print_file(&file);
+        let mut original = Vec::new();
+        let mut canonical = Vec::new();
+        tokens(
+            file.file,
+            &source,
+            0,
+            source.len(),
+            &mut Vec::new(),
+            &mut original,
+        );
+        tokens(
+            file.file,
+            &printed,
+            0,
+            printed.len(),
+            &mut Vec::new(),
+            &mut canonical,
+        );
+        assert!(align(&original, &canonical).is_none());
+        let first = print_file_with_source(&file, &source);
+        assert!(first.starts_with("// budget\n#[id("));
+        super::super::tests::invariants::assert_preserved(&source, &first);
     }
 }

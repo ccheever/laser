@@ -65,7 +65,8 @@ fn formatter_preserves_repro_comments_and_is_idempotent() {
     assert!(output.status.success(), "{output:?}");
     let first = std::fs::read_to_string(&path).unwrap();
     assert!(
-        first.contains("// A leading comment about the module.\n#[id("),
+        // The exact following token is `fn`; its generated id is already above it.
+        first.contains("// A leading comment about the module.\nfn decode"),
         "{first}"
     );
     assert!(
