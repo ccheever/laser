@@ -175,8 +175,10 @@ LSR_INT(size, uint64_t, 0, (1ULL << 53) - 1, 53)
 
 /* `string`, `bytes`, and `List<u8>` share one byte buffer. Positive capacity
  * owns the allocation; zero capacity with a non-null pointer is an immortal
- * string literal; UINT64_MAX stores up to eight bytes inline. Mutable lists
- * always get an owned copy of strings/bytes, never inline or static storage.
+ * string literal; UINT64_MAX stores up to eight bytes inline. Only strings,
+ * which have no view, take inline storage: a view points at the buffer's
+ * bytes and must survive the struct moving. Mutating primitives materialize
+ * an owned copy before writing, so static or inline storage is never grown.
  * @ref LLP 0007#q3-parser-native-performance--2026-10-23 — P51 */
 typedef struct {
     union { uint8_t *ptr; uint8_t small[8]; };
@@ -197,11 +199,16 @@ __attribute__((unused)) static lsr_buf copy_buf(lsr_buf *b) {
 __attribute__((unused)) static lsr_buf clone_buf(lsr_buf *b) {
     return b->cap && b->cap != UINT64_MAX ? copy_buf(b) : *b;
 }
+static void own_buf(lsr_buf *b) {
+    if (b->cap == UINT64_MAX || (!b->cap && b->ptr)) *b = copy_buf(b);
+}
 __attribute__((unused)) static void push_buf(lsr_buf *b, uint8_t v) {
+    own_buf(b);
     b->ptr = lsr_grow(b->ptr, &b->cap, b->len + 1, 1);
     b->ptr[b->len++] = v;
 }
 __attribute__((unused)) static void append_buf(lsr_buf *b, const uint8_t *src, uint64_t n) {
+    own_buf(b);
     b->ptr = lsr_grow(b->ptr, &b->cap, b->len + n, 1);
     if (n) memcpy(b->ptr + b->len, src, (size_t)n);
     b->len += n;

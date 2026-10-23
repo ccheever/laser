@@ -580,7 +580,14 @@ impl<'a> Fx<'a> {
                 self.temp(&e.ty, &lit)
             }
             ExprKind::Bytes(v) => {
-                let lit = format!("lsr_buf_lit({}, {})", c_string(v), v.len());
+                // Static like strings, never inline: a `bytes.view` points at the
+                // buffer's storage, and inline storage moves with the struct.
+                // @ref LLP 0007#q3-parser-native-performance--2026-10-23 — P51
+                let lit = format!(
+                    "(lsr_buf){{(uint8_t *){}, {}, 0}}",
+                    c_string(v),
+                    v.len()
+                );
                 self.temp(&e.ty, &lit)
             }
             ExprKind::Read(place, Use::Copy) => {

@@ -66,6 +66,45 @@ fn key_encoder_tests_pass_natively_through_c() {
     }
 }
 
+// A `bytes.view` points at the buffer's storage. Byte literals therefore
+// stay static, never inline, or the view would dangle once the list holding
+// the literal reallocates (found by review of P51). The Rust emitter cannot
+// compile this program (rustc refuses the borrow across the push), so it is
+// checked through C alone; see the open issue on that refusal.
+const VIEW_ACROSS_REALLOCATION: &str = r#"
+test "a view of a short literal survives the list growing" {
+  let mut bs: List<bytes> = [b"ab"]
+  let v = bs[0].view()
+  bs.push(b"cd")
+  bs.push(b"ef")
+  bs.push(b"gh")
+  bs.push(b"ij")
+  bs.push(b"kl")
+  bs.push(b"mn")
+  bs.push(b"op")
+  bs.push(b"qr")
+  bs.push(b"st")
+  assert v[0] == 97 as u8
+  assert v.len() == 2 as size
+}
+test "pushing onto a list made from a short literal copies it first" {
+  let mut xs = b"ab".to_list()
+  xs.push(99 as u8)
+  assert xs == [97 as u8, 98 as u8, 99 as u8]
+  let mut ys = "cd".bytes().to_list()
+  ys.push(101 as u8)
+  assert ys.len() == 3 as size
+}
+"#;
+
+#[test]
+fn byte_views_survive_reallocation_through_c() {
+    let sources = [VIEW_ACROSS_REALLOCATION.to_string()];
+    for (name, outcome) in outcomes(&sources, Emitter::C, "view-static") {
+        assert_eq!(outcome, "passed None", "{name}");
+    }
+}
+
 const FAULTS: &str = r#"
 fn add(a: i53, b: i53) -> i53 { a + b }
 fn second(xs: []u8) -> u8 { xs[1] }
