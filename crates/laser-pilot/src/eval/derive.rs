@@ -18,7 +18,7 @@ impl Evaluator<'_> {
             "f32" | "f64" => Some(Value::Float(0.0)),
             "string" => Some(Value::string("")),
             "bytes" => Some(Value::Bytes(Vec::new().into())),
-            "List" => Some(Value::List(vec![])),
+            "List" => Some(Value::List((vec![]).into())),
             "HashMap" => Some(Value::HashMap(vec![])),
             "HashSet" => Some(Value::HashSet(vec![])),
             "Map" => Some(Value::Map(vec![])),

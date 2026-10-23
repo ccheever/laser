@@ -78,6 +78,17 @@ impl Evaluator<'_> {
         ) {
             return None;
         }
+        let node = self.program.node(expr.id);
+        let has_bindings = if node.method.is_some() {
+            node.generic_call
+        } else if let ExprKind::Call { callee, .. } = &expr.kind {
+            self.program.node(callee.id).generic_call
+        } else {
+            false
+        };
+        if !has_bindings {
+            return None;
+        }
         let saved = self.type_args.clone();
         let tables = &self.program.tables;
         let mut bindings = HashMap::new();
@@ -118,6 +129,17 @@ impl Evaluator<'_> {
         Some(saved)
     }
     pub(super) fn schema_call_type(&self, expr: &Expr) -> Option<Ty> {
+        let node = self.program.node(expr.id);
+        let is_schema = if node.method.is_some() {
+            node.schema_call
+        } else if let ExprKind::Call { callee, .. } = &expr.kind {
+            self.program.node(callee.id).schema_call
+        } else {
+            false
+        };
+        if !is_schema {
+            return None;
+        }
         let tables = &self.program.tables;
         let method = tables.methods.get(&expr.id);
         let def = method.map(|m| m.fn_def).or_else(|| match &expr.kind {
@@ -337,7 +359,7 @@ impl Evaluator<'_> {
                 for (i, (t, x)) in ts.iter().zip(xs).enumerate() {
                     out.push(self.encode_at(t, x, &index_path(path, i), active)?);
                 }
-                node(4, vec![Value::List(out)])
+                node(4, vec![Value::List((out).into())])
             }
             (Ty::Array(_, elem), Value::List(xs)) => {
                 return self.encode_list(elem, xs, path, active);
@@ -351,10 +373,12 @@ impl Evaluator<'_> {
                 };
                 match (name.as_str(), v) {
                     ("Frozen", v) => return self.encode_at(&args[0], v, path, active),
-                    (
-                        "List" | "Set" | "HashSet",
-                        Value::List(xs) | Value::Set(xs) | Value::HashSet(xs),
-                    ) => return self.encode_list(&args[0], xs, path, active),
+                    ("List" | "Set" | "HashSet", Value::List(xs)) => {
+                        return self.encode_list(&args[0], xs, path, active);
+                    }
+                    ("List" | "Set" | "HashSet", Value::Set(xs) | Value::HashSet(xs)) => {
+                        return self.encode_list(&args[0], xs, path, active);
+                    }
                     ("Map" | "HashMap", Value::Map(xs) | Value::HashMap(xs)) => {
                         let strings = args[0] == Ty::Str;
                         let mut entries = vec![];
@@ -369,10 +393,13 @@ impl Evaluator<'_> {
                                 let p = index_path(path, i);
                                 let k = self.encode_at(&args[0], k, &index_path(&p, 0), active)?;
                                 let v = self.encode_at(&args[1], v, &index_path(&p, 1), active)?;
-                                entries.push(node(4, vec![Value::List(vec![k, v])]));
+                                entries.push(node(4, vec![Value::List((vec![k, v]).into())]));
                             }
                         }
-                        node(if strings { 5 } else { 4 }, vec![Value::List(entries)])
+                        node(
+                            if strings { 5 } else { 4 },
+                            vec![Value::List((entries).into())],
+                        )
                     }
                     (_, Value::Record { fields, .. }) => {
                         if let Some(inner) = self.program.tables.newtype_inners.get(def).cloned() {
@@ -453,7 +480,7 @@ impl Evaluator<'_> {
                             };
                             entries.push(Value::Tuple(vec![Value::string(name), v]));
                         }
-                        node(5, vec![Value::List(entries)])
+                        node(5, vec![Value::List((entries).into())])
                     }
                     (
                         _,
@@ -489,10 +516,10 @@ impl Evaluator<'_> {
                             }
                             entries.push(Value::Tuple(vec![
                                 Value::string("payload"),
-                                node(4, vec![Value::List(xs)]),
+                                node(4, vec![Value::List((xs).into())]),
                             ]));
                         }
-                        node(5, vec![Value::List(entries)])
+                        node(5, vec![Value::List((entries).into())])
                     }
                     _ => return Err(Failure::shape(path, "Schema data")),
                 }
@@ -503,7 +530,7 @@ impl Evaluator<'_> {
     fn encode_list(
         &mut self,
         ty: &Ty,
-        xs: Vec<Value>,
+        xs: impl IntoIterator<Item = Value>,
         path: &str,
         active: &mut HashSet<HeapRef>,
     ) -> CodecResult {
@@ -511,7 +538,7 @@ impl Evaluator<'_> {
         for (i, x) in xs.into_iter().enumerate() {
             out.push(self.encode_at(ty, x, &index_path(path, i), active)?);
         }
-        Ok(node(4, vec![Value::List(out)]))
+        Ok(node(4, vec![Value::List((out).into())]))
     }
 
     fn decode_at(
@@ -662,7 +689,7 @@ impl Evaluator<'_> {
                     } else {
                         "hashset.from_list"
                     },
-                    xs,
+                    (xs).into_iter().collect(),
                     work,
                 );
             }
@@ -817,7 +844,7 @@ impl Evaluator<'_> {
         for (i, v) in xs.iter().enumerate() {
             out.push(self.decode_at(ty, v.clone(), &index_path(path, i), work)?);
         }
-        Ok(Value::List(out))
+        Ok(Value::List((out).into()))
     }
     fn schema_collection(
         &mut self,
@@ -829,7 +856,7 @@ impl Evaluator<'_> {
         work.charge(xs.len().saturating_mul(xs.len()))
             .map_err(|_| Failure::Limit)?;
         let mut args = [
-            Value::List(xs),
+            Value::List((xs).into()),
             Value::Enum {
                 def: COLLISION_POLICY,
                 variant: 0,

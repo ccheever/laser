@@ -1,5 +1,6 @@
 use crate::value::{HeapRef, Value};
-use std::collections::BTreeMap;
+mod frame;
+pub use frame::{Frame, FrameLayout};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Projection {
@@ -57,7 +58,7 @@ impl Place {
     }
 }
 
-pub type Environment = Vec<BTreeMap<String, Place>>;
+pub type Environment = Vec<Frame>;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ReservationKind {

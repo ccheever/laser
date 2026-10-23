@@ -116,7 +116,7 @@ impl Evaluator<'_> {
                     let closure = self.cx.world_mut().heap.alloc(Payload::BoundMethod {
                         def: method,
                         receiver: receiver.clone(),
-                        env: vec![env.clone()],
+                        env: vec![env.clone().into()],
                     });
                     fields.push((name, Value::Closure(closure)));
                 }

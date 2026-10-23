@@ -198,9 +198,10 @@ fn timers_and_cancelled_yield_are_deterministic() {
 #[test]
 fn aliases_cannot_mutate_a_reserved_collection() {
     let mut world = World::default();
-    let object = world
-        .heap
-        .object(DefId(0), vec![("rows".into(), Value::List(vec![]))]);
+    let object = world.heap.object(
+        DefId(0),
+        vec![("rows".into(), Value::List((vec![]).into()))],
+    );
     let place = Place {
         root: object.reference().unwrap(),
         path: vec![Projection::Field("rows".into())],
@@ -212,7 +213,7 @@ fn aliases_cannot_mutate_a_reserved_collection() {
     let guard = world.reserve(&place, ReservationKind::Read);
     assert_eq!(
         world
-            .write(&place, Value::List(vec![Value::int(1)]), true)
+            .write(&place, Value::List((vec![Value::int(1)]).into()), true)
             .unwrap_err()
             .code,
         "E_ACCESS_CONFLICT"
@@ -221,13 +222,15 @@ fn aliases_cannot_mutate_a_reserved_collection() {
     let guard = world.reserve(&place, ReservationKind::Iteration);
     assert_eq!(
         world
-            .write(&place, Value::List(vec![Value::int(1)]), true)
+            .write(&place, Value::List((vec![Value::int(1)]).into()), true)
             .unwrap_err()
             .code,
         "E_ITER_INVALIDATED"
     );
     world.release(guard);
-    world.write(&place, Value::List(vec![]), true).unwrap();
+    world
+        .write(&place, Value::List((vec![]).into()), true)
+        .unwrap();
 }
 
 #[test]

@@ -328,7 +328,10 @@ impl Parser<'_, '_> {
                 let mut entries = vec![];
                 if bytes.get(self.pos) == Some(&end) {
                     self.pos += 1;
-                    return Ok(node(if object { 5 } else { 4 }, vec![Value::List(entries)]));
+                    return Ok(node(
+                        if object { 5 } else { 4 },
+                        vec![Value::List((entries).into())],
+                    ));
                 }
                 loop {
                     self.space();
@@ -362,7 +365,10 @@ impl Parser<'_, '_> {
                         _ => return Err(error(0, vec![Value::size(self.pos)])),
                     }
                 }
-                Ok(node(if object { 5 } else { 4 }, vec![Value::List(entries)]))
+                Ok(node(
+                    if object { 5 } else { 4 },
+                    vec![Value::List((entries).into())],
+                ))
             }
             Some(b'-' | b'0'..=b'9') => {
                 self.pos += number_len(&self.text[start..])

@@ -68,7 +68,7 @@ impl Evaluator<'_> {
             captured.read_scopes.dedup();
             env.insert(name, captured);
         }
-        Ok(vec![env])
+        Ok(vec![env.into()])
     }
 }
 fn use_name(name: &str, bound: &BTreeSet<String>, free: &mut BTreeSet<String>) {

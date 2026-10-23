@@ -21,7 +21,7 @@ pub enum FutureKind {
     Hole(laser_core::Span),
     Function {
         def: DefId,
-        decl: Box<laser_syntax::ast::FnDecl>,
+        decl: Arc<laser_syntax::ast::FnDecl>,
         env: Environment,
         type_args: std::collections::HashMap<DefId, laser_sema::Ty>,
         read_scope: Option<u64>,
@@ -346,8 +346,10 @@ impl Heap {
     pub fn equal(&self, a: &Value, b: &Value) -> bool {
         match (a.unjson(), b.unjson()) {
             (Value::Float(x), Value::Float(y)) => x == y,
-            (Value::List(a), Value::List(b))
-            | (Value::Tuple(a), Value::Tuple(b))
+            (Value::List(a), Value::List(b)) => {
+                a.len() == b.len() && a.iter().zip(b).all(|(x, y)| self.equal(x, y))
+            }
+            (Value::Tuple(a), Value::Tuple(b))
             | (Value::HashSet(a), Value::HashSet(b))
             | (Value::Set(a), Value::Set(b)) => {
                 a.len() == b.len() && a.iter().zip(b).all(|(x, y)| self.equal(x, y))
@@ -418,8 +420,8 @@ impl Heap {
                     _ => Err(Trap::type_error("frozen payload")),
                 }
             }
-            (Value::List(a), Value::List(b))
-            | (Value::Tuple(a), Value::Tuple(b))
+            (Value::List(a), Value::List(b)) => seq(self, a, b),
+            (Value::Tuple(a), Value::Tuple(b))
             | (Value::HashSet(a), Value::HashSet(b))
             | (Value::Set(a), Value::Set(b)) => seq(self, a, b),
             (Value::Record { def: a, fields: x }, Value::Record { def: b, fields: y })
@@ -477,7 +479,8 @@ impl Heap {
                 }) => self.structural_json(v),
                 _ => Json::Null,
             },
-            Value::Tuple(xs) | Value::List(xs) | Value::Set(xs) | Value::HashSet(xs) => {
+            Value::List(xs) => Json::Array(xs.iter().map(|v| self.structural_json(v)).collect()),
+            Value::Tuple(xs) | Value::Set(xs) | Value::HashSet(xs) => {
                 Json::Array(xs.iter().map(|v| self.structural_json(v)).collect())
             }
             Value::Map(xs) | Value::HashMap(xs) => Json::Array(
@@ -685,8 +688,12 @@ fn cyclic_components(heap: &Heap, remaining: &BTreeSet<usize>) -> usize {
 fn ensure_initialized(value: &Value) -> RuntimeResult<()> {
     match value {
         Value::Moved => return Err(Trap::new("E_USE_AFTER_MOVE", "value has moved")),
+        Value::List(xs) => {
+            for v in xs {
+                ensure_initialized(v)?;
+            }
+        }
         Value::Tuple(xs)
-        | Value::List(xs)
         | Value::Set(xs)
         | Value::HashSet(xs)
         | Value::Enum { payload: xs, .. } => {
@@ -738,7 +745,8 @@ fn project<R>(
         (Value::Record { fields, .. }, Projection::Field(n)) => {
             fields.iter().find(|(k, _)| k == n).map(|(_, v)| v)
         }
-        (Value::Tuple(xs) | Value::List(xs), Projection::Index(i)) => xs.get(*i),
+        (Value::List(xs), Projection::Index(i)) => xs.get(*i),
+        (Value::Tuple(xs), Projection::Index(i)) => xs.get(*i),
         (Value::Map(xs) | Value::HashMap(xs), Projection::Key(key)) => {
             xs.iter().find(|(k, _)| k == key).map(|(_, v)| v)
         }
@@ -755,7 +763,8 @@ fn project_mut<'a>(value: &'a mut Value, path: &[Projection]) -> RuntimeResult<&
         (Value::Record { fields, .. }, Projection::Field(n)) => {
             fields.iter_mut().find(|(k, _)| k == n).map(|(_, v)| v)
         }
-        (Value::Tuple(xs) | Value::List(xs), Projection::Index(i)) => xs.get_mut(*i),
+        (Value::List(xs), Projection::Index(i)) => xs.get_mut(*i),
+        (Value::Tuple(xs), Projection::Index(i)) => xs.get_mut(*i),
         (Value::Map(xs) | Value::HashMap(xs), Projection::Key(key)) => {
             xs.iter_mut().find(|(k, _)| k == key).map(|(_, v)| v)
         }
@@ -783,7 +792,7 @@ mod tests {
             modes: vec![],
             params: vec![],
             body: Arc::new(body),
-            env: vec![BTreeMap::from([("a".into(), cell)])],
+            env: vec![BTreeMap::from([("a".into(), cell)]).into()],
         }));
         let p = Place {
             root,
@@ -817,8 +826,8 @@ mod tests {
     #[test]
     fn frozen_equality_is_structural() {
         let mut heap = Heap::default();
-        let a = heap.frozen(Value::List(vec![Value::int(1)]));
-        let b = heap.frozen(Value::List(vec![Value::int(1)]));
+        let a = heap.frozen(Value::List((vec![Value::int(1)]).into()));
+        let b = heap.frozen(Value::List((vec![Value::int(1)]).into()));
         assert!(heap.equal(&a, &b));
     }
 }

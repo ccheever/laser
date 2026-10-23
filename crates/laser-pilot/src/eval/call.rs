@@ -7,9 +7,8 @@ use crate::{
     value::*,
 };
 use laser_core::NodeId;
-use laser_sema::{DefId, Ty, is_copyable, tables::ItemState};
+use laser_sema::{DefId, Ty, tables::ItemState};
 use laser_syntax::ast::*;
-use std::collections::BTreeMap;
 
 #[derive(Clone)]
 pub(super) struct Argument {
@@ -42,15 +41,15 @@ impl Evaluator<'_> {
             self.capture_expression(expr, Some(&value));
         }
         let mut arg = self.argument(value, place);
-        if let Some(ty) = self.program.tables.ty(expr.id) {
-            arg.copyable = is_copyable(&self.program.tables, ty);
+        if let Some(copyable) = self.program.node(expr.id).copyable {
+            arg.copyable = copyable;
         }
-        arg.moving = self.program.tables.moves.contains(&expr.id);
+        arg.moving = self.program.node(expr.id).moving;
         arg
     }
 
     pub(crate) fn call_expr(&mut self, node: NodeId, callee: &Expr, args: &[Expr]) -> EvalResult {
-        if let Some(method) = self.program.tables.methods.get(&node) {
+        if let Some(method) = self.program.node(node).method.as_ref() {
             if self
                 .program
                 .tables
@@ -61,6 +60,27 @@ impl Evaluator<'_> {
                 let name = self.program.def_name(def).unwrap().to_owned();
                 return self.named_call(&name, Some(def), None, args, None);
             }
+        }
+        // Assertions still evaluate the callee so their captured evidence is identical.
+        if self.captures.is_empty()
+            && let ExprKind::Path(path) = &callee.kind
+            && let [name] = path.segments.as_slice()
+            // Path evaluation gives this unit constructor precedence even over
+            // a checked function. P50 preserves that existing trap verdict.
+            && name.name.name != "None"
+            && let Some(def) = self
+                .program
+                .resolved(callee.id)
+                .or_else(|| self.program.resolved(path.id))
+            && self
+                .program
+                .tables
+                .defs
+                .get(def.0 as usize)
+                .is_some_and(|d| d.kind == laser_sema::tables::DefKind::Fn)
+            && !self.is_place(callee)
+        {
+            return self.named_call(&name.name.name, Some(def), None, args, None);
         }
         let value = self.expr(callee)?;
         self.call_expression_value(value, args)
@@ -112,7 +132,7 @@ impl Evaluator<'_> {
         method: &Ident,
         args: &[Expr],
     ) -> EvalResult {
-        let resolution = self.program.tables.methods.get(&node).cloned();
+        let resolution = self.program.node(node).method.as_ref().cloned();
         let def = resolution.as_ref().map(|r| r.fn_def);
         let frozen_depth = resolution.as_ref().map_or(0, |r| r.frozen_depth);
         let place = if frozen_depth > 0 {
@@ -174,8 +194,7 @@ impl Evaluator<'_> {
         } else {
             self.expr(receiver)?
         };
-        if resolution.is_none() && matches!(self.program.tables.ty(method.id), Some(Ty::Fn { .. }))
-        {
+        if resolution.is_none() && matches!(self.program.ty(method.id), Some(Ty::Fn { .. })) {
             let place = place.unwrap_or_else(|| self.cx.world_mut().heap.cell(value));
             let field = self.project(place, Projection::Field(method.name.clone()))?;
             let callable = self.cx.world().read(&field)?;
@@ -277,15 +296,9 @@ impl Evaluator<'_> {
         let mut modes = Vec::new();
         if let Some(f) = &function {
             if receiver.is_some() {
-                modes.push(
-                    f.decl
-                        .self_param
-                        .as_ref()
-                        .map(|s| s.mode)
-                        .unwrap_or(ParamMode::Default),
-                );
+                modes.push(f.self_mode.unwrap_or(ParamMode::Default));
             }
-            modes.extend(f.decl.params.iter().map(|p| p.mode));
+            modes.extend_from_slice(&f.call_modes);
         } else {
             if receiver.is_some() {
                 modes.push(if builtins::mutates(&builtin) {
@@ -312,7 +325,9 @@ impl Evaluator<'_> {
             }
             modes.extend((0..args.len()).map(|_| ParamMode::Default));
         }
-        if let Some(sig) = def.and_then(|d| self.program.tables.fn_sigs.get(&d)) {
+        if function.is_none()
+            && let Some(sig) = def.and_then(|d| self.program.tables.fn_sigs.get(&d))
+        {
             modes.clear();
             if receiver.is_some() {
                 modes.push(sig.self_mode.unwrap_or(ParamMode::Default));
@@ -419,23 +434,21 @@ impl Evaluator<'_> {
                 });
             }
             if builtin == "promote" {
-                let from = args
-                    .first()
-                    .and_then(|arg| match self.program.tables.ty(arg.id) {
-                        Some(laser_sema::Ty::Region { region, .. }) => self
-                            .program
-                            .def_name(*region)
-                            .and_then(|n| self.lookup(n))
-                            .and_then(|p| self.cx.world().read(&p).ok())
-                            .and_then(|v| {
-                                if let Value::Region(r) = v {
-                                    Some(r)
-                                } else {
-                                    None
-                                }
-                            }),
-                        _ => None,
-                    });
+                let from = args.first().and_then(|arg| match self.program.ty(arg.id) {
+                    Some(laser_sema::Ty::Region { region, .. }) => self
+                        .program
+                        .def_name(*region)
+                        .and_then(|n| self.lookup(n))
+                        .and_then(|p| self.cx.world().read(&p).ok())
+                        .and_then(|v| {
+                            if let Value::Region(r) = v {
+                                Some(r)
+                            } else {
+                                None
+                            }
+                        }),
+                    _ => None,
+                });
                 let task = self.cx.task;
                 return Ok(builtins::promote(
                     self.cx.world_mut(),
@@ -613,31 +626,7 @@ impl Evaluator<'_> {
         if self.program.state(def) == Some(ItemState::Invalid) {
             return Err(Trap::unsupported("invalid function").into());
         }
-        let mut params: Vec<_> = function
-            .decl
-            .self_param
-            .iter()
-            .map(|s| ("self".to_owned(), s.mode))
-            .chain(
-                function
-                    .decl
-                    .params
-                    .iter()
-                    .map(|p| (p.name.name.clone(), p.mode)),
-            )
-            .collect();
-        if let Some(sig) = self.program.tables.fn_sigs.get(&def) {
-            let modes: Vec<_> = sig
-                .self_mode
-                .into_iter()
-                .chain(sig.params.iter().map(|(_, m, _)| *m))
-                .collect();
-            if modes.len() == params.len() {
-                for ((_, mode), checked) in params.iter_mut().zip(modes) {
-                    *mode = checked;
-                }
-            }
-        }
+        let params = &function.params;
         if params.len() != args.len() {
             return Err(Trap::type_error("function argument count").into());
         }
@@ -645,8 +634,9 @@ impl Evaluator<'_> {
             .iter()
             .any(|(_, mode)| *mode == ParamMode::Read)
             .then(|| self.cx.world_mut().begin_read());
-        let mut frame = BTreeMap::new();
-        for ((name, mode), arg) in params.into_iter().zip(args) {
+        let mut frame = self.frame(function.frame.clone());
+        for ((slot, mode), arg) in params.iter().zip(args) {
+            let mode = *mode;
             let value = std::mem::replace(&mut self.task_mut().operands[arg.operand], Value::Unit);
             let inherited = arg
                 .place
@@ -670,24 +660,17 @@ impl Evaluator<'_> {
             if mode == ParamMode::Read {
                 place.read_scopes.push(read_scope.unwrap());
             }
-            frame.insert(name, place);
+            frame.set_slot(*slot, place);
         }
-        let uses = self
-            .program
-            .tables
-            .fn_sigs
-            .get(&def)
-            .map(|s| s.uses.clone())
-            .unwrap_or_else(|| function.decl.uses.iter().map(|i| i.name.clone()).collect());
-        for provided in uses {
-            let place = self.lookup(&provided).ok_or_else(|| {
+        for provided in &function.uses {
+            let place = self.lookup(provided).ok_or_else(|| {
                 Trap::new(
                     "E_CAPABILITY_NOT_PROVIDED",
                     format!("capability {provided} not provided"),
                 )
             })?;
             let value = self.cx.world().read(&place)?;
-            frame.insert(provided, self.cx.world_mut().heap.cell(value));
+            frame.insert(provided.clone(), self.cx.world_mut().heap.cell(value));
         }
         if let Some(owner) = &function.owner {
             let value = Value::Function {
@@ -699,7 +682,7 @@ impl Evaluator<'_> {
         if function.decl.is_async {
             return Ok(self.future(FutureKind::Function {
                 def,
-                decl: Box::new(function.decl.clone()),
+                decl: function.decl.clone(),
                 env: vec![frame],
                 type_args: self.type_args.clone(),
                 read_scope,
@@ -786,7 +769,7 @@ impl Evaluator<'_> {
         let read_scope = modes
             .contains(&ParamMode::Read)
             .then(|| self.cx.world_mut().begin_read());
-        env.push(BTreeMap::new());
+        env.push(Default::default());
         for (index, (param, arg)) in params.iter().zip(args).enumerate() {
             let mode = modes.get(index).copied().unwrap_or(ParamMode::Default);
             let value = std::mem::replace(&mut self.task_mut().operands[arg.operand], Value::Unit);
@@ -1084,7 +1067,7 @@ impl Evaluator<'_> {
                 };
                 let len = xs.len();
                 let output = self.temp_len();
-                self.temp_push(Value::List(vec![]));
+                self.temp_push(Value::List((vec![]).into()));
                 let result = (|| {
                     for index in 0..len {
                         let Value::List(xs) = self.intrinsic_arg(operand, 0)? else {

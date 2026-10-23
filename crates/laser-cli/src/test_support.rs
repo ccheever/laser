@@ -1,8 +1,8 @@
 //! @ref LLP 0001.003#25-item-states-and-holes — scoped evidence survives unrelated errors
 use crate::commands::Compilation;
 use laser_pilot::{TestReport, session::Session};
-use laser_sema::{DefId, ItemState, Res};
-use laser_syntax::ast::{File, ItemKind};
+use laser_sema::{ItemState, Res};
+use laser_syntax::ast::ItemKind;
 
 pub(crate) fn reports(
     c: &Compilation,
@@ -12,6 +12,22 @@ pub(crate) fn reports(
     let Some(tables) = &c.tables else {
         return vec![];
     };
+    let mut files = c.files.clone();
+    for file in &mut files {
+        file.items.retain(|item| match &item.kind {
+            ItemKind::Test(test) => {
+                filter.is_none_or(|f| test.name.contains(f))
+                    && incomplete(c, item).is_none()
+                    && matches!(tables.res(item.id), Some(Res::Def(_)))
+            }
+            _ => true,
+        });
+    }
+    let mut executed = match session {
+        Some(s) => s.test_reports(&files, tables, None),
+        None => laser_pilot::run_tests(&files, tables, None),
+    }
+    .into_iter();
     let mut reports = Vec::new();
     for file in &c.files {
         for item in &file.items {
@@ -23,16 +39,9 @@ pub(crate) fn reports(
             }
             if let Some(report) = incomplete(c, item) {
                 reports.push(report);
-                continue;
+            } else if matches!(tables.res(item.id), Some(Res::Def(_))) {
+                reports.push(executed.next().expect("selected checked test"));
             }
-            let Some(Res::Def(def)) = tables.res(item.id) else {
-                continue;
-            };
-            let files = only_test(&c.files, def, tables);
-            reports.extend(match session {
-                Some(s) => s.test_reports(&files, tables, None),
-                None => laser_pilot::run_tests(&files, tables, None),
-            });
         }
     }
     reports
@@ -65,15 +74,4 @@ pub(crate) fn incomplete(c: &Compilation, item: &laser_syntax::ast::Item) -> Opt
         assertion_values: None,
         trace: vec![],
     })
-}
-
-fn only_test(files: &[File], selected: DefId, tables: &laser_sema::Tables) -> Vec<File> {
-    let mut files = files.to_vec();
-    for file in &mut files {
-        file.items.retain(|item| {
-            !matches!(item.kind, ItemKind::Test(_))
-                || tables.res(item.id) == Some(Res::Def(selected))
-        });
-    }
-    files
 }

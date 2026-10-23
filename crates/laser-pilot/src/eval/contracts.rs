@@ -249,7 +249,7 @@ impl Evaluator<'_> {
                 for v in xs {
                     out.push(self.snapshot_old(v, seen)?);
                 }
-                Value::List(out)
+                Value::List((out).into())
             }
             Value::Map(xs) | Value::HashMap(xs) => {
                 let hashed = hashed_map;
@@ -472,7 +472,7 @@ pub(super) fn visit(e: &Expr, f: &mut impl FnMut(&Expr)) {
         _ => {}
     }
 }
-fn visit_block(b: &Block, f: &mut impl FnMut(&Expr)) {
+pub(super) fn visit_block(b: &Block, f: &mut impl FnMut(&Expr)) {
     for s in &b.stmts {
         match &s.kind {
             StmtKind::Expr(e) | StmtKind::Let { init: e, .. } | StmtKind::Using { init: e, .. } => {

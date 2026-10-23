@@ -5,7 +5,9 @@ mod capture;
 mod contracts;
 mod derive;
 mod expr;
+mod facts;
 mod generated;
+mod layout;
 mod pattern;
 mod places;
 pub mod program;
@@ -17,7 +19,7 @@ mod stmt;
 use crate::{
     fault::{RuntimeResult, Trap},
     heap::Payload,
-    place::{Environment, Place},
+    place::{Environment, Frame, FrameLayout, Place},
     sched::TaskContext,
     value::*,
 };
@@ -44,6 +46,7 @@ pub struct Evaluator<'a> {
     pub cx: &'a mut TaskContext,
     pub(crate) depth: usize,
     captures: Vec<contracts::PredicateCapture>,
+    free_frames: Vec<Frame>,
     view_bindings: Vec<BTreeMap<laser_sema::DefId, Place>>,
     temporary_views: Vec<BTreeMap<laser_core::NodeId, Value>>,
     schema_types: Vec<laser_sema::Ty>,
@@ -52,7 +55,7 @@ pub struct Evaluator<'a> {
 impl<'a> Evaluator<'a> {
     pub fn new(program: Arc<Program>, cx: &'a mut TaskContext) -> Self {
         program.configure_world(cx.world_mut());
-        Self::with_env(program, cx, vec![BTreeMap::new()])
+        Self::with_env(program, cx, vec![Frame::default()])
     }
     pub fn with_env(program: Arc<Program>, cx: &'a mut TaskContext, env: Environment) -> Self {
         let task = cx.task;
@@ -68,6 +71,7 @@ impl<'a> Evaluator<'a> {
             cx,
             depth: 0,
             captures: vec![],
+            free_frames: vec![],
             view_bindings: vec![],
             temporary_views: vec![],
             schema_types: vec![],
@@ -120,16 +124,42 @@ impl<'a> Evaluator<'a> {
         let task = self.cx.task;
         self.cx.world_mut().schedule.tasks.get_mut(&task).unwrap()
     }
+    fn frame(&mut self, layout: Arc<FrameLayout>) -> Frame {
+        if let Some(index) = self
+            .free_frames
+            .iter()
+            .position(|f| f.layout.as_ref().is_some_and(|l| Arc::ptr_eq(l, &layout)))
+        {
+            self.free_frames.swap_remove(index)
+        } else {
+            Frame::new(layout)
+        }
+    }
     fn push_frame(&mut self) {
         self.task_mut()
             .frames
             .last_mut()
             .unwrap()
-            .push(BTreeMap::new());
+            .push(Frame::default());
+    }
+    fn push_layout(&mut self, node: laser_core::NodeId) {
+        let frame = match self.program.layouts.frames.get(&node).cloned() {
+            Some(layout) => self.frame(layout),
+            None => Frame::default(),
+        };
+        self.task_mut().frames.last_mut().unwrap().push(frame);
+    }
+    fn recycle(&mut self, mut frame: Frame) {
+        if frame.layout.is_some() {
+            frame.clear();
+            self.free_frames.push(frame);
+        }
     }
     fn pop_frame(&mut self) {
         if self.cx.world.is_some() {
-            self.task_mut().frames.last_mut().unwrap().pop();
+            if let Some(frame) = self.task_mut().frames.last_mut().unwrap().pop() {
+                self.recycle(frame);
+            }
         }
     }
     fn enter_env(&mut self, env: Environment) {
@@ -137,7 +167,11 @@ impl<'a> Evaluator<'a> {
     }
     fn exit_env(&mut self) {
         if self.cx.world.is_some() {
-            self.task_mut().frames.pop();
+            if let Some(env) = self.task_mut().frames.pop() {
+                for frame in env {
+                    self.recycle(frame);
+                }
+            }
         }
     }
     fn hold_place(&mut self, place: Place) {
@@ -181,13 +215,16 @@ impl<'a> Evaluator<'a> {
     pub(crate) fn roots(&self) -> Vec<HeapRef> {
         vec![]
     }
-    pub(crate) fn lookup(&self, name: &str) -> Option<Place> {
+    fn lookup_ref(&self, name: &str) -> Option<&Place> {
         self.task()
             .frames
             .last()?
             .iter()
             .rev()
-            .find_map(|f| f.get(name).cloned())
+            .find_map(|f| f.get(name))
+    }
+    pub(crate) fn lookup(&self, name: &str) -> Option<Place> {
+        self.lookup_ref(name).cloned()
     }
     pub(crate) fn bind(&mut self, name: String, value: Value) {
         let place = self.cx.world_mut().heap.cell(value);
@@ -253,7 +290,14 @@ impl<'a> Evaluator<'a> {
                     .collect::<Vec<_>>()
                     .join(", ")
             ),
-            Value::List(xs) | Value::Set(xs) | Value::HashSet(xs) => format!(
+            Value::List(xs) => format!(
+                "[{}]",
+                xs.iter()
+                    .map(|v| self.display(v))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+            Value::Set(xs) | Value::HashSet(xs) => format!(
                 "[{}]",
                 xs.iter()
                     .map(|v| self.display(v))

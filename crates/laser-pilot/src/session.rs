@@ -279,7 +279,7 @@ impl Session {
             };
             env.insert(name.clone(), self.scheduler.world_mut().heap.cell(value));
         }
-        let environment: Environment = vec![env];
+        let environment: Environment = vec![env.into()];
         // Bindings must already belong to World before the first baton exchange.
         let task = self.scheduler.spawn_root(Box::new(move |cx| {
             let task = cx.task;
@@ -471,7 +471,7 @@ impl Session {
                 let mut fields = BTreeMap::new();
                 for env in &record.frames {
                     for frame in env {
-                        for (name, place) in frame {
+                        for (name, place) in frame.iter() {
                             if let Ok(v) = self.world().heap.read(place) {
                                 fields.insert(name.clone(), v);
                             }
@@ -510,7 +510,11 @@ impl Session {
                 Value::Record { fields, .. } => {
                     fields.into_iter().find(|(n, _)| n == part).map(|(_, v)| v)
                 }
-                Value::List(values) | Value::Tuple(values) => part
+                Value::List(values) => part
+                    .parse::<usize>()
+                    .ok()
+                    .and_then(|i| values.get(i).cloned()),
+                Value::Tuple(values) => part
                     .parse::<usize>()
                     .ok()
                     .and_then(|i| values.get(i).cloned()),

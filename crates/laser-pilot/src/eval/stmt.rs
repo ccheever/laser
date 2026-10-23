@@ -4,7 +4,7 @@ use laser_syntax::ast::*;
 
 impl Evaluator<'_> {
     pub(crate) fn block(&mut self, block: &Block) -> EvalResult {
-        self.push_frame();
+        self.push_layout(block.id);
         self.view_bindings.push(Default::default());
         self.temporary_views.push(Default::default());
         let mut cleanups = Vec::<Place>::new();
@@ -232,7 +232,7 @@ impl Evaluator<'_> {
                         }
                     }
                 }
-                self.push_frame();
+                self.push_layout(stmt.id);
                 for (binding, value) in bindings.iter().zip(self.take_operands(mark)) {
                     self.bind(binding.name.name.clone(), value);
                 }
@@ -243,7 +243,7 @@ impl Evaluator<'_> {
             StmtKind::Region { name, body } => {
                 let task = self.cx.task;
                 let region = self.cx.world_mut().region_enter(task);
-                self.push_frame();
+                self.push_layout(stmt.id);
                 self.bind(name.name.clone(), Value::Region(region));
                 let result = self.block(body);
                 self.pop_frame();

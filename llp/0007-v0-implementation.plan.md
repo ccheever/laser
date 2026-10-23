@@ -828,6 +828,118 @@ AddressSanitizer and UBSan with the generated C path. The `leaks` tool could
 not acquire the process task port on this machine, so no leak-tool result
 is claimed.
 
+## Pilot call representation — 2026-10-23
+
+[confirmed] ccheever, 2026-10-23: assigned Build 3 of LLP 0008 §4 to the
+`lane-pilot-speed` worktree, with the supplied parser/depth probes as
+acceptance, unchanged observable behavior, and no baton-thread redesign.
+
+[inferred] P50 is this lane's implemented representation choice; it does
+not ratify a language policy or alter P1–P49.
+
+| P | Decision |
+|---|---|
+| P50 | Pilot caches checked lexical addresses, frame layouts, parameter modes and bindings, and dense node facts when loading a program. Checked locals use frame slots; dynamic session/capture/contract names retain named access. Frames remain in the world across suspension; only cleared frame storage is recycled. Function declarations, including async bodies, are shared through `Arc`. Logical list copies share `Arc<Vec<Value>>` storage and detach before every write, including nested projections and partial moves. This changes representation only: argument snapshots, reservations, heap identities, root traversal order, contracts, trace evidence, traps, and cleanup stay as in P1–P49. Selected complete CLI tests share immutable loaded code and tables, each with an independent world |
+
+[observed] The supplied `bench_pilot` initially failed checking: seven
+references to `json_int`/`json_text` had no helpers and three assertions
+used `string.len`, which does not exist. The initial release run reported
+0 passed, 3 incomplete, 10 errors, 101 ms. Copying the two helpers from
+`ladder/04-parser/laser/main.lsr` and using `byte_len` repairs the harness;
+the parser and the three inputs are unchanged. Measurements below use this
+same repaired package before and after evaluator changes.
+
+[observed] `sample` could not attach in the sandbox. Temporary nested
+exclusive-time counters on the release evaluator's 1,000-depth test
+attributed 36.2% to argument reads, 21.5% to function setup, 6.6% to the
+expression wrapper, 6.4% to expression dispatch, 6.0% to other place reads,
+3.0% to named-call setup, 3.0% to path binding, and 1.2% to name lookup.
+These are instrumented wall-time shares, not a statistical CPU sample.
+The parser refuses expression depth above 100; the larger supplied inputs
+still exercise the lexer and its many small helper calls. Byte-list reads
+were copied into call operands and often immediately discarded when the
+callee bound an alias; sharing list storage removes that measured cost.
+The counters were removed. No profile evidence called for changing the
+baton-thread scheduler.
+
+[observed] The first repaired-package readings, before evaluator edits,
+were 2,067 / 3,140 / 10,598 ms per depth-200/500/1,000 test, 8,300 ms for
+all three together, and 758 ms for subscription. Concurrent machine load
+made single wall-time readings unstable; the saved before binary was
+therefore re-run alongside every stage. Three paired repetitions, medians
+of CLI `elapsed_ms` (release build), in the first paired comparison:
+
+| Stage | Depth 200 | Depth 500 | Depth 1,000 | All three | Subscription |
+|---|---:|---:|---:|---:|---:|
+| Before | 313 | 737 | 1,826 | 3,498 | 99 |
+| Shared list snapshots | 246 | 378 | 1,021 | 718 | 95 |
+| Cached parameter setup, slots, recycled frames, shared async declarations | 315 | 365 | 710 | 894 | 99 |
+| Dense facts and generic/schema guards | 324 | 314 | 457 | 1,286 | 130 |
+| Shared test-program setup and direct uncaptured calls | 270 | 324 | 517 | 1,474 | 61 |
+
+[observed] A second counter run put function setup at 1.5%, expression
+bookkeeping at 21.7%, dispatch at 12.9%, named-call setup at 8.6%, and
+read-access checks at 7.4%. A remaining successful path lookup still
+formatted its name, and `is_place` cloned a `Place` to test existence.
+The final change borrows places for these tests, formats names only for
+errors, and bypasses expression bookkeeping only with no active assertion
+capture, type/schema binding, view conversion, or temporary-view tracking.
+The ordinary trap-span attachment remains in both paths. A checked function
+named `None` is deliberately excluded from direct dispatch: the existing
+path evaluator gives the unit constructor precedence and traps when it is
+called; a regression pins that existing verdict rather than changing it
+inside a representation pass.
+
+[observed] Final comparison, three new paired repetitions alternating the
+saved before/final binaries after local build/test jobs finished, medians
+in milliseconds:
+
+| Workload | Before | Final | Speedup | Before/final child CPU ms |
+|---|---:|---:|---:|---:|
+| Depth 200 | 329 | 228 | 1.44× | 301.197 / 229.902 |
+| Depth 500 | 620 | 266 | 2.33× | 618.396 / 276.750 |
+| Depth 1,000 | 2,221 | 497 | 4.47× | 1,677.309 / 400.764 |
+| All three, one `laser test bench_pilot` | 4,040 | 781 | 5.17× | 2,581.188 / 717.990 |
+| `laser test examples/subscription` | 113 | 57 | 1.98× | 113.172 / 68.541 |
+
+[observed] **The requested 10× end-to-end performance threshold is not
+met.** A no-match test filter spends about 90–100 ms checking the same
+package before evaluation; 10× on the smaller cold probes would be below
+that cost even with zero evaluation time. The full-package CPU improvement
+is 3.59×; wall time remains sensitive to other machine work. No claim is
+made that the original author's 13-minute workload has been reproduced.
+The supplied parser's explicit depth-100 refusal is unchanged.
+
+[observed] Measurement logs, raw records, saved stage binaries, counter
+output, and paired rows are retained under ignored `target/pilot-speed/`.
+`paired-measurements.jsonl` holds the first 75 measurements;
+`fast-paired-measurements.jsonl` holds the intermediate fast-path run;
+`acceptance-paired-measurements.jsonl` and `acceptance-paired-summary.json`
+hold the final 30 paired measurements. `binary-hashes.json` identifies
+both final comparison binaries. All timed test commands passed.
+
+[observed] Final verification: `cargo build --workspace` and `cargo test
+--workspace` passed (626 passed, 1 existing ignored timing test), including
+native lockstep and the conformance goldens; no file under
+`tests/conformance` or `tests/native` changed. All five example packages
+passed and their 856 output records were byte-equivalent as JSON after
+removing only `elapsed_ms`, including trace, enforcement, and retention.
+All 166 differential-corpus case records matched the saved before run,
+excluding only the generated embedding's process-specific path. Counts:
+21 embedded, 145 refused, 18 equal (60 tests), 1 pre-existing divergence
+(`evaluation_order.lsr`), 2 pre-existing model-budget unknowns
+(`finite_frame_budget.lsr`, `frame_budget.lsr`), 0 errors. The corpus script
+therefore retains its pre-existing nonzero exit rather than being described
+as green.
+
+[observed] The sandbox cannot write this worktree's real Git index, which
+lives outside the writable root. New files remain untracked in that index;
+the repository check uses a disposable index/object directory under
+`target/pilot-speed/check-git/` so it inspects the new files too. No commit
+was made. `npm run check` passed with that index in 17.17 s (124 LLP
+documents, 0 reference/metadata errors, all cap and issue checks passed).
+
+
 ## What this displaces and unblocks
 
 [inferred] This moves "a compiler, runtime, or backend" and "claims that

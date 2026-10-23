@@ -20,7 +20,12 @@ impl World {
                     .find(|(k, _)| k == part)
                     .map(|(_, v)| v)
                     .unwrap_or(Value::Unit),
-                Value::List(xs) | Value::Tuple(xs) => part
+                Value::List(xs) => part
+                    .parse::<usize>()
+                    .ok()
+                    .and_then(|i| xs.get(i).cloned())
+                    .unwrap_or(Value::Unit),
+                Value::Tuple(xs) => part
                     .parse::<usize>()
                     .ok()
                     .and_then(|i| xs.get(i).cloned())
@@ -55,7 +60,24 @@ impl World {
                 j.set("open", self.is_open(*r));
                 j
             }
-            Value::List(xs) | Value::Tuple(xs) | Value::Set(xs) | Value::HashSet(xs) => {
+            Value::List(xs) => {
+                let take = xs.len().min(256).min(*budget);
+                let array = Json::Array(
+                    xs.iter()
+                        .take(take)
+                        .map(|v| self.bounded(v, depth + 1, budget))
+                        .collect(),
+                );
+                if take < xs.len() {
+                    let mut j = truncated();
+                    j.set("items", array);
+                    j.set("total", xs.len() as i64);
+                    j
+                } else {
+                    array
+                }
+            }
+            Value::Tuple(xs) | Value::Set(xs) | Value::HashSet(xs) => {
                 let take = xs.len().min(256).min(*budget);
                 let array = Json::Array(
                     xs.iter()

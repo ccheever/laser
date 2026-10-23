@@ -9,7 +9,7 @@ impl Evaluator<'_> {
             "resolve" => self.resolve_obligation(resource),
             "resolver_drain" => {
                 let output = self.temp_len();
-                self.temp_push(Value::List(vec![]));
+                self.temp_push(Value::List((vec![]).into()));
                 let result = (|| {
                     loop {
                         let next = self

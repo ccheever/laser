@@ -121,13 +121,13 @@ fn edit(inout xs: List<i53>, callback: fn() -> ()) {
 #[test]
 fn move_leaves_a_hole_in_cells_fields_and_elements() {
     let mut heap = Heap::default();
-    for value in [Value::int(7), Value::List(vec![Value::int(1)])] {
+    for value in [Value::int(7), Value::List((vec![Value::int(1)]).into())] {
         let p = heap.cell(value.clone());
         heap.take(&p).unwrap();
         assert_eq!(heap.read(&p).unwrap_err().code, "E_USE_AFTER_MOVE");
         heap.write(&p, value.clone()).unwrap();
         assert_eq!(heap.read(&p).unwrap(), value);
-        let parent = heap.cell(Value::List(vec![value.clone()]));
+        let parent = heap.cell(Value::List((vec![value.clone()]).into()));
         let mut p = parent.clone();
         p.path.push(Projection::Index(0));
         heap.take(&p).unwrap();
@@ -171,7 +171,7 @@ fn derived_object_clone_copies_the_handle_and_preserves_identity() {
         DefId(2),
         vec![
             ("inner".into(), inner.clone()),
-            ("xs".into(), Value::List(vec![Value::int(1)])),
+            ("xs".into(), Value::List((vec![Value::int(1)]).into())),
         ],
     );
     let b = builtins::invoke(&mut world, 0, "derive.clone", &mut [a.clone()]).unwrap();
@@ -180,9 +180,9 @@ fn derived_object_clone_copies_the_handle_and_preserves_identity() {
     p.path.push(Projection::Field("inner".into()));
     assert_eq!(world.heap.read(&p).unwrap(), inner);
     p.path = vec![Projection::Field("xs".into())];
-    world.heap.write(&p, Value::List(vec![])).unwrap();
+    world.heap.write(&p, Value::List((vec![]).into())).unwrap();
     p.root = a.reference().unwrap();
-    assert_eq!(world.heap.read(&p).unwrap(), Value::List(vec![]));
+    assert_eq!(world.heap.read(&p).unwrap(), Value::List((vec![]).into()));
 }
 
 #[test]
@@ -243,10 +243,13 @@ fn integer_try_from_uses_each_destination_type() {
 fn view_intrinsics_preserve_elements_and_check_bounds() {
     let mut world = World::default();
     for source in [
-        Value::List(vec![Value::Int {
-            kind: laser_sema::types::IntKind::U8,
-            value: 65,
-        }]),
+        Value::List(
+            (vec![Value::Int {
+                kind: laser_sema::types::IntKind::U8,
+                value: 65,
+            }])
+            .into(),
+        ),
         Value::Bytes(vec![65].into()),
     ] {
         assert_eq!(
@@ -286,10 +289,13 @@ fn view_intrinsics_preserve_elements_and_check_bounds() {
         );
         assert_eq!(
             builtins::invoke(&mut world, 0, "view.to_list", &mut [source]).unwrap(),
-            Value::List(vec![Value::Int {
-                kind: laser_sema::types::IntKind::U8,
-                value: 65
-            }])
+            Value::List(
+                (vec![Value::Int {
+                    kind: laser_sema::types::IntKind::U8,
+                    value: 65
+                }])
+                .into()
+            )
         );
     }
 }
@@ -390,7 +396,7 @@ fn frozen_list_get_keeps_the_original_readonly_backing() {
     let mut world = crate::world::World::default();
     let frozen = world
         .heap
-        .frozen(Value::List(vec![Value::int(1), Value::int(2)]));
+        .frozen(Value::List((vec![Value::int(1), Value::int(2)]).into()));
     let root = frozen.reference().unwrap();
     let view = builtins::invoke(&mut world, 0, "frozen.list_get", &mut [frozen]).unwrap();
     let Value::View { place, start, len } = view else {

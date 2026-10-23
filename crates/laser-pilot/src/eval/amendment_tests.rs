@@ -353,7 +353,7 @@ fn json_limits_and_numbers_preserve_exact_lexemes() {
     let Value::Enum { payload, .. } = parsed else {
         panic!()
     };
-    let mut args = [payload[0].clone(), Value::List(vec![])];
+    let mut args = [payload[0].clone(), Value::List((vec![]).into())];
     builtins::invoke(&mut world, 0, "json.print", &mut args).unwrap();
     let Value::List(out) = &args[1] else { panic!() };
     assert_eq!(

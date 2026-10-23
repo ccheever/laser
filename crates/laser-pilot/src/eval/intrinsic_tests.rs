@@ -61,7 +61,7 @@ fn arguments(evaluator: &mut Evaluator<'_>, name: &str) -> Vec<Value> {
     let n = || Value::int(1);
     let s = || Value::string("1");
     let bytes = || Value::Bytes(vec![49].into());
-    let list = || Value::List(vec![n(), n()]);
+    let list = || Value::List((vec![n(), n()]).into());
     let (prefix, method) = name.split_once('.').unwrap_or((name, ""));
     match prefix {
         "list" => match method {
@@ -72,7 +72,7 @@ fn arguments(evaluator: &mut Evaluator<'_>, name: &str) -> Vec<Value> {
                     def: None,
                 },
             ],
-            "join" => vec![Value::List(vec![s()]), s()],
+            "join" => vec![Value::List((vec![s()]).into()), s()],
             "extend" => vec![list(), list()],
             _ => vec![list(), n(), n()],
         },

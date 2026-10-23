@@ -13,6 +13,7 @@ pub mod heap;
 mod inspect;
 mod instance_message;
 mod instances;
+pub mod list;
 pub mod numbers;
 mod outcomes;
 pub mod place;

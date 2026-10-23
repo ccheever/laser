@@ -5,16 +5,21 @@ use crate::{
 use laser_core::NodeId;
 use laser_sema::{
     DefId, Tables,
-    tables::{DefKind, ItemState, Res},
+    tables::{DefKind, ItemState},
 };
 use laser_syntax::ast::*;
 use std::collections::BTreeMap;
 
 #[derive(Clone)]
 pub struct Function {
-    pub decl: FnDecl,
+    pub decl: std::sync::Arc<FnDecl>,
     pub intrinsic: Option<String>,
     pub owner: Option<String>,
+    pub frame: std::sync::Arc<crate::place::FrameLayout>,
+    pub params: Vec<(usize, ParamMode)>,
+    pub call_modes: Vec<ParamMode>,
+    pub self_mode: Option<ParamMode>,
+    pub uses: Vec<String>,
 }
 #[derive(Clone)]
 pub struct RecordInfo {
@@ -26,6 +31,8 @@ pub struct RecordInfo {
 
 pub struct Program {
     pub tables: Tables,
+    facts: super::facts::Facts,
+    pub(super) layouts: super::layout::Layouts,
     // Shared so a call takes a handle, not a copy of the body's AST.
     pub functions: BTreeMap<DefId, std::sync::Arc<Function>>,
     pub names: BTreeMap<String, DefId>,
@@ -41,8 +48,12 @@ pub struct Program {
 
 impl Program {
     pub fn new(files: &[File], tables: &Tables) -> Self {
+        let layouts = super::layout::Layouts::new(files, tables);
+        let facts = super::facts::Facts::new(tables, &layouts);
         let mut p = Self {
             tables: tables.clone(),
+            layouts,
+            facts,
             functions: BTreeMap::new(),
             names: BTreeMap::new(),
             records: BTreeMap::new(),
@@ -179,12 +190,47 @@ impl Program {
                             None
                         }
                     });
+                let frame = self.layouts.frames[&decl.name.id].clone();
+                let mut params: Vec<_> = decl
+                    .self_param
+                    .iter()
+                    .map(|s| ("self", s.mode))
+                    .chain(decl.params.iter().map(|p| (p.name.name.as_str(), p.mode)))
+                    .map(|(name, mode)| (frame.index(name).unwrap(), mode))
+                    .collect();
+                let sig = self.tables.fn_sigs.get(&def);
+                if let Some(sig) = sig {
+                    let modes: Vec<_> = sig
+                        .self_mode
+                        .into_iter()
+                        .chain(sig.params.iter().map(|(_, m, _)| *m))
+                        .collect();
+                    if modes.len() == params.len() {
+                        for ((_, mode), checked) in params.iter_mut().zip(modes) {
+                            *mode = checked;
+                        }
+                    }
+                }
+                let call_modes = sig
+                    .map(|s| s.params.iter().map(|(_, m, _)| *m).collect())
+                    .unwrap_or_else(|| decl.params.iter().map(|p| p.mode).collect());
+                let self_mode = sig
+                    .map(|s| s.self_mode)
+                    .unwrap_or_else(|| decl.self_param.as_ref().map(|s| s.mode));
+                let uses = sig
+                    .map(|s| s.uses.clone())
+                    .unwrap_or_else(|| decl.uses.iter().map(|i| i.name.clone()).collect());
                 self.functions.insert(
                     def,
                     std::sync::Arc::new(Function {
-                        decl: decl.clone(),
+                        decl: std::sync::Arc::new(decl.clone()),
                         intrinsic,
                         owner,
+                        frame,
+                        params,
+                        call_modes,
+                        self_mode,
+                        uses,
                     }),
                 );
             }
@@ -259,11 +305,14 @@ impl Program {
             _ => {}
         }
     }
+    pub(super) fn node(&self, id: NodeId) -> &super::facts::Node {
+        self.facts.node(id)
+    }
+    pub fn ty(&self, id: NodeId) -> Option<&laser_sema::Ty> {
+        self.node(id).ty.as_ref()
+    }
     pub fn resolved(&self, node: NodeId) -> Option<DefId> {
-        match self.tables.res(node) {
-            Some(Res::Def(d) | Res::SelfValue(d)) => Some(d),
-            _ => None,
-        }
+        self.node(node).resolved
     }
     pub fn builtin(&self, def: DefId) -> Option<&str> {
         self.tables

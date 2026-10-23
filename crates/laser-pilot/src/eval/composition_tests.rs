@@ -112,7 +112,7 @@ fn read_scope_checks_preexisting_exclusive_and_counts_nested_acquisitions() {
     let mut world = World::default();
     let object = world.heap.object(
         laser_sema::DefId(0),
-        vec![("xs".into(), Value::List(vec![]))],
+        vec![("xs".into(), Value::List((vec![]).into()))],
     );
     let owner = object.reference().unwrap();
     let mut field = Place::root(owner);

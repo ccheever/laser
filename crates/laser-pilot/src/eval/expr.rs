@@ -16,6 +16,47 @@ use std::sync::Arc;
 
 impl Evaluator<'_> {
     pub(crate) fn expr(&mut self, expr: &Expr) -> EvalResult {
+        // @ref LLP 0007#pilot-call-representation--2026-10-23 — P50 skips only bookkeeping with no observable work
+        let node = self.program.node(expr.id);
+        let special_call = if node.method.is_some() {
+            node.generic_call || node.schema_call
+        } else if let ExprKind::Call { callee, .. } = &expr.kind {
+            let callee = self.program.node(callee.id);
+            callee.generic_call || callee.schema_call
+        } else {
+            false
+        };
+        if self.captures.is_empty()
+            && !special_call
+            && node.view_return.is_none()
+            && node.view_loan.is_none()
+            && !node.temporary_view
+        {
+            let result = if matches!(&expr.kind, ExprKind::Path(p) if p.segments.len() == 1)
+                && let Some(place) = self.path_binding_ref(expr).cloned()
+            {
+                if node.moving {
+                    self.cx
+                        .world()
+                        .check_write(&place, true)
+                        .and_then(|()| self.cx.world_mut().heap.take(&place))
+                        .map_err(Flow::from)
+                } else {
+                    self.cx.world().read(&place).map_err(Flow::from)
+                }
+            } else {
+                self.expr_inner(expr)
+            };
+            return result.map_err(|flow| match flow {
+                Flow::Trap(mut t) => {
+                    if t.span.is_empty() {
+                        t.span = expr.span;
+                    }
+                    Flow::Trap(t)
+                }
+                other => other,
+            });
+        }
         self.begin_capture_expression();
         let saved_types = self.enter_call_types(expr);
         let generic = self.schema_call_type(expr);
@@ -24,7 +65,7 @@ impl Evaluator<'_> {
             self.schema_types.push(ty);
         }
         let mut result = self.expr_inner(expr);
-        if let Some(def) = self.program.tables.view_returns.get(&expr.id).copied() {
+        if let Some(def) = self.program.node(expr.id).view_return {
             result = match result {
                 Ok(value) => self.result_view(def, value),
                 Err(Flow::Return(value)) => self
@@ -33,10 +74,10 @@ impl Evaluator<'_> {
                 other => other,
             };
         }
-        if let Some(loan) = self.program.tables.view_loans.get(&expr.id) {
+        if let Some(loan) = self.program.node(expr.id).view_loan.as_ref() {
             let mode = loan.mode;
             let mutable = matches!(
-                self.program.tables.ty(expr.id),
+                self.program.ty(expr.id),
                 Some(Ty::View { mutable: true, .. })
             );
             result = result.and_then(|value| self.view_result_mode(value, mode, mutable));
@@ -48,12 +89,7 @@ impl Evaluator<'_> {
             self.type_args = saved_types;
         }
         if let Ok(value) = &result {
-            if self
-                .program
-                .tables
-                .view_temporary_last_uses
-                .contains_key(&expr.id)
-            {
+            if self.program.node(expr.id).temporary_view {
                 if let Some(temporaries) = self.temporary_views.last_mut() {
                     temporaries.insert(expr.id, value.clone());
                 }
@@ -117,7 +153,7 @@ impl Evaluator<'_> {
                             let place = self
                                 .lookup(&field.name.name)
                                 .ok_or_else(|| Trap::new("E_UNRESOLVED_NAME", &field.name.name))?;
-                            if self.program.tables.moves.contains(&field.id) {
+                            if self.program.node(field.id).moving {
                                 self.cx.world().check_write(&place, true)?;
                                 self.cx.world_mut().heap.take(&place)?
                             } else {
@@ -201,10 +237,8 @@ impl Evaluator<'_> {
                 Ok(Value::Function { name, def })
             }
             ExprKind::Index { base, index } if matches!(index.kind, ExprKind::Range { .. }) => {
-                let exclusive = matches!(
-                    self.program.tables.ty(e.id),
-                    Some(Ty::View { mutable: true, .. })
-                );
+                let exclusive =
+                    matches!(self.program.ty(e.id), Some(Ty::View { mutable: true, .. }));
                 self.slice_expression(base, index, exclusive)
             }
             ExprKind::Field { .. } | ExprKind::Index { .. } => {
@@ -215,7 +249,7 @@ impl Evaluator<'_> {
                 Ok(self.cx.world().read(&place)?)
             }
             ExprKind::Tuple(exprs) => Ok(Value::Tuple(self.expressions(exprs)?)),
-            ExprKind::List(exprs) => Ok(Value::List(self.expressions(exprs)?)),
+            ExprKind::List(exprs) => Ok(Value::List((self.expressions(exprs)?).into())),
             ExprKind::Template(parts) => {
                 let mut result = String::new();
                 for part in parts {
@@ -324,7 +358,7 @@ impl Evaluator<'_> {
                     for arm in arms {
                         let value = self.operand(operand).clone();
                         if let Some(bindings) = self.match_pattern(&arm.pat, &value, &scopes)? {
-                            self.push_frame();
+                            self.push_layout(arm.pat.id);
                             for (name, value) in bindings {
                                 self.bind_read_value(name, value, &scopes);
                             }
@@ -382,7 +416,7 @@ impl Evaluator<'_> {
             },
             ExprKind::Closure { params, body } => {
                 let env = self.capture(e.id, body, params)?;
-                let modes = match self.program.tables.ty(e.id) {
+                let modes = match self.program.ty(e.id) {
                     Some(Ty::Fn { param_modes, .. }) => param_modes.clone(),
                     _ => vec![],
                 };
@@ -524,7 +558,7 @@ impl Evaluator<'_> {
         })
     }
     fn int_kind(&self, node: laser_core::NodeId) -> IntKind {
-        if let Some(Ty::Int(kind)) = self.program.tables.ty(node) {
+        if let Some(Ty::Int(kind)) = self.program.ty(node) {
             *kind
         } else {
             IntKind::I53
@@ -737,7 +771,8 @@ impl Evaluator<'_> {
                             Some(self.cx.world().read(&element)?)
                         }
                     }
-                    Value::List(xs) | Value::Set(xs) | Value::HashSet(xs) | Value::Tuple(xs) => {
+                    Value::List(xs) => xs.get(index as usize).cloned(),
+                    Value::Set(xs) | Value::HashSet(xs) | Value::Tuple(xs) => {
                         xs.get(index as usize).cloned()
                     }
                     Value::Bytes(xs) => xs.get(index as usize).map(|v| Value::Int {
@@ -769,7 +804,7 @@ impl Evaluator<'_> {
                     .match_pattern(pat, &value, &scopes)?
                     .ok_or_else(|| Trap::type_error("loop binding pattern"))?;
                 drop(value);
-                self.push_frame();
+                self.push_layout(pat.id);
                 let result = (|| {
                     for (name, value) in bindings {
                         self.bind_read_value(name, value, &scopes);

@@ -10,7 +10,6 @@ impl Evaluator<'_> {
     pub(crate) fn place(&mut self, expr: &Expr) -> Result<Place, Flow> {
         match &expr.kind {
             ExprKind::Path(path) => {
-                let name = path_name(path);
                 if path.segments.len() == 1
                     && let Some(p) = self.path_binding(expr)
                 {
@@ -20,7 +19,10 @@ impl Evaluator<'_> {
                     return Err(Trap::type_error("place path").into());
                 };
                 let mut place = self.lookup(&first.name.name).ok_or_else(|| {
-                    Trap::new("E_UNRESOLVED_NAME", format!("unknown local {name}"))
+                    Trap::new(
+                        "E_UNRESOLVED_NAME",
+                        format!("unknown local {}", path_name(path)),
+                    )
                 })?;
                 for segment in path.segments.iter().skip(1) {
                     place = self.project(place, Projection::Field(segment.name.name.clone()))?;
@@ -78,35 +80,48 @@ impl Evaluator<'_> {
     }
     pub(crate) fn is_place(&self, expr: &Expr) -> bool {
         match &expr.kind {
-            ExprKind::Path(_) => self.path_binding(expr).is_some(),
+            ExprKind::Path(_) => self.path_binding_ref(expr).is_some(),
             ExprKind::Index { index, .. } if matches!(index.kind, ExprKind::Range { .. }) => false,
             ExprKind::Field { base, .. } | ExprKind::Index { base, .. } => self.is_place(base),
             _ => false,
         }
     }
     fn path_binding(&self, expr: &Expr) -> Option<Place> {
+        self.path_binding_ref(expr).cloned()
+    }
+    pub(super) fn path_binding_ref(&self, expr: &Expr) -> Option<&Place> {
         let ExprKind::Path(path) = &expr.kind else {
             return None;
         };
-        if let Some(def) = self
-            .program
-            .resolved(expr.id)
-            .or_else(|| self.program.resolved(path.id))
-        {
+        let node = self.program.node(expr.id);
+        let path_node = self.program.node(path.id);
+        if let Some(slot) = node.slot.or(path_node.slot) {
+            if let Some(place) = self
+                .task()
+                .frames
+                .last()?
+                .iter()
+                .rev()
+                .find_map(|frame| frame.slot(slot.scope, slot.index))
+            {
+                return Some(place);
+            }
+        }
+        if let Some(def) = node.resolved.or(path_node.resolved) {
             if self.program.source_less_param(def) {
-                return self.lookup(&format!("$def{}", def.0));
+                return self.lookup_ref(&format!("$def{}", def.0));
             }
         }
         // A one-segment path is the common read; borrowing its name avoids an
         // allocation per evaluation.
         let found = match path.segments.as_slice() {
-            [only] => self.lookup(&only.name.name),
-            _ => self.lookup(&path_name(path)),
+            [only] => self.lookup_ref(&only.name.name),
+            _ => self.lookup_ref(&path_name(path)),
         };
         found.or_else(|| {
             path.segments
                 .first()
-                .and_then(|p| self.lookup(&p.name.name))
+                .and_then(|p| self.lookup_ref(&p.name.name))
         })
     }
     pub(super) fn project(
@@ -167,7 +182,7 @@ impl Evaluator<'_> {
     }
     pub(crate) fn read_expr_place(&mut self, expr: &Expr) -> super::EvalResult {
         let place = self.place(expr)?;
-        if self.program.tables.moves.contains(&expr.id) {
+        if self.program.node(expr.id).moving {
             self.cx.world().check_write(&place, true)?;
             Ok(self.cx.world_mut().heap.take(&place)?)
         } else {

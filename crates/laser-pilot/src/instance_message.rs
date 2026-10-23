@@ -53,7 +53,16 @@ impl Message {
                 *variant,
                 payload.iter().map(next).collect::<RuntimeResult<_>>()?,
             ),
-            Value::Tuple(xs) | Value::List(xs) | Value::Set(xs) | Value::HashSet(xs) => {
+            Value::List(xs) => {
+                let kind = match value {
+                    Value::Tuple(_) => 0,
+                    Value::List(_) => 1,
+                    Value::Set(_) => 2,
+                    _ => 3,
+                };
+                Self::Sequence(kind, xs.iter().map(next).collect::<RuntimeResult<_>>()?)
+            }
+            Value::Tuple(xs) | Value::Set(xs) | Value::HashSet(xs) => {
                 let kind = match value {
                     Value::Tuple(_) => 0,
                     Value::List(_) => 1,
@@ -118,7 +127,7 @@ impl Message {
                 let xs = xs.into_iter().map(|v| v.load(heap)).collect();
                 match kind {
                     0 => Value::Tuple(xs),
-                    1 => Value::List(xs),
+                    1 => Value::List((xs).into()),
                     2 => Value::Set(xs),
                     _ => Value::HashSet(xs),
                 }
@@ -148,7 +157,9 @@ mod tests {
     fn copied_frozen_payloads_rebuild_references_and_backing_in_destination_heap() {
         let mut source = Heap::default();
         let original_bytes: Arc<[u8]> = vec![1, 2, 3].into();
-        let frozen = source.frozen(Value::List(vec![Value::Bytes(original_bytes.clone())]));
+        let frozen = source.frozen(Value::List(
+            (vec![Value::Bytes(original_bytes.clone())]).into(),
+        ));
         let wire = Message::copy(&source, &frozen).unwrap();
         let mut destination = Heap::default();
         destination.cell(Value::int(99));
@@ -170,7 +181,7 @@ mod tests {
     fn nested_objects_views_resources_functions_and_caps_cannot_cross() {
         let mut heap = Heap::default();
         let object = heap.object(DefId(0), vec![]);
-        let place = heap.cell(Value::List(vec![Value::int(1)]));
+        let place = heap.cell(Value::List((vec![Value::int(1)]).into()));
         for value in [
             object,
             Value::View {

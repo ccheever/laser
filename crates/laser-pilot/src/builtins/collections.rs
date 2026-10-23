@@ -18,7 +18,7 @@ pub(super) fn invoke(heap: &Heap, name: &str, args: &mut [Value]) -> RuntimeResu
     }
     if matches!(name, "list.empty" | "map.empty" | "set.empty") {
         return Ok(match name {
-            "list.empty" => Value::List(vec![]),
+            "list.empty" => Value::List((vec![]).into()),
             "map.empty" => Value::Map(vec![]),
             _ => Value::Set(vec![]),
         });
@@ -116,7 +116,7 @@ fn list(heap: &Heap, name: &str, xs: &mut Vec<Value>, args: &[Value]) -> Runtime
             .unwrap_or_else(Value::none),
         "list.slice" => {
             let (start, end) = (arg(args, 0)?.as_index()?, arg(args, 1)?.as_index()?);
-            Value::List(xs.get(start..end).ok_or_else(bounds)?.to_vec())
+            Value::List((xs.get(start..end).ok_or_else(bounds)?.to_vec()).into())
         }
         "list.reverse" => {
             xs.reverse();
@@ -194,7 +194,7 @@ fn set(heap: &Heap, name: &str, xs: &mut Vec<Value>, args: &[Value]) -> RuntimeR
         return Ok(Value::size(xs.len()));
     }
     if name == "set.to_list" {
-        return Ok(Value::List(xs.clone()));
+        return Ok(Value::List((xs.clone()).into()));
     }
     let key = arg(args, 0)?;
     heap.compare(key, key)?;
@@ -244,7 +244,7 @@ mod tests {
         }
         assert_eq!(
             invoke(&heap, "map.keys", &mut [map]).unwrap(),
-            Value::List(vec![Value::int(1), Value::int(2), Value::int(3)])
+            Value::List((vec![Value::int(1), Value::int(2), Value::int(3)]).into())
         );
         assert!(
             invoke(
@@ -298,7 +298,7 @@ fn hash_map(
 fn hash_set(heap: &Heap, name: &str, xs: &mut Vec<Value>, args: &[Value]) -> RuntimeResult<Value> {
     match name {
         "hashset.len" => return Ok(Value::size(xs.len())),
-        "hashset.to_list" => return Ok(Value::List(xs.clone())),
+        "hashset.to_list" => return Ok(Value::List((xs.clone()).into())),
         _ => {}
     }
     let key = arg(args, 0)?;

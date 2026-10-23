@@ -291,7 +291,7 @@ impl World {
         self.check_read(place)?;
         self.heap.with_initialized(place, |value| {
             Ok(match value {
-                Value::List(_) => Some(Value::List(Vec::new())),
+                Value::List(_) => Some(Value::List((Vec::new()).into())),
                 Value::Map(_) => Some(Value::Map(Vec::new())),
                 Value::HashMap(_) => Some(Value::HashMap(Vec::new())),
                 Value::Set(_) => Some(Value::Set(Vec::new())),

@@ -88,12 +88,12 @@ impl Evaluator<'_> {
     // Only checked read-valued expressions propagate permissions. In particular,
     // computing a fresh object from a scalar read must not taint the new object.
     pub(super) fn read_binding_scopes(&self, expr: &Expr) -> Vec<u64> {
-        if !self.program.tables.read_paths.contains(&expr.id) {
+        if !self.program.node(expr.id).read_path {
             return vec![];
         }
         let mut scopes = vec![];
         super::contracts::visit(expr, &mut |e| {
-            if !self.program.tables.read_paths.contains(&e.id) {
+            if !self.program.node(e.id).read_path {
                 return;
             }
             if let ExprKind::Path(p) = &e.kind {
@@ -180,7 +180,7 @@ impl Evaluator<'_> {
                 .ok_or_else(|| Trap::new("E_INDEX_OUT_OF_RANGE", "view backing range")),
             Value::List(xs) => xs
                 .get(*start..start + len)
-                .map(|xs| Value::List(xs.to_vec()))
+                .map(|xs| Value::List((xs.to_vec()).into()))
                 .ok_or_else(|| Trap::new("E_INDEX_OUT_OF_RANGE", "view backing range")),
             _ => Err(Trap::type_error("view backing")),
         }
@@ -323,14 +323,7 @@ impl Evaluator<'_> {
         }
     }
     pub(super) fn release_dead_views(&mut self, stmt: &Stmt, result: &Value) {
-        let expired: Vec<_> = self
-            .program
-            .tables
-            .view_binding_last_uses
-            .iter()
-            .filter(|(_, end)| **end == stmt.id)
-            .map(|(d, _)| *d)
-            .collect();
+        let expired = self.program.node(stmt.id).expired_views.clone();
         for def in expired {
             let place = self
                 .view_bindings
@@ -400,8 +393,12 @@ fn view_ids(
         Value::View { place, .. } => {
             out.extend(&place.loans);
         }
+        Value::List(xs) => {
+            for v in xs {
+                view_ids(v, heap, seen, out);
+            }
+        }
         Value::Tuple(xs)
-        | Value::List(xs)
         | Value::Set(xs)
         | Value::HashSet(xs)
         | Value::Enum { payload: xs, .. } => {

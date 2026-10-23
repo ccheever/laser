@@ -1,0 +1,1000 @@
+#[id("bbc72c892c54")]
+#[derive(Eq, Clone, Debug)]
+pub value type Span = {
+  line: i53,
+  col: i53,
+  end_col: i53,
+}
+
+#[id("ea0b5a63553c")]
+#[derive(Eq, Clone, Debug)]
+pub enum Type {
+  Named(string),
+  Opt(Type),
+  ListOf(Type),
+  Enum(List<string>),
+}
+
+#[id("53571cfc81a0")]
+#[derive(Eq, Clone, Debug)]
+pub enum Part {
+  Text(string),
+  Hole(Node),
+}
+
+#[id("2fd1b8c4f904")]
+#[derive(Eq, Clone, Debug)]
+pub enum Expr {
+  Number(f64),
+  Str(string),
+  Bool(bool),
+  NoneLit,
+  SomeOf(Node),
+  Items(List<Node>),
+  Ident(string),
+  Member(Node, string),
+  Call(string, List<Node>),
+  Named(string, Node),
+  Unary(string, Node),
+  Binary(string, Node, Node),
+  Ternary(Node, Node, Node),
+  Match(Node, string, Node, Node),
+  Arrow(List<string>, Node),
+  Template(List<Part>),
+}
+
+#[id("d10f566690fe")]
+#[derive(Eq, Clone, Debug)]
+pub value type Node = {
+  expr: Expr,
+  span: Span,
+}
+
+#[id("15a02bc35cc1")]
+#[derive(Eq, Clone, Debug)]
+pub value type Param = {
+  name: string,
+  ty: Type,
+  span: Span,
+}
+
+#[id("2ffd36a09c98")]
+#[derive(Eq, Clone, Debug)]
+pub value type FnDecl = {
+  name: string,
+  params: List<Param>,
+  ret: Type,
+  body: Node,
+}
+
+#[id("a3516cc612f6")]
+#[derive(Eq, Clone, Debug)]
+pub value type SyntaxError = {
+  id: string,
+  message: string,
+  line: i53,
+  col: i53,
+}
+
+// An object, not a value: every parse function takes the parser `inout`, and a
+// value type with the token list inside made those calls about twice as slow.
+#[id("45153b5a1f8c")]
+object type Parser = {
+  tokens: List<Token>,
+  pos: size,
+  depth: i53,
+}
+
+#[id("881d9d4913e2")]
+value type Binder = {
+  name: string,
+  span: Span,
+}
+
+#[id("6e75ec534766")]
+fn literal_word(s: string) -> bool {
+  s == "true" || s == "false" || s == "none" || s == "some"
+}
+
+#[id("ee8c9a15dc2e")]
+fn keyword_word(s: string) -> bool {
+  s == "when" || s == "if" || s == "else" || s == "for" || s == "in" || s == "match" ||
+    s == "case" || s == "as" || s == "fn" || s == "and" || s == "or" || s == "not"
+}
+
+#[id("9e8bfb5a9fc1")]
+fn method_name(s: string) -> bool {
+  s == "isEmpty" || s == "toString" || s == "includes" || s == "startsWith" || s == "endsWith" ||
+    s == "trim" || s == "toLowerCase" || s == "slice" || s == "concat" || s == "indexOf" ||
+    s == "split" || s == "replaceAll" || s == "at" || s == "map" || s == "filter" ||
+    s == "join" || s == "toFixed"
+}
+
+#[id("69187c005745")]
+fn span_of(t: Token) -> Span {
+  Span {line: t.line, col: t.col, end_col: t.end_col}
+}
+
+#[id("a0c7713a6811")]
+fn fail(id: string, message: string, t: Token) -> SyntaxError {
+  SyntaxError {id, message, line: t.line, col: t.col}
+}
+
+#[id("c894f05e5f28")]
+fn punct(t: Token, s: string) -> bool {
+  t.kind == TokenKind.Punct(s)
+}
+
+// The identifier's text, or "" for any other token.
+#[id("59bcd3beca36")]
+fn name_of(t: Token) -> string {
+  let kind: TokenKind = t.kind
+  match kind {
+    TokenKind.Ident(s) => s,
+    _ => "",
+  }
+}
+
+#[id("d1df1c8c0c77")]
+fn describe(t: Token) -> string {
+  let kind: TokenKind = t.kind
+  match kind {
+    TokenKind.Ident(s) => "`".concat(s).concat("`"),
+    TokenKind.Punct(s) => "`".concat(s).concat("`"),
+    TokenKind.Number(n) => "`".concat(n.to_string()).concat("`"),
+    TokenKind.Str(s) => "a string",
+    TokenKind.Template(s) => "a template string",
+    TokenKind.Newline => "the end of the line",
+    TokenKind.Indent => "an indented line",
+    TokenKind.Dedent => "a dedented line",
+    TokenKind.Eof => "the end of the input",
+  }
+}
+
+#[id("86045dd7798a")]
+fn keyword_error(word: string, t: Token) -> SyntaxError {
+  let kind = if literal_word(word) {
+    "a literal"
+  } else {
+    "a keyword"
+  }
+  fail("syntax-keyword-as-value", "`".concat(word).concat("` is reserved in Contract (it is ").concat(kind).concat("), so it names no shape or function"), t)
+}
+
+#[id("5bcf965810fb")]
+fn expected(what: string, t: Token) -> SyntaxError {
+  fail("syntax-expected", "expected ".concat(what).concat(", found ").concat(describe(t)), t)
+}
+
+#[id("17b01e95a3b7")]
+fn peek(p: Parser) -> Token {
+  p.tokens[p.pos]
+}
+
+#[id("9bc9ebef77ef")]
+fn peek_at(p: Parser, k: size) -> Token {
+  let i = p.pos + k
+  if i < p.tokens.len() {
+    p.tokens[i]
+  } else {
+    p.tokens[p.tokens.len() - 1]
+  }
+}
+
+#[id("26054c8ab303")]
+fn advance(inout p: Parser) -> Token {
+  let t = p.tokens[p.pos]
+  if p.pos + 1 < p.tokens.len() {
+    p.pos += 1
+  }
+  t
+}
+
+#[id("d7b6d29e53bc")]
+fn expect(inout p: Parser, s: string) -> Result<Token, SyntaxError> {
+  let t = peek(p)
+  if !punct(t, s) {
+    return Err(expected("`".concat(s).concat("`"), t))
+  }
+  let _ = advance(p)
+  Ok(t)
+}
+
+#[id("37aaaa114157")]
+fn expect_word(inout p: Parser, w: string) -> Result<Token, SyntaxError> {
+  let t = peek(p)
+  if name_of(t) != w {
+    return Err(expected("`".concat(w).concat("`"), t))
+  }
+  let _ = advance(p)
+  Ok(t)
+}
+
+// A name being declared: an identifier that is not a reserved word.
+#[id("2e3d4efece42")]
+fn binder(inout p: Parser, what: string) -> Result<Token, SyntaxError> {
+  let t = peek(p)
+  let name = name_of(t)
+  if name.is_empty() {
+    return Err(expected(what, t))
+  }
+  if literal_word(name) || keyword_word(name) {
+    return Err(keyword_error(name, t))
+  }
+  let _ = advance(p)
+  Ok(t)
+}
+
+#[id("af5697cfaf0a")]
+fn parse_type(inout p: Parser) -> Result<Type, SyntaxError> {
+  let t = binder(p, "a type")?
+  let name = name_of(t)
+  let mut ty = Type.Named(name)
+  if punct(peek(p), "<") {
+    if name == "list" {
+      return Err(fail("syntax-list-type", "write `T[]`: a list type is `T[]`, as in TypeScript", t))
+    }
+    if name == "option" {
+      let _ = advance(p)
+      let inner = parse_type(p)?
+      let _ = expect(p, ">")?
+      ty = Type.Opt(inner)
+    } else if name == "enum" {
+      let _ = advance(p)
+      let mut cases: List<string> = []
+      while true {
+        let c = peek(p)
+        let kind: TokenKind = c.kind
+        match kind {
+          TokenKind.Str(s) => cases.push(s),
+          _ => {
+            return Err(expected("a quoted enum case", c))
+          },
+        }
+        let _ = advance(p)
+        if punct(peek(p), ",") {
+          let _ = advance(p)
+        } else {
+          break
+        }
+      }
+      let _ = expect(p, ">")?
+      ty = Type.Enum(cases)
+    }
+  }
+  while punct(peek(p), "[") && punct(peek_at(p, 1), "]") {
+    let _ = advance(p)
+    let _ = advance(p)
+    ty = Type.ListOf(ty)
+  }
+  Ok(ty)
+}
+
+#[id("18862667f883")]
+fn parse_decl(inout p: Parser) -> Result<FnDecl, SyntaxError> {
+  let _ = expect_word(p, "fn")?
+  let name = name_of(binder(p, "a function name")?)
+  let _ = expect(p, "(")?
+  let mut params: List<Param> = []
+  while !punct(peek(p), ")") {
+    let t = binder(p, "a parameter name")?
+    let pname = name_of(t)
+    for prior in params {
+      if prior.name == pname {
+        let at = prior.span.line.to_string().concat(":").concat(prior.span.col.to_string())
+        return Err(fail("syntax-duplicate-declaration", "function parameter `".concat(pname).concat("` is declared twice; first declared at ").concat(at), t))
+      }
+    }
+    let _ = expect(p, ":")?
+    let ty = parse_type(p)?
+    params.push(Param {name: pname, ty, span: span_of(t)})
+    if punct(peek(p), ",") {
+      let _ = advance(p)
+    } else if !punct(peek(p), ")") {
+      return Err(expected("`,` or `)`", peek(p)))
+    }
+  }
+  let _ = advance(p)
+  let _ = expect(p, ":")?
+  let ret = parse_type(p)?
+  let _ = expect(p, "=")?
+  let body = parse_expr(p)?
+  let end = peek(p)
+  if end.kind != TokenKind.Newline {
+    return Err(expected("the end of the line after the function body", end))
+  }
+  Ok(FnDecl {name, params, ret, body})
+}
+
+#[id("e93046c37426")]
+fn parse_expr(inout p: Parser) -> Result<Node, SyntaxError> {
+  let c = parse_binary(p, 1)?
+  if !punct(peek(p), "?") {
+    return Ok(c)
+  }
+  let _ = advance(p)
+  let next = peek(p)
+  if punct(next, "?") || punct(next, ".") {
+    let idiom = if punct(next, "?") {
+      "??"
+    } else {
+      "?."
+    }
+    return Err(fail("syntax-refused-idiom", "Contract has no `".concat(idiom).concat("`: absence is an option, so `x ?? d` is `match x { case some(v) => v, case none => d }` and `x?.f` is `match x { case some(v) => some(v.f), case none => none }`"), next))
+  }
+  let a = parse_expr(p)?
+  let colon = peek(p)
+  if !punct(colon, ":") {
+    if colon.kind == TokenKind.Newline {
+      let mut k: size = 1
+      while peek_at(p, k).kind == TokenKind.Indent || peek_at(p, k).kind == TokenKind.Dedent {
+        k += 1
+      }
+      if punct(peek_at(p, k), ":") {
+        return Err(fail("syntax-expected", "the ternary's `:` is on the next line, and a line ends an expression outside brackets: wrap the whole ternary in parentheses, as in `let label = (done\n      ? \"Done\"\n      : \"Open\")`", colon))
+      }
+    }
+    return Err(expected("`:`", colon))
+  }
+  let _ = advance(p)
+  let b = parse_expr(p)?
+  let span = c.span
+  Ok(Node {expr: Expr.Ternary(c, a, b), span})
+}
+
+// Binding power of a binary operator token and its printed spelling; 0 if none.
+#[id("c32d472636b0")]
+fn binary_op(t: Token) -> (i53, string) {
+  let kind: TokenKind = t.kind
+  match kind {
+    TokenKind.Punct(s) => match s {
+      "||" => (1, s),
+      "&&" => (2, s),
+      "==" => (3, s),
+      "!=" => (3, s),
+      "<" => (4, s),
+      "<=" => (4, s),
+      ">" => (4, s),
+      ">=" => (4, s),
+      "+" => (5, s),
+      "-" => (5, s),
+      "*" => (6, s),
+      "/" => (6, s),
+      "%" => (6, s),
+      _ => (0, s),
+    },
+    TokenKind.Ident(s) => match s {
+      "or" => (1, "||"),
+      "and" => (2, "&&"),
+      _ => (0, s),
+    },
+    _ => (0, ""),
+  }
+}
+
+#[id("59e16815cdb1")]
+fn parse_binary(inout p: Parser, min: i53) -> Result<Node, SyntaxError> {
+  let mut left = parse_unary(p)?
+  while true {
+    let (prec, op) = binary_op(peek(p))
+    if prec == 0 || prec < min {
+      break
+    }
+    let _ = advance(p)
+    let next = peek(p)
+    if (op == "==" || op == "!=") && punct(next, "=") {
+      let message = if op == "==" {
+        "Contract has no `===`: write `==`, which compares lists and records by value"
+      } else {
+        "Contract has no `!==`: write `!=`, which compares lists and records by value"
+      }
+      return Err(fail("syntax-refused-idiom", message, next))
+    }
+    let right = parse_binary(p, prec + 1)?
+    let span = left.span
+    left = Node {expr: Expr.Binary(op, left, right), span}
+  }
+  Ok(left)
+}
+
+#[id("8fc5e6caddb0")]
+fn parse_unary(inout p: Parser) -> Result<Node, SyntaxError> {
+  let t = peek(p)
+  p.depth += 1
+  if p.depth > 100 {
+    return Err(fail("syntax-expression-depth", "this expression is more than 100 operations deep; name a part of it with a separate function", t))
+  }
+  let result = if punct(t, "-") || punct(t, "!") || name_of(t) == "not" {
+    let _ = advance(p)
+    let op = if punct(t, "-") {
+      "-"
+    } else {
+      "!"
+    }
+    let inner: Result<Node, SyntaxError> = parse_unary(p)
+    match inner {
+      Ok(e) => Ok(Node {expr: Expr.Unary(op, e), span: span_of(t)}),
+      Err(e) => Err(e),
+    }
+  } else {
+    parse_postfix(p)
+  }
+  p.depth -= 1
+  result
+}
+
+#[id("53f038c6cb59")]
+fn parse_postfix(inout p: Parser) -> Result<Node, SyntaxError> {
+  let mut e = parse_primary(p)?
+  while true {
+    let t = peek(p)
+    if punct(t, ".") {
+      let _ = advance(p)
+      let f = peek(p)
+      let field = name_of(f)
+      if field.is_empty() {
+        return Err(expected("a field name after `.`", f))
+      }
+      let _ = advance(p)
+      let paren = peek(p)
+      if punct(paren, "(") && paren.line == f.line {
+        if !method_name(field) {
+          return Err(fail("syntax-method-call", "`.".concat(field).concat("(…)` is a method call: `.` reads a record's field, and `").concat(field).concat("` is not one of the methods Contract has (`contract vocab ").concat(field).concat("` says what is)"), f))
+        }
+        let _ = advance(p)
+        let mut args: List<Node> = [e]
+        args.extend(parse_args(p)?)
+        e = Node {expr: Expr.Call(field, args), span: span_of(f)}
+      } else if field == "length" {
+        e = Node {expr: Expr.Call(field, [e]), span: span_of(f)}
+      } else {
+        e = Node {expr: Expr.Member(e, field), span: span_of(f)}
+      }
+    } else if punct(t, "[") && t.line == p.tokens[p.pos - 1].line && t.col == p.tokens[p.pos - 1].end_col {
+      return Err(fail("syntax-refused-idiom", "Contract has no `xs[i]`: write `xs.at(i)`, an option (`none` past the end; a negative index counts from the end, unlike `xs[i]`); for text, `s.slice(i, i + 1)`", t))
+    } else {
+      break
+    }
+  }
+  Ok(e)
+}
+
+// Arguments after the opening `(`, through the closing `)`.
+#[id("42894b2cdd62")]
+fn parse_args(inout p: Parser) -> Result<List<Node>, SyntaxError> {
+  let mut args: List<Node> = []
+  while !punct(peek(p), ")") {
+    let t = peek(p)
+    let name = name_of(t)
+    if !name.is_empty() && !literal_word(name) && !keyword_word(name) && punct(peek_at(p, 1), "=") {
+      let _ = advance(p)
+      let _ = advance(p)
+      let value = parse_expr(p)?
+      args.push(Node {expr: Expr.Named(name, value), span: span_of(t)})
+    } else {
+      args.push(parse_expr(p)?)
+    }
+    if punct(peek(p), ",") {
+      let _ = advance(p)
+    } else if !punct(peek(p), ")") {
+      return Err(expected("`,` or `)`", peek(p)))
+    }
+  }
+  let _ = advance(p)
+  Ok(args)
+}
+
+#[id("284fa631d303")]
+fn opens_call(p: Parser, name: Token) -> bool {
+  let next = peek_at(p, 1)
+  punct(next, "(") && next.line == name.line
+}
+
+// `(a, b) =>`: the parameter list of an arrow, found by looking ahead.
+#[id("5319aa238417")]
+fn arrow_ahead(p: Parser) -> bool {
+  let mut k: size = 1
+  if !punct(peek_at(p, k), ")") {
+    while true {
+      if name_of(peek_at(p, k)).is_empty() {
+        return false
+      }
+      k += 1
+      if punct(peek_at(p, k), ",") {
+        k += 1
+      } else {
+        break
+      }
+    }
+    if !punct(peek_at(p, k), ")") {
+      return false
+    }
+  }
+  punct(peek_at(p, k + 1), "=>")
+}
+
+#[id("85e6d552946b")]
+fn parse_arrow(inout p: Parser, first: Token, own params: List<string>) -> Result<Node, SyntaxError> {
+  let body = parse_expr(p)?
+  let after = peek(p)
+  let bare = match body.expr {
+    Expr.Ident(n) => true,
+    _ => false,
+  }
+  if bare && !punct(after, ",") && !punct(after, ")") {
+    return Err(fail("syntax-callback-view", "a callback whose body is a bare name must end at `,` or `)`; found ".concat(describe(after)), after))
+  }
+  Ok(Node {expr: Expr.Arrow(params, body), span: span_of(first)})
+}
+
+#[id("54ebf2ae8887")]
+fn parse_primary(inout p: Parser) -> Result<Node, SyntaxError> {
+  let t = peek(p)
+  let kind: TokenKind = t.kind
+  match kind {
+    TokenKind.Number(n) => {
+      let _ = advance(p)
+      Ok(Node {expr: Expr.Number(n), span: span_of(t)})
+    },
+    TokenKind.Str(s) => {
+      let _ = advance(p)
+      Ok(Node {expr: Expr.Str(s), span: span_of(t)})
+    },
+    TokenKind.Template(raw) => {
+      let _ = advance(p)
+      parse_template(raw, t, p.depth)
+    },
+    TokenKind.Ident(name) => parse_word(p, t, name),
+    TokenKind.Punct(s) => parse_bracket(p, t, s),
+    _ => Err(fail("syntax-expected-expression", "expected an expression, found ".concat(describe(t)), t)),
+  }
+}
+
+#[id("d3416b93543b")]
+fn parse_word(inout p: Parser, t: Token, name: string) -> Result<Node, SyntaxError> {
+  if name == "true" || name == "false" || name == "none" {
+    if opens_call(p, t) {
+      return Err(keyword_error(name, t))
+    }
+    let _ = advance(p)
+    if name == "none" {
+      return Ok(Node {expr: Expr.NoneLit, span: span_of(t)})
+    }
+    return Ok(Node {expr: Expr.Bool(name == "true"), span: span_of(t)})
+  }
+  if name == "some" {
+    if !opens_call(p, t) {
+      return Err(keyword_error(name, t))
+    }
+    let _ = advance(p)
+    let _ = advance(p)
+    let inner = parse_expr(p)?
+    let close = peek(p)
+    if punct(close, ",") {
+      return Err(fail("syntax-refused-idiom", "`some(x)` makes an option; `some` is refused (LLP 1017.003: lists have `map`, `filter`, `join`, `concat`, `slice`, `includes` and `indexOf`): write `xs.map(x => …).includes(true)`, or compute it in the data source and hand the view the result", close))
+    }
+    let _ = expect(p, ")")?
+    return Ok(Node {expr: Expr.SomeOf(inner), span: span_of(t)})
+  }
+  if name == "match" {
+    return parse_match(p, t)
+  }
+  if keyword_word(name) {
+    return Err(keyword_error(name, t))
+  }
+  if punct(peek_at(p, 1), "=>") {
+    let _ = advance(p)
+    let _ = advance(p)
+    return parse_arrow(p, t, [name])
+  }
+  if opens_call(p, t) {
+    let _ = advance(p)
+    let _ = advance(p)
+    let args = parse_args(p)?
+    if (method_name(name) || name == "length") && !args.is_empty() {
+      let receiver = match args[0].expr {
+        Expr.Ident(r) => r,
+        _ => "x",
+      }
+      let call = if args.len() == 1 {
+        "()"
+      } else {
+        "(…)"
+      }
+      return Err(fail("syntax-method-form", "write `".concat(receiver).concat(".").concat(name).concat(call).concat("`: `").concat(name).concat("` is called on its value, as the web's method is"), t))
+    }
+    return Ok(Node {expr: Expr.Call(name, args), span: span_of(t)})
+  }
+  let _ = advance(p)
+  Ok(Node {expr: Expr.Ident(name), span: span_of(t)})
+}
+
+#[id("d38bd0fbff49")]
+fn parse_bracket(inout p: Parser, t: Token, s: string) -> Result<Node, SyntaxError> {
+  if s == "(" {
+    if arrow_ahead(p) {
+      let _ = advance(p)
+      let mut params: List<string> = []
+      while !punct(peek(p), ")") {
+        params.push(name_of(advance(p)))
+        if punct(peek(p), ",") {
+          let _ = advance(p)
+        }
+      }
+      let _ = advance(p)
+      let _ = advance(p)
+      return parse_arrow(p, t, params)
+    }
+    let _ = advance(p)
+    let inner = parse_expr(p)?
+    let _ = expect(p, ")")?
+    return Ok(inner)
+  }
+  if s == "[" {
+    let _ = advance(p)
+    let mut items: List<Node> = []
+    while !punct(peek(p), "]") {
+      items.push(parse_expr(p)?)
+      if punct(peek(p), ",") {
+        let _ = advance(p)
+      } else if !punct(peek(p), "]") {
+        return Err(expected("`,` or `]` in the list", peek(p)))
+      }
+    }
+    let _ = advance(p)
+    return Ok(Node {expr: Expr.Items(items), span: span_of(t)})
+  }
+  if s == "." && punct(peek_at(p, 1), ".") {
+    return Err(fail("syntax-refused-idiom", "Contract has no spread: write `xs.concat([x])` for `[...xs, x]`", t))
+  }
+  if s == "{" {
+    return Err(fail("syntax-expected-expression", "expected an expression, found `{`; Contract has no `{…}`: a handler names an action (`press=add`, `press=add(item)`) and a value is written directly (`width=10`)", t))
+  }
+  Err(fail("syntax-expected-expression", "expected an expression, found ".concat(describe(t)), t))
+}
+
+#[id("b5ca017a745f")]
+fn parse_match(inout p: Parser, t: Token) -> Result<Node, SyntaxError> {
+  let _ = advance(p)
+  let subject = parse_expr(p)?
+  let _ = expect(p, "{")?
+  let _ = expect_word(p, "case")?
+  let _ = expect_word(p, "some")?
+  let _ = expect(p, "(")?
+  let var = name_of(binder(p, "a name for the option's value")?)
+  let _ = expect(p, ")")?
+  let _ = expect(p, "=>")?
+  let some = parse_expr(p)?
+  let _ = expect(p, ",")?
+  let _ = expect_word(p, "case")?
+  let _ = expect_word(p, "none")?
+  let _ = expect(p, "=>")?
+  let none = parse_expr(p)?
+  if punct(peek(p), ",") {
+    let _ = advance(p)
+  }
+  let _ = expect(p, "}")?
+  Ok(Node {expr: Expr.Match(subject, var, some, none), span: span_of(t)})
+}
+
+// The index of the `}` closing a `${` hole that starts at `start`, skipping
+// strings and nested templates the way the lexer's `template_end` does.
+#[id("12fbe4ba770e")]
+fn hole_end(b: []u8, start: size) -> Option<size> {
+  let mut i = start
+  let mut braces = 1
+  while i < b.len() {
+    let c = b[i]
+    if c == 92 {
+      i += 2
+      continue
+    }
+    if c == 34 {
+      i += 1
+      while i < b.len() && b[i] != 34 {
+        if b[i] == 92 {
+          i += 1
+        }
+        i += 1
+      }
+      i += 1
+      continue
+    }
+    if c == 96 {
+      let nested: Option<size> = template_end(b, i)
+      if nested.is_none() {
+        return None
+      }
+      i = nested.unwrap()
+      continue
+    }
+    if c == 123 {
+      braces += 1
+    }
+    if c == 125 {
+      braces -= 1
+      if braces == 0 {
+        return Some(i)
+      }
+    }
+    i += 1
+  }
+  None
+}
+
+// Raw template byte `i` sits at column `base + 1 + i`, where `base` is the
+// backtick's column.
+#[id("c9af84539cb7")]
+fn parse_template(raw: string, t: Token, depth: i53) -> Result<Node, SyntaxError> {
+  let b = raw.bytes().to_list()
+  let base = t.col
+  let mut parts: List<Part> = []
+  let mut pending: List<u8> = []
+  let mut i: size = 0
+  while i < b.len() {
+    let c = b[i]
+    if c == 92 {
+      let escaped = at(b, i + 1)
+      if escaped == 110 {
+        pending.push(10)
+      } else if escaped == 116 {
+        pending.push(9)
+      } else if escaped == 34 || escaped == 92 || escaped == 96 || escaped == 36 {
+        pending.push(escaped)
+      } else {
+        let mut end = i + 2
+        while end < b.len() && b[end] >= 128 && b[end] < 192 {
+          end += 1
+        }
+        let message = "unknown escape `\\".concat(text(b, i + 1, end)).concat("`; a string accepts \\n \\t \\\" \\\\ \\` \\$")
+        return Err(SyntaxError {id: "syntax-bad-escape", message, line: t.line, col: base + 1 + i53.try_from(i).unwrap()})
+      }
+      i += 2
+      continue
+    }
+    if c == 36 && at(b, i + 1) == 123 {
+      let close: Option<size> = hole_end(b, i + 2)
+      if close.is_none() {
+        return Err(SyntaxError {id: "syntax-unterminated-template-expr", message: "template expression `${` never closes with `}`", line: t.line, col: base + 1 + i53.try_from(i).unwrap()})
+      }
+      let j = close.unwrap()
+      if !pending.is_empty() {
+        parts.push(Part.Text(string.from_utf8(bytes.from_list(pending)).unwrap()))
+        pending = []
+      }
+      parts.push(Part.Hole(parse_hole(b, i + 2, j, t.line, base, depth)?))
+      i = j + 1
+      continue
+    }
+    pending.push(c)
+    i += 1
+  }
+  if !pending.is_empty() {
+    parts.push(Part.Text(string.from_utf8(bytes.from_list(pending)).unwrap()))
+  }
+  Ok(Node {expr: Expr.Template(parts), span: span_of(t)})
+}
+
+// Lexes and parses the hole `b[start..end]` on its own, then shifts its
+// columns to where the hole sits in the source line.
+#[id("60bd8e0c182f")]
+fn parse_hole(b: []u8, start: size, end: size, line: i53, base: i53, depth: i53) -> Result<Node, SyntaxError> {
+  let mut scanned: List<Token> = []
+  let mut brackets = 0
+  let failed: Option<LexError> = scan_line(b.to_list().slice(0, end), start, line, brackets, scanned)
+  if failed.is_some() {
+    let error = failed.unwrap()
+    return Err(SyntaxError {id: error.id, message: error.message, line, col: error.col + base})
+  }
+  let mut tokens: List<Token> = []
+  for token in scanned {
+    tokens.push(Token {kind: token.kind, line, col: token.col + base, end_col: token.end_col + base})
+  }
+  let close = base + 1 + i53.try_from(end).unwrap()
+  tokens.push(Token {kind: TokenKind.Eof, line, col: close, end_col: close})
+  let mut p = Parser {tokens, pos: 0, depth}
+  let e = parse_expr(p)?
+  let rest = peek(p)
+  if rest.kind != TokenKind.Eof {
+    return Err(fail("syntax-template-expr", "a template's `${…}` holds one expression; found ".concat(describe(rest)).concat(" after it"), rest))
+  }
+  Ok(e)
+}
+
+#[id("d366b6b5ef6f")]
+pub fn parse_fn(src: string) -> Result<FnDecl, List<SyntaxError>> ! {alloc, trap} {
+  let lexed: Result<List<Token>, List<LexError>> = tokenize_all(src)
+  if lexed.is_err() {
+    let mut errors: List<SyntaxError> = []
+    for e in lexed.err().unwrap() {
+      errors.push(SyntaxError {id: e.id, message: e.message, line: e.line, col: e.col})
+    }
+    return Err(errors)
+  }
+  let mut p = Parser {tokens: lexed.unwrap(), pos: 0, depth: 0}
+  let decl: Result<FnDecl, SyntaxError> = parse_decl(p)
+  match decl {
+    Ok(d) => Ok(d),
+    Err(e) => Err([e]),
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Name resolution and JSON.
+#[id("d1ee5827fbbb")]
+fn span_value(s: Span) -> List<(string, Value)> {
+  [("line", json_int(s.line)), ("col", json_int(s.col)), ("end_col", json_int(s.end_col))]
+}
+
+#[id("0986f299ad69")]
+fn resolve(node: Node, inout scopes: List<Binder>, inout refs: List<Value>) {
+  match node.expr {
+    Expr.Ident(name) => {
+      let mut to = Value.String("free")
+      let mut i = scopes.len()
+      while i > 0 {
+        i -= 1
+        if scopes[i].name == name {
+          to = Value.Object(span_value(scopes[i].span))
+          break
+        }
+      }
+      let mut fields: List<(string, Value)> = [("name", Value.String(name))]
+      fields.extend(span_value(node.span))
+      fields.push(("to", to))
+      refs.push(Value.Object(fields))
+    },
+    Expr.SomeOf(e) => resolve(e, scopes, refs),
+    Expr.Member(e, f) => resolve(e, scopes, refs),
+    Expr.Named(n, e) => resolve(e, scopes, refs),
+    Expr.Unary(op, e) => resolve(e, scopes, refs),
+    Expr.Items(xs) => {
+      for x in xs {
+        resolve(x, scopes, refs)
+      }
+    },
+    Expr.Call(n, xs) => {
+      for x in xs {
+        resolve(x, scopes, refs)
+      }
+    },
+    Expr.Binary(op, l, r) => {
+      resolve(l, scopes, refs)
+      resolve(r, scopes, refs)
+    },
+    Expr.Ternary(c, a, b) => {
+      resolve(c, scopes, refs)
+      resolve(a, scopes, refs)
+      resolve(b, scopes, refs)
+    },
+    Expr.Match(subject, var, some, none) => {
+      resolve(subject, scopes, refs)
+      scopes.push(Binder {name: var, span: node.span})
+      resolve(some, scopes, refs)
+      let _ = scopes.pop()
+      resolve(none, scopes, refs)
+    },
+    Expr.Arrow(params, body) => {
+      for name in params {
+        scopes.push(Binder {name, span: node.span})
+      }
+      resolve(body, scopes, refs)
+      for name in params {
+        let _ = scopes.pop()
+      }
+    },
+    Expr.Template(parts) => {
+      for part in parts {
+        match part {
+          Part.Hole(e) => resolve(e, scopes, refs),
+          Part.Text(s) => {},
+        }
+      }
+    },
+    _ => {},
+  }
+}
+
+#[id("a0909d8969dd")]
+fn kind_field(k: string) -> (string, Value) {
+  ("k", Value.String(k))
+}
+
+#[id("4faa9d00e6c4")]
+fn nodes_value(xs: List<Node>) -> Value {
+  let mut out: List<Value> = []
+  for x in xs {
+    out.push(node_value(x))
+  }
+  Value.Array(out)
+}
+
+#[id("4942aab33ed3")]
+fn node_value(node: Node) -> Value {
+  let mut fields: List<(string, Value)> = match node.expr {
+    Expr.Number(n) => [kind_field("number"), ("v", Value.Number(Number {lexeme: n.to_string()}))],
+    Expr.Str(s) => [kind_field("str"), ("v", Value.String(s))],
+    Expr.Bool(b) => [kind_field("bool"), ("v", Value.Bool(b))],
+    Expr.NoneLit => [kind_field("none")],
+    Expr.SomeOf(e) => [kind_field("some"), ("e", node_value(e))],
+    Expr.Items(xs) => [kind_field("list"), ("items", nodes_value(xs))],
+    Expr.Ident(name) => [kind_field("ident"), ("name", Value.String(name))],
+    Expr.Member(e, f) => [kind_field("member"), ("obj", node_value(e)), ("field", Value.String(f))],
+    Expr.Call(name, xs) => [kind_field("call"), ("name", Value.String(name)), ("args", nodes_value(xs))],
+    Expr.Named(name, e) => [kind_field("named"), ("name", Value.String(name)), ("e", node_value(e))],
+    Expr.Unary(op, e) => [kind_field("unary"), ("op", Value.String(op)), ("e", node_value(e))],
+    Expr.Binary(op, l, r) => [kind_field("binary"), ("op", Value.String(op)), ("l", node_value(l)), ("r", node_value(r))],
+    Expr.Ternary(c, a, b) => [kind_field("ternary"), ("c", node_value(c)), ("a", node_value(a)), ("b", node_value(b))],
+    Expr.Match(subject, var, some, none) => [kind_field("match"), ("subject", node_value(subject)), ("var", Value.String(var)), ("some", node_value(some)), ("none", node_value(none))],
+    Expr.Arrow(params, body) => {
+      let mut names: List<Value> = []
+      for name in params {
+        names.push(Value.String(name))
+      }
+      [kind_field("arrow"), ("params", Value.Array(names)), ("body", node_value(body))]
+    },
+    Expr.Template(parts) => {
+      let mut values: List<Value> = []
+      for part in parts {
+        values.push(match part {
+          Part.Text(s) => Value.Object([("text", Value.String(s))]),
+          Part.Hole(e) => Value.Object([("expr", node_value(e))]),
+        })
+      }
+      [kind_field("template"), ("parts", Value.Array(values))]
+    },
+  }
+  fields.extend(span_value(node.span))
+  Value.Object(fields)
+}
+
+#[id("5229b9e8977f")]
+fn type_value(ty: Type) -> Value {
+  match ty {
+    Type.Named(name) => Value.String(name),
+    Type.Opt(inner) => Value.Object([("option", type_value(inner))]),
+    Type.ListOf(inner) => Value.Object([("list", type_value(inner))]),
+    Type.Enum(cases) => {
+      let mut values: List<Value> = []
+      for c in cases {
+        values.push(Value.String(c))
+      }
+      Value.Object([("enum", Value.Array(values))])
+    },
+  }
+}
+
+#[id("3294a3348391")]
+fn decl_value(decl: FnDecl) -> Value {
+  let mut params: List<Value> = []
+  let mut scopes: List<Binder> = []
+  for param in decl.params {
+    let mut fields: List<(string, Value)> = [("name", Value.String(param.name)), ("type", type_value(param.ty))]
+    fields.extend(span_value(param.span))
+    params.push(Value.Object(fields))
+    scopes.push(Binder {name: param.name, span: param.span})
+  }
+  let mut refs: List<Value> = []
+  resolve(decl.body, scopes, refs)
+  Value.Object([("fn", Value.String(decl.name)), ("params", Value.Array(params)), ("ret", type_value(decl.ret)), ("body", node_value(decl.body)), ("resolve", Value.Array(refs))])
+}
+
+#[id("784595926387")]
+fn syntax_error_value(error: SyntaxError) -> Value {
+  Value.Object([("error", Value.String(error.id)), ("message", Value.String(error.message)), ("line", json_int(error.line)), ("col", json_int(error.col))])
+}
+
+#[id("c1c4cbf5cf31")]
+pub fn dump(src: string) -> string ! {alloc, trap} {
+  let parsed: Result<FnDecl, List<SyntaxError>> = parse_fn(src)
+  match parsed {
+    Ok(decl) => json_text(decl_value(decl)),
+    Err(errors) => {
+      let mut lines: List<string> = []
+      for error in errors {
+        lines.push(json_text(syntax_error_value(error)))
+      }
+      lines.join("\n")
+    },
+  }
+}

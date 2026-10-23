@@ -108,7 +108,7 @@ pub enum Value {
         variant: usize,
         payload: Vec<Value>,
     },
-    List(Vec<Value>),
+    List(crate::list::List),
     Map(Vec<(Value, Value)>),
     HashMap(Vec<(Value, Value)>),
     Set(Vec<Value>),
@@ -312,10 +312,10 @@ impl Value {
         match self {
             Self::View { place, .. } => place.references(out),
             Self::Tuple(xs)
-            | Self::List(xs)
             | Self::Set(xs)
             | Self::HashSet(xs)
             | Self::Enum { payload: xs, .. } => xs.iter().for_each(|x| x.references(out)),
+            Self::List(xs) => xs.iter().for_each(|x| x.references(out)),
             Self::Record { fields, .. } => fields.iter().for_each(|(_, v)| v.references(out)),
             Self::Map(xs) | Self::HashMap(xs) => xs.iter().for_each(|(k, v)| {
                 k.references(out);
@@ -330,10 +330,10 @@ impl Value {
             Self::Str(s) => s.len(),
             Self::Bytes(b) => b.len(),
             Self::Tuple(xs)
-            | Self::List(xs)
             | Self::Set(xs)
             | Self::HashSet(xs)
             | Self::Enum { payload: xs, .. } => xs.iter().map(Self::estimated_bytes).sum(),
+            Self::List(xs) => xs.iter().map(Self::estimated_bytes).sum(),
             Self::Record { fields, .. } => fields.iter().map(|(_, v)| v.estimated_bytes()).sum(),
             Self::Map(xs) | Self::HashMap(xs) => xs
                 .iter()
@@ -353,7 +353,8 @@ impl Value {
             Self::Float(v) => v.to_string().into(),
             Self::Str(v) => v.to_string().into(),
             Self::Bytes(v) => Json::Array(v.iter().map(|b| Json::from(*b as i64)).collect()),
-            Self::Tuple(xs) | Self::List(xs) | Self::Set(xs) | Self::HashSet(xs) => {
+            Self::List(xs) => Json::Array(xs.iter().map(Self::plain_json).collect()),
+            Self::Tuple(xs) | Self::Set(xs) | Self::HashSet(xs) => {
                 Json::Array(xs.iter().map(Self::plain_json).collect())
             }
             Self::Record { fields, .. } => Json::Object(
@@ -402,7 +403,11 @@ impl Value {
             Self::Float(v) => v.to_string(),
             Self::Str(s) => s.to_string(),
             Self::Bytes(b) => format!("{b:?}"),
-            Self::Tuple(xs) | Self::List(xs) | Self::Set(xs) | Self::HashSet(xs) => format!(
+            Self::List(xs) => format!(
+                "[{}]",
+                xs.iter().map(Self::display).collect::<Vec<_>>().join(", ")
+            ),
+            Self::Tuple(xs) | Self::Set(xs) | Self::HashSet(xs) => format!(
                 "[{}]",
                 xs.iter().map(Self::display).collect::<Vec<_>>().join(", ")
             ),
@@ -499,10 +504,10 @@ impl PartialOrd for Value {
                 Some(x.cmp(y))
             }
             (Self::Float(a), Self::Float(b)) => a.partial_cmp(b),
+            (Self::List(a), Self::List(b)) => a.partial_cmp(b),
             (Self::Str(a), Self::Str(b)) => Some(a.cmp(b)),
             (Self::Bytes(a), Self::Bytes(b)) => Some(a.cmp(b)),
             (Self::Tuple(a), Self::Tuple(b))
-            | (Self::List(a), Self::List(b))
             | (Self::HashSet(a), Self::HashSet(b))
             | (Self::Set(a), Self::Set(b)) => a.partial_cmp(b),
             (Self::Record { def: a, fields: x }, Self::Record { def: b, fields: y }) if a == b => {
@@ -546,7 +551,10 @@ mod tests {
         assert!(Value::string("😀") < Value::string("😁"));
         assert_ne!(Value::Float(f64::NAN), Value::Float(f64::NAN));
         assert_eq!(Value::Float(f64::NAN).partial_cmp(&Value::Float(0.0)), None);
-        assert!(Value::List(vec![Value::int(1)]) < Value::List(vec![Value::int(1), Value::int(0)]));
+        assert!(
+            Value::List((vec![Value::int(1)]).into())
+                < Value::List((vec![Value::int(1), Value::int(0)]).into())
+        );
         assert_eq!(Value::ok(Value::int(7)), Value::ok(Value::int(7)));
         assert_ne!(
             Value::Object(HeapRef {

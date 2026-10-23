@@ -303,3 +303,83 @@ test "update alias" {
         "{reports:?}"
     );
 }
+
+#[test]
+fn list_snapshots_detach_on_nested_writes() {
+    passes(
+        r#"
+test "list snapshots" {
+    let mut original = [[1, 2], [3]]
+    let mut copy = original.clone()
+    original[0][0] = 9
+    copy[1].push(4)
+    assert copy[0][0] == 1
+    assert original[1].len() == 1 as size
+}
+"#,
+    );
+}
+
+#[test]
+fn shared_list_storage_does_not_weaken_view_reservations() {
+    let (files, tables) = checked(
+        r#"
+object type Rows = { xs: List<i53> }
+fn snapshot(xs: []i53, change: fn() -> () ! {trap}) -> i53 {
+    change()
+    xs[0]
+}
+test "view reservation" {
+    let rows = Rows { xs: [5, 6] }
+    let _ = snapshot(rows.xs, || { rows.xs[0] = 8 })
+}
+"#,
+    );
+    let report = run_tests(&files, &tables, None).remove(0);
+    assert_eq!(report.status, "trap");
+    assert!(report.message.unwrap().contains("E_ACCESS_CONFLICT"));
+}
+
+#[test]
+fn recursive_slots_shadow_and_recycled_frames_keep_lexical_values() {
+    passes(
+        r#"
+fn depth(n: i53) -> i53 {
+    let value = n
+    if n > 0 {
+        let value = depth(n - 1)
+        assert value == n - 1
+    }
+    value
+}
+fn capture(n: i53) -> fn() -> i53 {
+    let value = n + 1
+    || value
+}
+test "slots" {
+    for i in 0..30 {
+        assert depth(i) == i
+        let saved = capture(i)
+        assert depth(2) == 2
+        assert saved() == i + 1
+    }
+}
+"#,
+    );
+}
+
+#[test]
+fn direct_call_keeps_unit_constructor_name_precedence() {
+    let (files, tables) = checked(
+        r#"
+fn None() -> i53 { 7 }
+test "constructor name" {
+    let n = None()
+    assert n == 7
+}
+"#,
+    );
+    let report = run_tests(&files, &tables, None).remove(0);
+    assert_eq!(report.status, "trap");
+    assert!(report.message.unwrap().contains("expected callable value"));
+}
