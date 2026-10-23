@@ -835,10 +835,11 @@ and the toolchain's output modes), diagnostic codes 78 and AST variants
 120 unchanged. No deterministic metric moved against Laser beyond noise.
 Adopted; merged to `main` and pushed with rung 2.
 
-[inferred] One follow-up the measurement exposed: the old binary already
-mirrored every record to stderr, so an agent author who captures both
-streams through a pipe still receives the full JSON stream after C8; the
-terminal default serves people, not the loop's authors. Whether the
+[inferred] One follow-up the measurement exposed: an agent author who
+captures stdout through a pipe still receives the full JSON stream after
+C8, because the terminal default serves people, not the loop's authors (a
+first reading that records were also mirrored to stderr was a shell
+artifact, corrected in the rung 3 record). Whether the
 tools' default output should be the human summary for everyone, with JSON
 on request, contradicts LLP 0001.003's JSON-lines default and goes to the
 retrospective as a directional candidate (C17).
@@ -1015,9 +1016,16 @@ ahead of a failing test and was corrected).
 
 [observed] **Removal packet.** No ladder author used `laser query` in three
 rungs; LLP 0007 asked which query kinds to delete after seeing which
-repairs used them, and the answer so far is none were used. Records
-mirrored to stderr (`records_to_stderr`) are the reason an agent reading
-both streams gets the full JSON twice. Both go to the panel as removals.
+repairs used them, and the answer so far is none were used. The packet
+also carried a claim that records were mirrored to stderr; **that claim was
+wrong**: the orchestrator's line counts used a zsh redirection (`2>&1
+>/dev/null | wc -l`) that tees stdout into the pipe, and with the streams
+written to files the old and new binaries both put records on stdout once
+and one summary line on stderr. The panel adopted the removal on the false
+premise; the lane found nothing to remove and instead made stderr carry
+diagnostics and the summary for `check` and `test`, with tests, which
+lands as a bounded clarification. Process note: measure streams with file
+redirection, never through a shell's multios.
 
 [inferred] **Stop verdict (§9.6).** First condition: not evaluable; the
 Rust-shaped slice's defining shapes (a symbol table into a tree, a cursor
@@ -1104,9 +1112,9 @@ the process changed as follows, each recorded in the body (§9 rule 1):
 4. **Calibration** repeats at each retrospective on the task that showed
    signal (T3) across both toolchains, five authors per arm; the T2 band
    stands as the floor for identical tasks.
-5. **Removals.** stderr record mirroring for `check` and `test` (lane
-   dispatched in this rung); the unused query kinds stay until the guide
-   has advertised them for one rung.
+5. **Removals.** None this rung: the stderr mirroring did not exist (see
+   the removal packet); the unused query kinds stay until the guide has
+   advertised them for one rung.
 6. **Bounded changes** need no grader; the grader runs only at matched
    comparisons.
 
