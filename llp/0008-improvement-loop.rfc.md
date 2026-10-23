@@ -1023,8 +1023,10 @@ wrong**: the orchestrator's line counts used a zsh redirection (`2>&1
 written to files the old and new binaries both put records on stdout once
 and one summary line on stderr. The panel adopted the removal on the false
 premise; the lane found nothing to remove and instead made stderr carry
-diagnostics and the summary for `check` and `test`, with tests, which
-lands as a bounded clarification. Process note: measure streams with file
+diagnostics and the summary for `check` and `test`, which on inspection
+duplicates every diagnostic onto stderr for a caller reading both streams,
+the very symptom the item was meant to cure; the lane was dropped unmerged
+(`lane-stderr`). Process note: measure streams with file
 redirection, never through a shell's multios.
 
 [inferred] **Stop verdict (§9.6).** First condition: not evaluable; the
