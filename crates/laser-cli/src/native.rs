@@ -480,6 +480,14 @@ mod tests {
         {
             use std::os::unix::fs::symlink;
             std::fs::write(dir.join("target/outside"), "outside").unwrap();
+            std::fs::create_dir_all(dir.join("target/outside-dir")).unwrap();
+            std::fs::write(dir.join("target/outside-dir/secret"), "outside").unwrap();
+            std::fs::create_dir_all(data_dir.join("sub")).unwrap();
+            std::fs::write(data_dir.join("sub/secret"), "inside").unwrap();
+            symlink("../outside-dir", data_dir.join("escape-dir")).unwrap();
+            symlink("../source", data_dir.join("sub/up")).unwrap();
+            symlink(data_dir.join("sub"), data_dir.join("absolute-sub")).unwrap();
+            symlink("../../outside", data_dir.join("sub/escape-up")).unwrap();
             symlink("source", data_dir.join("link")).unwrap();
             symlink("../outside", data_dir.join("escape")).unwrap();
             let checks = format!(
@@ -487,6 +495,10 @@ mod tests {
               let dir = caps.fs.read_dir("{}").unwrap()
               assert dir.read("link").unwrap() == dir.read("source").unwrap()
               assert dir.read("escape").err() == Some(FsError.Escapes)
+              assert dir.read("escape-dir/secret").err() == Some(FsError.Escapes)
+              assert dir.read("sub/escape-up").err() == Some(FsError.Escapes)
+              assert dir.read("sub/up").unwrap() == dir.read("source").unwrap()
+              assert dir.read("absolute-sub/secret").unwrap() == dir.read("sub/secret").unwrap()
             "#,
                 data_dir.display()
             );

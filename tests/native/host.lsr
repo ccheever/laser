@@ -26,6 +26,9 @@ fn main(caps: Caps) {
   assert caps.env.get("PATH").is_some()
   assert caps.fs.read_dir("relative").err() == Some(FsError.Escapes)
   assert caps.fs.read_dir("/bad\0path").err() == Some(FsError.Io {message: "file name contained an unexpected NUL byte"})
+  // Host lockstep adds internal and outside leaf/directory symlinks here.
+  // The native host test also swaps a component after openat and replaces the root
+  // name deterministically, before the leaf read; no manual race test needed.
   // HOST_LINK_CHECKS
   caps.console.print(read_input(caps, "/__native_fixture_root__"))
 }

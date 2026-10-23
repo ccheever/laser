@@ -1143,11 +1143,16 @@ impl<'a> Fx<'a> {
                 } else {
                     format!("lsr_dir_read({}, {})", a[0], a[1])
                 };
+                let field = if op == Builtin::FsReadDir {
+                    "dir"
+                } else {
+                    "value"
+                };
                 let h = self.fresh("host");
                 let r = self.temp(result, "{0}");
                 let _ = writeln!(
                     self.out,
-                    "{{ lsr_host_result {h} = {call}; if ({h}.error < 0) {r}.u.v0.f0 = {h}.value; else {{ {r}.tag = 1; {r}.u.v1.f0.tag = (uint32_t){h}.error; {r}.u.v1.f0.u.v5.f0 = {h}.message; }} }}",
+                    "{{ lsr_host_result {h} = {call}; if ({h}.error < 0) {r}.u.v0.f0 = {h}.{field}; else {{ {r}.tag = 1; {r}.u.v1.f0.tag = (uint32_t){h}.error; {r}.u.v1.f0.u.v5.f0 = {h}.message; }} }}",
                     r = r.code
                 );
                 r

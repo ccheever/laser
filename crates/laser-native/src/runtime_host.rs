@@ -1,7 +1,38 @@
 // @ref LLP 0001.002#91-capabilities-as-values — only standalone main receives host authority
+// @ref LLP 0007#q2-lexer-native--2026-10-23 — P45: names are walked from pinned directory descriptors
 mod host {
     use super::E_prelude_FsError as Error;
-    use std::path::{Path, PathBuf};
+    use std::{collections::VecDeque, ffi::CString, fs::File, io::Read, path::Path, rc::Rc};
+    use std::os::{raw::{c_char, c_int}, unix::{ffi::OsStrExt, io::{AsRawFd, FromRawFd}}};
+
+    // These are libc ABI constants, not Rust ErrorKind discriminants.
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    const FLAGS: (c_int, c_int, c_int, c_int) = (0x100, 0x100000, 0x1000000, 62);
+    #[cfg(any(
+        all(any(target_os = "linux", target_os = "android"), any(target_arch = "x86", target_arch = "x86_64")),
+        all(target_os = "linux", target_arch = "riscv64")
+    ))]
+    const FLAGS: (c_int, c_int, c_int, c_int) = (0x20000, 0x10000, 0x80000, 40);
+    #[cfg(all(any(target_os = "linux", target_os = "android"), any(target_arch = "arm", target_arch = "aarch64")))]
+    const FLAGS: (c_int, c_int, c_int, c_int) = (0x8000, 0x4000, 0x80000, 40);
+    #[cfg(not(any(
+        target_os = "macos", target_os = "ios",
+        all(any(target_os = "linux", target_os = "android"), any(target_arch = "x86", target_arch = "x86_64", target_arch = "arm", target_arch = "aarch64")),
+        all(target_os = "linux", target_arch = "riscv64")
+    )))]
+    compile_error!("native host directory resolution requires a supported Unix openat ABI");
+    extern "C" {
+        fn openat(fd: c_int, name: *const c_char, flags: c_int, ...) -> c_int;
+        fn readlinkat(fd: c_int, name: *const c_char, buf: *mut c_char, size: usize) -> isize;
+    }
+    #[derive(Clone, Debug)]
+    pub struct Dir { root: Rc<File>, path: std::path::PathBuf }
+    impl PartialEq for Dir {
+        fn eq(&self, other: &Self) -> bool { self.path == other.path }
+    }
+    impl PartialOrd for Dir {
+        fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> { self.path.partial_cmp(&other.path) }
+    }
     fn io(e: std::io::Error) -> Error {
         match e.kind() {
             std::io::ErrorKind::NotFound => Error::NotFound,
@@ -11,11 +42,23 @@ mod host {
             _ => Error::Io(e.to_string()),
         }
     }
-    pub fn read_dir(path: &String) -> Result<String, Error> {
+    fn open(parent: &File, name: &[u8], directory: bool) -> std::io::Result<File> {
+        let name = CString::new(name)?;
+        // Each syscall sees exactly one component. Never reopen a checked path by name.
+        let fd = unsafe { openat(parent.as_raw_fd(), name.as_ptr(), FLAGS.0 | FLAGS.2 | if directory { FLAGS.1 } else { 0 }) };
+        if fd < 0 { Err(std::io::Error::last_os_error()) }
+        else { Ok(unsafe { File::from_raw_fd(fd) }) }
+    }
+    pub fn read_dir(path: &String) -> Result<Dir, Error> {
         if !Path::new(path).is_absolute() { return Err(Error::Escapes); }
         let path = std::fs::canonicalize(path).map_err(io)?;
-        if !path.is_dir() { return Err(Error::NotADirectory); }
-        Ok(path.to_string_lossy().into_owned())
+        // The canonical spelling is used only at acquisition and to interpret absolute
+        // symlinks. Pin it with a no-follow walk so acquisition cannot reopen a swapped link.
+        let mut root = File::open("/").map_err(io)?;
+        for part in path.as_os_str().as_bytes().split(|b| *b == b'/').filter(|p| !p.is_empty()) {
+            root = open(&root, part, true).map_err(io)?;
+        }
+        Ok(Dir { root: Rc::new(root), path })
     }
     fn relative(name: &str) -> Result<String, Error> {
         if name.starts_with('/') || name.contains('\0') || name.contains('\\') { return Err(Error::Escapes); }
@@ -29,18 +72,64 @@ mod host {
         }
         Ok(parts.join("/"))
     }
-    fn anchored(base: &Path, target: &Path) -> Result<PathBuf, Error> {
-        let resolved = if target.exists() {
-            std::fs::canonicalize(target).map_err(io)?
-        } else {
-            let parent = target.parent().ok_or(Error::Escapes)?;
-            std::fs::canonicalize(parent).map_err(io)?.join(target.file_name().ok_or(Error::Escapes)?)
-        };
-        if resolved.starts_with(base) { Ok(resolved) } else { Err(Error::Escapes) }
+    fn link(parent: &File, name: &[u8]) -> std::io::Result<Vec<u8>> {
+        let name = CString::new(name)?;
+        let mut text = vec![0u8; 256];
+        loop {
+            let n = unsafe { readlinkat(parent.as_raw_fd(), name.as_ptr(), text.as_mut_ptr().cast(), text.len()) };
+            if n < 0 { return Err(std::io::Error::last_os_error()); }
+            if (n as usize) < text.len() { text.truncate(n as usize); return Ok(text); }
+            text.resize(text.len() * 2, 0);
+        }
     }
-    pub fn read(base: &String, name: &String) -> Result<Vec<u8>, Error> {
+    pub fn read(base: &Dir, name: &String) -> Result<Vec<u8>, Error> {
         let relative = relative(name)?;
-        let target = if relative.is_empty() { base.clone() } else { format!("{}/{relative}", base.trim_end_matches('/')) };
-        std::fs::read(anchored(Path::new(base), Path::new(&target))?).map_err(io)
+        let mut todo: VecDeque<Vec<u8>> = relative.as_bytes().split(|b| *b == b'/').map(<[u8]>::to_vec).collect();
+        let mut dirs = vec![base.root.clone()];
+        let mut links = 0;
+        while let Some(part) = todo.pop_front() {
+            if part.is_empty() || part == b"." { continue; }
+            if part == b".." {
+                if dirs.len() == 1 { return Err(Error::Escapes); }
+                dirs.pop();
+                continue;
+            }
+            let parent = dirs.last().unwrap();
+            match open(parent, &part, !todo.is_empty()) {
+                Ok(mut file) => {
+                    if !todo.is_empty() { dirs.push(Rc::new(file)); continue; }
+                    let mut bytes = vec![];
+                    file.read_to_end(&mut bytes).map_err(io)?;
+                    return Ok(bytes);
+                }
+                Err(e) => {
+                    // A symlink is inspected, never followed by openat. Replacing it
+                    // between these calls can change the text, but cannot grant authority.
+                    let mut target = match link(parent, &part) { Ok(t) => t, Err(_) => return Err(io(e)) };
+                    links += 1;
+                    if links > 40 { return Err(io(std::io::Error::from_raw_os_error(FLAGS.3))); }
+                    if target.starts_with(b"/") {
+                        let root = base.path.as_os_str().as_bytes();
+                        if root == b"/" { target.remove(0); }
+                        else if target == root { target.clear(); }
+                        else if target.starts_with(root) && target.get(root.len()) == Some(&b'/') { target.drain(..root.len() + 1); }
+                        else {
+                            // An absolute link may spell a host alias (/var vs /private/var).
+                            // Canonicalization only produces a relative name; that name is
+                            // still walked from our descriptor, never opened absolutely.
+                            let resolved = std::fs::canonicalize(std::ffi::OsStr::from_bytes(&target)).map_err(io)?;
+                            target = resolved.strip_prefix(&base.path).map_err(|_| Error::Escapes)?.as_os_str().as_bytes().to_vec();
+                        }
+                        dirs.truncate(1);
+                    }
+                    for component in target.split(|b| *b == b'/').rev() { todo.push_front(component.to_vec()); }
+                }
+            }
+        }
+        // Empty names and links to a directory retain the host's read-directory error.
+        let mut file = open(dirs.last().unwrap(), b".", false).map_err(io)?;
+        let mut bytes = vec![];
+        file.read_to_end(&mut bytes).map_err(io)?;
+        Ok(bytes)
     }
 }
