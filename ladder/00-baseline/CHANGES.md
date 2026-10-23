@@ -54,9 +54,11 @@ nearer measure of how much more code and repair the Laser arm needed.
 | C2 | Bounded | `laser build` defaults `--out` to `<package>/target/native/` and prints the path | F4 | lookups | None |
 | C3 | Bounded | `docs/laser-guide.md`, the user's guide to the v0 subset, written from L1, L2, F1, F8; linked from the README; shipped to every later author | L1, L2, F1, F8 | tokens_in; lookups | Replaces the author's reading of the prelude and examples |
 | C4 | Candidate | Suppress name-resolution and inference diagnostics that follow a parse error in the same file | F7 (one event, author-caused) | diagnostics clarity | Not acted on: one occurrence |
-| Q1 | Build queue | Native lowering of the bytes and string library surface the arm reached for: `bytes.view`, `view.to_list`, `bytes.len`, `string.byte_len`, `list.slice`, `int.try_from` | F3, F5 | capability; native coverage of conformance fixtures | Moves ahead of objects in the queue: small, and every bytes-shaped program needs it |
+| C5 | Bounded | Integer byte conversions in the prelude: `i64.to_be_bytes()`, `i64.from_be_bytes(..)` and the unsigned and little-endian forms, lowering natively | Grader §1, §4: the eight-byte integer is a hand-written shift loop in Laser and two library calls in Rust; author's F2 was inside that loop | library_sufficiency; diagnostics_hit | Growth of 4–8 prelude items, justified: every codec, key, and page format needs them |
+| C6 | Bounded | Pilot's runtime E_TYPE_MISMATCH on numeric operands names both operand types and the expression | Grader §3: the trap gave a byte offset and no types | diagnostics_clarity | None |
+| Q1 | Build queue | Native lowering of the bytes and string library surface the arm reached for: `bytes.view`, `view.to_list`, `bytes.len`, `string.byte_len`, `list.slice`, `int.try_from`. [observed] After merging `main` (commits 33df667 and 48653b7 by the concurrent session, objects as reference-counted cells and view copies), four of the six already lower; `list.slice` and `int.try_from` remain and are the first build (lane `lane-lib`) | F3, F5 | capability; native coverage of conformance fixtures | Moves ahead of the rest of the queue: small, and every bytes-shaped program needs it |
 
-Directional: none. Panel: not convened for this rung.
+Directional: none. Panel: not convened for this rung. Grades: `GRADES.md` (Laser 3/4/4/3/4, Rust 5/5/—/5/5).
 
 ## Dispositions
 
