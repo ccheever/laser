@@ -255,6 +255,25 @@ test "unsupported block" { assert [1, 2].slice(0, 1) == [1] }
 }
 
 #[test]
+fn native_build_of_a_file_inside_a_package_defaults_to_the_package_root() {
+    let dir = Temp::new();
+    dir.file("package.json", r#"{"laser":{}}"#);
+    std::fs::create_dir_all(dir.0.join("src")).unwrap();
+    dir.file("src/main.lsr", "fn main(caps: Caps) {}\n");
+    let result = laser(&[
+        "build",
+        dir.0.join("src/main.lsr").to_str().unwrap(),
+        "--target",
+        "native",
+        "--emitter",
+        "c",
+    ]);
+    assert!(result.status.success(), "{result:?}");
+    assert!(dir.0.join("target/native/main-c").is_file());
+    assert!(!dir.0.join("src/target").exists());
+}
+
+#[test]
 fn native_build_reports_package_default_and_explicit_output_in_final_line() {
     let dir = Temp::new();
     dir.file("package.json", r#"{"laser":{}}"#);

@@ -99,9 +99,9 @@ pub(crate) fn build(
     let c = load(path)?;
     let root = Path::new(path);
     let root = if root.is_dir() {
-        root
+        root.to_path_buf()
     } else {
-        root.parent().unwrap_or(Path::new("."))
+        enclosing_package(root.parent().unwrap_or(Path::new(".")))
     };
     let default_dir = root.join("target/native");
     let dir = out_dir.map(Path::new).unwrap_or(&default_dir);
@@ -194,6 +194,23 @@ pub(crate) fn test(
     r.set("elapsed_ms", started.elapsed().as_millis() as i64);
     out.emit(r);
     Ok(i32::from(failed != 0))
+}
+
+/// The nearest directory at or above `start` holding a Laser `package.json`;
+/// `start` itself when there is none (a standalone file outside a package).
+fn enclosing_package(start: &Path) -> std::path::PathBuf {
+    let mut dir = start;
+    loop {
+        if let Ok(text) = std::fs::read_to_string(dir.join("package.json")) {
+            if text.contains("\"laser\"") {
+                return dir.to_path_buf();
+            }
+        }
+        match dir.parent() {
+            Some(parent) if parent != dir => dir = parent,
+            _ => return start.to_path_buf(),
+        }
+    }
 }
 
 #[cfg(test)]
