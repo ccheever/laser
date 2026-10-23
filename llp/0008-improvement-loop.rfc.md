@@ -1453,9 +1453,10 @@ tests and `npm run check` pass.
 | peak RSS | 210 MB | 220 MB | 65 MB | 99 MB |
 
 Wall times at this load are not comparable with step 3's (load about 200);
-CPU is the figure to read. The C emitter improved **3.5× on CPU** and now
-runs under the incumbent tool it was specified against; against the fresh
-Rust arm it is **2.8× slower on CPU** and uses 3.2× the memory, so the
+CPU is the figure to read. The C emitter improved **3.5× on CPU** and is
+now level with the incumbent tool it was specified against (470 against 440
+ms; the wall figures favor it, but wall at this load is not the number);
+against the fresh Rust arm it is **2.8× slower on CPU** and uses 3.2× the memory, so the
 lane's 2× target was not met. The lane's final profile puts about 59% of
 the remaining time in JSON construction and serialization: the Laser arm
 builds an intermediate `Value` tree and serializes it, the Rust arm writes
