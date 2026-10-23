@@ -605,6 +605,23 @@ impl<'t> Lower<'t> {
                         what: "assignment to a non-place".into(),
                     })?;
                     self.stable_receiver(b, &place, target.span)?;
+                    // Pilot resolves the object cell before evaluating the
+                    // right-hand side; the emitters rebuild the place from the
+                    // local at the store. A right-hand side that can rebind the
+                    // handle would make them write different cells, so it is
+                    // refused rather than lowered wrongly.
+                    if self.crosses(b, &place) {
+                        let root = self.root_def(b, &place);
+                        if root.is_some_and(|r| self.mentions(|f| walk(value, f)).contains(&r)) {
+                            return refuse(
+                                target.span,
+                                format!(
+                                    "an assignment through object handle `{}` whose right-hand side mentions the handle",
+                                    self.receiver_name(b, &place)
+                                ),
+                            );
+                        }
+                    }
                     // @ref LLP 0007#objects--2026-10-23 — P43: check the write before its RHS, as Pilot does
                     if let Some((code, message)) = self.conflict(b, &place, true, target.span)? {
                         let access = Expr {
