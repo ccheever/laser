@@ -1,34 +1,41 @@
 //! Canonical Laser spelling: two-space indentation, one blank line between
 //! items, one attribute per line (`id` first), preserved doc comments, spaces
 //! around binary operators, one statement per line, and trailing commas on
-//! match arms. Argument lists never wrap; output has no trailing whitespace
-//! and ends with a newline. Parentheses preserve precedence and record literals
-//! in conditions. Ordinary comments are deliberately absent from the AST.
+//! match arms. Declaration lists wrap only to retain comments; output has no
+//! trailing whitespace and ends with a newline. Parentheses preserve precedence and record literals
+//! in conditions. Ordinary comments are source trivia, separate from the AST.
 //! @ref LLP 0001.002#2-lexical-structure — one spelling per construct
 
 use crate::ast::*;
+use std::cell::RefCell;
+
+mod comments;
 
 pub fn print_file(file: &File) -> String {
-    Printer { source: None }.print_file(file)
+    Printer::default().print_file(file)
 }
 
-/// Preserve authored binary continuations while normalizing their indentation.
+/// Preserve ordinary comments and authored binary continuations.
 /// @ref LLP 0001.002#2-lexical-structure — a trailing operator continues on the next line.
 pub fn print_file_with_source(file: &File, source: &str) -> String {
-    Printer {
+    let printer = Printer {
         source: Some(source),
-    }
-    .print_file(file)
+        ..Printer::default()
+    };
+    let printed = printer.print_file(file);
+    comments::preserve(file.file, source, printed, &printer.boundaries.into_inner())
 }
 pub(crate) fn path_text(path: &Path) -> String {
-    Printer { source: None }.path_text(path)
+    Printer::default().path_text(path)
 }
 pub(crate) fn type_text(ty: &Type) -> String {
-    Printer { source: None }.type_text(ty)
+    Printer::default().type_text(ty)
 }
 
+#[derive(Default)]
 struct Printer<'a> {
     source: Option<&'a str>,
+    boundaries: RefCell<Vec<comments::Boundary>>,
 }
 impl Printer<'_> {
     fn print_file(&self, file: &File) -> String {
@@ -258,6 +265,9 @@ impl Printer<'_> {
         out
     }
     fn item(&self, i: &Item, depth: usize) -> String {
+        self.boundaries
+            .borrow_mut()
+            .push(comments::Boundary::Item(i.span));
         let pad = self.indent(depth);
         let mut out = String::new();
         for doc in &i.docs {
@@ -529,6 +539,9 @@ impl Printer<'_> {
         out
     }
     fn statement(&self, s: &Stmt, depth: usize) -> String {
+        self.boundaries
+            .borrow_mut()
+            .push(comments::Boundary::Statement(s.span));
         match &s.kind {
             StmtKind::Let {
                 mutable,
@@ -984,6 +997,108 @@ impl Printer<'_> {
 mod tests {
     use super::*;
     use laser_core::{FileId, diag::Diagnostics};
+
+    fn format(source: &str) -> String {
+        let mut diagnostics = Diagnostics::new();
+        let (file, _) = crate::parse_file(FileId(0), source, 0, &mut diagnostics);
+        assert!(!diagnostics.has_errors(), "{:?}", diagnostics.items);
+        print_file_with_source(&file, source)
+    }
+
+    fn assert_format(source: &str, expected: &str) {
+        let first = format(source);
+        assert_eq!(first, expected);
+        assert_eq!(format(&first), first);
+    }
+
+    #[test]
+    fn ordinary_comments_precede_their_items_and_statements() {
+        assert_format(
+            "// module\nfn f(){\n// explain\nlet x=1\n// result\nx\n}\n// next\nfn g(){}\n// end\n",
+            "// module\nfn f() {\n  // explain\n  let x = 1\n  // result\n  x\n}\n\n// next\nfn g() {}\n// end\n",
+        );
+    }
+
+    #[test]
+    fn ordinary_trailing_comments_stay_on_their_lines() {
+        assert_format(
+            "fn f(){ // body\nlet x=1 // explain\nx // result\n} // item\n",
+            "fn f() { // body\n  let x = 1 // explain\n  x // result\n} // item\n",
+        );
+        assert_format(
+            "fn f(x:i53, // parameter\n// next parameter\ny:i53){}\n",
+            "fn f(x: i53, // parameter\n  // next parameter\n  y: i53) {}\n",
+        );
+    }
+
+    #[test]
+    fn comments_at_block_ends_and_in_empty_blocks_survive() {
+        assert_format(
+            "fn f(){\nif true { // empty\n// inner end\n}\n// outer end\n}\n",
+            "fn f() {\n  if true { // empty\n    // inner end\n  }\n  // outer end\n}\n",
+        );
+        assert_format("// alone\r\n// last", "// alone\n// last\n");
+    }
+
+    #[test]
+    fn expression_comments_are_hoisted_without_reading_literal_contents_as_trivia() {
+        assert_format(
+            "fn f(){\nlet x=call(1, // argument\n// another argument\n2)\nlet s=\"// string\"\nlet b=b\"// bytes\"\nlet t=`// literal ${call(1, // hole\n2)}`\n}\n",
+            "fn f() {\n  // argument\n  // another argument\n  let x = call(1, 2)\n  let s = \"// string\"\n  let b = b\"// bytes\"\n  // hole\n  let t = `// literal ${call(1, 2)}`\n}\n",
+        );
+    }
+
+    #[test]
+    fn comments_keep_record_fields_doc_comments_and_existing_identities() {
+        assert_format(
+            "#[derive(Eq)] // derive\n#[id(\"kept\")] // identity\nvalue type Pair = { n: i53 }\n",
+            "#[id(\"kept\")] // identity\n#[derive(Eq)] // derive\nvalue type Pair = {\n  n: i53,\n}\n",
+        );
+        let source = "// record\n/// docs\n#[derive(Eq)] #[id(\"kept\")] value type Pair={\n// field\nn:i53, // number\n// record end\n}\n";
+        assert_format(
+            source,
+            "// record\n/// docs\n#[id(\"kept\")]\n#[derive(Eq)]\nvalue type Pair = {\n  // field\n  n: i53, // number\n  // record end\n}\n",
+        );
+        let mut diagnostics = Diagnostics::new();
+        let (mut file, _) = crate::parse_file(FileId(0), source, 0, &mut diagnostics);
+        crate::assign_ids(&mut file, "source.lsr");
+        crate::assign_forms(&mut file);
+        let first = print_file_with_source(&file, source);
+        assert!(first.contains("#[id(\"kept\")]"));
+        assert!(first.contains("value type Pair"));
+        assert_eq!(format(&first), first);
+    }
+
+    #[test]
+    fn comment_boundaries_roundtrip_with_generated_ids_and_forms() {
+        let source = "#[profile(systems)]\n/// docs\n#[derive(Eq)] #[id(\"kept\")] type Pair = { n: i53, m: i53 }\nfn f(n: i53) -> i53 {\nlet x = call(n, (1 + 2))\nif true { x } else { 0 }\n}\nfn g() {}\n";
+        let tokens = crate::lex(FileId(0), source, &mut Diagnostics::new());
+        let mut checked = 0;
+        for token in tokens {
+            if matches!(token.kind, crate::token::TokenKind::DocComment(_)) {
+                continue;
+            }
+            for comment in [" // boundary\n", "\n// boundary\n"] {
+                let mut input = source.to_string();
+                input.insert_str(token.span.end as usize, comment);
+                let mut diagnostics = Diagnostics::new();
+                let (mut file, _) = crate::parse_file(FileId(0), &input, 0, &mut diagnostics);
+                if diagnostics.has_errors() {
+                    continue;
+                }
+                crate::assign_ids(&mut file, "source.lsr");
+                crate::assign_forms(&mut file);
+                let first = print_file_with_source(&file, &input);
+                assert_eq!(first.matches("// boundary").count(), 1, "{input}\n{first}");
+                assert_eq!(format(&first), first, "{input}");
+                checked += 1;
+            }
+        }
+        assert!(
+            checked > 50,
+            "only checked {checked} valid comment positions"
+        );
+    }
 
     #[test]
     fn canonical_layout_and_identity_order() {

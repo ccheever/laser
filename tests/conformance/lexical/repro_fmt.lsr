@@ -1,0 +1,10 @@
+//! mode: check
+//! expect: ok
+//! note: ordinary comments survive formatting, including the sign restoration explanation
+
+// A leading comment about the module.
+fn decode(n: i64) -> i64 {
+  // Restore the sign: the first byte had its high bit flipped.
+  let high = n ^ 128
+  high // trailing comment
+}
