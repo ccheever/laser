@@ -417,12 +417,13 @@ impl Emitter<'_> {
                     ArithOp::Shl => "shl",
                     ArithOp::Shr => "shr",
                 };
-                format!(
-                    "rt::k_{}::{f}({}, {})",
-                    k.name(),
-                    self.expr(a),
-                    self.expr(b)
-                )
+                let (a, b) = (self.expr(a), self.expr(b));
+                let b = if matches!(op, ArithOp::Shl | ArithOp::Shr) {
+                    format!("({b}) as i128")
+                } else {
+                    b
+                };
+                format!("rt::k_{}::{f}({a}, {b})", k.name())
             }
             ExprKind::Compare(op, a, b) => {
                 let op = match op {

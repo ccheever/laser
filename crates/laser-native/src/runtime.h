@@ -39,6 +39,7 @@ __attribute__((unused)) static uint64_t lsr_index(uint64_t i, uint64_t len) {
 /* Integer semantics are Pilot's: exact results, trapping outside the
  * destination range; i53 and size live in int64_t and uint64_t with narrower
  * bounds. The wide intermediate is exact for every supported kind. */
+/* @ref LLP 0007#checker-policy-decisions-taken-during-integration--2026-10-21 — P14: preserve any integer count until the left-width check */
 typedef __int128 lsr_wide;
 #define LSR_INT(K, T, LO, HI, BITS)                                                        \
     __attribute__((unused)) static inline T k_##K##_fit(lsr_wide v) {                      \
@@ -73,12 +74,12 @@ typedef __int128 lsr_wide;
     __attribute__((unused)) static inline T k_##K##_and(T a, T b) { return k_##K##_fit((lsr_wide)a & (lsr_wide)b); } \
     __attribute__((unused)) static inline T k_##K##_or(T a, T b) { return k_##K##_fit((lsr_wide)a | (lsr_wide)b); } \
     __attribute__((unused)) static inline T k_##K##_xor(T a, T b) { return k_##K##_fit((lsr_wide)a ^ (lsr_wide)b); } \
-    __attribute__((unused)) static inline unsigned k_##K##_amount(T b) {                   \
-        if ((lsr_wide)b < 0 || (lsr_wide)b >= (BITS)) lsr_trap("E_OVERFLOW", "result outside " #K " range"); \
+    __attribute__((unused)) static inline unsigned k_##K##_amount(lsr_wide b) {            \
+        if (b < 0 || b >= (BITS)) lsr_trap("E_OVERFLOW", "result outside " #K " range");    \
         return (unsigned)b;                                                                 \
     }                                                                                       \
-    __attribute__((unused)) static inline T k_##K##_shl(T a, T b) { return k_##K##_fit((lsr_wide)a << k_##K##_amount(b)); } \
-    __attribute__((unused)) static inline T k_##K##_shr(T a, T b) { return k_##K##_fit((lsr_wide)a >> k_##K##_amount(b)); } \
+    __attribute__((unused)) static inline T k_##K##_shl(T a, lsr_wide b) { return k_##K##_fit((lsr_wide)a << k_##K##_amount(b)); } \
+    __attribute__((unused)) static inline T k_##K##_shr(T a, lsr_wide b) { return k_##K##_fit((lsr_wide)a >> k_##K##_amount(b)); } \
     LSR_INT_LIBRARY(K, T, LO, HI)
 
 /* The integer library, as Pilot's numbers.rs computes it. The checked forms

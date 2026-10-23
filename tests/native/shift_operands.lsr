@@ -1,0 +1,37 @@
+// Lockstep: native verdicts must equal Pilot's (laser-cli native.rs).
+fn right_size(b: u8, n: size) -> u8 { b >> n }
+fn left_size(b: u8, n: size) -> u8 { b << n }
+fn right_signed(b: u8, n: i53) -> u8 { b >> n }
+fn left_signed(b: u8, n: i53) -> u8 { b << n }
+fn right_narrow(b: i64, n: u8) -> i64 { b >> n }
+fn left_narrow(b: i64, n: u8) -> i64 { b << n }
+
+test "u8 right by size in range" {
+  assert right_size(128, 0) == 128
+  assert right_size(128, 1) == 64
+  assert right_size(128, 7) == 1
+}
+
+test "u8 left by size in range" {
+  assert left_size(1, 0) == 1
+  assert left_size(1, 1) == 2
+  assert left_size(1, 7) == 128
+}
+
+test "u8 right by size 256 traps" { assert right_size(128, 256) == 128 }
+test "u8 left by size 256 traps" { assert left_size(1, 256) == 1 }
+test "u8 right by width traps" { assert right_size(128, 8) == 0 }
+test "u8 left by width traps" { assert left_size(0, 8) == 0 }
+test "u8 right by negative i53 traps" { assert right_signed(128, -256) == 128 }
+test "u8 left by negative i53 traps" { assert left_signed(1, -256) == 1 }
+
+test "i64 right by u8" {
+  assert right_narrow(128, 1) == 64
+  assert right_narrow(-128, 1) == -64
+  assert right_narrow(-1, 63) == -1
+}
+
+test "i64 left by u8" {
+  assert left_narrow(1, 7) == 128
+  assert left_narrow(1, 62) == 4611686018427387904
+}

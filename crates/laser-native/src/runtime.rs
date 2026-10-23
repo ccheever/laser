@@ -85,15 +85,16 @@ mod rt {
                 #[inline] pub fn and(a: $t, b: $t) -> $t { fit((a & b) as i128) }
                 #[inline] pub fn or(a: $t, b: $t) -> $t { fit((a | b) as i128) }
                 #[inline] pub fn xor(a: $t, b: $t) -> $t { fit((a ^ b) as i128) }
+                // @ref LLP 0007#checker-policy-decisions-taken-during-integration--2026-10-21 — P14: preserve any integer count until the left-width check
                 #[inline]
-                fn amount(b: $t) -> u32 {
-                    if (b as i128) < 0 || (b as i128) >= $bits {
+                fn amount(b: i128) -> u32 {
+                    if b < 0 || b >= $bits {
                         fit(i128::MAX);
                     }
                     b as u32
                 }
-                #[inline] pub fn shl(a: $t, b: $t) -> $t { fit((a as i128) << amount(b)) }
-                #[inline] pub fn shr(a: $t, b: $t) -> $t { fit((a as i128) >> amount(b)) }
+                #[inline] pub fn shl(a: $t, b: i128) -> $t { fit((a as i128) << amount(b)) }
+                #[inline] pub fn shr(a: $t, b: i128) -> $t { fit((a as i128) >> amount(b)) }
 
                 // The integer library, written as Pilot's numbers.rs computes it.
                 const W: i128 = HI - LO + 1;
