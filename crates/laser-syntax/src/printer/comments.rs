@@ -43,21 +43,23 @@ fn alignment_chunks(
     printed: &[Token],
     items: &[ItemOutput],
 ) -> Vec<(Range<usize>, Range<usize>)> {
+    // Parent spans overlap their members. Split at every endpoint so each
+    // header, member, and closing brace has an independent Myers trace.
+    let mut endpoints = Vec::new();
+    for item in items {
+        endpoints.push((item.printed.start, item.source.start));
+        endpoints.push((item.printed.end, item.source.end));
+    }
+    endpoints.sort_unstable();
     let mut chunks = Vec::new();
     let (mut a, mut b) = (0, 0);
-    for item in items {
+    for (output, input) in endpoints {
         // The parser includes the module profile in the first item's span.
-        let start = source
-            .partition_point(|t| t.span.start < item.source.start)
-            .max(a);
-        let end = source.partition_point(|t| t.span.start < item.source.end);
-        let output_start =
-            printed.partition_point(|t| (t.span.start as usize) < item.printed.start);
-        let output_end = printed.partition_point(|t| (t.span.start as usize) < item.printed.end);
-        if a < start || b < output_start {
-            chunks.push((a..start, b..output_start));
+        let end = source.partition_point(|t| t.span.start < input).max(a);
+        let output_end = printed.partition_point(|t| (t.span.start as usize) < output);
+        if a < end || b < output_end {
+            chunks.push((a..end, b..output_end));
         }
-        chunks.push((start..end, output_start..output_end));
         (a, b) = (end, output_end);
     }
     if a < source.len() || b < printed.len() {
@@ -200,6 +202,7 @@ fn attribute_anchor(
     source: &[Token],
     printed: &[Token],
     mapping: &[Option<usize>],
+    items: &[ItemOutput],
     next: usize,
     trailing: bool,
 ) -> Option<AttributeAnchor> {
@@ -218,11 +221,27 @@ fn attribute_anchor(
             continue;
         }
         let attribute = &source[start..end];
-        let mut candidates = printed
+        // Identical attributes on other items cannot own this comment, even
+        // when sorting an id first leaves both candidates without aligned tokens.
+        let owner = items
+            .iter()
+            .filter(|item| {
+                item.source.start <= source[start].span.start
+                    && source[end - 1].span.end <= item.source.end
+            })
+            .min_by_key(|item| item.source.len());
+        let (first, last) = owner.map_or((0, printed.len()), |item| {
+            (
+                printed.partition_point(|t| (t.span.start as usize) < item.printed.start),
+                printed.partition_point(|t| (t.span.start as usize) < item.printed.end),
+            )
+        });
+        let mut candidates = printed[first..last]
             .windows(attribute.len())
             .enumerate()
             .filter(|(_, window)| attribute.iter().zip(*window).all(|(a, b)| a.key == b.key))
             .map(|(position, _)| {
+                let position = first + position;
                 let score = (0..attribute.len())
                     .filter(|i| mapping[start + i] == Some(position + i))
                     .count();
@@ -271,19 +290,33 @@ fn item_start(text: &str, mut start: usize) -> usize {
     start
 }
 
-fn grouped_gap(tokens: &[Token], before: usize, after: usize, printed: &str) -> bool {
+fn same_line_gap(tokens: &[Token], before: usize, after: usize, printed: &str) -> bool {
     let end = tokens[before].span.end as usize;
     let next = tokens[after].span.start as usize;
-    if line_start(printed, end) != line_start(printed, next)
-        || !printed[end..next].trim().is_empty()
-    {
-        return false;
-    }
+    end <= next
+        && line_start(printed, end) == line_start(printed, next)
+        && printed[end..next].trim().is_empty()
+}
+
+fn grouped_gap(tokens: &[Token], before: usize) -> bool {
     let mut groups = Vec::new();
-    for token in &tokens[..=before] {
+    for (index, token) in tokens[..=before].iter().enumerate() {
         match token.key {
-            Key::Token(TokenKind::Punct(p @ (Punct::LParen | Punct::LBracket | Punct::LBrace))) => {
-                groups.push(p)
+            Key::Token(TokenKind::Punct(Punct::LParen | Punct::LBracket)) => groups.push(true),
+            Key::Token(TokenKind::Punct(Punct::LBrace)) => {
+                // Effect rows and shape selections can wrap within an item;
+                // expression/block braces retain their statement boundaries.
+                let previous = index.checked_sub(1).map(|i| &tokens[i].key);
+                let shape_patch = matches!(previous, Some(Key::Token(TokenKind::Ident(name))) if name == "patch")
+                    && index >= 2
+                    && tokens[index - 2].key == Key::Token(TokenKind::Punct(Punct::Dot));
+                groups.push(
+                    shape_patch
+                        || matches!(
+                            previous,
+                            Some(Key::Token(TokenKind::Punct(Punct::Bang | Punct::Dot)))
+                        ),
+                );
             }
             Key::Token(TokenKind::Punct(Punct::RParen | Punct::RBracket | Punct::RBrace)) => {
                 groups.pop();
@@ -291,7 +324,7 @@ fn grouped_gap(tokens: &[Token], before: usize, after: usize, printed: &str) -> 
             _ => {}
         }
     }
-    matches!(groups.last(), Some(Punct::LParen | Punct::LBracket))
+    groups.last().copied().unwrap_or(false)
 }
 
 #[derive(Default)]
@@ -349,7 +382,9 @@ pub(super) fn preserve(
             .is_empty();
         // `id` is sorted first. Match an attribute locally so its trailing
         // comment moves with it instead of merging into another attribute's line.
-        if let Some(anchor) = attribute_anchor(&original, &canonical, &mapping, next, trailing) {
+        if let Some(anchor) =
+            attribute_anchor(&original, &canonical, &mapping, items, next, trailing)
+        {
             if anchor.closed {
                 let position = line_end(
                     &printed,
@@ -403,13 +438,15 @@ pub(super) fn preserve(
                 .or_default()
                 .text
                 .push_str(&format!(" {}", comment.text));
-        } else if matches!(boundary, Some(Boundary::Item(_)))
-            && before
-                .zip(after)
-                .is_some_and(|(a, b)| grouped_gap(&canonical, a, b, &printed))
-        {
-            // Signatures and attributes are not statements. Keep their trivia
-            // inside grouping delimiters instead of hoisting it out of the item.
+        } else if before.zip(after).is_some_and(|(a, b)| {
+            same_line_gap(&canonical, a, b, &printed)
+                && ((matches!(boundary, Some(Boundary::Item(_)))
+                    && (trailing || grouped_gap(&canonical, a)))
+                    || (canonical[a].key == Key::Token(TokenKind::Punct(Punct::RBrace))
+                        && canonical[b].key == Key::Token(TokenKind::Keyword("else"))))
+        }) {
+            // A joined declaration or `} else` line must split before its next
+            // token to keep a trailing comment attached to the authored token.
             let position = previous_end.unwrap();
             let pad = indentation(&printed, line_start(&printed, position));
             let insertion = insertions.entry(position).or_default();
@@ -420,15 +457,30 @@ pub(super) fn preserve(
                     .text
                     .push_str(&format!("\n{pad}  {}", comment.text));
             }
-            insertion.closing_indent = Some(format!("{pad}  "));
+            let is_else =
+                after.is_some_and(|i| canonical[i].key == Key::Token(TokenKind::Keyword("else")));
+            insertion.closing_indent = Some(if is_else {
+                pad.into()
+            } else {
+                format!("{pad}  ")
+            });
             insertion.replace_until = next_start;
         } else {
             // Hoist collapsed expression trivia to the nearest containing
             // statement/item, rather than into a continuation or `} else` line.
             let mut position = next_start.or(previous_end).unwrap_or(printed.len());
-            if !printed[line_start(&printed, position)..position]
-                .trim()
-                .is_empty()
+            // Paired bindings acquire a `let`: their matched name is mid-line
+            // but still starts the following statement, rather than the item.
+            let following_statement = !trailing
+                && original.get(next).is_some_and(|token| {
+                    boundaries.iter().any(|boundary| {
+                    matches!(boundary, Boundary::Statement(span) if span.start == token.span.start)
+                })
+                });
+            if !following_statement
+                && !printed[line_start(&printed, position)..position]
+                    .trim()
+                    .is_empty()
             {
                 if let Some(boundary) = boundary {
                     let first = original.partition_point(|t| t.span.start < boundary.span().start);
@@ -473,12 +525,12 @@ mod tests {
     use super::*;
     use crate::printer::{Printer, print_file_with_source};
 
-    #[test]
-    fn repro_big_aligns_per_item_when_identities_are_generated() {
-        let mut source = String::from("// keep\n");
+    fn check_alignment_chunks(prefix: &str, signature: &str, suffix: &str, chunk_count: usize) {
+        let mut source = format!("// keep\n{prefix}");
         for i in 0..2_000 {
-            source.push_str(&format!("fn f{i}() {{}}\n"));
+            source.push_str(&format!("fn f{i}{signature}\n"));
         }
+        source.push_str(suffix);
         let mut diagnostics = Diagnostics::new();
         let (mut file, _) = crate::parse_file(FileId(0), &source, 0, &mut diagnostics);
         assert!(!diagnostics.has_errors());
@@ -507,7 +559,7 @@ mod tests {
             &mut canonical,
         );
         let chunks = alignment_chunks(&original, &canonical, &printer.item_outputs.borrow());
-        assert_eq!(chunks.len(), 2_000);
+        assert_eq!(chunks.len(), chunk_count);
         // Bound every Myers trace independently of the number of functions.
         assert!(chunks.iter().all(|(a, b)| a.len() + b.len() <= 32));
         assert_eq!(
@@ -524,5 +576,13 @@ mod tests {
         let (second, _) = crate::parse_file(file.file, &first, 0, &mut diagnostics);
         assert!(!diagnostics.has_errors());
         assert_eq!(print_file_with_source(&second, &first), first);
+    }
+
+    #[test]
+    fn repro_big_aligns_per_item_when_identities_are_generated() {
+        check_alignment_chunks("", "() {}", "", 2_000);
+        check_alignment_chunks("impl T {\n", "(self) {}", "}\n", 2_002);
+        check_alignment_chunks("trait T {\n", "(self) {}", "}\n", 2_002);
+        check_alignment_chunks("resource T {\nslot: i53\n", "(self)", "}\n", 2_003);
     }
 }

@@ -59,11 +59,7 @@ impl Printer<'_> {
                 out.push_str("\n\n");
             }
             let start = out.len();
-            out.push_str(&self.item(item, 0));
-            self.item_outputs.borrow_mut().push(comments::ItemOutput {
-                source: item.span,
-                printed: start..out.len(),
-            });
+            out.push_str(&self.item(item, 0, start));
         }
         out.push('\n');
         out
@@ -284,7 +280,7 @@ impl Printer<'_> {
         out.push_str(&format!("{}}}", self.indent(depth)));
         out
     }
-    fn item(&self, i: &Item, depth: usize) -> String {
+    fn item(&self, i: &Item, depth: usize, offset: usize) -> String {
         self.boundaries
             .borrow_mut()
             .push(comments::Boundary::Item(i.span));
@@ -403,7 +399,21 @@ impl Printer<'_> {
                             None => f.name.name.clone(),
                         };
                         let commented = self.source.is_some_and(|text| {
-                            text[source.span.end as usize..i.span.end as usize].contains("//")
+                            crate::lexer::lex_range(
+                                i.span.file,
+                                text,
+                                source.span.end as usize,
+                                i.span.end as usize,
+                                &mut laser_core::diag::Diagnostics::new(),
+                            )
+                            .into_iter()
+                            .find(|token| {
+                                token.kind
+                                    == crate::token::TokenKind::Punct(crate::token::Punct::LBrace)
+                            })
+                            .is_some_and(|brace| {
+                                text[brace.span.end as usize..i.span.end as usize].contains("//")
+                            })
                         });
                         let fields = if commented && !fields.is_empty() {
                             let fields = fields
@@ -461,17 +471,27 @@ impl Printer<'_> {
                             .join(" + ")
                     ));
                 }
-                let members = t
-                    .items
-                    .iter()
-                    .map(|i| match i {
-                        TraitItem::Fn(i) | TraitItem::Type(i) => self.item(i, depth + 1),
-                        TraitItem::AssocType(n) => {
-                            format!("{}type {}", self.indent(depth + 1), n.name)
+                out.push_str(" {");
+                for (index, member) in t.items.iter().enumerate() {
+                    out.push_str(if index == 0 { "\n" } else { "\n\n" });
+                    let start = offset + out.len();
+                    match member {
+                        TraitItem::Fn(i) | TraitItem::Type(i) => {
+                            out.push_str(&self.item(i, depth + 1, start));
                         }
-                    })
-                    .collect::<Vec<_>>();
-                out.push_str(&self.item_body(&members, depth));
+                        TraitItem::AssocType(n) => {
+                            out.push_str(&format!("{}type {}", self.indent(depth + 1), n.name));
+                            self.item_outputs.borrow_mut().push(comments::ItemOutput {
+                                source: n.span,
+                                printed: start..offset + out.len(),
+                            });
+                        }
+                    }
+                }
+                if !t.items.is_empty() {
+                    out.push_str(&format!("\n{pad}"));
+                }
+                out.push('}');
             }
             ItemKind::Impl(i) => {
                 out.push_str(&format!("impl{} ", self.generic_params(&i.generics)));
@@ -479,22 +499,32 @@ impl Printer<'_> {
                     out.push_str(&format!("{} for ", self.path_text(p)));
                 }
                 out.push_str(&self.type_text(&i.for_type));
-                let members = i
-                    .items
-                    .iter()
-                    .map(|i| match i {
-                        ImplItem::Fn(i) | ImplItem::Type(i) => self.item(i, depth + 1),
+                out.push_str(" {");
+                for (index, member) in i.items.iter().enumerate() {
+                    out.push_str(if index == 0 { "\n" } else { "\n\n" });
+                    let start = offset + out.len();
+                    match member {
+                        ImplItem::Fn(i) | ImplItem::Type(i) => {
+                            out.push_str(&self.item(i, depth + 1, start));
+                        }
                         ImplItem::AssocType(n, t) => {
-                            format!(
+                            out.push_str(&format!(
                                 "{}type {} = {}",
                                 self.indent(depth + 1),
                                 n.name,
                                 self.type_text(t)
-                            )
+                            ));
+                            self.item_outputs.borrow_mut().push(comments::ItemOutput {
+                                source: n.span.to(t.span),
+                                printed: start..offset + out.len(),
+                            });
                         }
-                    })
-                    .collect::<Vec<_>>();
-                out.push_str(&self.item_body(&members, depth));
+                    }
+                }
+                if !i.items.is_empty() {
+                    out.push_str(&format!("\n{pad}"));
+                }
+                out.push('}');
             }
             ItemKind::Resource(r) => {
                 out.push_str(&format!(
@@ -502,26 +532,30 @@ impl Printer<'_> {
                     r.name.name,
                     self.generic_params(&r.generics)
                 ));
-                let mut parts = Vec::new();
-                if !r.fields.is_empty() {
-                    parts.push(
-                        r.fields
-                            .iter()
-                            .map(|f| {
-                                format!(
-                                    "{}{}: {}",
-                                    self.indent(depth + 1),
-                                    f.name.name,
-                                    self.type_text(&f.ty)
-                                )
-                            })
-                            .collect::<Vec<_>>()
-                            .join("\n"),
-                    );
+                for f in &r.fields {
+                    out.push('\n');
+                    let start = offset + out.len();
+                    out.push_str(&format!(
+                        "{}{}: {}",
+                        self.indent(depth + 1),
+                        f.name.name,
+                        self.type_text(&f.ty)
+                    ));
+                    self.item_outputs.borrow_mut().push(comments::ItemOutput {
+                        source: f.span,
+                        printed: start..offset + out.len(),
+                    });
                 }
-                parts.extend(r.signatures.iter().map(|i| self.item(i, depth + 1)));
-                if !parts.is_empty() {
-                    out.push_str(&format!("\n{}\n{pad}", parts.join("\n\n")));
+                for (index, member) in r.signatures.iter().enumerate() {
+                    out.push_str(if index == 0 && r.fields.is_empty() {
+                        "\n"
+                    } else {
+                        "\n\n"
+                    });
+                    out.push_str(&self.item(member, depth + 1, offset + out.len()));
+                }
+                if !r.fields.is_empty() || !r.signatures.is_empty() {
+                    out.push_str(&format!("\n{pad}"));
                 }
                 out.push('}');
             }
@@ -554,14 +588,11 @@ impl Printer<'_> {
                 self.block(&t.body, depth)
             )),
         }
+        self.item_outputs.borrow_mut().push(comments::ItemOutput {
+            source: i.span,
+            printed: offset..offset + out.len(),
+        });
         out
-    }
-    fn item_body(&self, members: &[String], depth: usize) -> String {
-        if members.is_empty() {
-            " {}".into()
-        } else {
-            format!(" {{\n{}\n{}}}", members.join("\n\n"), self.indent(depth))
-        }
     }
     fn block(&self, b: &Block, depth: usize) -> String {
         if b.stmts.is_empty() {
@@ -1119,6 +1150,76 @@ mod tests {
     }
 
     #[test]
+    fn projection_comments_before_braces_and_inside_renames_are_idempotent() {
+        for suffix in [".", ".patch "] {
+            let prefix = "value type P = {\n  n: i53,\n}\n\n";
+            for comment in ["// keep", "// keep {"] {
+                assert_format(
+                    &format!(
+                        "value type P = {{ n: i53 }}\nvalue type Q = P{suffix}{comment}\n{{ n }}"
+                    ),
+                    &format!(
+                        "{prefix}value type Q = P{} {comment}\n  {{ n }}\n",
+                        suffix.trim_end()
+                    ),
+                );
+            }
+            if suffix == "." {
+                assert_format(
+                    "value type Q = P.\n// before brace\n{ n }",
+                    "// before brace\nvalue type Q = P.{ n }\n",
+                );
+            }
+        }
+        assert_format(
+            "value type Q = P.{ alias: // renamed\nn }",
+            "value type Q = P.{\n  alias: // renamed\n    n,\n}\n",
+        );
+        assert_format(
+            "value type Q = P.{ alias:\n// renamed\nn }",
+            "value type Q = P.{\n  alias:\n    // renamed\n    n,\n}\n",
+        );
+    }
+
+    #[test]
+    fn trailing_comments_split_joined_declarations_and_else_lines() {
+        assert_format("fn f<T, // kind\nU>() {}", "fn f<T, // kind\n  U>() {}\n");
+        assert_format(
+            "fn f() ! {\n  Read, // effect\n  Write\n} {}",
+            "fn f() ! {Read, // effect\n  Write} {}\n",
+        );
+        assert_format(
+            "fn f() {\nif true {} // keep\nelse {}\n}",
+            "fn f() {\n  if true {} // keep\n  else {}\n}\n",
+        );
+        // Binary operator continuations retain their existing authored layout.
+        assert_format(
+            "fn f() {\nlet x = a < // comparison\nb\n}",
+            "fn f() {\n  let x = a < // comparison\n    b\n}\n",
+        );
+    }
+
+    #[test]
+    fn identical_attributes_keep_comments_with_their_own_items() {
+        assert_format(
+            "#[derive(Eq)] // first\n#[id(\"a\")] value type A = {}\n#[derive(Eq)] // second\n#[id(\"b\")] value type B = {}",
+            "#[id(\"a\")]\n#[derive(Eq)] // first\nvalue type A = {}\n\n#[id(\"b\")]\n#[derive(Eq)] // second\nvalue type B = {}\n",
+        );
+        assert_format(
+            "impl T {\n#[derive(Eq)] // first\n#[id(\"a\")] fn a(self) {}\n#[derive(Eq)] // second\n#[id(\"b\")] fn b(self) {}\n}",
+            "impl T {\n  #[id(\"a\")]\n  #[derive(Eq)] // first\n  fn a(self) {}\n\n  #[id(\"b\")]\n  #[derive(Eq)] // second\n  fn b(self) {}\n}\n",
+        );
+    }
+
+    #[test]
+    fn paired_binding_comments_precede_the_inserted_let() {
+        assert_format(
+            "fn f() {\nlet x = 1,\n// explain y\ny = 2\n}",
+            "fn f() {\n  let x = 1\n  // explain y\n  let y = 2\n}\n",
+        );
+    }
+
+    #[test]
     fn comments_keep_record_fields_doc_comments_and_existing_identities() {
         assert_format(
             "#[derive(Eq)] // derive\n#[id(\"kept\")] // identity\nvalue type Pair = { n: i53 }\n",
@@ -1141,7 +1242,7 @@ mod tests {
 
     #[test]
     fn comment_boundaries_roundtrip_with_generated_ids_and_forms() {
-        let source = "#[profile(systems)]\n/// docs\n#[derive(Eq)] #[id(\"kept\")] type Pair = { n: i53, m: i53 }\nfn f(n: i53) -> i53 {\nlet x = call(n, (1 + 2))\nif true { x } else { 0 }\n}\nfn g() {}\n";
+        let source = "#[profile(systems)]\n/// docs\n#[derive(Eq)] #[id(\"kept\")] type Pair = { n: i53, m: i53 }\nfn f(n: i53) -> i53 {\nlet x = call(n, (1 + 2))\nif true { x } else { 0 }\n}\nfn g() {}\nvalue type Q = Pair.{ alias: n, m }\nfn generic<T, U>() ! {Read, Write} {}\nimpl Pair {\n#[derive(Eq)] fn a(self) {}\n#[derive(Eq)] fn b(self) {}\n}\nfn paired() { let x = 1, y = 2 }\n";
         let tokens = crate::lex(FileId(0), source, &mut Diagnostics::new());
         let mut checked = 0;
         for token in tokens {
