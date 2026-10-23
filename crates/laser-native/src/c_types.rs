@@ -11,7 +11,7 @@ use std::{collections::HashMap, fmt::Write};
 fn canon(t: &Ty) -> Ty {
     match t {
         Ty::Str | Ty::Bytes => Ty::List(Box::new(Ty::Int(IntKind::U8))),
-        Ty::Never | Ty::Caps | Ty::Console => Ty::Unit,
+        Ty::Never | Ty::Caps | Ty::Console | Ty::Env | Ty::Fs => Ty::Unit,
         other => other.clone(),
     }
 }
@@ -24,7 +24,15 @@ pub fn is_buf(t: &Ty) -> bool {
 pub fn primitive(t: &Ty) -> bool {
     matches!(
         t,
-        Ty::Unit | Ty::Never | Ty::Caps | Ty::Console | Ty::Bool | Ty::Int(_)
+        Ty::Unit
+            | Ty::Never
+            | Ty::Caps
+            | Ty::Console
+            | Ty::Env
+            | Ty::Fs
+            | Ty::Bool
+            | Ty::Int(_)
+            | Ty::F64
     )
 }
 
@@ -55,6 +63,8 @@ impl Types {
             Ty::Unit | Ty::Never => return "uint8_t".into(),
             Ty::Bool => return "bool".into(),
             Ty::Int(k) => return int(*k).into(),
+            Ty::F64 => return "double".into(),
+            Ty::Dir => return "lsr_dir*".into(),
             _ if is_buf(&t) => return "lsr_buf".into(),
             _ => {}
         }

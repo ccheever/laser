@@ -72,7 +72,8 @@ pub fn build(
     } else {
         files
     };
-    let program = lower(files, tables).map_err(BuildError::Unsupported)?;
+    let program = lower::lower_with_host(files, tables, mode == Mode::Main)
+        .map_err(BuildError::Unsupported)?;
     if mode == Mode::Main && program.main.is_none() {
         return Err(BuildError::Toolchain(
             "the package has no fn main(caps: Caps)".into(),
@@ -100,13 +101,18 @@ pub fn build(
         Emitter::C => {
             let mut c = Command::new("cc");
             // Generated code leaves helpers unused; warnings would be noise.
-            c.args(["-std=c11", "-O2", "-g", "-w", "-o"]);
+            c.args(["-std=c11", "-O2", "-ffp-contract=off", "-g", "-w", "-o"]);
             c
         }
     };
     let output = command
         .arg(&binary)
         .arg(&source)
+        .args(if emitter == Emitter::C {
+            &["-lm"][..]
+        } else {
+            &[]
+        })
         .output()
         .map_err(|e| BuildError::Toolchain(format!("{}: {e}", emitter.name())))?;
     if !output.status.success() {

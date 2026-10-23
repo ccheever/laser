@@ -106,3 +106,168 @@ fn faults_report_pilot_codes_under_both_emitters() {
         assert_eq!(got, expected, "{}", emitter.name());
     }
 }
+
+mod host {
+    //! Host-only race regression: both shims swap `sub` immediately AFTER its
+    //! no-follow open returns a descriptor, BEFORE the runtime opens `secret`.
+    //! No threads, sleeps, or scheduling assumptions; subsequent reads must reject
+    //! the new outside symlink. Replacing the root name also must not retarget Dir.
+    use super::*;
+
+    #[test]
+    #[cfg(unix)]
+    fn directory_descriptors_survive_root_and_component_swaps() {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../target")
+            .join(format!("native-host-swaps-{}", std::process::id()));
+        struct Cleanup(PathBuf);
+        impl Drop for Cleanup {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+        let _cleanup = Cleanup(dir.clone());
+        std::fs::create_dir_all(&dir).unwrap();
+        for emitter in [Emitter::C, Emitter::Rust] {
+            let work = dir.join(emitter.name());
+            std::fs::create_dir_all(work.join("root/sub")).unwrap();
+            std::fs::create_dir_all(work.join("outside")).unwrap();
+            std::fs::write(work.join("root/source"), "inside").unwrap();
+            std::fs::write(work.join("root/sub/secret"), "inside").unwrap();
+            std::fs::write(work.join("outside/source"), "outside").unwrap();
+            std::fs::write(work.join("outside/secret"), "outside").unwrap();
+            let source = work.join("host-test.txt");
+            let binary = work.join("host-test");
+            let mut command;
+            let text = match emitter {
+                Emitter::C => {
+                    command = Command::new("cc");
+                    command.args(["-std=c11", "-O2", "-w", "-x", "c"]);
+                    format!(
+                        "{}\n{}\n#define openat test_openat\n{}\n{}",
+                        include_str!("runtime.h"),
+                        C_SHIM,
+                        include_str!("runtime_host.h"),
+                        C_MAIN
+                    )
+                }
+                Emitter::Rust => {
+                    command = Command::new("rustc");
+                    command.args(["--edition", "2021", "--crate-name", "host_test", "-O"]);
+                    // Only the call site is replaced; the shim still calls libc openat.
+                    let runtime = include_str!("runtime_host.rs");
+                    let call = "unsafe { openat(parent.as_raw_fd(), name.as_ptr(),";
+                    assert_eq!(runtime.matches(call).count(), 1);
+                    let runtime = runtime.replace(
+                        call,
+                        "unsafe { test_openat(parent.as_raw_fd(), name.as_ptr(),",
+                    );
+                    let runtime = runtime.replace(
+                        "    fn open(parent:",
+                        &format!("{RUST_SHIM}\n    fn open(parent:"),
+                    );
+                    format!("{RUST_MAIN}\n{runtime}")
+                }
+            };
+            std::fs::write(&source, text).unwrap();
+            let built = command
+                .arg(&source)
+                .arg("-o")
+                .arg(&binary)
+                .output()
+                .unwrap();
+            assert!(
+                built.status.success(),
+                "{}: {}",
+                emitter.name(),
+                String::from_utf8_lossy(&built.stderr)
+            );
+            let work = work.canonicalize().unwrap();
+            let run = Command::new(&binary)
+                .env("HOST_ROOT", work.join("root"))
+                .env("HOST_PINNED", work.join("pinned"))
+                .env("HOST_OUTSIDE", work.join("outside"))
+                .output()
+                .unwrap();
+            assert!(
+                run.status.success(),
+                "{}: {}",
+                emitter.name(),
+                String::from_utf8_lossy(&run.stderr)
+            );
+        }
+    }
+
+    const C_SHIM: &str = r#"
+#include <assert.h>
+#include <fcntl.h>
+#include <unistd.h>
+static int test_openat(int parent, const char *name, int flags) {
+    int fd = openat(parent, name, flags);
+    if (fd >= 0 && !strcmp(name, "sub")) {
+        const char *root = getenv("HOST_PINNED");
+        char sub[8192], held[8192];
+        snprintf(sub, sizeof sub, "%s/sub", root);
+        snprintf(held, sizeof held, "%s/held", root);
+        assert(rename(sub, held) == 0);
+        assert(symlink(getenv("HOST_OUTSIDE"), sub) == 0);
+    }
+    return fd;
+}
+"#;
+
+    const C_MAIN: &str = r#"
+int main(void) {
+    lsr_buf root = lsr_buf_lit(getenv("HOST_ROOT"), strlen(getenv("HOST_ROOT")));
+    lsr_host_result acquired = lsr_read_dir(&root);
+    assert(acquired.error == -1);
+    lsr_dir *dir = clone_lsr_dir(&acquired.dir);
+    drop_lsr_dir(&acquired.dir);
+    assert(rename(getenv("HOST_ROOT"), getenv("HOST_PINNED")) == 0);
+    assert(symlink(getenv("HOST_OUTSIDE"), getenv("HOST_ROOT")) == 0);
+    lsr_buf name = lsr_buf_lit("source", 6);
+    lsr_host_result read = lsr_dir_read(&dir, &name);
+    assert(read.error == -1 && read.value.len == 6 && !memcmp(read.value.ptr, "inside", 6));
+    drop_buf(&read.value); drop_buf(&name);
+    name = lsr_buf_lit("sub/secret", 10);
+    read = lsr_dir_read(&dir, &name);
+    assert(read.error == -1 && read.value.len == 6 && !memcmp(read.value.ptr, "inside", 6));
+    drop_buf(&read.value);
+    read = lsr_dir_read(&dir, &name);
+    assert(read.error == 3);
+    int fd = dir->fd;
+    drop_lsr_dir(&dir);
+    assert(fcntl(fd, F_GETFD) == -1 && errno == EBADF);
+    drop_buf(&name); drop_buf(&root);
+}
+"#;
+
+    const RUST_SHIM: &str = r#"
+    unsafe fn test_openat(parent: c_int, name: *const c_char, flags: c_int) -> c_int {
+        let fd = openat(parent, name, flags);
+        if fd >= 0 && std::ffi::CStr::from_ptr(name).to_bytes() == b"sub" {
+            let root = std::path::PathBuf::from(std::env::var_os("HOST_PINNED").unwrap());
+            std::fs::rename(root.join("sub"), root.join("held")).unwrap();
+            std::os::unix::fs::symlink(std::env::var_os("HOST_OUTSIDE").unwrap(), root.join("sub")).unwrap();
+        }
+        fd
+    }
+"#;
+
+    const RUST_MAIN: &str = r#"
+#![allow(dead_code, non_camel_case_types)]
+#[derive(Debug, PartialEq)]
+enum E_prelude_FsError { NotFound, Denied, Exists, Escapes, NotADirectory, Io(String) }
+fn main() {
+    let root = std::env::var("HOST_ROOT").unwrap();
+    let dir = host::read_dir(&root).unwrap();
+    let copy = dir.clone();
+    drop(dir);
+    std::fs::rename(&root, std::env::var_os("HOST_PINNED").unwrap()).unwrap();
+    std::os::unix::fs::symlink(std::env::var_os("HOST_OUTSIDE").unwrap(), &root).unwrap();
+    assert_eq!(host::read(&copy, &"source".into()).unwrap(), b"inside");
+    assert_eq!(host::read(&copy, &"sub/secret".into()).unwrap(), b"inside");
+    assert_eq!(host::read(&copy, &"sub/secret".into()), Err(E_prelude_FsError::Escapes));
+}
+"#;
+}

@@ -708,6 +708,66 @@ Independent probes also refuse `string.split`, `string.starts_with`,
 implemented by this fix; the 23 public lexer fixtures have not been compared
 natively because the lexer cannot yet produce a native binary.
 
+### Q2 lexer native — 2026-10-23
+
+[observed] Build 1 Q2 of [LLP 0008 §4](0008-improvement-loop.rfc.md#4-a-build)
+lowers `f64` literals, enum/record/list payloads, arithmetic (including compound
+assignment), negation, comparisons, `is_nan`, and `to_string` through both
+emitters. Operations follow Pilot's `eval/expr.rs` and float formatting follows
+`builtins/mod.rs`: NaN comparisons are unordered, zero division produces IEEE
+values, and shortest decimal ties round away from zero. C disables contraction
+and rounds an exact terminating decimal expansion before testing round trips;
+Rust uses its standard formatter. `tests/native/floats.lsr` exercises NaN,
+infinities, signed zero, subnormals, the largest finite value, and decimal ties.
+The supported-payload regression is `tests/native/enum_float.lsr`;
+`enum_float_unsupported.lsr` retains the early-shape refusal with `f32`.
+
+[observed] The same path lowers `string.split`, `starts_with`, `ends_with`,
+and the lexer's handwritten tests' `repeat`, plus `list.last`, `list.pop`, and
+indexing a temporary owned list. Split retains empty fields and uses scalar
+boundaries for an empty separator. Last clones an element; pop transfers it
+and shortens the source. Repeat checks Pilot's output length bound before
+allocation. Temporary indexing evaluates the list before the index and keeps
+the list alive until its element is copied. The `strings`, `string_invalid_utf8`,
+`list_ends`, `list_ends_conflict`, `temporary_index`, and `temporary_index_bounds`
+fixtures in `tests/native/` compare verdicts and trap codes against Pilot.
+
+| P | Decision |
+|---|---|
+| P44 | `f64` is scalar binary64 (`double` in C, `f64` in Rust); no fast math or implicit contraction. Rust records/enums derive partial equality and partial ordering so a float payload keeps IEEE equality, including nested NaN. C's formatter renders the same expanded decimal form as Pilot, including `NaN`, `inf`, `-inf`, and `-0` |
+| P45 | Only standalone main lowering admits `env.get`, `caps.fs.read_dir`, and `dir.read`. Env and Fs carry no native storage; a Dir owns an open root directory descriptor and its canonical absolute spelling. Relative names normalize lexically, then a component walk uses `openat(O_NOFOLLOW)` from pinned descriptors. Symlink text is expanded with `readlinkat`; a descriptor stack rejects `..` above the root, and absolute targets must name that root or a descendant before restarting from its descriptor. No checked path is reopened by name. Anchored-resolution failures retain P24/Pilot error variants. Native test lowering refuses host operations and `Caps.fake()`; it never substitutes host authority for a fake |
+| P46 | Prelude `Number` is an owned immutable record containing its exact lexeme; JSON `Value` is an ordinary recursive native enum. `number.from_i53`, `number.to_f64`, and `json.print` follow Pilot's validation and printing, preserving object order, duplicate keys, escaping, and number lexemes. JSON printing builds its text before extending the output list. JSON parsing, schema codecs, and `number.to_i53` remain refused |
+
+[observed] Prelude shapes have distinct generated names and the access analysis
+visits the recursive type graph once per type instead of recursing indefinitely.
+`json_print` and `json_invalid_number` exercise the implemented JSON subset;
+`json_parse_unsupported` records the retained refusal. `host.lsr` records the
+host-in-test refusal and also supplies the standalone host lockstep fixture in
+`crates/laser-cli/src/native.rs`. Its host lockstep covers outside leaf and
+intermediate-directory symlinks, internal relative/absolute links, lexical
+normalization, and filesystem error variants. `crates/laser-native/src/tests.rs`
+uses test-only syscall shims to replace an opened component with an outside
+symlink before the next open, and replaces the root name after acquisition;
+both runtimes keep reading through their original descriptors. Absolute link
+aliases (for example Darwin's `/var` → `/private/var`) may be canonicalized
+only to derive a relative suffix, which is then walked from the held root;
+that absolute spelling is never reopened. C's last-drop
+check also verifies that the shared root descriptor closes. Both runtimes use
+the component walk on Darwin and Linux; Rust declares libc directly, with
+explicit Darwin and Linux/Android x86/ARM flags (also Linux RISC-V64), and
+refuses unlisted ABIs rather than using guessed constants.
+
+[observed] The fresh checkout held only the five handwritten lexer tests. The
+rung's SPEC requires copying `fixtures/goldens.lsr` unchanged into the package;
+that copy restores its intended 28 Pilot tests. Both standalone native binaries
+match all 23 public JSONL goldens byte for byte with absolute `LEXER_INPUT` paths.
+The CLI regression also compares the 26 tests that need neither fake authority
+nor tracing under both emitters, using their unchanged AST bodies. Whole-package
+`laser test ladder/02-lexer/laser --target native` still refuses host operations,
+`Caps.fake()`, and the benchmark's `trace.value`; native trace/projection support
+and test-capability fakes are outside this standalone Q2 extension. No native
+28/28 claim is made.
+
 ## What this displaces and unblocks
 
 [inferred] This moves "a compiler, runtime, or backend" and "claims that

@@ -1,0 +1,13 @@
+// Pilot: passed
+value type Indexed = { text: string }
+fn items() -> List<Indexed> { [Indexed {text: "first"}, Indexed {text: "last"}] }
+fn index(inout seen: i53) -> size { seen += 1
+  1
+}
+test "temporary list survives its element copy and index evaluation" {
+  let mut seen = 0
+  assert items()[index(seen)].text == "last"
+  assert seen == 1
+  assert [10, 20][1] == 20
+  assert ["é", "😀"][0] == "é"
+}

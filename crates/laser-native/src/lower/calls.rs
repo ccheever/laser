@@ -374,6 +374,13 @@ impl Lower<'_> {
         receiver: Option<&ast::Expr>,
         args: &[ast::Expr],
     ) -> R<Expr> {
+        // @ref LLP 0001.002#91-capabilities-as-values — tests cannot acquire host authority
+        if matches!(name, "env.get" | "fs.read_dir" | "dir.read") && !self.host {
+            return refuse(
+                e.span,
+                "host capabilities in a native test binary (fakes remain unsupported)",
+            );
+        }
         let operands: Vec<&ast::Expr> = receiver.into_iter().chain(args).collect();
         if let Some(variant) = self.variant_method(b, e, &ty, name, &operands)? {
             return Ok(variant);
@@ -410,6 +417,8 @@ impl Lower<'_> {
                 (Builtin::Int(op), &[Hold::Owned, Hold::Owned][..op.arity()])
             }
             "list.empty" => (Builtin::ListEmpty, &[]),
+            "list.last" => (Builtin::ListLast, &[Hold::Ref]),
+            "list.pop" => (Builtin::ListPop, &[Hold::MutRef]),
             "list.push" => (Builtin::ListPush, &[Hold::MutRef, Hold::Owned]),
             // @ref LLP 0007#first-native-path--2026-10-22 — P32: borrow the source; own the copy
             "list.slice" => (Builtin::ListSlice, &[Hold::Ref, Hold::Owned, Hold::Owned]),
@@ -432,8 +441,20 @@ impl Lower<'_> {
             "option.is_none" => (Builtin::IsNone, &[Hold::Ref]),
             "option.is_some" => (Builtin::IsSome, &[Hold::Ref]),
             "derive.clone" => (Builtin::Clone, &[Hold::Ref]),
+            "env.get" => (Builtin::EnvGet, &[Hold::Owned, Hold::Ref]),
+            "fs.read_dir" => (Builtin::FsReadDir, &[Hold::Owned, Hold::Ref]),
+            "dir.read" => (Builtin::DirRead, &[Hold::Ref, Hold::Ref]),
             "console.print" => (Builtin::Print, &[Hold::Owned, Hold::Ref]),
+            "number.from_i53" => (Builtin::NumberFromInt, &[Hold::Owned]),
+            "number.to_f64" => (Builtin::NumberToFloat, &[Hold::Ref]),
+            "json.print" => (Builtin::JsonPrint, &[Hold::Ref, Hold::MutRef]),
+            "float.is_nan" => (Builtin::FloatIsNan, &[Hold::Owned]),
+            "float.to_string" => (Builtin::FloatToString, &[Hold::Owned]),
             "int.to_string" => (Builtin::IntToString, &[Hold::Owned]),
+            "string.repeat" => (Builtin::StrRepeat, &[Hold::Ref, Hold::Owned]),
+            "string.split" => (Builtin::StrSplit, &[Hold::Ref, Hold::Ref]),
+            "string.starts_with" => (Builtin::StrStartsWith, &[Hold::Ref, Hold::Ref]),
+            "string.ends_with" => (Builtin::StrEndsWith, &[Hold::Ref, Hold::Ref]),
             "string.concat" => (Builtin::StrConcat, &[Hold::Ref, Hold::Ref]),
             "view.to_bytes" | "view.to_list" => (Builtin::ViewToList, &[Hold::Ref]),
             _ => return refuse(e.span, format!("the library function {name}")),

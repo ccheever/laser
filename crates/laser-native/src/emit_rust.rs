@@ -12,6 +12,8 @@ const RUNTIME: &str = include_str!("runtime.rs");
 /// The whole program; `main` selects `fn main` over the test harness.
 pub fn emit(p: &Program, main: bool) -> String {
     let mut out = String::from(RUNTIME);
+    out.push_str(include_str!("runtime_host.rs"));
+    out.push_str(include_str!("runtime_json.rs"));
     // Records are tuple structs: the IR addresses fields by position.
     for r in &p.records {
         let tys: Vec<_> = r
@@ -21,7 +23,7 @@ pub fn emit(p: &Program, main: bool) -> String {
             .collect();
         let _ = writeln!(
             out,
-            "#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Debug)]\npub struct R_{}({});",
+            "#[derive(Clone, PartialEq, PartialOrd, Debug)]\npub struct R_{}({});",
             r.name,
             tys.join(", ")
         );
@@ -29,7 +31,7 @@ pub fn emit(p: &Program, main: bool) -> String {
     for e in &p.enums {
         let _ = writeln!(
             out,
-            "#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Debug)]\npub enum E_{} {{",
+            "#[derive(Clone, PartialEq, PartialOrd, Debug)]\npub enum E_{} {{",
             e.name
         );
         for (name, payload) in &e.variants {
@@ -111,10 +113,12 @@ pub fn emit(p: &Program, main: bool) -> String {
 
 fn ty(p: &Program, t: &Ty) -> String {
     match t {
-        Ty::Unit | Ty::Never | Ty::Caps | Ty::Console => "()".into(),
+        Ty::Unit | Ty::Never | Ty::Caps | Ty::Console | Ty::Env | Ty::Fs => "()".into(),
         Ty::Bool => "bool".into(),
         Ty::Int(k) => int(*k).into(),
+        Ty::F64 => "f64".into(),
         Ty::Str => "String".into(),
+        Ty::Dir => "host::Dir".into(),
         Ty::Bytes => "Vec<u8>".into(),
         Ty::List(t) => format!("Vec<{}>", ty(p, t)),
         Ty::View(t) => format!("&[{}]", ty(p, t)),
@@ -319,6 +323,7 @@ impl Emitter<'_> {
                 Ty::Int(k) => format!("({n}{})", int(*k)),
                 _ => n.to_string(),
             },
+            ExprKind::Float(v) => format!("f64::from_bits({}u64)", v.to_bits()),
             ExprKind::Bool(v) => v.to_string(),
             ExprKind::Str(s) => format!("String::from({s:?})"),
             ExprKind::Bytes(v) => format!("{{ let v: Vec<u8> = vec!{v:?}; v }}"),
@@ -432,6 +437,19 @@ impl Emitter<'_> {
                 };
                 format!("rt::k_{}::{f}({a}, {b})", k.name())
             }
+            ExprKind::FloatArith(op, a, b) => {
+                let op = match op {
+                    ArithOp::Add => "+",
+                    ArithOp::Sub => "-",
+                    ArithOp::Mul => "*",
+                    ArithOp::Div => "/",
+                    ArithOp::Rem => "%",
+                    _ => unreachable!(),
+                };
+                format!("({} {op} {})", self.expr(a), self.expr(b))
+            }
+            ExprKind::FloatNeg(a) => format!("(-{})", self.expr(a)),
+            ExprKind::FloatCast(a) => format!("({} as f64)", self.expr(a)),
             ExprKind::Compare(op, a, b) => {
                 let op = match op {
                     CmpOp::Eq => "==",
@@ -542,6 +560,8 @@ impl Emitter<'_> {
         let a: Vec<_> = args.iter().map(|x| self.expr(x)).collect();
         match op {
             Builtin::ListEmpty => format!("<{}>::new()", ty(self.p, result)),
+            Builtin::ListLast => format!("({}).last().cloned()", a[0]),
+            Builtin::ListPop => format!("({}).pop()", a[0]),
             Builtin::ListPush => format!("({}).push({})", a[0], a[1]),
             Builtin::ListSlice => format!("rt::list_slice({}, {}, {})", a[0], a[1], a[2]),
             Builtin::Len => format!("(({}).len() as u64)", a[0]),
@@ -553,8 +573,23 @@ impl Emitter<'_> {
             Builtin::IsNone => format!("({}).is_none()", a[0]),
             Builtin::IsSome => format!("({}).is_some()", a[0]),
             Builtin::Clone => format!("({}).clone()", a[0]),
-            Builtin::Print => format!("rt::print({})", a[1]),
+            Builtin::EnvGet => format!("{{ let _ = {}; std::env::var({}).ok() }}", a[0], a[1]),
+            Builtin::FsReadDir => format!("{{ let _ = {}; host::read_dir({}) }}", a[0], a[1]),
+            Builtin::DirRead => format!("host::read({}, {})", a[0], a[1]),
+            Builtin::Print => format!("{{ let _ = {}; rt::print({}) }}", a[0], a[1]),
+            Builtin::NumberFromInt => format!("R_prelude_Number(({}).to_string())", a[0]),
+            Builtin::NumberToFloat => format!("json::number_float(&({}).0)", a[0]),
+            Builtin::JsonPrint => format!("json::print({}, {})", a[0], a[1]),
+            Builtin::FloatIsNan => format!("({}).is_nan()", a[0]),
+            Builtin::FloatToString => format!("({}).to_string()", a[0]),
             Builtin::IntToString => format!("({}).to_string()", a[0]),
+            Builtin::StrRepeat => format!("rt::str_repeat({}, {})", a[0], a[1]),
+            Builtin::StrSplit => format!(
+                "({}).split(({}).as_str()).map(str::to_string).collect::<Vec<String>>()",
+                a[0], a[1]
+            ),
+            Builtin::StrStartsWith => format!("({}).starts_with(({}).as_str())", a[0], a[1]),
+            Builtin::StrEndsWith => format!("({}).ends_with(({}).as_str())", a[0], a[1]),
             Builtin::StrConcat => format!("format!(\"{{}}{{}}\", {}, {})", a[0], a[1]),
             Builtin::IntTryFrom(k) => format!("rt::k_{}::try_from(({}) as i128)", k.name(), a[0]),
             Builtin::Int(op) => {

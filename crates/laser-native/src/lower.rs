@@ -7,7 +7,7 @@ use laser_core::Span;
 use laser_sema::{
     DefId, Res, Tables,
     tables::DefKind,
-    types::{IntKind, Ty as STy},
+    types::{FloatKind, IntKind, Ty as STy},
 };
 use laser_syntax::ast::{self, BinOp, ExprKind as E, Form, ParamMode, PatternKind, StmtKind, UnOp};
 use std::collections::{BTreeSet, HashMap};
@@ -21,6 +21,7 @@ pub struct Unsupported {
 mod access;
 mod calls;
 mod control;
+mod prelude;
 pub(super) mod reachable;
 
 use access::conflicted;
@@ -35,8 +36,17 @@ fn refuse<T>(span: Span, what: impl Into<String>) -> R<T> {
 }
 
 pub fn lower(files: &[ast::File], tables: &Tables) -> Result<ir::Program, Vec<Unsupported>> {
+    lower_with_host(files, tables, false)
+}
+
+pub(super) fn lower_with_host(
+    files: &[ast::File],
+    tables: &Tables,
+    host: bool,
+) -> Result<ir::Program, Vec<Unsupported>> {
     let mut cx = Lower {
         tables,
+        host,
         program: ir::Program::default(),
         records: HashMap::new(),
         enums: HashMap::new(),
@@ -48,7 +58,7 @@ pub fn lower(files: &[ast::File], tables: &Tables) -> Result<ir::Program, Vec<Un
     };
     let items: Vec<&ast::Item> = files.iter().flat_map(|f| &f.items).collect();
     // Names first, so record fields and enum payloads can refer to each other.
-    let mut shapes = vec![];
+    let mut shapes = cx.prelude_shapes(&["FsError", "Number", "Value"]);
     for item in &items {
         let declared = match &item.kind {
             ast::ItemKind::Type(decl) => cx.declare_record(item, decl),
@@ -132,6 +142,7 @@ pub fn lower(files: &[ast::File], tables: &Tables) -> Result<ir::Program, Vec<Un
 
 struct Lower<'t> {
     tables: &'t Tables,
+    host: bool,
     program: ir::Program,
     records: HashMap<DefId, usize>,
     enums: HashMap<DefId, usize>,
@@ -255,6 +266,7 @@ impl<'t> Lower<'t> {
         Ok(match t {
             STy::Bool => Ty::Bool,
             STy::Int(k) => Ty::Int(*k),
+            STy::Float(FloatKind::F64) => Ty::F64,
             STy::Str => Ty::Str,
             STy::Bytes => Ty::Bytes,
             STy::Unit => Ty::Unit,
@@ -289,6 +301,12 @@ impl<'t> Lower<'t> {
                     Ty::Caps
                 } else if info.builtin.as_deref() == Some("console") {
                     Ty::Console
+                } else if info.builtin.as_deref() == Some("env") {
+                    Ty::Env
+                } else if info.builtin.as_deref() == Some("fs") {
+                    Ty::Fs
+                } else if info.builtin.as_deref() == Some("dir") {
+                    Ty::Dir
                 } else if let Some(i) = self.enums.get(def) {
                     Ty::Enum(*i)
                 } else if let Some(&i) = self.records.get(def) {
@@ -645,14 +663,20 @@ impl<'t> Lower<'t> {
                     let value = match op {
                         None => rhs,
                         Some(op) => {
-                            let Ty::Int(kind) = place.ty else {
-                                return refuse(stmt.span, "compound assignment to a non-integer");
-                            };
                             let current = Expr {
                                 ty: place.ty.clone(),
                                 kind: ExprKind::Read(place.clone(), Use::Copy),
                             };
-                            arith(*op, kind, current, rhs, stmt.span)?
+                            match place.ty {
+                                Ty::Int(kind) => arith(*op, kind, current, rhs, stmt.span)?,
+                                Ty::F64 => float_arith(*op, current, rhs, stmt.span)?,
+                                _ => {
+                                    return refuse(
+                                        stmt.span,
+                                        "compound assignment to a non-number",
+                                    );
+                                }
+                            }
                         }
                     };
                     stmts.push(ir::Stmt::Assign(place, value));
@@ -872,11 +896,11 @@ impl<'t> Lower<'t> {
         let kind = match &e.kind {
             E::Lit(lit) => match lit {
                 ast::Lit::Int(n) => ExprKind::Int(*n as i128),
+                ast::Lit::Float(n) => ExprKind::Float(n.value()),
                 ast::Lit::Bool(v) => ExprKind::Bool(*v),
                 ast::Lit::Str(s) => ExprKind::Str(s.clone()),
                 ast::Lit::Bytes(v) => ExprKind::Bytes(v.clone()),
                 ast::Lit::Unit => ExprKind::Unit,
-                _ => return refuse(e.span, "this literal"),
             },
             E::Path(path) => {
                 if let Some(place) = self.place(b, e)? {
@@ -893,9 +917,17 @@ impl<'t> Lower<'t> {
                 }
             }
             E::Field { base, name }
-                if name.name == "console" && self.node_ty(base.id, base.span)? == Ty::Caps =>
+                if matches!(name.name.as_str(), "console" | "env" | "fs")
+                    && self.node_ty(base.id, base.span)? == Ty::Caps =>
             {
-                ExprKind::Unit
+                let caps = self.expr(b, base)?;
+                ExprKind::Block(ir::Block {
+                    stmts: vec![ir::Stmt::Expr(caps)],
+                    tail: Some(Box::new(Expr {
+                        ty: ty.clone(),
+                        kind: ExprKind::Unit,
+                    })),
+                })
             }
             E::Field { base, name } => {
                 if let Some(place) = self.place(b, e)? {
@@ -927,12 +959,35 @@ impl<'t> Lower<'t> {
             }
             E::Record { path, fields } => return self.record(b, e, ty, path, fields),
             E::RecordUpdate { base, fields } => return self.record_update(b, e, ty, base, fields),
-            E::Index { .. } => {
-                let place = self.place(b, e)?.ok_or_else(|| Unsupported {
-                    span: e.span,
-                    what: "indexing a temporary".into(),
-                })?;
-                return self.read_place(b, place, e);
+            E::Index { base, index } => {
+                if let Some(place) = self.place(b, e)? {
+                    return self.read_place(b, place, e);
+                }
+                // @ref LLP 0007#first-native-path--2026-10-22 — P32: hold the temporary until its item is copied
+                let value = self.expr(b, base)?;
+                if !matches!(value.ty, Ty::List(_)) {
+                    return refuse(e.span, "indexing this temporary");
+                }
+                let holder = self.temp_local(b, "indexed", value.ty.clone());
+                let place = Place {
+                    root: holder,
+                    proj: vec![Proj::Index(Box::new(self.expr(b, index)?))],
+                    ty: ty.clone(),
+                };
+                ExprKind::Block(ir::Block {
+                    stmts: vec![ir::Stmt::Let(Pat::Bind(holder), value)],
+                    tail: Some(Box::new(Expr {
+                        ty: ty.clone(),
+                        kind: ExprKind::Read(
+                            place,
+                            if ty.is_scalar() {
+                                Use::Copy
+                            } else {
+                                Use::Clone
+                            },
+                        ),
+                    })),
+                })
             }
             E::Call { callee, args } => return self.call(b, e, ty, callee, args),
             E::MethodCall {
@@ -967,11 +1022,22 @@ impl<'t> Lower<'t> {
                 match (op, &ty) {
                     (UnOp::Not, Ty::Bool) => ExprKind::Not(Box::new(inner)),
                     (UnOp::Neg, Ty::Int(k)) => ExprKind::Neg(*k, Box::new(inner)),
+                    (UnOp::Neg, Ty::F64) => ExprKind::FloatNeg(Box::new(inner)),
                     _ => return refuse(e.span, "this unary operator"),
                 }
             }
             E::Binary { op, lhs, rhs } => return self.binary(b, e, ty, *op, lhs, rhs),
             E::Cast { expr, ty: target } => {
+                if ty == Ty::F64 {
+                    let inner = self.expr(b, expr)?;
+                    if !matches!(inner.ty, Ty::Int(_) | Ty::F64) {
+                        return refuse(e.span, "a non-numeric cast to f64");
+                    }
+                    return Ok(Expr {
+                        ty,
+                        kind: ExprKind::FloatCast(Box::new(inner)),
+                    });
+                }
                 let Ty::Int(to) = ty else {
                     return refuse(target.span, "a cast to a non-integer");
                 };
@@ -1091,6 +1157,7 @@ impl<'t> Lower<'t> {
                 kind: ExprKind::Or(Box::new(a), Box::new(c)),
             }),
             (_, Ty::Int(kind)) => arith(op, *kind, a, c, e.span),
+            (_, Ty::F64) => float_arith(op, a, c, e.span),
             _ => refuse(e.span, "this binary operator"),
         }
     }
@@ -1164,6 +1231,22 @@ fn contains_view(t: &Ty) -> bool {
         Ty::Tuple(ts) => ts.iter().any(contains_view),
         _ => false,
     }
+}
+
+// @ref LLP 0001.002#6-numeric-semantics — IEEE operations, without contraction
+fn float_arith(op: BinOp, a: Expr, b: Expr, span: Span) -> R<Expr> {
+    let op = match op {
+        BinOp::Add => ir::ArithOp::Add,
+        BinOp::Sub => ir::ArithOp::Sub,
+        BinOp::Mul => ir::ArithOp::Mul,
+        BinOp::Div => ir::ArithOp::Div,
+        BinOp::Rem => ir::ArithOp::Rem,
+        _ => return refuse(span, "this float operator"),
+    };
+    Ok(Expr {
+        ty: Ty::F64,
+        kind: ExprKind::FloatArith(op, Box::new(a), Box::new(b)),
+    })
 }
 
 fn arith(op: BinOp, kind: IntKind, a: Expr, c: Expr, span: Span) -> R<Expr> {

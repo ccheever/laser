@@ -10,6 +10,7 @@ pub enum Ty {
     Unit,
     Bool,
     Int(IntKind),
+    F64,
     Str,
     Bytes,
     List(Box<Ty>),
@@ -32,6 +33,9 @@ pub enum Ty {
     /// data natively because the host supplies the authority.
     Caps,
     Console,
+    Env,
+    Fs,
+    Dir,
     Never,
 }
 
@@ -43,11 +47,14 @@ impl Ty {
             Ty::Unit
                 | Ty::Bool
                 | Ty::Int(_)
+                | Ty::F64
                 | Ty::View(_)
                 | Ty::Utf8Error
                 | Ty::Never
                 | Ty::Caps
                 | Ty::Console
+                | Ty::Env
+                | Ty::Fs
         )
     }
 }
@@ -219,6 +226,7 @@ pub struct Expr {
 #[derive(Clone, Debug)]
 pub enum ExprKind {
     Int(i128),
+    Float(f64),
     Bool(bool),
     Str(String),
     /// A `b"…"` literal.
@@ -241,6 +249,9 @@ pub enum ExprKind {
     List(Vec<Expr>),
     /// Checked integer arithmetic; `kind` is the operand type.
     Arith(ArithOp, IntKind, Box<Expr>, Box<Expr>),
+    FloatArith(ArithOp, Box<Expr>, Box<Expr>),
+    FloatNeg(Box<Expr>),
+    FloatCast(Box<Expr>),
     /// Comparison through references; scalars compare by value.
     Compare(CmpOp, Box<Expr>, Box<Expr>),
     And(Box<Expr>, Box<Expr>),
@@ -329,6 +340,8 @@ pub enum Builtin {
     ListEmpty,
     /// (list: mut ref, item: owned)
     ListPush,
+    ListLast,
+    ListPop,
     /// (list: ref, start: size, end: size) -> owned copy of start..end
     ListSlice,
     /// (list or view: ref) -> size
@@ -348,10 +361,22 @@ pub enum Builtin {
     Clone,
     /// (console, text: ref)
     Print,
+    EnvGet,
+    FsReadDir,
+    DirRead,
     /// (integer) -> decimal string
     IntToString,
+    FloatToString,
+    FloatIsNan,
+    NumberFromInt,
+    NumberToFloat,
+    JsonPrint,
     /// (a: ref, b: ref) -> string
     StrConcat,
+    StrSplit,
+    StrRepeat,
+    StrStartsWith,
+    StrEndsWith,
     /// (view) -> an owned copy of its elements, as `List<T>` or `bytes`
     ViewToList,
     /// (integer: owned) -> Option<destination>, without narrowing the input
