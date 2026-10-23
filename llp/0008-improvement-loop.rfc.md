@@ -1678,6 +1678,62 @@ matched performance task and the two-phase retained-value measurement on
 the parser), then the next semantics slice as it lands, then the database
 schema-evolution slice as the next rung (C13's test).
 
+### Build 2, acceptance and resequencing — 2026-10-23
+
+[confirmed] ccheever, 2026-10-23: "Accept all five decisions and start
+stage 0", on [LLP 0002.000](0002.000-full-verification-and-cheap-proofs.rfc.md)
+as revised after its panel pass (the document stays Draft; the decisions are [confirmed] in its §8). The five: the direction
+(one semantics as the definition of a frozen core; structural safety
+properties as theorems of that core, each with its fragment and
+assumptions; obligations over a shallow embedding, proved by default in a
+named profile by composition; the trusted base printed); decision 3's Lean
+model widened to the core of its §4.1, not the whole accepted subset, with
+the proof experiment of stage 1a first in line after it; the Lean checker as
+the certifying checker for release builds, with the front end and Lean's
+code generator named as trusted; the one-rung lag rule for core constructs
+only; and the specification surface (`invariant`, `decreases`,
+`modifies`/`reads`, `ghost let`, `#[trap_free]`, `property`,
+`#[profile(proof)]`) and profile restrictions (first-order, capabilities
+second-class inside the profile) as reversible surface priced through this
+loop.
+
+[observed] Stage 0 was already running as Build 2 (three slices on
+`lane-semantics`, slice 3 awaiting merge). The laptop's verification-cost
+study landed on `main` the same hour as [LLP 0002.002](0002.002-cheaper-formal-verification.research.md),
+renumbered from 0002.000 at merge; its Z3 proofs of the key encoder's
+integer branch and its reuse trial are the baseline stage 1a is measured
+against, and its three rounds of review-found source-correspondence defects
+are the reason stage 1a validates its translation per construct.
+
+[inferred] **What changes in the queue.** Build 2's next slices aim at the
+core of LLP 0002.000 §4.1 (views beyond snapshot parameters, regions,
+resources, contracts and `old()`, refinements, effect rows and capability
+provision with the fakes, generics as the fixtures use them) and report
+objects, tasks, `unsafe` and `extern` as outside the semantics rather than
+chasing them; the generator of well-typed programs with shrinking is owed to
+stage 0. **Build 5** is stage 1a, dispatched beside the next semantics slice
+and ahead of further rungs, as decision 2 asks: a `lane-prove` lane for the
+shallow translation (`Shallow.lean`, `laser lean --shallow`) with
+per-construct validation against `Eval`, `laser prove` emitting one Lean
+module per obligation (contract clauses, invariants, trap sites,
+`no_trap_from`, the schema obligations) with a `sorry`, the composition rule
+and `proved`/`proved-under`/`counterexample`/`unknown`/`unsupported` in the
+evidence record, the cheap-first ladder (`grind`, `omega`, `bv_decide` with
+certificates, `simp` over the prelude lemmas, then an agent with the proof
+corpus), and the §5 walkthrough on the key encoder as acceptance; a sibling
+lane builds the decision 5 surface in the checker and Pilot as runtime
+checks, `invariant` and `decreases` first because the walkthrough needs
+them. The proof experiment then runs on the key encoder, the exact2 lexer
+and the subscription client's value code with realistic edits, and reports
+specification effort, proof cost and repair cost; its kill rule is LLP
+0002.000 stage 1a's (automation under a third of a dozen obligations at
+acceptable cost names what is missing). The three verification metrics of
+§6.2 become measurable from Build 5's first proved obligation. Build 4 and
+the D1 lane are unaffected. The ref-check fork recorded in
+`.llp/skills-receipt.json` now skips `raw/` evidence directories; it was
+needed to merge the study's frozen evidence and is logged here as decided
+without asking.
+
 ## 11. Panel review and disposition — 2026-10-23
 
 [observed] The first draft went to the panel the day it was written. Astra
