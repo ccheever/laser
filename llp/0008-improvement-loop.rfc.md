@@ -1734,6 +1734,48 @@ the D1 lane are unaffected. The ref-check fork recorded in
 needed to merge the study's frozen evidence and is logged here as decided
 without asking.
 
+### Build 2, slice 3 — 2026-10-23, the semantics reaches toward the loop's programs
+
+[observed] **Scope.** The lane (`lane-semantics`, Sol at xhigh; three rounds,
+the first 37 minutes and 12.4 M input tokens of which 12.2 M cached, 56 K
+output) was pointed at the loop's own programs: make `laser verify` run over
+the lexer and parser arms, modeling what they use and refusing the rest with
+a count per construct. It added value records with field places and
+patterns, recursive payloads, the string operations and `list.pop`,
+`last`, `extend`, `join`, `i53.try_from`, and a refusal inventory; the
+lexer (28 tests) and parser (46) arms are still wholly refused, every test
+by f64 and `Number`, 43 of the parser's by `json.print`, 42 by object
+handles, so the inventory now sequences the next slice (f64 and `Number`
+conversion and formatting, JSON observations, object identity, templates,
+effects).
+
+[observed] **Review**, two families, three rounds. Sol found two defects
+(temporary-backed field chains evaluating to `invalid`; shorthand record
+patterns bypassing the unsupported-payload check); Grok produced nothing in
+its cap. A fresh Fable reviewer found five (the same two, a receiver loan
+not released on a non-local exit from argument evaluation, the refusal
+inventory skipping constants and function values, a package status of
+`unknown` masking divergences, the builtin `Caps` record admitted as a
+value record); its re-review of round 2 found three more model-versus-Pilot
+differences (call-argument loans leaking on `continue` inside an argument;
+element and field assignment during iteration trapping where Pilot permits
+non-structural deeper writes; a mutator's receiver validated after its
+arguments where Pilot reads it first). All ten are fixed with corpus
+witnesses; none made the comparator report a false `equal`, and two of the
+three round-2 findings were pre-existing stage 0 behavior the slice's new
+cases exposed. Corpus after round 3: 178 inputs, 30 embedded, 148 refused,
+26 equal packages (97 embedded verdicts: 92 equal, 2 divergent, 3 unknown),
+the 2 divergent being D1's witnesses, which the D1 lane closes.
+
+[inferred] **What this is.** The verification build's first contact with
+the loop's measured programs, and a sharper picture than "stage 0 is
+narrow": two constructs (floating point and the JSON observation) stand
+between the differential tester and the whole lexer and parser arms. The
+review-found differences were all in the model's handling of control flow
+and ordering around loans, the places where a hand-written interpreter and
+a small-step model most easily disagree, which is the argument for the
+tester in the first place.
+
 ## 11. Panel review and disposition — 2026-10-23
 
 [observed] The first draft went to the panel the day it was written. Astra
