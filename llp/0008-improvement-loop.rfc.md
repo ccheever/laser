@@ -889,7 +889,7 @@ friction with the §4.8 line (C14).
 | Public goldens | 23 of 23 | 23 of 23 | — | oracle |
 | Withheld goldens | 9 of 9 | 9 of 9 | — | oracle |
 | Benchmark output on 330 KB / 24,400 lines | identical to incumbent (Pilot) | identical | — | — |
-| Benchmark wall, 330 KB | over 15 min (Pilot; stopped) | 480 ms | — | 938 ms (dump tool) |
+| Benchmark wall, 330 KB | 8,443 s (Pilot; finished later, output identical) | 480 ms | ~17,600 | 938 ms (dump tool) |
 | Benchmark wall, 33 KB (tenth) | 117,873 ms (Pilot) | 55 ms | ~2,100 | 44 ms |
 | Native build | refused: `Float(F64)` (after B3) | n/a | — | — |
 | Grades: fit, correctness, diagnostics, library, loop | 3, 4, 3, 3, 3 | 5, 5, 4, 4, 4 | advisory | — |

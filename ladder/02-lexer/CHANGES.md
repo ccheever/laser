@@ -34,7 +34,7 @@ It was green at 245 s.
 | Distinct diagnostics hit | 16 (11 the same panic) | 1 | — | — |
 | Public goldens | 23 of 23 | 23 of 23 | — | oracle |
 | Withheld goldens | 9 of 9 | 9 of 9 | — | oracle |
-| Benchmark, 330 KB input | over 15 min on Pilot (stopped) | 480 ms | — | 938 ms (dump tool, buffered) |
+| Benchmark, 330 KB input | 8,443 s on Pilot (2 h 21 min; output identical) | 480 ms | ~17,600 | 938 ms (dump tool, buffered) |
 | Benchmark, 33 KB input | 117.9 s on Pilot | 55 ms | ~2,100 | 44 ms |
 | Native build | panics (B3) | — | — | — |
 
