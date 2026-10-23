@@ -639,6 +639,20 @@ internals does not help an author who sees only the program.
 [observed] The second panel pass is recorded in §11. Rung records follow,
 newest last.
 
+[confirmed] ccheever, 2026-10-23 (after rung 3): "Goal set: get laser to be
+a better language than rust for building exact2 and snapback4 and a sqlite
+alternative and an AOT typescript runtime and a tigerbeetle-like
+transaction database and a high performance game engine." [inferred] This
+sharpens the loop's success criterion from parity to advantage: on the
+matched native comparisons the stop rule reads, Laser must come out ahead of
+the fresh Rust arm on the kept metrics (change-task completion and escaped
+defects, authoring cost within the calibration band, runtime and build at or
+below the Rust arm's, fewer expressiveness symptoms), not merely equal to it;
+construction speed from scratch is not the criterion, maintenance and
+correctness of stateful, performance-sensitive code is. The retrospective's
+Build 1 is unchanged by this: the parser-shaped module natively under the
+incumbent's tests is the first comparison that can show an advantage.
+
 ### Rung 0 — 2026-10-23, baseline and the key encoder
 
 [observed] **Program.** The order-preserving key encoder of LLP 0001.002
