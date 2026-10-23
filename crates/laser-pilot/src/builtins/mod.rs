@@ -197,6 +197,22 @@ pub fn invoke(
             })
         }
         "frozen.new" => Ok(world.heap.frozen(arg(args, 0)?.clone())),
+        "frozen.list_get" => {
+            let Value::Frozen(r) = arg(args, 0)? else {
+                return Err(Trap::type_error("Frozen<List<T>>"));
+            };
+            let mut place = Place::root(*r);
+            let len = world.heap.with_initialized(&place, |value| match value {
+                Value::List(xs) => Ok(xs.len()),
+                _ => Err(Trap::type_error("frozen list payload")),
+            })?;
+            place.readonly = true;
+            Ok(Value::View {
+                place: Box::new(place),
+                start: 0,
+                len,
+            })
+        }
         "frozen.get" | "frozen.clone_payload" => {
             let Value::Frozen(r) = arg(args, 0)? else {
                 return Err(Trap::type_error("Frozen"));

@@ -111,13 +111,35 @@ impl Evaluator<'_> {
         method: &Ident,
         args: &[Expr],
     ) -> EvalResult {
-        let place = if self.is_place(receiver) {
+        let resolution = self.program.tables.methods.get(&node).cloned();
+        let def = resolution.as_ref().map(|r| r.fn_def);
+        let forwarded = matches!(self.program.tables.ty(receiver.id), Some(Ty::Adt { def, .. })
+            if self.program.tables.def(*def).builtin.as_deref() == Some("frozen"))
+            && def
+                .and_then(|d| self.program.tables.method_receivers.get(&d))
+                .is_some_and(|t| {
+                    *t != Ty::SelfTy
+                        && !matches!(t, Ty::Adt { def, .. }
+                    if self.program.tables.def(*def).builtin.as_deref() == Some("frozen"))
+                });
+        let place = if forwarded {
+            let value = if self.is_place(receiver) {
+                let place = self.place(receiver)?;
+                self.cx.world().read(&place)?
+            } else {
+                self.expr(receiver)?
+            };
+            let Value::Frozen(root) = value else {
+                return Err(Trap::type_error("Frozen receiver").into());
+            };
+            let mut place = Place::root(root);
+            place.readonly = true;
+            Some(place)
+        } else if self.is_place(receiver) {
             Some(self.place(receiver)?)
         } else {
             None
         };
-        let resolution = self.program.tables.methods.get(&node).cloned();
-        let def = resolution.as_ref().map(|r| r.fn_def);
         // Calling a builtin on a collection must not copy it on every call.
         let shallow = match &place {
             Some(place)

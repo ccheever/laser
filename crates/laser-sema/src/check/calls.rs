@@ -282,6 +282,9 @@ impl Checker<'_> {
             .collect::<Vec<_>>();
         candidates.sort_by_key(|(d, t)| {
             (
+                // @ref LLP 0001.002#5-expressions-and-statements — Frozen exposes payload methods after its own names
+                self.adt_name(&plain) == Some("Frozen")
+                    && !receiver_match(t, &plain, &mut HashMap::new()),
                 if matches!(t,Ty::Adt{args,..} if args.iter().any(|t|!matches!(t,Ty::Param(_)))) {
                     0
                 } else if *t == Ty::SelfTy {
@@ -501,7 +504,35 @@ impl Checker<'_> {
                 _ => {}
             }
         }
-        self.arity(sig.params.len(), args.len(), e.span);
+        let hidden = receiver.and_then(|(_, ty)| {
+            let Ty::Adt { args: payload_args, .. } = ty else { return None };
+            if self.adt_name(ty) != Some("Frozen")
+                || !self.tables.method_receivers.get(&sig.def).is_some_and(|t| {
+                    receiver_match(t, ty, &mut HashMap::new())
+                })
+            {
+                return None;
+            }
+            let payload = payload_args.first()?;
+            let name = &self.tables.def(sig.def).name;
+            let mut candidates = self.tables.method_receivers.iter().filter_map(|(d, t)| {
+                (self.tables.def(*d).name == *name
+                    && receiver_match(t, payload, &mut HashMap::new()))
+                    .then_some(*d)
+            }).collect::<Vec<_>>();
+            candidates.sort();
+            candidates.first().map(|d| {
+                let count = self.tables.fn_sigs[d].params.len();
+                format!("Frozen.{name} expects {} arguments, found {}; {}.{name} expects {count} arguments but is hidden by Frozen.{name}", sig.params.len(), args.len(), self.show(payload))
+            })
+        });
+        if args.len() != sig.params.len()
+            && let Some(message) = hidden
+        {
+            self.error("E_ARITY", e.span, message);
+        } else {
+            self.arity(sig.params.len(), args.len(), e.span);
+        }
         let result = if sig.is_async {
             self.builtin_ty("Future", vec![sig.ret.clone()])
         } else {

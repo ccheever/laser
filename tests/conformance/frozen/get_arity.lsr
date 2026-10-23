@@ -1,0 +1,10 @@
+//! mode: test
+//! expect: error E_ARITY
+//! expect: error E_ARITY
+//! note: Name resolution chooses Frozen.get before checking arity and names the hidden List.get candidate.
+
+test "frozen get does not fall back by arity" {
+  let rows = Frozen.new([1, 2])
+  let _ = rows.get(0)
+  let _ = rows.get(0, 1)
+}

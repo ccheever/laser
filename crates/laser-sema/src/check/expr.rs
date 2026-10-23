@@ -477,10 +477,18 @@ impl Checker<'_> {
                 body,
             } => {
                 let t = self.expr(iter, None);
-                let elem = match &t {
+                // @ref LLP 0001.002#81-sharing-discipline — iteration reads immutable payload elements
+                let iterable = match &t {
+                    Ty::Adt { args, .. } if self.adt_name(&t) == Some("Frozen") => args
+                        .first()
+                        .filter(|t| self.adt_name(t) == Some("List"))
+                        .unwrap_or(&t),
+                    _ => &t,
+                };
+                let elem = match iterable {
                     Ty::Adt { args, .. }
                         if matches!(
-                            self.adt_name(&t),
+                            self.adt_name(iterable),
                             Some("List" | "Set" | "HashSet" | "Range")
                         ) =>
                     {
