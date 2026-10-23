@@ -494,6 +494,18 @@ impl<'a> Fx<'a> {
         lvalue
     }
 
+    /// Freeze the place, including projection checks, before later arguments.
+    fn borrow(&mut self, place: &Place, check: Check) -> Op {
+        let p = self.checked(place, check);
+        let name = self.fresh("p");
+        let t = self.types.name(&place.ty);
+        let _ = writeln!(self.out, "{t} *{name} = &({p});");
+        Op {
+            code: name,
+            temp: false,
+        }
+    }
+
     // --- expressions ----------------------------------------------------------
 
     fn expr(&mut self, e: &Expr) -> Op {
@@ -525,20 +537,13 @@ impl<'a> Fx<'a> {
                 let init = self.types.clone_of(&e.ty, &format!("&({p})"));
                 self.temp(&e.ty, &init)
             }
-            ExprKind::Borrow(place) => {
-                let p = self.checked(place, Check::Read);
-                plain(format!("(&({p}))"))
-            }
-            ExprKind::BorrowMut(place) => {
-                let p = self.checked(place, Check::Write { structural: true });
-                plain(format!("(&({p}))"))
-            }
+            ExprKind::Borrow(place) => self.borrow(place, Check::Read),
+            ExprKind::BorrowMut(place) => self.borrow(place, Check::Write { structural: true }),
             ExprKind::Reserved(kind, inner) => {
                 let (ExprKind::Borrow(place) | ExprKind::BorrowMut(place)) = &inner.kind else {
                     unreachable!("a reservation of {:?}", inner.kind)
                 };
-                let p = self.checked(place, Check::Reserve(*kind));
-                plain(format!("(&({p}))"))
+                self.borrow(place, Check::Reserve(*kind))
             }
             ExprKind::Guard(kind, handle, path, inner) => {
                 let h = self.checked(handle, Check::Read);

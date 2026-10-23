@@ -446,6 +446,12 @@ impl Lower<'_> {
         for (operand, hold) in operands.into_iter().zip(holds) {
             let operand_ty = self.node_ty(operand.id, operand.span)?;
             let value = match hold {
+                // Strings are copyable: Pilot snapshots the receiver before
+                // the second operand, which may replace the original string.
+                Hold::Ref if op == Builtin::StrConcat && lowered.is_empty() => Expr {
+                    ty: operand_ty.clone(),
+                    kind: ExprKind::BorrowTemp(Box::new(self.expr(b, operand)?)),
+                },
                 // A view receiver is already a reference value.
                 Hold::Ref if matches!(operand_ty, Ty::View(_)) => self.expr(b, operand)?,
                 _ => self.argument(b, operand, &operand_ty, *hold)?,

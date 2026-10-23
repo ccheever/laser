@@ -1,0 +1,94 @@
+// Lockstep: native verdicts must equal Pilot's (laser-cli native.rs).
+fn divide(n: size) -> size { (1 as size) / n }
+
+test "slice start cannot write its receiver" {
+  let mut xs: List<u8> = [1, 2]
+  let _ = xs.slice({
+    xs[0] = 9
+    0
+  }, 1)
+}
+
+test "slice receiver projection precedes start" {
+  let xs: List<List<u8>> = [[1]]
+  let _ = xs[1].slice(divide(0), 0)
+}
+
+test "slice receiver projection precedes end" {
+  let xs: List<List<u8>> = [[1]]
+  let _ = xs[1].slice(0, divide(0))
+}
+
+test "slice end cannot write its receiver" {
+  let mut xs: List<u8> = [1, 2]
+  let _ = xs.slice(0, {
+    xs[0] = 9
+    1
+  })
+}
+
+test "assignment conflict precedes its RHS and target bounds" {
+  let mut xs: List<size> = [1, 2]
+  let _ = xs.slice({
+    xs[9] = divide(0)
+    0
+  }, 1)
+}
+
+test "compound assignment cannot write a held receiver" {
+  let mut xs: List<u8> = [1, 2]
+  let _ = xs.slice({
+    xs[0] += 1
+    0
+  }, 1)
+}
+
+test "push argument cannot write its receiver" {
+  let mut xs: List<u8> = [1, 2]
+  xs.push({
+    xs[0] = 9
+    3
+  })
+}
+
+test "push assignment conflict precedes RHS" {
+  let mut xs: List<size> = [1, 2]
+  xs.push({
+    xs = [divide(0)]
+    3
+  })
+}
+
+test "push receiver projection precedes argument" {
+  let mut xs: List<List<size>> = [[1]]
+  xs[1].push(divide(0))
+}
+
+test "concat snapshots its copyable receiver" {
+  let mut text = "a"
+  let result = text.concat({
+    text = "b"
+    "c"
+  })
+  assert result == "ac"
+  assert text == "b"
+}
+
+test "concat receiver projection precedes argument" {
+  let texts = ["a"]
+  let _ = texts[1].concat(divide(0).to_string())
+}
+
+test "single operand library projections" {
+  let lists: List<List<u8>> = [[1, 2]]
+  let bytes = [b"ab"]
+  let texts = ["ab"]
+  assert lists[0].len() == 2 as size
+  assert bytes[0].len() == 2 as size
+  assert bytes[0].to_list() == [97 as u8, 98 as u8]
+  assert bytes[0].view().len() == 2 as size
+  assert bytes[0].view().to_list() == [97 as u8, 98 as u8]
+  assert bytes[0].view().to_bytes() == b"ab"
+  assert texts[0].byte_len() == 2 as size
+  assert texts[0].bytes() == b"ab"
+}

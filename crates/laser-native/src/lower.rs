@@ -601,6 +601,19 @@ impl<'t> Lower<'t> {
                         span: target.span,
                         what: "assignment to a non-place".into(),
                     })?;
+                    // @ref LLP 0007#objects--2026-10-23 — P43: check the write before its RHS, as Pilot does
+                    if let Some((code, message)) = self.conflict(b, &place, true, target.span)? {
+                        for proj in &place.proj {
+                            if let Proj::Index(index) = proj {
+                                stmts.push(ir::Stmt::Expr((**index).clone()));
+                            }
+                        }
+                        stmts.push(ir::Stmt::Expr(Expr {
+                            ty: Ty::Never,
+                            kind: ExprKind::Trap(code, message),
+                        }));
+                        continue;
+                    }
                     let rhs = self.expr(b, value)?;
                     let value = match op {
                         None => rhs,
