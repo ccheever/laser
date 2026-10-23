@@ -362,6 +362,9 @@ impl Emitter<'_> {
                 )
             }
             ExprKind::BorrowTemp(value) => format!("&({})", self.expr(value)),
+            ExprKind::ViewOf(inner) if inner.ty == Ty::Str => {
+                format!("({}).as_bytes()", self.expr(inner))
+            }
             ExprKind::ViewOf(inner) => format!("rt::view({})", self.expr(inner)),
             ExprKind::BorrowMut(place) => {
                 let check = Check::Write { structural: true };
@@ -558,6 +561,7 @@ impl Emitter<'_> {
             ExprKind::ForEach(label, pat, source, owned, body) => {
                 let elem = match &source.ty {
                     Ty::List(t) | Ty::View(t) => (**t).clone(),
+                    Ty::Bytes => Ty::Int(laser_sema::types::IntKind::U8),
                     _ => Ty::Unit,
                 };
                 format!(
@@ -604,6 +608,15 @@ impl Emitter<'_> {
             Builtin::ListJoin => format!("({}).join(({}).as_str())", a[0], a[1]),
             Builtin::ListSlice => format!("rt::list_slice({}, {}, {})", a[0], a[1], a[2]),
             Builtin::Len => format!("(({}).len() as u64)", a[0]),
+            Builtin::StrStripPrefix => format!(
+                "({}).strip_prefix(({}).as_str()).map(str::to_string)",
+                a[0], a[1]
+            ),
+            Builtin::StrStripSuffix => format!(
+                "({}).strip_suffix(({}).as_str()).map(str::to_string)",
+                a[0], a[1]
+            ),
+            Builtin::StrSlice => format!("rt::str_slice({}, {}, {})", a[0], a[1], a[2]),
             Builtin::StrBytes => format!("({}).as_bytes().to_vec()", a[0]),
             Builtin::BytesToList => format!("({}).clone()", a[0]),
             Builtin::ViewToList => format!("({}).to_vec()", a[0]),

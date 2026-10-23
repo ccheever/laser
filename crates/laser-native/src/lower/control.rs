@@ -224,8 +224,10 @@ impl Lower<'_> {
             None => (self.expr(b, iter)?, true),
         };
         let (view, owned) = source;
+        let owned = owned && !matches!(view.ty, Ty::View(_));
         let elem = match &view.ty {
             Ty::List(t) | Ty::View(t) => (**t).clone(),
+            Ty::Bytes => Ty::Int(laser_sema::types::IntKind::U8),
             _ => return refuse(iter.span, "iterating this type"),
         };
         let hold = if owned { Hold::Owned } else { Hold::Ref };
@@ -253,6 +255,10 @@ impl Lower<'_> {
                     kind: ExprKind::Read(place, Use::Copy),
                 },
                 _ => inner,
+            },
+            Ty::Bytes => Expr {
+                ty: Ty::View(Box::new(Ty::Int(laser_sema::types::IntKind::U8))),
+                kind: ExprKind::ViewOf(Box::new(inner)),
             },
             Ty::List(elem) => Expr {
                 ty: Ty::View(elem),

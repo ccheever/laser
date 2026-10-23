@@ -23,6 +23,7 @@ mod calls;
 mod control;
 mod prelude;
 pub(super) mod reachable;
+mod string_views;
 
 use access::conflicted;
 
@@ -172,6 +173,7 @@ struct Body {
     locals: Vec<Local>,
     by_def: HashMap<DefId, LocalId>,
     ret: Option<Ty>,
+    string_view_roots: BTreeSet<LocalId>,
 }
 
 impl<'t> Lower<'t> {
@@ -408,6 +410,7 @@ impl<'t> Lower<'t> {
             let mut body = Body {
                 locals: std::mem::take(&mut function.locals),
                 by_def: body.by_def,
+                string_view_roots: body.string_view_roots,
                 ret: Some(function.ret.clone()),
             };
             let mut stmts = vec![];
@@ -642,6 +645,7 @@ impl<'t> Lower<'t> {
                         span: target.span,
                         what: "assignment to a non-place".into(),
                     })?;
+                    self.refuse_string_view_write(b, target)?;
                     self.stable_receiver(b, &place, target.span)?;
                     // Pilot resolves the object cell before evaluating the
                     // right-hand side; the emitters rebuild the place from the
@@ -925,6 +929,7 @@ impl<'t> Lower<'t> {
     }
 
     fn expr(&mut self, b: &mut Body, e: &ast::Expr) -> R<Expr> {
+        self.note_string_view(b, e)?;
         let ty = self.node_ty(e.id, e.span)?;
         let kind = match &e.kind {
             E::Lit(lit) => match lit {

@@ -176,8 +176,8 @@ LSR_INT(size, uint64_t, 0, (1ULL << 53) - 1, 53)
 /* `string`, `bytes`, and `List<u8>` share one byte buffer. Positive capacity
  * owns the allocation; zero capacity with a non-null pointer is an immortal
  * string literal; UINT64_MAX stores up to eight bytes inline. Only strings,
- * which have no view, take inline storage: a view points at the buffer's
- * bytes and must survive the struct moving. Mutating primitives materialize
+ * take inline storage. Taking a string view materializes through its place
+ * first: the view must survive the struct moving. Mutating primitives materialize
  * an owned copy before writing, so static or inline storage is never grown.
  * @ref LLP 0007#q3-parser-native-performance--2026-10-23 — P51 */
 typedef struct {
@@ -242,6 +242,13 @@ static void lsr_compact_string(lsr_buf *b) {
         drop_buf(b);
         *b = small;
     }
+}
+/* Offsets in a valid string must lie between UTF-8 scalars. */
+__attribute__((unused)) static bool lsr_str_boundary(lsr_buf *s, uint64_t i) {
+    return i <= s->len && (i == s->len || (buf_data(s)[i] & 0xc0) != 0x80);
+}
+__attribute__((unused)) static lsr_buf lsr_substring(lsr_buf *s, uint64_t start, uint64_t end) {
+    return start == end ? (lsr_buf){0} : lsr_buf_lit((const char *)buf_data(s) + start, end - start);
 }
 /* UTF-8 validation with the first bad offset, as Pilot's `string.from_utf8`. */
 __attribute__((unused)) static bool lsr_utf8(const uint8_t *s, uint64_t n, uint64_t *bad) {

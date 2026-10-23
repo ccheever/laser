@@ -399,6 +399,9 @@ pub enum Builtin {
     Len,
     /// (string: ref) -> bytes
     StrBytes,
+    StrStripPrefix,
+    StrStripSuffix,
+    StrSlice,
     /// (bytes: ref) -> List<u8>
     BytesToList,
     /// (list: owned) -> bytes

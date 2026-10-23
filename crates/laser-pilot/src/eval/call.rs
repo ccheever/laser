@@ -953,7 +953,10 @@ impl Evaluator<'_> {
         operand: usize,
         backing: Option<Place>,
     ) -> EvalResult {
-        if name == "bytes.view" || name.starts_with("slice.") || name.starts_with("cursor.") {
+        if matches!(name, "bytes.view" | "string.view")
+            || name.starts_with("slice.")
+            || name.starts_with("cursor.")
+        {
             return self.buffer_intrinsic(name, operand, backing);
         }
         if name.starts_with("instance.") {

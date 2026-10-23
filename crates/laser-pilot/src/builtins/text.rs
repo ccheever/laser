@@ -44,6 +44,29 @@ pub(super) fn invoke(name: &str, args: &[Value]) -> RuntimeResult<Value> {
                     .collect(),
             ),
             "string.bytes" => Value::Bytes(s.as_bytes().into()),
+            "string.strip_prefix" => s
+                .strip_prefix(arg(args, 1)?.as_str()?)
+                .map(|s| Value::some(Value::string(s)))
+                .unwrap_or_else(Value::none),
+            "string.strip_suffix" => s
+                .strip_suffix(arg(args, 1)?.as_str()?)
+                .map(|s| Value::some(Value::string(s)))
+                .unwrap_or_else(Value::none),
+            "string.slice" => {
+                let (start, end) = (arg(args, 1)?.as_index()?, arg(args, 2)?.as_index()?);
+                match s.get(start..end) {
+                    Some(part) => Value::ok(Value::string(part)),
+                    None => Value::err(Value::Enum {
+                        def: UTF8_ERROR,
+                        variant: 0,
+                        payload: vec![Value::size(if !s.is_char_boundary(start) || start > end {
+                            start
+                        } else {
+                            end
+                        })],
+                    }),
+                }
+            }
             "string.concat" => Value::string(format!("{s}{}", arg(args, 1)?.as_str()?)),
             "string.contains" => Value::Bool(s.contains(arg(args, 1)?.as_str()?)),
             "string.starts_with" => Value::Bool(s.starts_with(arg(args, 1)?.as_str()?)),
@@ -133,5 +156,23 @@ mod tests {
         assert_eq!(invoke("string.byte_len", &args).unwrap(), Value::size(5));
         let bad = invoke("string.from_utf8", &[Value::Bytes(vec![b'a', 0xff].into())]).unwrap();
         assert!(bad.is_err());
+    }
+    #[test]
+    fn string_slice_reuses_utf8_error_offsets() {
+        for (start, end, offset) in [(2, 3, 2), (1, 2, 2), (9, 9, 9), (0, 9, 9), (3, 1, 3)] {
+            let result = invoke(
+                "string.slice",
+                &[Value::string("aé"), Value::size(start), Value::size(end)],
+            )
+            .unwrap();
+            assert_eq!(
+                result,
+                Value::err(Value::Enum {
+                    def: UTF8_ERROR,
+                    variant: 0,
+                    payload: vec![Value::size(offset)],
+                })
+            );
+        }
     }
 }

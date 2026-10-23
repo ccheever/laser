@@ -1,0 +1,6 @@
+// Native: E_UNSUPPORTED string.view of temporary string storage
+// Pilot: passed
+test "native refuses a view of a computed temporary" {
+  let v = "a".concat("b").view()
+  assert v[0] == 97 as u8
+}

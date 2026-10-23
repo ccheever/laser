@@ -1043,3 +1043,42 @@ whether the thread-baton evaluator should be replaced by bytecode once Pilot
 speed is measured; whether the test-block `Caps.fake()` root is the right
 shape or tests should declare their fakes in the manifest; and which of the
 v0 query kinds to delete after seeing which ones the example's repairs used.
+
+
+### String byte views and substrings — 2026-10-23
+
+[observed] The rung 1 recount, `ladder/01-subscription/CLASSIFICATION.md`
+§3.1, identifies K:39 and B:34's byte/list iteration copies and S:327–330's
+prefix-removal round trip. This lane implements the bounded library additions
+requested on 2026-10-23 across sema, Pilot, C, and Rust.
+
+[inferred] P58 is the lane's implemented choice, pending human ratification.
+
+| P | Decision |
+|---|---|
+| P58 | `bytes` and `[]u8` iterate in order with `u8` elements and the existing backing-place iteration reservation. `string.view() -> []u8 @self` follows `bytes.view()`'s stored/escape rules. C materializes string storage through its place before exposing a view, so P51 inline bytes cannot dangle when the struct moves; Rust borrows `String`'s bytes. Native explicitly refuses computed temporary or object-aliased string backing and replacement/inout mutation after lending (conservatively for the remainder of the function), because its view does not retain Pilot's immutable payload; list push/extend preserve storage and remain supported. Prefix/suffix stripping returns an owned `Option<string>`, including empty matches. `string.slice(start: size, end: size) -> Result<string, Utf8Error>` copies a valid byte range; failures reuse `Utf8Error.InvalidAt { offset }` from `string.from_utf8`, checking invalid/reversed start before invalid end. There is no pre-existing `StringError`; this uses the existing error shape and `E_UNWRAP_ERR` on unwrap rather than adding an error type or trap code. |
+
+[observed] `tests/native/string_views.lsr` and `string_substrings.lsr` are
+lockstep fixtures; matching conformance fixtures cover UTF-8, NUL, empty
+inputs, misses, ownership, and invalid byte ranges. The C
+`VIEW_ACROSS_REALLOCATION` regression includes a short literal and a computed
+short string in a list, grows the list, then reads both views; it runs with
+AddressSanitizer as well as the ordinary C build. The corpus case
+`semantics/corpus/string_views_substrings.lsr` records Pilot's verdicts;
+string-library extraction remains outside the current Lean model.
+
+[observed] K:39 and B:34 now iterate `s.view()`; the subscription's sequence
+and row prefix sites use `strip_prefix(...).unwrap()` after their unchanged
+prefix checks, and the round-trip helper is removed. The three programs'
+tests and other behavior are unchanged. The two pre-existing orphan-cycle
+trace fixtures expose parse-local definition numbers: four new methods and
+their receiver definitions advance the user type numbers by eight (885→893,
+886→894). Only those incidental numbers change in their expected records.
+
+
+[observed] The unchanged tests pass under Pilot for key encoder (4), baseline
+(8), and subscription (15). C and Rust each pass key encoder's 4 and baseline's
+8 tests. Both native subscription commands still report `E_UNSUPPORTED` for
+existing unlowered types including `Map` and `Handle`; this library addition
+does not claim native support for the subscription runtime. The corpus's
+three Pilot tests pass and `laser lean` names `string.view` as unsupported.

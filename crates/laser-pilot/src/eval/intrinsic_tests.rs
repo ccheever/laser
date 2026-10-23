@@ -126,6 +126,7 @@ fn arguments(evaluator: &mut Evaluator<'_>, name: &str) -> Vec<Value> {
         "string" => match method {
             "from_utf8" => vec![bytes()],
             "repeat" => vec![s(), n()],
+            "slice" => vec![s(), n(), n()],
             _ => vec![s(), s()],
         },
         "bytes" => match method {

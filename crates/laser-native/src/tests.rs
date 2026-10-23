@@ -87,6 +87,16 @@ test "a view of a short literal survives the list growing" {
   assert v[0] == 97 as u8
   assert v.len() == 2 as size
 }
+test "a string view survives the list growing" {
+  let mut ss = ["ab", "a".concat("b")]
+  let literal = ss[0].view()
+  let inline = ss[1].view()
+  for i in 0..100 { ss.push("cd") }
+  assert literal[0] == 97 as u8
+  assert inline[1] == 98 as u8
+  assert literal.len() == 2 as size
+  assert inline.len() == 2 as size
+}
 test "pushing onto a list made from a short literal copies it first" {
   let mut xs = b"ab".to_list()
   xs.push(99 as u8)
@@ -100,8 +110,39 @@ test "pushing onto a list made from a short literal copies it first" {
 #[test]
 fn byte_views_survive_reallocation_through_c() {
     let sources = [VIEW_ACROSS_REALLOCATION.to_string()];
-    for (name, outcome) in outcomes(&sources, Emitter::C, "view-static") {
-        assert_eq!(outcome, "passed None", "{name}");
+    let (files, tables) = checked(&sources);
+    let dir = scratch("view-static");
+    let built = match build(&files, &tables, Emitter::C, Mode::Tests, &dir) {
+        Ok(b) => b,
+        Err(BuildError::Unsupported(u)) => panic!("unsupported: {u:?}"),
+        Err(BuildError::Toolchain(t)) => panic!("{t}"),
+    };
+    let sanitized = dir.join("views-asan");
+    let output = Command::new("cc")
+        .args([
+            "-std=c11",
+            "-O1",
+            "-g",
+            "-w",
+            "-fsanitize=address",
+            "-fno-omit-frame-pointer",
+        ])
+        .arg(&built.source)
+        .arg("-lm")
+        .arg("-o")
+        .arg(&sanitized)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    for binary in [&built.binary, &sanitized] {
+        for (i, name) in built.tests.iter().enumerate() {
+            let result = run_test(binary, i);
+            assert_eq!(result.status, "passed", "{name}: {:?}", result.message);
+        }
     }
 }
 

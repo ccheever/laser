@@ -1,0 +1,26 @@
+{"kind":"enforcement","revision":"sha256:4b08c68228dc9438dafae328636c47c848ff7a05a483ffc0d2ab9c18457e5882","rule":"types","mode":"static"}
+{"kind":"enforcement","revision":"sha256:4b08c68228dc9438dafae328636c47c848ff7a05a483ffc0d2ab9c18457e5882","rule":"declared-effects","mode":"static"}
+{"kind":"enforcement","revision":"sha256:4b08c68228dc9438dafae328636c47c848ff7a05a483ffc0d2ab9c18457e5882","rule":"capability-provision","mode":"static"}
+{"kind":"enforcement","revision":"sha256:4b08c68228dc9438dafae328636c47c848ff7a05a483ffc0d2ab9c18457e5882","rule":"straight-line-moves","mode":"static"}
+{"kind":"enforcement","revision":"sha256:4b08c68228dc9438dafae328636c47c848ff7a05a483ffc0d2ab9c18457e5882","rule":"containment","mode":"static"}
+{"kind":"enforcement","revision":"sha256:4b08c68228dc9438dafae328636c47c848ff7a05a483ffc0d2ab9c18457e5882","rule":"region-escape","mode":"static"}
+{"kind":"enforcement","revision":"sha256:4b08c68228dc9438dafae328636c47c848ff7a05a483ffc0d2ab9c18457e5882","rule":"resource-cleanup","mode":"static"}
+{"kind":"enforcement","revision":"sha256:4b08c68228dc9438dafae328636c47c848ff7a05a483ffc0d2ab9c18457e5882","rule":"straight-line-closure-captures","mode":"static"}
+{"kind":"enforcement","revision":"sha256:4b08c68228dc9438dafae328636c47c848ff7a05a483ffc0d2ab9c18457e5882","rule":"view-across-await","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:4b08c68228dc9438dafae328636c47c848ff7a05a483ffc0d2ab9c18457e5882","rule":"general-closure-escape","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:4b08c68228dc9438dafae328636c47c848ff7a05a483ffc0d2ab9c18457e5882","rule":"await-in-expression","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:4b08c68228dc9438dafae328636c47c848ff7a05a483ffc0d2ab9c18457e5882","rule":"shared-access-reservation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:4b08c68228dc9438dafae328636c47c848ff7a05a483ffc0d2ab9c18457e5882","rule":"iterator-invalidation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:4b08c68228dc9438dafae328636c47c848ff7a05a483ffc0d2ab9c18457e5882","rule":"integer-traps","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:4b08c68228dc9438dafae328636c47c848ff7a05a483ffc0d2ab9c18457e5882","rule":"closed-resource-handles","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:4b08c68228dc9438dafae328636c47c848ff7a05a483ffc0d2ab9c18457e5882","rule":"retention","mode":"dynamic"}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:4b08c68228dc9438dafae328636c47c848ff7a05a483ffc0d2ab9c18457e5882"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:4b08c68228dc9438dafae328636c47c848ff7a05a483ffc0d2ab9c18457e5882"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:4b08c68228dc9438dafae328636c47c848ff7a05a483ffc0d2ab9c18457e5882"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:4b08c68228dc9438dafae328636c47c848ff7a05a483ffc0d2ab9c18457e5882"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:4b08c68228dc9438dafae328636c47c848ff7a05a483ffc0d2ab9c18457e5882"}
+{"kind":"task","task":0,"seq":5,"id":0,"action":"end","scope":null,"revision":"sha256:4b08c68228dc9438dafae328636c47c848ff7a05a483ffc0d2ab9c18457e5882"}
+{"kind":"resource","task":0,"seq":6,"id":0,"action":"close","owner":0,"revision":"sha256:4b08c68228dc9438dafae328636c47c848ff7a05a483ffc0d2ab9c18457e5882"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":38,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:4b08c68228dc9438dafae328636c47c848ff7a05a483ffc0d2ab9c18457e5882"}
+{"kind":"test","revision":"sha256:4b08c68228dc9438dafae328636c47c848ff7a05a483ffc0d2ab9c18457e5882","name":"bytes and views iterate UTF-8 in order","status":"passed","message":null,"span":null}
+{"kind":"summary","revision":"sha256:4b08c68228dc9438dafae328636c47c848ff7a05a483ffc0d2ab9c18457e5882","command":"test","passed":1,"failed":0,"errors":0,"elapsed_ms":100}
