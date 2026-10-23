@@ -1,0 +1,129 @@
+--- /Users/ccheever/projects/laser-loop/ladder/01-subscription/laser/tests.lsr	2026-10-23 06:22:00
++++ tests.lsr	2026-10-23 06:26:52
+@@ -75,7 +75,7 @@
+     b.close()
+   }}
+   let watch = Watch {query: "/rows", generation: 1, sequence: -1, listeners: [a, b]}
+-  apply_update(watch, 1, 1, Frozen.new([Row {key: "a"}]))
++  apply_update(watch, 1, 1, Frozen.new([Row {key: "a", version: None}]))
+   assert caps.console.output() == ["A"]
+ }
+ 
+@@ -84,8 +84,8 @@
+   let caps = Caps.fake()
+   let listener = Registration {open: true, detached: false, on_change: listening(caps.console, "new").on_change}
+   let watch = Watch {query: "/rows", generation: 2, sequence: -1, listeners: [listener]}
+-  apply_update(watch, 2, 20, Frozen.new([Row {key: "new"}]))
+-  apply_update(watch, 1, 21, Frozen.new([Row {key: "stale"}]))
++  apply_update(watch, 2, 20, Frozen.new([Row {key: "new", version: None}]))
++  apply_update(watch, 1, 21, Frozen.new([Row {key: "stale", version: None}]))
+   assert watch.sequence == 20
+   assert caps.console.output() == ["new"]
+ }
+@@ -155,7 +155,7 @@
+   unsubscribe(first)
+   assert second.registration.open
+   assert listener_count(client) == 1
+-  apply_update(second.watch, second.watch.generation, 1, Frozen.new([Row {key: "second"}]))
++  apply_update(second.watch, second.watch.generation, 1, Frozen.new([Row {key: "second", version: None}]))
+   assert caps.console.output() == ["shared"]
+   unsubscribe(second)
+   assert listener_count(client) == 0
+@@ -173,7 +173,7 @@
+   let second = Registration {open: true, detached: false, on_change: |rows: Frozen<List<Row>>| console.print("B")}
+   watch.listeners.push(first)
+   watch.listeners.push(second)
+-  apply_update(watch, 1, 1, Frozen.new([Row {key: "a"}]))
++  apply_update(watch, 1, 1, Frozen.new([Row {key: "a", version: None}]))
+   assert caps.console.output() == ["A"]
+   first.close()
+   second.close()
+@@ -360,3 +360,88 @@
+   }
+   assert client.state.pending.is_empty()
+ }
++
++#[id("a52235ec8a17")]
++object type Delivered = {
++  rows: List<Row>,
++}
++
++#[id("8d6c4d00d4fa")]
++test "versioned and unversioned rows are delivered" {
++  let caps = Caps.fake()
++  using scope = Scope.new()
++  let client = create_client(scope.handle(), caps.net, caps.clock, "https://example.com")
++  let delivered = Delivered {rows: List.empty()}
++  let listener = Listener {on_change: |rows: Frozen<List<Row>>| {
++    for row in rows.clone_payload() {
++      delivered.rows.push(row)
++    }
++  }}
++  let sub = observe(client, "/rows", listener).unwrap()
++  let _ = await yield_now()
++  caps.net.respond(200, b"seq=1\nrow=a;v=3\nrow=b\n")
++  let _ = await yield_now()
++  assert delivered.rows.len() == 2
++  assert delivered.rows[0].key == "a"
++  assert delivered.rows[0].version == Some(3)
++  assert delivered.rows[1].key == "b"
++  assert delivered.rows[1].version == None
++  unsubscribe(sub)
++  while caps.net.pending() > 0 {
++    caps.net.respond(200, b"seq=99\nrow=retired\n")
++  }
++  assert listener_count(client) == 0
++}
++
++#[id("4bd171693588")]
++test "malformed row version is ignored as a decode failure" {
++  let caps = Caps.fake()
++  using scope = Scope.new()
++  let client = create_client(scope.handle(), caps.net, caps.clock, "https://example.com")
++  let sub = observe(client, "/rows", listening(caps.console, "update")).unwrap()
++  let _ = await yield_now()
++  caps.net.respond(200, b"seq=1\nrow=a;v=x\n")
++  let _ = await yield_now()
++  assert caps.console.output().is_empty()
++  assert sub.watch.sequence == -1
++  caps.net.respond(200, b"seq=1\nrow=a;v=\n")
++  let _ = await yield_now()
++  assert caps.console.output().is_empty()
++  caps.net.respond(200, b"seq=1\nrow=a;v=-1\n")
++  let _ = await yield_now()
++  assert caps.console.output().is_empty()
++  caps.net.respond(200, b"seq=1\nrow=a\n")
++  let _ = await yield_now()
++  assert caps.console.output() == ["update"]
++  unsubscribe(sub)
++  while caps.net.pending() > 0 {
++    caps.net.respond(200, b"seq=99\nrow=retired\n")
++  }
++  assert listener_count(client) == 0
++}
++
++#[id("1cf9d3348865")]
++test "listener prints each row version" {
++  let caps = Caps.fake()
++  using scope = Scope.new()
++  let client = create_client(scope.handle(), caps.net, caps.clock, "https://example.com")
++  let console = caps.console
++  let listener = Listener {on_change: |rows: Frozen<List<Row>>| {
++    for row in rows.clone_payload() {
++      match row.version {
++        Some(version) => console.print(version.to_string()),
++        None => console.print("-"),
++      }
++    }
++  }}
++  let sub = observe(client, "/rows", listener).unwrap()
++  let _ = await yield_now()
++  caps.net.respond(200, b"seq=1\nrow=a;v=3\nrow=b\n")
++  let _ = await yield_now()
++  assert caps.console.output() == ["3", "-"]
++  unsubscribe(sub)
++  while caps.net.pending() > 0 {
++    caps.net.respond(200, b"seq=99\nrow=retired\n")
++  }
++  assert listener_count(client) == 0
++}

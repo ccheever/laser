@@ -3,7 +3,7 @@ test "withheld T3: zero-padded version, doubled separator, and a key with a sepa
   using scope = Scope.new()
   let client = create_client(scope.handle(), caps.net, caps.clock, "https://example.com")
   let sub = observe(client, "/rows", Listener {on_change: |rows: Frozen<List<Row>>| {
-    for row in rows.get() {
+    for row in rows.clone_payload() {
       match row.version {
         Some(v) => caps.console.print(v.to_string()),
         None => caps.console.print("-"),
