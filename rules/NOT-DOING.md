@@ -107,3 +107,6 @@ throughput, memory, and build-time evidence. It displaces further Pilot
 speed work beyond the profiling pass (no bytecode VM or JIT). The full
 native lowering of step 15, objects, the cycle collector, JavaScript emit,
 Wasm, caching, the registry, and verification stay deferred.
+On 2026-10-23 ccheever extended it ("keep going onto records, etc."): the
+same path now lowers `value` records and non-generic methods, and compares
+every lowerable conformance fixture against Pilot.

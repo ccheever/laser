@@ -12,6 +12,16 @@ const RUNTIME: &str = include_str!("runtime.rs");
 /// The whole program; `main` selects `fn main` over the test harness.
 pub fn emit(p: &Program, main: bool) -> String {
     let mut out = String::from(RUNTIME);
+    // Records are tuple structs: the IR addresses fields by position.
+    for r in &p.records {
+        let tys: Vec<_> = r.fields.iter().map(|(_, t)| format!("pub {}", ty(p, t))).collect();
+        let _ = writeln!(
+            out,
+            "#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Debug)]\npub struct R_{}({});",
+            r.name,
+            tys.join(", ")
+        );
+    }
     for e in &p.enums {
         let _ = writeln!(
             out,
@@ -29,7 +39,7 @@ pub fn emit(p: &Program, main: bool) -> String {
         out.push_str("}\n");
     }
     for f in &p.functions {
-        let mut e = Emitter { p, locals: &f.locals };
+        let mut e = Emitter { p, locals: &f.locals, main };
         let params: Vec<_> = f
             .params
             .iter()
@@ -53,7 +63,7 @@ pub fn emit(p: &Program, main: bool) -> String {
         );
     }
     for (i, t) in p.tests.iter().enumerate() {
-        let mut e = Emitter { p, locals: &t.locals };
+        let mut e = Emitter { p, locals: &t.locals, main };
         let _ = writeln!(out, "fn t_{i}() {}\n", e.block(&t.body));
     }
     out.push_str("const TESTS: &[(&str, fn())] = &[\n");
@@ -86,6 +96,7 @@ fn ty(p: &Program, t: &Ty) -> String {
         Ty::Option(t) => format!("Option<{}>", ty(p, t)),
         Ty::Result(t, e) => format!("Result<{}, {}>", ty(p, t), ty(p, e)),
         Ty::Enum(i) => format!("E_{}", p.enums[*i].name),
+        Ty::Record(i) => format!("R_{}", p.records[*i].name),
         Ty::Utf8Error => "rt::Utf8Error".into(),
     }
 }
@@ -110,6 +121,8 @@ fn name(locals: &[Local], l: LocalId) -> String {
 struct Emitter<'a> {
     p: &'a Program,
     locals: &'a [Local],
+    /// A failed assertion traps in a program and fails the test in a test.
+    main: bool,
 }
 
 impl Emitter<'_> {
@@ -135,7 +148,7 @@ impl Emitter<'_> {
                 ty(self.p, &self.locals[*l].ty),
                 self.expr(init)
             ),
-            Stmt::Let(pat, init) => format!("let {} = {};", self.pat(pat, None), self.expr(init)),
+            Stmt::Let(pat, init) => format!("let {} = {};", self.pat(pat, Some(&init.ty)), self.expr(init)),
             Stmt::Assign(place, value) => {
                 // Evaluate the value before taking the place mutably.
                 format!(
@@ -145,7 +158,11 @@ impl Emitter<'_> {
                 )
             }
             Stmt::Expr(e) => format!("{};", self.expr(e)),
-            Stmt::Assert(e) => format!("if !({}) {{ rt::assert_failed() }}", self.expr(e)),
+            Stmt::Assert(e) => format!(
+                "if !({}) {{ {} }}",
+                self.expr(e),
+                if self.main { "rt::trap(\"E_ASSERT_FAILED\", \"assertion failed\")" } else { "rt::assert_failed()" }
+            ),
         }
     }
 
@@ -205,7 +222,10 @@ impl Emitter<'_> {
             }
             ExprKind::Tuple(xs) => {
                 let xs: Vec<_> = xs.iter().map(|x| self.expr(x)).collect();
-                format!("({},)", xs.join(", "))
+                match &e.ty {
+                    Ty::Record(i) => format!("R_{}({})", self.p.records[*i].name, xs.join(", ")),
+                    _ => format!("({},)", xs.join(", ")),
+                }
             }
             ExprKind::List(xs) => {
                 let xs: Vec<_> = xs.iter().map(|x| self.expr(x)).collect();
@@ -329,7 +349,7 @@ impl Emitter<'_> {
         }
     }
 
-    /// A pattern; `scrutinee` names variants and is `None` for irrefutable lets.
+    /// A pattern; `scrutinee` is the matched type, which names variants and records.
     fn pat(&mut self, pat: &Pat, scrutinee: Option<&Ty>) -> String {
         match pat {
             Pat::Wild => "_".into(),
@@ -344,16 +364,16 @@ impl Emitter<'_> {
                 format!("{lo}..{}{hi}", if *inclusive { "=" } else { "" })
             }
             Pat::Tuple(ps) => {
-                let tys = match scrutinee {
-                    Some(Ty::Tuple(ts)) => ts.clone(),
-                    _ => vec![],
-                };
+                let tys = scrutinee.map(|t| self.p.field_tys(t)).unwrap_or_default();
                 let ps: Vec<_> = ps
                     .iter()
                     .enumerate()
                     .map(|(i, p)| self.pat(p, tys.get(i)))
                     .collect();
-                format!("({},)", ps.join(", "))
+                match scrutinee {
+                    Some(Ty::Record(i)) => format!("R_{}({})", self.p.records[*i].name, ps.join(", ")),
+                    _ => format!("({},)", ps.join(", ")),
+                }
             }
             Pat::Variant(v, fields) => {
                 let (head, payload) = match scrutinee {

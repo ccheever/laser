@@ -9,7 +9,7 @@ use laser_sema::{
     tables::DefKind,
     types::{IntKind, Ty as STy},
 };
-use laser_syntax::ast::{self, BinOp, ExprKind as E, ParamMode, PatternKind, StmtKind, UnOp};
+use laser_syntax::ast::{self, BinOp, ExprKind as E, Form, ParamMode, PatternKind, StmtKind, UnOp};
 use std::collections::{BTreeSet, HashMap};
 
 #[derive(Clone, Debug)]
@@ -31,31 +31,73 @@ pub fn lower(files: &[ast::File], tables: &Tables) -> Result<ir::Program, Vec<Un
     let mut cx = Lower {
         tables,
         program: ir::Program::default(),
+        records: HashMap::new(),
         enums: HashMap::new(),
         fns: HashMap::new(),
         errors: vec![],
     };
     let items: Vec<&ast::Item> = files.iter().flat_map(|f| &f.items).collect();
+    // Names first, so record fields and enum payloads can refer to each other.
+    let mut shapes = vec![];
     for item in &items {
-        if let ast::ItemKind::Enum(decl) = &item.kind {
-            if let Err(e) = cx.declare_enum(item, decl) {
-                cx.errors.push(e);
-            }
+        let declared = match &item.kind {
+            ast::ItemKind::Type(decl) => cx.declare_record(item, decl),
+            ast::ItemKind::Enum(decl) => cx.declare_enum(item, decl),
+            _ => Ok(None),
+        };
+        match declared {
+            Ok(Some(shape)) => shapes.push(shape),
+            Ok(None) => {}
+            Err(e) => cx.errors.push(e),
         }
     }
+    for (span, def) in shapes {
+        if let Err(e) = cx.define_shape(span, def) {
+            cx.errors.push(e);
+        }
+    }
+    // Free functions and the methods of non-generic impls, indexed first so
+    // bodies can call forward.
+    let mut functions = vec![];
     for item in &items {
-        if let ast::ItemKind::Fn(decl) = &item.kind {
-            if let Some(def) = cx.item_def(item, Some(&decl.name)) {
-                let index = cx.fns.len();
-                cx.fns.insert(def, index);
+        match &item.kind {
+            ast::ItemKind::Fn(decl) => functions.push((*item, decl, false)),
+            ast::ItemKind::Impl(im) if im.generics.is_empty() => {
+                for member in &im.items {
+                    if let ast::ImplItem::Fn(m) = member {
+                        if let ast::ItemKind::Fn(decl) = &m.kind {
+                            functions.push((m, decl, true));
+                        }
+                    }
+                }
             }
+            _ => {}
+        }
+    }
+    for (item, decl, _) in &functions {
+        if let Some(def) = cx.item_def(item, Some(&decl.name)) {
+            let index = cx.fns.len();
+            cx.fns.insert(def, index);
+        }
+    }
+    for (item, decl, method) in &functions {
+        if let Err(e) = cx.function(item, decl, *method) {
+            cx.errors.push(e);
         }
     }
     for item in &items {
         let result = match &item.kind {
-            ast::ItemKind::Fn(decl) => cx.function(item, decl),
             ast::ItemKind::Test(test) => cx.test(test),
-            ast::ItemKind::Enum(_) | ast::ItemKind::Import(_) => Ok(()),
+            ast::ItemKind::Impl(im) if !im.generics.is_empty() => refuse(item.span, "generic impls"),
+            // Types are declared above and traits carry no code a concrete
+            // call reaches; using what the slice cannot represent is refused
+            // where it is used.
+            ast::ItemKind::Fn(_)
+            | ast::ItemKind::Impl(_)
+            | ast::ItemKind::Type(_)
+            | ast::ItemKind::Enum(_)
+            | ast::ItemKind::Trait(_)
+            | ast::ItemKind::Import(_) => Ok(()),
             _ => refuse(item.span, "this kind of item"),
         };
         if let Err(e) = result {
@@ -72,6 +114,7 @@ pub fn lower(files: &[ast::File], tables: &Tables) -> Result<ir::Program, Vec<Un
 struct Lower<'t> {
     tables: &'t Tables,
     program: ir::Program,
+    records: HashMap<DefId, usize>,
     enums: HashMap<DefId, usize>,
     fns: HashMap<DefId, usize>,
     errors: Vec<Unsupported>,
@@ -96,7 +139,28 @@ impl<'t> Lower<'t> {
         }
     }
 
-    fn declare_enum(&mut self, item: &ast::Item, decl: &ast::EnumDecl) -> R<()> {
+    /// Registers a non-generic `value` record. Object records need
+    /// reference-counted cells and frozen ones shared immutable storage;
+    /// neither is lowered yet, so they stay unregistered and refuse at use.
+    fn declare_record(&mut self, item: &ast::Item, decl: &ast::TypeDecl) -> R<Option<(Span, DefId)>> {
+        let ast::TypeDef::Record(_) = &decl.def else {
+            return Ok(None);
+        };
+        let Some(def) = self.item_def(item, Some(&decl.name)) else {
+            return Ok(None);
+        };
+        if !decl.generics.is_empty() || self.tables.def(def).form != Some(Form::Value) {
+            return Ok(None);
+        }
+        self.records.insert(def, self.program.records.len());
+        self.program.records.push(ir::RecordDef {
+            name: decl.name.name.clone(),
+            fields: vec![],
+        });
+        Ok(Some((item.span, def)))
+    }
+
+    fn declare_enum(&mut self, item: &ast::Item, decl: &ast::EnumDecl) -> R<Option<(Span, DefId)>> {
         if !decl.generics.is_empty() {
             return refuse(item.span, "generic enums");
         }
@@ -106,24 +170,39 @@ impl<'t> Lower<'t> {
                 span: item.span,
                 what: "enum without a checked definition".into(),
             })?;
-        let index = self.program.enums.len();
-        self.enums.insert(def, index);
+        self.enums.insert(def, self.program.enums.len());
         self.program.enums.push(ir::EnumDef {
             name: decl.name.name.clone(),
             variants: vec![],
         });
-        let mut variants = vec![];
-        for (variant, (vdef, payload)) in decl
-            .variants
-            .iter()
-            .zip(self.tables.variants.get(&def).cloned().unwrap_or_default())
-        {
-            if matches!(variant.payload, ast::VariantPayload::Record(_)) {
-                return refuse(variant.span, "record-shaped enum variants");
+        Ok(Some((item.span, def)))
+    }
+
+    /// Record fields and enum payloads, once every name is registered.
+    /// Record-shaped variants become positional payloads in declaration order.
+    fn define_shape(&mut self, span: Span, def: DefId) -> R<()> {
+        let field_ty = |cx: &Self, t: &STy| -> R<Ty> {
+            let t = cx.ty(t, span)?;
+            if contains_view(&t) {
+                return refuse(span, "a view stored in a record or enum");
             }
+            Ok(t)
+        };
+        if let Some(&index) = self.records.get(&def) {
+            let fields = self.tables.fields.get(&def).cloned().unwrap_or_default();
+            let fields = fields
+                .iter()
+                .map(|(n, t)| Ok((n.clone(), field_ty(self, t)?)))
+                .collect::<R<Vec<_>>>()?;
+            self.program.records[index].fields = fields;
+            return Ok(());
+        }
+        let index = self.enums[&def];
+        let mut variants = vec![];
+        for (vdef, payload) in self.tables.variants.get(&def).cloned().unwrap_or_default() {
             let tys = payload
                 .iter()
-                .map(|t| self.ty(t, variant.span))
+                .map(|t| field_ty(self, t))
                 .collect::<R<Vec<_>>>()?;
             variants.push((self.tables.def(vdef).name.clone(), tys));
         }
@@ -173,8 +252,14 @@ impl<'t> Lower<'t> {
                     Ty::Console
                 } else if let Some(i) = self.enums.get(def) {
                     Ty::Enum(*i)
+                } else if let Some(i) = self.records.get(def) {
+                    Ty::Record(*i)
                 } else {
-                    return refuse(span, format!("the type {}", info.name));
+                    return refuse(span, match info.form {
+                        Some(Form::Object) => format!("the object type {}", info.name),
+                        Some(Form::Frozen) => format!("the frozen type {}", info.name),
+                        _ => format!("the type {}", info.name),
+                    });
                 }
             }
             other => return refuse(span, format!("the type {other:?}")),
@@ -188,15 +273,15 @@ impl<'t> Lower<'t> {
         }
     }
 
-    fn function(&mut self, item: &ast::Item, decl: &ast::FnDecl) -> R<()> {
+    fn function(&mut self, item: &ast::Item, decl: &ast::FnDecl, method: bool) -> R<()> {
         let def = self
             .item_def(item, Some(&decl.name))
             .ok_or_else(|| Unsupported {
                 span: item.span,
                 what: "function without a checked definition".into(),
             })?;
-        if !decl.generics.is_empty() || decl.is_async || decl.self_param.is_some() {
-            return refuse(item.span, "generic, async, or method functions");
+        if !decl.generics.is_empty() || decl.is_async {
+            return refuse(item.span, "generic or async functions");
         }
         if !decl.requires.is_empty() || !decl.ensures.is_empty() {
             return refuse(item.span, "contracts");
@@ -210,26 +295,41 @@ impl<'t> Lower<'t> {
         })?;
         let mut body = Body::default();
         let mut params = vec![];
+        if let Some(receiver) = &decl.self_param {
+            let Some(Res::SelfValue(sdef)) = self.tables.res(receiver.id) else {
+                return refuse(receiver.span, "a receiver without a checked definition");
+            };
+            let Some(sty) = self.tables.def_types.get(&sdef) else {
+                return refuse(receiver.span, "a receiver without a checked type");
+            };
+            let ty = self.ty(sty, receiver.span)?;
+            let hold = hold_for(receiver.mode, &ty);
+            params.push(bind(&mut body, sdef, "self", ty, hold));
+        }
         for (param, (pdef, mode, pty)) in decl.params.iter().zip(&sig.params) {
             let ty = self.ty(pty, param.span)?;
-            let hold = match mode {
-                ParamMode::Inout => Hold::MutRef,
-                ParamMode::Own => Hold::Owned,
-                ParamMode::Default | ParamMode::Read if ty.is_scalar() => Hold::Owned,
-                ParamMode::Default | ParamMode::Read => Hold::Ref,
-            };
+            let hold = hold_for(*mode, &ty);
             params.push(bind(&mut body, *pdef, &param.name.name, ty, hold));
         }
         let ret = self.ty(&sig.ret, item.span)?;
-        if decl.name.name == "main" {
+        if decl.name.name == "main" && !method {
             if params.len() != 1 || body.locals[params[0]].ty != Ty::Caps || ret != Ty::Unit {
                 return refuse(item.span, "a main other than fn main(caps: Caps)");
             }
             self.program.main = Some(self.fns[&def]);
         }
-        let block = self.block(&mut body, block)?;
+        let mut block = self.block(&mut body, block)?;
+        if ret == Ty::Unit {
+            block = discard(block);
+        }
+        // Methods of different types may share a name; the index separates them.
+        let name = if method {
+            format!("{}_{}", decl.name.name, self.fns[&def])
+        } else {
+            decl.name.name.clone()
+        };
         self.program.functions.push(ir::Function {
-            name: decl.name.name.clone(),
+            name,
             params,
             locals: body.locals,
             ret,
@@ -240,7 +340,7 @@ impl<'t> Lower<'t> {
 
     fn test(&mut self, test: &ast::TestDecl) -> R<()> {
         let mut body = Body::default();
-        let block = self.block(&mut body, &test.body)?;
+        let block = discard(self.block(&mut body, &test.body)?);
         self.program.tests.push(ir::Test {
             name: test.name.clone(),
             locals: body.locals,
@@ -292,7 +392,7 @@ impl<'t> Lower<'t> {
 
     fn local_of(&self, b: &Body, node: laser_core::NodeId) -> Option<LocalId> {
         match self.tables.res(node) {
-            Some(Res::Def(d)) => b.by_def.get(&d).copied(),
+            Some(Res::Def(d) | Res::SelfValue(d)) => b.by_def.get(&d).copied(),
             _ => None,
         }
     }
@@ -322,8 +422,46 @@ impl<'t> Lower<'t> {
                 place.ty = *elem;
                 Ok(Some(place))
             }
+            E::Field { base, name } => {
+                let Some(mut place) = self.place(b, base)? else {
+                    return Ok(None);
+                };
+                // `caps.console` and other fields without storage are values.
+                let Some((index, ty)) = self.field(&place.ty, &name.name) else {
+                    return Ok(None);
+                };
+                place.proj.push(Proj::TupleField(index));
+                place.ty = ty;
+                Ok(Some(place))
+            }
             _ => Ok(None),
         }
+    }
+
+    /// A tuple or record field's position and type.
+    fn field(&self, ty: &Ty, name: &str) -> Option<(usize, Ty)> {
+        match ty {
+            Ty::Tuple(ts) => {
+                let i: usize = name.parse().ok()?;
+                Some((i, ts.get(i)?.clone()))
+            }
+            Ty::Record(r) => self.program.records[*r]
+                .fields
+                .iter()
+                .position(|(n, _)| n == name)
+                .map(|i| (i, self.program.records[*r].fields[i].1.clone())),
+            _ => None,
+        }
+    }
+
+    /// A local with no source binding, for values the lowering sequences.
+    fn temp_local(&self, b: &mut Body, name: &str, ty: Ty) -> LocalId {
+        b.locals.push(Local {
+            name: name.into(),
+            ty,
+            hold: Hold::Owned,
+        });
+        b.locals.len() - 1
     }
 
     fn read(&self, b: &Body, place: Place, node: laser_core::NodeId) -> Expr {
@@ -418,12 +556,35 @@ impl<'t> Lower<'t> {
                     return refuse(e.span, "a function or constant used as a value");
                 }
             }
-            E::Field { base, name } if name.name == "console" => {
-                if self.node_ty(base.id, base.span)? != Ty::Caps {
-                    return refuse(e.span, "field access");
-                }
+            E::Field { base, name } if name.name == "console" && self.node_ty(base.id, base.span)? == Ty::Caps => {
                 ExprKind::Unit
             }
+            E::Field { base, name } => {
+                if let Some(place) = self.place(b, e)? {
+                    return Ok(self.read(b, place, e.id));
+                }
+                // A field of a temporary: hold it, move the field out, drop the rest.
+                let value = self.expr(b, base)?;
+                let Some((index, field_ty)) = self.field(&value.ty, &name.name) else {
+                    return refuse(e.span, "this field access");
+                };
+                let holder = self.temp_local(b, "of", value.ty.clone());
+                let field = Place {
+                    root: holder,
+                    proj: vec![Proj::TupleField(index)],
+                    ty: field_ty.clone(),
+                };
+                let use_ = if field_ty.is_scalar() { Use::Copy } else { Use::Move };
+                ExprKind::Block(ir::Block {
+                    stmts: vec![ir::Stmt::Let(Pat::Bind(holder), value)],
+                    tail: Some(Box::new(Expr {
+                        ty: field_ty,
+                        kind: ExprKind::Read(field, use_),
+                    })),
+                })
+            }
+            E::Record { path, fields } => return self.record(b, e, ty, path, fields),
+            E::RecordUpdate { base, fields } => return self.record_update(b, e, ty, base, fields),
             E::Index { .. } => {
                 let place = self.place(b, e)?.ok_or_else(|| Unsupported {
                     span: e.span,
@@ -485,7 +646,8 @@ impl<'t> Lower<'t> {
             E::Block(block) => ExprKind::Block(self.block(b, block)?),
             E::If { cond, then, else_ } => {
                 let cond = self.expr(b, cond)?;
-                let then = self.block(b, then)?;
+                let unit = |block: ir::Block| if ty == Ty::Unit { discard(block) } else { block };
+                let then = unit(self.block(b, then)?);
                 let else_ = match else_ {
                     None => None,
                     Some(x) => Some(match &x.kind {
@@ -496,16 +658,16 @@ impl<'t> Lower<'t> {
                         },
                     }),
                 };
-                ExprKind::If(Box::new(cond), then, else_)
+                ExprKind::If(Box::new(cond), then, else_.map(unit))
             }
             E::Match { scrutinee, arms } => return self.match_(b, e, ty, scrutinee, arms),
             E::While { label, cond, body } => ExprKind::While(
                 label.as_ref().map(|l| l.name.clone()),
                 Box::new(self.expr(b, cond)?),
-                self.block(b, body)?,
+                discard(self.block(b, body)?),
             ),
             E::Loop { label, body } => {
-                ExprKind::Loop(label.as_ref().map(|l| l.name.clone()), self.block(b, body)?)
+                ExprKind::Loop(label.as_ref().map(|l| l.name.clone()), discard(self.block(b, body)?))
             }
             E::For {
                 label,
@@ -524,6 +686,122 @@ impl<'t> Lower<'t> {
             _ => return refuse(e.span, "this expression"),
         };
         Ok(Expr { ty, kind })
+    }
+
+    /// The value of a shorthand or explicit field initializer, in sema's shape.
+    fn initializer(&mut self, b: &mut Body, f: &ast::FieldInit) -> R<Expr> {
+        match &f.value {
+            Some(v) => self.expr(b, v),
+            None => self.expr(b, &shorthand(f)),
+        }
+    }
+
+    /// `Point { x, y }` or a record-shaped variant. Pilot evaluates fields as
+    /// written; when that differs from declaration order the values are held
+    /// in locals first, so both emitters can build the value positionally.
+    fn record(
+        &mut self,
+        b: &mut Body,
+        e: &ast::Expr,
+        ty: Ty,
+        path: &ast::Path,
+        fields: &[ast::FieldInit],
+    ) -> R<Expr> {
+        let def = match self.tables.res(path.id).or_else(|| self.tables.res(e.id)) {
+            Some(Res::Def(d)) => d,
+            _ => return refuse(e.span, "an unresolved record constructor"),
+        };
+        let variant = if self.tables.def(def).kind == DefKind::Variant {
+            Some(self.variant_index(def, e.span)?)
+        } else if matches!(ty, Ty::Record(_)) {
+            None
+        } else {
+            return refuse(e.span, "constructing this type");
+        };
+        let names: Vec<String> = match variant {
+            Some(_) => self.tables.fields.get(&def).into_iter().flatten().map(|(n, _)| n.clone()).collect(),
+            None => self.program.records[match ty {
+                Ty::Record(r) => r,
+                _ => unreachable!(),
+            }]
+            .fields
+            .iter()
+            .map(|(n, _)| n.clone())
+            .collect(),
+        };
+        let mut written = vec![];
+        for f in fields {
+            let Some(pos) = names.iter().position(|n| *n == f.name.name) else {
+                return refuse(f.span, format!("the field {}", f.name.name));
+            };
+            written.push((pos, self.initializer(b, f)?));
+        }
+        let in_order = written.iter().enumerate().all(|(i, (pos, _))| i == *pos)
+            && written.len() == names.len();
+        let mut stmts = vec![];
+        let values = if in_order {
+            written.into_iter().map(|(_, v)| v).collect()
+        } else {
+            let mut held: Vec<Option<Expr>> = vec![None; names.len()];
+            for (pos, value) in written {
+                let t = value.ty.clone();
+                let local = self.temp_local(b, &names[pos], t.clone());
+                stmts.push(ir::Stmt::Let(Pat::Bind(local), value));
+                let place = Place { root: local, proj: vec![], ty: t.clone() };
+                let use_ = if t.is_scalar() { Use::Copy } else { Use::Move };
+                held[pos] = Some(Expr { ty: t, kind: ExprKind::Read(place, use_) });
+            }
+            held.into_iter()
+                .map(|v| v.ok_or_else(|| Unsupported { span: e.span, what: "a record missing a field".into() }))
+                .collect::<R<Vec<_>>>()?
+        };
+        let kind = match variant {
+            Some(v) => ExprKind::Variant(v, values),
+            None => ExprKind::Tuple(values),
+        };
+        let value = Expr { ty: ty.clone(), kind };
+        Ok(if stmts.is_empty() {
+            value
+        } else {
+            Expr { ty, kind: ExprKind::Block(ir::Block { stmts, tail: Some(Box::new(value)) }) }
+        })
+    }
+
+    /// `{ ..base, f: v }`: the base, then each field assigned as written,
+    /// which is Pilot's evaluation order.
+    fn record_update(
+        &mut self,
+        b: &mut Body,
+        e: &ast::Expr,
+        ty: Ty,
+        base: &ast::Expr,
+        fields: &[ast::FieldInit],
+    ) -> R<Expr> {
+        if !matches!(ty, Ty::Record(_)) {
+            return refuse(e.span, "updating this type");
+        }
+        let base = match self.place(b, base)? {
+            Some(place) => self.read(b, place, base.id),
+            None => self.expr(b, base)?,
+        };
+        let holder = self.temp_local(b, "upd", ty.clone());
+        let mut stmts = vec![ir::Stmt::Let(Pat::Bind(holder), base)];
+        for f in fields {
+            let Some((index, field_ty)) = self.field(&ty, &f.name.name) else {
+                return refuse(f.span, format!("the field {}", f.name.name));
+            };
+            let value = self.initializer(b, f)?;
+            let place = Place { root: holder, proj: vec![Proj::TupleField(index)], ty: field_ty };
+            stmts.push(ir::Stmt::Assign(place, value));
+        }
+        let whole = Place { root: holder, proj: vec![], ty: ty.clone() };
+        Ok(Expr {
+            ty: ty.clone(),
+            kind: ExprKind::Block(ir::Block {
+                stmts,
+                tail: Some(Box::new(Expr { ty, kind: ExprKind::Read(whole, Use::Move) })),
+            }),
+        })
     }
 
     fn binary(
@@ -627,13 +905,7 @@ impl<'t> Lower<'t> {
         let mut lowered = vec![];
         for (arg, (_, mode, pty)) in args.iter().zip(&sig.params) {
             let pty = self.ty(pty, arg.span)?;
-            let hold = match mode {
-                ParamMode::Inout => Hold::MutRef,
-                ParamMode::Own => Hold::Owned,
-                _ if pty.is_scalar() => Hold::Owned,
-                _ => Hold::Ref,
-            };
-            lowered.push(self.argument(b, arg, &pty, hold)?);
+            lowered.push(self.argument(b, arg, &pty, hold_for(*mode, &pty))?);
         }
         Ok(Expr {
             ty,
@@ -653,11 +925,27 @@ impl<'t> Lower<'t> {
         let Some(res) = self.tables.methods.get(&e.id).cloned() else {
             return refuse(method.span, format!("the method {}", method.name));
         };
-        let Some(name) = self.tables.def(res.fn_def).builtin.clone() else {
-            return refuse(method.span, format!("the user method {}", method.name));
-        };
         let receiver = res.self_mode.is_some().then_some(receiver);
-        self.builtin(b, e, ty, &name, receiver, args)
+        if let Some(name) = self.tables.def(res.fn_def).builtin.clone() {
+            return self.builtin(b, e, ty, &name, receiver, args);
+        }
+        let Some(&index) = self.fns.get(&res.fn_def) else {
+            return refuse(method.span, format!("the method {}", method.name));
+        };
+        let sig = self.tables.fn_sigs[&res.fn_def].clone();
+        let mut lowered = vec![];
+        if let (Some(receiver), Some(mode)) = (receiver, sig.self_mode) {
+            let rty = self.node_ty(receiver.id, receiver.span)?;
+            lowered.push(self.argument(b, receiver, &rty, hold_for(mode, &rty))?);
+        }
+        for (arg, (_, mode, pty)) in args.iter().zip(&sig.params) {
+            let pty = self.ty(pty, arg.span)?;
+            lowered.push(self.argument(b, arg, &pty, hold_for(*mode, &pty))?);
+        }
+        Ok(Expr {
+            ty,
+            kind: ExprKind::Call(index, lowered),
+        })
     }
 
     fn builtin(
@@ -710,7 +998,7 @@ impl<'t> Lower<'t> {
         visit(&mut |e: &ast::Expr| {
             if let E::Path(p) = &e.kind {
                 for node in [p.id, e.id] {
-                    if let Some(Res::Def(d)) = self.tables.res(node) {
+                    if let Some(Res::Def(d) | Res::SelfValue(d)) = self.tables.res(node) {
                         out.insert(d);
                     }
                 }
@@ -763,7 +1051,13 @@ impl<'t> Lower<'t> {
                 Some(g) => Some(self.expr(b, g)?),
                 None => None,
             };
-            let body = self.expr(b, &arm.body)?;
+            let mut body = self.expr(b, &arm.body)?;
+            if ty == Ty::Unit && !matches!(body.ty, Ty::Unit | Ty::Never) {
+                body = Expr {
+                    ty: Ty::Unit,
+                    kind: ExprKind::Block(ir::Block { stmts: vec![ir::Stmt::Expr(body)], tail: None }),
+                };
+            }
             lowered.push(ir::Arm { pat, guard, body });
         }
         let _ = e;
@@ -794,7 +1088,7 @@ impl<'t> Lower<'t> {
                 return refuse(pat.span, "an unresolved loop binding");
             };
             let local = bind(b, def, &name.name, lo.ty.clone(), Hold::Owned);
-            let body = self.block(b, body)?;
+            let body = discard(self.block(b, body)?);
             return Ok(Expr {
                 ty: Ty::Unit,
                 kind: ExprKind::ForRange(
@@ -830,7 +1124,7 @@ impl<'t> Lower<'t> {
         };
         let hold = if owned { Hold::Owned } else { Hold::Ref };
         let pat = self.pattern(b, pat, &elem, hold)?;
-        let body = self.block(b, body)?;
+        let body = discard(self.block(b, body)?);
         let _ = e;
         Ok(Expr {
             ty: Ty::Unit,
@@ -900,6 +1194,55 @@ impl<'t> Lower<'t> {
                         .collect::<R<Vec<_>>>()?,
                 )
             }
+            PatternKind::Record { path, fields, .. } => {
+                let def = match path {
+                    Some(path) => match self.tables.res(path.id).or_else(|| self.tables.res(p.id)) {
+                        Some(Res::Def(d)) => Some(d),
+                        _ => return refuse(p.span, "an unresolved record pattern"),
+                    },
+                    None => None,
+                };
+                let variant = match def {
+                    Some(d) if self.tables.def(d).kind == DefKind::Variant => {
+                        Some((d, self.variant_index(d, p.span)?))
+                    }
+                    _ => None,
+                };
+                let (names, tys): (Vec<String>, Vec<Ty>) = match variant {
+                    Some((d, v)) => (
+                        self.tables.fields.get(&d).into_iter().flatten().map(|(n, _)| n.clone()).collect(),
+                        self.payload(ty, v, p.span)?,
+                    ),
+                    None => match ty {
+                        Ty::Record(r) => self.program.records[*r].fields.iter().cloned().unzip(),
+                        _ => return refuse(p.span, "a record pattern on this type"),
+                    },
+                };
+                let mut pats = vec![Pat::Wild; names.len()];
+                for f in fields {
+                    let Some(pos) = names.iter().position(|n| *n == f.name.name) else {
+                        return refuse(f.span, format!("the field {}", f.name.name));
+                    };
+                    let sub = match &f.pat {
+                        Some(sub) => self.pattern(b, sub, &tys[pos], hold)?,
+                        None => self.pattern(
+                            b,
+                            &ast::Pattern {
+                                id: f.id,
+                                span: f.span,
+                                kind: PatternKind::Binding { name: f.name.clone(), sub: None },
+                            },
+                            &tys[pos],
+                            hold,
+                        )?,
+                    };
+                    pats[pos] = sub;
+                }
+                match variant {
+                    Some((_, v)) => Pat::Variant(v, pats),
+                    None => Pat::Tuple(pats),
+                }
+            }
             _ => return refuse(p.span, "this pattern"),
         })
     }
@@ -916,6 +1259,30 @@ impl<'t> Lower<'t> {
     }
 }
 
+/// A block whose value is discarded: a non-unit tail becomes a statement,
+/// which Rust requires and C does not mind.
+fn discard(mut block: ir::Block) -> ir::Block {
+    if let Some(tail) = block.tail.take() {
+        if matches!(tail.ty, Ty::Unit | Ty::Never) {
+            block.tail = Some(tail);
+        } else {
+            block.stmts.push(ir::Stmt::Expr(*tail));
+        }
+    }
+    block
+}
+
+/// How a parameter of this mode and type is held: scalars by value, other
+/// default- and read-mode values by shared reference.
+fn hold_for(mode: ParamMode, ty: &Ty) -> Hold {
+    match mode {
+        ParamMode::Inout => Hold::MutRef,
+        ParamMode::Own => Hold::Owned,
+        ParamMode::Default | ParamMode::Read if ty.is_scalar() => Hold::Owned,
+        ParamMode::Default | ParamMode::Read => Hold::Ref,
+    }
+}
+
 fn bind(b: &mut Body, def: DefId, name: &str, ty: Ty, hold: Hold) -> LocalId {
     let id = b.locals.len();
     b.locals.push(Local {
@@ -925,6 +1292,33 @@ fn bind(b: &mut Body, def: DefId, name: &str, ty: Ty, hold: Hold) -> LocalId {
     });
     b.by_def.insert(def, id);
     id
+}
+
+/// The expression sema checks for a shorthand `{ name }` initializer.
+fn shorthand(f: &ast::FieldInit) -> ast::Expr {
+    ast::Expr {
+        id: f.id,
+        span: f.span,
+        kind: E::Path(ast::Path {
+            id: f.name.id,
+            span: f.span,
+            segments: vec![ast::PathSegment {
+                name: f.name.clone(),
+                args: vec![],
+            }],
+        }),
+    }
+}
+
+/// Views borrow; storing one would need a lifetime the slice does not model.
+fn contains_view(t: &Ty) -> bool {
+    match t {
+        Ty::View(_) => true,
+        Ty::List(t) | Ty::Option(t) => contains_view(t),
+        Ty::Result(a, b) => contains_view(a) || contains_view(b),
+        Ty::Tuple(ts) => ts.iter().any(contains_view),
+        _ => false,
+    }
 }
 
 fn arith(op: BinOp, kind: IntKind, a: Expr, c: Expr, span: Span) -> R<Expr> {

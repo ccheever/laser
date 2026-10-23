@@ -606,6 +606,31 @@ fakes in tests, most of the library, debug-line mapping, lockstep projection
 comparison (step 13), and the log-explorer workload the proposal named, which
 does not exist in this repository.
 
+### Records, methods, and conformance lockstep — 2026-10-23
+
+[observed] ccheever asked to "keep going onto records, etc." The native
+lowering now covers `value` records (literals, shorthand fields, `{ ..base }`
+updates, field reads and writes through any place, record patterns), record-
+shaped enum variants, and the methods of non-generic `impl` blocks, with
+receivers passed by the same mode rules as parameters. A lockstep script over
+the 83 positive conformance fixtures compares each fixture that lowers
+against Pilot: test verdicts (status and failure code) in test mode, and exit
+status, trap code, and exact stdout in run mode. All 8 fixtures that lower
+agree under both emitters; `laser-cli`'s `native_test_verdicts_equal_pilot`
+holds the same comparison for the key encoder and record, method, and fault
+programs. `laser test --target native` now reports `trap` where Pilot does.
+
+| P | Decision |
+|---|---|
+| P37 | A `value` record is a nominal tuple in the IR: fields by declaration position, C structs and Rust tuple structs, with generated or derived structural equality. A literal written out of declaration order holds its values in locals first, so evaluation stays in written order as in Pilot; an update evaluates the base, then assigns each written field. `object` and `frozen` records are refused (`E_UNSUPPORTED`) until reference-counted cells and their access reservations exist natively |
+| P38 | A failed `assert` traps (`E_ASSERT_FAILED`, exit 101) in a standalone program and fails the test in a test binary, which is what Pilot reports in each mode |
+
+[observed] Remaining blockers by the number of fixtures they stop:
+`Caps.fake()` and the async host behind it (18), `object` records (about 25
+across six fixture families), generic functions (5), byte-string and other
+literals (5), `view.to_bytes` (4), contracts (3), holes (2), and single
+library functions.
+
 ## What this displaces and unblocks
 
 [inferred] This moves "a compiler, runtime, or backend" and "claims that

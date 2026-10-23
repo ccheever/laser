@@ -18,13 +18,13 @@ pub fn emit(p: &Program, main: bool) -> String {
     let mut protos = String::new();
     let mut bodies = String::new();
     for f in &p.functions {
-        let mut fx = Fx::new(p, &mut types, &f.locals, Some(f.ret.clone()));
+        let mut fx = Fx::new(p, &mut types, &f.locals, Some(f.ret.clone()), main);
         let sig = fx.signature(f);
         let _ = writeln!(protos, "{sig};");
         bodies.push_str(&fx.function(f, &sig));
     }
     for (i, t) in p.tests.iter().enumerate() {
-        let mut fx = Fx::new(p, &mut types, &t.locals, None);
+        let mut fx = Fx::new(p, &mut types, &t.locals, None, main);
         fx.out.push_str(&format!("static void t_{i}(void) "));
         fx.block_into(&t.body, None);
         bodies.push_str(&fx.out);
@@ -98,10 +98,12 @@ struct Fx<'a> {
     out: String,
     frames: Vec<Frame>,
     next: usize,
+    /// A failed assertion traps in a program and fails the test in a test.
+    main: bool,
 }
 
 impl<'a> Fx<'a> {
-    fn new(p: &'a Program, types: &'a mut Types, locals: &'a [Local], ret: Option<Ty>) -> Self {
+    fn new(p: &'a Program, types: &'a mut Types, locals: &'a [Local], ret: Option<Ty>, main: bool) -> Self {
         Fx {
             p,
             types,
@@ -110,6 +112,7 @@ impl<'a> Fx<'a> {
             out: String::new(),
             frames: vec![],
             next: 0,
+            main,
         }
     }
 
@@ -294,7 +297,12 @@ impl<'a> Fx<'a> {
             }),
             Stmt::Assert(e) => self.statement(|s| {
                 let op = s.expr(e);
-                let _ = writeln!(s.out, "if (!({})) lsr_assert_failed();", op.code);
+                let fail = if s.main {
+                    "lsr_trap(\"E_ASSERT_FAILED\", \"assertion failed\")"
+                } else {
+                    "lsr_assert_failed()"
+                };
+                let _ = writeln!(s.out, "if (!({})) {fail};", op.code);
             }),
         }
     }
@@ -324,8 +332,8 @@ impl<'a> Fx<'a> {
                 }
             }
             Pat::Tuple(ps) => {
-                let Ty::Tuple(ts) = ty else { return };
-                for (i, (p, t)) in ps.iter().zip(ts).enumerate() {
+                let ts = self.p.field_tys(ty);
+                for (i, (p, t)) in ps.iter().zip(&ts).enumerate() {
                     self.bind(p, &format!("{access}.f{i}"), t, bound);
                 }
             }
@@ -352,10 +360,10 @@ impl<'a> Fx<'a> {
                 self.int_lit(*hi, ty)
             ),
             Pat::Tuple(ps) => {
-                let Ty::Tuple(ts) = ty else { return "1".into() };
+                let ts = self.p.field_tys(ty);
                 let parts: Vec<_> = ps
                     .iter()
-                    .zip(ts)
+                    .zip(&ts)
                     .enumerate()
                     .map(|(i, (p, t))| self.test(p, &format!("{access}.f{i}"), t))
                     .collect();

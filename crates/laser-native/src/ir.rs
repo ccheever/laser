@@ -20,6 +20,8 @@ pub enum Ty {
     Result(Box<Ty>, Box<Ty>),
     /// A user enum, by index into `Program::enums`.
     Enum(usize),
+    /// A `value` record, by index into `Program::records`: a nominal tuple.
+    Record(usize),
     /// The prelude's `Utf8Error.InvalidAt { offset }`.
     Utf8Error,
     /// The capability record `main` receives, and its console; both carry no
@@ -44,6 +46,13 @@ impl Ty {
                 | Ty::Console
         )
     }
+}
+
+/// Fields in declaration order; the IR addresses them by position.
+#[derive(Clone, Debug)]
+pub struct RecordDef {
+    pub name: String,
+    pub fields: Vec<(String, Ty)>,
 }
 
 #[derive(Clone, Debug)]
@@ -89,11 +98,23 @@ pub struct Test {
 
 #[derive(Clone, Debug, Default)]
 pub struct Program {
+    pub records: Vec<RecordDef>,
     pub enums: Vec<EnumDef>,
     pub functions: Vec<Function>,
     pub tests: Vec<Test>,
     /// `fn main(caps: Caps)`, by index into `functions`.
     pub main: Option<usize>,
+}
+
+impl Program {
+    /// Positional component types of a tuple or record; empty otherwise.
+    pub fn field_tys(&self, t: &Ty) -> Vec<Ty> {
+        match t {
+            Ty::Tuple(ts) => ts.clone(),
+            Ty::Record(i) => self.records[*i].fields.iter().map(|(_, t)| t.clone()).collect(),
+            _ => vec![],
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -122,6 +143,7 @@ pub struct Place {
 pub enum Proj {
     /// Bounds-checked element of a list or view; the index is a `size`.
     Index(Box<Expr>),
+    /// A tuple or record field, by position.
     TupleField(usize),
 }
 
@@ -160,6 +182,7 @@ pub enum ExprKind {
     Call(usize, Vec<Expr>),
     Builtin(Builtin, Vec<Expr>),
     Variant(usize, Vec<Expr>),
+    /// A tuple or record value (as `Expr::ty` says), fields in declaration order.
     Tuple(Vec<Expr>),
     List(Vec<Expr>),
     /// Checked integer arithmetic; `kind` is the operand type.
@@ -226,6 +249,7 @@ pub enum Pat {
     Int(i128),
     Bool(bool),
     Range(i128, i128, bool),
+    /// Every field of a tuple or record, by position.
     Tuple(Vec<Pat>),
     /// Variant index of the scrutinee's enum, `Option`, or `Result`.
     Variant(usize, Vec<Pat>),

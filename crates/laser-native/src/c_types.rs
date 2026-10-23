@@ -73,6 +73,9 @@ impl Types {
     /// Registers every component of the user enums, then emits declarations
     /// and definitions for every registered type.
     pub fn emit(&mut self, p: &Program) -> String {
+        for i in 0..p.records.len() {
+            self.name(&Ty::Record(i));
+        }
         for i in 0..p.enums.len() {
             self.name(&Ty::Enum(i));
             for (_, payload) in &p.enums[i].variants {
@@ -136,8 +139,8 @@ impl Types {
                 let e = self.name(e);
                 let _ = writeln!(s, "    {e} *ptr;\n    uint64_t len;");
             }
-            Ty::Tuple(ts) => {
-                for (i, t) in ts.iter().enumerate() {
+            Ty::Tuple(_) | Ty::Record(_) => {
+                for (i, t) in p.field_tys(&t).iter().enumerate() {
                     let t = self.name(t);
                     let _ = writeln!(s, "    {t} f{i};");
                 }
@@ -206,8 +209,8 @@ impl Types {
                 let _ = write!(eq, "return a->{field} == b->{field};");
                 let _ = write!(cmp, "return lsr_cmp(a->{field}, b->{field});");
             }
-            Ty::Tuple(ts) => {
-                for (i, f) in ts.iter().enumerate() {
+            Ty::Tuple(_) | Ty::Record(_) => {
+                for (i, f) in p.field_tys(&t).iter().enumerate() {
                     let (a, b) = (format!("&a->f{i}"), format!("&b->f{i}"));
                     let _ = write!(drop, "{} ", self.drop_of(f, &format!("&x->f{i}")));
                     let _ = write!(clone, "r.f{i} = {}; ", self.clone_of(f, &format!("&x->f{i}")));
@@ -306,6 +309,7 @@ fn parts(t: &Ty, p: Option<&Program>) -> Vec<Ty> {
         Ty::List(e) | Ty::View(e) | Ty::Option(e) => vec![(**e).clone()],
         Ty::Result(x, e) => vec![(**x).clone(), (**e).clone()],
         Ty::Tuple(ts) => ts.clone(),
+        Ty::Record(_) => p.map(|p| p.field_tys(t)).unwrap_or_default(),
         Ty::Enum(_) => p
             .map(|p| variants(t, p).into_iter().flatten().collect())
             .unwrap_or_default(),

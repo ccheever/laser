@@ -126,16 +126,17 @@ pub(crate) fn test(
             continue;
         }
         let outcome = laser_native::run_test(&built.binary, index);
+        // Pilot's status names, so the two runs compare record for record.
         let status = match outcome.status.as_str() {
-            "passed" => {
-                passed += 1;
-                "passed"
-            }
-            _ => {
-                failed += 1;
-                "failed"
-            }
+            "passed" => "passed",
+            "trap" => "trap",
+            _ => "failed",
         };
+        if status == "passed" {
+            passed += 1;
+        } else {
+            failed += 1;
+        }
         let mut r = record("test", &c.inputs.revision);
         r.set("name", name.as_str());
         r.set("status", status);
@@ -192,37 +193,137 @@ mod tests {
         }
     }
 
-    // Pilot is the reference executor: native test statuses must equal its.
+    const FAULTS: &str = "fn add(a: i53, b: i53) -> i53 { a + b }\ntest \"ok\" { assert add(1, 2) == 3 }\ntest \"no\" { assert add(1, 2) == 4 }\ntest \"trap\" { let big: i53 = 9007199254740991\n    assert add(big, 1) > 0 }\n";
+
+    const RECORDS: &str = r#"
+value type Point = { x: i53, y: i53 }
+value type Named = { name: string, at: Point, tags: List<string> }
+enum Shape { Dot(Point), Box { lo: Point, hi: Point }, Empty }
+fn area(s: Shape) -> i53 {
+  match s {
+    Shape.Box { lo, hi } => (hi.x - lo.x) * (hi.y - lo.y),
+    Shape.Dot(_) => 0,
+    Shape.Empty => 0,
+  }
+}
+fn make(n: i53) -> Named {
+  Named { tags: ["a", "b"], at: Point { y: n + 1, x: n }, name: "pt" }
+}
+fn shift(inout p: Point, by: i53) {
+  p.x = p.x + by
+  p.y += by
+}
+test "construct and read" {
+  let n = make(5)
+  assert n.at.x == 5 && n.at.y == 6 && n.name == "pt" && n.tags.len() == 2
+  assert make(7).at.y == 8
+}
+test "update, mutate, compare" {
+  let p = Point { x: 1, y: 2 }
+  let q = { ..p, y: 9 }
+  assert q == Point { x: 1, y: 9 } && p != q
+  let mut m = make(1)
+  m.at.x = 40
+  m.tags.push("c")
+  shift(m.at, 2)
+  assert m.at == Point { x: 42, y: 4 } && m.tags.len() == 3
+}
+test "patterns" {
+  let Point { x, y } = Point { x: 3, y: 4 }
+  assert x + y == 7
+  assert area(Shape.Box { hi: Point { x: 4, y: 5 }, lo: Point { x: 1, y: 1 } }) == 12
+  match make(2) {
+    Named { name, at: Point { x: 2, .. }, .. } => { assert name == "pt" },
+    _ => { assert false },
+  }
+}
+test "a trap inside a field initializer" {
+  let big = Point { x: 9007199254740991, y: 0 }
+  let q = { ..big, x: big.x + 1 }
+  assert q.x > 0
+}
+"#;
+
+    const METHODS: &str = r#"
+value type Stack = { items: List<i53>, pushes: i53 }
+
+impl Stack {
+  fn new() -> Stack { Stack { items: List.empty(), pushes: 0 } }
+  fn push(inout self, x: i53) {
+    self.items.push(x)
+    self.pushes += 1
+  }
+  fn len(self) -> size { self.items.len() }
+  fn top(self) -> Option<i53> {
+    if self.items.len() == 0 { None } else { Some(self.items[self.items.len() - 1]) }
+  }
+  fn sum(self) -> i53 {
+    let mut t = 0
+    for x in self.items { t += x }
+    t
+  }
+}
+
+value type Pair = { a: Stack, b: Stack }
+impl Pair {
+  fn len(self) -> size { self.a.len() + self.b.len() }
+}
+
+test "methods" {
+  let mut s = Stack.new()
+  s.push(3)
+  s.push(4)
+  assert s.len() == 2
+  assert s.top() == Some(4)
+  assert s.sum() == 7
+  assert s.pushes == 2
+  let p = Pair { a: s, b: Stack.new() }
+  assert p.len() == 2
+  assert Stack.new().len() == 0
+}
+
+test "method trap" {
+  let mut s = Stack.new()
+  s.push(9007199254740991)
+  s.push(1)
+  assert s.sum() > 0
+}
+"#;
+
+    /// Status and failure code per test, the part both executors must agree on.
+    fn verdicts(pairs: impl Iterator<Item = (String, String, Option<String>)>) -> Vec<String> {
+        let mut out: Vec<_> = pairs
+            .map(|(name, status, code)| format!("{name}: {status} {}", code.unwrap_or_default()))
+            .collect();
+        out.sort();
+        out
+    }
+
+    // Pilot is the reference executor: native verdicts must equal its.
     #[test]
-    fn native_test_statuses_equal_pilot() {
-        let faults = package(
-            "faults",
-            &[(
-                "f.lsr",
-                "fn add(a: i53, b: i53) -> i53 { a + b }\ntest \"ok\" { assert add(1, 2) == 3 }\ntest \"no\" { assert add(1, 2) == 4 }\ntest \"trap\" { let big: i53 = 9007199254740991\n    assert add(big, 1) > 0 }\n",
-            )],
-        );
+    fn native_test_verdicts_equal_pilot() {
+        let faults = package("faults", &[("f.lsr", FAULTS)]);
+        let records = package("records", &[("r.lsr", RECORDS)]);
+        let methods = package("methods", &[("m.lsr", METHODS)]);
         let key_encoder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/key_encoder");
-        for (dir, label) in [(key_encoder, "ke"), (faults, "faults")] {
+        for (dir, label) in [
+            (key_encoder, "ke"),
+            (faults, "faults"),
+            (records, "records"),
+            (methods, "methods"),
+        ] {
             let c = load(dir.to_str().unwrap()).unwrap();
-            assert_eq!(c.errors(), 0);
-            let mut pilot: Vec<_> = crate::test_support::reports(&c, None, None)
-                .into_iter()
-                .map(|r| (r.name, if r.status == "passed" { "passed" } else { "failed" }))
-                .collect();
-            pilot.sort();
+            assert_eq!(c.errors(), 0, "{label}");
+            let pilot = verdicts(crate::test_support::reports(&c, None, None).into_iter().map(|r| {
+                let code = r.message.as_deref().and_then(|m| m.split(':').next()).map(str::to_string);
+                (r.name, r.status, code.filter(|c| c.starts_with("E_")))
+            }));
             for emitter in [Emitter::C, Emitter::Rust] {
                 let built = native(&c, emitter, Mode::Tests, &format!("{label}-{}", emitter.name()));
-                let mut got: Vec<_> = built
-                    .tests
-                    .iter()
-                    .enumerate()
-                    .map(|(i, name)| {
-                        let status = laser_native::run_test(&built.binary, i).status;
-                        (name.clone(), if status == "passed" { "passed" } else { "failed" })
-                    })
-                    .collect();
-                got.sort();
+                let got = verdicts(built.tests.iter().enumerate().map(|(i, name)| {
+                    let o = laser_native::run_test(&built.binary, i);
+                    (name.clone(), o.status, o.code)
+                }));
                 assert_eq!(got, pilot, "{label} {}", emitter.name());
             }
         }
