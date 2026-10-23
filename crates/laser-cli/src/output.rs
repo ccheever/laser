@@ -155,6 +155,9 @@ fn human_record(value: &Json) -> String {
         );
     }
     match field("kind") {
+        "summary" if field("command") == "build" && !field("binary").is_empty() => {
+            format!("build: {}", field("binary"))
+        }
         "summary" if field("command") == "test" => format!(
             "test: {} passed, {} failed, {} error(s)",
             value.get("passed").and_then(Json::as_i64).unwrap_or(0),

@@ -547,8 +547,8 @@ C lowering (`emit_c.rs`, `c_types.rs`, `runtime.h`) and Rust emit
 (`emit_rust.rs`, `runtime.rs`). The system `cc` or `rustc` produces the
 machine code. `laser test <pkg> --target native [--emitter c|rust]` runs the
 package's tests natively and reports Pilot's record shape; `laser build <pkg>
---target native` builds `fn main(caps: Caps)` as a standalone executable, or
-the test binary when there is no `main`. The key encoder's four tests pass
+--target native` builds `fn main(caps: Caps)` as a standalone executable;
+a package without `main` is rejected. The key encoder's four tests pass
 under both emitters; native statuses equal Pilot's for the key encoder and a
 fault fixture, and a standalone `main` over the key encoder prints exactly
 what `laser run` prints (tests in `laser-native` and `laser-cli/src/native.rs`).
@@ -605,6 +605,14 @@ measurable wins on either emitter.
 fakes in tests, most of the library, debug-line mapping, lockstep projection
 comparison (step 13), and the log-explorer workload the proposal named, which
 does not exist in this repository.
+
+[observed] The bounded C1/C2 tooling changes requested by ccheever on
+2026-10-23 make builds lower only `main`'s transitive checked call closure,
+including contracts and the types its signatures and expressions need.
+Tests and test-only helpers remain checked but are not lowered; native test
+mode retains whole-package lowering. Build output defaults to
+`<package>/target/native/`; `--out` overrides it, and the final JSON summary
+or human report names the binary (CLI regressions in `tests/cli.rs`).
 
 ### Records, methods, and conformance lockstep — 2026-10-23
 

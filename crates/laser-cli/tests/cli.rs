@@ -170,6 +170,176 @@ fn field<'a>(record: &'a Json, key: &str) -> &'a str {
 }
 
 #[test]
+fn native_build_lowers_only_mains_transitive_closure() {
+    let dir = Temp::new();
+    dir.file("package.json", r#"{"laser":{}}"#);
+    dir.file(
+        "main.lsr",
+        r#"
+value type Leaf = { n: i53 }
+value type Wrapper = { leaf: Leaf }
+enum Message { Data(Wrapper), Empty }
+trait Score { fn score(self) -> i53 ! {trap} }
+impl Score for Wrapper {
+  fn score(self) -> i53 ! {trap} { count(self.leaf.n) }
+}
+impl Wrapper {
+  fn new() -> Wrapper { Wrapper { leaf: Leaf { n: 3 } } }
+  fn test_only(self) -> List<i53> { [self.leaf.n].slice(0, 1) }
+}
+fn count(n: i53) -> i53 { if n == 0 { 0 } else { 1 + count(n - 1) } }
+fn positive(n: i53) -> bool { n > 0 }
+fn answer(m: Message) -> i53 requires positive(1) {
+  match m { Message.Data(w) => w.score(), Message.Empty => 0 }
+}
+fn main(caps: Caps) { caps.console.print(answer(Message.Data(Wrapper.new())).to_string()) }
+"#,
+    );
+    let tests = dir.file(
+        "tests.lsr",
+        r#"
+enum TestOnly<T> { Item(T) }
+fn sliced() -> List<i53> { [1, 2].slice(0, 1) }
+fn test_helper() { assert sliced() == [1] }
+test "unsupported helper" { test_helper() }
+test "unsupported block" { assert [1, 2].slice(0, 1) == [1] }
+"#,
+    );
+    for emitter in ["c", "rust"] {
+        let result = laser(&[
+            "build",
+            dir.0.to_str().unwrap(),
+            "--target",
+            "native",
+            "--emitter",
+            emitter,
+        ]);
+        assert!(result.status.success(), "{result:?}");
+        let records = lines(&result.stdout);
+        assert!(!records.iter().any(|r| field(r, "code") == "E_UNSUPPORTED"));
+        let built = records
+            .iter()
+            .find(|r| field(r, "kind") == "build")
+            .unwrap();
+        assert_eq!(field(built, "mode"), "main");
+        let program = Command::new(field(built, "binary")).output().unwrap();
+        assert!(program.status.success(), "{program:?}");
+        assert_eq!(program.stdout, b"3");
+        let source = std::fs::read_to_string(field(built, "source")).unwrap();
+        assert!(!source.contains("test_helper"));
+        assert!(!source.contains("test_only"));
+        let result = laser(&[
+            "test",
+            dir.0.to_str().unwrap(),
+            "--target",
+            "native",
+            "--emitter",
+            emitter,
+        ]);
+        assert!(!result.status.success(), "{result:?}");
+        assert!(
+            lines(&result.stdout)
+                .iter()
+                .any(|r| field(r, "code") == "E_UNSUPPORTED")
+        );
+    }
+    // Unreachable tests still pass through the checker on a build.
+    std::fs::write(tests, "test \"bad\" { missing() }").unwrap();
+    let result = laser(&["build", dir.0.to_str().unwrap(), "--target", "native"]);
+    assert!(!result.status.success());
+    assert!(
+        lines(&result.stdout)
+            .iter()
+            .any(|r| field(r, "code") == "E_UNRESOLVED_NAME")
+    );
+}
+
+#[test]
+fn native_build_reports_package_default_and_explicit_output_in_final_line() {
+    let dir = Temp::new();
+    dir.file("package.json", r#"{"laser":{}}"#);
+    dir.file("main.lsr", "fn main(caps: Caps) {}\n");
+    for emitter in ["c", "rust"] {
+        for human in [false, true] {
+            for explicit in [false, true] {
+                let output = dir
+                    .0
+                    .join(if explicit { "custom" } else { "target/native" });
+                let binary = output.join(format!("main-{emitter}"));
+                let mut args = vec![
+                    "build",
+                    dir.0.to_str().unwrap(),
+                    "--target",
+                    "native",
+                    "--emitter",
+                    emitter,
+                ];
+                if human {
+                    args.push("--human");
+                }
+                if explicit {
+                    args.extend(["--out", output.to_str().unwrap()]);
+                }
+                let result = laser(&args);
+                assert!(result.status.success(), "{result:?}");
+                assert!(binary.is_file(), "{}", binary.display());
+                assert!(
+                    output
+                        .join(if emitter == "c" { "main.c" } else { "main.rs" })
+                        .is_file()
+                );
+                if human {
+                    let text = std::str::from_utf8(&result.stdout).unwrap();
+                    assert_eq!(
+                        text.lines().last(),
+                        Some(format!("build: {}", binary.display()).as_str())
+                    );
+                } else {
+                    let records = lines(&result.stdout);
+                    assert_eq!(
+                        field(records.last().unwrap(), "binary"),
+                        binary.to_str().unwrap()
+                    );
+                    let built = records
+                        .iter()
+                        .find(|r| field(r, "kind") == "build")
+                        .unwrap();
+                    assert_eq!(field(built, "binary"), binary.to_str().unwrap());
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn native_build_requires_main_and_diagnoses_reached_unsupported_code() {
+    let dir = Temp::new();
+    dir.file("package.json", r#"{"laser":{}}"#);
+    let path = dir.file("main.lsr", "test \"pass\" { assert true }\n");
+    let result = laser(&["build", dir.0.to_str().unwrap(), "--target", "native"]);
+    assert!(!result.status.success());
+    assert!(
+        lines(&result.stdout)
+            .iter()
+            .any(|r| field(r, "message").contains("no fn main"))
+    );
+    assert!(!dir.0.join("target/native/tests-c").exists());
+    std::fs::write(
+        path,
+        "fn helper() { let xs = [1, 2].slice(0, 1) }\nfn main(caps: Caps) { helper() }\n",
+    )
+    .unwrap();
+    let result = laser(&["build", dir.0.to_str().unwrap(), "--target", "native"]);
+    assert!(!result.status.success());
+    assert!(
+        lines(&result.stdout)
+            .iter()
+            .any(|r| field(r, "code") == "E_UNSUPPORTED"
+                && field(r, "message").contains("list.slice"))
+    );
+}
+
+#[test]
 fn test_runs_every_test_with_filter_trace_span_and_summary() {
     let dir = Temp::new();
     let path = dir.file(

@@ -36,7 +36,7 @@ fn compile(
     c: &Compilation,
     emitter: Emitter,
     mode: Mode,
-    out_dir: Option<&str>,
+    out_dir: Option<&Path>,
     out: &mut Output<'_>,
 ) -> Result<Option<Built>, String> {
     c.diagnostics(out);
@@ -44,7 +44,7 @@ fn compile(
         return Ok(None);
     };
     let dir = match out_dir {
-        Some(d) => Path::new(d).to_path_buf(),
+        Some(d) => d.to_path_buf(),
         None => std::env::temp_dir().join("laser-native").join(
             c.inputs
                 .revision
@@ -97,17 +97,22 @@ pub(crate) fn build(
 ) -> Result<i32, String> {
     let started = Instant::now();
     let c = load(path)?;
-    // A package without `main` builds its test binary instead.
-    let mode = if c.tables.as_ref().is_some_and(has_main) {
-        Mode::Main
+    let root = Path::new(path);
+    let root = if root.is_dir() {
+        root
     } else {
-        Mode::Tests
+        root.parent().unwrap_or(Path::new("."))
     };
-    let built = compile(&c, emitter, mode, out_dir, out)?;
+    let default_dir = root.join("target/native");
+    let dir = out_dir.map(Path::new).unwrap_or(&default_dir);
+    let built = compile(&c, emitter, Mode::Main, Some(dir), out)?;
     let mut r = record("summary", &c.inputs.revision);
     r.set("command", "build");
     r.set("errors", c.errors() as i64);
     r.set("elapsed_ms", started.elapsed().as_millis() as i64);
+    if let Some(built) = &built {
+        r.set("binary", built.binary.display().to_string());
+    }
     out.emit(r);
     Ok(i32::from(built.is_none()))
 }
@@ -189,13 +194,6 @@ pub(crate) fn test(
     r.set("elapsed_ms", started.elapsed().as_millis() as i64);
     out.emit(r);
     Ok(i32::from(failed != 0))
-}
-
-fn has_main(tables: &laser_sema::Tables) -> bool {
-    tables.main.is_some()
-        || tables.defs.iter().any(|d| {
-            d.name == "main" && d.kind == laser_sema::tables::DefKind::Fn && d.span.is_some()
-        })
 }
 
 #[cfg(test)]

@@ -19,6 +19,7 @@ pub struct Unsupported {
 }
 
 mod calls;
+pub(super) mod reachable;
 
 type R<T> = Result<T, Unsupported>;
 
