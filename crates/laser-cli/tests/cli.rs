@@ -271,6 +271,31 @@ fn native_build_of_a_file_inside_a_package_defaults_to_the_package_root() {
     assert!(result.status.success(), "{result:?}");
     assert!(dir.0.join("target/native/main-c").is_file());
     assert!(!dir.0.join("src/target").exists());
+    // A package subdirectory given as the argument resolves the same way.
+    let result = laser(&[
+        "build",
+        dir.0.join("src").to_str().unwrap(),
+        "--target",
+        "native",
+        "--emitter",
+        "c",
+    ]);
+    assert!(result.status.success(), "{result:?}");
+    assert!(!dir.0.join("src/target").exists());
+    // A nested package.json without a `laser` key is not a package root.
+    std::fs::create_dir_all(dir.0.join("vendor/laser-runtime/examples")).unwrap();
+    dir.file("vendor/laser-runtime/package.json", r#"{"name":"laser"}"#);
+    dir.file("vendor/laser-runtime/examples/main.lsr", "fn main(caps: Caps) {}\n");
+    let result = laser(&[
+        "build",
+        dir.0.join("vendor/laser-runtime/examples/main.lsr").to_str().unwrap(),
+        "--target",
+        "native",
+        "--emitter",
+        "c",
+    ]);
+    assert!(result.status.success(), "{result:?}");
+    assert!(!dir.0.join("vendor/laser-runtime/target").exists());
 }
 
 #[test]

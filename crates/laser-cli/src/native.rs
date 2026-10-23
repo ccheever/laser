@@ -98,11 +98,11 @@ pub(crate) fn build(
     let started = Instant::now();
     let c = load(path)?;
     let root = Path::new(path);
-    let root = if root.is_dir() {
-        root.to_path_buf()
+    let root = enclosing_package(if root.is_dir() {
+        root
     } else {
-        enclosing_package(root.parent().unwrap_or(Path::new(".")))
-    };
+        root.parent().unwrap_or(Path::new("."))
+    });
     let default_dir = root.join("target/native");
     let dir = out_dir.map(Path::new).unwrap_or(&default_dir);
     let built = compile(&c, emitter, Mode::Main, Some(dir), out)?;
@@ -202,7 +202,14 @@ fn enclosing_package(start: &Path) -> std::path::PathBuf {
     let mut dir = start;
     loop {
         if let Ok(text) = std::fs::read_to_string(dir.join("package.json")) {
-            if text.contains("\"laser\"") {
+            // A Laser package declares a top-level `"laser"` key; a dependency
+            // merely named laser-something does not.
+            let has_laser_key = text
+                .split('"')
+                .collect::<Vec<_>>()
+                .windows(3)
+                .any(|w| w[1] == "laser" && w[2].trim_start().starts_with(':'));
+            if has_laser_key {
                 return dir.to_path_buf();
             }
         }
