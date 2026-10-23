@@ -13,7 +13,7 @@
   ],
   "hash_algorithm": "sha256",
   "files": {
-    "ref-check": "84cab265319032ed760ff60e934092106ca43e2b70846a64f9cf5233b2a3abe5",
+    "ref-check": "6e4ebabd93aa9db2b628e5c74d22b126aed4224de39f42c3cc74a7021462abf6",
     ".agents/skills/llp-adopt/SKILL.md": "a4ae6b27d44d26fe3ba6701c9d15be1823b528edca15d180ad5668ac45bc07e0",
     ".agents/skills/llp-orient/SKILL.md": "6a421cd027e06676e2fe2ecc104ea8a7f6ab6ba4f7013fbbbbc42c52df532a90",
     ".agents/skills/llp-create/SKILL.md": "8711aa16bd90597b66410771de8a90c6e66f1fdf9e15eec169b07cdbddb7a71d",
@@ -45,7 +45,7 @@
   "local_adaptations": {
     "ref-check": {
       "upstream_sha256": "c8055431baf17084078bcf1e18e01a85db1123ade7800bacd93c761cf094760c",
-      "reason": "Qualify the original checker contract reference with its pinned upstream URL, because Fire owns LLP 0000."
+      "reason": "Qualify the original checker contract reference with its pinned upstream URL, because Fire owns LLP 0000. 2026-10-23: also skip directories named raw/, where experiments keep frozen evidence whose bytes are records (LLP 0002.002's experiments cite their LLP under its pre-merge number)."
     }
   }
 }

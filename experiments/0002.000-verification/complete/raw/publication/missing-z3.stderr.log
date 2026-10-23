@@ -1,0 +1,4 @@
+Traceback (most recent call last):
+  File "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/proofs.py", line 16, in <module>
+    import z3
+ModuleNotFoundError: No module named 'z3'

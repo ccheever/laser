@@ -1,0 +1,1 @@
+The review is of the numeric codec proofs and the lifecycle induction, checked against the Pilot integer rules and the extracted term shapes. I am looking for unsound “proved” results and type-fidelity gaps, not for a style pass.

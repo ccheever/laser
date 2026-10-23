@@ -1,0 +1,26 @@
+{"kind":"enforcement","revision":"sha256:0e0bf6846cc8c5482b5665487c36c6ff66a23bc3aa0bd14e35f7b277f905a23d","rule":"types","mode":"static"}
+{"kind":"enforcement","revision":"sha256:0e0bf6846cc8c5482b5665487c36c6ff66a23bc3aa0bd14e35f7b277f905a23d","rule":"declared-effects","mode":"static"}
+{"kind":"enforcement","revision":"sha256:0e0bf6846cc8c5482b5665487c36c6ff66a23bc3aa0bd14e35f7b277f905a23d","rule":"capability-provision","mode":"static"}
+{"kind":"enforcement","revision":"sha256:0e0bf6846cc8c5482b5665487c36c6ff66a23bc3aa0bd14e35f7b277f905a23d","rule":"straight-line-moves","mode":"static"}
+{"kind":"enforcement","revision":"sha256:0e0bf6846cc8c5482b5665487c36c6ff66a23bc3aa0bd14e35f7b277f905a23d","rule":"containment","mode":"static"}
+{"kind":"enforcement","revision":"sha256:0e0bf6846cc8c5482b5665487c36c6ff66a23bc3aa0bd14e35f7b277f905a23d","rule":"region-escape","mode":"static"}
+{"kind":"enforcement","revision":"sha256:0e0bf6846cc8c5482b5665487c36c6ff66a23bc3aa0bd14e35f7b277f905a23d","rule":"resource-cleanup","mode":"static"}
+{"kind":"enforcement","revision":"sha256:0e0bf6846cc8c5482b5665487c36c6ff66a23bc3aa0bd14e35f7b277f905a23d","rule":"straight-line-closure-captures","mode":"static"}
+{"kind":"enforcement","revision":"sha256:0e0bf6846cc8c5482b5665487c36c6ff66a23bc3aa0bd14e35f7b277f905a23d","rule":"view-across-await","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:0e0bf6846cc8c5482b5665487c36c6ff66a23bc3aa0bd14e35f7b277f905a23d","rule":"general-closure-escape","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:0e0bf6846cc8c5482b5665487c36c6ff66a23bc3aa0bd14e35f7b277f905a23d","rule":"await-in-expression","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:0e0bf6846cc8c5482b5665487c36c6ff66a23bc3aa0bd14e35f7b277f905a23d","rule":"shared-access-reservation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:0e0bf6846cc8c5482b5665487c36c6ff66a23bc3aa0bd14e35f7b277f905a23d","rule":"iterator-invalidation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:0e0bf6846cc8c5482b5665487c36c6ff66a23bc3aa0bd14e35f7b277f905a23d","rule":"integer-traps","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:0e0bf6846cc8c5482b5665487c36c6ff66a23bc3aa0bd14e35f7b277f905a23d","rule":"closed-resource-handles","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:0e0bf6846cc8c5482b5665487c36c6ff66a23bc3aa0bd14e35f7b277f905a23d","rule":"retention","mode":"dynamic"}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:0e0bf6846cc8c5482b5665487c36c6ff66a23bc3aa0bd14e35f7b277f905a23d"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:0e0bf6846cc8c5482b5665487c36c6ff66a23bc3aa0bd14e35f7b277f905a23d"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:0e0bf6846cc8c5482b5665487c36c6ff66a23bc3aa0bd14e35f7b277f905a23d"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:0e0bf6846cc8c5482b5665487c36c6ff66a23bc3aa0bd14e35f7b277f905a23d"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:0e0bf6846cc8c5482b5665487c36c6ff66a23bc3aa0bd14e35f7b277f905a23d"}
+{"kind":"task","task":0,"seq":5,"id":0,"action":"end","scope":null,"revision":"sha256:0e0bf6846cc8c5482b5665487c36c6ff66a23bc3aa0bd14e35f7b277f905a23d"}
+{"kind":"resource","task":0,"seq":6,"id":0,"action":"close","owner":0,"revision":"sha256:0e0bf6846cc8c5482b5665487c36c6ff66a23bc3aa0bd14e35f7b277f905a23d"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":3859,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:0e0bf6846cc8c5482b5665487c36c6ff66a23bc3aa0bd14e35f7b277f905a23d"}
+{"kind":"test","revision":"sha256:0e0bf6846cc8c5482b5665487c36c6ff66a23bc3aa0bd14e35f7b277f905a23d","name":"source-derived integer model agrees with Pilot samples","status":"passed","message":null,"span":null}
+{"kind":"summary","revision":"sha256:0e0bf6846cc8c5482b5665487c36c6ff66a23bc3aa0bd14e35f7b277f905a23d","command":"test","passed":1,"failed":0,"errors":0,"elapsed_ms":233}

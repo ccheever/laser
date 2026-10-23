@@ -1,0 +1,12 @@
+{
+  "schema": "laser-real-reuse-report-v1",
+  "route": "reuse",
+  "all_proved": false,
+  "status": "binding-or-fragment-rejected",
+  "error": "library query dependency missing or unproved",
+  "queries": [],
+  "wall_seconds": 0.022490375000000007,
+  "cpu_seconds": 0.022486000000000006,
+  "peak_rss_bytes": 33423360,
+  "query_artifact_sha256": "c14bfcf1832a180081ce0abd2061eeb1dc780074f0c2cdfd923be805f2407368"
+}

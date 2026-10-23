@@ -1,0 +1,26 @@
+{"kind":"enforcement","revision":"sha256:d901d5bd47ddfcb054cf29864249451b496766a90615c1ad9d60fad190393bdb","rule":"types","mode":"static"}
+{"kind":"enforcement","revision":"sha256:d901d5bd47ddfcb054cf29864249451b496766a90615c1ad9d60fad190393bdb","rule":"declared-effects","mode":"static"}
+{"kind":"enforcement","revision":"sha256:d901d5bd47ddfcb054cf29864249451b496766a90615c1ad9d60fad190393bdb","rule":"capability-provision","mode":"static"}
+{"kind":"enforcement","revision":"sha256:d901d5bd47ddfcb054cf29864249451b496766a90615c1ad9d60fad190393bdb","rule":"straight-line-moves","mode":"static"}
+{"kind":"enforcement","revision":"sha256:d901d5bd47ddfcb054cf29864249451b496766a90615c1ad9d60fad190393bdb","rule":"containment","mode":"static"}
+{"kind":"enforcement","revision":"sha256:d901d5bd47ddfcb054cf29864249451b496766a90615c1ad9d60fad190393bdb","rule":"region-escape","mode":"static"}
+{"kind":"enforcement","revision":"sha256:d901d5bd47ddfcb054cf29864249451b496766a90615c1ad9d60fad190393bdb","rule":"resource-cleanup","mode":"static"}
+{"kind":"enforcement","revision":"sha256:d901d5bd47ddfcb054cf29864249451b496766a90615c1ad9d60fad190393bdb","rule":"straight-line-closure-captures","mode":"static"}
+{"kind":"enforcement","revision":"sha256:d901d5bd47ddfcb054cf29864249451b496766a90615c1ad9d60fad190393bdb","rule":"view-across-await","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:d901d5bd47ddfcb054cf29864249451b496766a90615c1ad9d60fad190393bdb","rule":"general-closure-escape","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:d901d5bd47ddfcb054cf29864249451b496766a90615c1ad9d60fad190393bdb","rule":"await-in-expression","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:d901d5bd47ddfcb054cf29864249451b496766a90615c1ad9d60fad190393bdb","rule":"shared-access-reservation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:d901d5bd47ddfcb054cf29864249451b496766a90615c1ad9d60fad190393bdb","rule":"iterator-invalidation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:d901d5bd47ddfcb054cf29864249451b496766a90615c1ad9d60fad190393bdb","rule":"integer-traps","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:d901d5bd47ddfcb054cf29864249451b496766a90615c1ad9d60fad190393bdb","rule":"closed-resource-handles","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:d901d5bd47ddfcb054cf29864249451b496766a90615c1ad9d60fad190393bdb","rule":"retention","mode":"dynamic"}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:d901d5bd47ddfcb054cf29864249451b496766a90615c1ad9d60fad190393bdb"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:d901d5bd47ddfcb054cf29864249451b496766a90615c1ad9d60fad190393bdb"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:d901d5bd47ddfcb054cf29864249451b496766a90615c1ad9d60fad190393bdb"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:d901d5bd47ddfcb054cf29864249451b496766a90615c1ad9d60fad190393bdb"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:d901d5bd47ddfcb054cf29864249451b496766a90615c1ad9d60fad190393bdb"}
+{"kind":"trap","task":0,"seq":5,"site":{"file":1,"start":4820,"end":4838},"code":"E_ASSERT_FAILED","message":"assertion failed: actual == expected; subexpressions: actual = [2,127,255,255,255,255,255,255,255], expected = [2,128,255,255,255,255,255,255,255], actual == expected = false","domain":"test:source-derived integer model agrees with Pilot samples","generation":0,"subexpressions":[{"text":"actual","value":[2,127,255,255,255,255,255,255,255]},{"text":"expected","value":[2,128,255,255,255,255,255,255,255]},{"text":"actual == expected","value":false}],"revision":"sha256:d901d5bd47ddfcb054cf29864249451b496766a90615c1ad9d60fad190393bdb"}
+{"kind":"task","task":0,"seq":6,"id":0,"action":"end","scope":null,"revision":"sha256:d901d5bd47ddfcb054cf29864249451b496766a90615c1ad9d60fad190393bdb"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":1796,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:d901d5bd47ddfcb054cf29864249451b496766a90615c1ad9d60fad190393bdb"}
+{"kind":"test","revision":"sha256:d901d5bd47ddfcb054cf29864249451b496766a90615c1ad9d60fad190393bdb","name":"source-derived integer model agrees with Pilot samples","status":"failed","message":"E_ASSERT_FAILED: assertion failed: actual == expected; subexpressions: actual = [2,127,255,255,255,255,255,255,255], expected = [2,128,255,255,255,255,255,255,255], actual == expected = false","span":{"file":"/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-fixtures-uvsayi64/mistranslated/model_tests.lsr","start":[7,12],"end":[7,30]}}
+{"kind":"summary","revision":"sha256:d901d5bd47ddfcb054cf29864249451b496766a90615c1ad9d60fad190393bdb","command":"test","passed":0,"failed":1,"errors":0,"elapsed_ms":80}

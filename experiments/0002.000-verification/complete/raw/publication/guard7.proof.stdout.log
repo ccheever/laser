@@ -1,0 +1,1 @@
+{"output": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/guard7.proof.json", "status": "checked", "goals": {"G01": "proved", "G02": "proved", "G03": "proved", "G04": "proved", "G05": "counterexample", "G06": "proved", "G07": "counterexample"}}

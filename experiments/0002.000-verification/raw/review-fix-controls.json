@@ -1,0 +1,85 @@
+{
+  "schema": "laser-codec-review-controls-v1",
+  "review_fix_round": 1,
+  "ir_sha256": "ccb4c7bff4b757ff9785d6b43be88dcfcfe4a125623374f60c2dc83ffc345871",
+  "controls": [
+    {
+      "name": "remaining-nine",
+      "status": "passed",
+      "rejection": "frozen eight-byte decoder requires the exact remaining-length check <8",
+      "ir_sha256": "662742d19d300a9262e6eb7efd94367f2941ec24baeb5883a44ba58f83b40ccd"
+    },
+    {
+      "name": "inconsistent-length-check",
+      "status": "passed",
+      "rejection": "frozen eight-byte decoder requires the exact remaining-length check <8",
+      "ir_sha256": "5f5822383dbb0dfcebaba013fc59730a6bd9be07be2dea9a0fe81c1aacb344b9"
+    },
+    {
+      "name": "literal-input-index",
+      "status": "passed",
+      "rejection": "only canonical decoder input[offset] is supported",
+      "ir_sha256": "3a5b07357363571452b098d84054dd6371af767dbfbd6cb659b7a6d2ecf2623d"
+    },
+    {
+      "name": "noncanonical-index-base",
+      "status": "passed",
+      "rejection": "only canonical decoder input[offset] is supported",
+      "ir_sha256": "28040eb8bf6e8691a989165d4da5dad6a78c52ae96dd8cb3f5a148e12bdef257"
+    },
+    {
+      "name": "direct-absolute-offset",
+      "status": "passed",
+      "rejection": "unsupported direct variable offset in decode.high; offset is payload-relative only inside input[offset]",
+      "ir_sha256": "218ff0d91bf6348ba9a11e1176ade34b045b458d068cbfdd131df0e250068aab"
+    },
+    {
+      "name": "direct-input-value",
+      "status": "passed",
+      "rejection": "unsupported direct variable input in decode.high; offset is payload-relative only inside input[offset]",
+      "ir_sha256": "e14d1716eb8b3badc61ea0f4fd62e7185272e6b824bfbd727f84307ea1e8ffb8"
+    },
+    {
+      "name": "evaluator-literal-index-defense",
+      "status": "passed",
+      "rejection": "only canonical decoder input[offset] is supported"
+    },
+    {
+      "name": "evaluator-direct-offset-defense",
+      "status": "passed",
+      "rejection": "payload-relative cursor/input cannot be used as a direct numeric expression"
+    },
+    {
+      "name": "solver-pin-0.0.0-4.15.3",
+      "status": "passed",
+      "rejection": "Expected z3-solver 4.15.3.0, got 0.0.0"
+    },
+    {
+      "name": "solver-pin-4.15.3.0-0.0.0",
+      "status": "passed",
+      "rejection": "Expected Z3 library 4.15.3, got 0.0.0"
+    },
+    {
+      "name": "original-concrete-roundtrips",
+      "status": "passed",
+      "inputs": [
+        -9223372036854775808,
+        -9223372036854775807,
+        -256,
+        -1,
+        0,
+        1,
+        255,
+        9223372036854775806,
+        9223372036854775807
+      ]
+    },
+    {
+      "name": "actual-solver-pin",
+      "status": "passed",
+      "package": "4.15.3.0"
+    }
+  ],
+  "status": "passed",
+  "wall_seconds": 0.02217754100000001
+}

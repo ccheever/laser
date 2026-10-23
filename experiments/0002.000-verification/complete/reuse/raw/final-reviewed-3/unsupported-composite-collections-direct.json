@@ -1,0 +1,12 @@
+{
+  "schema": "laser-real-reuse-report-v1",
+  "route": "direct",
+  "all_proved": false,
+  "status": "binding-or-fragment-rejected",
+  "error": "collection aliases through composite let initializers are outside the reuse fragment",
+  "queries": [],
+  "wall_seconds": 0.092051791,
+  "cpu_seconds": 0.091917,
+  "peak_rss_bytes": 63897600,
+  "query_artifact_sha256": "c14bfcf1832a180081ce0abd2061eeb1dc780074f0c2cdfd923be805f2407368"
+}

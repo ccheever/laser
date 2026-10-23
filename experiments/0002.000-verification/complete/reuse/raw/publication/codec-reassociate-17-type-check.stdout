@@ -1,0 +1,17 @@
+{"kind":"enforcement","revision":"sha256:5ca22cae2a4eb87530feee471ec411df8c45f19cb7d71319695329b3fa5199dd","rule":"types","mode":"static"}
+{"kind":"enforcement","revision":"sha256:5ca22cae2a4eb87530feee471ec411df8c45f19cb7d71319695329b3fa5199dd","rule":"declared-effects","mode":"static"}
+{"kind":"enforcement","revision":"sha256:5ca22cae2a4eb87530feee471ec411df8c45f19cb7d71319695329b3fa5199dd","rule":"capability-provision","mode":"static"}
+{"kind":"enforcement","revision":"sha256:5ca22cae2a4eb87530feee471ec411df8c45f19cb7d71319695329b3fa5199dd","rule":"straight-line-moves","mode":"static"}
+{"kind":"enforcement","revision":"sha256:5ca22cae2a4eb87530feee471ec411df8c45f19cb7d71319695329b3fa5199dd","rule":"containment","mode":"static"}
+{"kind":"enforcement","revision":"sha256:5ca22cae2a4eb87530feee471ec411df8c45f19cb7d71319695329b3fa5199dd","rule":"region-escape","mode":"static"}
+{"kind":"enforcement","revision":"sha256:5ca22cae2a4eb87530feee471ec411df8c45f19cb7d71319695329b3fa5199dd","rule":"resource-cleanup","mode":"static"}
+{"kind":"enforcement","revision":"sha256:5ca22cae2a4eb87530feee471ec411df8c45f19cb7d71319695329b3fa5199dd","rule":"straight-line-closure-captures","mode":"static"}
+{"kind":"enforcement","revision":"sha256:5ca22cae2a4eb87530feee471ec411df8c45f19cb7d71319695329b3fa5199dd","rule":"view-across-await","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:5ca22cae2a4eb87530feee471ec411df8c45f19cb7d71319695329b3fa5199dd","rule":"general-closure-escape","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:5ca22cae2a4eb87530feee471ec411df8c45f19cb7d71319695329b3fa5199dd","rule":"await-in-expression","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:5ca22cae2a4eb87530feee471ec411df8c45f19cb7d71319695329b3fa5199dd","rule":"shared-access-reservation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:5ca22cae2a4eb87530feee471ec411df8c45f19cb7d71319695329b3fa5199dd","rule":"iterator-invalidation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:5ca22cae2a4eb87530feee471ec411df8c45f19cb7d71319695329b3fa5199dd","rule":"integer-traps","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:5ca22cae2a4eb87530feee471ec411df8c45f19cb7d71319695329b3fa5199dd","rule":"closed-resource-handles","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:5ca22cae2a4eb87530feee471ec411df8c45f19cb7d71319695329b3fa5199dd","rule":"retention","mode":"dynamic"}
+{"kind":"summary","revision":"sha256:5ca22cae2a4eb87530feee471ec411df8c45f19cb7d71319695329b3fa5199dd","command":"check","errors":0,"warnings":0,"elapsed_ms":34}

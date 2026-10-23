@@ -1,0 +1,3074 @@
+{
+  "schema": "laser-real-reuse-cost-v1",
+  "start_utc": "2026-10-23T22:14:25.423752+00:00",
+  "platform": "macOS-27.0.1-arm64-arm-64bit",
+  "python": "3.9.6 (default, Aug 17 2026, 12:07:42) \n[Clang 21.0.0 (clang-2100.3.34.1)]",
+  "runs": [
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--manifest-path",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/bridge/Cargo.toml"
+      ],
+      "pid": 67435,
+      "label": "setup-complete-bridge-warm-build",
+      "exit": 0,
+      "wall_seconds": 0.07664175,
+      "cpu_seconds": 0.039185000000000005,
+      "children_maxrss_highwater": 22183936
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--manifest-path",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/bridge/Cargo.toml",
+        "--target-dir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/fresh-build/target"
+      ],
+      "pid": 67463,
+      "label": "setup-reuse-bridge-fresh-build",
+      "exit": 0,
+      "wall_seconds": 5.042591292,
+      "cpu_seconds": 10.42098,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--manifest-path",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/bridge/Cargo.toml",
+        "--target-dir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/fresh-build/target"
+      ],
+      "pid": 68331,
+      "label": "setup-reuse-bridge-warm-build",
+      "exit": 0,
+      "wall_seconds": 0.04064120800000026,
+      "cpu_seconds": 0.03171199999999885,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "rustc",
+        "--edition=2024",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/upstream_fixture.rs",
+        "-o",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/fresh-build/target/upstream-fixture"
+      ],
+      "pid": 68332,
+      "label": "setup-original-application-compile",
+      "exit": 0,
+      "wall_seconds": 0.20159662499999964,
+      "cpu_seconds": 0.26333700000000015,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/fresh-build/target/upstream-fixture"
+      ],
+      "pid": 68386,
+      "label": "setup-original-application-fixtures",
+      "exit": 0,
+      "wall_seconds": 0.13658524999999955,
+      "cpu_seconds": 0.003414999999999724,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "check",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17"
+      ],
+      "pid": 68389,
+      "label": "baseline-17-type-check",
+      "exit": 0,
+      "wall_seconds": 0.026404333000000335,
+      "cpu_seconds": 0.023496999999999435,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "test",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17"
+      ],
+      "pid": 68390,
+      "label": "baseline-17-pilot-fixtures",
+      "exit": 0,
+      "wall_seconds": 0.24274654099999982,
+      "cpu_seconds": 0.2405490000000008,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/fresh-build/target/debug/reuse-bridge",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17/codec.lsr",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17/scan.lsr"
+      ],
+      "pid": 68392,
+      "label": "baseline-17-consumer-extract",
+      "exit": 0,
+      "wall_seconds": 0.5394986670000002,
+      "cpu_seconds": 0.038253999999998234,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/bridge/extract.py",
+        "--complete",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17/codec.lsr"
+      ],
+      "pid": 68545,
+      "label": "baseline-17-library-extract",
+      "exit": 0,
+      "wall_seconds": 0.5352002499999999,
+      "cpu_seconds": 0.06950800000000235,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/proofs.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+        "--seed",
+        "17",
+        "--timeout-ms",
+        "10000"
+      ],
+      "pid": 68564,
+      "label": "baseline-17-library-prove",
+      "exit": 0,
+      "wall_seconds": 14.37139175,
+      "cpu_seconds": 13.893923999999998,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-consumer-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+        "--route",
+        "direct",
+        "--seed",
+        "17",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-direct.json"
+      ],
+      "pid": 70992,
+      "label": "baseline-17-direct",
+      "exit": 0,
+      "wall_seconds": 0.8919253749999996,
+      "cpu_seconds": 0.8469440000000008,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-consumer-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+        "--route",
+        "reuse",
+        "--seed",
+        "17",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-reuse.json"
+      ],
+      "pid": 71110,
+      "label": "baseline-17-reuse",
+      "exit": 0,
+      "wall_seconds": 0.18064954099999753,
+      "cpu_seconds": 0.17664199999999708,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "check",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-29"
+      ],
+      "pid": 71159,
+      "label": "baseline-29-type-check",
+      "exit": 0,
+      "wall_seconds": 0.026991207999998323,
+      "cpu_seconds": 0.02079300000000317,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "test",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-29"
+      ],
+      "pid": 71160,
+      "label": "baseline-29-pilot-fixtures",
+      "exit": 0,
+      "wall_seconds": 0.22118449999999967,
+      "cpu_seconds": 0.2169919999999994,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/fresh-build/target/debug/reuse-bridge",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-29/codec.lsr",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-29/scan.lsr"
+      ],
+      "pid": 71241,
+      "label": "baseline-29-consumer-extract",
+      "exit": 0,
+      "wall_seconds": 0.0420554580000001,
+      "cpu_seconds": 0.03610399999999836,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-29-consumer-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-29/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-29/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+        "--route",
+        "reuse",
+        "--seed",
+        "29",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-29-reuse.json"
+      ],
+      "pid": 71244,
+      "label": "baseline-29-reuse",
+      "exit": 0,
+      "wall_seconds": 0.15296299999999974,
+      "cpu_seconds": 0.15007500000000085,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-29-consumer-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-29/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-29/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+        "--route",
+        "direct",
+        "--seed",
+        "29",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-29-direct.json"
+      ],
+      "pid": 71247,
+      "label": "baseline-29-direct",
+      "exit": 0,
+      "wall_seconds": 0.6780007089999991,
+      "cpu_seconds": 0.672571,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "check",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-43"
+      ],
+      "pid": 71380,
+      "label": "baseline-43-type-check",
+      "exit": 0,
+      "wall_seconds": 0.023429082999999906,
+      "cpu_seconds": 0.020539000000000307,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "test",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-43"
+      ],
+      "pid": 71398,
+      "label": "baseline-43-pilot-fixtures",
+      "exit": 0,
+      "wall_seconds": 0.20373929200000163,
+      "cpu_seconds": 0.20134999999999725,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/fresh-build/target/debug/reuse-bridge",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-43/codec.lsr",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-43/scan.lsr"
+      ],
+      "pid": 71407,
+      "label": "baseline-43-consumer-extract",
+      "exit": 0,
+      "wall_seconds": 0.03479058400000312,
+      "cpu_seconds": 0.033042000000001126,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-43-consumer-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-43/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-43/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+        "--route",
+        "direct",
+        "--seed",
+        "43",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-43-direct.json"
+      ],
+      "pid": 71408,
+      "label": "baseline-43-direct",
+      "exit": 0,
+      "wall_seconds": 0.718911165999998,
+      "cpu_seconds": 0.7145560000000031,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-43-consumer-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-43/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-43/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+        "--route",
+        "reuse",
+        "--seed",
+        "43",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-43-reuse.json"
+      ],
+      "pid": 71522,
+      "label": "baseline-43-reuse",
+      "exit": 0,
+      "wall_seconds": 0.17533987500000237,
+      "cpu_seconds": 0.17026299999999872,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "check",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/rename-17"
+      ],
+      "pid": 71584,
+      "label": "rename-17-type-check",
+      "exit": 0,
+      "wall_seconds": 0.02094766699999795,
+      "cpu_seconds": 0.01889400000000041,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "test",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/rename-17"
+      ],
+      "pid": 71585,
+      "label": "rename-17-pilot-fixtures",
+      "exit": 0,
+      "wall_seconds": 0.20900929099999743,
+      "cpu_seconds": 0.2067270000000021,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/fresh-build/target/debug/reuse-bridge",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/rename-17/codec.lsr",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/rename-17/scan.lsr"
+      ],
+      "pid": 71590,
+      "label": "rename-17-consumer-extract",
+      "exit": 0,
+      "wall_seconds": 0.03567520899999721,
+      "cpu_seconds": 0.033848999999999796,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/rename-17-consumer-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/rename-17/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/rename-17/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+        "--route",
+        "reuse",
+        "--seed",
+        "17",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/rename-17-reuse.json"
+      ],
+      "pid": 71591,
+      "label": "rename-17-reuse",
+      "exit": 0,
+      "wall_seconds": 0.1669433749999989,
+      "cpu_seconds": 0.1630999999999998,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/rename-17-consumer-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/rename-17/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/rename-17/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+        "--route",
+        "direct",
+        "--seed",
+        "17",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/rename-17-direct.json"
+      ],
+      "pid": 71593,
+      "label": "rename-17-direct",
+      "exit": 0,
+      "wall_seconds": 0.7796172500000011,
+      "cpu_seconds": 0.7733779999999966,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "check",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reorder-independent-bounds-17"
+      ],
+      "pid": 71754,
+      "label": "reorder-independent-bounds-17-type-check",
+      "exit": 0,
+      "wall_seconds": 0.020492000000000843,
+      "cpu_seconds": 0.018382999999998484,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "test",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reorder-independent-bounds-17"
+      ],
+      "pid": 71755,
+      "label": "reorder-independent-bounds-17-pilot-fixtures",
+      "exit": 0,
+      "wall_seconds": 0.21046162500000065,
+      "cpu_seconds": 0.20794100000000104,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/fresh-build/target/debug/reuse-bridge",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reorder-independent-bounds-17/codec.lsr",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reorder-independent-bounds-17/scan.lsr"
+      ],
+      "pid": 71765,
+      "label": "reorder-independent-bounds-17-consumer-extract",
+      "exit": 0,
+      "wall_seconds": 0.03985399999999828,
+      "cpu_seconds": 0.037591000000000374,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reorder-independent-bounds-17-consumer-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reorder-independent-bounds-17/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reorder-independent-bounds-17/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+        "--route",
+        "direct",
+        "--seed",
+        "17",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reorder-independent-bounds-17-direct.json"
+      ],
+      "pid": 71768,
+      "label": "reorder-independent-bounds-17-direct",
+      "exit": 0,
+      "wall_seconds": 0.9910293330000002,
+      "cpu_seconds": 0.950362999999999,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reorder-independent-bounds-17-consumer-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reorder-independent-bounds-17/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reorder-independent-bounds-17/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+        "--route",
+        "reuse",
+        "--seed",
+        "17",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reorder-independent-bounds-17-reuse.json"
+      ],
+      "pid": 72013,
+      "label": "reorder-independent-bounds-17-reuse",
+      "exit": 0,
+      "wall_seconds": 0.23310075000000197,
+      "cpu_seconds": 0.22274700000000158,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "check",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reverse-empty-condition-17"
+      ],
+      "pid": 72089,
+      "label": "reverse-empty-condition-17-type-check",
+      "exit": 0,
+      "wall_seconds": 0.02480516700000024,
+      "cpu_seconds": 0.021562000000004078,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "test",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reverse-empty-condition-17"
+      ],
+      "pid": 72090,
+      "label": "reverse-empty-condition-17-pilot-fixtures",
+      "exit": 0,
+      "wall_seconds": 0.2521392079999991,
+      "cpu_seconds": 0.24747900000000023,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/fresh-build/target/debug/reuse-bridge",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reverse-empty-condition-17/codec.lsr",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reverse-empty-condition-17/scan.lsr"
+      ],
+      "pid": 72173,
+      "label": "reverse-empty-condition-17-consumer-extract",
+      "exit": 0,
+      "wall_seconds": 0.042386958000001584,
+      "cpu_seconds": 0.04055199999999859,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reverse-empty-condition-17-consumer-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reverse-empty-condition-17/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reverse-empty-condition-17/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+        "--route",
+        "reuse",
+        "--seed",
+        "17",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reverse-empty-condition-17-reuse.json"
+      ],
+      "pid": 72174,
+      "label": "reverse-empty-condition-17-reuse",
+      "exit": 0,
+      "wall_seconds": 0.19050704200000013,
+      "cpu_seconds": 0.18707300000000293,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reverse-empty-condition-17-consumer-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reverse-empty-condition-17/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reverse-empty-condition-17/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+        "--route",
+        "direct",
+        "--seed",
+        "17",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reverse-empty-condition-17-direct.json"
+      ],
+      "pid": 72179,
+      "label": "reverse-empty-condition-17-direct",
+      "exit": 0,
+      "wall_seconds": 0.7590595419999993,
+      "cpu_seconds": 0.7546250000000019,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "check",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17"
+      ],
+      "pid": 72334,
+      "label": "codec-rename-17-type-check",
+      "exit": 0,
+      "wall_seconds": 0.01952875000000276,
+      "cpu_seconds": 0.017598000000000447,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "test",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17"
+      ],
+      "pid": 72335,
+      "label": "codec-rename-17-pilot-fixtures",
+      "exit": 0,
+      "wall_seconds": 0.20117199999999968,
+      "cpu_seconds": 0.19917899999999356,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/fresh-build/target/debug/reuse-bridge",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17/codec.lsr",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17/scan.lsr"
+      ],
+      "pid": 72339,
+      "label": "codec-rename-17-consumer-extract",
+      "exit": 0,
+      "wall_seconds": 0.03533187500000068,
+      "cpu_seconds": 0.033409000000002465,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/bridge/extract.py",
+        "--complete",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17/codec.lsr"
+      ],
+      "pid": 72340,
+      "label": "codec-rename-17-library-extract",
+      "exit": 0,
+      "wall_seconds": 0.062406208000002295,
+      "cpu_seconds": 0.05947599999999631,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/proofs.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17-library.ir.json",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17-library.json",
+        "--seed",
+        "17",
+        "--timeout-ms",
+        "10000"
+      ],
+      "pid": 72342,
+      "label": "codec-rename-17-library-prove",
+      "exit": 0,
+      "wall_seconds": 13.571172292000004,
+      "cpu_seconds": 13.215528000000004,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17-consumer-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17-library.json",
+        "--route",
+        "direct",
+        "--seed",
+        "17",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17-direct.json"
+      ],
+      "pid": 74637,
+      "label": "codec-rename-17-direct",
+      "exit": 0,
+      "wall_seconds": 0.8702936669999985,
+      "cpu_seconds": 0.8336100000000024,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17-consumer-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17-library.json",
+        "--route",
+        "reuse",
+        "--seed",
+        "17",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17-reuse.json"
+      ],
+      "pid": 74774,
+      "label": "codec-rename-17-reuse",
+      "exit": 0,
+      "wall_seconds": 0.1763215419999966,
+      "cpu_seconds": 0.17289399999999322,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "check",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17"
+      ],
+      "pid": 74800,
+      "label": "codec-reassociate-17-type-check",
+      "exit": 0,
+      "wall_seconds": 0.02631641600000023,
+      "cpu_seconds": 0.02019900000000252,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "test",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17"
+      ],
+      "pid": 74802,
+      "label": "codec-reassociate-17-pilot-fixtures",
+      "exit": 0,
+      "wall_seconds": 0.2645270410000009,
+      "cpu_seconds": 0.25598199999999904,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/fresh-build/target/debug/reuse-bridge",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17/codec.lsr",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17/scan.lsr"
+      ],
+      "pid": 74896,
+      "label": "codec-reassociate-17-consumer-extract",
+      "exit": 0,
+      "wall_seconds": 0.05707091700000433,
+      "cpu_seconds": 0.046729999999996163,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/bridge/extract.py",
+        "--complete",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17/codec.lsr"
+      ],
+      "pid": 74898,
+      "label": "codec-reassociate-17-library-extract",
+      "exit": 0,
+      "wall_seconds": 0.07799220900000137,
+      "cpu_seconds": 0.07454700000000658,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/proofs.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17-library.ir.json",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17-library.json",
+        "--seed",
+        "17",
+        "--timeout-ms",
+        "10000"
+      ],
+      "pid": 74900,
+      "label": "codec-reassociate-17-library-prove",
+      "exit": 0,
+      "wall_seconds": 13.693271542000005,
+      "cpu_seconds": 13.480591,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17-consumer-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17-library.json",
+        "--route",
+        "reuse",
+        "--seed",
+        "17",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17-reuse.json"
+      ],
+      "pid": 77185,
+      "label": "codec-reassociate-17-reuse",
+      "exit": 0,
+      "wall_seconds": 0.2657086249999949,
+      "cpu_seconds": 0.2186969999999966,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17-consumer-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17-library.json",
+        "--route",
+        "direct",
+        "--seed",
+        "17",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17-direct.json"
+      ],
+      "pid": 77272,
+      "label": "codec-reassociate-17-direct",
+      "exit": 0,
+      "wall_seconds": 1.520476834,
+      "cpu_seconds": 1.3415820000000047,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "test",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-upper-value"
+      ],
+      "pid": 77480,
+      "label": "wrong-upper-value-pilot",
+      "exit": 1,
+      "wall_seconds": 0.04718270899999766,
+      "cpu_seconds": 0.038787999999996714,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/fresh-build/target/debug/reuse-bridge",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-upper-value/codec.lsr",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-upper-value/scan.lsr"
+      ],
+      "pid": 77511,
+      "label": "wrong-upper-value-extract",
+      "exit": 0,
+      "wall_seconds": 0.0501367909999999,
+      "cpu_seconds": 0.0433610000000062,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-upper-value-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-upper-value/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-upper-value/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+        "--route",
+        "direct",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-upper-value-direct.json"
+      ],
+      "pid": 77520,
+      "label": "wrong-upper-value-direct",
+      "exit": 2,
+      "wall_seconds": 0.18980283300000167,
+      "cpu_seconds": 0.18512399999999696,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-upper-value-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-upper-value/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-upper-value/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+        "--route",
+        "reuse",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-upper-value-reuse.json"
+      ],
+      "pid": 77579,
+      "label": "wrong-upper-value-reuse",
+      "exit": 2,
+      "wall_seconds": 0.18215475000000225,
+      "cpu_seconds": 0.17772700000000485,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "test",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-lower-max"
+      ],
+      "pid": 77621,
+      "label": "wrong-lower-max-pilot",
+      "exit": 1,
+      "wall_seconds": 0.025019000000000347,
+      "cpu_seconds": 0.022712000000001176,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/fresh-build/target/debug/reuse-bridge",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-lower-max/codec.lsr",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-lower-max/scan.lsr"
+      ],
+      "pid": 77622,
+      "label": "wrong-lower-max-extract",
+      "exit": 0,
+      "wall_seconds": 0.03799054200000285,
+      "cpu_seconds": 0.036063000000007506,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-lower-max-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-lower-max/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-lower-max/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+        "--route",
+        "direct",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-lower-max-direct.json"
+      ],
+      "pid": 77624,
+      "label": "wrong-lower-max-direct",
+      "exit": 2,
+      "wall_seconds": 0.25804758299999975,
+      "cpu_seconds": 0.2544239999999962,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-lower-max-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-lower-max/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-lower-max/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+        "--route",
+        "reuse",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-lower-max-reuse.json"
+      ],
+      "pid": 77627,
+      "label": "wrong-lower-max-reuse",
+      "exit": 2,
+      "wall_seconds": 0.15893720799999755,
+      "cpu_seconds": 0.1553610000000023,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "test",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-shadowed-lower"
+      ],
+      "pid": 77634,
+      "label": "wrong-shadowed-lower-pilot",
+      "exit": 1,
+      "wall_seconds": 0.025161959000001843,
+      "cpu_seconds": 0.022800000000002374,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/fresh-build/target/debug/reuse-bridge",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-shadowed-lower/codec.lsr",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-shadowed-lower/scan.lsr"
+      ],
+      "pid": 77641,
+      "label": "wrong-shadowed-lower-extract",
+      "exit": 2,
+      "wall_seconds": 0.03689583299999555,
+      "cpu_seconds": 0.0344949999999935,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "test",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-empty-suffix-condition"
+      ],
+      "pid": 77662,
+      "label": "wrong-empty-suffix-condition-pilot",
+      "exit": 1,
+      "wall_seconds": 0.034150709000002166,
+      "cpu_seconds": 0.031044999999996215,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/fresh-build/target/debug/reuse-bridge",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-empty-suffix-condition/codec.lsr",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-empty-suffix-condition/scan.lsr"
+      ],
+      "pid": 77679,
+      "label": "wrong-empty-suffix-condition-extract",
+      "exit": 0,
+      "wall_seconds": 0.03855154200000044,
+      "cpu_seconds": 0.036420000000004116,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-empty-suffix-condition-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-empty-suffix-condition/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-empty-suffix-condition/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+        "--route",
+        "direct",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-empty-suffix-condition-direct.json"
+      ],
+      "pid": 77682,
+      "label": "wrong-empty-suffix-condition-direct",
+      "exit": 2,
+      "wall_seconds": 0.49461724999999745,
+      "cpu_seconds": 0.4899460000000051,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-empty-suffix-condition-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-empty-suffix-condition/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-empty-suffix-condition/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+        "--route",
+        "reuse",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-empty-suffix-condition-reuse.json"
+      ],
+      "pid": 77786,
+      "label": "wrong-empty-suffix-condition-reuse",
+      "exit": 2,
+      "wall_seconds": 0.17013800000000145,
+      "cpu_seconds": 0.16692999999999447,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "test",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-short-circuit-write"
+      ],
+      "pid": 77788,
+      "label": "wrong-short-circuit-write-pilot",
+      "exit": 1,
+      "wall_seconds": 0.029749541999997575,
+      "cpu_seconds": 0.027258999999999034,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/fresh-build/target/debug/reuse-bridge",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-short-circuit-write/codec.lsr",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-short-circuit-write/scan.lsr"
+      ],
+      "pid": 77789,
+      "label": "wrong-short-circuit-write-extract",
+      "exit": 0,
+      "wall_seconds": 0.041844749999995656,
+      "cpu_seconds": 0.039051999999996756,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-short-circuit-write-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-short-circuit-write/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-short-circuit-write/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+        "--route",
+        "direct",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-short-circuit-write-direct.json"
+      ],
+      "pid": 77790,
+      "label": "wrong-short-circuit-write-direct",
+      "exit": 2,
+      "wall_seconds": 0.2909203749999989,
+      "cpu_seconds": 0.28571999999999553,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-short-circuit-write-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-short-circuit-write/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-short-circuit-write/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+        "--route",
+        "reuse",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-short-circuit-write-reuse.json"
+      ],
+      "pid": 77847,
+      "label": "wrong-short-circuit-write-reuse",
+      "exit": 2,
+      "wall_seconds": 0.19098012500000294,
+      "cpu_seconds": 0.18611399999999856,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "test",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-nested-return-operand"
+      ],
+      "pid": 77912,
+      "label": "wrong-nested-return-operand-pilot",
+      "exit": 1,
+      "wall_seconds": 0.03777987500000535,
+      "cpu_seconds": 0.03421799999999475,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/fresh-build/target/debug/reuse-bridge",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-nested-return-operand/codec.lsr",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-nested-return-operand/scan.lsr"
+      ],
+      "pid": 77942,
+      "label": "wrong-nested-return-operand-extract",
+      "exit": 2,
+      "wall_seconds": 0.04229087499999906,
+      "cpu_seconds": 0.04047899999999993,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "test",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-duplicate-some"
+      ],
+      "pid": 77947,
+      "label": "wrong-duplicate-some-pilot",
+      "exit": 1,
+      "wall_seconds": 0.034609375000002274,
+      "cpu_seconds": 0.03206900000000834,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/fresh-build/target/debug/reuse-bridge",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-duplicate-some/codec.lsr",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-duplicate-some/scan.lsr"
+      ],
+      "pid": 77949,
+      "label": "wrong-duplicate-some-extract",
+      "exit": 2,
+      "wall_seconds": 0.042005500000001916,
+      "cpu_seconds": 0.03987400000000019,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "test",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-duplicate-none"
+      ],
+      "pid": 77950,
+      "label": "wrong-duplicate-none-pilot",
+      "exit": 1,
+      "wall_seconds": 0.025767625000000294,
+      "cpu_seconds": 0.023455000000002446,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/fresh-build/target/debug/reuse-bridge",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-duplicate-none/codec.lsr",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-duplicate-none/scan.lsr"
+      ],
+      "pid": 77953,
+      "label": "wrong-duplicate-none-extract",
+      "exit": 2,
+      "wall_seconds": 0.03785454199999805,
+      "cpu_seconds": 0.03594300000000228,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "test",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-early-return"
+      ],
+      "pid": 77955,
+      "label": "unsupported-early-return-pilot",
+      "exit": 0,
+      "wall_seconds": 0.22120220800000112,
+      "cpu_seconds": 0.21787999999999696,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/fresh-build/target/debug/reuse-bridge",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-early-return/codec.lsr",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-early-return/scan.lsr"
+      ],
+      "pid": 77958,
+      "label": "unsupported-early-return-extract",
+      "exit": 2,
+      "wall_seconds": 0.038240541999996935,
+      "cpu_seconds": 0.036178000000002264,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "test",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-composite-collections"
+      ],
+      "pid": 77959,
+      "label": "unsupported-composite-collections-pilot",
+      "exit": 0,
+      "wall_seconds": 0.22577004200000061,
+      "cpu_seconds": 0.22333699999999057,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/fresh-build/target/debug/reuse-bridge",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-composite-collections/codec.lsr",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-composite-collections/scan.lsr"
+      ],
+      "pid": 77974,
+      "label": "unsupported-composite-collections-extract",
+      "exit": 0,
+      "wall_seconds": 0.04010545799999932,
+      "cpu_seconds": 0.038234999999994024,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-composite-collections-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-composite-collections/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-composite-collections/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+        "--route",
+        "direct",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-composite-collections-direct.json"
+      ],
+      "pid": 78008,
+      "label": "unsupported-composite-collections-direct",
+      "exit": 2,
+      "wall_seconds": 0.16549158400000152,
+      "cpu_seconds": 0.16257800000000389,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-composite-collections-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-composite-collections/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-composite-collections/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+        "--route",
+        "reuse",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-composite-collections-reuse.json"
+      ],
+      "pid": 78031,
+      "label": "unsupported-composite-collections-reuse",
+      "exit": 2,
+      "wall_seconds": 0.1762344169999963,
+      "cpu_seconds": 0.171279999999999,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "test",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-suffix-effect"
+      ],
+      "pid": 78113,
+      "label": "unsupported-suffix-effect-pilot",
+      "exit": 0,
+      "wall_seconds": 0.23236170900000275,
+      "cpu_seconds": 0.22821100000000127,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/fresh-build/target/debug/reuse-bridge",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-suffix-effect/codec.lsr",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-suffix-effect/scan.lsr"
+      ],
+      "pid": 78118,
+      "label": "unsupported-suffix-effect-extract",
+      "exit": 0,
+      "wall_seconds": 0.03827275000000441,
+      "cpu_seconds": 0.03641500000000786,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-suffix-effect-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-suffix-effect/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-suffix-effect/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+        "--route",
+        "direct",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-suffix-effect-direct.json"
+      ],
+      "pid": 78119,
+      "label": "unsupported-suffix-effect-direct",
+      "exit": 2,
+      "wall_seconds": 0.35908379199999985,
+      "cpu_seconds": 0.3228280000000052,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-suffix-effect-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-suffix-effect/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-suffix-effect/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+        "--route",
+        "reuse",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-suffix-effect-reuse.json"
+      ],
+      "pid": 78155,
+      "label": "unsupported-suffix-effect-reuse",
+      "exit": 2,
+      "wall_seconds": 0.2887080419999961,
+      "cpu_seconds": 0.26426599999999745,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "test",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-extra-effect"
+      ],
+      "pid": 78255,
+      "label": "unsupported-extra-effect-pilot",
+      "exit": 0,
+      "wall_seconds": 0.2951467079999972,
+      "cpu_seconds": 0.2891539999999919,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/fresh-build/target/debug/reuse-bridge",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-extra-effect/codec.lsr",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-extra-effect/scan.lsr"
+      ],
+      "pid": 78305,
+      "label": "unsupported-extra-effect-extract",
+      "exit": 0,
+      "wall_seconds": 0.05339779199999839,
+      "cpu_seconds": 0.049371000000001164,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-extra-effect-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-extra-effect/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-extra-effect/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+        "--route",
+        "direct",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-extra-effect-direct.json"
+      ],
+      "pid": 78309,
+      "label": "unsupported-extra-effect-direct",
+      "exit": 2,
+      "wall_seconds": 0.2358453749999967,
+      "cpu_seconds": 0.22956000000001087,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-extra-effect-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-extra-effect/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-extra-effect/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+        "--route",
+        "reuse",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/unsupported-extra-effect-reuse.json"
+      ],
+      "pid": 78318,
+      "label": "unsupported-extra-effect-reuse",
+      "exit": 2,
+      "wall_seconds": 0.21433241699999428,
+      "cpu_seconds": 0.20812199999999592,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/fresh-build/target/debug/reuse-bridge",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17/codec.lsr",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17/scan.lsr"
+      ],
+      "pid": 78372,
+      "label": "stale-consumer-original-extract",
+      "exit": 0,
+      "wall_seconds": 0.04442604199999778,
+      "cpu_seconds": 0.04147199999999973,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/stale-consumer-original-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/wrong-upper-value/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+        "--route",
+        "reuse",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/stale-consumer.json"
+      ],
+      "pid": 78385,
+      "label": "stale-consumer-reject",
+      "exit": 2,
+      "wall_seconds": 0.0919922500000041,
+      "cpu_seconds": 0.08884500000000184,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/stale-consumer-original-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/stale-library-tool-manifest-input.json",
+        "--route",
+        "reuse",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/stale-library-tool-manifest.json"
+      ],
+      "pid": 78395,
+      "label": "stale-library-tool-manifest",
+      "exit": 2,
+      "wall_seconds": 0.10240854199999205,
+      "cpu_seconds": 0.09817099999999002,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/stale-consumer-original-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/missing-library-order-query-input.json",
+        "--route",
+        "reuse",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/missing-library-order-query.json"
+      ],
+      "pid": 78470,
+      "label": "missing-library-order-query",
+      "exit": 2,
+      "wall_seconds": 0.10525212500000691,
+      "cpu_seconds": 0.10313299999999881,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/stale-consumer-original-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/stale-library-query-artifact-input.json",
+        "--route",
+        "reuse",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/stale-library-query-artifact.json"
+      ],
+      "pid": 78479,
+      "label": "stale-library-query-artifact",
+      "exit": 2,
+      "wall_seconds": 0.09977499999999395,
+      "cpu_seconds": 0.09665900000000249,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/fresh-build/target/debug/reuse-bridge",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17/codec.lsr",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17/scan.lsr"
+      ],
+      "pid": 78482,
+      "label": "stale-library-new-source-extract",
+      "exit": 0,
+      "wall_seconds": 0.03818479100000616,
+      "cpu_seconds": 0.03608799999998835,
+      "children_maxrss_highwater": 537444352
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17-library.ir.json",
+        "--consumer-ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/stale-library-new-source-extract.ir.json",
+        "--source",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17/scan.lsr",
+        "--codec",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17/codec.lsr",
+        "--library",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+        "--route",
+        "reuse",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/stale-library-source.json"
+      ],
+      "pid": 78483,
+      "label": "stale-library-source-reject",
+      "exit": 2,
+      "wall_seconds": 0.0817844999999977,
+      "cpu_seconds": 0.07861499999999433,
+      "children_maxrss_highwater": 537444352
+    }
+  ],
+  "trials": [
+    {
+      "name": "baseline",
+      "seed": 17,
+      "library_cache_hit": false,
+      "shared_caller_maintenance_seconds": 0.8086495410000003,
+      "source_sha256": "f7b10593589d6dc82c01fe67edd7c0891d3d82461f311900ca58f2314c5b6547",
+      "codec_sha256": "9e6e43c8ec5e672a0d8d613ffc8f2aa4ce206fdffe0b71df6f0e14f65213f124",
+      "routes": {
+        "direct": {
+          "process": {
+            "command": [
+              "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+              "--ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+              "--consumer-ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-consumer-extract.ir.json",
+              "--source",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17/scan.lsr",
+              "--codec",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17/codec.lsr",
+              "--library",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+              "--route",
+              "direct",
+              "--seed",
+              "17",
+              "--output",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-direct.json"
+            ],
+            "pid": 70992,
+            "label": "baseline-17-direct",
+            "exit": 0,
+            "wall_seconds": 0.8919253749999996,
+            "cpu_seconds": 0.8469440000000008,
+            "children_maxrss_highwater": 537444352
+          },
+          "all_proved": true,
+          "proof_wall_seconds": 0.758980709,
+          "caller_query_seconds": 0.493829041,
+          "query_bytes": 49962
+        },
+        "reuse": {
+          "process": {
+            "command": [
+              "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+              "--ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+              "--consumer-ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-consumer-extract.ir.json",
+              "--source",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17/scan.lsr",
+              "--codec",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17/codec.lsr",
+              "--library",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+              "--route",
+              "reuse",
+              "--seed",
+              "17",
+              "--output",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-reuse.json"
+            ],
+            "pid": 71110,
+            "label": "baseline-17-reuse",
+            "exit": 0,
+            "wall_seconds": 0.18064954099999753,
+            "cpu_seconds": 0.17664199999999708,
+            "children_maxrss_highwater": 537444352
+          },
+          "all_proved": true,
+          "proof_wall_seconds": 0.102395958,
+          "caller_query_seconds": 0.007785209000000015,
+          "query_bytes": 21522
+        }
+      }
+    },
+    {
+      "name": "baseline",
+      "seed": 29,
+      "library_cache_hit": true,
+      "shared_caller_maintenance_seconds": 0.2902311659999981,
+      "source_sha256": "f7b10593589d6dc82c01fe67edd7c0891d3d82461f311900ca58f2314c5b6547",
+      "codec_sha256": "9e6e43c8ec5e672a0d8d613ffc8f2aa4ce206fdffe0b71df6f0e14f65213f124",
+      "routes": {
+        "reuse": {
+          "process": {
+            "command": [
+              "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+              "--ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+              "--consumer-ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-29-consumer-extract.ir.json",
+              "--source",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-29/scan.lsr",
+              "--codec",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-29/codec.lsr",
+              "--library",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+              "--route",
+              "reuse",
+              "--seed",
+              "29",
+              "--output",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-29-reuse.json"
+            ],
+            "pid": 71244,
+            "label": "baseline-29-reuse",
+            "exit": 0,
+            "wall_seconds": 0.15296299999999974,
+            "cpu_seconds": 0.15007500000000085,
+            "children_maxrss_highwater": 537444352
+          },
+          "all_proved": true,
+          "proof_wall_seconds": 0.086086209,
+          "caller_query_seconds": 0.006569832999999997,
+          "query_bytes": 21522
+        },
+        "direct": {
+          "process": {
+            "command": [
+              "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+              "--ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+              "--consumer-ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-29-consumer-extract.ir.json",
+              "--source",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-29/scan.lsr",
+              "--codec",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-29/codec.lsr",
+              "--library",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+              "--route",
+              "direct",
+              "--seed",
+              "29",
+              "--output",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-29-direct.json"
+            ],
+            "pid": 71247,
+            "label": "baseline-29-direct",
+            "exit": 0,
+            "wall_seconds": 0.6780007089999991,
+            "cpu_seconds": 0.672571,
+            "children_maxrss_highwater": 537444352
+          },
+          "all_proved": true,
+          "proof_wall_seconds": 0.610134166,
+          "caller_query_seconds": 0.42161166699999997,
+          "query_bytes": 49950
+        }
+      }
+    },
+    {
+      "name": "baseline",
+      "seed": 43,
+      "library_cache_hit": true,
+      "shared_caller_maintenance_seconds": 0.26195895900000465,
+      "source_sha256": "f7b10593589d6dc82c01fe67edd7c0891d3d82461f311900ca58f2314c5b6547",
+      "codec_sha256": "9e6e43c8ec5e672a0d8d613ffc8f2aa4ce206fdffe0b71df6f0e14f65213f124",
+      "routes": {
+        "direct": {
+          "process": {
+            "command": [
+              "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+              "--ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+              "--consumer-ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-43-consumer-extract.ir.json",
+              "--source",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-43/scan.lsr",
+              "--codec",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-43/codec.lsr",
+              "--library",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+              "--route",
+              "direct",
+              "--seed",
+              "43",
+              "--output",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-43-direct.json"
+            ],
+            "pid": 71408,
+            "label": "baseline-43-direct",
+            "exit": 0,
+            "wall_seconds": 0.718911165999998,
+            "cpu_seconds": 0.7145560000000031,
+            "children_maxrss_highwater": 537444352
+          },
+          "all_proved": true,
+          "proof_wall_seconds": 0.6491226670000001,
+          "caller_query_seconds": 0.451676833,
+          "query_bytes": 49937
+        },
+        "reuse": {
+          "process": {
+            "command": [
+              "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+              "--ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+              "--consumer-ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-43-consumer-extract.ir.json",
+              "--source",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-43/scan.lsr",
+              "--codec",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-43/codec.lsr",
+              "--library",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+              "--route",
+              "reuse",
+              "--seed",
+              "43",
+              "--output",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-43-reuse.json"
+            ],
+            "pid": 71522,
+            "label": "baseline-43-reuse",
+            "exit": 0,
+            "wall_seconds": 0.17533987500000237,
+            "cpu_seconds": 0.17026299999999872,
+            "children_maxrss_highwater": 537444352
+          },
+          "all_proved": true,
+          "proof_wall_seconds": 0.09163720899999998,
+          "caller_query_seconds": 0.007214958000000021,
+          "query_bytes": 21522
+        }
+      }
+    },
+    {
+      "name": "rename",
+      "seed": 17,
+      "library_cache_hit": true,
+      "shared_caller_maintenance_seconds": 0.2656321669999926,
+      "source_sha256": "7ef25bc01fcfb9ef99db6f06bea7fc693667e0b0e26cb058e2f1a32595228b15",
+      "codec_sha256": "9e6e43c8ec5e672a0d8d613ffc8f2aa4ce206fdffe0b71df6f0e14f65213f124",
+      "routes": {
+        "reuse": {
+          "process": {
+            "command": [
+              "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+              "--ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+              "--consumer-ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/rename-17-consumer-extract.ir.json",
+              "--source",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/rename-17/scan.lsr",
+              "--codec",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/rename-17/codec.lsr",
+              "--library",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+              "--route",
+              "reuse",
+              "--seed",
+              "17",
+              "--output",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/rename-17-reuse.json"
+            ],
+            "pid": 71591,
+            "label": "rename-17-reuse",
+            "exit": 0,
+            "wall_seconds": 0.1669433749999989,
+            "cpu_seconds": 0.1630999999999998,
+            "children_maxrss_highwater": 537444352
+          },
+          "all_proved": true,
+          "proof_wall_seconds": 0.097667583,
+          "caller_query_seconds": 0.008366000999999984,
+          "query_bytes": 21522
+        },
+        "direct": {
+          "process": {
+            "command": [
+              "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+              "--ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+              "--consumer-ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/rename-17-consumer-extract.ir.json",
+              "--source",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/rename-17/scan.lsr",
+              "--codec",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/rename-17/codec.lsr",
+              "--library",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+              "--route",
+              "direct",
+              "--seed",
+              "17",
+              "--output",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/rename-17-direct.json"
+            ],
+            "pid": 71593,
+            "label": "rename-17-direct",
+            "exit": 0,
+            "wall_seconds": 0.7796172500000011,
+            "cpu_seconds": 0.7733779999999966,
+            "children_maxrss_highwater": 537444352
+          },
+          "all_proved": true,
+          "proof_wall_seconds": 0.70299675,
+          "caller_query_seconds": 0.48597383299999997,
+          "query_bytes": 49962
+        }
+      }
+    },
+    {
+      "name": "reorder-independent-bounds",
+      "seed": 17,
+      "library_cache_hit": true,
+      "shared_caller_maintenance_seconds": 0.2708076249999998,
+      "source_sha256": "079691d73b7e2a95c0bdb4f3779127ca2233d5e5f8b3018a6df70ac65680fc88",
+      "codec_sha256": "9e6e43c8ec5e672a0d8d613ffc8f2aa4ce206fdffe0b71df6f0e14f65213f124",
+      "routes": {
+        "direct": {
+          "process": {
+            "command": [
+              "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+              "--ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+              "--consumer-ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reorder-independent-bounds-17-consumer-extract.ir.json",
+              "--source",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reorder-independent-bounds-17/scan.lsr",
+              "--codec",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reorder-independent-bounds-17/codec.lsr",
+              "--library",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+              "--route",
+              "direct",
+              "--seed",
+              "17",
+              "--output",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reorder-independent-bounds-17-direct.json"
+            ],
+            "pid": 71768,
+            "label": "reorder-independent-bounds-17-direct",
+            "exit": 0,
+            "wall_seconds": 0.9910293330000002,
+            "cpu_seconds": 0.950362999999999,
+            "children_maxrss_highwater": 537444352
+          },
+          "all_proved": true,
+          "proof_wall_seconds": 0.901880792,
+          "caller_query_seconds": 0.651528957,
+          "query_bytes": 49962
+        },
+        "reuse": {
+          "process": {
+            "command": [
+              "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+              "--ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+              "--consumer-ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reorder-independent-bounds-17-consumer-extract.ir.json",
+              "--source",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reorder-independent-bounds-17/scan.lsr",
+              "--codec",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reorder-independent-bounds-17/codec.lsr",
+              "--library",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+              "--route",
+              "reuse",
+              "--seed",
+              "17",
+              "--output",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reorder-independent-bounds-17-reuse.json"
+            ],
+            "pid": 72013,
+            "label": "reorder-independent-bounds-17-reuse",
+            "exit": 0,
+            "wall_seconds": 0.23310075000000197,
+            "cpu_seconds": 0.22274700000000158,
+            "children_maxrss_highwater": 537444352
+          },
+          "all_proved": true,
+          "proof_wall_seconds": 0.138987208,
+          "caller_query_seconds": 0.010387750000000001,
+          "query_bytes": 21522
+        }
+      }
+    },
+    {
+      "name": "reverse-empty-condition",
+      "seed": 17,
+      "library_cache_hit": true,
+      "shared_caller_maintenance_seconds": 0.31933133300000094,
+      "source_sha256": "85d30311da2627d3f5486f60c3912b923b39f23799971451194aecf9ed387175",
+      "codec_sha256": "9e6e43c8ec5e672a0d8d613ffc8f2aa4ce206fdffe0b71df6f0e14f65213f124",
+      "routes": {
+        "reuse": {
+          "process": {
+            "command": [
+              "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+              "--ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+              "--consumer-ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reverse-empty-condition-17-consumer-extract.ir.json",
+              "--source",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reverse-empty-condition-17/scan.lsr",
+              "--codec",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reverse-empty-condition-17/codec.lsr",
+              "--library",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+              "--route",
+              "reuse",
+              "--seed",
+              "17",
+              "--output",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reverse-empty-condition-17-reuse.json"
+            ],
+            "pid": 72174,
+            "label": "reverse-empty-condition-17-reuse",
+            "exit": 0,
+            "wall_seconds": 0.19050704200000013,
+            "cpu_seconds": 0.18707300000000293,
+            "children_maxrss_highwater": 537444352
+          },
+          "all_proved": true,
+          "proof_wall_seconds": 0.11073108300000001,
+          "caller_query_seconds": 0.007806541999999972,
+          "query_bytes": 21522
+        },
+        "direct": {
+          "process": {
+            "command": [
+              "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+              "--ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.ir.json",
+              "--consumer-ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reverse-empty-condition-17-consumer-extract.ir.json",
+              "--source",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reverse-empty-condition-17/scan.lsr",
+              "--codec",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reverse-empty-condition-17/codec.lsr",
+              "--library",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/baseline-17-library.json",
+              "--route",
+              "direct",
+              "--seed",
+              "17",
+              "--output",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/reverse-empty-condition-17-direct.json"
+            ],
+            "pid": 72179,
+            "label": "reverse-empty-condition-17-direct",
+            "exit": 0,
+            "wall_seconds": 0.7590595419999993,
+            "cpu_seconds": 0.7546250000000019,
+            "children_maxrss_highwater": 537444352
+          },
+          "all_proved": true,
+          "proof_wall_seconds": 0.686114708,
+          "caller_query_seconds": 0.4801057489999999,
+          "query_bytes": 49928
+        }
+      }
+    },
+    {
+      "name": "codec-rename",
+      "seed": 17,
+      "library_cache_hit": false,
+      "shared_caller_maintenance_seconds": 0.2560326250000031,
+      "source_sha256": "f7b10593589d6dc82c01fe67edd7c0891d3d82461f311900ca58f2314c5b6547",
+      "codec_sha256": "7a41caccefa7d3544530f81783363a9a659d0fbb0567b4092c12d3dc859879a6",
+      "routes": {
+        "direct": {
+          "process": {
+            "command": [
+              "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+              "--ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17-library.ir.json",
+              "--consumer-ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17-consumer-extract.ir.json",
+              "--source",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17/scan.lsr",
+              "--codec",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17/codec.lsr",
+              "--library",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17-library.json",
+              "--route",
+              "direct",
+              "--seed",
+              "17",
+              "--output",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17-direct.json"
+            ],
+            "pid": 74637,
+            "label": "codec-rename-17-direct",
+            "exit": 0,
+            "wall_seconds": 0.8702936669999985,
+            "cpu_seconds": 0.8336100000000024,
+            "children_maxrss_highwater": 537444352
+          },
+          "all_proved": true,
+          "proof_wall_seconds": 0.7304167909999999,
+          "caller_query_seconds": 0.484794167,
+          "query_bytes": 49962
+        },
+        "reuse": {
+          "process": {
+            "command": [
+              "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+              "--ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17-library.ir.json",
+              "--consumer-ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17-consumer-extract.ir.json",
+              "--source",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17/scan.lsr",
+              "--codec",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17/codec.lsr",
+              "--library",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17-library.json",
+              "--route",
+              "reuse",
+              "--seed",
+              "17",
+              "--output",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-rename-17-reuse.json"
+            ],
+            "pid": 74774,
+            "label": "codec-rename-17-reuse",
+            "exit": 0,
+            "wall_seconds": 0.1763215419999966,
+            "cpu_seconds": 0.17289399999999322,
+            "children_maxrss_highwater": 537444352
+          },
+          "all_proved": true,
+          "proof_wall_seconds": 0.101783334,
+          "caller_query_seconds": 0.007437083000000011,
+          "query_bytes": 21522
+        }
+      }
+    },
+    {
+      "name": "codec-reassociate",
+      "seed": 17,
+      "library_cache_hit": false,
+      "shared_caller_maintenance_seconds": 0.34791437400000547,
+      "source_sha256": "f7b10593589d6dc82c01fe67edd7c0891d3d82461f311900ca58f2314c5b6547",
+      "codec_sha256": "3bf7034dd6d507f43d672fcfd161e547146027509a9839c31b4a3bf882adb20e",
+      "routes": {
+        "reuse": {
+          "process": {
+            "command": [
+              "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+              "--ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17-library.ir.json",
+              "--consumer-ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17-consumer-extract.ir.json",
+              "--source",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17/scan.lsr",
+              "--codec",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17/codec.lsr",
+              "--library",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17-library.json",
+              "--route",
+              "reuse",
+              "--seed",
+              "17",
+              "--output",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17-reuse.json"
+            ],
+            "pid": 77185,
+            "label": "codec-reassociate-17-reuse",
+            "exit": 0,
+            "wall_seconds": 0.2657086249999949,
+            "cpu_seconds": 0.2186969999999966,
+            "children_maxrss_highwater": 537444352
+          },
+          "all_proved": true,
+          "proof_wall_seconds": 0.157960041,
+          "caller_query_seconds": 0.011024251000000013,
+          "query_bytes": 21522
+        },
+        "direct": {
+          "process": {
+            "command": [
+              "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py",
+              "--ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17-library.ir.json",
+              "--consumer-ir",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17-consumer-extract.ir.json",
+              "--source",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17/scan.lsr",
+              "--codec",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17/codec.lsr",
+              "--library",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17-library.json",
+              "--route",
+              "direct",
+              "--seed",
+              "17",
+              "--output",
+              "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/final-reviewed-3/codec-reassociate-17-direct.json"
+            ],
+            "pid": 77272,
+            "label": "codec-reassociate-17-direct",
+            "exit": 0,
+            "wall_seconds": 1.520476834,
+            "cpu_seconds": 1.3415820000000047,
+            "children_maxrss_highwater": 537444352
+          },
+          "all_proved": true,
+          "proof_wall_seconds": 1.329596375,
+          "caller_query_seconds": 0.8365069999999999,
+          "query_bytes": 49985
+        }
+      }
+    }
+  ],
+  "controls": {
+    "wrong-upper-value": {
+      "pilot_detected": true,
+      "extraction_exit": 0,
+      "routes": {
+        "direct": {
+          "exit": 2,
+          "all_proved": false,
+          "status": null,
+          "queries": {
+            "structure.arbitrary-prefix-and-suffix": "proved",
+            "structure.prefix-shorter-than-atom": "proved",
+            "structure.atom-below-prefix-end": "proved",
+            "structure.suffix-loop-capacity": "proved",
+            "structure.suffix-loop-termination": "proved",
+            "structure.suffix-loop-invariant-entry": "proved",
+            "structure.suffix-loop-invariant-step": "proved",
+            "structure.suffix-loop-exact-exit": "proved",
+            "consumer.interval-exists-iff": "counterexample",
+            "consumer.byte-membership-iff": "counterexample"
+          }
+        },
+        "reuse": {
+          "exit": 2,
+          "all_proved": false,
+          "status": null,
+          "queries": {
+            "structure.arbitrary-prefix-and-suffix": "proved",
+            "structure.prefix-shorter-than-atom": "proved",
+            "structure.atom-below-prefix-end": "proved",
+            "structure.suffix-loop-capacity": "proved",
+            "structure.suffix-loop-termination": "proved",
+            "structure.suffix-loop-invariant-entry": "proved",
+            "structure.suffix-loop-invariant-step": "proved",
+            "structure.suffix-loop-exact-exit": "proved",
+            "consumer.interval-exists-iff": "counterexample",
+            "consumer.byte-membership-iff": "counterexample"
+          }
+        }
+      },
+      "classification": "semantic defect",
+      "detected": true
+    },
+    "wrong-lower-max": {
+      "pilot_detected": true,
+      "extraction_exit": 0,
+      "routes": {
+        "direct": {
+          "exit": 2,
+          "all_proved": false,
+          "status": null,
+          "queries": {
+            "structure.arbitrary-prefix-and-suffix": "proved",
+            "structure.prefix-shorter-than-atom": "proved",
+            "structure.atom-below-prefix-end": "proved",
+            "structure.suffix-loop-capacity": "proved",
+            "structure.suffix-loop-termination": "proved",
+            "structure.suffix-loop-invariant-entry": "proved",
+            "structure.suffix-loop-invariant-step": "proved",
+            "structure.suffix-loop-exact-exit": "proved",
+            "consumer.interval-exists-iff": "counterexample",
+            "consumer.byte-membership-iff": "counterexample"
+          }
+        },
+        "reuse": {
+          "exit": 2,
+          "all_proved": false,
+          "status": null,
+          "queries": {
+            "structure.arbitrary-prefix-and-suffix": "proved",
+            "structure.prefix-shorter-than-atom": "proved",
+            "structure.atom-below-prefix-end": "proved",
+            "structure.suffix-loop-capacity": "proved",
+            "structure.suffix-loop-termination": "proved",
+            "structure.suffix-loop-invariant-entry": "proved",
+            "structure.suffix-loop-invariant-step": "proved",
+            "structure.suffix-loop-exact-exit": "proved",
+            "consumer.interval-exists-iff": "counterexample",
+            "consumer.byte-membership-iff": "counterexample"
+          }
+        }
+      },
+      "classification": "semantic defect",
+      "detected": true
+    },
+    "wrong-shadowed-lower": {
+      "pilot_detected": true,
+      "extraction_exit": 2,
+      "routes": {},
+      "classification": "semantic defect",
+      "detected": true
+    },
+    "wrong-empty-suffix-condition": {
+      "pilot_detected": true,
+      "extraction_exit": 0,
+      "routes": {
+        "direct": {
+          "exit": 2,
+          "all_proved": false,
+          "status": null,
+          "queries": {
+            "structure.arbitrary-prefix-and-suffix": "proved",
+            "structure.prefix-shorter-than-atom": "proved",
+            "structure.atom-below-prefix-end": "proved",
+            "structure.suffix-loop-capacity": "proved",
+            "structure.suffix-loop-termination": "proved",
+            "structure.suffix-loop-invariant-entry": "proved",
+            "structure.suffix-loop-invariant-step": "proved",
+            "structure.suffix-loop-exact-exit": "proved",
+            "consumer.interval-exists-iff": "proved",
+            "consumer.byte-membership-iff": "counterexample"
+          }
+        },
+        "reuse": {
+          "exit": 2,
+          "all_proved": false,
+          "status": null,
+          "queries": {
+            "structure.arbitrary-prefix-and-suffix": "proved",
+            "structure.prefix-shorter-than-atom": "proved",
+            "structure.atom-below-prefix-end": "proved",
+            "structure.suffix-loop-capacity": "proved",
+            "structure.suffix-loop-termination": "proved",
+            "structure.suffix-loop-invariant-entry": "proved",
+            "structure.suffix-loop-invariant-step": "proved",
+            "structure.suffix-loop-exact-exit": "proved",
+            "consumer.interval-exists-iff": "proved",
+            "consumer.byte-membership-iff": "counterexample"
+          }
+        }
+      },
+      "classification": "semantic defect",
+      "detected": true
+    },
+    "wrong-short-circuit-write": {
+      "pilot_detected": true,
+      "extraction_exit": 0,
+      "routes": {
+        "direct": {
+          "exit": 2,
+          "all_proved": false,
+          "status": null,
+          "queries": {
+            "structure.arbitrary-prefix-and-suffix": "proved",
+            "structure.prefix-shorter-than-atom": "proved",
+            "structure.atom-below-prefix-end": "proved",
+            "structure.suffix-loop-capacity": "proved",
+            "structure.suffix-loop-termination": "proved",
+            "structure.suffix-loop-invariant-entry": "proved",
+            "structure.suffix-loop-invariant-step": "proved",
+            "structure.suffix-loop-exact-exit": "proved",
+            "consumer.interval-exists-iff": "counterexample",
+            "consumer.byte-membership-iff": "counterexample"
+          }
+        },
+        "reuse": {
+          "exit": 2,
+          "all_proved": false,
+          "status": null,
+          "queries": {
+            "structure.arbitrary-prefix-and-suffix": "proved",
+            "structure.prefix-shorter-than-atom": "proved",
+            "structure.atom-below-prefix-end": "proved",
+            "structure.suffix-loop-capacity": "proved",
+            "structure.suffix-loop-termination": "proved",
+            "structure.suffix-loop-invariant-entry": "proved",
+            "structure.suffix-loop-invariant-step": "proved",
+            "structure.suffix-loop-exact-exit": "proved",
+            "consumer.interval-exists-iff": "counterexample",
+            "consumer.byte-membership-iff": "counterexample"
+          }
+        }
+      },
+      "classification": "semantic defect",
+      "detected": true
+    },
+    "wrong-nested-return-operand": {
+      "pilot_detected": true,
+      "extraction_exit": 2,
+      "routes": {},
+      "classification": "semantic defect",
+      "detected": true
+    },
+    "wrong-duplicate-some": {
+      "pilot_detected": true,
+      "extraction_exit": 2,
+      "routes": {},
+      "classification": "semantic defect",
+      "detected": true
+    },
+    "wrong-duplicate-none": {
+      "pilot_detected": true,
+      "extraction_exit": 2,
+      "routes": {},
+      "classification": "semantic defect",
+      "detected": true
+    },
+    "unsupported-early-return": {
+      "pilot_detected": false,
+      "extraction_exit": 2,
+      "routes": {},
+      "classification": "unsupported edit; fixtures may preserve claimed behavior",
+      "detected": true
+    },
+    "unsupported-composite-collections": {
+      "pilot_detected": false,
+      "extraction_exit": 0,
+      "routes": {
+        "direct": {
+          "exit": 2,
+          "all_proved": false,
+          "status": "binding-or-fragment-rejected",
+          "queries": {}
+        },
+        "reuse": {
+          "exit": 2,
+          "all_proved": false,
+          "status": "binding-or-fragment-rejected",
+          "queries": {}
+        }
+      },
+      "classification": "unsupported edit; fixtures may preserve claimed behavior",
+      "detected": true
+    },
+    "unsupported-suffix-effect": {
+      "pilot_detected": false,
+      "extraction_exit": 0,
+      "routes": {
+        "direct": {
+          "exit": 2,
+          "all_proved": false,
+          "status": "binding-or-fragment-rejected",
+          "queries": {}
+        },
+        "reuse": {
+          "exit": 2,
+          "all_proved": false,
+          "status": "binding-or-fragment-rejected",
+          "queries": {}
+        }
+      },
+      "classification": "unsupported edit; fixtures may preserve claimed behavior",
+      "detected": true
+    },
+    "unsupported-extra-effect": {
+      "pilot_detected": false,
+      "extraction_exit": 0,
+      "routes": {
+        "direct": {
+          "exit": 2,
+          "all_proved": false,
+          "status": "binding-or-fragment-rejected",
+          "queries": {}
+        },
+        "reuse": {
+          "exit": 2,
+          "all_proved": false,
+          "status": "binding-or-fragment-rejected",
+          "queries": {}
+        }
+      },
+      "classification": "unsupported edit; fixtures may preserve claimed behavior",
+      "detected": true
+    },
+    "stale-consumer": {
+      "detected": true,
+      "status": "binding-or-fragment-rejected"
+    },
+    "stale-library-tool-manifest": {
+      "detected": true,
+      "status": "binding-or-fragment-rejected",
+      "error": "library tool dependency binding mismatch"
+    },
+    "missing-library-order-query": {
+      "detected": true,
+      "status": "binding-or-fragment-rejected",
+      "error": "library query dependency missing or unproved"
+    },
+    "stale-library-query-artifact": {
+      "detected": true,
+      "status": "binding-or-fragment-rejected",
+      "error": "library query artifact binding mismatch"
+    },
+    "stale-library-source": {
+      "detected": true,
+      "status": "binding-or-fragment-rejected",
+      "error": "library report binding mismatch"
+    }
+  },
+  "unmeasured": [
+    "human hours",
+    "per-route authoring effort",
+    "per-route model calls/tokens",
+    "hardware-cold filesystem state"
+  ],
+  "timing_labels": "fresh-build means a new target directory; fresh-process means Python restarted; warm means same machine and build artifacts, not a persistent solver",
+  "cost_scope": "automated wall/CPU/RSS/logs, fresh build, type/Pilot checks, actual-source fixtures, extraction, full library proving, caller proving, controls; engineering/review labor reported separately",
+  "inputs_before": {
+    "/Users/ccheever/projects/laser/Cargo.lock": "53d39358778adc0785afaf87d96c551c14912c7f39243de42e244dc237913533",
+    "/Users/ccheever/projects/laser/Cargo.toml": "4ed8d7669d5e5bc65f751b82e123aa0b58fe8b6060536de2d0463e6ef3ab5636",
+    "/Users/ccheever/projects/laser/crates/laser-cli/Cargo.toml": "578387bae49e3630ff1e44d739ba8426cc3674444d795ed9dcdb9937d0ab10d9",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/args.rs": "cccde81f5f2c078e513bf0ca9c99d53c59f35f946d89a15639c8321fd1d8db7a",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/commands.rs": "209cfe16ab59a2d34e150f985c6531ab10582f046d927a00a7d6b955a25ebb77",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/conformance.rs": "045bd4ebd9fac9eaf92248e8cd92685a4d4b27dab2e7b341191ab466293a621a",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/context.rs": "e8d5b65d635718d7b4a32792f9e630379c872eb81f3a44d054485b38b85a7591",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/divergences.rs": "c461fa64e0845350a511841c8d1bcfab6d4570d1a85599dca66b96160a0246dd",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/format.rs": "e1b101eaa5129d268eeeaa371abb80b3d72e37f286f140f3d60bf7a96039bc5a",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/format_read.rs": "707312b82c411c458ae5b113f732338348c37b41eb26d11ecb3bd00adce51152",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/input.rs": "92c61ea5a4a67be3d1c289d58bd263465e1e15ed95af78b73f2b14bccbc3f426",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/interface.rs": "e70077f9dc8903fa8e7a0c28dbb856a0147d89521a6d1a177e064a506b60c9e4",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/lib.rs": "995845458dbd71171e5599ed95213bcd337f41c0ec9954460ac5ea0ffe785fe7",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/main.rs": "148ff36044bcb0b0cf1e99e050c080fe353a805344248240bb84bc4414c0307c",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/nodes.rs": "9a2bdf89d7e8aff88796d4df62bd6328cfa4b0c3c83e9124fd4a170d6f943f1e",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/obligations.rs": "41a7dee3aaafc63fee2d870f222d81a57ea7bace9a336eaf92889f8e29296d11",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/output.rs": "6058be6465aa3cc43eaba42f9e109c91ee57d22ef9f6065f7a7130ef14e89318",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/query.rs": "3bc0fd93f549038016801811a5596223b659b480caafbcde4b51b11c491524a3",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/query_support.rs": "59cc41ebdcd6cf09d0bd3430dfdc859f353bd57bbb1bb98facb26b204ef79d23",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/review_tests.rs": "7197b9f4e175220b2b629cd5cfc1af485f07cb7ddfa1f75db566ed1c6c41ec9d",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/session.rs": "7993b6e06761ba59fca8e844dee74a6dc6f8ec447f73551e734ad50bb965cc6d",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/session_compile.rs": "d24893b7573794398d35a0646975f55843b031daccb1fe7400c9bb22dc5932ba",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/session_fakes.rs": "a016718451ad1399777708e6389e37484646a7be62664b3998fbebaaa43b2d07",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/session_names.rs": "140c7ff642b4b8bbc647907eaf4808e05c1880a76ff47e2fa5f56b27a73ee5ad",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/session_types.rs": "5c20efa67b7dfbc86416f887e5ddfa2d1c1dd1066997760129a7d0a1ec3f9bdf",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/stub_bodies.rs": "3ed5e220c7ef8dd7e1cc57a541ffa68bd542b486cf036964334e3241055e500f",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/test_support.rs": "f6788d2155d3d2fb252669112732188f0a92d2ae86a98e3bfbda0202351cbcb9",
+    "/Users/ccheever/projects/laser/crates/laser-core/Cargo.toml": "afce3284b77d353dd13ceae8847d5ef2eb0aabb89190619e309de629c7d609a4",
+    "/Users/ccheever/projects/laser/crates/laser-core/src/diag.rs": "913bf8a1344b03dbf8e0b82ab671d3dfdb79d27f3e2473c9fee102488b93cf77",
+    "/Users/ccheever/projects/laser/crates/laser-core/src/divergence.rs": "b2fc994be78147eaa310e2a1884da1c34b4774f16ba0fbba4456b29ccaacdd0c",
+    "/Users/ccheever/projects/laser/crates/laser-core/src/json.rs": "3092f78062f71609c96b7b0b0d513fe67086e51965421c0ada5905702d76a235",
+    "/Users/ccheever/projects/laser/crates/laser-core/src/lib.rs": "e9c5ea9f48d1562fac8724f593fe1f40e5fbfd3d9357523357c7c4c41964507d",
+    "/Users/ccheever/projects/laser/crates/laser-core/src/sha256.rs": "2f6ec08a5e55ca210c166f78e769bb4283625de7a4d473746a898dec56527f21",
+    "/Users/ccheever/projects/laser/crates/laser-core/src/source.rs": "6798aae642f3b56f133379c6672f0fb5df501c7cc993d0816df85a56d39f199d",
+    "/Users/ccheever/projects/laser/crates/laser-core/src/span.rs": "c33c9da57e08d2a7dbd957dc6d8da990afc60c1b0929c5ea93828eeb0c556791",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/Cargo.toml": "db947da8da04aa2567290a9c82c621c2f98966beb60bd12b9a93f90574f5ec25",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/builtins/capabilities.rs": "6b5d1172a0474d1abcfe4d7ae2efffc899f9592b5962aff300c65f38e81c2281",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/builtins/collections.rs": "e8471afa85d0e5ae67dd5fc9768fda29502882d16a730c656104cc2f08d74723",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/builtins/filesystem.rs": "3f7565fe0de6087f11508c50e22bc90b88a1a25bd0509a7d377b0cc3582972b5",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/builtins/json.rs": "cb22061591010ed551bd32327a993efc47d1563b1ca3df4791ce085ac872536e",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/builtins/json_tests.rs": "03129c133c6721b65ab42b7884e305e68b32cf15df053e814255bdb962462903",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/builtins/mod.rs": "4f1ba3499addff6a80db1685d52aa463f164e379a2c773ddc0ee337fcb0bfa6e",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/builtins/terminal.rs": "f9bfe1cbab00cb90352ffba58b464594299d137b69ae4fdc7d1e35c04c3167d6",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/builtins/text.rs": "967e7413fcd21f01ae6d88e3cb827b806cea17b647474350da74d8703aecab47",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/builtins/views.rs": "419638d476c4340e01065b36eb4ff9a2f19f55374be39b7ec3aeac9673d771b2",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/access.rs": "d22d74ab0280127c73102bab027ec6496bbb3f7a1516e8497074f7b50e8136ea",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/amendment_tests.rs": "91314142d56115899d7e105294ebcb0fff71ae2091f54eefc1d61b2f300e6648",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/buffers.rs": "fcf9699202b7f7a0564a417e30a35cf5c59687718e3bcf777fc696c5e9ff67b3",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/call.rs": "10434e98af695d9e6617e031d8356dfa543ee82a740e9f2cca1a9cbf50c7a158",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/capture.rs": "74e45f87116b1e026bc13df98d89f1ecb4b2c9987140e9d02dc46f04701d5ef5",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/checked_tests.rs": "1a1a4a3c7c7eb77b35ded4c83dce1d393bfbe210d8d0c5e9f46f034883eff519",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/composition_tests.rs": "894f70e69759091420e4284a12f4774b3b3d0b8529f012bf70a5f6480b8a2ab4",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/contracts.rs": "6ebe9c68c9e44a58e42dce6744e87402a863a2c98a8c6009f8b1478f20bce4aa",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/derive.rs": "ee2604d8a00dda088194d47c89ca7d78d85ef0e6e53e4075e1786f4efab11c73",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/expr.rs": "1c1bd87f6839cf6bdc76d6071281ec16c5b25e7b95eec4c5580c7e20ccd1b3ee",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/generated.rs": "6d473fd34eaa8df6942f3ddbbadf00461d9faf0deeee7f27d206ac3f90606d33",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/intrinsic_tests.rs": "9e26d6ad2d9c8da32aea94fa55848fa4bf08c492e2b15001a04d23c2f25f0c7d",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/lifecycle_tests.rs": "af56ab3f8265f36869b7a673df330dd270b8de6c6dd56ca3944c9610d73982e8",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/mod.rs": "0189a6efd43c855442c4062f77b5835a2875e2b2522483bb33a4ac6bd7845106",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/pass2_tests.rs": "914fa7c57ce91f96dbb2573793e52683060d4a7fa5807d4423de5b5ec2459c4f",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/pattern.rs": "201a8108c69609c8ee2b4115a0caa96911c02bf6fdb8c58693dbef1a616508d1",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/places.rs": "18088b9bd5e16440dcfee8ecfd01d61667a937fba6717f486a11ebf8ff7368bb",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/program.rs": "74b142805ceb96ea48f8c8fbd0f58ac51254a371a4d394d6f3ef09aa304d670f",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/review_tests.rs": "afdcf01c92061e6e8db0daf327e37c0082870914e71973d1a3c4c96d6a401c14",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/runtime.rs": "180b21f4fb86dea237970eb08d0e5ed6247cac0ad6824a5903b5ecae827eeffd",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/schema.rs": "27598669ae1fc6e9f9fbfe1c6a9fcc6b0803efff7ca7a1131db53fe5f6f91ff9",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/schema_data.rs": "5a62006261c209d3dc30ca8b7b406347475bff59109d79c044a320810a90c1f2",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/schema_patch_tests.rs": "8484adf62db303450d010e84b7aa31f22df26bdb7bac12fcdb503ea10016762c",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/schema_tests.rs": "7abc14cc3891f566e1c0a7e6f72e8af8a3e6325d54fe8386f5f71e00cbbe0f29",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/stmt.rs": "11390de287286d37f6c250801d4d506897c2e7e3a5068afd96f250f0503bb996",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/test_ast.rs": "b36279af47aeb54c6409be33a633f5c91cd1ce8b3b044ec9c4c86ad68d531268",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/tests.rs": "eecffb2cb9b8afcb948dad2f954b728f28d8a32954004f6e8e798a18b11506b5",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/wire_tests.rs": "9a716476b38df32439c5b45fe2c4e9fd20a4c0ef8b810b1cd57b697925a4c9cc",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/fault.rs": "fa3043b567737403d8bfbbcf646c8cfdb5a4f3d14fa62d6d49cc201c072ce325",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/heap.rs": "7a1e98852802779408522e857b3ccba4a315224691258deb192a2a1eb129f2c8",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/inspect.rs": "f7f49711ed12a8d43dbcd6f42543539bcba5f75dc7b2d7160125f46d66df2a08",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/instance_message.rs": "cd8a95a1f104134111c82dda4879b6ad0cc70031003966fbed52aa4bd70a5b42",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/instances.rs": "a84d1defc10117a98867cc42231c8fc4af915e6b558ccbdeec7eada031ac3cf5",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/lib.rs": "279bf629ee46ca55be5f697850065c14349c201f34abf3d9c2899edf14c4270a",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/numbers.rs": "771fa5a30447a050e9250b383df9f63a54bbfdc740f913f3fdcdbeb5dc3d4668",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/outcomes.rs": "cba2c21f86e037d8764d1f928e1a9177b65fce7a76d2469e8ca9f626944e2667",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/place.rs": "d5e4f0ff78760da98d1708d68256fb4844bc05ad99e883c510e0ec65ca54511e",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/runner.rs": "64b56ddc2d73dcf4315c7a03b535c182d1b6dec00e8d563d0e95bf6423afaf0c",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/sched.rs": "3c4c48ed8b4bb7cd41f03b6fde643c2c9548b4e742f4981a40748d40b83d6b40",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/sched_tests.rs": "b3c31a361684dd59706da62708cc37d41530227fbdd7e47aaf7a2451270a9db0",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/session.rs": "60ef54b30c0512ad338c3622b46da4e6ec31fe78491441d6be607bbdd4d1042d",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/terminal.rs": "c1e9af4154126a20c35b93fe9c7ad3fbb09c08e758f5848615f4ae79950b5ba5",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/trace.rs": "233bd0e4b537461aef8b7f2517966eaa660937a0627541a7a308b78b4c7e1ea6",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/value.rs": "f695d180f80c73d487da5d95149582c1b9246144ec8726a7737e6972e6c09199",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/world.rs": "c02f25cdfbc0034104c08a3fea994bf3b22c409bc348be178b14bfb53b4ea981",
+    "/Users/ccheever/projects/laser/crates/laser-sema/Cargo.toml": "1f24116bad3e35d574dc425df4882bbecd4dcca0a72736533651dddf4236fe33",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/adapters.rs": "da4bf8ed169ca32c8b83e456b0428e8cb9b637101bfe56154493a788ebc44b69",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/builtins.rs": "bb81871039eb50d393818f280777a935c5d649a2c9878828e085559085d332dd",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/builtins_data.rs": "0082fb45d9e7f6cb67504a6139ef5eae1eac4e25feb6e4f6373a83eb46e67a06",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/check/access.rs": "19d059e8bf1d576425dd1f671672c2565565206335b8cef8dc7740b2e5bd650a",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/check/amendments.rs": "9c21e3c94ea732174f73268e34fa82c9e82ab489ee0769d242d1106e98933e36",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/check/authority.rs": "5f77ff8f1e810dd944d4699eed53b57ec7b2241434b2b4c3b5eabcfc100bccb6",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/check/blocks.rs": "8b875f8de36a1e504b39ae02935babd467acfdce831dafa389b5e1a33fb5fa0d",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/check/callable.rs": "cf514efd35effe03d0626f7b225ff6edde51f2a3cc393d291eb570e1c015409c",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/check/calls.rs": "4effc00a13930b3eefaf723854c621cc9e6fd5588595238bc1f8c6132fd7c63e",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/check/contracts.rs": "721b319c53b2a9b652701e505551dbeed96754d0894195da4a745b6f271a9842",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/check/expr.rs": "65e3a7aed3fd033c5b8ffe29cd08849c5fe48a9edd0eb4b381d3b3fe44f541d2",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/check/mod.rs": "dac504025b4e33a3794aad24a08fda6f2eb4dd111e10ac0929c2a59936b6c4e7",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/check/numeric.rs": "23f043b805ac98246bf9ed578e62d25270f8ea781c14a647fc9d54cee95dc46f",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/check/read_inference.rs": "4b5bc9c4313dc08a931ec700779fd68d6c79509f96527261264b477f3b74e4bb",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/constants.rs": "e01a73cc4fa1023d24fbe66d2294ad35534188b8b14c2a8fee3e26a64a2728f6",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/copyable.rs": "dd004225ff92009ca6f96a527a2d6421f2866d8f78b97658ab249a7531934e69",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/effects.rs": "e7acdea321840d81772883d77315776e0d037a90aa61eea03f769be449e103b8",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/exhaustive.rs": "7c8c9d444ac26ab52b73fa4f02695d9544b819d9a380140e1a4740793691e51e",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/infer.rs": "9f5def86d0b19d2bbb390054ef3eb70da31f60b27e7722d6ffc600e1028cc18a",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/items.rs": "7bc3a94e64e4728deea7bb422ca94a69a590dde80dee2a9a422ffdee9d8ec371",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/lib.rs": "f21e5e79afac97c36c4164dbed7852d71515f7db4c3924b13fe4b4429c84f5d9",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/ownership.rs": "8769cc3100ee70710745ab3afd931ce15dd5036dfbdd0b4cd76a59df1d5ef9a2",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/patterns.rs": "b2f8046cd3944d3b96a4e50b638ad1ec23ee271e597da33023a1e64415aac3d5",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/resolve.rs": "cf538101d813dd82173378e511cb6ed597208938b1eab9bd1b344bbd6dacc46f",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/schema.rs": "6d8eb30a78bc144ba5989e853566479ca7eb80b6be0f82cc5f2382c6871ba04f",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/shapes.rs": "d564802bb0e8fb8d811a3cfdb1af29f97c84b1bec98e71990bb04b73182f4704",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/tables.rs": "48f8102da616c0aedda479737d41a7099e9214f061fbfa8474cac8722b2640cf",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/tests.rs": "b087245fb3523cf5c9a66303eacba076aca465d611b85b474f490eca6c04f1d8",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/tests_amendment_review.rs": "8e9dd675b7f7441eae4c7f5ff01b9b9af79f08b56eebe18c1400d23a50553b54",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/tests_amendments.rs": "dbbc55f178faa36ad76788159827d1a389e23b4aff57f36012dec25215c83fe4",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/tests_composition.rs": "7e6ee18ca3082154e0524378d58f7b438089a7364d2c3fb00a2b1a94f4c0e2eb",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/tests_composition_review.rs": "0ca31608533ae80c2a97685259ff8784bad4294e591922cff8c9f489c0799cb1",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/tests_core.rs": "7230d131347a7877a3768726696a2ab0022f4d59607635234a3f75b0c0c2ef08",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/tests_edges.rs": "becac60f27d74d755090d2e73021032bab925c218badbe66cace9f0dbdd16b7e",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/tests_extended.rs": "99371c1cee11ed0f09850a7df5eaa2f98ef1d59eb16e9e0f16e9720491abb7f6",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/tests_integration.rs": "ea13cd709a59ffac20a719d0f17a3fd708a518c3c157365fe98c88cacb4f4f97",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/tests_ownership.rs": "245cf7dc222cc91b64f7428e2ae80c2e65d9557bfff5f8c11c6f39b84d01f6e3",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/tests_prelude.rs": "5a4e488bf64fec42f997c4401c89a63917ef71de0535145c576c5035905c0b65",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/tests_review.rs": "950756e6a8f84558b8381d3a081285fc7655760804552d7dd05a6c2112001dfd",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/tests_review2.rs": "7ff52ef2edc9f33bceeb1ae30461bd677f228a69e6f8f377e73b9bf905f51b79",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/types.rs": "661e8b3b49eac026fff7a4e56430490a04337d8670820d72cb5a54f368b94a4b",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/Cargo.toml": "9805e2ab91a1b83c0e4af7e4354c320d30c0e1fa52a18252aac665bc4436befc",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/ast.rs": "8ae9d2b70e89fb735ce98e1c49a761638fdf26d663a49c12f775c817ab2eb455",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/forms.rs": "4a879111ef52d4263a285ca095c0066c62edc1546ef2b59b3ed49428a6bcf8fc",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/ident.rs": "bf6e90550c8c674a468d0ff55bbbfedfc463a7534d561421df6bb9f0bf15576d",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/lexer.rs": "6015554d88fbfed50f4cd24d3b9af5d0c775c469d0ab465547709815a539c767",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/lib.rs": "26a56ac8877c9fb5e65bd6685ca33e9262f48a4327c5b236bf46014a6e43c658",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/parser/composition_tests.rs": "bdffc8b72de1c4d74a3e2f86be06c0387cee0ca7c2413bf3d04aa6a4bb2eba13",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/parser/divergence_tests.rs": "a01623b542395a65121b211442740e06a1ce55507885bea7323d4b70e09ca692",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/parser/divergences.rs": "5d563bea37c93eb5c2beef02ad67f8a81cee348d008c4b29cdd724d5be92a6af",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/parser/expr.rs": "d377db52d33704fba514c654c14c5cb00b22b1592f4e4360118475260818a456",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/parser/items.rs": "d3181cdec719e91d217b9db7cddeaf63e0c87ea7d74f176fa264740569f63a66",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/parser/nodes.rs": "441c122df4a6f8a7424e63189b39f401b7316906f276da61f2db370f3b526e96",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/parser/pass2_tests.rs": "c490068897835d1ae0fd5ee6a63fcb6500ba0f6e5d91039bfbd9bc100bcd3447",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/parser/patterns.rs": "17165bcfb8fe775bb6a9bf350fe56fd3d27b4d0f9a3b7a5cb2b6fd0a64a41ff5",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/parser/record_update_tests.rs": "72d67c19de6c2661fc21ade62dbacc809350c90610170c9b81cc58945868effa",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/parser/review_tests.rs": "23387882b0d1383eb43111a657eb57f0be38d0345231f8718b26b22e9c1d6ccb",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/parser/shapes.rs": "d57646398789bdb6f947b47876dfd0297334f83268f7564d754870a7b416c03d",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/parser/spec_tests.rs": "9fb62a4ecc948242843347a27750f43e5913023405ac8c8bed311e5558ed7706",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/parser/syntax_tests.rs": "e703789c54b3bc634cccecb64fd8042406819588a600b6e1b880fbf0578c7ca5",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/parser/types.rs": "2c8be54d284b048ce2f283aa0cd895ba22f672d28ce0f557ca02234ea667c2a0",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/parser.rs": "49ce35c76652ac01851e0c6f431068d7d50d18f816f37516d39397b5dec45875",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/printer.rs": "3fb9ba548daf9ce420788a1583b11d9e0e403e641c63fc0e8309df3ef9c5d682",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/token.rs": "f8c881f7bef71c455a96c00896ef66ec7f206e8ef8242abf192e207433fbbff6",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/bridge/extract.py": "8918f55c5dbd4e6ebd3d0a66f8bf756998ae6e8155864df7702086d85e7fc532",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/bridge/src/complete.rs": "c1021c16ab68ca792a1bc87960b9598f0afe6033cc066cf24a79fde1b0782d7b",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/bridge/src/main.rs": "11de2024861d9f7ed7e94104ef3f8e0e416f753bb85d644b79defa3a99db3ea3",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/bridge/src/tests.rs": "43531e7a30378eebc8625f516e4b7d4646c29854141bd1aefe42b6d6567a34ca",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/proofs.py": "8216688f350627289e1a7933e3e975883427ac0268fe8954c2b39c512bd22bdb",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/bridge/Cargo.lock": "c38d7fb9d78ef9d0b41ce555b048eb083e9603edf81387ef58a5c2d1862c9dbd",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/bridge/Cargo.toml": "80ef1d4fd071cca8883531d4684302c45b264e2324431f152610300506be6dd7",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/bridge/src/main.rs": "902cbce9cb7f281999eadd7d2a8d282c0beb3bad0f81842a0dcf2eaa445513a5",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/consumer/codec.lsr": "9e6e43c8ec5e672a0d8d613ffc8f2aa4ce206fdffe0b71df6f0e14f65213f124",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/consumer/package.json": "899bd49baab28483d64a1ae244ada4e8b9e4b3490d337ed44a2c0aa0fe8580f0",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/consumer/scan.lsr": "f7b10593589d6dc82c01fe67edd7c0891d3d82461f311900ca58f2314c5b6547",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/consumer/tests.lsr": "2a5790ea0508e90c3aea8c29deba8af4e367c867e2f410ba2855256c327744cb",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/development.json": "d0df1b5311b7bb7a88fb9fceaeb1dca4c18a26ffa1ddb2e7d3394ff7f33bc342",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/fixtures.jsonl": "082b663262bac2c92a9fbde603c6d11f30c68265ccf2c37a3a8aac3fce97e4e0",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py": "9071a1aa208e773526ebabd31de00467117fd18388762ff1fcf14e2f7c6f40a6",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/provenance.json": "817e10254a957badf63edb461e4c51363998e977962da1848658c6022151b31d",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/run.py": "97b196248f852c34cbcdf194f731899ea551a89ce1005fa60243c98da3eda84a",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/upstream_fixture.rs": "b99eaa53dc8000c10ebcfd921c1cf46bf41ed681f8c0056c7a0f41d9bf7db484",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/upstream_key.rs": "f0c158291d2c38f20e9efda5bcb919f946be18b8c180f5cddc43375e18915c8c",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/upstream_scan_range.rs": "73e282d63048aebbe602a432474a088cc2e3405ce3a0870b4635e39b3b0ab071",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/semantics.py": "b5956a2200c6ea287609f7d1c77a8f52c31d4e1442bf07924dbbc6c45ef360de",
+    "/Users/ccheever/projects/laser/std/prelude.lsr": "c60aedb52f9315b8b96f5bc6b3a5468e50ed38f2c230ba03dfa3fda8c0251e20",
+    "/Users/ccheever/projects/laser/target/debug/laser": "882cde1a0ae21104943dcc7e39e2542a052adc04cc80fa14984ca530df3de298"
+  },
+  "fixture_cases": 108,
+  "fixture_sha256": "082b663262bac2c92a9fbde603c6d11f30c68265ccf2c37a3a8aac3fce97e4e0",
+  "success": true,
+  "inputs_after": {
+    "/Users/ccheever/projects/laser/Cargo.lock": "53d39358778adc0785afaf87d96c551c14912c7f39243de42e244dc237913533",
+    "/Users/ccheever/projects/laser/Cargo.toml": "4ed8d7669d5e5bc65f751b82e123aa0b58fe8b6060536de2d0463e6ef3ab5636",
+    "/Users/ccheever/projects/laser/crates/laser-cli/Cargo.toml": "578387bae49e3630ff1e44d739ba8426cc3674444d795ed9dcdb9937d0ab10d9",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/args.rs": "cccde81f5f2c078e513bf0ca9c99d53c59f35f946d89a15639c8321fd1d8db7a",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/commands.rs": "209cfe16ab59a2d34e150f985c6531ab10582f046d927a00a7d6b955a25ebb77",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/conformance.rs": "045bd4ebd9fac9eaf92248e8cd92685a4d4b27dab2e7b341191ab466293a621a",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/context.rs": "e8d5b65d635718d7b4a32792f9e630379c872eb81f3a44d054485b38b85a7591",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/divergences.rs": "c461fa64e0845350a511841c8d1bcfab6d4570d1a85599dca66b96160a0246dd",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/format.rs": "e1b101eaa5129d268eeeaa371abb80b3d72e37f286f140f3d60bf7a96039bc5a",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/format_read.rs": "707312b82c411c458ae5b113f732338348c37b41eb26d11ecb3bd00adce51152",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/input.rs": "92c61ea5a4a67be3d1c289d58bd263465e1e15ed95af78b73f2b14bccbc3f426",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/interface.rs": "e70077f9dc8903fa8e7a0c28dbb856a0147d89521a6d1a177e064a506b60c9e4",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/lib.rs": "995845458dbd71171e5599ed95213bcd337f41c0ec9954460ac5ea0ffe785fe7",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/main.rs": "148ff36044bcb0b0cf1e99e050c080fe353a805344248240bb84bc4414c0307c",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/nodes.rs": "9a2bdf89d7e8aff88796d4df62bd6328cfa4b0c3c83e9124fd4a170d6f943f1e",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/obligations.rs": "41a7dee3aaafc63fee2d870f222d81a57ea7bace9a336eaf92889f8e29296d11",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/output.rs": "6058be6465aa3cc43eaba42f9e109c91ee57d22ef9f6065f7a7130ef14e89318",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/query.rs": "3bc0fd93f549038016801811a5596223b659b480caafbcde4b51b11c491524a3",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/query_support.rs": "59cc41ebdcd6cf09d0bd3430dfdc859f353bd57bbb1bb98facb26b204ef79d23",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/review_tests.rs": "7197b9f4e175220b2b629cd5cfc1af485f07cb7ddfa1f75db566ed1c6c41ec9d",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/session.rs": "7993b6e06761ba59fca8e844dee74a6dc6f8ec447f73551e734ad50bb965cc6d",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/session_compile.rs": "d24893b7573794398d35a0646975f55843b031daccb1fe7400c9bb22dc5932ba",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/session_fakes.rs": "a016718451ad1399777708e6389e37484646a7be62664b3998fbebaaa43b2d07",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/session_names.rs": "140c7ff642b4b8bbc647907eaf4808e05c1880a76ff47e2fa5f56b27a73ee5ad",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/session_types.rs": "5c20efa67b7dfbc86416f887e5ddfa2d1c1dd1066997760129a7d0a1ec3f9bdf",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/stub_bodies.rs": "3ed5e220c7ef8dd7e1cc57a541ffa68bd542b486cf036964334e3241055e500f",
+    "/Users/ccheever/projects/laser/crates/laser-cli/src/test_support.rs": "f6788d2155d3d2fb252669112732188f0a92d2ae86a98e3bfbda0202351cbcb9",
+    "/Users/ccheever/projects/laser/crates/laser-core/Cargo.toml": "afce3284b77d353dd13ceae8847d5ef2eb0aabb89190619e309de629c7d609a4",
+    "/Users/ccheever/projects/laser/crates/laser-core/src/diag.rs": "913bf8a1344b03dbf8e0b82ab671d3dfdb79d27f3e2473c9fee102488b93cf77",
+    "/Users/ccheever/projects/laser/crates/laser-core/src/divergence.rs": "b2fc994be78147eaa310e2a1884da1c34b4774f16ba0fbba4456b29ccaacdd0c",
+    "/Users/ccheever/projects/laser/crates/laser-core/src/json.rs": "3092f78062f71609c96b7b0b0d513fe67086e51965421c0ada5905702d76a235",
+    "/Users/ccheever/projects/laser/crates/laser-core/src/lib.rs": "e9c5ea9f48d1562fac8724f593fe1f40e5fbfd3d9357523357c7c4c41964507d",
+    "/Users/ccheever/projects/laser/crates/laser-core/src/sha256.rs": "2f6ec08a5e55ca210c166f78e769bb4283625de7a4d473746a898dec56527f21",
+    "/Users/ccheever/projects/laser/crates/laser-core/src/source.rs": "6798aae642f3b56f133379c6672f0fb5df501c7cc993d0816df85a56d39f199d",
+    "/Users/ccheever/projects/laser/crates/laser-core/src/span.rs": "c33c9da57e08d2a7dbd957dc6d8da990afc60c1b0929c5ea93828eeb0c556791",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/Cargo.toml": "db947da8da04aa2567290a9c82c621c2f98966beb60bd12b9a93f90574f5ec25",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/builtins/capabilities.rs": "6b5d1172a0474d1abcfe4d7ae2efffc899f9592b5962aff300c65f38e81c2281",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/builtins/collections.rs": "e8471afa85d0e5ae67dd5fc9768fda29502882d16a730c656104cc2f08d74723",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/builtins/filesystem.rs": "3f7565fe0de6087f11508c50e22bc90b88a1a25bd0509a7d377b0cc3582972b5",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/builtins/json.rs": "cb22061591010ed551bd32327a993efc47d1563b1ca3df4791ce085ac872536e",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/builtins/json_tests.rs": "03129c133c6721b65ab42b7884e305e68b32cf15df053e814255bdb962462903",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/builtins/mod.rs": "4f1ba3499addff6a80db1685d52aa463f164e379a2c773ddc0ee337fcb0bfa6e",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/builtins/terminal.rs": "f9bfe1cbab00cb90352ffba58b464594299d137b69ae4fdc7d1e35c04c3167d6",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/builtins/text.rs": "967e7413fcd21f01ae6d88e3cb827b806cea17b647474350da74d8703aecab47",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/builtins/views.rs": "419638d476c4340e01065b36eb4ff9a2f19f55374be39b7ec3aeac9673d771b2",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/access.rs": "d22d74ab0280127c73102bab027ec6496bbb3f7a1516e8497074f7b50e8136ea",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/amendment_tests.rs": "91314142d56115899d7e105294ebcb0fff71ae2091f54eefc1d61b2f300e6648",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/buffers.rs": "fcf9699202b7f7a0564a417e30a35cf5c59687718e3bcf777fc696c5e9ff67b3",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/call.rs": "10434e98af695d9e6617e031d8356dfa543ee82a740e9f2cca1a9cbf50c7a158",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/capture.rs": "74e45f87116b1e026bc13df98d89f1ecb4b2c9987140e9d02dc46f04701d5ef5",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/checked_tests.rs": "1a1a4a3c7c7eb77b35ded4c83dce1d393bfbe210d8d0c5e9f46f034883eff519",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/composition_tests.rs": "894f70e69759091420e4284a12f4774b3b3d0b8529f012bf70a5f6480b8a2ab4",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/contracts.rs": "6ebe9c68c9e44a58e42dce6744e87402a863a2c98a8c6009f8b1478f20bce4aa",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/derive.rs": "ee2604d8a00dda088194d47c89ca7d78d85ef0e6e53e4075e1786f4efab11c73",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/expr.rs": "1c1bd87f6839cf6bdc76d6071281ec16c5b25e7b95eec4c5580c7e20ccd1b3ee",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/generated.rs": "6d473fd34eaa8df6942f3ddbbadf00461d9faf0deeee7f27d206ac3f90606d33",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/intrinsic_tests.rs": "9e26d6ad2d9c8da32aea94fa55848fa4bf08c492e2b15001a04d23c2f25f0c7d",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/lifecycle_tests.rs": "af56ab3f8265f36869b7a673df330dd270b8de6c6dd56ca3944c9610d73982e8",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/mod.rs": "0189a6efd43c855442c4062f77b5835a2875e2b2522483bb33a4ac6bd7845106",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/pass2_tests.rs": "914fa7c57ce91f96dbb2573793e52683060d4a7fa5807d4423de5b5ec2459c4f",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/pattern.rs": "201a8108c69609c8ee2b4115a0caa96911c02bf6fdb8c58693dbef1a616508d1",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/places.rs": "18088b9bd5e16440dcfee8ecfd01d61667a937fba6717f486a11ebf8ff7368bb",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/program.rs": "74b142805ceb96ea48f8c8fbd0f58ac51254a371a4d394d6f3ef09aa304d670f",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/review_tests.rs": "afdcf01c92061e6e8db0daf327e37c0082870914e71973d1a3c4c96d6a401c14",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/runtime.rs": "180b21f4fb86dea237970eb08d0e5ed6247cac0ad6824a5903b5ecae827eeffd",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/schema.rs": "27598669ae1fc6e9f9fbfe1c6a9fcc6b0803efff7ca7a1131db53fe5f6f91ff9",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/schema_data.rs": "5a62006261c209d3dc30ca8b7b406347475bff59109d79c044a320810a90c1f2",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/schema_patch_tests.rs": "8484adf62db303450d010e84b7aa31f22df26bdb7bac12fcdb503ea10016762c",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/schema_tests.rs": "7abc14cc3891f566e1c0a7e6f72e8af8a3e6325d54fe8386f5f71e00cbbe0f29",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/stmt.rs": "11390de287286d37f6c250801d4d506897c2e7e3a5068afd96f250f0503bb996",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/test_ast.rs": "b36279af47aeb54c6409be33a633f5c91cd1ce8b3b044ec9c4c86ad68d531268",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/tests.rs": "eecffb2cb9b8afcb948dad2f954b728f28d8a32954004f6e8e798a18b11506b5",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/eval/wire_tests.rs": "9a716476b38df32439c5b45fe2c4e9fd20a4c0ef8b810b1cd57b697925a4c9cc",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/fault.rs": "fa3043b567737403d8bfbbcf646c8cfdb5a4f3d14fa62d6d49cc201c072ce325",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/heap.rs": "7a1e98852802779408522e857b3ccba4a315224691258deb192a2a1eb129f2c8",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/inspect.rs": "f7f49711ed12a8d43dbcd6f42543539bcba5f75dc7b2d7160125f46d66df2a08",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/instance_message.rs": "cd8a95a1f104134111c82dda4879b6ad0cc70031003966fbed52aa4bd70a5b42",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/instances.rs": "a84d1defc10117a98867cc42231c8fc4af915e6b558ccbdeec7eada031ac3cf5",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/lib.rs": "279bf629ee46ca55be5f697850065c14349c201f34abf3d9c2899edf14c4270a",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/numbers.rs": "771fa5a30447a050e9250b383df9f63a54bbfdc740f913f3fdcdbeb5dc3d4668",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/outcomes.rs": "cba2c21f86e037d8764d1f928e1a9177b65fce7a76d2469e8ca9f626944e2667",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/place.rs": "d5e4f0ff78760da98d1708d68256fb4844bc05ad99e883c510e0ec65ca54511e",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/runner.rs": "64b56ddc2d73dcf4315c7a03b535c182d1b6dec00e8d563d0e95bf6423afaf0c",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/sched.rs": "3c4c48ed8b4bb7cd41f03b6fde643c2c9548b4e742f4981a40748d40b83d6b40",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/sched_tests.rs": "b3c31a361684dd59706da62708cc37d41530227fbdd7e47aaf7a2451270a9db0",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/session.rs": "60ef54b30c0512ad338c3622b46da4e6ec31fe78491441d6be607bbdd4d1042d",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/terminal.rs": "c1e9af4154126a20c35b93fe9c7ad3fbb09c08e758f5848615f4ae79950b5ba5",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/trace.rs": "233bd0e4b537461aef8b7f2517966eaa660937a0627541a7a308b78b4c7e1ea6",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/value.rs": "f695d180f80c73d487da5d95149582c1b9246144ec8726a7737e6972e6c09199",
+    "/Users/ccheever/projects/laser/crates/laser-pilot/src/world.rs": "c02f25cdfbc0034104c08a3fea994bf3b22c409bc348be178b14bfb53b4ea981",
+    "/Users/ccheever/projects/laser/crates/laser-sema/Cargo.toml": "1f24116bad3e35d574dc425df4882bbecd4dcca0a72736533651dddf4236fe33",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/adapters.rs": "da4bf8ed169ca32c8b83e456b0428e8cb9b637101bfe56154493a788ebc44b69",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/builtins.rs": "bb81871039eb50d393818f280777a935c5d649a2c9878828e085559085d332dd",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/builtins_data.rs": "0082fb45d9e7f6cb67504a6139ef5eae1eac4e25feb6e4f6373a83eb46e67a06",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/check/access.rs": "19d059e8bf1d576425dd1f671672c2565565206335b8cef8dc7740b2e5bd650a",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/check/amendments.rs": "9c21e3c94ea732174f73268e34fa82c9e82ab489ee0769d242d1106e98933e36",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/check/authority.rs": "5f77ff8f1e810dd944d4699eed53b57ec7b2241434b2b4c3b5eabcfc100bccb6",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/check/blocks.rs": "8b875f8de36a1e504b39ae02935babd467acfdce831dafa389b5e1a33fb5fa0d",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/check/callable.rs": "cf514efd35effe03d0626f7b225ff6edde51f2a3cc393d291eb570e1c015409c",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/check/calls.rs": "4effc00a13930b3eefaf723854c621cc9e6fd5588595238bc1f8c6132fd7c63e",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/check/contracts.rs": "721b319c53b2a9b652701e505551dbeed96754d0894195da4a745b6f271a9842",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/check/expr.rs": "65e3a7aed3fd033c5b8ffe29cd08849c5fe48a9edd0eb4b381d3b3fe44f541d2",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/check/mod.rs": "dac504025b4e33a3794aad24a08fda6f2eb4dd111e10ac0929c2a59936b6c4e7",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/check/numeric.rs": "23f043b805ac98246bf9ed578e62d25270f8ea781c14a647fc9d54cee95dc46f",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/check/read_inference.rs": "4b5bc9c4313dc08a931ec700779fd68d6c79509f96527261264b477f3b74e4bb",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/constants.rs": "e01a73cc4fa1023d24fbe66d2294ad35534188b8b14c2a8fee3e26a64a2728f6",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/copyable.rs": "dd004225ff92009ca6f96a527a2d6421f2866d8f78b97658ab249a7531934e69",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/effects.rs": "e7acdea321840d81772883d77315776e0d037a90aa61eea03f769be449e103b8",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/exhaustive.rs": "7c8c9d444ac26ab52b73fa4f02695d9544b819d9a380140e1a4740793691e51e",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/infer.rs": "9f5def86d0b19d2bbb390054ef3eb70da31f60b27e7722d6ffc600e1028cc18a",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/items.rs": "7bc3a94e64e4728deea7bb422ca94a69a590dde80dee2a9a422ffdee9d8ec371",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/lib.rs": "f21e5e79afac97c36c4164dbed7852d71515f7db4c3924b13fe4b4429c84f5d9",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/ownership.rs": "8769cc3100ee70710745ab3afd931ce15dd5036dfbdd0b4cd76a59df1d5ef9a2",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/patterns.rs": "b2f8046cd3944d3b96a4e50b638ad1ec23ee271e597da33023a1e64415aac3d5",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/resolve.rs": "cf538101d813dd82173378e511cb6ed597208938b1eab9bd1b344bbd6dacc46f",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/schema.rs": "6d8eb30a78bc144ba5989e853566479ca7eb80b6be0f82cc5f2382c6871ba04f",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/shapes.rs": "d564802bb0e8fb8d811a3cfdb1af29f97c84b1bec98e71990bb04b73182f4704",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/tables.rs": "48f8102da616c0aedda479737d41a7099e9214f061fbfa8474cac8722b2640cf",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/tests.rs": "b087245fb3523cf5c9a66303eacba076aca465d611b85b474f490eca6c04f1d8",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/tests_amendment_review.rs": "8e9dd675b7f7441eae4c7f5ff01b9b9af79f08b56eebe18c1400d23a50553b54",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/tests_amendments.rs": "dbbc55f178faa36ad76788159827d1a389e23b4aff57f36012dec25215c83fe4",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/tests_composition.rs": "7e6ee18ca3082154e0524378d58f7b438089a7364d2c3fb00a2b1a94f4c0e2eb",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/tests_composition_review.rs": "0ca31608533ae80c2a97685259ff8784bad4294e591922cff8c9f489c0799cb1",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/tests_core.rs": "7230d131347a7877a3768726696a2ab0022f4d59607635234a3f75b0c0c2ef08",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/tests_edges.rs": "becac60f27d74d755090d2e73021032bab925c218badbe66cace9f0dbdd16b7e",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/tests_extended.rs": "99371c1cee11ed0f09850a7df5eaa2f98ef1d59eb16e9e0f16e9720491abb7f6",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/tests_integration.rs": "ea13cd709a59ffac20a719d0f17a3fd708a518c3c157365fe98c88cacb4f4f97",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/tests_ownership.rs": "245cf7dc222cc91b64f7428e2ae80c2e65d9557bfff5f8c11c6f39b84d01f6e3",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/tests_prelude.rs": "5a4e488bf64fec42f997c4401c89a63917ef71de0535145c576c5035905c0b65",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/tests_review.rs": "950756e6a8f84558b8381d3a081285fc7655760804552d7dd05a6c2112001dfd",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/tests_review2.rs": "7ff52ef2edc9f33bceeb1ae30461bd677f228a69e6f8f377e73b9bf905f51b79",
+    "/Users/ccheever/projects/laser/crates/laser-sema/src/types.rs": "661e8b3b49eac026fff7a4e56430490a04337d8670820d72cb5a54f368b94a4b",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/Cargo.toml": "9805e2ab91a1b83c0e4af7e4354c320d30c0e1fa52a18252aac665bc4436befc",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/ast.rs": "8ae9d2b70e89fb735ce98e1c49a761638fdf26d663a49c12f775c817ab2eb455",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/forms.rs": "4a879111ef52d4263a285ca095c0066c62edc1546ef2b59b3ed49428a6bcf8fc",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/ident.rs": "bf6e90550c8c674a468d0ff55bbbfedfc463a7534d561421df6bb9f0bf15576d",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/lexer.rs": "6015554d88fbfed50f4cd24d3b9af5d0c775c469d0ab465547709815a539c767",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/lib.rs": "26a56ac8877c9fb5e65bd6685ca33e9262f48a4327c5b236bf46014a6e43c658",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/parser/composition_tests.rs": "bdffc8b72de1c4d74a3e2f86be06c0387cee0ca7c2413bf3d04aa6a4bb2eba13",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/parser/divergence_tests.rs": "a01623b542395a65121b211442740e06a1ce55507885bea7323d4b70e09ca692",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/parser/divergences.rs": "5d563bea37c93eb5c2beef02ad67f8a81cee348d008c4b29cdd724d5be92a6af",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/parser/expr.rs": "d377db52d33704fba514c654c14c5cb00b22b1592f4e4360118475260818a456",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/parser/items.rs": "d3181cdec719e91d217b9db7cddeaf63e0c87ea7d74f176fa264740569f63a66",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/parser/nodes.rs": "441c122df4a6f8a7424e63189b39f401b7316906f276da61f2db370f3b526e96",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/parser/pass2_tests.rs": "c490068897835d1ae0fd5ee6a63fcb6500ba0f6e5d91039bfbd9bc100bcd3447",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/parser/patterns.rs": "17165bcfb8fe775bb6a9bf350fe56fd3d27b4d0f9a3b7a5cb2b6fd0a64a41ff5",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/parser/record_update_tests.rs": "72d67c19de6c2661fc21ade62dbacc809350c90610170c9b81cc58945868effa",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/parser/review_tests.rs": "23387882b0d1383eb43111a657eb57f0be38d0345231f8718b26b22e9c1d6ccb",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/parser/shapes.rs": "d57646398789bdb6f947b47876dfd0297334f83268f7564d754870a7b416c03d",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/parser/spec_tests.rs": "9fb62a4ecc948242843347a27750f43e5913023405ac8c8bed311e5558ed7706",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/parser/syntax_tests.rs": "e703789c54b3bc634cccecb64fd8042406819588a600b6e1b880fbf0578c7ca5",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/parser/types.rs": "2c8be54d284b048ce2f283aa0cd895ba22f672d28ce0f557ca02234ea667c2a0",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/parser.rs": "49ce35c76652ac01851e0c6f431068d7d50d18f816f37516d39397b5dec45875",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/printer.rs": "3fb9ba548daf9ce420788a1583b11d9e0e403e641c63fc0e8309df3ef9c5d682",
+    "/Users/ccheever/projects/laser/crates/laser-syntax/src/token.rs": "f8c881f7bef71c455a96c00896ef66ec7f206e8ef8242abf192e207433fbbff6",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/bridge/extract.py": "8918f55c5dbd4e6ebd3d0a66f8bf756998ae6e8155864df7702086d85e7fc532",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/bridge/src/complete.rs": "c1021c16ab68ca792a1bc87960b9598f0afe6033cc066cf24a79fde1b0782d7b",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/bridge/src/main.rs": "11de2024861d9f7ed7e94104ef3f8e0e416f753bb85d644b79defa3a99db3ea3",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/bridge/src/tests.rs": "43531e7a30378eebc8625f516e4b7d4646c29854141bd1aefe42b6d6567a34ca",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/proofs.py": "8216688f350627289e1a7933e3e975883427ac0268fe8954c2b39c512bd22bdb",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/bridge/Cargo.lock": "c38d7fb9d78ef9d0b41ce555b048eb083e9603edf81387ef58a5c2d1862c9dbd",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/bridge/Cargo.toml": "80ef1d4fd071cca8883531d4684302c45b264e2324431f152610300506be6dd7",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/bridge/src/main.rs": "902cbce9cb7f281999eadd7d2a8d282c0beb3bad0f81842a0dcf2eaa445513a5",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/consumer/codec.lsr": "9e6e43c8ec5e672a0d8d613ffc8f2aa4ce206fdffe0b71df6f0e14f65213f124",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/consumer/package.json": "899bd49baab28483d64a1ae244ada4e8b9e4b3490d337ed44a2c0aa0fe8580f0",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/consumer/scan.lsr": "f7b10593589d6dc82c01fe67edd7c0891d3d82461f311900ca58f2314c5b6547",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/consumer/tests.lsr": "2a5790ea0508e90c3aea8c29deba8af4e367c867e2f410ba2855256c327744cb",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/development.json": "d0df1b5311b7bb7a88fb9fceaeb1dca4c18a26ffa1ddb2e7d3394ff7f33bc342",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/fixtures.jsonl": "082b663262bac2c92a9fbde603c6d11f30c68265ccf2c37a3a8aac3fce97e4e0",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/prove.py": "9071a1aa208e773526ebabd31de00467117fd18388762ff1fcf14e2f7c6f40a6",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/provenance.json": "817e10254a957badf63edb461e4c51363998e977962da1848658c6022151b31d",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/run.py": "97b196248f852c34cbcdf194f731899ea551a89ce1005fa60243c98da3eda84a",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/upstream_fixture.rs": "b99eaa53dc8000c10ebcfd921c1cf46bf41ed681f8c0056c7a0f41d9bf7db484",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/upstream_key.rs": "f0c158291d2c38f20e9efda5bcb919f946be18b8c180f5cddc43375e18915c8c",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/upstream_scan_range.rs": "73e282d63048aebbe602a432474a088cc2e3405ce3a0870b4635e39b3b0ab071",
+    "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/semantics.py": "b5956a2200c6ea287609f7d1c77a8f52c31d4e1442bf07924dbbc6c45ef360de",
+    "/Users/ccheever/projects/laser/std/prelude.lsr": "c60aedb52f9315b8b96f5bc6b3a5468e50ed38f2c230ba03dfa3fda8c0251e20",
+    "/Users/ccheever/projects/laser/target/debug/laser": "882cde1a0ae21104943dcc7e39e2542a052adc04cc80fa14984ca530df3de298"
+  },
+  "input_drift": {},
+  "total_wall_seconds": 65.334444458,
+  "finish_utc": "2026-10-23T22:15:30.758593+00:00",
+  "automated_command_count": 96,
+  "baseline_summary": {
+    "direct": {
+      "median_fresh_process_seconds": 0.718911165999998,
+      "median_caller_query_seconds": 0.451676833
+    },
+    "reuse": {
+      "median_fresh_process_seconds": 0.17533987500000237,
+      "median_caller_query_seconds": 0.007214958000000021
+    }
+  }
+}

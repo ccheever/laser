@@ -1,0 +1,4 @@
+Traceback (most recent call last):
+  File "/Users/ccheever/projects/laser/experiments/0002.000-verification/codec_proofs.py", line 21, in <module>
+    import z3
+ModuleNotFoundError: No module named 'z3'

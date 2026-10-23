@@ -32,7 +32,12 @@ import re
 import sys
 
 SKIP_DIRS = {".git", ".hg", "node_modules", "__pycache__", ".venv", "venv",
-             "dist", "build", ".next", ".idea", ".vscode"}
+             "dist", "build", ".next", ".idea", ".vscode",
+             # Local adaptation (Laser, 2026-10-23): experiments keep frozen
+             # evidence under raw/ (copies of inputs, logs, review packets)
+             # whose bytes and hashes are records; they are data, not live
+             # documents, so their refs are not validated.
+             "raw"}
 REQUIRED_FIELDS = ("Type", "Status", "Systems", "Author", "Date")
 GATED_STATUSES = {"accepted", "active"}
 OVERLAYS = ("current", "foundation")          # symlink overlays under llp/

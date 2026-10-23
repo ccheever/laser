@@ -1,0 +1,105 @@
+{
+  "review_fix_round": 1,
+  "records": [
+    {
+      "label": "tests",
+      "command": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        "experiments/0002.000-verification/bridge/Cargo.toml"
+      ],
+      "pid": 78219,
+      "launched_unix": 1792788454.55575,
+      "elapsed_seconds": 0.299809208,
+      "exit": 0
+    },
+    {
+      "label": "build",
+      "command": [
+        "cargo",
+        "build",
+        "--manifest-path",
+        "experiments/0002.000-verification/bridge/Cargo.toml"
+      ],
+      "pid": 78235,
+      "launched_unix": 1792788454.85601,
+      "elapsed_seconds": 0.027992334000000008,
+      "exit": 0
+    },
+    {
+      "label": "format",
+      "command": [
+        "cargo",
+        "fmt",
+        "--manifest-path",
+        "experiments/0002.000-verification/bridge/Cargo.toml",
+        "--check"
+      ],
+      "pid": 78236,
+      "launched_unix": 1792788454.8843038,
+      "elapsed_seconds": 0.17590866700000002,
+      "exit": 0
+    },
+    {
+      "label": "literal-high-index",
+      "command": [
+        "python3",
+        "experiments/0002.000-verification/bridge/extract.py",
+        "experiments/0002.000-verification/raw/bridge/review-fix-1/literal-high-index.lsr"
+      ],
+      "pid": 78315,
+      "launched_unix": 1792788455.06091,
+      "elapsed_seconds": 0.25391191699999993,
+      "exit": 2
+    },
+    {
+      "label": "literal-loop-index",
+      "command": [
+        "python3",
+        "experiments/0002.000-verification/bridge/extract.py",
+        "experiments/0002.000-verification/raw/bridge/review-fix-1/literal-loop-index.lsr"
+      ],
+      "pid": 78362,
+      "launched_unix": 1792788455.315255,
+      "elapsed_seconds": 0.06398808300000003,
+      "exit": 2
+    },
+    {
+      "label": "direct-offset-arithmetic",
+      "command": [
+        "python3",
+        "experiments/0002.000-verification/bridge/extract.py",
+        "experiments/0002.000-verification/raw/bridge/review-fix-1/direct-offset-arithmetic.lsr"
+      ],
+      "pid": 78386,
+      "launched_unix": 1792788455.379692,
+      "elapsed_seconds": 0.06520945899999997,
+      "exit": 2
+    },
+    {
+      "label": "direct-offset-conditional",
+      "command": [
+        "python3",
+        "experiments/0002.000-verification/bridge/extract.py",
+        "experiments/0002.000-verification/raw/bridge/review-fix-1/direct-offset-conditional.lsr"
+      ],
+      "pid": 78399,
+      "launched_unix": 1792788455.445368,
+      "elapsed_seconds": 0.06451574999999998,
+      "exit": 2
+    },
+    {
+      "label": "original",
+      "command": [
+        "python3",
+        "experiments/0002.000-verification/bridge/extract.py",
+        "examples/key_encoder/codec.lsr"
+      ],
+      "pid": 78404,
+      "launched_unix": 1792788455.510184,
+      "elapsed_seconds": 0.06582929199999987,
+      "exit": 0
+    }
+  ]
+}

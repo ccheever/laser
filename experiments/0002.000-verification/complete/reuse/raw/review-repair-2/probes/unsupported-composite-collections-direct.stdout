@@ -1,0 +1,1 @@
+{"route": "direct", "all_proved": false, "status": "binding-or-fragment-rejected", "error": "collection aliases through composite let initializers are outside the reuse fragment", "wall_seconds": 0.107088}

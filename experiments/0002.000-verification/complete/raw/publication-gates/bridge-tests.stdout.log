@@ -1,0 +1,21 @@
+
+running 16 tests
+test complete::tests::complete_original_retains_guards_offsets_types_and_all_statements ... ok
+test complete::tests::negative_literal_uses_pilots_single_signed_literal_check ... ok
+test complete::tests::guard_nine_and_absolute_zero_read_are_preserved_for_counterexamples ... ok
+test complete::tests::additional_pushes_are_represented_and_impure_expression_blocks_rejected ... ok
+test tests::decoder_absolute_offset_arithmetic_and_condition_are_rejected ... ok
+test tests::binding_renames_preserve_normalized_kernels ... ok
+test tests::arithmetic_reassociation_is_extracted_without_replacing_the_formula ... ok
+test tests::decoder_literal_high_index_is_rejected ... ok
+test tests::decoder_literal_loop_index_is_rejected ... ok
+test tests::original_exports_source_terms_and_real_primitive_types ... ok
+test complete::tests::additional_lets_early_returns_and_absolute_cursor_arithmetic_are_not_dropped ... ok
+test complete::tests::binding_renames_and_reassociation_remain_supported ... ok
+test tests::wrong_byte_order_changes_the_exported_term ... ok
+test complete::tests::unsupported_control_shadowing_and_envelope_changes_fail_closed ... ok
+test tests::selected_envelope_and_runtime_type_changes_are_rejected ... ok
+test tests::inserted_effects_and_unmodeled_control_are_rejected ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+

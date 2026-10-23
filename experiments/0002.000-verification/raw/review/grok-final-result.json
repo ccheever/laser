@@ -1,0 +1,34 @@
+{
+  "usage": {
+    "input_tokens": 88661,
+    "cache_read_input_tokens": 2304,
+    "cache_creation_input_tokens": 0,
+    "output_tokens": 42949,
+    "reasoning_tokens": 42335,
+    "total_tokens": 133914
+  },
+  "exit": 0,
+  "seconds": 640.398136625,
+  "keys": [
+    "text",
+    "stopReason",
+    "sessionId",
+    "requestId",
+    "cwd",
+    "thought",
+    "usage",
+    "num_turns",
+    "total_cost_usd",
+    "total_cost_usd_ticks",
+    "modelUsage"
+  ],
+  "requested_model": "grok-4.7",
+  "served_model": "grok-4.7-build",
+  "effort": "xhigh",
+  "cli": "grok 1.0.62",
+  "session_id": "01a16a7e-86d0-75f2-9d82-d0da0197d076",
+  "original_packet_sha256": "b3aa0bbf72b93d1b64f529b9d6ba4326403a88abef07999e5505c0057d2a80b6",
+  "verdict": "READY",
+  "scope": "Original frozen packet; later fixes not verified by this reviewer. Numeric proof status inspection, no solver rerun.",
+  "blindness": "Own session tool calls inspected: no other reviewer artifact read."
+}

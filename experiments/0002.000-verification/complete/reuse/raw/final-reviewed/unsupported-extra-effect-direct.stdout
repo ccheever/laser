@@ -1,0 +1,1 @@
+{"route": "direct", "all_proved": false, "status": "binding-or-fragment-rejected", "error": "only exact end byte255 push supported outside suffix loop", "wall_seconds": 0.141439167}

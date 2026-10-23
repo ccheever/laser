@@ -7,7 +7,7 @@
 **Systems:** Language, Compiler, Sunfish, Pilot, Chandler
 **Author:** Claude (Fable 5.1), requested by ccheever; Codex (replacement review)
 **Date:** 2026-10-20
-**Related:** LLP 0002.000 (raises this document's ceiling: full verification of the language and proofs by default for programs, 2026-10-23), LLP 0000, LLP 0000.000, LLP 0001, LLP 0001.001, LLP 0001.002, LLP 0001.003, LLP 0003.012, LLP 0003.019, LLP 0003.047, LLP 0006.009, LLP 0006.010, LLP 0006.020
+**Related:** LLP 0002.000 (raises this document's ceiling: full verification of the language and proofs by default for programs, 2026-10-23), LLP 0002.002 (100 ways to make verification cheaper, and the first costed proof experiments, 2026-10-23), LLP 0000, LLP 0000.000, LLP 0001, LLP 0001.001, LLP 0001.002, LLP 0001.003, LLP 0003.012, LLP 0003.019, LLP 0003.047, LLP 0006.009, LLP 0006.010, LLP 0006.020
 
 ## Summary
 
@@ -30,6 +30,17 @@ references alone do not prove that every function is pure or memory-safe.
 
 [observed] This remains a Draft. No Lean files, solver integration, checker,
 new CI gate, or assigned implementation project is added by this revision.
+
+[observed] [LLP 0002.002](0002.002-cheaper-formal-verification.research.md)
+(written on 2026-10-23 as LLP 0002.000 on a separate machine and renumbered
+at merge, because that number was already taken by the full-verification RFC)
+evaluates 100 ways to reduce verification cost, develops 18 candidates, and
+records the first costed proof experiments on the key encoder: a source-linked
+integer-codec claim package proved with Z3 by direct arithmetic and by complete
+bit-vector unrolling, a lifecycle protocol checked by finite exploration and
+induction, and a real reuse trial against a Snapback consumer. Requested by
+ccheever on 2026-10-23, it remains Draft research and does not change this
+RFC's implementation scope or accept new syntax.
 
 ## Motivation
 

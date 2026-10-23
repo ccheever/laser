@@ -1,0 +1,22 @@
+{
+  "created": "2026-10-23T21:58:10.553991+00:00",
+  "files": {
+    "experiments/0002.000-verification/complete/PLAN.md": "4e26867a02e387d20790ccee57d2f48a94bd525ac2a12728fdb4090c6c4334b8",
+    "experiments/0002.000-verification/complete/PROOFS.md": "3c9a4293d4194e48ec696b23fec640712572dac8526434f8cfcf7d1c44e51fc3",
+    "examples/key_encoder/codec.lsr": "9e6e43c8ec5e672a0d8d613ffc8f2aa4ce206fdffe0b71df6f0e14f65213f124",
+    "experiments/0002.000-verification/bridge/extract.py": "8918f55c5dbd4e6ebd3d0a66f8bf756998ae6e8155864df7702086d85e7fc532",
+    "experiments/0002.000-verification/bridge/src/main.rs": "11de2024861d9f7ed7e94104ef3f8e0e416f753bb85d644b79defa3a99db3ea3",
+    "experiments/0002.000-verification/bridge/src/complete.rs": "c1021c16ab68ca792a1bc87960b9598f0afe6033cc066cf24a79fde1b0782d7b",
+    "experiments/0002.000-verification/complete/semantics.py": "b5956a2200c6ea287609f7d1c77a8f52c31d4e1442bf07924dbbc6c45ef360de",
+    "experiments/0002.000-verification/complete/proofs.py": "8216688f350627289e1a7933e3e975883427ac0268fe8954c2b39c512bd22bdb",
+    "experiments/0002.000-verification/complete/run.py": "aaf400cedeaf52fdf620171e9a6301670de9406965deb22aab17c3afe2008e50",
+    "experiments/0002.000-verification/complete/pilot/src/main.rs": "6bb772c3ce6d3cac44eddfb6ed9c9c4a7bd236f7dd4e285ab25148d8b5f16b76",
+    "experiments/0002.000-verification/complete/reuse/consumer/scan.lsr": "f7b10593589d6dc82c01fe67edd7c0891d3d82461f311900ca58f2314c5b6547",
+    "experiments/0002.000-verification/complete/reuse/bridge/src/main.rs": "5bd85a397637972d0b9f0ee6e63c6a754ebac3432d33b799a4d313244b2f875e",
+    "experiments/0002.000-verification/complete/reuse/prove.py": "af94e0857f87c27ea34fbacf5aadbb44071d469ec002b24547fb2cd1dbd78985",
+    "experiments/0002.000-verification/complete/reuse/run.py": "289bc2f73d546bbe845af575f9e387689169355cc6f7d4628ea6518eb8361e6a",
+    "crates/laser-pilot/src/numbers.rs": "771fa5a30447a050e9250b383df9f63a54bbfdc740f913f3fdcdbeb5dc3d4668"
+  },
+  "packet_sha256": "47b1ce36f763e8e9eeff7968c3ed3048b03c1f771eca00be18174e1c1b41c953",
+  "review_scope": "one reviewer each, independent blind same frozen packet"
+}

@@ -1,0 +1,172 @@
+{
+  "records": [
+    {
+      "label": "cold-build",
+      "argv": [
+        "cargo",
+        "build",
+        "--manifest-path",
+        "experiments/0002.000-verification/bridge/Cargo.toml"
+      ],
+      "pid": 87312,
+      "launched_unix": 1792787912.112024,
+      "elapsed_seconds": 5.310829625,
+      "exit": 0
+    },
+    {
+      "label": "warm-build",
+      "argv": [
+        "cargo",
+        "build",
+        "--manifest-path",
+        "experiments/0002.000-verification/bridge/Cargo.toml"
+      ],
+      "pid": 88185,
+      "launched_unix": 1792787917.423448,
+      "elapsed_seconds": 0.038574707999999625,
+      "exit": 0
+    },
+    {
+      "label": "focused-tests",
+      "argv": [
+        "cargo",
+        "test",
+        "--manifest-path",
+        "experiments/0002.000-verification/bridge/Cargo.toml"
+      ],
+      "pid": 88186,
+      "launched_unix": 1792787917.4624,
+      "elapsed_seconds": 0.2797741250000003,
+      "exit": 0
+    },
+    {
+      "label": "extract-original",
+      "argv": [
+        "python3",
+        "experiments/0002.000-verification/bridge/extract.py",
+        "examples/key_encoder/codec.lsr"
+      ],
+      "pid": 88304,
+      "launched_unix": 1792787917.7438679,
+      "elapsed_seconds": 0.1878810419999999,
+      "exit": 0
+    },
+    {
+      "label": "extract-renamed",
+      "argv": [
+        "python3",
+        "experiments/0002.000-verification/bridge/extract.py",
+        "experiments/0002.000-verification/raw/bridge/fixtures/renamed.lsr"
+      ],
+      "pid": 88319,
+      "launched_unix": 1792787917.933473,
+      "elapsed_seconds": 0.08571070899999977,
+      "exit": 0
+    },
+    {
+      "label": "extract-reassociation",
+      "argv": [
+        "python3",
+        "experiments/0002.000-verification/bridge/extract.py",
+        "experiments/0002.000-verification/raw/bridge/fixtures/reassociation.lsr"
+      ],
+      "pid": 88328,
+      "launched_unix": 1792787918.022936,
+      "elapsed_seconds": 0.07939924999999981,
+      "exit": 0
+    },
+    {
+      "label": "extract-wrong-byte-order",
+      "argv": [
+        "python3",
+        "experiments/0002.000-verification/bridge/extract.py",
+        "experiments/0002.000-verification/raw/bridge/fixtures/wrong-byte-order.lsr"
+      ],
+      "pid": 88354,
+      "launched_unix": 1792787918.103261,
+      "elapsed_seconds": 0.07897949999999998,
+      "exit": 0
+    },
+    {
+      "label": "extract-unsupported-effect",
+      "argv": [
+        "python3",
+        "experiments/0002.000-verification/bridge/extract.py",
+        "experiments/0002.000-verification/raw/bridge/fixtures/unsupported-effect.lsr"
+      ],
+      "pid": 88360,
+      "launched_unix": 1792787918.183027,
+      "elapsed_seconds": 0.07947920799999952,
+      "exit": 2
+    },
+    {
+      "label": "warm-extract-1",
+      "argv": [
+        "python3",
+        "experiments/0002.000-verification/bridge/extract.py",
+        "examples/key_encoder/codec.lsr"
+      ],
+      "pid": 88364,
+      "launched_unix": 1792787918.262926,
+      "elapsed_seconds": 0.07898150000000026,
+      "exit": 0
+    },
+    {
+      "label": "warm-extract-2",
+      "argv": [
+        "python3",
+        "experiments/0002.000-verification/bridge/extract.py",
+        "examples/key_encoder/codec.lsr"
+      ],
+      "pid": 88369,
+      "launched_unix": 1792787918.342549,
+      "elapsed_seconds": 0.08015429199999957,
+      "exit": 0
+    },
+    {
+      "label": "warm-extract-3",
+      "argv": [
+        "python3",
+        "experiments/0002.000-verification/bridge/extract.py",
+        "examples/key_encoder/codec.lsr"
+      ],
+      "pid": 88372,
+      "launched_unix": 1792787918.4234612,
+      "elapsed_seconds": 0.09174866599999998,
+      "exit": 0
+    },
+    {
+      "label": "warm-extract-4",
+      "argv": [
+        "python3",
+        "experiments/0002.000-verification/bridge/extract.py",
+        "examples/key_encoder/codec.lsr"
+      ],
+      "pid": 88397,
+      "launched_unix": 1792787918.5161622,
+      "elapsed_seconds": 0.11808391699999987,
+      "exit": 0
+    },
+    {
+      "label": "warm-extract-5",
+      "argv": [
+        "python3",
+        "experiments/0002.000-verification/bridge/extract.py",
+        "examples/key_encoder/codec.lsr"
+      ],
+      "pid": 88434,
+      "launched_unix": 1792787918.634987,
+      "elapsed_seconds": 0.1069893749999995,
+      "exit": 0
+    }
+  ],
+  "warm_extract_median_seconds": 0.09174866599999998,
+  "warm_extract_max_seconds": 0.11808391699999987,
+  "controls": {
+    "rename_same_normalized_kernels": true,
+    "reassociation_changed_extracted_ast": true,
+    "wrong_byte_order_changed_extracted_ast": true,
+    "inserted_effect_rejected": true
+  },
+  "binary_sha256": "1cfb8ac183ad2688b30ae923b63d7a9d28398940d21d0047587b358782993529"
+}

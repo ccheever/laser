@@ -1,0 +1,12 @@
+{
+  "argv": [
+    "cargo",
+    "build",
+    "--manifest-path",
+    "experiments/0002.000-verification/bridge/Cargo.toml"
+  ],
+  "pid": 97243,
+  "exit": 0,
+  "elapsed_seconds": 0.08512149999999999,
+  "binary_sha256": "d9bd43b525a6b5a312c4a4ff8fee8e1ca6afb6e171c9265222445b51adc778d9"
+}

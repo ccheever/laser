@@ -1,0 +1,2792 @@
+{
+  "experiment": "LLP 0002.000 G11/G12",
+  "python": "3.9.6",
+  "model_sha256": "a889ac08292dc6cefb421f8f91d30431285747843a6d2e214e03b3f7b04cb3cc",
+  "source_sha256": {
+    "examples/subscription/client.lsr": "a28ad2a55fedde5d24c9ffe6470e2bb3ca4edfc57d83c3c85cf51b93ef5712d6",
+    "examples/subscription/tests.lsr": "fc414d699fb4838d9a1def632539b88e5647229ffd726cb5edc5ea0ce98937c9",
+    "crates/laser-pilot/src/world.rs": "c02f25cdfbc0034104c08a3fea994bf3b22c409bc348be178b14bfb53b4ea981",
+    "crates/laser-pilot/src/outcomes.rs": "cba2c21f86e037d8764d1f928e1a9177b65fce7a76d2469e8ca9f626944e2667",
+    "crates/laser-pilot/src/eval/lifecycle_tests.rs": "af56ab3f8265f36869b7a673df330dd270b8de6c6dd56ca3944c9610d73982e8",
+    "crates/laser-pilot/src/session.rs": "60ef54b30c0512ad338c3622b46da4e6ec31fe78491441d6be607bbdd4d1042d"
+  },
+  "finite": [
+    {
+      "defect": "none",
+      "max_generation": 1,
+      "max_sequence": 1,
+      "states": 99,
+      "transitions": 504,
+      "max_shortest_depth": 6,
+      "complete_reachable_graph": true,
+      "failure": null,
+      "elapsed_seconds": 0.009490374999999995
+    },
+    {
+      "defect": "none",
+      "max_generation": 2,
+      "max_sequence": 2,
+      "states": 264,
+      "transitions": 2340,
+      "max_shortest_depth": 7,
+      "complete_reachable_graph": true,
+      "failure": null,
+      "elapsed_seconds": 0.034584875
+    },
+    {
+      "defect": "none",
+      "max_generation": 3,
+      "max_sequence": 3,
+      "states": 550,
+      "transitions": 7660,
+      "max_shortest_depth": 8,
+      "complete_reachable_graph": true,
+      "failure": null,
+      "elapsed_seconds": 0.110767666
+    },
+    {
+      "defect": "none",
+      "max_generation": 4,
+      "max_sequence": 4,
+      "states": 990,
+      "transitions": 20100,
+      "max_shortest_depth": 9,
+      "complete_reachable_graph": true,
+      "failure": null,
+      "elapsed_seconds": 0.25403791600000003
+    }
+  ],
+  "finite_controls": [
+    {
+      "defect": "stale_generation",
+      "max_generation": 2,
+      "max_sequence": 2,
+      "states": 12,
+      "transitions": 12,
+      "max_shortest_depth": 2,
+      "complete_reachable_graph": false,
+      "failure": {
+        "failed": [
+          "G11_publication_freshness"
+        ],
+        "before": {
+          "generation": 1,
+          "sequence": -1,
+          "operation_generation": 0,
+          "open": true,
+          "callback": true,
+          "detached": false,
+          "cancelled": false,
+          "active": false,
+          "completed": true,
+          "retired": true,
+          "buffer": false,
+          "token": false,
+          "host_access": false,
+          "fenced": false
+        },
+        "event": {
+          "name": "update",
+          "generation": 0,
+          "sequence": 0,
+          "published": true
+        },
+        "after": {
+          "generation": 1,
+          "sequence": 0,
+          "operation_generation": 0,
+          "open": true,
+          "callback": true,
+          "detached": false,
+          "cancelled": false,
+          "active": false,
+          "completed": true,
+          "retired": true,
+          "buffer": false,
+          "token": false,
+          "host_access": false,
+          "fenced": false
+        },
+        "trace": [
+          {
+            "initial": {
+              "generation": 0,
+              "sequence": -1,
+              "operation_generation": 0,
+              "open": true,
+              "callback": true,
+              "detached": false,
+              "cancelled": false,
+              "active": false,
+              "completed": true,
+              "retired": true,
+              "buffer": false,
+              "token": false,
+              "host_access": false,
+              "fenced": false
+            }
+          },
+          {
+            "event": {
+              "name": "advance_generation"
+            },
+            "after": {
+              "generation": 1,
+              "sequence": -1,
+              "operation_generation": 0,
+              "open": true,
+              "callback": true,
+              "detached": false,
+              "cancelled": false,
+              "active": false,
+              "completed": true,
+              "retired": true,
+              "buffer": false,
+              "token": false,
+              "host_access": false,
+              "fenced": false
+            }
+          },
+          {
+            "event": {
+              "name": "update",
+              "generation": 0,
+              "sequence": 0,
+              "published": true
+            },
+            "after": {
+              "generation": 1,
+              "sequence": 0,
+              "operation_generation": 0,
+              "open": true,
+              "callback": true,
+              "detached": false,
+              "cancelled": false,
+              "active": false,
+              "completed": true,
+              "retired": true,
+              "buffer": false,
+              "token": false,
+              "host_access": false,
+              "fenced": false
+            }
+          }
+        ]
+      },
+      "elapsed_seconds": 0.0002846670000000162
+    },
+    {
+      "defect": "stale_sequence",
+      "max_generation": 2,
+      "max_sequence": 2,
+      "states": 28,
+      "transitions": 37,
+      "max_shortest_depth": 2,
+      "complete_reachable_graph": false,
+      "failure": {
+        "failed": [
+          "G11_publication_freshness"
+        ],
+        "before": {
+          "generation": 0,
+          "sequence": 0,
+          "operation_generation": 0,
+          "open": true,
+          "callback": true,
+          "detached": false,
+          "cancelled": false,
+          "active": false,
+          "completed": true,
+          "retired": true,
+          "buffer": false,
+          "token": false,
+          "host_access": false,
+          "fenced": false
+        },
+        "event": {
+          "name": "update",
+          "generation": 0,
+          "sequence": 0,
+          "published": true
+        },
+        "after": {
+          "generation": 0,
+          "sequence": 0,
+          "operation_generation": 0,
+          "open": true,
+          "callback": true,
+          "detached": false,
+          "cancelled": false,
+          "active": false,
+          "completed": true,
+          "retired": true,
+          "buffer": false,
+          "token": false,
+          "host_access": false,
+          "fenced": false
+        },
+        "trace": [
+          {
+            "initial": {
+              "generation": 0,
+              "sequence": -1,
+              "operation_generation": 0,
+              "open": true,
+              "callback": true,
+              "detached": false,
+              "cancelled": false,
+              "active": false,
+              "completed": true,
+              "retired": true,
+              "buffer": false,
+              "token": false,
+              "host_access": false,
+              "fenced": false
+            }
+          },
+          {
+            "event": {
+              "name": "update",
+              "generation": 0,
+              "sequence": 0,
+              "published": true
+            },
+            "after": {
+              "generation": 0,
+              "sequence": 0,
+              "operation_generation": 0,
+              "open": true,
+              "callback": true,
+              "detached": false,
+              "cancelled": false,
+              "active": false,
+              "completed": true,
+              "retired": true,
+              "buffer": false,
+              "token": false,
+              "host_access": false,
+              "fenced": false
+            }
+          },
+          {
+            "event": {
+              "name": "update",
+              "generation": 0,
+              "sequence": 0,
+              "published": true
+            },
+            "after": {
+              "generation": 0,
+              "sequence": 0,
+              "operation_generation": 0,
+              "open": true,
+              "callback": true,
+              "detached": false,
+              "cancelled": false,
+              "active": false,
+              "completed": true,
+              "retired": true,
+              "buffer": false,
+              "token": false,
+              "host_access": false,
+              "fenced": false
+            }
+          }
+        ]
+      },
+      "elapsed_seconds": 0.0006354579999999777
+    },
+    {
+      "defect": "premature_retirement",
+      "max_generation": 2,
+      "max_sequence": 2,
+      "states": 19,
+      "transitions": 22,
+      "max_shortest_depth": 2,
+      "complete_reachable_graph": false,
+      "failure": {
+        "failed": [
+          "host_access_shape",
+          "G12_host_access_retained"
+        ],
+        "before": {
+          "generation": 0,
+          "sequence": -1,
+          "operation_generation": 0,
+          "open": true,
+          "callback": true,
+          "detached": false,
+          "cancelled": false,
+          "active": true,
+          "completed": false,
+          "retired": false,
+          "buffer": true,
+          "token": true,
+          "host_access": true,
+          "fenced": false
+        },
+        "event": {
+          "name": "retire"
+        },
+        "after": {
+          "generation": 0,
+          "sequence": -1,
+          "operation_generation": 0,
+          "open": true,
+          "callback": true,
+          "detached": false,
+          "cancelled": false,
+          "active": false,
+          "completed": false,
+          "retired": true,
+          "buffer": false,
+          "token": false,
+          "host_access": true,
+          "fenced": false
+        },
+        "trace": [
+          {
+            "initial": {
+              "generation": 0,
+              "sequence": -1,
+              "operation_generation": 0,
+              "open": true,
+              "callback": true,
+              "detached": false,
+              "cancelled": false,
+              "active": false,
+              "completed": true,
+              "retired": true,
+              "buffer": false,
+              "token": false,
+              "host_access": false,
+              "fenced": false
+            }
+          },
+          {
+            "event": {
+              "name": "submit"
+            },
+            "after": {
+              "generation": 0,
+              "sequence": -1,
+              "operation_generation": 0,
+              "open": true,
+              "callback": true,
+              "detached": false,
+              "cancelled": false,
+              "active": true,
+              "completed": false,
+              "retired": false,
+              "buffer": true,
+              "token": true,
+              "host_access": true,
+              "fenced": false
+            }
+          },
+          {
+            "event": {
+              "name": "retire"
+            },
+            "after": {
+              "generation": 0,
+              "sequence": -1,
+              "operation_generation": 0,
+              "open": true,
+              "callback": true,
+              "detached": false,
+              "cancelled": false,
+              "active": false,
+              "completed": false,
+              "retired": true,
+              "buffer": false,
+              "token": false,
+              "host_access": true,
+              "fenced": false
+            }
+          }
+        ]
+      },
+      "elapsed_seconds": 0.0003854580000000052
+    },
+    {
+      "defect": "detach_release",
+      "max_generation": 2,
+      "max_sequence": 2,
+      "states": 17,
+      "transitions": 20,
+      "max_shortest_depth": 2,
+      "complete_reachable_graph": false,
+      "failure": {
+        "failed": [
+          "buffer_lifetime",
+          "token_lifetime",
+          "G12_host_access_retained",
+          "detached_pending_retained_and_fenced"
+        ],
+        "before": {
+          "generation": 0,
+          "sequence": -1,
+          "operation_generation": 0,
+          "open": true,
+          "callback": true,
+          "detached": false,
+          "cancelled": false,
+          "active": true,
+          "completed": false,
+          "retired": false,
+          "buffer": true,
+          "token": true,
+          "host_access": true,
+          "fenced": false
+        },
+        "event": {
+          "name": "detach"
+        },
+        "after": {
+          "generation": 0,
+          "sequence": -1,
+          "operation_generation": 0,
+          "open": false,
+          "callback": false,
+          "detached": true,
+          "cancelled": true,
+          "active": true,
+          "completed": false,
+          "retired": false,
+          "buffer": false,
+          "token": false,
+          "host_access": true,
+          "fenced": true
+        },
+        "trace": [
+          {
+            "initial": {
+              "generation": 0,
+              "sequence": -1,
+              "operation_generation": 0,
+              "open": true,
+              "callback": true,
+              "detached": false,
+              "cancelled": false,
+              "active": false,
+              "completed": true,
+              "retired": true,
+              "buffer": false,
+              "token": false,
+              "host_access": false,
+              "fenced": false
+            }
+          },
+          {
+            "event": {
+              "name": "submit"
+            },
+            "after": {
+              "generation": 0,
+              "sequence": -1,
+              "operation_generation": 0,
+              "open": true,
+              "callback": true,
+              "detached": false,
+              "cancelled": false,
+              "active": true,
+              "completed": false,
+              "retired": false,
+              "buffer": true,
+              "token": true,
+              "host_access": true,
+              "fenced": false
+            }
+          },
+          {
+            "event": {
+              "name": "detach"
+            },
+            "after": {
+              "generation": 0,
+              "sequence": -1,
+              "operation_generation": 0,
+              "open": false,
+              "callback": false,
+              "detached": true,
+              "cancelled": true,
+              "active": true,
+              "completed": false,
+              "retired": false,
+              "buffer": false,
+              "token": false,
+              "host_access": true,
+              "fenced": true
+            }
+          }
+        ]
+      },
+      "elapsed_seconds": 0.00035437500000001787
+    }
+  ],
+  "proof_scope": "Abstract one-watch/one-registration/one-operation protocol only",
+  "trust": "Python model/VC generation and pinned Z3; no independently checked certificate",
+  "liveness_claim": false,
+  "induction": {
+    "z3_solver_package": "4.15.3.0",
+    "z3": "4.15.3",
+    "target_only": {
+      "defect": "none",
+      "strengthened": false,
+      "bases": {
+        "G12_host_access_retained": {
+          "status": "unsat",
+          "elapsed_seconds": 0.008096166999999932
+        },
+        "detach_removes_callback": {
+          "status": "unsat",
+          "elapsed_seconds": 0.00026687499999999975
+        },
+        "detached_pending_retained_and_fenced": {
+          "status": "unsat",
+          "elapsed_seconds": 0.0002027920000000627
+        }
+      },
+      "preservation": {
+        "advance_generation": {
+          "G12_host_access_retained": {
+            "status": "unsat",
+            "elapsed_seconds": 0.003425125000000029
+          },
+          "detach_removes_callback": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0004509579999999458
+          },
+          "detached_pending_retained_and_fenced": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0003525839999999336
+          }
+        },
+        "submit": {
+          "G12_host_access_retained": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00021441700000002228
+          },
+          "detach_removes_callback": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0003331250000000452
+          },
+          "detached_pending_retained_and_fenced": {
+            "status": "sat",
+            "elapsed_seconds": 0.0006678330000000621,
+            "counterexample": {
+              "generation": "0",
+              "sequence": "0",
+              "operation_generation": "0",
+              "open": "True",
+              "callback": "False",
+              "detached": "True",
+              "cancelled": "False",
+              "active": "False",
+              "completed": "False",
+              "retired": "False",
+              "buffer": "True",
+              "token": "True",
+              "host_access": "False",
+              "fenced": "True",
+              "input_generation": "0",
+              "input_sequence": "0"
+            }
+          }
+        },
+        "cancel": {
+          "G12_host_access_retained": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00044762500000006256
+          },
+          "detach_removes_callback": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0003893329999999917
+          },
+          "detached_pending_retained_and_fenced": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0004251250000000262
+          }
+        },
+        "detach": {
+          "G12_host_access_retained": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0009395839999999378
+          },
+          "detach_removes_callback": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00036237500000002587
+          },
+          "detached_pending_retained_and_fenced": {
+            "status": "sat",
+            "elapsed_seconds": 0.0006802500000000489,
+            "counterexample": {
+              "generation": "0",
+              "sequence": "0",
+              "operation_generation": "0",
+              "open": "False",
+              "callback": "False",
+              "detached": "False",
+              "cancelled": "False",
+              "active": "True",
+              "completed": "False",
+              "retired": "True",
+              "buffer": "False",
+              "token": "False",
+              "host_access": "False",
+              "fenced": "False",
+              "input_generation": "0",
+              "input_sequence": "0"
+            }
+          }
+        },
+        "host_complete": {
+          "G12_host_access_retained": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00032274999999992726
+          },
+          "detach_removes_callback": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00038916599999994084
+          },
+          "detached_pending_retained_and_fenced": {
+            "status": "unsat",
+            "elapsed_seconds": 0.000343749999999976
+          }
+        },
+        "retire": {
+          "G12_host_access_retained": {
+            "status": "sat",
+            "elapsed_seconds": 0.00036354100000002276,
+            "counterexample": {
+              "generation": "0",
+              "sequence": "0",
+              "operation_generation": "0",
+              "open": "False",
+              "callback": "False",
+              "detached": "False",
+              "cancelled": "False",
+              "active": "True",
+              "completed": "True",
+              "retired": "False",
+              "buffer": "True",
+              "token": "True",
+              "host_access": "True",
+              "fenced": "False",
+              "input_generation": "0",
+              "input_sequence": "0"
+            }
+          },
+          "detach_removes_callback": {
+            "status": "unsat",
+            "elapsed_seconds": 0.000331749999999964
+          },
+          "detached_pending_retained_and_fenced": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00020166700000001647
+          }
+        },
+        "update": {
+          "G12_host_access_retained": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0033823749999999375
+          },
+          "detach_removes_callback": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0009506249999999827
+          },
+          "detached_pending_retained_and_fenced": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0009920409999999436
+          }
+        }
+      },
+      "publication": {
+        "update": {
+          "status": "unsat",
+          "elapsed_seconds": 0.0011242909999999995
+        }
+      },
+      "queries": 25,
+      "unsat": 22,
+      "sat": 3,
+      "unknown": 0,
+      "elapsed_seconds": 0.04295237500000004
+    },
+    "strengthened": {
+      "defect": "none",
+      "strengthened": true,
+      "bases": {
+        "counter_domains": {
+          "status": "unsat",
+          "elapsed_seconds": 0.0002435419999999855
+        },
+        "registration_shape": {
+          "status": "unsat",
+          "elapsed_seconds": 0.00022524999999995465
+        },
+        "detached_is_cancelled": {
+          "status": "unsat",
+          "elapsed_seconds": 0.00031849999999999934
+        },
+        "operation_shape": {
+          "status": "unsat",
+          "elapsed_seconds": 0.00032650000000000734
+        },
+        "host_access_shape": {
+          "status": "unsat",
+          "elapsed_seconds": 0.0004079590000000133
+        },
+        "buffer_lifetime": {
+          "status": "unsat",
+          "elapsed_seconds": 0.00039933400000002894
+        },
+        "token_lifetime": {
+          "status": "unsat",
+          "elapsed_seconds": 0.00023433299999997548
+        },
+        "cancelled_active_fenced": {
+          "status": "unsat",
+          "elapsed_seconds": 0.000198207999999922
+        },
+        "G12_host_access_retained": {
+          "status": "unsat",
+          "elapsed_seconds": 0.00019933400000005097
+        },
+        "detach_removes_callback": {
+          "status": "unsat",
+          "elapsed_seconds": 0.00022116699999996658
+        },
+        "detached_pending_retained_and_fenced": {
+          "status": "unsat",
+          "elapsed_seconds": 0.00019562499999992156
+        }
+      },
+      "preservation": {
+        "advance_generation": {
+          "counter_domains": {
+            "status": "unsat",
+            "elapsed_seconds": 0.005249792000000086
+          },
+          "registration_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0009823750000000908
+          },
+          "detached_is_cancelled": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0010260000000000824
+          },
+          "operation_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00024329199999995055
+          },
+          "host_access_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00021674999999998779
+          },
+          "buffer_lifetime": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0002119170000000059
+          },
+          "token_lifetime": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00020537499999995212
+          },
+          "cancelled_active_fenced": {
+            "status": "unsat",
+            "elapsed_seconds": 0.000935750000000013
+          },
+          "G12_host_access_retained": {
+            "status": "unsat",
+            "elapsed_seconds": 0.001024165999999993
+          },
+          "detach_removes_callback": {
+            "status": "unsat",
+            "elapsed_seconds": 0.000993541999999903
+          },
+          "detached_pending_retained_and_fenced": {
+            "status": "unsat",
+            "elapsed_seconds": 0.002620166000000035
+          }
+        },
+        "submit": {
+          "counter_domains": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0011744169999999832
+          },
+          "registration_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0009153330000000182
+          },
+          "detached_is_cancelled": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0010409169999999746
+          },
+          "operation_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0002192090000000535
+          },
+          "host_access_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00021033299999995148
+          },
+          "buffer_lifetime": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00024537499999999213
+          },
+          "token_lifetime": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00021395800000001408
+          },
+          "cancelled_active_fenced": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0002083339999999767
+          },
+          "G12_host_access_retained": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00021216700000004085
+          },
+          "detach_removes_callback": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0008639169999999918
+          },
+          "detached_pending_retained_and_fenced": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0009186249999999507
+          }
+        },
+        "cancel": {
+          "counter_domains": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0011873329999999571
+          },
+          "registration_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0009523339999999436
+          },
+          "detached_is_cancelled": {
+            "status": "unsat",
+            "elapsed_seconds": 0.000289542000000087
+          },
+          "operation_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00023495800000006284
+          },
+          "host_access_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00022733299999999623
+          },
+          "buffer_lifetime": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00021237499999993137
+          },
+          "token_lifetime": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00021050000000000235
+          },
+          "cancelled_active_fenced": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0002150830000000603
+          },
+          "G12_host_access_retained": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0013728330000000177
+          },
+          "detach_removes_callback": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0012681669999999867
+          },
+          "detached_pending_retained_and_fenced": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0010194159999999952
+          }
+        },
+        "detach": {
+          "counter_domains": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0009800839999999367
+          },
+          "registration_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00023954100000000977
+          },
+          "detached_is_cancelled": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0002418330000000246
+          },
+          "operation_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00024691700000001315
+          },
+          "host_access_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00021270799999995038
+          },
+          "buffer_lifetime": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00021304100000008042
+          },
+          "token_lifetime": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00021370899999995085
+          },
+          "cancelled_active_fenced": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00023516600000006438
+          },
+          "G12_host_access_retained": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0008417920000000079
+          },
+          "detach_removes_callback": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0002119580000000676
+          },
+          "detached_pending_retained_and_fenced": {
+            "status": "unsat",
+            "elapsed_seconds": 0.000861291999999958
+          }
+        },
+        "host_complete": {
+          "counter_domains": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0009227920000000056
+          },
+          "registration_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0009251670000000045
+          },
+          "detached_is_cancelled": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0009059590000000117
+          },
+          "operation_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0003661249999999949
+          },
+          "host_access_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00022687500000007077
+          },
+          "buffer_lifetime": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00023716699999998259
+          },
+          "token_lifetime": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0002774999999999306
+          },
+          "cancelled_active_fenced": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0009725829999999158
+          },
+          "G12_host_access_retained": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0003567500000000168
+          },
+          "detach_removes_callback": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0013045409999999924
+          },
+          "detached_pending_retained_and_fenced": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0010963330000000049
+          }
+        },
+        "retire": {
+          "counter_domains": {
+            "status": "unsat",
+            "elapsed_seconds": 0.001002291000000044
+          },
+          "registration_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0009307920000000136
+          },
+          "detached_is_cancelled": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0009500000000000064
+          },
+          "operation_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00022008299999998204
+          },
+          "host_access_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0008315839999999408
+          },
+          "buffer_lifetime": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0002857499999999735
+          },
+          "token_lifetime": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00021608300000008906
+          },
+          "cancelled_active_fenced": {
+            "status": "unsat",
+            "elapsed_seconds": 0.000201875000000018
+          },
+          "G12_host_access_retained": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0008214579999999971
+          },
+          "detach_removes_callback": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0008245829999999899
+          },
+          "detached_pending_retained_and_fenced": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0002110830000000563
+          }
+        },
+        "update": {
+          "counter_domains": {
+            "status": "unsat",
+            "elapsed_seconds": 0.001993542000000015
+          },
+          "registration_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0010094170000000124
+          },
+          "detached_is_cancelled": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0009963750000000493
+          },
+          "operation_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0002355000000000551
+          },
+          "host_access_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0004893339999999524
+          },
+          "buffer_lifetime": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0003402500000000419
+          },
+          "token_lifetime": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00034479100000006646
+          },
+          "cancelled_active_fenced": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0012420830000000604
+          },
+          "G12_host_access_retained": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0010169159999999788
+          },
+          "detach_removes_callback": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0009820419999999608
+          },
+          "detached_pending_retained_and_fenced": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0008678749999999624
+          }
+        }
+      },
+      "publication": {
+        "update": {
+          "status": "unsat",
+          "elapsed_seconds": 0.0009516670000000449
+        }
+      },
+      "queries": 89,
+      "unsat": 89,
+      "sat": 0,
+      "unknown": 0,
+      "elapsed_seconds": 0.07652316700000006
+    },
+    "controls": [
+      {
+        "defect": "stale_generation",
+        "strengthened": true,
+        "bases": {
+          "counter_domains": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00019762499999997907
+          },
+          "registration_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00017683399999990357
+          },
+          "detached_is_cancelled": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00016970799999993513
+          },
+          "operation_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00016654199999999175
+          },
+          "host_access_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0001644170000000278
+          },
+          "buffer_lifetime": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00016141699999994152
+          },
+          "token_lifetime": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00016366700000003398
+          },
+          "cancelled_active_fenced": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00020249999999999435
+          },
+          "G12_host_access_retained": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00017670899999999712
+          },
+          "detach_removes_callback": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00017687499999996525
+          },
+          "detached_pending_retained_and_fenced": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00016829200000001432
+          }
+        },
+        "preservation": {
+          "advance_generation": {
+            "counter_domains": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0015639170000000258
+            },
+            "registration_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.001143749999999999
+            },
+            "detached_is_cancelled": {
+              "status": "unsat",
+              "elapsed_seconds": 0.000993374999999963
+            },
+            "operation_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0002246669999999007
+            },
+            "host_access_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00029808300000000454
+            },
+            "buffer_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00037720799999996224
+            },
+            "token_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00036037499999996836
+            },
+            "cancelled_active_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.001144959000000001
+            },
+            "G12_host_access_retained": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0010608749999999612
+            },
+            "detach_removes_callback": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0011006250000000772
+            },
+            "detached_pending_retained_and_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009014999999999995
+            }
+          },
+          "submit": {
+            "counter_domains": {
+              "status": "unsat",
+              "elapsed_seconds": 0.000871832999999933
+            },
+            "registration_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009327080000000043
+            },
+            "detached_is_cancelled": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0008452079999999862
+            },
+            "operation_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0003123339999999697
+            },
+            "host_access_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0002979170000000364
+            },
+            "buffer_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00021337500000007115
+            },
+            "token_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00020733299999997623
+            },
+            "cancelled_active_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0002054999999999696
+            },
+            "G12_host_access_retained": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00020762500000004458
+            },
+            "detach_removes_callback": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009099999999999664
+            },
+            "detached_pending_retained_and_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0010966669999999956
+            }
+          },
+          "cancel": {
+            "counter_domains": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009826659999999654
+            },
+            "registration_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009284580000000764
+            },
+            "detached_is_cancelled": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0004570830000000248
+            },
+            "operation_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0003271249999999837
+            },
+            "host_access_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0007093750000000121
+            },
+            "buffer_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00041608300000006704
+            },
+            "token_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0003548340000000261
+            },
+            "cancelled_active_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.000500415999999948
+            },
+            "G12_host_access_retained": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00110341699999994
+            },
+            "detach_removes_callback": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009523750000000053
+            },
+            "detached_pending_retained_and_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0008762089999999612
+            }
+          },
+          "detach": {
+            "counter_domains": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009032909999999728
+            },
+            "registration_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0002427089999998966
+            },
+            "detached_is_cancelled": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00021654100000001453
+            },
+            "operation_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0002411250000000642
+            },
+            "host_access_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00021925000000000416
+            },
+            "buffer_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00020695799999992381
+            },
+            "token_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00020083399999992757
+            },
+            "cancelled_active_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00021079099999998796
+            },
+            "G12_host_access_retained": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0010105419999999476
+            },
+            "detach_removes_callback": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0010887499999999717
+            },
+            "detached_pending_retained_and_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.002736375000000013
+            }
+          },
+          "host_complete": {
+            "counter_domains": {
+              "status": "unsat",
+              "elapsed_seconds": 0.002520042
+            },
+            "registration_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0014400410000000585
+            },
+            "detached_is_cancelled": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0010615000000000485
+            },
+            "operation_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00026404199999996436
+            },
+            "host_access_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00022379100000002872
+            },
+            "buffer_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00021225000000002492
+            },
+            "token_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00021133400000006297
+            },
+            "cancelled_active_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009724580000000094
+            },
+            "G12_host_access_retained": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00023516599999995336
+            },
+            "detach_removes_callback": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009181249999999919
+            },
+            "detached_pending_retained_and_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009212080000000622
+            }
+          },
+          "retire": {
+            "counter_domains": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0011425000000000463
+            },
+            "registration_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0012781670000000522
+            },
+            "detached_is_cancelled": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0010157920000000153
+            },
+            "operation_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.000237874999999943
+            },
+            "host_access_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0013028749999999256
+            },
+            "buffer_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0006553329999999802
+            },
+            "token_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0004961249999999584
+            },
+            "cancelled_active_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0002742919999999538
+            },
+            "G12_host_access_retained": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0010106250000000427
+            },
+            "detach_removes_callback": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009664999999999813
+            },
+            "detached_pending_retained_and_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00023445899999996467
+            }
+          },
+          "update": {
+            "counter_domains": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0018063329999999933
+            },
+            "registration_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0008795839999999888
+            },
+            "detached_is_cancelled": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0008816669999999194
+            },
+            "operation_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00023458400000009316
+            },
+            "host_access_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00022166700000003647
+            },
+            "buffer_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0002112090000000455
+            },
+            "token_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0002142499999999714
+            },
+            "cancelled_active_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009461669999999422
+            },
+            "G12_host_access_retained": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0012412500000000826
+            },
+            "detach_removes_callback": {
+              "status": "unsat",
+              "elapsed_seconds": 0.001057708000000046
+            },
+            "detached_pending_retained_and_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009422089999999717
+            }
+          }
+        },
+        "publication": {
+          "update": {
+            "status": "sat",
+            "elapsed_seconds": 0.0035588750000000724,
+            "counterexample": {
+              "generation": "1",
+              "sequence": "0",
+              "operation_generation": "0",
+              "open": "True",
+              "callback": "True",
+              "detached": "False",
+              "cancelled": "False",
+              "active": "False",
+              "completed": "False",
+              "retired": "True",
+              "buffer": "False",
+              "token": "False",
+              "host_access": "False",
+              "fenced": "False",
+              "input_generation": "0",
+              "input_sequence": "1"
+            }
+          }
+        },
+        "queries": 89,
+        "unsat": 88,
+        "sat": 1,
+        "unknown": 0,
+        "elapsed_seconds": 0.08002104200000004
+      },
+      {
+        "defect": "stale_sequence",
+        "strengthened": true,
+        "bases": {
+          "counter_domains": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0002635830000000672
+          },
+          "registration_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0001898329999999726
+          },
+          "detached_is_cancelled": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00027079100000004797
+          },
+          "operation_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00019058299999996642
+          },
+          "host_access_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00017762499999995907
+          },
+          "buffer_lifetime": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0001706660000000415
+          },
+          "token_lifetime": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0002786670000000102
+          },
+          "cancelled_active_fenced": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0001727500000000548
+          },
+          "G12_host_access_retained": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00017337499999992012
+          },
+          "detach_removes_callback": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00018966599999992173
+          },
+          "detached_pending_retained_and_fenced": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0001766249999999303
+          }
+        },
+        "preservation": {
+          "advance_generation": {
+            "counter_domains": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0019987090000000984
+            },
+            "registration_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0010394590000000203
+            },
+            "detached_is_cancelled": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0010893330000000256
+            },
+            "operation_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0003981249999999159
+            },
+            "host_access_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00025004100000003415
+            },
+            "buffer_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00021891699999998515
+            },
+            "token_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0003489999999999327
+            },
+            "cancelled_active_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0010060840000000182
+            },
+            "G12_host_access_retained": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0012695000000000345
+            },
+            "detach_removes_callback": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0016695420000000238
+            },
+            "detached_pending_retained_and_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0011506659999999114
+            }
+          },
+          "submit": {
+            "counter_domains": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0011963329999999939
+            },
+            "registration_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0010088329999999868
+            },
+            "detached_is_cancelled": {
+              "status": "unsat",
+              "elapsed_seconds": 0.000999250000000007
+            },
+            "operation_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0002524170000000048
+            },
+            "host_access_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00035679100000007846
+            },
+            "buffer_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00032245800000008096
+            },
+            "token_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0003645829999999739
+            },
+            "cancelled_active_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0005024999999999613
+            },
+            "G12_host_access_retained": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0003300829999999255
+            },
+            "detach_removes_callback": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0015472080000000776
+            },
+            "detached_pending_retained_and_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0011595839999999358
+            }
+          },
+          "cancel": {
+            "counter_domains": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0011876250000000255
+            },
+            "registration_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0010666670000000211
+            },
+            "detached_is_cancelled": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0003045409999999915
+            },
+            "operation_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00022962500000001107
+            },
+            "host_access_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0003062910000000141
+            },
+            "buffer_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00024220900000004875
+            },
+            "token_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0002066249999999048
+            },
+            "cancelled_active_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00020654200000003176
+            },
+            "G12_host_access_retained": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0010311250000000216
+            },
+            "detach_removes_callback": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0015371670000000615
+            },
+            "detached_pending_retained_and_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.001957457999999912
+            }
+          },
+          "detach": {
+            "counter_domains": {
+              "status": "unsat",
+              "elapsed_seconds": 0.001016666000000055
+            },
+            "registration_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0002387920000000987
+            },
+            "detached_is_cancelled": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00023058399999997814
+            },
+            "operation_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00039358299999991964
+            },
+            "host_access_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0002959160000000072
+            },
+            "buffer_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.000297875000000003
+            },
+            "token_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00029408399999997226
+            },
+            "cancelled_active_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00022812500000002345
+            },
+            "G12_host_access_retained": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009152089999999724
+            },
+            "detach_removes_callback": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00022975000000002854
+            },
+            "detached_pending_retained_and_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.001696542000000023
+            }
+          },
+          "host_complete": {
+            "counter_domains": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0010248340000000855
+            },
+            "registration_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009059169999999783
+            },
+            "detached_is_cancelled": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009424579999999239
+            },
+            "operation_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0002346669999999662
+            },
+            "host_access_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0002095840000000404
+            },
+            "buffer_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00022454199999999425
+            },
+            "token_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00023804199999999387
+            },
+            "cancelled_active_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0010319170000000488
+            },
+            "G12_host_access_retained": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00024054200000001025
+            },
+            "detach_removes_callback": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0010175410000000662
+            },
+            "detached_pending_retained_and_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0010002090000000852
+            }
+          },
+          "retire": {
+            "counter_domains": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009405000000000108
+            },
+            "registration_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0011012089999999919
+            },
+            "detached_is_cancelled": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0010131660000000098
+            },
+            "operation_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00023324999999996265
+            },
+            "host_access_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0008825829999999923
+            },
+            "buffer_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00023333300000005774
+            },
+            "token_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00020808299999997004
+            },
+            "cancelled_active_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0004222919999999908
+            },
+            "G12_host_access_retained": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0011781249999999188
+            },
+            "detach_removes_callback": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0010249999999999426
+            },
+            "detached_pending_retained_and_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00025975000000000303
+            }
+          },
+          "update": {
+            "counter_domains": {
+              "status": "unsat",
+              "elapsed_seconds": 0.004931541000000039
+            },
+            "registration_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009469999999999201
+            },
+            "detached_is_cancelled": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009453330000001037
+            },
+            "operation_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00022274999999993828
+            },
+            "host_access_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0002134579999999442
+            },
+            "buffer_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0002254589999999279
+            },
+            "token_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0004182919999999868
+            },
+            "cancelled_active_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.001125874999999943
+            },
+            "G12_host_access_retained": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0011295840000000723
+            },
+            "detach_removes_callback": {
+              "status": "unsat",
+              "elapsed_seconds": 0.000985874999999914
+            },
+            "detached_pending_retained_and_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0011447080000001053
+            }
+          }
+        },
+        "publication": {
+          "update": {
+            "status": "sat",
+            "elapsed_seconds": 0.001488083000000029,
+            "counterexample": {
+              "generation": "0",
+              "sequence": "0",
+              "operation_generation": "0",
+              "open": "True",
+              "callback": "True",
+              "detached": "False",
+              "cancelled": "False",
+              "active": "False",
+              "completed": "False",
+              "retired": "True",
+              "buffer": "False",
+              "token": "False",
+              "host_access": "False",
+              "fenced": "False",
+              "input_generation": "0",
+              "input_sequence": "0"
+            }
+          }
+        },
+        "queries": 89,
+        "unsat": 88,
+        "sat": 1,
+        "unknown": 0,
+        "elapsed_seconds": 0.082849917
+      },
+      {
+        "defect": "premature_retirement",
+        "strengthened": true,
+        "bases": {
+          "counter_domains": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00021370900000006188
+          },
+          "registration_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00017725000000001767
+          },
+          "detached_is_cancelled": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0002651249999999772
+          },
+          "operation_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0003017499999999895
+          },
+          "host_access_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00027466599999992347
+          },
+          "buffer_lifetime": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00020279199999995168
+          },
+          "token_lifetime": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00019291700000001466
+          },
+          "cancelled_active_fenced": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00022199999999994446
+          },
+          "G12_host_access_retained": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00022487499999990224
+          },
+          "detach_removes_callback": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00024374999999998703
+          },
+          "detached_pending_retained_and_fenced": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00018004199999999138
+          }
+        },
+        "preservation": {
+          "advance_generation": {
+            "counter_domains": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0014780829999999634
+            },
+            "registration_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.000865958
+            },
+            "detached_is_cancelled": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009168339999999775
+            },
+            "operation_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00022591599999999268
+            },
+            "host_access_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0002022499999999594
+            },
+            "buffer_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00019862500000000782
+            },
+            "token_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00020241700000001028
+            },
+            "cancelled_active_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009125000000000938
+            },
+            "G12_host_access_retained": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0008910839999999309
+            },
+            "detach_removes_callback": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0010078749999999914
+            },
+            "detached_pending_retained_and_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0010984160000000465
+            }
+          },
+          "submit": {
+            "counter_domains": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009549589999999775
+            },
+            "registration_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009269579999999777
+            },
+            "detached_is_cancelled": {
+              "status": "unsat",
+              "elapsed_seconds": 0.000854541000000042
+            },
+            "operation_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00022170899999995886
+            },
+            "host_access_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0003786249999999658
+            },
+            "buffer_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0003466670000000782
+            },
+            "token_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00022541700000000553
+            },
+            "cancelled_active_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0002849999999999797
+            },
+            "G12_host_access_retained": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0002863339999999992
+            },
+            "detach_removes_callback": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0011435410000000257
+            },
+            "detached_pending_retained_and_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0010102089999999286
+            }
+          },
+          "cancel": {
+            "counter_domains": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009387499999999882
+            },
+            "registration_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0010011250000000471
+            },
+            "detached_is_cancelled": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00024691700000001315
+            },
+            "operation_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00026599999999998847
+            },
+            "host_access_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00020729200000002557
+            },
+            "buffer_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00019641599999997705
+            },
+            "token_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00019716599999997086
+            },
+            "cancelled_active_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0001951669999999961
+            },
+            "G12_host_access_retained": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0008892500000000636
+            },
+            "detach_removes_callback": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009732090000000859
+            },
+            "detached_pending_retained_and_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0010985000000000023
+            }
+          },
+          "detach": {
+            "counter_domains": {
+              "status": "unsat",
+              "elapsed_seconds": 0.01789333400000004
+            },
+            "registration_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00046695900000004453
+            },
+            "detached_is_cancelled": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0003039169999999869
+            },
+            "operation_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00032775000000007104
+            },
+            "host_access_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.004172625000000041
+            },
+            "buffer_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0002974999999999506
+            },
+            "token_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00022666700000006923
+            },
+            "cancelled_active_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0033092090000000907
+            },
+            "G12_host_access_retained": {
+              "status": "unsat",
+              "elapsed_seconds": 0.004645083999999966
+            },
+            "detach_removes_callback": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0008170000000000677
+            },
+            "detached_pending_retained_and_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0065076659999999675
+            }
+          },
+          "host_complete": {
+            "counter_domains": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0013192920000000274
+            },
+            "registration_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0012455829999999946
+            },
+            "detached_is_cancelled": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0019893330000000375
+            },
+            "operation_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0004549999999999832
+            },
+            "host_access_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00484658299999996
+            },
+            "buffer_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0006916250000000845
+            },
+            "token_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00041766600000003873
+            },
+            "cancelled_active_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0013108330000000112
+            },
+            "G12_host_access_retained": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0003175830000000657
+            },
+            "detach_removes_callback": {
+              "status": "unsat",
+              "elapsed_seconds": 0.001288791999999983
+            },
+            "detached_pending_retained_and_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0010725000000000318
+            }
+          },
+          "retire": {
+            "counter_domains": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0011383750000000248
+            },
+            "registration_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.000983833000000045
+            },
+            "detached_is_cancelled": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009812500000000446
+            },
+            "operation_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00023858300000001442
+            },
+            "host_access_shape": {
+              "status": "sat",
+              "elapsed_seconds": 0.0014222500000000693,
+              "counterexample": {
+                "generation": "0",
+                "sequence": "-1",
+                "operation_generation": "0",
+                "open": "True",
+                "callback": "True",
+                "detached": "False",
+                "cancelled": "False",
+                "active": "True",
+                "completed": "False",
+                "retired": "False",
+                "buffer": "True",
+                "token": "True",
+                "host_access": "True",
+                "fenced": "False",
+                "input_generation": "0",
+                "input_sequence": "0"
+              }
+            },
+            "buffer_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0004285419999999762
+            },
+            "token_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0003726250000000153
+            },
+            "cancelled_active_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0002831250000000507
+            },
+            "G12_host_access_retained": {
+              "status": "sat",
+              "elapsed_seconds": 0.0013631659999999712,
+              "counterexample": {
+                "generation": "0",
+                "sequence": "-1",
+                "operation_generation": "0",
+                "open": "True",
+                "callback": "True",
+                "detached": "False",
+                "cancelled": "False",
+                "active": "True",
+                "completed": "False",
+                "retired": "False",
+                "buffer": "True",
+                "token": "True",
+                "host_access": "True",
+                "fenced": "False",
+                "input_generation": "0",
+                "input_sequence": "0"
+              }
+            },
+            "detach_removes_callback": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009602920000000292
+            },
+            "detached_pending_retained_and_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00024779200000002444
+            }
+          },
+          "update": {
+            "counter_domains": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0014022080000000159
+            },
+            "registration_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009722920000000412
+            },
+            "detached_is_cancelled": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0013462079999999599
+            },
+            "operation_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0005185000000000883
+            },
+            "host_access_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00027320899999994097
+            },
+            "buffer_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0002530419999999811
+            },
+            "token_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00021695899999996104
+            },
+            "cancelled_active_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009351250000000366
+            },
+            "G12_host_access_retained": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009205000000001018
+            },
+            "detach_removes_callback": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009832080000000687
+            },
+            "detached_pending_retained_and_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00099858400000008
+            }
+          }
+        },
+        "publication": {
+          "update": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0009004579999999374
+          }
+        },
+        "queries": 89,
+        "unsat": 87,
+        "sat": 2,
+        "unknown": 0,
+        "elapsed_seconds": 0.11351500000000003
+      },
+      {
+        "defect": "detach_release",
+        "strengthened": true,
+        "bases": {
+          "counter_domains": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0002622909999999701
+          },
+          "registration_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0009119160000000681
+          },
+          "detached_is_cancelled": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00020404200000001538
+          },
+          "operation_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00021054200000003576
+          },
+          "host_access_shape": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00018779199999996443
+          },
+          "buffer_lifetime": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00021162500000004858
+          },
+          "token_lifetime": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00016966600000001275
+          },
+          "cancelled_active_fenced": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00016725000000006318
+          },
+          "G12_host_access_retained": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0001762079999999555
+          },
+          "detach_removes_callback": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0001856250000000781
+          },
+          "detached_pending_retained_and_fenced": {
+            "status": "unsat",
+            "elapsed_seconds": 0.00017295799999994532
+          }
+        },
+        "preservation": {
+          "advance_generation": {
+            "counter_domains": {
+              "status": "unsat",
+              "elapsed_seconds": 0.001474584000000001
+            },
+            "registration_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009479579999999155
+            },
+            "detached_is_cancelled": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0010262919999999287
+            },
+            "operation_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00021787500000003401
+            },
+            "host_access_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00020441599999998505
+            },
+            "buffer_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.000201875000000018
+            },
+            "token_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00019887499999993175
+            },
+            "cancelled_active_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009101669999999062
+            },
+            "G12_host_access_retained": {
+              "status": "unsat",
+              "elapsed_seconds": 0.000917374999999998
+            },
+            "detach_removes_callback": {
+              "status": "unsat",
+              "elapsed_seconds": 0.000925375000000006
+            },
+            "detached_pending_retained_and_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00089329199999999
+            }
+          },
+          "submit": {
+            "counter_domains": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0012472919999999554
+            },
+            "registration_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0010798340000000017
+            },
+            "detached_is_cancelled": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009322079999999344
+            },
+            "operation_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00023366699999993745
+            },
+            "host_access_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00021570799999992563
+            },
+            "buffer_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0002043750000000344
+            },
+            "token_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00023416600000003562
+            },
+            "cancelled_active_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0001959169999999899
+            },
+            "G12_host_access_retained": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00019933399999993995
+            },
+            "detach_removes_callback": {
+              "status": "unsat",
+              "elapsed_seconds": 0.000805958000000051
+            },
+            "detached_pending_retained_and_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0008141249999999989
+            }
+          },
+          "cancel": {
+            "counter_domains": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0008659999999999224
+            },
+            "registration_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0008138330000000416
+            },
+            "detached_is_cancelled": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0002235419999999655
+            },
+            "operation_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0003051250000000172
+            },
+            "host_access_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.000213542000000011
+            },
+            "buffer_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00020637499999998088
+            },
+            "token_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00020324999999998816
+            },
+            "cancelled_active_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00019970800000002065
+            },
+            "G12_host_access_retained": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0008738750000000239
+            },
+            "detach_removes_callback": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0008304169999999722
+            },
+            "detached_pending_retained_and_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009685839999999946
+            }
+          },
+          "detach": {
+            "counter_domains": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0008934170000000075
+            },
+            "registration_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00021175000000006605
+            },
+            "detached_is_cancelled": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00020249999999999435
+            },
+            "operation_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0002004170000000638
+            },
+            "host_access_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00020516699999995058
+            },
+            "buffer_lifetime": {
+              "status": "sat",
+              "elapsed_seconds": 0.0017754580000000075,
+              "counterexample": {
+                "generation": "0",
+                "sequence": "-1",
+                "operation_generation": "0",
+                "open": "True",
+                "callback": "True",
+                "detached": "False",
+                "cancelled": "True",
+                "active": "True",
+                "completed": "True",
+                "retired": "False",
+                "buffer": "True",
+                "token": "True",
+                "host_access": "False",
+                "fenced": "True",
+                "input_generation": "0",
+                "input_sequence": "0"
+              }
+            },
+            "token_lifetime": {
+              "status": "sat",
+              "elapsed_seconds": 0.001303417000000029,
+              "counterexample": {
+                "generation": "0",
+                "sequence": "-1",
+                "operation_generation": "0",
+                "open": "True",
+                "callback": "True",
+                "detached": "False",
+                "cancelled": "False",
+                "active": "True",
+                "completed": "True",
+                "retired": "False",
+                "buffer": "True",
+                "token": "True",
+                "host_access": "False",
+                "fenced": "False",
+                "input_generation": "0",
+                "input_sequence": "0"
+              }
+            },
+            "cancelled_active_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00024737500000004964
+            },
+            "G12_host_access_retained": {
+              "status": "sat",
+              "elapsed_seconds": 0.001300082999999952,
+              "counterexample": {
+                "generation": "0",
+                "sequence": "-1",
+                "operation_generation": "0",
+                "open": "True",
+                "callback": "True",
+                "detached": "False",
+                "cancelled": "False",
+                "active": "True",
+                "completed": "False",
+                "retired": "False",
+                "buffer": "True",
+                "token": "True",
+                "host_access": "True",
+                "fenced": "False",
+                "input_generation": "0",
+                "input_sequence": "0"
+              }
+            },
+            "detach_removes_callback": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00023441700000004229
+            },
+            "detached_pending_retained_and_fenced": {
+              "status": "sat",
+              "elapsed_seconds": 0.00127337499999991,
+              "counterexample": {
+                "generation": "0",
+                "sequence": "-1",
+                "operation_generation": "0",
+                "open": "True",
+                "callback": "True",
+                "detached": "False",
+                "cancelled": "False",
+                "active": "True",
+                "completed": "True",
+                "retired": "False",
+                "buffer": "True",
+                "token": "True",
+                "host_access": "False",
+                "fenced": "False",
+                "input_generation": "0",
+                "input_sequence": "0"
+              }
+            }
+          },
+          "host_complete": {
+            "counter_domains": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009542080000000119
+            },
+            "registration_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009392919999999805
+            },
+            "detached_is_cancelled": {
+              "status": "unsat",
+              "elapsed_seconds": 0.000875417000000045
+            },
+            "operation_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00021545899999997342
+            },
+            "host_access_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00022004100000005966
+            },
+            "buffer_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0002607079999999984
+            },
+            "token_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00020087499999998926
+            },
+            "cancelled_active_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.000806290999999959
+            },
+            "G12_host_access_retained": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00020820799999998751
+            },
+            "detach_removes_callback": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0008774579999999421
+            },
+            "detached_pending_retained_and_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0008782090000000187
+            }
+          },
+          "retire": {
+            "counter_domains": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0013271249999999846
+            },
+            "registration_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0010104170000000412
+            },
+            "detached_is_cancelled": {
+              "status": "unsat",
+              "elapsed_seconds": 0.000865291999999962
+            },
+            "operation_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00025066700000009323
+            },
+            "host_access_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.000831499999999985
+            },
+            "buffer_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00021054200000003576
+            },
+            "token_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0002007920000000052
+            },
+            "cancelled_active_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00019625000000000892
+            },
+            "G12_host_access_retained": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0008154590000000184
+            },
+            "detach_removes_callback": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009135420000000449
+            },
+            "detached_pending_retained_and_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00023595799999998057
+            }
+          },
+          "update": {
+            "counter_domains": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0014502080000000639
+            },
+            "registration_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009549170000000551
+            },
+            "detached_is_cancelled": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0008883750000000523
+            },
+            "operation_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.000221209
+            },
+            "host_access_shape": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0002099589999999818
+            },
+            "buffer_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00025758300000000567
+            },
+            "token_lifetime": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00021904200000000262
+            },
+            "cancelled_active_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0008895420000000209
+            },
+            "G12_host_access_retained": {
+              "status": "unsat",
+              "elapsed_seconds": 0.00090562499999991
+            },
+            "detach_removes_callback": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0009079579999999865
+            },
+            "detached_pending_retained_and_fenced": {
+              "status": "unsat",
+              "elapsed_seconds": 0.0013147079999999978
+            }
+          }
+        },
+        "publication": {
+          "update": {
+            "status": "unsat",
+            "elapsed_seconds": 0.0009512079999999257
+          }
+        },
+        "queries": 89,
+        "unsat": 85,
+        "sat": 4,
+        "unknown": 0,
+        "elapsed_seconds": 0.06908337499999995
+      }
+    ]
+  },
+  "elapsed_seconds": 0.9319489169999999,
+  "cpu_seconds": 0.834284,
+  "expected_results_observed": true
+}

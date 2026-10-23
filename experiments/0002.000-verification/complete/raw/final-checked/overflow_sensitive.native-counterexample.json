@@ -1,0 +1,110 @@
+{
+  "case": {
+    "kind": "decode",
+    "input": [
+      2,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255
+    ],
+    "offset": "1",
+    "output": [
+      {
+        "kind": "Null"
+      },
+      {
+        "kind": "Bool",
+        "value": true
+      },
+      {
+        "kind": "Int",
+        "value": "-9223372036854775808"
+      },
+      {
+        "kind": "String",
+        "value": "prefix\u0000\u03bb"
+      }
+    ]
+  },
+  "original": {
+    "status": "Continue",
+    "trap": null,
+    "offset": "9",
+    "output": [
+      {
+        "kind": "Null"
+      },
+      {
+        "kind": "Bool",
+        "value": true
+      },
+      {
+        "kind": "Int",
+        "value": "-9223372036854775808"
+      },
+      {
+        "kind": "String",
+        "value": "prefix\u0000\u03bb"
+      },
+      {
+        "kind": "Int",
+        "value": "9223372036854775807"
+      }
+    ],
+    "input": [
+      2,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255
+    ],
+    "span": null
+  },
+  "mutated": {
+    "status": "Trap",
+    "trap": "E_OVERFLOW",
+    "offset": "8",
+    "output": [
+      {
+        "kind": "Null"
+      },
+      {
+        "kind": "Bool",
+        "value": true
+      },
+      {
+        "kind": "Int",
+        "value": "-9223372036854775808"
+      },
+      {
+        "kind": "String",
+        "value": "prefix\u0000\u03bb"
+      }
+    ],
+    "input": [
+      2,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255
+    ],
+    "span": [
+      1729,
+      1761
+    ]
+  },
+  "kind": "actual Pilot source comparison; not a replay of the solver model"
+}

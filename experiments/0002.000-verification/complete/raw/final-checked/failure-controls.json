@@ -1,0 +1,52 @@
+[
+  {
+    "name": "missing_goal",
+    "passed": true,
+    "kind": "classifier regression"
+  },
+  {
+    "name": "unknown",
+    "passed": true,
+    "kind": "classifier regression"
+  },
+  {
+    "name": "unproved_query",
+    "passed": true,
+    "kind": "classifier regression"
+  },
+  {
+    "name": "stale_ir",
+    "passed": true,
+    "kind": "classifier regression"
+  },
+  {
+    "name": "vacuous",
+    "passed": true,
+    "kind": "classifier regression"
+  },
+  {
+    "name": "failed_launch_with_old_report",
+    "passed": true,
+    "kind": "classifier regression"
+  },
+  {
+    "name": "malformed_report",
+    "passed": true,
+    "kind": "classifier regression"
+  },
+  {
+    "name": "actual_changed_source",
+    "passed": true,
+    "kind": "executed control"
+  },
+  {
+    "name": "actual_timeout",
+    "passed": true,
+    "kind": "executed control"
+  },
+  {
+    "name": "actual_missing_solver_with_old_report",
+    "passed": true,
+    "kind": "executed control"
+  }
+]

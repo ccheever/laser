@@ -1,0 +1,11 @@
+{
+  "schema": "laser-codec-proof-report-v1",
+  "status": "binding-rejected",
+  "error": "frozen eight-byte decoder requires the exact remaining-length check <8",
+  "wall_seconds": 0.0001925830000000031,
+  "arms": [],
+  "certificate": {
+    "status": "not-emitted",
+    "reason": "solver-trusted results; SMT2 inputs are reproducibility artifacts, not proof certificates"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "schema": "laser-codec-complete-proof-report-v1",
+  "status": "binding-or-setup-rejected",
+  "error": "source/IR hash mismatch",
+  "goals": [],
+  "queries": [],
+  "query_artifact": {
+    "path": "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/raw/final-checked/stale.proof.queries.json.gz",
+    "bytes": 22,
+    "sha256": "c14bfcf1832a180081ce0abd2061eeb1dc780074f0c2cdfd923be805f2407368"
+  },
+  "semantics_artifact": {
+    "path": "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/raw/final-checked/stale.proof.semantics.json.gz",
+    "bytes": 22,
+    "sha256": "c14bfcf1832a180081ce0abd2061eeb1dc780074f0c2cdfd923be805f2407368"
+  },
+  "certificate": {
+    "status": "not-emitted",
+    "reason": "SMT2 inputs are reproducibility artifacts, not independently checked proofs"
+  },
+  "process_wall_seconds_before_report_write": 0.001590082999999999,
+  "process_cpu_seconds_before_report_write": 0.001334999999999996
+}

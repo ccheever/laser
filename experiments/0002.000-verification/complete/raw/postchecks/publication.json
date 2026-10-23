@@ -1,0 +1,20 @@
+{
+  "branch": "codex/verification-cost-study-20261023",
+  "worktree": "/tmp/laser-verification-publish-20261023",
+  "base": "9c2e7fd16ec3ff7315d693bdd8b3cb439cb095ba",
+  "origin_main": "7f0848a44c46fa0b933fd53515278c97ad9d9430",
+  "owned_paths": [
+    "experiments/0002.000-verification",
+    "llp/0002-lean-verification.rfc.md",
+    "llp/0002.000-cheaper-formal-verification.research.md",
+    "llp/current/0002.000-cheaper-formal-verification.research.md",
+    "llp/current/0006.040-language-model-codesign.rfc.md",
+    "llp/reviews/0002.000-cheaper-formal-verification.astra.md",
+    "llp/reviews/0002.000-cheaper-formal-verification.fable.md",
+    "llp/reviews/0002.000-cheaper-formal-verification.grok.md",
+    "llp/reviews/0002.000-cheaper-formal-verification.panel-input.md",
+    "llp/reviews/0002.000-cheaper-formal-verification.panel.md"
+  ],
+  "patch_bytes": 88609547,
+  "prior_attempt": "git add on an already-staged deleted link refused; retried staging extant owned paths only, preserving the deletion"
+}

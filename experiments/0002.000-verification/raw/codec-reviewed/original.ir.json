@@ -1,0 +1,1126 @@
+{
+  "decode": {
+    "check": [
+      "binary",
+      "<",
+      [
+        "binary",
+        "-",
+        [
+          "len",
+          [
+            "var",
+            "input"
+          ]
+        ],
+        [
+          "var",
+          "offset"
+        ]
+      ],
+      [
+        "int",
+        8
+      ]
+    ],
+    "envelope": {
+      "completion": "Some(values)",
+      "offset_after_tag": [
+        "int",
+        1
+      ],
+      "offset_init": [
+        "int",
+        0
+      ],
+      "tag_read": [
+        "index",
+        [
+          "var",
+          "input"
+        ],
+        [
+          "var",
+          "offset"
+        ]
+      ],
+      "while": [
+        "binary",
+        "<",
+        [
+          "var",
+          "offset"
+        ],
+        [
+          "len",
+          [
+            "var",
+            "input"
+          ]
+        ]
+      ]
+    },
+    "high": [
+      "cast",
+      "i64",
+      [
+        "binary",
+        "^",
+        [
+          "index",
+          [
+            "var",
+            "input"
+          ],
+          [
+            "var",
+            "offset"
+          ]
+        ],
+        [
+          "int",
+          128
+        ]
+      ]
+    ],
+    "init": [
+      "if",
+      [
+        "binary",
+        ">=",
+        [
+          "var",
+          "high"
+        ],
+        [
+          "int",
+          128
+        ]
+      ],
+      [
+        "binary",
+        "-",
+        [
+          "var",
+          "high"
+        ],
+        [
+          "int",
+          256
+        ]
+      ],
+      [
+        "var",
+        "high"
+      ]
+    ],
+    "loop": {
+      "bound_type": "i53",
+      "end": 7,
+      "end_expr": [
+        "int",
+        7
+      ],
+      "inclusive": false,
+      "start": 0,
+      "start_expr": [
+        "int",
+        0
+      ],
+      "var": "i"
+    },
+    "offset_after_high": 1,
+    "offset_after_high_expr": [
+      "int",
+      1
+    ],
+    "offset_per_step": 1,
+    "offset_per_step_expr": [
+      "int",
+      1
+    ],
+    "operation_order": [
+      "check:return_None_if_true",
+      "high",
+      "init",
+      "offset_after_high",
+      "loop:step",
+      "loop:offset_per_step",
+      "push:Value.Int(n)"
+    ],
+    "parameters": {
+      "input": "[]u8",
+      "n": "i64",
+      "offset": "size"
+    },
+    "required_remaining": 8,
+    "selected_span": [
+      1446,
+      1833
+    ],
+    "step": [
+      "binary",
+      "+",
+      [
+        "binary",
+        "*",
+        [
+          "var",
+          "n"
+        ],
+        [
+          "int",
+          256
+        ]
+      ],
+      [
+        "cast",
+        "i64",
+        [
+          "index",
+          [
+            "var",
+            "input"
+          ],
+          [
+            "var",
+            "offset"
+          ]
+        ]
+      ]
+    ],
+    "tag": 2
+  },
+  "encode": {
+    "byte": [
+      "binary",
+      "&",
+      [
+        "binary",
+        ">>",
+        [
+          "var",
+          "n"
+        ],
+        [
+          "var",
+          "shift"
+        ]
+      ],
+      [
+        "int",
+        255
+      ]
+    ],
+    "emit": [
+      "cast",
+      "u8",
+      [
+        "if",
+        [
+          "binary",
+          "==",
+          [
+            "var",
+            "i"
+          ],
+          [
+            "int",
+            0
+          ]
+        ],
+        [
+          "binary",
+          "^",
+          [
+            "var",
+            "byte"
+          ],
+          [
+            "int",
+            128
+          ]
+        ],
+        [
+          "var",
+          "byte"
+        ]
+      ]
+    ],
+    "loop": {
+      "bound_type": "i53",
+      "end": 8,
+      "end_expr": [
+        "int",
+        8
+      ],
+      "inclusive": false,
+      "start": 0,
+      "start_expr": [
+        "int",
+        0
+      ],
+      "var": "i"
+    },
+    "operation_order": [
+      "tag",
+      "loop:shift",
+      "loop:byte",
+      "loop:emit"
+    ],
+    "parameters": {
+      "n": "i64",
+      "out": "inout List<u8>",
+      "values": "[]Value"
+    },
+    "selected_span": [
+      460,
+      713
+    ],
+    "shift": [
+      "cast",
+      "i64",
+      [
+        "binary",
+        "*",
+        [
+          "binary",
+          "-",
+          [
+            "int",
+            7
+          ],
+          [
+            "var",
+            "i"
+          ]
+        ],
+        [
+          "int",
+          8
+        ]
+      ]
+    ],
+    "tag": 2,
+    "tag_expr": [
+      "int",
+      2
+    ]
+  },
+  "expression_nodes": [
+    {
+      "ast_node_id": 124,
+      "path": [],
+      "role": "encode.tag",
+      "span": [
+        479,
+        480
+      ],
+      "type": "u8"
+    },
+    {
+      "ast_node_id": 130,
+      "path": [],
+      "role": "encode.loop.start",
+      "span": [
+        499,
+        500
+      ],
+      "type": "i53"
+    },
+    {
+      "ast_node_id": 131,
+      "path": [],
+      "role": "encode.loop.end",
+      "span": [
+        502,
+        503
+      ],
+      "type": "i53"
+    },
+    {
+      "ast_node_id": 136,
+      "path": [],
+      "role": "encode.shift",
+      "span": [
+        528,
+        548
+      ],
+      "type": "i64"
+    },
+    {
+      "ast_node_id": 137,
+      "path": [
+        2
+      ],
+      "role": "encode.shift",
+      "span": [
+        528,
+        541
+      ],
+      "type": "i53"
+    },
+    {
+      "ast_node_id": 138,
+      "path": [
+        2,
+        2
+      ],
+      "role": "encode.shift",
+      "span": [
+        529,
+        536
+      ],
+      "type": "i53"
+    },
+    {
+      "ast_node_id": 139,
+      "path": [
+        2,
+        2,
+        2
+      ],
+      "role": "encode.shift",
+      "span": [
+        530,
+        531
+      ],
+      "type": "i53"
+    },
+    {
+      "ast_node_id": 140,
+      "path": [
+        2,
+        2,
+        3
+      ],
+      "role": "encode.shift",
+      "span": [
+        534,
+        535
+      ],
+      "type": "i53"
+    },
+    {
+      "ast_node_id": 143,
+      "path": [
+        2,
+        3
+      ],
+      "role": "encode.shift",
+      "span": [
+        539,
+        540
+      ],
+      "type": "i53"
+    },
+    {
+      "ast_node_id": 150,
+      "path": [],
+      "role": "encode.byte",
+      "span": [
+        570,
+        586
+      ],
+      "type": "i64"
+    },
+    {
+      "ast_node_id": 151,
+      "path": [
+        2
+      ],
+      "role": "encode.byte",
+      "span": [
+        570,
+        580
+      ],
+      "type": "i64"
+    },
+    {
+      "ast_node_id": 152,
+      "path": [
+        2,
+        2
+      ],
+      "role": "encode.byte",
+      "span": [
+        570,
+        571
+      ],
+      "type": "i64"
+    },
+    {
+      "ast_node_id": 155,
+      "path": [
+        2,
+        3
+      ],
+      "role": "encode.byte",
+      "span": [
+        575,
+        580
+      ],
+      "type": "i64"
+    },
+    {
+      "ast_node_id": 158,
+      "path": [
+        3
+      ],
+      "role": "encode.byte",
+      "span": [
+        583,
+        586
+      ],
+      "type": "i64"
+    },
+    {
+      "ast_node_id": 165,
+      "path": [],
+      "role": "encode.emit",
+      "span": [
+        606,
+        694
+      ],
+      "type": "u8"
+    },
+    {
+      "ast_node_id": 166,
+      "path": [
+        2
+      ],
+      "role": "encode.emit",
+      "span": [
+        606,
+        688
+      ],
+      "type": "i64"
+    },
+    {
+      "ast_node_id": 167,
+      "path": [
+        2,
+        1
+      ],
+      "role": "encode.emit",
+      "span": [
+        609,
+        615
+      ],
+      "type": "bool"
+    },
+    {
+      "ast_node_id": 168,
+      "path": [
+        2,
+        1,
+        2
+      ],
+      "role": "encode.emit",
+      "span": [
+        609,
+        610
+      ],
+      "type": "i53"
+    },
+    {
+      "ast_node_id": 171,
+      "path": [
+        2,
+        1,
+        3
+      ],
+      "role": "encode.emit",
+      "span": [
+        614,
+        615
+      ],
+      "type": "i53"
+    },
+    {
+      "ast_node_id": 174,
+      "path": [
+        2,
+        2
+      ],
+      "role": "encode.emit",
+      "span": [
+        630,
+        640
+      ],
+      "type": "i64"
+    },
+    {
+      "ast_node_id": 175,
+      "path": [
+        2,
+        2,
+        2
+      ],
+      "role": "encode.emit",
+      "span": [
+        630,
+        634
+      ],
+      "type": "i64"
+    },
+    {
+      "ast_node_id": 178,
+      "path": [
+        2,
+        2,
+        3
+      ],
+      "role": "encode.emit",
+      "span": [
+        637,
+        640
+      ],
+      "type": "i64"
+    },
+    {
+      "ast_node_id": 182,
+      "path": [
+        2,
+        3
+      ],
+      "role": "encode.emit",
+      "span": [
+        672,
+        676
+      ],
+      "type": "i64"
+    },
+    {
+      "ast_node_id": 300,
+      "path": [],
+      "role": "decode.envelope.while",
+      "span": [
+        1134,
+        1154
+      ],
+      "type": "bool"
+    },
+    {
+      "ast_node_id": 301,
+      "path": [
+        2
+      ],
+      "role": "decode.envelope.while",
+      "span": [
+        1134,
+        1140
+      ],
+      "type": "size"
+    },
+    {
+      "ast_node_id": 304,
+      "path": [
+        3
+      ],
+      "role": "decode.envelope.while",
+      "span": [
+        1143,
+        1154
+      ],
+      "type": "size"
+    },
+    {
+      "ast_node_id": 305,
+      "path": [
+        3,
+        1
+      ],
+      "role": "decode.envelope.while",
+      "span": [
+        1143,
+        1148
+      ],
+      "type": "[]u8"
+    },
+    {
+      "ast_node_id": 313,
+      "path": [],
+      "role": "decode.envelope.tag_read",
+      "span": [
+        1171,
+        1184
+      ],
+      "type": "u8"
+    },
+    {
+      "ast_node_id": 314,
+      "path": [
+        1
+      ],
+      "role": "decode.envelope.tag_read",
+      "span": [
+        1171,
+        1176
+      ],
+      "type": "[]u8"
+    },
+    {
+      "ast_node_id": 317,
+      "path": [
+        2
+      ],
+      "role": "decode.envelope.tag_read",
+      "span": [
+        1177,
+        1183
+      ],
+      "type": "size"
+    },
+    {
+      "ast_node_id": 297,
+      "path": [],
+      "role": "decode.envelope.offset_init",
+      "span": [
+        1124,
+        1125
+      ],
+      "type": "size"
+    },
+    {
+      "ast_node_id": 324,
+      "path": [],
+      "role": "decode.envelope.offset_after_tag",
+      "span": [
+        1199,
+        1200
+      ],
+      "type": "size"
+    },
+    {
+      "ast_node_id": 405,
+      "path": [],
+      "role": "decode.remaining_length",
+      "span": [
+        1459,
+        1470
+      ],
+      "type": "size"
+    },
+    {
+      "ast_node_id": 406,
+      "path": [
+        1
+      ],
+      "role": "decode.remaining_length",
+      "span": [
+        1459,
+        1464
+      ],
+      "type": "[]u8"
+    },
+    {
+      "ast_node_id": 403,
+      "path": [],
+      "role": "decode.check",
+      "span": [
+        1459,
+        1483
+      ],
+      "type": "bool"
+    },
+    {
+      "ast_node_id": 404,
+      "path": [
+        2
+      ],
+      "role": "decode.check",
+      "span": [
+        1459,
+        1479
+      ],
+      "type": "size"
+    },
+    {
+      "ast_node_id": 405,
+      "path": [
+        2,
+        2
+      ],
+      "role": "decode.check",
+      "span": [
+        1459,
+        1470
+      ],
+      "type": "size"
+    },
+    {
+      "ast_node_id": 406,
+      "path": [
+        2,
+        2,
+        1
+      ],
+      "role": "decode.check",
+      "span": [
+        1459,
+        1464
+      ],
+      "type": "[]u8"
+    },
+    {
+      "ast_node_id": 410,
+      "path": [
+        2,
+        3
+      ],
+      "role": "decode.check",
+      "span": [
+        1473,
+        1479
+      ],
+      "type": "size"
+    },
+    {
+      "ast_node_id": 413,
+      "path": [
+        3
+      ],
+      "role": "decode.check",
+      "span": [
+        1482,
+        1483
+      ],
+      "type": "size"
+    },
+    {
+      "ast_node_id": 423,
+      "path": [],
+      "role": "decode.high",
+      "span": [
+        1537,
+        1565
+      ],
+      "type": "i64"
+    },
+    {
+      "ast_node_id": 424,
+      "path": [
+        2
+      ],
+      "role": "decode.high",
+      "span": [
+        1537,
+        1558
+      ],
+      "type": "u8"
+    },
+    {
+      "ast_node_id": 425,
+      "path": [
+        2,
+        2
+      ],
+      "role": "decode.high",
+      "span": [
+        1538,
+        1551
+      ],
+      "type": "u8"
+    },
+    {
+      "ast_node_id": 426,
+      "path": [
+        2,
+        2,
+        1
+      ],
+      "role": "decode.high",
+      "span": [
+        1538,
+        1543
+      ],
+      "type": "[]u8"
+    },
+    {
+      "ast_node_id": 429,
+      "path": [
+        2,
+        2,
+        2
+      ],
+      "role": "decode.high",
+      "span": [
+        1544,
+        1550
+      ],
+      "type": "size"
+    },
+    {
+      "ast_node_id": 432,
+      "path": [
+        2,
+        3
+      ],
+      "role": "decode.high",
+      "span": [
+        1554,
+        1557
+      ],
+      "type": "u8"
+    },
+    {
+      "ast_node_id": 442,
+      "path": [],
+      "role": "decode.init",
+      "span": [
+        1591,
+        1670
+      ],
+      "type": "i64"
+    },
+    {
+      "ast_node_id": 443,
+      "path": [
+        1
+      ],
+      "role": "decode.init",
+      "span": [
+        1594,
+        1605
+      ],
+      "type": "bool"
+    },
+    {
+      "ast_node_id": 444,
+      "path": [
+        1,
+        2
+      ],
+      "role": "decode.init",
+      "span": [
+        1594,
+        1598
+      ],
+      "type": "i64"
+    },
+    {
+      "ast_node_id": 447,
+      "path": [
+        1,
+        3
+      ],
+      "role": "decode.init",
+      "span": [
+        1602,
+        1605
+      ],
+      "type": "i64"
+    },
+    {
+      "ast_node_id": 450,
+      "path": [
+        2
+      ],
+      "role": "decode.init",
+      "span": [
+        1618,
+        1628
+      ],
+      "type": "i64"
+    },
+    {
+      "ast_node_id": 451,
+      "path": [
+        2,
+        2
+      ],
+      "role": "decode.init",
+      "span": [
+        1618,
+        1622
+      ],
+      "type": "i64"
+    },
+    {
+      "ast_node_id": 454,
+      "path": [
+        2,
+        3
+      ],
+      "role": "decode.init",
+      "span": [
+        1625,
+        1628
+      ],
+      "type": "i64"
+    },
+    {
+      "ast_node_id": 458,
+      "path": [
+        3
+      ],
+      "role": "decode.init",
+      "span": [
+        1656,
+        1660
+      ],
+      "type": "i64"
+    },
+    {
+      "ast_node_id": 465,
+      "path": [],
+      "role": "decode.offset_after_high",
+      "span": [
+        1689,
+        1690
+      ],
+      "type": "size"
+    },
+    {
+      "ast_node_id": 471,
+      "path": [],
+      "role": "decode.loop.start",
+      "span": [
+        1708,
+        1709
+      ],
+      "type": "i53"
+    },
+    {
+      "ast_node_id": 472,
+      "path": [],
+      "role": "decode.loop.end",
+      "span": [
+        1711,
+        1712
+      ],
+      "type": "i53"
+    },
+    {
+      "ast_node_id": 478,
+      "path": [],
+      "role": "decode.step",
+      "span": [
+        1729,
+        1759
+      ],
+      "type": "i64"
+    },
+    {
+      "ast_node_id": 479,
+      "path": [
+        2
+      ],
+      "role": "decode.step",
+      "span": [
+        1729,
+        1736
+      ],
+      "type": "i64"
+    },
+    {
+      "ast_node_id": 480,
+      "path": [
+        2,
+        2
+      ],
+      "role": "decode.step",
+      "span": [
+        1729,
+        1730
+      ],
+      "type": "i64"
+    },
+    {
+      "ast_node_id": 483,
+      "path": [
+        2,
+        3
+      ],
+      "role": "decode.step",
+      "span": [
+        1733,
+        1736
+      ],
+      "type": "i64"
+    },
+    {
+      "ast_node_id": 484,
+      "path": [
+        3
+      ],
+      "role": "decode.step",
+      "span": [
+        1739,
+        1759
+      ],
+      "type": "i64"
+    },
+    {
+      "ast_node_id": 485,
+      "path": [
+        3,
+        2
+      ],
+      "role": "decode.step",
+      "span": [
+        1739,
+        1752
+      ],
+      "type": "u8"
+    },
+    {
+      "ast_node_id": 486,
+      "path": [
+        3,
+        2,
+        1
+      ],
+      "role": "decode.step",
+      "span": [
+        1739,
+        1744
+      ],
+      "type": "[]u8"
+    },
+    {
+      "ast_node_id": 489,
+      "path": [
+        3,
+        2,
+        2
+      ],
+      "role": "decode.step",
+      "span": [
+        1745,
+        1751
+      ],
+      "type": "size"
+    },
+    {
+      "ast_node_id": 499,
+      "path": [],
+      "role": "decode.offset_per_step",
+      "span": [
+        1780,
+        1781
+      ],
+      "type": "size"
+    }
+  ],
+  "schema": "laser-codec-integer-ir-v1",
+  "scope": [
+    "G01-G04 numeric integer-payload claims only, conditional on valid buffer offsets and successful allocation",
+    "Integer encode branch and decode tag-2 branch statements/order checked exhaustively; function signatures and dispatch envelopes checked",
+    "Other Null/Bool/String/tag arm bodies typechecked but not translated or claimed; input-list/whole-decoder traversal not modeled",
+    "No general heap, prefix frame, cursor safety, allocation failure, or truncated-input theorem (G05-G08 not run)"
+  ],
+  "source": {
+    "bytes": 2696,
+    "hash_bound_externally": true,
+    "path": "/Users/ccheever/projects/laser/experiments/0002.000-verification/raw/codec-reviewed/original.lsr",
+    "sha256": "9e6e43c8ec5e672a0d8d613ffc8f2aa4ce206fdffe0b71df6f0e14f65213f124"
+  },
+  "trust": [
+    "This JSON is a trusted source-to-model translation, not a proved correspondence theorem",
+    "laser-syntax parser, laser-sema types, bridge validation/serialization, Python SHA256 binding, Pilot primitive model remain trusted",
+    "Checked arithmetic and casts follow crates/laser-pilot/src/numbers.rs and eval/expr.rs; exact source AST expression order retained",
+    "Mathematical proof interpretation must preserve every checked intermediate and typed operation, including cast and shift guards"
+  ]
+}

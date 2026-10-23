@@ -1,0 +1,11 @@
+{
+  "z3_library": "4.15.3",
+  "symbolic_expression": "(bvashr #xffffffffffffffffffffffffffffffff #x00000000000000000000000000000038)",
+  "simplified_signed_result": -1,
+  "logical_shift_expression": "(bvlshr #xffffffffffffffffffffffffffffffff #x00000000000000000000000000000038)",
+  "logical_shift_result": "4722366482869645213695",
+  "binding_source": "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/lib/python3.9/site-packages/z3/z3.py",
+  "binding_calls_arithmetic_shift": true,
+  "Ashr_public_function_exists": false,
+  "finding_1_reproduced": false
+}

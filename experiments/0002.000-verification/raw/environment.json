@@ -1,0 +1,36 @@
+{
+  "date": "2026-10-23T20:33:22.718801+00:00",
+  "host": "Charlies-MacBook-Air.local",
+  "platform": "macOS-27.0.1-arm64-arm-64bit",
+  "head": "9c2e7fd16ec3ff7315d693bdd8b3cb439cb095ba",
+  "dirty_worktree": true,
+  "baseline": [
+    {
+      "command": [
+        "cargo",
+        "build",
+        "--workspace"
+      ],
+      "seconds": 0.29210325,
+      "exit": 0
+    },
+    {
+      "command": [
+        "./target/debug/laser",
+        "test",
+        "examples/key_encoder"
+      ],
+      "seconds": 0.221033916,
+      "exit": 0
+    }
+  ],
+  "source_hashes": {
+    "examples/key_encoder/codec.lsr": "9e6e43c8ec5e672a0d8d613ffc8f2aa4ce206fdffe0b71df6f0e14f65213f124",
+    "crates/laser-pilot/src/numbers.rs": "771fa5a30447a050e9250b383df9f63a54bbfdc740f913f3fdcdbeb5dc3d4668",
+    "crates/laser-sema/src/check/numeric.rs": "23f043b805ac98246bf9ed578e62d25270f8ea781c14a647fc9d54cee95dc46f"
+  },
+  "setup": {
+    "install_seconds": 5.60227275,
+    "exit": 0
+  }
+}

@@ -1,0 +1,1463 @@
+{
+  "schema": "laser-complete-experiment-v1",
+  "status": "passed",
+  "started_unix": 1792794390.227485,
+  "wall_seconds": 321.8386962413788,
+  "python": "3.9.6",
+  "python_binary_sha256": "b971331ab9beb1dac075006955f035a97332eca21187c4de615ae58346713e2f",
+  "z3_package": "4.15.3.0",
+  "binaries": {
+    "experiments/0002.000-verification/bridge/target/debug/codec-bridge": "0f659b4352c2a5bfead43fd311eafb536e225ff02860f4194b9df5902cfed1f8",
+    "experiments/0002.000-verification/complete/pilot/target/debug/complete-pilot-oracle": "0cae699171d5fb3b88de832732739c0f7547bb01cb8b052dba10e2c7178d6527",
+    "target/debug/laser": "87735c491a489a9dcd0300dfa5bf5be2ebf80ede5b056f4da2ade4ed1ee39c68"
+  },
+  "input_manifest_unchanged": true,
+  "input_files": 196,
+  "cases_per_variant": 1352,
+  "variants": [
+    {
+      "name": "original",
+      "expected": "proved",
+      "source_sha256": "9e6e43c8ec5e672a0d8d613ffc8f2aa4ce206fdffe0b71df6f0e14f65213f124",
+      "passed": true,
+      "ir_sha256": "2076d95e9f40a4d2907702dd2ac1c370aa573e868e454b07c4d745073c30a510",
+      "correspondence": true,
+      "mismatches": 0,
+      "native_differences_from_original": 0,
+      "goals": {
+        "G01": "proved",
+        "G02": "proved",
+        "G03": "proved",
+        "G04": "proved",
+        "G05": "proved",
+        "G06": "proved",
+        "G07": "proved"
+      },
+      "proof_report_valid": true
+    },
+    {
+      "name": "rename",
+      "expected": "proved",
+      "source_sha256": "b7e0647b13b2f4e8a592bdee1f9cd305b51004a7acacd2307e0895894a3b51bd",
+      "passed": true,
+      "ir_sha256": "9d62a692cad9e462cae2f93b34130cb0acc4cc6e8c1349225df659f4669db6e8",
+      "correspondence": true,
+      "mismatches": 0,
+      "native_differences_from_original": 0,
+      "goals": {
+        "G01": "proved",
+        "G02": "proved",
+        "G03": "proved",
+        "G04": "proved",
+        "G05": "proved",
+        "G06": "proved",
+        "G07": "proved"
+      },
+      "proof_report_valid": true
+    },
+    {
+      "name": "reassociate",
+      "expected": "proved",
+      "source_sha256": "628b2e57b95285c429529ed45988f955ca846bd6f64d087be275ba5a9f824c98",
+      "passed": true,
+      "ir_sha256": "2a18c16be452855f8df3df8845b0aebb27ad28d12714a94294a5b0a8e8a87e6f",
+      "correspondence": true,
+      "mismatches": 0,
+      "native_differences_from_original": 0,
+      "goals": {
+        "G01": "proved",
+        "G02": "proved",
+        "G03": "proved",
+        "G04": "proved",
+        "G05": "proved",
+        "G06": "proved",
+        "G07": "proved"
+      },
+      "proof_report_valid": true
+    },
+    {
+      "name": "redundant_guard",
+      "expected": "proved",
+      "source_sha256": "8a084718c3b9f11b6020738f9baf6693621fd419ff4fc3b84a056c05ccc3cf42",
+      "passed": true,
+      "ir_sha256": "43fd829b92ea0269992e4ac7fa95d21d72e099776a7074282d3bd90fc8bc62a9",
+      "correspondence": true,
+      "mismatches": 0,
+      "native_differences_from_original": 0,
+      "goals": {
+        "G01": "proved",
+        "G02": "proved",
+        "G03": "proved",
+        "G04": "proved",
+        "G05": "proved",
+        "G06": "proved",
+        "G07": "proved"
+      },
+      "proof_report_valid": true
+    },
+    {
+      "name": "guard9",
+      "expected": "counterexample",
+      "source_sha256": "6873db15e11dbf5b18112f6707606ed6da052192d289244071b3bd17ccd3d1ab",
+      "passed": true,
+      "ir_sha256": "393052f705f51f4137f5ae67b0af0ecf92381941bbfcf13782271347c13d6c3a",
+      "correspondence": true,
+      "mismatches": 0,
+      "native_differences_from_original": 525,
+      "goals": {
+        "G01": "proved",
+        "G02": "counterexample",
+        "G03": "dependency-unproved",
+        "G04": "proved",
+        "G05": "counterexample",
+        "G06": "proved",
+        "G07": "proved"
+      },
+      "proof_report_valid": true
+    },
+    {
+      "name": "guard7",
+      "expected": "counterexample",
+      "source_sha256": "bc8f8e8b680d0776ee6e7fc517e070a921ba94792cbd29da1b0f707431a9b1e1",
+      "passed": true,
+      "ir_sha256": "df5158d50f9989d1275bf59956c96b22c4e789a68dec75672f18dbdfa8c5d5a9",
+      "correspondence": true,
+      "mismatches": 0,
+      "native_differences_from_original": 3,
+      "goals": {
+        "G01": "proved",
+        "G02": "proved",
+        "G03": "proved",
+        "G04": "proved",
+        "G05": "counterexample",
+        "G06": "proved",
+        "G07": "counterexample"
+      },
+      "proof_report_valid": true
+    },
+    {
+      "name": "absolute_high_index",
+      "expected": "counterexample",
+      "source_sha256": "cbeb3e55337d7624f77dd79ff6ae23aec07da7587e6553bff4ecb9086591d4c4",
+      "passed": true,
+      "ir_sha256": "721b2a3b97c95af01d4147d1b7f178281dbbbbc1fdec3ae11a3d4f5f529ed56e",
+      "correspondence": true,
+      "mismatches": 0,
+      "native_differences_from_original": 1044,
+      "goals": {
+        "G01": "proved",
+        "G02": "counterexample",
+        "G03": "dependency-unproved",
+        "G04": "proved",
+        "G05": "counterexample",
+        "G06": "proved",
+        "G07": "proved"
+      },
+      "proof_report_valid": true
+    },
+    {
+      "name": "absolute_loop_index",
+      "expected": "counterexample",
+      "source_sha256": "9b93e668dd973fcc8a0484858c6f4c3a283a008990ddb4c1a9eba33074d73a50",
+      "passed": true,
+      "ir_sha256": "e4f3b701ff2f7444faf43f68380142dcce4b3a29a27b99636eaa0e02afb17f1c",
+      "correspondence": true,
+      "mismatches": 0,
+      "native_differences_from_original": 1034,
+      "goals": {
+        "G01": "proved",
+        "G02": "counterexample",
+        "G03": "dependency-unproved",
+        "G04": "proved",
+        "G05": "counterexample",
+        "G06": "proved",
+        "G07": "proved"
+      },
+      "proof_report_valid": true
+    },
+    {
+      "name": "absolute_cursor_branch",
+      "expected": "counterexample",
+      "source_sha256": "23c1b90b17d5d887827b372e6ac15d761a2fa6df3e998bb31a519df9bcb5c2bd",
+      "passed": true,
+      "ir_sha256": "c26fb9cc664d33fd68ad5bbe71c90f90bd0b24d25a20678d01e2ebf78de614cd",
+      "correspondence": true,
+      "mismatches": 0,
+      "native_differences_from_original": 694,
+      "goals": {
+        "G01": "proved",
+        "G02": "counterexample",
+        "G03": "dependency-unproved",
+        "G04": "proved",
+        "G05": "counterexample",
+        "G06": "proved",
+        "G07": "proved"
+      },
+      "proof_report_valid": true
+    },
+    {
+      "name": "wrong_order",
+      "expected": "counterexample",
+      "source_sha256": "ee74a8ddb27edee967a2d580aa2ef923c17e12ee36febb87c70909717a98575a",
+      "passed": true,
+      "ir_sha256": "d5bc77311421b6178038e34318f29acbf6f784a27eea0e297964773b6147337d",
+      "correspondence": true,
+      "mismatches": 0,
+      "native_differences_from_original": 272,
+      "goals": {
+        "G01": "counterexample",
+        "G02": "proved",
+        "G03": "dependency-unproved",
+        "G04": "dependency-unproved",
+        "G05": "proved",
+        "G06": "dependency-unproved",
+        "G07": "proved"
+      },
+      "proof_report_valid": true
+    },
+    {
+      "name": "wrong_tag",
+      "expected": "counterexample",
+      "source_sha256": "59cbed8a561d02137fb4d7c4d095724fbf43f2d7a52125d38bf12b13ad3fe0b8",
+      "passed": true,
+      "ir_sha256": "5506a7dec37c75f030985818b542a7222afdf437a9874a132301f0ccfa2c8349",
+      "correspondence": true,
+      "mismatches": 0,
+      "native_differences_from_original": 278,
+      "goals": {
+        "G01": "counterexample",
+        "G02": "proved",
+        "G03": "dependency-unproved",
+        "G04": "dependency-unproved",
+        "G05": "proved",
+        "G06": "dependency-unproved",
+        "G07": "proved"
+      },
+      "proof_report_valid": true
+    },
+    {
+      "name": "extra_append",
+      "expected": "counterexample",
+      "source_sha256": "170717ff27afc8393fe38890a4c5154b5e6b65eadcff7936d6ecac96c7beddb9",
+      "passed": true,
+      "ir_sha256": "bbbf007de65862828ac4a2607bc38b34563be342f40b3ff58fe37cc8acf4e2a6",
+      "correspondence": true,
+      "mismatches": 0,
+      "native_differences_from_original": 278,
+      "goals": {
+        "G01": "counterexample",
+        "G02": "proved",
+        "G03": "dependency-unproved",
+        "G04": "dependency-unproved",
+        "G05": "proved",
+        "G06": "dependency-unproved",
+        "G07": "proved"
+      },
+      "proof_report_valid": true
+    },
+    {
+      "name": "wrong_multiplier",
+      "expected": "not_proved",
+      "source_sha256": "a66e3e4f54911b7462ae937db29a2d5909e4f6725afb251364a1a49906712850",
+      "passed": true,
+      "ir_sha256": "1799434fb6f283e3a50d4f6e0fcc04b913b743bc5b5d374b3926c3d8832f7106",
+      "correspondence": true,
+      "mismatches": 0,
+      "native_differences_from_original": 1002,
+      "goals": {
+        "G01": "proved",
+        "G02": "unknown",
+        "G03": "dependency-unproved",
+        "G04": "proved",
+        "G05": "unknown",
+        "G06": "proved",
+        "G07": "proved"
+      },
+      "proof_report_valid": true
+    },
+    {
+      "name": "overflow_sensitive",
+      "expected": "counterexample",
+      "source_sha256": "88da275f6716c94ed54fdac3fe6001442b0a208de440fb22d3561dc933c63158",
+      "passed": true,
+      "ir_sha256": "be871f0d69409fe34e09eb99f52884e09019949756b0ade5bf237ef0b0d06d96",
+      "correspondence": true,
+      "mismatches": 0,
+      "native_differences_from_original": 1002,
+      "goals": {
+        "G01": "proved",
+        "G02": "counterexample",
+        "G03": "dependency-unproved",
+        "G04": "proved",
+        "G05": "counterexample",
+        "G06": "proved",
+        "G07": "proved"
+      },
+      "proof_report_valid": true
+    },
+    {
+      "name": "encoder_partial_trap",
+      "expected": "counterexample",
+      "source_sha256": "b5fbc5ef61b1da6b0aad1a231966818b3fce9f9154c4dca7dea84f4a665d0236",
+      "passed": true,
+      "ir_sha256": "58a29353d89e91ba870de5bced87a87455009efc10607e62ac43b327710deb81",
+      "correspondence": true,
+      "mismatches": 0,
+      "native_differences_from_original": 278,
+      "goals": {
+        "G01": "counterexample",
+        "G02": "proved",
+        "G03": "dependency-unproved",
+        "G04": "dependency-unproved",
+        "G05": "proved",
+        "G06": "counterexample",
+        "G07": "proved"
+      },
+      "proof_report_valid": true
+    },
+    {
+      "name": "early_none",
+      "expected": "counterexample",
+      "source_sha256": "7c318f5a2a03a20670cbfd3452f9bb192d661d9177aa38e0030903fcdd605ee9",
+      "passed": true,
+      "ir_sha256": "4dbe9f3fe553bd761b57be1e94aa54bdb6032a48eaf2b686f701d65446b2b18e",
+      "correspondence": true,
+      "mismatches": 0,
+      "native_differences_from_original": 700,
+      "goals": {
+        "G01": "proved",
+        "G02": "counterexample",
+        "G03": "dependency-unproved",
+        "G04": "proved",
+        "G05": "counterexample",
+        "G06": "proved",
+        "G07": "proved"
+      },
+      "proof_report_valid": true
+    },
+    {
+      "name": "erase_prefix",
+      "expected": "rejected",
+      "source_sha256": "9e2a144486e079433e9486eebb8eca2c3c03089d0136803c08bb0a7cbe6a56a0",
+      "passed": true,
+      "extraction": "rejected"
+    },
+    {
+      "name": "unsupported_effect",
+      "expected": "rejected",
+      "source_sha256": "952e266c68dab9d13918f7a26872be7cee4b91e150fa00069b30545d75f6cdff",
+      "passed": true,
+      "extraction": "rejected"
+    }
+  ],
+  "failure_controls": [
+    {
+      "name": "missing_goal",
+      "passed": true,
+      "kind": "classifier regression"
+    },
+    {
+      "name": "unknown",
+      "passed": true,
+      "kind": "classifier regression"
+    },
+    {
+      "name": "unproved_query",
+      "passed": true,
+      "kind": "classifier regression"
+    },
+    {
+      "name": "stale_ir",
+      "passed": true,
+      "kind": "classifier regression"
+    },
+    {
+      "name": "vacuous",
+      "passed": true,
+      "kind": "classifier regression"
+    },
+    {
+      "name": "failed_launch_with_old_report",
+      "passed": true,
+      "kind": "classifier regression"
+    },
+    {
+      "name": "malformed_report",
+      "passed": true,
+      "kind": "classifier regression"
+    },
+    {
+      "name": "actual_changed_source",
+      "passed": true,
+      "kind": "executed control"
+    },
+    {
+      "name": "actual_timeout",
+      "passed": true,
+      "kind": "executed control"
+    },
+    {
+      "name": "actual_missing_solver_with_old_report",
+      "passed": true,
+      "kind": "executed control"
+    }
+  ],
+  "full_source_pilot": {
+    "name": "whole-source-pilot",
+    "command": [
+      "/private/tmp/laser-verification-publish-20261023/target/debug/laser",
+      "test",
+      "/private/tmp/laser-verification-publish-20261023/examples/key_encoder"
+    ],
+    "pid": 98367,
+    "exit": 0,
+    "timed_out": false,
+    "wall_seconds": 0.20159299999999902,
+    "child_cpu_seconds": 0.03132999999999875,
+    "children_cumulative_peak_rss_bytes": 634306560,
+    "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/whole-source-pilot.stdout.log",
+    "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/whole-source-pilot.stderr.log"
+  },
+  "numeric_primitive_probes": {
+    "name": "numeric-primitives",
+    "command": [
+      "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/pilot/target/debug/complete-pilot-oracle",
+      "--primitive-probes"
+    ],
+    "pid": 98347,
+    "exit": 0,
+    "timed_out": false,
+    "wall_seconds": 0.35112995900000143,
+    "child_cpu_seconds": 0.00452400000000619,
+    "children_cumulative_peak_rss_bytes": 634306560,
+    "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/numeric-primitives.stdout.log",
+    "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/numeric-primitives.stderr.log"
+  },
+  "cost_scope": "measured execution wall and child CPU; cumulative child peak RSS is not per-command peak; authoring and review costs reported separately",
+  "commands": [
+    {
+      "name": "bridge-build",
+      "command": [
+        "cargo",
+        "build",
+        "--manifest-path",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/bridge/Cargo.toml"
+      ],
+      "pid": 95057,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 7.289710208,
+      "child_cpu_seconds": 13.382993,
+      "children_cumulative_peak_rss_bytes": 529498112,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/bridge-build.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/bridge-build.stderr.log"
+    },
+    {
+      "name": "oracle-build",
+      "command": [
+        "cargo",
+        "build",
+        "--manifest-path",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/pilot/Cargo.toml"
+      ],
+      "pid": 96198,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 12.819179083000002,
+      "child_cpu_seconds": 27.685004,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/oracle-build.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/oracle-build.stderr.log"
+    },
+    {
+      "name": "laser-build",
+      "command": [
+        "cargo",
+        "build",
+        "--manifest-path",
+        "/private/tmp/laser-verification-publish-20261023/Cargo.toml"
+      ],
+      "pid": 98344,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 0.050489417000001424,
+      "child_cpu_seconds": 0.035828000000000415,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/laser-build.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/laser-build.stderr.log"
+    },
+    {
+      "name": "numeric-primitives",
+      "command": [
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/pilot/target/debug/complete-pilot-oracle",
+        "--primitive-probes"
+      ],
+      "pid": 98347,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 0.35112995900000143,
+      "child_cpu_seconds": 0.00452400000000619,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/numeric-primitives.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/numeric-primitives.stderr.log"
+    },
+    {
+      "name": "whole-source-pilot",
+      "command": [
+        "/private/tmp/laser-verification-publish-20261023/target/debug/laser",
+        "test",
+        "/private/tmp/laser-verification-publish-20261023/examples/key_encoder"
+      ],
+      "pid": 98367,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 0.20159299999999902,
+      "child_cpu_seconds": 0.03132999999999875,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/whole-source-pilot.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/whole-source-pilot.stderr.log"
+    },
+    {
+      "name": "original.extract",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/bridge/extract.py",
+        "--complete",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/original.lsr"
+      ],
+      "pid": 98437,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 0.13637312499999865,
+      "child_cpu_seconds": 0.09132799999999452,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/original.extract.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/original.extract.stderr.log"
+    },
+    {
+      "name": "original.pilot",
+      "command": [
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/pilot/target/debug/complete-pilot-oracle",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/original.lsr"
+      ],
+      "pid": 98466,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 1.4965907499999993,
+      "child_cpu_seconds": 1.3935409999999981,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/original.pilot.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/original.pilot.stderr.log"
+    },
+    {
+      "name": "original.proof",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/proofs.py",
+        "--ir",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/original.ir.json",
+        "--output",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/original.proof.json",
+        "--timeout-ms",
+        "5000"
+      ],
+      "pid": 98882,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 21.15784775,
+      "child_cpu_seconds": 19.722109,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/original.proof.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/original.proof.stderr.log"
+    },
+    {
+      "name": "rename.extract",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/bridge/extract.py",
+        "--complete",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/rename.lsr"
+      ],
+      "pid": 2809,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 0.13829075000000302,
+      "child_cpu_seconds": 0.08861499999999722,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/rename.extract.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/rename.extract.stderr.log"
+    },
+    {
+      "name": "rename.pilot",
+      "command": [
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/pilot/target/debug/complete-pilot-oracle",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/rename.lsr"
+      ],
+      "pid": 2833,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 1.1533517919999952,
+      "child_cpu_seconds": 1.144209000000001,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/rename.pilot.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/rename.pilot.stderr.log"
+    },
+    {
+      "name": "rename.proof",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/proofs.py",
+        "--ir",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/rename.ir.json",
+        "--output",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/rename.proof.json",
+        "--timeout-ms",
+        "5000"
+      ],
+      "pid": 3125,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 19.670886792000005,
+      "child_cpu_seconds": 18.681150999999986,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/rename.proof.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/rename.proof.stderr.log"
+    },
+    {
+      "name": "reassociate.extract",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/bridge/extract.py",
+        "--complete",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/reassociate.lsr"
+      ],
+      "pid": 6366,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 0.19535437500000796,
+      "child_cpu_seconds": 0.12300200000000672,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/reassociate.extract.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/reassociate.extract.stderr.log"
+    },
+    {
+      "name": "reassociate.pilot",
+      "command": [
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/pilot/target/debug/complete-pilot-oracle",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/reassociate.lsr"
+      ],
+      "pid": 6428,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 1.6785430410000117,
+      "child_cpu_seconds": 1.4900570000000055,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/reassociate.pilot.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/reassociate.pilot.stderr.log"
+    },
+    {
+      "name": "reassociate.proof",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/proofs.py",
+        "--ir",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/reassociate.ir.json",
+        "--output",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/reassociate.proof.json",
+        "--timeout-ms",
+        "5000"
+      ],
+      "pid": 6807,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 19.427040750000003,
+      "child_cpu_seconds": 18.191583,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/reassociate.proof.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/reassociate.proof.stderr.log"
+    },
+    {
+      "name": "redundant_guard.extract",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/bridge/extract.py",
+        "--complete",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/redundant_guard.lsr"
+      ],
+      "pid": 10071,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 0.14035383299999182,
+      "child_cpu_seconds": 0.10928999999999878,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/redundant_guard.extract.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/redundant_guard.extract.stderr.log"
+    },
+    {
+      "name": "redundant_guard.pilot",
+      "command": [
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/pilot/target/debug/complete-pilot-oracle",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/redundant_guard.lsr"
+      ],
+      "pid": 10084,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 1.3461782090000014,
+      "child_cpu_seconds": 1.253384000000004,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/redundant_guard.pilot.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/redundant_guard.pilot.stderr.log"
+    },
+    {
+      "name": "redundant_guard.proof",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/proofs.py",
+        "--ir",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/redundant_guard.ir.json",
+        "--output",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/redundant_guard.proof.json",
+        "--timeout-ms",
+        "5000"
+      ],
+      "pid": 10414,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 18.613527665999996,
+      "child_cpu_seconds": 17.952305999999986,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/redundant_guard.proof.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/redundant_guard.proof.stderr.log"
+    },
+    {
+      "name": "guard9.extract",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/bridge/extract.py",
+        "--complete",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/guard9.lsr"
+      ],
+      "pid": 13554,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 0.14534325000001047,
+      "child_cpu_seconds": 0.07783300000000892,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/guard9.extract.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/guard9.extract.stderr.log"
+    },
+    {
+      "name": "guard9.pilot",
+      "command": [
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/pilot/target/debug/complete-pilot-oracle",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/guard9.lsr"
+      ],
+      "pid": 13595,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 0.832565915999993,
+      "child_cpu_seconds": 0.767827999999998,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/guard9.pilot.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/guard9.pilot.stderr.log"
+    },
+    {
+      "name": "guard9.proof",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/proofs.py",
+        "--ir",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/guard9.ir.json",
+        "--output",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/guard9.proof.json",
+        "--timeout-ms",
+        "5000"
+      ],
+      "pid": 13801,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 13.211620208,
+      "child_cpu_seconds": 12.833686000000014,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/guard9.proof.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/guard9.proof.stderr.log"
+    },
+    {
+      "name": "guard7.extract",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/bridge/extract.py",
+        "--complete",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/guard7.lsr"
+      ],
+      "pid": 15989,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 0.13943891700000677,
+      "child_cpu_seconds": 0.09418199999999999,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/guard7.extract.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/guard7.extract.stderr.log"
+    },
+    {
+      "name": "guard7.pilot",
+      "command": [
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/pilot/target/debug/complete-pilot-oracle",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/guard7.lsr"
+      ],
+      "pid": 16006,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 1.4363655420000043,
+      "child_cpu_seconds": 1.3000020000000143,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/guard7.pilot.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/guard7.pilot.stderr.log"
+    },
+    {
+      "name": "guard7.proof",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/proofs.py",
+        "--ir",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/guard7.ir.json",
+        "--output",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/guard7.proof.json",
+        "--timeout-ms",
+        "5000"
+      ],
+      "pid": 16353,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 16.22226049999999,
+      "child_cpu_seconds": 15.197418999999993,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/guard7.proof.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/guard7.proof.stderr.log"
+    },
+    {
+      "name": "absolute_high_index.extract",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/bridge/extract.py",
+        "--complete",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/absolute_high_index.lsr"
+      ],
+      "pid": 19050,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 0.13511658400000215,
+      "child_cpu_seconds": 0.07081299999999935,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/absolute_high_index.extract.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/absolute_high_index.extract.stderr.log"
+    },
+    {
+      "name": "absolute_high_index.pilot",
+      "command": [
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/pilot/target/debug/complete-pilot-oracle",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/absolute_high_index.lsr"
+      ],
+      "pid": 19082,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 1.2628199579999944,
+      "child_cpu_seconds": 1.028143000000016,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/absolute_high_index.pilot.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/absolute_high_index.pilot.stderr.log"
+    },
+    {
+      "name": "absolute_high_index.proof",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/proofs.py",
+        "--ir",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/absolute_high_index.ir.json",
+        "--output",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/absolute_high_index.proof.json",
+        "--timeout-ms",
+        "5000"
+      ],
+      "pid": 19385,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 14.047328042000004,
+      "child_cpu_seconds": 13.258864999999998,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/absolute_high_index.proof.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/absolute_high_index.proof.stderr.log"
+    },
+    {
+      "name": "absolute_loop_index.extract",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/bridge/extract.py",
+        "--complete",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/absolute_loop_index.lsr"
+      ],
+      "pid": 21713,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 0.138319666000001,
+      "child_cpu_seconds": 0.06867299999999155,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/absolute_loop_index.extract.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/absolute_loop_index.extract.stderr.log"
+    },
+    {
+      "name": "absolute_loop_index.pilot",
+      "command": [
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/pilot/target/debug/complete-pilot-oracle",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/absolute_loop_index.lsr"
+      ],
+      "pid": 21715,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 0.831615792000008,
+      "child_cpu_seconds": 0.8105150000000112,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/absolute_loop_index.pilot.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/absolute_loop_index.pilot.stderr.log"
+    },
+    {
+      "name": "absolute_loop_index.proof",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/proofs.py",
+        "--ir",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/absolute_loop_index.ir.json",
+        "--output",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/absolute_loop_index.proof.json",
+        "--timeout-ms",
+        "5000"
+      ],
+      "pid": 21954,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 9.350556334000004,
+      "child_cpu_seconds": 8.970114999999987,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/absolute_loop_index.proof.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/absolute_loop_index.proof.stderr.log"
+    },
+    {
+      "name": "absolute_cursor_branch.extract",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/bridge/extract.py",
+        "--complete",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/absolute_cursor_branch.lsr"
+      ],
+      "pid": 23464,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 0.08419854199999577,
+      "child_cpu_seconds": 0.06988199999997313,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/absolute_cursor_branch.extract.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/absolute_cursor_branch.extract.stderr.log"
+    },
+    {
+      "name": "absolute_cursor_branch.pilot",
+      "command": [
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/pilot/target/debug/complete-pilot-oracle",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/absolute_cursor_branch.lsr"
+      ],
+      "pid": 23479,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 0.8785766660000149,
+      "child_cpu_seconds": 0.8412279999999868,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/absolute_cursor_branch.pilot.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/absolute_cursor_branch.pilot.stderr.log"
+    },
+    {
+      "name": "absolute_cursor_branch.proof",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/proofs.py",
+        "--ir",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/absolute_cursor_branch.ir.json",
+        "--output",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/absolute_cursor_branch.proof.json",
+        "--timeout-ms",
+        "5000"
+      ],
+      "pid": 23695,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 22.076351458999994,
+      "child_cpu_seconds": 21.532187000000015,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/absolute_cursor_branch.proof.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/absolute_cursor_branch.proof.stderr.log"
+    },
+    {
+      "name": "wrong_order.extract",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/bridge/extract.py",
+        "--complete",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/wrong_order.lsr"
+      ],
+      "pid": 27333,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 0.1307195830000012,
+      "child_cpu_seconds": 0.06470900000000412,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/wrong_order.extract.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/wrong_order.extract.stderr.log"
+    },
+    {
+      "name": "wrong_order.pilot",
+      "command": [
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/pilot/target/debug/complete-pilot-oracle",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/wrong_order.lsr"
+      ],
+      "pid": 27336,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 0.835325542000021,
+      "child_cpu_seconds": 0.8231650000000137,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/wrong_order.pilot.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/wrong_order.pilot.stderr.log"
+    },
+    {
+      "name": "wrong_order.proof",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/proofs.py",
+        "--ir",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/wrong_order.ir.json",
+        "--output",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/wrong_order.proof.json",
+        "--timeout-ms",
+        "5000"
+      ],
+      "pid": 27577,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 15.160288917000003,
+      "child_cpu_seconds": 14.444274000000012,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/wrong_order.proof.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/wrong_order.proof.stderr.log"
+    },
+    {
+      "name": "wrong_tag.extract",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/bridge/extract.py",
+        "--complete",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/wrong_tag.lsr"
+      ],
+      "pid": 30101,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 0.08965779199999702,
+      "child_cpu_seconds": 0.0632789999999801,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/wrong_tag.extract.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/wrong_tag.extract.stderr.log"
+    },
+    {
+      "name": "wrong_tag.pilot",
+      "command": [
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/pilot/target/debug/complete-pilot-oracle",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/wrong_tag.lsr"
+      ],
+      "pid": 30104,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 0.7952470410000103,
+      "child_cpu_seconds": 0.783131000000024,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/wrong_tag.pilot.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/wrong_tag.pilot.stderr.log"
+    },
+    {
+      "name": "wrong_tag.proof",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/proofs.py",
+        "--ir",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/wrong_tag.ir.json",
+        "--output",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/wrong_tag.proof.json",
+        "--timeout-ms",
+        "5000"
+      ],
+      "pid": 30363,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 12.442502625000003,
+      "child_cpu_seconds": 12.118110000000003,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/wrong_tag.proof.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/wrong_tag.proof.stderr.log"
+    },
+    {
+      "name": "extra_append.extract",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/bridge/extract.py",
+        "--complete",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/extra_append.lsr"
+      ],
+      "pid": 32367,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 0.0829985000000022,
+      "child_cpu_seconds": 0.0652589999999762,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/extra_append.extract.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/extra_append.extract.stderr.log"
+    },
+    {
+      "name": "extra_append.pilot",
+      "command": [
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/pilot/target/debug/complete-pilot-oracle",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/extra_append.lsr"
+      ],
+      "pid": 32408,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 0.7853533749999997,
+      "child_cpu_seconds": 0.7915029999999952,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/extra_append.pilot.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/extra_append.pilot.stderr.log"
+    },
+    {
+      "name": "extra_append.proof",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/proofs.py",
+        "--ir",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/extra_append.ir.json",
+        "--output",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/extra_append.proof.json",
+        "--timeout-ms",
+        "5000"
+      ],
+      "pid": 32619,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 12.728297249999997,
+      "child_cpu_seconds": 12.463106000000005,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/extra_append.proof.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/extra_append.proof.stderr.log"
+    },
+    {
+      "name": "wrong_multiplier.extract",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/bridge/extract.py",
+        "--complete",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/wrong_multiplier.lsr"
+      ],
+      "pid": 34684,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 0.13714162499999816,
+      "child_cpu_seconds": 0.07755499999999493,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/wrong_multiplier.extract.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/wrong_multiplier.extract.stderr.log"
+    },
+    {
+      "name": "wrong_multiplier.pilot",
+      "command": [
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/pilot/target/debug/complete-pilot-oracle",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/wrong_multiplier.lsr"
+      ],
+      "pid": 34765,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 0.8830185419999736,
+      "child_cpu_seconds": 0.8648430000000058,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/wrong_multiplier.pilot.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/wrong_multiplier.pilot.stderr.log"
+    },
+    {
+      "name": "wrong_multiplier.proof",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/proofs.py",
+        "--ir",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/wrong_multiplier.ir.json",
+        "--output",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/wrong_multiplier.proof.json",
+        "--timeout-ms",
+        "5000"
+      ],
+      "pid": 34953,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 32.078257917,
+      "child_cpu_seconds": 31.354452999999992,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/wrong_multiplier.proof.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/wrong_multiplier.proof.stderr.log"
+    },
+    {
+      "name": "overflow_sensitive.extract",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/bridge/extract.py",
+        "--complete",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/overflow_sensitive.lsr"
+      ],
+      "pid": 40224,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 0.13432275000002392,
+      "child_cpu_seconds": 0.06723799999998015,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/overflow_sensitive.extract.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/overflow_sensitive.extract.stderr.log"
+    },
+    {
+      "name": "overflow_sensitive.pilot",
+      "command": [
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/pilot/target/debug/complete-pilot-oracle",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/overflow_sensitive.lsr"
+      ],
+      "pid": 40237,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 0.7941397919999531,
+      "child_cpu_seconds": 0.7537140000000608,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/overflow_sensitive.pilot.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/overflow_sensitive.pilot.stderr.log"
+    },
+    {
+      "name": "overflow_sensitive.proof",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/proofs.py",
+        "--ir",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/overflow_sensitive.ir.json",
+        "--output",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/overflow_sensitive.proof.json",
+        "--timeout-ms",
+        "5000"
+      ],
+      "pid": 40419,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 11.454141790999984,
+      "child_cpu_seconds": 11.121534000000015,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/overflow_sensitive.proof.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/overflow_sensitive.proof.stderr.log"
+    },
+    {
+      "name": "encoder_partial_trap.extract",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/bridge/extract.py",
+        "--complete",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/encoder_partial_trap.lsr"
+      ],
+      "pid": 42317,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 0.13262250000002496,
+      "child_cpu_seconds": 0.07648999999999617,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/encoder_partial_trap.extract.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/encoder_partial_trap.extract.stderr.log"
+    },
+    {
+      "name": "encoder_partial_trap.pilot",
+      "command": [
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/pilot/target/debug/complete-pilot-oracle",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/encoder_partial_trap.lsr"
+      ],
+      "pid": 42324,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 0.97360441699999,
+      "child_cpu_seconds": 0.9021950000000025,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/encoder_partial_trap.pilot.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/encoder_partial_trap.pilot.stderr.log"
+    },
+    {
+      "name": "encoder_partial_trap.proof",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/proofs.py",
+        "--ir",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/encoder_partial_trap.ir.json",
+        "--output",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/encoder_partial_trap.proof.json",
+        "--timeout-ms",
+        "5000"
+      ],
+      "pid": 42611,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 12.521712082999954,
+      "child_cpu_seconds": 12.070123999999979,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/encoder_partial_trap.proof.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/encoder_partial_trap.proof.stderr.log"
+    },
+    {
+      "name": "early_none.extract",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/bridge/extract.py",
+        "--complete",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/early_none.lsr"
+      ],
+      "pid": 44649,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 0.09134350000005043,
+      "child_cpu_seconds": 0.07090099999996724,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/early_none.extract.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/early_none.extract.stderr.log"
+    },
+    {
+      "name": "early_none.pilot",
+      "command": [
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/pilot/target/debug/complete-pilot-oracle",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/early_none.lsr"
+      ],
+      "pid": 44651,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 0.5923764589999791,
+      "child_cpu_seconds": 0.585413000000008,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/early_none.pilot.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/early_none.pilot.stderr.log"
+    },
+    {
+      "name": "early_none.proof",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/proofs.py",
+        "--ir",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/early_none.ir.json",
+        "--output",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/early_none.proof.json",
+        "--timeout-ms",
+        "5000"
+      ],
+      "pid": 44814,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 12.449337624999998,
+      "child_cpu_seconds": 11.990000999999989,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/early_none.proof.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/early_none.proof.stderr.log"
+    },
+    {
+      "name": "erase_prefix.extract",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/bridge/extract.py",
+        "--complete",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/erase_prefix.lsr"
+      ],
+      "pid": 46888,
+      "exit": 2,
+      "timed_out": false,
+      "wall_seconds": 0.19024608300003365,
+      "child_cpu_seconds": 0.12116200000004262,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/erase_prefix.extract.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/erase_prefix.extract.stderr.log"
+    },
+    {
+      "name": "unsupported_effect.extract",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/bridge/extract.py",
+        "--complete",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/unsupported_effect.lsr"
+      ],
+      "pid": 46943,
+      "exit": 2,
+      "timed_out": false,
+      "wall_seconds": 0.13329049999998688,
+      "child_cpu_seconds": 0.09571200000000069,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/unsupported_effect.extract.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/unsupported_effect.extract.stderr.log"
+    },
+    {
+      "name": "stale-proof",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/proofs.py",
+        "--ir",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/stale.ir.json",
+        "--output",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/stale.proof.json"
+      ],
+      "pid": 46959,
+      "exit": 2,
+      "timed_out": false,
+      "wall_seconds": 0.14070441699999492,
+      "child_cpu_seconds": 0.11548599999999176,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/stale-proof.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/stale-proof.stderr.log"
+    },
+    {
+      "name": "timeout-proof",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/proofs.py",
+        "--ir",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/original.ir.json",
+        "--output",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/timeout.proof.json",
+        "--timeout-ms",
+        "1"
+      ],
+      "pid": 46968,
+      "exit": 0,
+      "timed_out": false,
+      "wall_seconds": 9.83817399999998,
+      "child_cpu_seconds": 9.63601999999995,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/timeout-proof.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/timeout-proof.stderr.log"
+    },
+    {
+      "name": "missing-z3",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "-S",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/proofs.py",
+        "--ir",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/original.ir.json",
+        "--output",
+        "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/missing-z3.proof.json"
+      ],
+      "pid": 48592,
+      "exit": 1,
+      "timed_out": false,
+      "wall_seconds": 0.08353054200000543,
+      "child_cpu_seconds": 0.047624000000016764,
+      "children_cumulative_peak_rss_bytes": 634306560,
+      "stdout": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/missing-z3.stdout.log",
+      "stderr": "/private/tmp/laser-verification-publish-20261023/experiments/0002.000-verification/complete/raw/publication/missing-z3.stderr.log"
+    }
+  ]
+}

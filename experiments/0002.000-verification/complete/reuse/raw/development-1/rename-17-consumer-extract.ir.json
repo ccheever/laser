@@ -1,0 +1,883 @@
+{
+  "schema": "laser-real-reuse-v1",
+  "functions": [
+    {
+      "name": "scan_range_gte_lt",
+      "params": [
+        [
+          "prefix",
+          "[]u8"
+        ],
+        [
+          "lower_limit",
+          "i64"
+        ],
+        [
+          "upper_limit",
+          "i64"
+        ]
+      ],
+      "return": "Option<(List<u8>,List<u8>)>",
+      "body": [
+        [
+          "let",
+          true,
+          [
+            "bind",
+            "start"
+          ],
+          {
+            "type": "Adt { def: DefId(30), args: [Int(U8)] }",
+            "node": [
+              "method",
+              {
+                "type": "View { mutable: false, elem: Int(U8) }",
+                "node": [
+                  "name",
+                  "prefix",
+                  "Param",
+                  "prefix",
+                  "scan_range_gte_lt"
+                ]
+              },
+              "to_list",
+              "view.to_list",
+              []
+            ]
+          }
+        ],
+        [
+          "let",
+          true,
+          [
+            "bind",
+            "stop"
+          ],
+          {
+            "type": "Adt { def: DefId(30), args: [Int(U8)] }",
+            "node": [
+              "method",
+              {
+                "type": "View { mutable: false, elem: Int(U8) }",
+                "node": [
+                  "name",
+                  "prefix",
+                  "Param",
+                  "prefix",
+                  "scan_range_gte_lt"
+                ]
+              },
+              "to_list",
+              "view.to_list",
+              []
+            ]
+          }
+        ],
+        [
+          "expr",
+          {
+            "type": "Unit",
+            "node": [
+              "method",
+              {
+                "type": "Adt { def: DefId(30), args: [Int(U8)] }",
+                "node": [
+                  "name",
+                  "stop",
+                  "Local",
+                  "stop",
+                  "scan_range_gte_lt"
+                ]
+              },
+              "push",
+              "list.push",
+              [
+                {
+                  "type": "Int(U8)",
+                  "node": [
+                    "int",
+                    255
+                  ]
+                }
+              ]
+            ]
+          }
+        ],
+        [
+          "let",
+          true,
+          [
+            "bind",
+            "lower"
+          ],
+          {
+            "type": "Adt { def: DefId(30), args: [Int(U8)] }",
+            "node": [
+              "method",
+              {
+                "type": "View { mutable: false, elem: Int(U8) }",
+                "node": [
+                  "name",
+                  "prefix",
+                  "Param",
+                  "prefix",
+                  "scan_range_gte_lt"
+                ]
+              },
+              "to_list",
+              "view.to_list",
+              []
+            ]
+          }
+        ],
+        [
+          "expr",
+          {
+            "type": "Unit",
+            "node": [
+              "call",
+              {
+                "type": "Fn { is_async: false, params: [View { mutable: false, elem: Adt { def: DefId(896), args: [] } }, Adt { def: DefId(30), args: [Int(U8)] }], param_modes: [Default, Inout], ret: Unit, effects: EffectSet { effects: [Alloc, Trap], vars: [] }, uses: Some([]) }",
+                "node": [
+                  "name",
+                  "encode",
+                  "Fn",
+                  "encode",
+                  ""
+                ]
+              },
+              [
+                {
+                  "type": "Adt { def: DefId(30), args: [Adt { def: DefId(896), args: [] }] }",
+                  "node": [
+                    "list",
+                    {
+                      "type": "Adt { def: DefId(896), args: [] }",
+                      "node": [
+                        "call",
+                        {
+                          "type": "Fn { is_async: false, params: [Int(I64)], param_modes: [], ret: Adt { def: DefId(896), args: [] }, effects: EffectSet { effects: [], vars: [] }, uses: None }",
+                          "node": [
+                            "name",
+                            "Value.Int",
+                            "Variant",
+                            "Int",
+                            "Value"
+                          ]
+                        },
+                        [
+                          {
+                            "type": "Int(I64)",
+                            "node": [
+                              "name",
+                              "lower_limit",
+                              "Param",
+                              "lower_limit",
+                              "scan_range_gte_lt"
+                            ]
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "Adt { def: DefId(30), args: [Int(U8)] }",
+                  "node": [
+                    "name",
+                    "lower",
+                    "Local",
+                    "lower",
+                    "scan_range_gte_lt"
+                  ]
+                }
+              ]
+            ]
+          }
+        ],
+        [
+          "expr",
+          {
+            "type": "Unit",
+            "node": [
+              "if",
+              {
+                "type": "Bool",
+                "node": [
+                  "binary",
+                  "<",
+                  {
+                    "type": "Adt { def: DefId(30), args: [Int(U8)] }",
+                    "node": [
+                      "name",
+                      "start",
+                      "Local",
+                      "start",
+                      "scan_range_gte_lt"
+                    ]
+                  },
+                  {
+                    "type": "Adt { def: DefId(30), args: [Int(U8)] }",
+                    "node": [
+                      "name",
+                      "lower",
+                      "Local",
+                      "lower",
+                      "scan_range_gte_lt"
+                    ]
+                  }
+                ]
+              },
+              [
+                [
+                  "assign",
+                  {
+                    "type": "Adt { def: DefId(30), args: [Int(U8)] }",
+                    "node": [
+                      "name",
+                      "start",
+                      "Local",
+                      "start",
+                      "scan_range_gte_lt"
+                    ]
+                  },
+                  {
+                    "type": "Adt { def: DefId(30), args: [Int(U8)] }",
+                    "node": [
+                      "name",
+                      "lower",
+                      "Local",
+                      "lower",
+                      "scan_range_gte_lt"
+                    ]
+                  }
+                ]
+              ],
+              null
+            ]
+          }
+        ],
+        [
+          "let",
+          true,
+          [
+            "bind",
+            "upper"
+          ],
+          {
+            "type": "Adt { def: DefId(30), args: [Int(U8)] }",
+            "node": [
+              "method",
+              {
+                "type": "View { mutable: false, elem: Int(U8) }",
+                "node": [
+                  "name",
+                  "prefix",
+                  "Param",
+                  "prefix",
+                  "scan_range_gte_lt"
+                ]
+              },
+              "to_list",
+              "view.to_list",
+              []
+            ]
+          }
+        ],
+        [
+          "expr",
+          {
+            "type": "Unit",
+            "node": [
+              "call",
+              {
+                "type": "Fn { is_async: false, params: [View { mutable: false, elem: Adt { def: DefId(896), args: [] } }, Adt { def: DefId(30), args: [Int(U8)] }], param_modes: [Default, Inout], ret: Unit, effects: EffectSet { effects: [Alloc, Trap], vars: [] }, uses: Some([]) }",
+                "node": [
+                  "name",
+                  "encode",
+                  "Fn",
+                  "encode",
+                  ""
+                ]
+              },
+              [
+                {
+                  "type": "Adt { def: DefId(30), args: [Adt { def: DefId(896), args: [] }] }",
+                  "node": [
+                    "list",
+                    {
+                      "type": "Adt { def: DefId(896), args: [] }",
+                      "node": [
+                        "call",
+                        {
+                          "type": "Fn { is_async: false, params: [Int(I64)], param_modes: [], ret: Adt { def: DefId(896), args: [] }, effects: EffectSet { effects: [], vars: [] }, uses: None }",
+                          "node": [
+                            "name",
+                            "Value.Int",
+                            "Variant",
+                            "Int",
+                            "Value"
+                          ]
+                        },
+                        [
+                          {
+                            "type": "Int(I64)",
+                            "node": [
+                              "name",
+                              "upper_limit",
+                              "Param",
+                              "upper_limit",
+                              "scan_range_gte_lt"
+                            ]
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "Adt { def: DefId(30), args: [Int(U8)] }",
+                  "node": [
+                    "name",
+                    "upper",
+                    "Local",
+                    "upper",
+                    "scan_range_gte_lt"
+                  ]
+                }
+              ]
+            ]
+          }
+        ],
+        [
+          "expr",
+          {
+            "type": "Unit",
+            "node": [
+              "if",
+              {
+                "type": "Bool",
+                "node": [
+                  "binary",
+                  "<",
+                  {
+                    "type": "Adt { def: DefId(30), args: [Int(U8)] }",
+                    "node": [
+                      "name",
+                      "upper",
+                      "Local",
+                      "upper",
+                      "scan_range_gte_lt"
+                    ]
+                  },
+                  {
+                    "type": "Adt { def: DefId(30), args: [Int(U8)] }",
+                    "node": [
+                      "name",
+                      "stop",
+                      "Local",
+                      "stop",
+                      "scan_range_gte_lt"
+                    ]
+                  }
+                ]
+              },
+              [
+                [
+                  "assign",
+                  {
+                    "type": "Adt { def: DefId(30), args: [Int(U8)] }",
+                    "node": [
+                      "name",
+                      "stop",
+                      "Local",
+                      "stop",
+                      "scan_range_gte_lt"
+                    ]
+                  },
+                  {
+                    "type": "Adt { def: DefId(30), args: [Int(U8)] }",
+                    "node": [
+                      "name",
+                      "upper",
+                      "Local",
+                      "upper",
+                      "scan_range_gte_lt"
+                    ]
+                  }
+                ]
+              ],
+              null
+            ]
+          }
+        ],
+        [
+          "expr",
+          {
+            "type": "Adt { def: DefId(7), args: [Tuple([Adt { def: DefId(30), args: [Int(U8)] }, Adt { def: DefId(30), args: [Int(U8)] }])] }",
+            "node": [
+              "if",
+              {
+                "type": "Bool",
+                "node": [
+                  "binary",
+                  "<",
+                  {
+                    "type": "Adt { def: DefId(30), args: [Int(U8)] }",
+                    "node": [
+                      "name",
+                      "start",
+                      "Local",
+                      "start",
+                      "scan_range_gte_lt"
+                    ]
+                  },
+                  {
+                    "type": "Adt { def: DefId(30), args: [Int(U8)] }",
+                    "node": [
+                      "name",
+                      "stop",
+                      "Local",
+                      "stop",
+                      "scan_range_gte_lt"
+                    ]
+                  }
+                ]
+              },
+              [
+                [
+                  "expr",
+                  {
+                    "type": "Adt { def: DefId(7), args: [Tuple([Adt { def: DefId(30), args: [Int(U8)] }, Adt { def: DefId(30), args: [Int(U8)] }])] }",
+                    "node": [
+                      "call",
+                      {
+                        "type": "Fn { is_async: false, params: [Tuple([Adt { def: DefId(30), args: [Int(U8)] }, Adt { def: DefId(30), args: [Int(U8)] }])], param_modes: [], ret: Adt { def: DefId(7), args: [Tuple([Adt { def: DefId(30), args: [Int(U8)] }, Adt { def: DefId(30), args: [Int(U8)] }])] }, effects: EffectSet { effects: [], vars: [] }, uses: None }",
+                        "node": [
+                          "name",
+                          "Some",
+                          "Variant",
+                          "Some",
+                          "Option"
+                        ]
+                      },
+                      [
+                        {
+                          "type": "Tuple([Adt { def: DefId(30), args: [Int(U8)] }, Adt { def: DefId(30), args: [Int(U8)] }])",
+                          "node": [
+                            "tuple",
+                            {
+                              "type": "Adt { def: DefId(30), args: [Int(U8)] }",
+                              "node": [
+                                "name",
+                                "start",
+                                "Local",
+                                "start",
+                                "scan_range_gte_lt"
+                              ]
+                            },
+                            {
+                              "type": "Adt { def: DefId(30), args: [Int(U8)] }",
+                              "node": [
+                                "name",
+                                "stop",
+                                "Local",
+                                "stop",
+                                "scan_range_gte_lt"
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              {
+                "type": "Adt { def: DefId(7), args: [Tuple([Adt { def: DefId(30), args: [Int(U8)] }, Adt { def: DefId(30), args: [Int(U8)] }])] }",
+                "node": [
+                  "block",
+                  [
+                    [
+                      "expr",
+                      {
+                        "type": "Adt { def: DefId(7), args: [Tuple([Adt { def: DefId(30), args: [Int(U8)] }, Adt { def: DefId(30), args: [Int(U8)] }])] }",
+                        "node": [
+                          "name",
+                          "None",
+                          "Variant",
+                          "None",
+                          "Option"
+                        ]
+                      }
+                    ]
+                  ]
+                ]
+              }
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "scan_contains",
+      "params": [
+        [
+          "prefix",
+          "[]u8"
+        ],
+        [
+          "lower_limit",
+          "i64"
+        ],
+        [
+          "upper_limit",
+          "i64"
+        ],
+        [
+          "number",
+          "i64"
+        ],
+        [
+          "suffix",
+          "[]u8"
+        ]
+      ],
+      "return": "bool",
+      "body": [
+        [
+          "let",
+          false,
+          [
+            "bind",
+            "range"
+          ],
+          {
+            "type": "Adt { def: DefId(7), args: [Tuple([Adt { def: DefId(30), args: [Int(U8)] }, Adt { def: DefId(30), args: [Int(U8)] }])] }",
+            "node": [
+              "call",
+              {
+                "type": "Fn { is_async: false, params: [View { mutable: false, elem: Int(U8) }, Int(I64), Int(I64)], param_modes: [Default, Default, Default], ret: Adt { def: DefId(7), args: [Tuple([Adt { def: DefId(30), args: [Int(U8)] }, Adt { def: DefId(30), args: [Int(U8)] }])] }, effects: EffectSet { effects: [Alloc, Trap], vars: [] }, uses: Some([]) }",
+                "node": [
+                  "name",
+                  "scan_range_gte_lt",
+                  "Fn",
+                  "scan_range_gte_lt",
+                  ""
+                ]
+              },
+              [
+                {
+                  "type": "View { mutable: false, elem: Int(U8) }",
+                  "node": [
+                    "name",
+                    "prefix",
+                    "Param",
+                    "prefix",
+                    "scan_contains"
+                  ]
+                },
+                {
+                  "type": "Int(I64)",
+                  "node": [
+                    "name",
+                    "lower_limit",
+                    "Param",
+                    "lower_limit",
+                    "scan_contains"
+                  ]
+                },
+                {
+                  "type": "Int(I64)",
+                  "node": [
+                    "name",
+                    "upper_limit",
+                    "Param",
+                    "upper_limit",
+                    "scan_contains"
+                  ]
+                }
+              ]
+            ]
+          }
+        ],
+        [
+          "let",
+          true,
+          [
+            "bind",
+            "encoded_key"
+          ],
+          {
+            "type": "Adt { def: DefId(30), args: [Int(U8)] }",
+            "node": [
+              "method",
+              {
+                "type": "View { mutable: false, elem: Int(U8) }",
+                "node": [
+                  "name",
+                  "prefix",
+                  "Param",
+                  "prefix",
+                  "scan_contains"
+                ]
+              },
+              "to_list",
+              "view.to_list",
+              []
+            ]
+          }
+        ],
+        [
+          "expr",
+          {
+            "type": "Unit",
+            "node": [
+              "call",
+              {
+                "type": "Fn { is_async: false, params: [View { mutable: false, elem: Adt { def: DefId(896), args: [] } }, Adt { def: DefId(30), args: [Int(U8)] }], param_modes: [Default, Inout], ret: Unit, effects: EffectSet { effects: [Alloc, Trap], vars: [] }, uses: Some([]) }",
+                "node": [
+                  "name",
+                  "encode",
+                  "Fn",
+                  "encode",
+                  ""
+                ]
+              },
+              [
+                {
+                  "type": "Adt { def: DefId(30), args: [Adt { def: DefId(896), args: [] }] }",
+                  "node": [
+                    "list",
+                    {
+                      "type": "Adt { def: DefId(896), args: [] }",
+                      "node": [
+                        "call",
+                        {
+                          "type": "Fn { is_async: false, params: [Int(I64)], param_modes: [], ret: Adt { def: DefId(896), args: [] }, effects: EffectSet { effects: [], vars: [] }, uses: None }",
+                          "node": [
+                            "name",
+                            "Value.Int",
+                            "Variant",
+                            "Int",
+                            "Value"
+                          ]
+                        },
+                        [
+                          {
+                            "type": "Int(I64)",
+                            "node": [
+                              "name",
+                              "number",
+                              "Param",
+                              "number",
+                              "scan_contains"
+                            ]
+                          }
+                        ]
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "Adt { def: DefId(30), args: [Int(U8)] }",
+                  "node": [
+                    "name",
+                    "encoded_key",
+                    "Local",
+                    "encoded_key",
+                    "scan_contains"
+                  ]
+                }
+              ]
+            ]
+          }
+        ],
+        [
+          "expr",
+          {
+            "type": "Unit",
+            "node": [
+              "for",
+              [
+                "bind",
+                "byte"
+              ],
+              {
+                "type": "View { mutable: false, elem: Int(U8) }",
+                "node": [
+                  "name",
+                  "suffix",
+                  "Param",
+                  "suffix",
+                  "scan_contains"
+                ]
+              },
+              [
+                [
+                  "expr",
+                  {
+                    "type": "Unit",
+                    "node": [
+                      "method",
+                      {
+                        "type": "Adt { def: DefId(30), args: [Int(U8)] }",
+                        "node": [
+                          "name",
+                          "encoded_key",
+                          "Local",
+                          "encoded_key",
+                          "scan_contains"
+                        ]
+                      },
+                      "push",
+                      "list.push",
+                      [
+                        {
+                          "type": "Int(U8)",
+                          "node": [
+                            "name",
+                            "byte",
+                            "Local",
+                            "byte",
+                            "scan_contains"
+                          ]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          }
+        ],
+        [
+          "expr",
+          {
+            "type": "Bool",
+            "node": [
+              "match",
+              {
+                "type": "Adt { def: DefId(7), args: [Tuple([Adt { def: DefId(30), args: [Int(U8)] }, Adt { def: DefId(30), args: [Int(U8)] }])] }",
+                "node": [
+                  "name",
+                  "range",
+                  "Local",
+                  "range",
+                  "scan_contains"
+                ]
+              },
+              [
+                [
+                  [
+                    "variant",
+                    "Some",
+                    [
+                      [
+                        "tuple",
+                        [
+                          "bind",
+                          "start"
+                        ],
+                        [
+                          "bind",
+                          "stop"
+                        ]
+                      ]
+                    ]
+                  ],
+                  {
+                    "type": "Bool",
+                    "node": [
+                      "binary",
+                      "&&",
+                      {
+                        "type": "Bool",
+                        "node": [
+                          "not",
+                          {
+                            "type": "Bool",
+                            "node": [
+                              "binary",
+                              "<",
+                              {
+                                "type": "Adt { def: DefId(30), args: [Int(U8)] }",
+                                "node": [
+                                  "name",
+                                  "encoded_key",
+                                  "Local",
+                                  "encoded_key",
+                                  "scan_contains"
+                                ]
+                              },
+                              {
+                                "type": "Adt { def: DefId(30), args: [Int(U8)] }",
+                                "node": [
+                                  "name",
+                                  "start",
+                                  "Local",
+                                  "start",
+                                  "scan_contains"
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "type": "Bool",
+                        "node": [
+                          "binary",
+                          "<",
+                          {
+                            "type": "Adt { def: DefId(30), args: [Int(U8)] }",
+                            "node": [
+                              "name",
+                              "encoded_key",
+                              "Local",
+                              "encoded_key",
+                              "scan_contains"
+                            ]
+                          },
+                          {
+                            "type": "Adt { def: DefId(30), args: [Int(U8)] }",
+                            "node": [
+                              "name",
+                              "stop",
+                              "Local",
+                              "stop",
+                              "scan_contains"
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                [
+                  [
+                    "variant",
+                    "None"
+                  ],
+                  {
+                    "type": "Bool",
+                    "node": [
+                      "bool",
+                      false
+                    ]
+                  }
+                ]
+              ]
+            ]
+          }
+        ]
+      ]
+    }
+  ],
+  "source": {
+    "path": "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/reuse/raw/development-1/rename-17/scan.lsr",
+    "sha256": "7ef25bc01fcfb9ef99db6f06bea7fc693667e0b0e26cb058e2f1a32595228b15"
+  },
+  "codec_sha256": "9e6e43c8ec5e672a0d8d613ffc8f2aa4ce206fdffe0b71df6f0e14f65213f124",
+  "ir_sha256": "1c850ac4ac2ae3177112d6a3bad6d2ce6331dfaf373811428c8468b4d97fbcbb"
+}

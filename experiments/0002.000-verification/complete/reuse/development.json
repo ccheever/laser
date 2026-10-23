@@ -1,0 +1,14 @@
+{
+  "prospective_start_utc": "2026-10-23T21:46:03Z",
+  "prior_inventory_time": "unmeasured; an incorrect chat estimate was explicitly corrected",
+  "model_calls_and_tokens": "unavailable per route; root may separately report whole-goal accounting",
+  "human_hours": "unmeasured",
+  "failures_and_repairs": [
+    {"phase":"typed AST bridge first build", "observed_tool_wall_seconds":9.937230042, "outcome":"compile failure: wrong MethodRes and Ident field names", "repair":"use fn_def and method.name; no theorem ran"},
+    {"phase":"typed AST bridge first extraction", "observed_tool_wall_seconds":2.99689675, "outcome":"build succeeded; unresolved path rejected", "repair":"lookup actual Path node resolution, then expression node fallback; next build/extract succeeded"},
+    {"phase":"native application fixture first compile", "outcome":"Rust rejected inner doc comments through include!; no native executable", "repair":"use actual #[path] module for unchanged upstream key.rs", "qualification":"a manually chained scratch test then had zero fixtures and passed vacuously; that result was discarded, not counted as correspondence evidence. Runner now requires exactly 108 original-source fixtures before any test generation."},
+    {"phase":"direct caller first proof", "outcome":"rejected unsupported end-bound shape on infeasible paths", "repair":"use the same already-proved G01 exact tag2 fact for the structural end-bound reduction in both routes; retain body expansion for integer order comparisons"},
+    {"phase":"full maintenance development-1", "outcome":"matrix invalidated: prove.py/run.py changed during execution; two unsupported edits preserved observed membership so their Pilot fixtures passed", "repair":"retained before/after drift evidence; distinguish semantic defects requiring Pilot failure from unsupported edits requiring fail-closed refusal. No claim that unchanged Pilot fixtures detected those unsupported edits."}
+  ],
+  "measurement_scope": "Tool wall samples above are observed orchestration durations, not engineering labor. Automated matrix commands measure wall/child CPU, process ids, logs and cumulative child RSS highwater. Initial authoring CPU and per-route labor remain unmeasured."
+}

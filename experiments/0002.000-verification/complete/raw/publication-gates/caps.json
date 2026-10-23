@@ -1,0 +1,10 @@
+{
+  "command": [
+    "npm",
+    "run",
+    "check"
+  ],
+  "pid": 68311,
+  "exit": 0,
+  "wall_seconds": 6.739235916
+}

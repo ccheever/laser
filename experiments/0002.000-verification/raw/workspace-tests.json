@@ -1,0 +1,10 @@
+{
+  "command": [
+    "cargo",
+    "test",
+    "--workspace"
+  ],
+  "exit": 0,
+  "seconds": 4.681152875,
+  "pid": 71578
+}

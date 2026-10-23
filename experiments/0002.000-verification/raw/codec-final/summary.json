@@ -1,0 +1,359 @@
+{
+  "source_sha256": "9e6e43c8ec5e672a0d8d613ffc8f2aa4ce206fdffe0b71df6f0e14f65213f124",
+  "seeds": "17,29,43",
+  "timeout_ms": 5000,
+  "runs": [
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/codec_proofs.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/raw/codec-final/rename.ir.json",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/raw/codec-final/rename-17.json",
+        "--arms",
+        "arithmetic,bitvector",
+        "--seed",
+        "17",
+        "--timeout-ms",
+        "5000"
+      ],
+      "exit": 0,
+      "pid": 94189,
+      "seconds": 1.1173014159999999,
+      "cpu_seconds": 1.0839909999999997,
+      "children_maxrss_highwater": 160940032,
+      "log": "rename-17.log",
+      "variant": "rename",
+      "seed": 17,
+      "arms": [
+        "arithmetic",
+        "bitvector"
+      ],
+      "result": "rename-17.json"
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/codec_proofs.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/raw/codec-final/wrong_order.ir.json",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/raw/codec-final/wrong_order-17.json",
+        "--arms",
+        "bitvector,arithmetic",
+        "--seed",
+        "17",
+        "--timeout-ms",
+        "5000"
+      ],
+      "exit": 0,
+      "pid": 94351,
+      "seconds": 0.23020733299999963,
+      "cpu_seconds": 0.21775300000000003,
+      "children_maxrss_highwater": 160940032,
+      "log": "wrong_order-17.log",
+      "variant": "wrong_order",
+      "seed": 17,
+      "arms": [
+        "bitvector",
+        "arithmetic"
+      ],
+      "result": "wrong_order-17.json"
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/codec_proofs.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/raw/codec-final/original.ir.json",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/raw/codec-final/original-43.json",
+        "--arms",
+        "arithmetic,bitvector",
+        "--seed",
+        "43",
+        "--timeout-ms",
+        "5000"
+      ],
+      "exit": 0,
+      "pid": 94374,
+      "seconds": 0.716386542,
+      "cpu_seconds": 0.7125979999999998,
+      "children_maxrss_highwater": 160940032,
+      "log": "original-43.log",
+      "variant": "original",
+      "seed": 43,
+      "arms": [
+        "arithmetic",
+        "bitvector"
+      ],
+      "result": "original-43.json"
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/codec_proofs.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/raw/codec-final/original.ir.json",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/raw/codec-final/original-29.json",
+        "--arms",
+        "bitvector,arithmetic",
+        "--seed",
+        "29",
+        "--timeout-ms",
+        "5000"
+      ],
+      "exit": 0,
+      "pid": 94510,
+      "seconds": 0.9374308750000004,
+      "cpu_seconds": 0.9097450000000002,
+      "children_maxrss_highwater": 160940032,
+      "log": "original-29.log",
+      "variant": "original",
+      "seed": 29,
+      "arms": [
+        "bitvector",
+        "arithmetic"
+      ],
+      "result": "original-29.json"
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/codec_proofs.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/raw/codec-final/reassociate.ir.json",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/raw/codec-final/reassociate-17.json",
+        "--arms",
+        "arithmetic,bitvector",
+        "--seed",
+        "17",
+        "--timeout-ms",
+        "5000"
+      ],
+      "exit": 0,
+      "pid": 94662,
+      "seconds": 0.7865088330000001,
+      "cpu_seconds": 0.7583319999999996,
+      "children_maxrss_highwater": 160940032,
+      "log": "reassociate-17.log",
+      "variant": "reassociate",
+      "seed": 17,
+      "arms": [
+        "arithmetic",
+        "bitvector"
+      ],
+      "result": "reassociate-17.json"
+    },
+    {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/codec_proofs.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/raw/codec-final/original.ir.json",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/raw/codec-final/original-17.json",
+        "--arms",
+        "bitvector,arithmetic",
+        "--seed",
+        "17",
+        "--timeout-ms",
+        "5000"
+      ],
+      "exit": 0,
+      "pid": 94722,
+      "seconds": 1.2769197500000002,
+      "cpu_seconds": 1.2453100000000004,
+      "children_maxrss_highwater": 160940032,
+      "log": "original-17.log",
+      "variant": "original",
+      "seed": 17,
+      "arms": [
+        "bitvector",
+        "arithmetic"
+      ],
+      "result": "original-17.json"
+    }
+  ],
+  "controls": {
+    "stale_source_binding": {
+      "detected": false,
+      "mechanism": "SHA256 of exact source bytes differs; not a translation proof",
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/codec_proofs.py",
+        "--ir",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/raw/codec-final/stale.ir.json",
+        "--output",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/raw/codec-final/stale.json"
+      ],
+      "exit": 0,
+      "pid": 94182,
+      "seconds": 0.06701250000000014,
+      "cpu_seconds": 0.05859199999999998,
+      "children_maxrss_highwater": 160940032,
+      "log": "stale.log"
+    },
+    "unsupported_effect": {
+      "detected": true
+    },
+    "mistranslated_model": {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "test",
+        "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-fixtures-uvsayi64/mistranslated"
+      ],
+      "exit": 1,
+      "pid": 95069,
+      "seconds": 0.08502304100000035,
+      "cpu_seconds": 0.08318199999999953,
+      "children_maxrss_highwater": 160940032,
+      "log": "mistranslation.pilot.log",
+      "detected": true,
+      "witness": -1
+    }
+  },
+  "bridge_build": {
+    "command": [
+      "cargo",
+      "build",
+      "--manifest-path",
+      "/Users/ccheever/projects/laser/experiments/0002.000-verification/bridge/Cargo.toml"
+    ],
+    "exit": 0,
+    "pid": 93884,
+    "seconds": 0.6981223750000001,
+    "cpu_seconds": 0.568179,
+    "children_maxrss_highwater": 160940032,
+    "log": "bridge-build.log"
+  },
+  "extraction": {
+    "original": {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/bridge/extract.py",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/raw/codec-final/original.lsr"
+      ],
+      "exit": 0,
+      "pid": 94032,
+      "seconds": 0.2449257090000001,
+      "cpu_seconds": 0.05766100000000002,
+      "children_maxrss_highwater": 160940032,
+      "log": "original.extract.log"
+    },
+    "rename": {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/bridge/extract.py",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/raw/codec-final/rename.lsr"
+      ],
+      "exit": 0,
+      "pid": 94060,
+      "seconds": 0.056740041000000074,
+      "cpu_seconds": 0.05381999999999992,
+      "children_maxrss_highwater": 160940032,
+      "log": "rename.extract.log"
+    },
+    "reassociate": {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/bridge/extract.py",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/raw/codec-final/reassociate.lsr"
+      ],
+      "exit": 0,
+      "pid": 94064,
+      "seconds": 0.055559166000000104,
+      "cpu_seconds": 0.05273799999999995,
+      "children_maxrss_highwater": 160940032,
+      "log": "reassociate.extract.log"
+    },
+    "wrong_order": {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/bridge/extract.py",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/raw/codec-final/wrong_order.lsr"
+      ],
+      "exit": 0,
+      "pid": 94066,
+      "seconds": 0.059792999999999985,
+      "cpu_seconds": 0.056901000000000035,
+      "children_maxrss_highwater": 160940032,
+      "log": "wrong_order.extract.log"
+    },
+    "unsupported_effect": {
+      "command": [
+        "/private/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-20261023-i6td36jw/venv/bin/python",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/bridge/extract.py",
+        "/Users/ccheever/projects/laser/experiments/0002.000-verification/raw/codec-final/unsupported_effect.lsr"
+      ],
+      "exit": 2,
+      "pid": 94119,
+      "seconds": 0.06601895899999999,
+      "cpu_seconds": 0.06225499999999995,
+      "children_maxrss_highwater": 160940032,
+      "log": "unsupported_effect.extract.log"
+    }
+  },
+  "pilot_differential": {
+    "original": {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "test",
+        "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-fixtures-uvsayi64/original"
+      ],
+      "exit": 0,
+      "pid": 95005,
+      "seconds": 0.22493954099999947,
+      "cpu_seconds": 0.21617299999999978,
+      "children_maxrss_highwater": 160940032,
+      "log": "original.pilot.log",
+      "integer_cases": 81,
+      "payload_cases": 35,
+      "seed": 20261023,
+      "payload_seed": 701
+    },
+    "rename": {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "test",
+        "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-fixtures-uvsayi64/rename"
+      ],
+      "exit": 0,
+      "pid": 95034,
+      "seconds": 0.21121979199999963,
+      "cpu_seconds": 0.2085509999999996,
+      "children_maxrss_highwater": 160940032,
+      "log": "rename.pilot.log",
+      "integer_cases": 81,
+      "payload_cases": 35,
+      "seed": 20261023,
+      "payload_seed": 701
+    },
+    "reassociate": {
+      "command": [
+        "/Users/ccheever/projects/laser/target/debug/laser",
+        "test",
+        "/var/folders/yp/_12yp6653wn7x0_vvt87c5q80000gn/T/laser-verification-fixtures-uvsayi64/reassociate"
+      ],
+      "exit": 0,
+      "pid": 95042,
+      "seconds": 0.18890799999999963,
+      "cpu_seconds": 0.1868189999999999,
+      "children_maxrss_highwater": 160940032,
+      "log": "reassociate.pilot.log",
+      "integer_cases": 81,
+      "payload_cases": 35,
+      "seed": 20261023,
+      "payload_seed": 701
+    }
+  },
+  "seconds": 7.067077707999999,
+  "tool_hashes": {
+    "codec_proofs.py": "4ada4a2ce4f3c4c1174844eb10f2db8b472df61e171bf6110139f00b9a26e872",
+    "codec_terms.py": "604bcbfd98557a8564498abcaa038923947443a5d9d4d365b8152cfe6db82c01",
+    "run.py": "16a3a9ec28f15282aeede93e98c364e4a9e28ceacd7596a73c47c42696eed840"
+  }
+}

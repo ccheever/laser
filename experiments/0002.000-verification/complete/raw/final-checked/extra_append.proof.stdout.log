@@ -1,0 +1,1 @@
+{"output": "/Users/ccheever/projects/laser/experiments/0002.000-verification/complete/raw/final-checked/extra_append.proof.json", "status": "checked", "goals": {"G01": "counterexample", "G02": "proved", "G03": "dependency-unproved", "G04": "dependency-unproved", "G05": "proved", "G06": "dependency-unproved", "G07": "proved"}}
