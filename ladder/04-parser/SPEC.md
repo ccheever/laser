@@ -94,7 +94,16 @@ identifier, a call `name(args)`, a `match`, an arrow function. The hex color
   its column within the template; parts alternate text and expressions
   with no empty text parts. An unclosed hole is `syntax-unterminated-template-expr`;
   a stray token after the hole's expression is `syntax-template-expr`.
-- **Refusals** (ids and messages exactly as the goldens show): `x ?? d` and
+- **Refusals** (ids and messages exactly as the goldens show; three that
+  the first authors both missed, now stated: a reserved word used as a
+  value is `syntax-keyword-as-value` with the message "`when` is reserved
+  in Contract (it shapes an expression), so it is not a value" (literals
+  say "(it is a literal), so it names no shape or function" when called);
+  a list missing a comma is `syntax-expected` "expected `,` or `]` in a
+  list, found number 2" using the lexer's token description; an expression
+  more than 100 operations deep is `syntax-expression-depth` "this
+  expression is more than 100 operations deep: split it into `derive`s",
+  counting every operator and call as an operation on the longest path): `x ?? d` and
   `x?.f` (`syntax-refused-idiom`), `===`/`!==`, spread `[...xs]`,
   `some(a, b)`, a reserved word as a value (`syntax-keyword-as-value`, with
   one message for literals `true false none some` and another for the other

@@ -342,7 +342,14 @@ Every build is preceded by a **probe**: one fresh Laser author with a diary
 writes a small program on the shape the build serves, with no incumbent
 arms, no trials, and no grader. The probe costs one author and yields the
 documentation and reach evidence a rung would, which is all a rung adds
-while the queue is already known. A build ends the way a rung does: the
+while the queue is already known. From Build 2 on, every build step has a
+**semantics lane** beside its implementation lane: a construct lands with
+its case in the executable Lean semantics, its fixtures, and its
+differential run under `laser verify`, or it is `E_UNSUPPORTED`; the
+semantics may lag the language by at most one rung before features wait;
+the differential run is asynchronous and attributed to the commit, never
+on the 60-second gate (LLP 0002.000's rule for this loop). A build ends
+the way a rung does: the
 reference tasks and the ladder re-run by the measuring script, which needs
 no authoring; the size vector measured; no silent regression; the spec
 amended alongside the code; pushed or reverted. A build's adoption ground
@@ -351,9 +358,12 @@ passes. Consecutive builds run until an event (§3) calls a full rung.
 
 [inferred] The queue after rung 3: **Build 1** is Q2 (floats, `string.split`
 and prefix tests, `list.last`/`pop`, `Number` and JSON `Value`, `env`,
-`Dir` natively) and then the parser-shaped module of LLP 0001.018 §7.1
-natively under exact2's own tests, because that is the program the stop
-rule can read; after it, generics, closures, async and the host
+`Dir` natively; landed), the parser-shaped module of LLP 0001.018 §7.1
+authored (landed) and then built natively (step 3: the expression kinds,
+`list.extend`/`join`, a pattern kind, indexed access through an object
+handle), because that is the program the stop rule can read; **Build 2**
+runs beside it: verification stage 0, the semantics slice and `laser
+verify`; after it, generics, closures, async and the host
 interface, `Caps` fakes in native tests, debug-line mapping, the prelude's
 integer byte conversions (C5); then Sunfish caching and the evidence
 record (v0.1b). Rung and probe evidence reorders this; it does not add to it
@@ -455,6 +465,7 @@ across rungs, because the program, the author, and the toolchain all moved.
 | Quality | withheld-fixture and differential defects per arm; defects the checker caught before run; defects found only by review | Fewer, and more caught statically |
 | Size | prelude items, diagnostic codes, grammar productions, spec words of LLP 0001.002–0001.004 and 0001.018, compiler lines | No growth without a named displacement or a recorded justification; never a silent regression |
 | Ergonomics | the rubric of §6.3 | Advisory |
+| Verification | proved claims per reference task; median tokens per proved obligation; trusted lines per build (LLP 0002.000 P7); unmeasured until its stage 2 | More proved, fewer tokens, fewer trusted lines |
 
 Changes smaller than a metric's measured run-to-run spread are noise and
 count neither way. The size vector exists because every friction entry
@@ -1149,6 +1160,115 @@ query-kind removal waits one rung on advertisement.
 
 [inferred] **Next.** Build 1, as above. The `exact2` repository beside this
 one supplies the parser and its tests.
+
+### Build 1, step 1 — 2026-10-23, the lexer runs natively
+
+[observed] **Scope.** Q2 from rung 2: what the fresh author's lexer needed
+and the native target refused. One lane (`lane-q2`, Sol at xhigh, 42
+minutes, 14.0 M input tokens of which 13.8 M cached, 76 K output) lowered
+`f64` with Pilot's arithmetic, comparison, and formatting; `string.split`,
+`starts_with`, `ends_with`, `repeat`; `list.last` and `list.pop`; `env.get`
+and the `Dir` capability for a standalone `main`; the `Number` lexeme and the
+JSON printing subset the lexer reaches; indexing of temporary lists. Twelve
+lockstep fixtures under `tests/native`; LLP 0007 gains P44–P46 for the
+choices the specs left open. Test binaries still refuse `Caps.fake()` and
+trace values, so `laser test --target native` on the package is incomplete
+(26 of its 28 bodies pass natively in isolation); the probe for the next
+step is whether the parser slice's tests need fakes natively.
+
+[observed] **Acceptance**, measured by the orchestrator, not the lane:
+`laser build ladder/02-lexer/laser --target native` on each emitter, run
+over every fixture with `LEXER_INPUT` set, matches **23 of 23 public and 9
+of 9 withheld goldens** byte for byte, and its output on the 330 KB
+benchmark input equals the incumbent exact2 lexer's.
+
+| Benchmark, 330 KB / 24,400 lines | Laser native C | Laser native Rust emit | Fresh Rust arm | Incumbent (dump tool) | Laser Pilot |
+|---|---|---|---|---|---|
+| wall (median of 5, load 155–290) | 504 ms | 837 ms | 480 ms | 938 ms | 8,443,165 ms |
+
+The ratio to the fresh Rust arm is 1.05 (C) and 1.74 (Rust emit) under
+load averages that differ between runs; the interpreter line is three
+orders of magnitude away. This is the first capability landed under the
+rung 3 cadence, and the first ladder program after the key encoder to run
+natively.
+
+[observed] **Review.** Under the risk rule the native lowering had two
+families: Sol found one P1, a time-of-check/time-of-use hole in the new
+`Dir` capability (containment checked by canonical path, then opened by
+name, so a symlink swap between the two could escape the root); Grok
+produced nothing in its cap, twice. The fix (round 2) holds the root
+descriptor and walks components with `openat` and `O_NOFOLLOW`, with
+lockstep coverage for outside symlinks and deterministic swaps; its review
+found four places where native outcomes differed from Pilot (search-only
+directories, ordering between emitters, the symlink limit, a dangling
+escaping link's error class), all fixed in round 3 with fixtures and under
+review as this is written. Landed on `main` after the full gate (614 tests)
+and an orchestrator re-check of all 32 lexer goldens on both emitters.
+
+[inferred] **Next.** Build 1, step 2: the parser-shaped module of LLP
+0001.018 §7.1 (exact2's `contract/syntax/src/parser.rs`, one production
+family, the AST with spans into the retained source, and the symbol table of
+`scope.rs`), specified from the incumbent with goldens from its own tests,
+authored fresh in Laser and Rust, then built natively; that is the matched
+native comparison the stop rule can read and the next full rung.
+
+### Build 1, step 2 — 2026-10-23, the parser-shaped module, authored
+
+[observed] **Scope.** exact2's expression language and function declaration
+over the lexer, with a name-resolution pass whose table refers to AST
+nodes by span (`ladder/04-parser/SPEC.md`): precedence climbing, calls and
+whitelisted methods, arrows, `match`, templates with re-lexed holes, and
+the incumbent's refusal idioms. The oracle is a dump of the real parser's
+AST and a resolution table computed over it; 40 public and 10 withheld
+cases; both arms start from their own rung 2 lexer. Authors:
+`claude-opus-5-5` at high (the rotation's Claude turn), one per arm.
+
+| Metric | Laser | Rust | Ratio | Incumbent |
+|---|---|---|---|---|
+| Author wall-clock | 737 s | 691 s | 1.07 | — |
+| Cost | $3.03 | $2.78 | 1.09 | — |
+| Output tokens | 58,220 | 64,308 | 0.91 | — |
+| Input tokens | 3,938,477 | not reported | — | — |
+| Public goldens | 40 of 40 | 40 of 40 | — | oracle |
+| Withheld goldens | 7 of 10 | 7 of 10 | — | oracle |
+| Benchmark, 900 KB / 6,000 items | not run on Pilot | 933 ms | — | 2,003 ms (dump tool) |
+| Benchmark, tenth size | 31,803 ms (Pilot) | 63 ms | — | 38 ms |
+| Attribution tags (Laser) | 4 tooling, 2 language, 1 prior clash | 4 tooling, 1 prior clash | — | — |
+| Native build | refused: an expression kind (12 sites), `list.extend`, `list.join`, a pattern kind, indexed access through an object handle | — | — | — |
+
+Construction at parity on wall and cost for the first time (single trials,
+inside the calibration band), on a program three times the lexer's size.
+Both arms miss the same three withheld cases (a reserved word as a value,
+a list missing a comma, the depth limit): the refusal messages for those
+were under-pinned by the spec rather than failed by either language, and
+the spec is corrected to show them. The Laser program is green on Pilot
+and the interpreter is three orders of magnitude off the incumbent, as
+before; step 3 (lane `lane-parser-native`, dispatched) makes it build
+natively, which is the matched native comparison the stop rule reads.
+
+### Build 2 — 2026-10-23, verification stage 0 begins
+
+[confirmed] ccheever, 2026-10-23: "Make sure we are incorporating the
+verification concepts laid out in the latest LLP about verification stuff."
+[observed] That document is LLP 0002.000 ("Full verification of Laser, and
+programs that are cheap to prove"), written today by a parallel session and
+not yet committed as this is written, so it is referred to by name here and
+linked once it lands. What it asks of this loop: a **semantics lane** beside
+the implementation lane in every build step (a construct lands with its
+semantics case, its fixtures, and its differential run, or it is
+`E_UNSUPPORTED`; the semantics may lag the language by at most one rung;
+nothing of it on the blocking gate); three **kept metrics** from its stage
+2 on (proved claims per reference task, median tokens per proved
+obligation, trusted lines per build), recorded as unmeasured until then;
+and its stage 0 (the Lean semantics of the accepted subset, a `laser lean`
+embedding, `laser verify` as a differential tester over the fixtures)
+started now, off the gate, with exact2's semantics as the precedent.
+[inferred] Adopted as process changes under §9: §4 gains the semantics
+lane rule, §6.2 the three metrics, and Build 2 is stage 0's first slice,
+scoped to the key encoder's subset (the systems profile's integers, bytes,
+lists, enums, match, functions with `inout`, tests), dispatched as lane
+`lane-semantics` with the Lean 4.34.1 toolchain installed for it. Its
+record follows when it lands.
 
 ## 11. Panel review and disposition — 2026-10-23
 
