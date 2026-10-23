@@ -383,3 +383,24 @@ test "constructor name" {
     assert_eq!(report.status, "trap");
     assert!(report.message.unwrap().contains("expected callable value"));
 }
+
+#[test]
+fn assignment_store_trap_has_the_target_span_after_rhs_invalidation() {
+    let source = r#"
+object type Buffer = { cells: List<i53> }
+fn clear(b: Buffer) -> i53 {
+    b.cells.clear()
+    7
+}
+test "invalidated destination" {
+    let b = Buffer { cells: [1] }
+    b.cells[0] = clear(b)
+}
+"#;
+    let (files, tables) = checked(source);
+    let report = run_tests(&files, &tables, None).remove(0);
+    assert_eq!(report.status, "trap");
+    assert!(report.message.unwrap().contains("E_INDEX_OUT_OF_RANGE"));
+    let start = source.find("b.cells[0]").unwrap() as u32;
+    assert_eq!(report.span, Some(Span::new(FileId(0), start, start + 10)));
+}

@@ -1,0 +1,19 @@
+{"kind":"diagnostic","code":"E_MOVE_OUT_OF_PLACE","severity":"error","span":{"file":"assignment_moved_leaf.lsr","start":[8,15],"end":[8,26]},"message":"cannot move List<i53> out of a place; use .clone()","rewrite":null,"related":[],"why":"laser why E_MOVE_OUT_OF_PLACE"}
+{"kind":"enforcement","rule":"types","mode":"static"}
+{"kind":"enforcement","rule":"declared-effects","mode":"static"}
+{"kind":"enforcement","rule":"capability-provision","mode":"static"}
+{"kind":"enforcement","rule":"straight-line-moves","mode":"static"}
+{"kind":"enforcement","rule":"containment","mode":"static"}
+{"kind":"enforcement","rule":"region-escape","mode":"static"}
+{"kind":"enforcement","rule":"resource-cleanup","mode":"static"}
+{"kind":"enforcement","rule":"straight-line-closure-captures","mode":"static"}
+{"kind":"enforcement","rule":"view-across-await","mode":"unsupported"}
+{"kind":"enforcement","rule":"general-closure-escape","mode":"unsupported"}
+{"kind":"enforcement","rule":"await-in-expression","mode":"unsupported"}
+{"kind":"enforcement","rule":"shared-access-reservation","mode":"dynamic"}
+{"kind":"enforcement","rule":"iterator-invalidation","mode":"dynamic"}
+{"kind":"enforcement","rule":"integer-traps","mode":"dynamic"}
+{"kind":"enforcement","rule":"closed-resource-handles","mode":"dynamic"}
+{"kind":"enforcement","rule":"retention","mode":"dynamic"}
+{"kind":"test","name":"moved leaf","status":"incomplete","message":"test closure contains an invalid or incomplete item; see diagnostics","span":{"file":"assignment_moved_leaf.lsr","start":[6,1],"end":[11,2]}}
+{"kind":"summary","command":"test","passed":0,"failed":1,"errors":1}

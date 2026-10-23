@@ -1,0 +1,14 @@
+//! mode: test
+//! expect: trap E_INDEX_OUT_OF_RANGE
+//! note: P59 review C: an invalid destination traps before an effectful, faulting RHS call.
+
+fn boom(inout log: List<i53>) -> i53 {
+  log.push(2)
+  let zero = 0
+  1 / zero
+}
+test "call rhs" {
+  let mut log: List<i53> = []
+  let mut xs = [1]
+  xs[2] = boom(log)
+}

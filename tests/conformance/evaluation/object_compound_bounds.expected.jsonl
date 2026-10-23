@@ -1,0 +1,26 @@
+{"kind":"enforcement","rule":"types","mode":"static"}
+{"kind":"enforcement","rule":"declared-effects","mode":"static"}
+{"kind":"enforcement","rule":"capability-provision","mode":"static"}
+{"kind":"enforcement","rule":"straight-line-moves","mode":"static"}
+{"kind":"enforcement","rule":"containment","mode":"static"}
+{"kind":"enforcement","rule":"region-escape","mode":"static"}
+{"kind":"enforcement","rule":"resource-cleanup","mode":"static"}
+{"kind":"enforcement","rule":"straight-line-closure-captures","mode":"static"}
+{"kind":"enforcement","rule":"view-across-await","mode":"unsupported"}
+{"kind":"enforcement","rule":"general-closure-escape","mode":"unsupported"}
+{"kind":"enforcement","rule":"await-in-expression","mode":"unsupported"}
+{"kind":"enforcement","rule":"shared-access-reservation","mode":"dynamic"}
+{"kind":"enforcement","rule":"iterator-invalidation","mode":"dynamic"}
+{"kind":"enforcement","rule":"integer-traps","mode":"dynamic"}
+{"kind":"enforcement","rule":"closed-resource-handles","mode":"dynamic"}
+{"kind":"enforcement","rule":"retention","mode":"dynamic"}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null}
+{"kind":"trap","task":0,"seq":5,"site":{"file":0,"start":291,"end":301},"code":"E_INDEX_OUT_OF_RANGE","message":"missing field, index, or map key","domain":"test:object compound target before value","generation":0}
+{"kind":"task","task":0,"seq":6,"id":0,"action":"end","scope":null}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":4,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]}}
+{"kind":"test","name":"object compound target before value","status":"trap","message":"E_INDEX_OUT_OF_RANGE: missing field, index, or map key","span":{"file":"object_compound_bounds.lsr","start":[10,3],"end":[10,13]}}
+{"kind":"summary","command":"test","passed":0,"failed":1,"errors":0}

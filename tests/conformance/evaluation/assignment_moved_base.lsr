@@ -1,0 +1,11 @@
+//! mode: test
+//! expect: trap E_DIVIDE_BY_ZERO
+//! note: P59 review C: an all-copyable value record is copied, so the RHS division runs.
+
+value type Box = { n: i53 }
+test "moved base" {
+  let mut b = Box { n: 1 }
+  let c = b
+  let zero = 0
+  b.n = 1 / zero
+}

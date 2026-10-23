@@ -1051,16 +1051,20 @@ that read and the final store. Native lowering keeps its explicit
 `E_UNSUPPORTED` refusals for unstable object handles and complex indexing
 across them, whose destination cannot be retained faithfully.
 
-[observed] The six fixtures in `tests/conformance/evaluation/` pin effectful
-index/value order, invalid plain assignment, `inout` before/after a faulting
-value, invalid compound assignment, and `rows[i].cells[j]` with invalid `i`.
-`tests/native/assignment_order.lsr` checks those cases against Pilot in C
-and Rust, plus object-handle targets, invalid final nested indices, and
-successful nested stores. `semantics/DIVERGENCES.md` preserves D1's original
-observation and records this disposition; no Lean source changes are needed.
+[observed] The original six fixtures in `tests/conformance/evaluation/` pin
+effectful index/value order, invalid plain assignment, `inout` before/after
+a faulting value, invalid compound assignment, and `rows[i].cells[j]` with
+invalid `i`.
+The round 2 fixtures `nested_assignment_final_bounds`,
+`object_assignment_bounds`, and `object_compound_bounds` add record-level
+coverage of the final-index validation, including object-handle targets.
+`tests/native/assignment_order.lsr` checks these cases against Pilot in C
+and Rust, plus successful nested stores. `semantics/DIVERGENCES.md` preserves
+D1's original observation and records this disposition; no Lean source
+changes are needed.
 
-[observed] All 11 new native lockstep verdicts agree under Pilot, C, and
-Rust: three pass, seven trap `E_INDEX_OUT_OF_RANGE`, and one traps
+[observed] In the initial P59 validation, all 11 new native lockstep verdicts
+agreed under Pilot, C, and Rust: three pass, seven trap `E_INDEX_OUT_OF_RANGE`, and one traps
 `E_DIVIDE_BY_ZERO`. The existing native lockstep suite also passes, including
 the explicit unsupported receiver/handle cases. All five example packages
 pass; their 856 structured records are unchanged after removing revision
@@ -1068,6 +1072,33 @@ and timing fields. Replaying all 165 existing conformance/subscription-negative
 fixtures against the saved before binary changes no records, exit codes,
 or application output. The six new expected-record files add 165 records;
 no existing golden was edited.
+
+[observed] Round 2 attaches the assignment target's span to place-formation,
+validation, compound-read, and store traps. The statement fallback did not
+run because `?` inside the statement match returns from `stmt` before its
+trailing `map_err`. Only the trap site and terminal span change in the three
+original bounds goldens; index-expression traps keep their own sites.
+Pilot runtime tests additionally exercise reinitializing a moved `xs[0]`,
+a compound read from a moved leaf, and a store invalidated by its RHS.
+
+[observed] Review C's three concrete programs agree before and after this
+round under Pilot, C, and Rust. `assignment_moved_leaf` is rejected with
+`E_MOVE_OUT_OF_PLACE`: a non-copyable indexed field cannot be moved out.
+`assignment_moved_base` traps `E_DIVIDE_BY_ZERO`: its record contains only
+copyable fields, so binding `c` copies `b`. `assignment_call_rhs` traps
+`E_INDEX_OUT_OF_RANGE` before calling `boom`: lowering the RHS builds an
+expression and allocates locals, rather than spilling statements before the
+assignment's probe. These programs now have conformance records. The two
+executable cases and a compound variant of the faulting-call case also join
+the native lockstep fixture (14 tests: three pass, nine bounds traps, two
+division traps). The rejected program has a CLI test comparing the diagnostic
+under all three target modes, since an invalid program cannot enter the
+executable native lockstep harness. No native lowering change was needed.
+
+[observed] Round 2's five example packages have unchanged exit codes,
+application output, and 1,014 structured records (85 check, 856 test, 73 run),
+after excluding revision and timing fields. The subscription comparison
+uses its top-level package files, excluding the independent negative cases.
 
 [observed] The before/after `scripts/verify-corpus.sh` counts are respectively
 21/26 embedded, 145/146 refused, 18/24 equal (60/68 tests), 1/0 divergent,
@@ -1077,9 +1108,14 @@ Five new fixtures embed; the nested `Row` fixture is outside stage 0.
 The Lean model hash is unchanged. Both script runs exit 1 because of the
 existing `finite_frame_budget.lsr` and `frame_budget.lsr` unknowns.
 
+[observed] Round 2's corpus run reports 27 embedded, 151 refused, 25 equal
+(69 tests), zero divergent, two unknown, and zero errors. The faulting-call
+fixture adds one embedded/equal case; the other five new fixtures are
+refused. The same two frame-budget unknowns account for exit 1.
+
 [observed] The real Git index is outside this worktree's writable sandbox.
 New files remain untracked there; the repository check uses a disposable
-index/object directory under `target/d1/check-git/` that includes them.
+index/object directory under `target/p59-round2/` that includes them.
 No commit was made.
 
 ## What this displaces and unblocks

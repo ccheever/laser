@@ -175,15 +175,28 @@ impl Evaluator<'_> {
             StmtKind::Expr(expr) => self.expr(expr),
             StmtKind::Assign { target, op, value } => {
                 let inherited = self.read_binding_scopes(value);
-                let place = self.place(target)?;
+                // `?` returns from stmt before its trailing span fallback runs.
+                let place = self.place(target).map_err(|flow| match flow {
+                    Flow::Trap(t) if t.span.is_empty() => Flow::Trap(t.at(target.span)),
+                    other => other,
+                })?;
                 self.cx.world().check_write(&place, false)?;
                 // @ref LLP 0007#checked-assignment-places--2026-10-23 — P59
                 // Validate without reading/copying the old value or its siblings.
                 if !place.path.is_empty() {
-                    self.cx.world().heap.validate_place(&place)?;
+                    self.cx
+                        .world()
+                        .heap
+                        .validate_place(&place)
+                        .map_err(|t| t.at(target.span))?;
                 }
                 let old = if op.is_some() {
-                    Some(self.cx.world().read(&place)?)
+                    Some(
+                        self.cx
+                            .world()
+                            .read(&place)
+                            .map_err(|t| t.at(target.span))?,
+                    )
                 } else {
                     None
                 };
@@ -199,7 +212,10 @@ impl Evaluator<'_> {
                 } else {
                     value
                 };
-                self.cx.world_mut().write(&place, value, false)?;
+                self.cx
+                    .world_mut()
+                    .write(&place, value, false)
+                    .map_err(|t| t.at(target.span))?;
                 if place.path.is_empty() {
                     for frame in self.task_mut().frames.last_mut().unwrap() {
                         for binding in frame
