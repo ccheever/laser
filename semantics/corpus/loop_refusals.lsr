@@ -1,0 +1,18 @@
+// Pilot verdicts: all five pass. Extraction must refuse these whole closures,
+// including the float branch that does not execute. No float/heap/effect guess.
+object type Cursor = { values: List<i53>, pos: size }
+fn positive(x: i53) -> i53 requires x > 0 { x }
+
+test "unexecuted floating point branch is refused" {
+  if false { let number: f64 = 1.25 }
+  assert Number {lexeme: "2.5e2"}.to_f64() == 250.0
+}
+test "object indexing requires handle semantics" {
+  let p = Cursor {values: [3, 5], pos: 1}
+  assert p.values[p.pos] == 5
+}
+test "contracts require modeled entry checks" { assert positive(1) == 1 }
+test "templates and effects remain outside the projection" {
+  trace_value(`count ${2}`)
+}
+test "join requires modeled display" { assert [1, 2].join(",") == "1,2" }

@@ -58,3 +58,31 @@ exposes full values; missing or truncated evidence cannot establish equality.
 Readonly view parameters use snapshots under call loans; stored or returned
 views are refused. Execution fuel/frame bounds are not portable termination
 contracts. The full remaining stage 0 work is in the plan.
+
+
+## Slice 3 value layer and refusals — 2026-10-23
+
+[observed] The ten test verdicts in `corpus/value_records.lsr`,
+`corpus/lexer_text_lists.lsr` and `corpus/recursive_records.lsr` agree with
+Pilot. This includes a failed assertion whose two operands are records,
+source-order construction with declaration-order comparison, nested field
+mutation, disjoint field reservations, recursive payloads and Result
+propagation, UTF-8 scalar splitting, and integer conversion bounds. No new
+unresolved divergence was found in those cases. D1 is still undecided; its
+assignment evaluator and witness were not changed.
+
+[observed] The lexer package's 28 tests and the parser package's 46 tests are
+all refused at extraction, rather than reported equal. Every closure reaches
+floating point and decimal Number operations. JSON printing, templates and
+trace effects are additional blockers; the parser also reaches Parser object
+handles in 42 closures. One test per package reaches fake capabilities and
+host I/O. `lean-refusals` reports per-construct affected-closure counts; reasons
+overlap and unsupported parent types can mask more detailed operations.
+These are coverage limits, not observed behavioral divergences or decisions
+about which semantics to adopt. The dated stage-plan section has all counts.
+
+[observed] `corpus/loop_refusals.lsr` passes all five Pilot tests and is refused
+for its float, object, contract, template/effect and non-string Display uses.
+The global stored-view/result and frame-budget fences remain. String repeat
+output above the model's one-million-byte allocation budget is unknown,
+separate from language traps; empty output avoids allocating by repeat count.

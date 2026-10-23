@@ -70,6 +70,9 @@ def atIndices : Value → List Nat → Except Outcome Value
   | .list xs, i :: rest | .tuple xs, i :: rest => do
     let v ← (xs[i]?).toExcept (.trap .indexOutOfRange)
     atIndices v rest
+  | .record _ fs, i :: rest => do
+    let (_, v) ← (fs[i]?).toExcept (.trap .indexOutOfRange)
+    atIndices v rest
   | _, _ => .error (.invalid "index of noncollection")
 
 def replaceIndices : Value → List Nat → Value → Except Outcome Value
@@ -80,12 +83,27 @@ def replaceIndices : Value → List Nat → Value → Except Outcome Value
   | .tuple xs, i :: rest, v => do
     let old ← (xs[i]?).toExcept (.trap .indexOutOfRange)
     return .tuple (xs.set i (← replaceIndices old rest v))
+  | .record family fs, i :: rest, v => do
+    let (name, old) ← (fs[i]?).toExcept (.trap .indexOutOfRange)
+    return .record family (fs.set i (name, ← replaceIndices old rest v))
   | _, _, _ => .error (.invalid "write to noncollection")
+
+private def contents (p : Place) : EvalM Value := do
+  let v ← liftResult (((← get).cells[p.root]?).toExcept (.invalid "missing cell"))
+  liftResult (atIndices v p.indices)
 
 def readPlace (p : Place) : EvalM Value := do
   checkRead p
-  let v ← liftResult (((← get).cells[p.root]?).toExcept (.invalid "missing cell"))
-  liftResult (atIndices v p.indices)
+  contents p
+
+-- Resolving a field only inspects fixed layout; reading its parent would
+-- spuriously conflict with a reservation of a disjoint sibling field.
+def fieldPlace (p : Place) (name : String) : EvalM Place := do
+  match ← contents p with
+  | .record _ fs =>
+    let i ← liftResult ((fs.findIdx? (·.1 == name)).toExcept (.invalid "missing field place"))
+    return { p with indices := p.indices ++ [i] }
+  | _ => throw (.invalid "field place of nonrecord")
 
 def writePlace (p : Place) (v : Value) : EvalM Unit := do
   checkWrite p
@@ -106,11 +124,18 @@ mutual
   | .tuple ps, .tuple vs => bindItems ps vs
   | .variant fam tag ps, .variant fam' tag' _ vs =>
     if fam == fam' && tag == tag' then bindItems ps vs else .none
+  | .record family ps, .record family' vs =>
+    if family == family' then bindFields ps vs else .none
   | _, _ => .none
  def bindItems : List Pattern → List Value → Option (List (Nat × Value))
   | [], [] => .some []
   | p :: ps, v :: vs => do return (← bindings p v) ++ (← bindItems ps vs)
   | _, _ => .none
+ def bindFields : List (String × Pattern) → List (String × Value) → Option (List (Nat × Value))
+  | [], _ => .some []
+  | (name, pat) :: ps, vs => do
+    let (_, v) ← vs.find? (·.1 == name)
+    return (← bindings pat v) ++ (← bindFields ps vs)
 end
 
 def install (bs : List (Nat × Value)) : EvalM Unit := bs.forM fun (id, v) => bindValue id v

@@ -160,3 +160,54 @@ fn inferred_and_nested_views_are_explicit_refusals() {
     let refusal = lean_emit::emit(&files, &tables, "fixture").unwrap_err();
     assert!(refusal.message.contains("view results"), "{refusal:?}");
 }
+
+#[test]
+fn refusal_inventory_follows_calls_and_unexecuted_branches_without_callee_values() {
+    let (files, tables) = checked(
+        r#"
+fn hidden() { if false { let x: f64 = 1.0 } }
+fn middle() { hidden() }
+fn ordinary(x: i53) -> i53 { x + 1 }
+fn uncalled() { let x: f64 = 2.0 }
+test "first closure" { middle() }
+test "second closure" { hidden() }
+test "supported closure" { assert Some(ordinary(1)) == Some(2) }
+"#,
+    );
+    let (tests, reasons) = lean_emit::refusal_counts(&files, &tables);
+    assert_eq!(tests, 3);
+    assert_eq!(reasons.len(), 1, "{reasons:?}");
+    assert_eq!(reasons.get("type outside stage 0: Float(F64)"), Some(&2));
+    assert!(lean_emit::emit(&files, &tables, "fixture").is_err());
+}
+
+#[test]
+fn recursive_record_cases_and_portable_record_assertions_use_pilot_evidence() {
+    let source = include_str!("../../../../semantics/corpus/value_records.lsr");
+    let (files, tables) = checked(source);
+    lean_emit::emit(&files, &tables, "fixture").unwrap();
+    let reports = laser_pilot::run_tests(&files, &tables, None);
+    assert_eq!(reports.len(), 5);
+    assert!(reports[..4].iter().all(|r| r.status == "passed"));
+    assert_eq!(reports[4].status, "failed");
+    let c = load(project().join("corpus/value_records.lsr").to_str().unwrap()).unwrap();
+    let verdict = portable(&c, &reports[4]).unwrap();
+    assert_eq!(
+        verdict.get("values").map(crate::conformance::normalize),
+        Some(crate::conformance::normalize(
+            &Json::parse(r#"[{"x":1,"label":"a"},{"x":2,"label":"b"}]"#,).unwrap()
+        ))
+    );
+    for source in [
+        include_str!("../../../../semantics/corpus/recursive_records.lsr"),
+        include_str!("../../../../semantics/corpus/lexer_text_lists.lsr"),
+    ] {
+        let (files, tables) = checked(source);
+        lean_emit::emit(&files, &tables, "fixture").unwrap();
+        assert!(
+            laser_pilot::run_tests(&files, &tables, None)
+                .iter()
+                .all(|r| r.status == "passed")
+        );
+    }
+}

@@ -17,6 +17,7 @@ root = pathlib.Path.cwd()
 commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
 dirty = bool(subprocess.check_output(['git', 'status', '--porcelain'], text=True))
 paths = [pathlib.Path(p) for p in sys.argv[1:]] if len(sys.argv) > 1 else [
+    pathlib.Path('ladder/02-lexer/laser'), pathlib.Path('ladder/04-parser/laser'),
     pathlib.Path('examples/key_encoder'), pathlib.Path('ladder/00-baseline/laser'),
     *sorted(pathlib.Path('tests/conformance').rglob('*.lsr')),
     *sorted(pathlib.Path('semantics/corpus').glob('*.lsr'))]
@@ -34,7 +35,15 @@ for path in paths:
         continue
     if emit.returncode:
         counts['refused'] += 1
-        print(json.dumps(dict(kind='case', path=str(path), status='refused', reason=emit.stdout.strip())), flush=True)
+        inventory = {}
+        for line in emit.stdout.splitlines():
+            try:
+                record = json.loads(line)
+                if record.get('kind') == 'lean-refusals':
+                    inventory = {k: record[k] for k in ('tests', 'refused', 'scope', 'reasons')}
+            except ValueError:
+                pass
+        print(json.dumps(dict(kind='case', path=str(path), status='refused', reason=emit.stdout.strip(), **inventory)), flush=True)
         continue
     counts['embedded'] += 1
     try:

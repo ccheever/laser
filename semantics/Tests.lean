@@ -26,6 +26,10 @@ def main : IO Unit := do
   expect "UTF8 invalid" ([ [128], [192,128], [224,159,191], [237,160,128], [240,143,191,191],
     [244,144,128,128], [245,128,128,128], [206], [256] ].all (fun b => !validUtf8 b))
   expect "unit pattern" ((bindings (.tuple []) .unit).isSome)
+  expect "repeat output exhaustion is unknown" (match primitive "string.repeat" [.str [97], .int .size 1000001] with
+    | .error (.unknown _) => true | _ => false)
+  expect "empty repeat does not allocate by count" (match primitive "string.repeat" [.str [], .int .size (2^53-1)] with
+    | .ok (.str []) => true | _ => false)
   let p : Program := ⟨[], [⟨"budget", .loop (.lit .unit)⟩]⟩
   let (result, _) := ((eval 20 p p.tests[0]!.body).run).run {}
   expect "exhaustion is unknown" (match result with | .error (.unknown _) => true | _ => false)

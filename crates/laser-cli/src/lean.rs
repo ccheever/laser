@@ -38,6 +38,29 @@ fn embedding(c: &Compilation, out: &mut Output<'_>) -> Option<String> {
                 &c.inputs.sources,
                 &c.inputs.revision,
             );
+            let (tests, counts) = lean_emit::refusal_counts(&c.files, c.tables.as_ref()?);
+            let mut summary = record("lean-refusals", &c.inputs.revision);
+            summary.set("tests", tests);
+            summary.set("refused", tests);
+            summary.set(
+                "scope",
+                "whole package; reasons count affected test closures and may overlap",
+            );
+            summary.set(
+                "reasons",
+                Json::Array(
+                    counts
+                        .into_iter()
+                        .map(|(reason, tests)| {
+                            let mut r = Json::object();
+                            r.set("construct", reason);
+                            r.set("tests", tests);
+                            r
+                        })
+                        .collect(),
+                ),
+            );
+            out.emit(summary);
             None
         }
     }
@@ -125,6 +148,10 @@ pub(crate) fn verify(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
         .map(|r| portable(&c, r))
         .collect::<Result<Vec<_>, _>>()?;
     let count = lean.len().max(pilot.len());
+    let mut equal: usize = 0;
+    let mut divergent: usize = 0;
+    let mut unknown: usize = 0;
+    let mut first = None;
     for i in 0..count {
         let a = pilot.get(i);
         let b = lean.get(i);
@@ -136,26 +163,39 @@ pub(crate) fn verify(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
                 )
             })
         {
-            let mut r = record("verify", &c.inputs.revision);
-            r.set(
-                "status",
-                if b.is_some_and(|j| j.get("status").and_then(Json::as_str) == Some("unknown")) {
-                    "unknown"
-                } else {
-                    "divergent"
-                },
-            );
-            r.set("index", i);
-            r.set("pilot", a.cloned().unwrap_or(Json::Null));
-            r.set("lean", b.cloned().unwrap_or(Json::Null));
-            r.set("embedding", file.to_string_lossy().as_ref());
-            out.emit(r);
-            return Ok(1);
+            if b.is_some_and(|j| j.get("status").and_then(Json::as_str) == Some("unknown")) {
+                unknown += 1;
+            } else {
+                divergent += 1;
+            }
+            first.get_or_insert(i);
+        } else {
+            equal += 1;
         }
     }
     let mut r = record("verify", &c.inputs.revision);
-    r.set("status", "equal");
+    r.set(
+        "status",
+        if unknown > 0 {
+            "unknown"
+        } else if divergent > 0 {
+            "divergent"
+        } else {
+            "equal"
+        },
+    );
     r.set("count", count);
+    r.set("equal", equal);
+    r.set("divergent", divergent);
+    r.set("unknown", unknown);
+    if let Some(i) = first {
+        r.set("index", i);
+        r.set("pilot", pilot.get(i).cloned().unwrap_or(Json::Null));
+        r.set("lean", lean.get(i).cloned().unwrap_or(Json::Null));
+        r.set("embedding", file.to_string_lossy().as_ref());
+        out.emit(r);
+        return Ok(1);
+    }
     out.emit(r);
     let _ = fs::remove_file(file);
     Ok(0)

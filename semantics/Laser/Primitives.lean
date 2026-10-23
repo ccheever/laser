@@ -42,6 +42,16 @@ def slice (xs : List α) (a b : Value) : Except Outcome (List α) := do
   if lo > hi || hi > xs.length then throw (.trap .indexOutOfRange)
   return (xs.drop lo).take (hi - lo)
 
+def utf8 (s : String) : List Nat := s.toUTF8.data.toList.map UInt8.toNat
+
+-- Empty separators split at scalar boundaries, including both end pieces.
+def splitText (bs sep : List Nat) : List Value :=
+  let text := String.fromUTF8! (byteArray bs)
+  let parts := if sep.isEmpty then
+    "" :: text.toList.map (fun c => String.singleton c) ++ [""]
+    else text.splitOn (String.fromUTF8! (byteArray sep))
+  parts.map (fun s => .str (utf8 s))
+
 def primitive (name : String) (vs : List Value) : Except Outcome Value := do
   match name, vs with
   | "list.empty", [] => return .list []
@@ -51,7 +61,24 @@ def primitive (name : String) (vs : List Value) : Except Outcome Value := do
   | "list.slice", [.list xs, a, b] => return .list (← slice xs a b)
   | "list.get", [.list xs, i] => return (xs[← i.asNat]?).map some |>.getD none
   | "list.to_list", [.list xs] => return .list xs
+  | "list.last", [.list xs] => return xs.getLast?.map some |>.getD none
+  | "list.join", [.list xs, .str sep] =>
+    let pieces ← xs.mapM fun
+      | .str bs => pure bs
+      | _ => throw (.invalid "join requires modeled Display")
+    return .str (List.flatten (pieces.intersperse sep))
   | "string.bytes", [.str bs] => return .bytes bs
+  | "string.is_empty", [.str bs] => return .bool bs.isEmpty
+  | "string.concat", [.str a, .str b] => return .str (a ++ b)
+  | "string.starts_with", [.str a, .str b] => return .bool (b.isPrefixOf a)
+  | "string.ends_with", [.str a, .str b] => return .bool (b.reverse.isPrefixOf a.reverse)
+  | "string.split", [.str bs, .str sep] => return .list (splitText bs sep)
+  | "string.repeat", [.str bs, n] =>
+    let count ← n.asNat
+    if bs.isEmpty || count == 0 then return .str []
+    -- Output allocation is a model budget, not a portable host-size trap.
+    if bs.length * count > 1000000 then throw (.unknown "string output budget exhausted")
+    return .str (List.flatten (List.replicate count bs))
   | "string.byte_len", [.str bs] => return .int .size bs.length
   | "string.scalar_len", [.str bs] => return .int .size (bs.filter (fun b => b < 128 || b ≥ 192)).length
   | "string.from_utf8", [.bytes bs] =>
@@ -84,6 +111,10 @@ def primitive (name : String) (vs : List Value) : Except Outcome Value := do
   | "int.to_string", [.int _ n] => return .str ((toString n).toUTF8.data.toList.map UInt8.toNat)
   | "bool.to_string", [.bool b] => return .str ((toString b).toUTF8.data.toList.map UInt8.toNat)
   | "int.abs", [.int k n] => checked k n.natAbs
+  | "int.try_from", [.int k _, .int _ n] =>
+    match checked k n with
+    | .ok v => return some v
+    | .error _ => return none
   | "int.min", [.int k a, .int _ b] => checked k (min a b)
   | "int.max", [.int k a, .int _ b] => checked k (max a b)
   | "int.div_floor", [.int k a, .int _ b] =>

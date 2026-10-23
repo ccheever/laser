@@ -1,7 +1,7 @@
 # Laser stage 0 semantics
 
-This is an independently executable Lean 4 model of the handle-free key
-encoder test slice, extracted from checked Laser source. It is differential
+This is an independently executable Lean 4 model of handle-free value test
+closures, extracted from checked Laser source. It is differential
 evidence, not a verified checker, compiler, or proof of program correctness.
 The definitions follow LLP 0001.002 §§4–7, 8.2, 10, 12 and LLP 0001.018
 §§3.8, 3.13; fixtures supply executable boundary cases. Pilot supplies the
@@ -27,7 +27,8 @@ creates a file, refusing to overwrite an existing file. The output imports
 verdicts. The source revision and extraction scope are in the module.
 `laser verify <pkg>` incrementally builds the library, emits a temporary module,
 runs it with `lake env lean --run`, runs the same test blocks under Pilot,
-and prints the first differing verdict, or `equal` and the test count.
+and prints test counts for equal, divergent and unknown verdicts, retaining
+the first differing verdict, or `equal` and the test count.
 A mismatch keeps its module in `.generated/` for reproduction. Lake is found
 in `~/.elan/bin` or on PATH. No external Rust crates or Lean packages are used.
 
@@ -40,8 +41,17 @@ construct in any reachable branch is `E_UNSUPPORTED`, even if the branch
 would not execute. `laser check` and ordinary Pilot execution retain their
 existing supported language; this command does not globally fence them.
 
+On extraction refusal, `lean-refusals` records the package's test count and
+counts affected test closures per construct. Reasons can overlap; a helper
+shared by multiple tests counts once per closure. The scanner probes reachable
+expressions and statements after an earlier refusal, so these are observed
+blockers, not a claim that removing them is sufficient. Execution remains
+package-wide: a refusal means no tests in that package were compared.
+
 The model includes i53/i64/u8/size, checked arithmetic and casts, bool, UTF-8
 strings and immutable bytes, owned lists, tuples, payload enums and ordering,
+nominal value records (including recursive enum/record payloads), field places
+and record patterns,
 Option/Result, strict and short-circuit operators, patterns and guards, lexical
 bindings and assignments, list-index places, if/match, range/list/byte loops,
 return/break/continue, direct functions with inout, propagation, assertions and
@@ -51,6 +61,17 @@ stored views, view results, identity-bearing values, other integer widths,
 floats, function values, closures, contracts, generics on user functions,
 resources, capabilities, async, regions and foreign code are refused.
 No accepted operation dispatches back into Pilot.
+
+Slice 3 adds string concat/is_empty/prefix/suffix/split/repeat, list
+pop/last/extend and string-list join, plus integer-only `i53.try_from`.
+Empty string separators split at Unicode scalar boundaries. Non-string join
+Display, floating point, JSON printing, templates and trace calls remain
+explicit refusals. Repeat output above one million bytes is model `unknown`,
+not a guessed allocation trap. Value-record assertion operands project to
+field-name objects using the same bounded evidence requirement as other
+values. `corpus/value_records.lsr`, `lexer_text_lists.lsr`, and
+`recursive_records.lsr` retain Pilot verdicts; `loop_refusals.lsr` preserves
+the remaining fences without conformance goldens.
 
 Files:
 

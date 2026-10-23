@@ -16,6 +16,19 @@ mutual
     | .tuple es => return .tuple (← evalItems fuel p es)
     | .list es => return .list (← evalItems fuel p es)
     | .variant fam tag name es => return .variant fam tag name (← evalItems fuel p es)
+    | .record family layout fs =>
+      let values ← evalFields fuel p fs
+      let ordered ← liftResult (layout.mapM fun name =>
+        (values.find? (·.1 == name)).toExcept (.invalid "missing record field"))
+      return .record family ordered
+    | .field base name =>
+      match base with
+      | .var _ | .index _ _ | .field _ _ => readPlace (← evalPlace fuel p (.field base name))
+      | _ =>
+        match ← eval fuel p base with
+        | .record _ fs =>
+          return (← liftResult ((fs.find? (·.1 == name)).toExcept (.invalid "missing field"))).2
+        | _ => throw (.invalid "field of nonrecord")
     | .index a i =>
       let v ← eval fuel p a
       let n ← liftResult (← eval fuel p i).asNat
@@ -84,7 +97,7 @@ mutual
     | .loop body => evalWhile fuel p (.lit (.bool true)) body
     | .forE pat iter body =>
       let (v, place?) ← match iter with
-        | .var _ | .index _ _ => do
+        | .var _ | .index _ _ | .field _ _ => do
           let place ← evalPlace fuel p iter
           pure (← readPlace place, Option.some place)
         | _ => do pure (← eval fuel p iter, Option.none)
@@ -124,17 +137,27 @@ mutual
       match result with
       | .ok v | .error (.ret v) => return v
       | .error e => throw e
-    | .builtin "list.push" [receiver, arg] =>
-      let place ← evalPlace fuel p receiver
-      checkWrite place
-      let oldLoans := (← get).loans
-      let owner := (← get).nextOwner
-      modify fun s => { s with nextOwner := owner + 1, loans := ⟨place, owner, false, true⟩ :: s.loans }
-      let v ← eval fuel p arg
-      modify fun s => { s with loans := oldLoans }
-      match ← readPlace place with
-      | .list xs => writePlace place (.list (xs ++ [v])); return .unit
-      | _ => throw (.invalid "push receiver")
+    | .builtin name (receiver :: args) =>
+      if name != "list.push" && name != "list.extend" && name != "list.pop" then
+        liftResult (primitive name (← evalItems fuel p (receiver :: args)))
+      else do
+        let place ← evalPlace fuel p receiver
+        checkWrite place
+        let oldLoans := (← get).loans
+        let owner := (← get).nextOwner
+        modify fun s => { s with nextOwner := owner + 1, loans := ⟨place, owner, false, true⟩ :: s.loans }
+        let vs ← evalItems fuel p args
+        modify fun s => { s with loans := oldLoans }
+        match ← readPlace place with
+        | .list xs =>
+          match name, vs with
+          | "list.push", [v] => writePlace place (.list (xs ++ [v])); return .unit
+          | "list.extend", [.list ys] => writePlace place (.list (xs ++ ys)); return .unit
+          | "list.pop", [] =>
+            writePlace place (.list (xs.take (xs.length - 1)))
+            return xs.getLast?.map some |>.getD none
+          | _, _ => throw (.invalid "list mutation arguments")
+        | _ => throw (.invalid "list mutation receiver")
     | .builtin name args => liftResult (primitive name (← evalItems fuel p args))
 
  def evalItems : Nat → Program → List Expr → EvalM (List Value)
@@ -143,6 +166,13 @@ mutual
   | fuel + 1, p, e :: es => do
     let v ← eval fuel p e
     return v :: (← evalItems fuel p es)
+
+ def evalFields : Nat → Program → List (String × Expr) → EvalM (List (String × Value))
+  | 0, _, _ => throw (.unknown "record field depth exhausted")
+  | _ + 1, _, [] => pure []
+  | fuel + 1, p, (name, e) :: es => do
+    let v ← eval fuel p e
+    return (name, v) :: (← evalFields fuel p es)
 
  def evalBlock : Nat → Program → List Expr → EvalM Value
   | 0, _, _ => throw (.unknown "block depth exhausted")
@@ -157,6 +187,8 @@ mutual
     let place ← evalPlace fuel p base
     let i ← liftResult (← eval fuel p index).asNat
     return { place with indices := place.indices ++ [i] }
+  | fuel + 1, p, .field base name => do
+    fieldPlace (← evalPlace fuel p base) name
   | _, _, _ => throw (.invalid "not a place")
 
  def prepare : Nat → Program → Nat → List (Nat × Bool × Bool) → List Expr → EvalM (List (Nat × Place))
@@ -174,7 +206,7 @@ mutual
       pure place
     else if borrowed then
       match arg with
-      | .var _ | .index _ _ => do
+      | .var _ | .index _ _ | .field _ _ => do
         let place ← evalPlace fuel p arg
         let v ← readPlace place
         modify fun s => { s with loans := ⟨place, owner, false, false⟩ :: s.loans }
