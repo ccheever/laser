@@ -60,8 +60,18 @@ nearer measure of how much more code and repair the Laser arm needed.
 
 Directional: none. Panel: not convened for this rung. Grades: `GRADES.md` (Laser 3/4/4/3/4, Rust 5/5/—/5/5).
 
-## Dispositions
+## Dispositions (end of rung)
 
-B1, B2 dispatched to Sol lanes (`lane-shift`, `lane-fmt`) with two-family blind
-review to follow. C1, C2 dispatched after the lanes return (same CLI crate).
-C3 written by the orchestrator in this rung. Q1 is the first build (§4).
+| Id | Outcome |
+|---|---|
+| B1 | Landed. Pilot keeps sema's operand types and shifts by the left operand's width; both native runtimes take a wide shift count and check it before narrowing; the C left shift became a multiply (signed left shift of a negative value is undefined in C). Two review rounds. Fixtures: `tests/conformance/numeric/shift_operands`, `tests/native/shift_operands` |
+| B2 | Landed, descoped. Three rounds of placement fixes kept surfacing new classes, two of which changed program text, so the fourth round changed approach: a comment is placed only in two trivial positions or hoisted before its statement or item; alignment is per item and member under a budget; invariants (comment multiplicity, idempotence, unchanged canonical tree) are tested over the repros and corpus. Generic lists, effect rows, `} else`, parameter attributes, projection selections, and paired bindings now hoist their comments instead of keeping them inline; that is recorded as accepted degradation, not a defect |
+| C1, C2 | Landed. `laser build` lowers only what `main` reaches through sema's call graph; default output `<package>/target/native/` resolved to the enclosing package root from a file or subdirectory argument; the path is the report's last line. Three reachability cases the reviewer raised (trait bounds, default methods, `::<T>`) are outside the v0 checker and are noted for the generics build |
+| C3 | Landed: `docs/laser-guide.md`, linked from the README |
+| C4 | Not acted on (one occurrence) |
+| C5, C6 | Queued for rung 1 |
+| Q1 | Landed. `list.slice` and the integer `try_from` conversions lower on both emitters; the receiver-materialization work it needed went three review rounds plus an orchestrator fix: copyable arguments and left comparison operands are snapshotted when a later operand has statements; writes are checked before and after their right-hand side; receivers that cross an object handle, list elements whose sibling is mutated in an argument, and handle-rebinding right-hand sides are refused on both emitters rather than lowered wrongly. Lockstep fixtures: `tests/native/library_order`, `receiver_object_unsupported`, `receiver_index_unsupported`, `assign_recheck`, `handle_rebind_unsupported`. One over-refusal deferred: `issues/20261023-native-lowering-refuses-a-write-beside.md` |
+
+Review artifacts and lane prompts: `reviews/`. Lanes: `lane-shift` (2 rounds),
+`lane-build` (1 round + orchestrator fixes), `lane-lib` (3 rounds + orchestrator
+fix), `lane-fmt` (3 rounds + a change of approach).
