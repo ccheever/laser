@@ -66,6 +66,17 @@ floats, function values, closures, contracts, generics on user functions,
 resources, capabilities, async, regions and foreign code are refused.
 No accepted operation dispatches back into Pilot.
 
+Place iteration uses the collection snapshot read before the loop. Assignments
+to a strictly deeper element or field are non-structural and may overlap its
+iteration reservation; replacing the iterated place or an ancestor still traps
+`E_ITER_INVALIDATED`. List push/extend/pop and inout argument preparation are
+structural, including when their place is deeper than the iterated collection
+(LLP 0001.002 §§5, 8.3). Other shared/exclusive loans still restrict writes.
+Call reservations restore the pre-call loans on any exit from argument
+preparation, including ownership transferred by inout forwarding. Mutators
+validate receiver existence before evaluating arguments (LLP 0001.002 §15)
+and re-read it afterwards before writing the updated list.
+
 Slice 3 adds string concat/is_empty/prefix/suffix/split/repeat, list
 pop/last/extend and string-list join, plus integer-only `i53.try_from`.
 Empty string separators split at Unicode scalar boundaries. Non-string join
@@ -133,3 +144,10 @@ cannot finish within its frame budget. Extractor/inventory tests in
 `crates/laser-cli/src/lean/tests.rs` preserve Pilot passes for unsupported
 shorthand float payloads, constants, function values and fake capabilities;
 these remain explicit extraction refusals.
+
+The final review adds `call_argument_exit.lsr` (shared/exclusive argument loans,
+continue/break and forwarded-loan restoration), `iteration_assignment.lsr`
+(field/element and compound writes over snapshots, plus invalidating whole-place,
+ancestor, structural and inout writes), and `mutator_receiver_order.lsr`
+(missing push/extend receivers precede argument traps and control exits).
+These cases match Pilot; D1's assignment validation order remains undecided.

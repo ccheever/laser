@@ -60,10 +60,13 @@ def checkRead (p : Place) : EvalM Unit := do
   if s.loans.any (fun l => l.exclusive && !l.iteration && l.owner != s.owner && overlaps p l.place) then
     throw (.trap .accessConflict)
 
-def checkWrite (p : Place) : EvalM Unit := do
+-- @ref LLP 0001.002#5-expressions-and-statements — iteration guards structural mutation, not deeper element/field assignment
+def checkWrite (p : Place) (structural : Bool) : EvalM Unit := do
   let s ← get
-  if s.loans.any (fun l => l.iteration && overlaps p l.place) then throw (.trap .iterInvalidated)
-  if s.loans.any (fun l => l.owner != s.owner && overlaps p l.place) then throw (.trap .accessConflict)
+  if s.loans.any (fun l => l.iteration && overlaps p l.place &&
+      (structural || p.indices.length ≤ l.place.indices.length)) then throw (.trap .iterInvalidated)
+  if s.loans.any (fun l => !l.iteration && l.owner != s.owner && overlaps p l.place) then
+    throw (.trap .accessConflict)
 
 def atIndices : Value → List Nat → Except Outcome Value
   | v, [] => .ok v
@@ -105,8 +108,8 @@ def fieldPlace (p : Place) (name : String) : EvalM Place := do
     return { p with indices := p.indices ++ [i] }
   | _ => throw (.invalid "field place of nonrecord")
 
-def writePlace (p : Place) (v : Value) : EvalM Unit := do
-  checkWrite p
+def writePlace (p : Place) (v : Value) (structural : Bool) : EvalM Unit := do
+  checkWrite p structural
   let s ← get
   let old ← liftResult ((s.cells[p.root]?).toExcept (.invalid "missing cell"))
   let new ← liftResult (replaceIndices old p.indices v)

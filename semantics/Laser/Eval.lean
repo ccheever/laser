@@ -67,11 +67,11 @@ mutual
       return .unit
     | .assign target op e =>
       let place ← evalPlace fuel p target
-      checkWrite place
+      checkWrite place false
       let before ← readPlace place
       let v ← eval fuel p e
       let v ← match op with | .none => pure v | .some o => liftResult (binary o before v)
-      writePlace place v
+      writePlace place v false
       return .unit
     | .assert cond message =>
       let (v, values) ← match cond with
@@ -128,7 +128,10 @@ mutual
       if s.depth ≥ 128 then throw (.unknown "function frame budget exhausted")
       let owner := s.nextOwner
       modify fun s => { s with nextOwner := owner + 1 }
-      let params ← prepare fuel p owner f.params args
+      let params ← try prepare fuel p owner f.params args
+        catch e => do
+          modify fun state => { state with loans := s.loans }
+          throw e
       modify fun s => { s with env := params, owner := owner, depth := s.depth + 1 }
       let result ← try pure (Except.ok (← eval fuel p f.body)) catch e => pure (.error e)
       modify fun state => { state with env := s.env, owner := s.owner, loans := s.loans, depth := s.depth, cells := state.cells.extract 0 s.cells.size }
@@ -140,7 +143,11 @@ mutual
         liftResult (primitive name (← evalItems fuel p (receiver :: args)))
       else do
         let place ← evalPlace fuel p receiver
-        checkWrite place
+        checkWrite place true
+        -- @ref LLP 0001.002#15-determinism — validate the receiver before evaluating arguments
+        match ← readPlace place with
+        | .list _ => pure ()
+        | _ => throw (.invalid "list mutation receiver")
         let oldLoans := (← get).loans
         let owner := (← get).nextOwner
         modify fun s => { s with nextOwner := owner + 1, loans := ⟨place, owner, false, true⟩ :: s.loans }
@@ -152,10 +159,10 @@ mutual
         match ← readPlace place with
         | .list xs =>
           match name, vs with
-          | "list.push", [v] => writePlace place (.list (xs ++ [v])); return .unit
-          | "list.extend", [.list ys] => writePlace place (.list (xs ++ ys)); return .unit
+          | "list.push", [v] => writePlace place (.list (xs ++ [v])) true; return .unit
+          | "list.extend", [.list ys] => writePlace place (.list (xs ++ ys)) true; return .unit
           | "list.pop", [] =>
-            writePlace place (.list (xs.take (xs.length - 1)))
+            writePlace place (.list (xs.take (xs.length - 1))) true
             return xs.getLast?.map some |>.getD none
           | _, _ => throw (.invalid "list mutation arguments")
         | _ => throw (.invalid "list mutation receiver")
@@ -198,7 +205,7 @@ mutual
   | fuel + 1, p, owner, (id, inout, borrowed) :: ps, arg :: args => do
     let place ← if inout then do
       let place ← evalPlace fuel p arg
-      checkWrite place
+      checkWrite place true
       let _ ← readPlace place
       -- Forwarding an exclusive parameter transfers its reservation to the
       -- callee until return; caller argument evaluation remains outside it.
