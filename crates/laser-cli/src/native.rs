@@ -252,6 +252,14 @@ mod tests {
             .collect();
         programs.sort();
         inputs.extend(programs);
+        for fixture in [
+            "collections/list_slice",
+            "collections/list_slice_bounds",
+            "collections/list_slice_order",
+            "numeric/try_from",
+        ] {
+            inputs.push(root.join(format!("tests/conformance/{fixture}.lsr")));
+        }
         for input in inputs {
             let label = input.file_stem().unwrap().to_string_lossy().to_string();
             let c = load(input.to_str().unwrap()).unwrap();

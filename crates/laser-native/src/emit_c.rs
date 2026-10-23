@@ -954,6 +954,25 @@ impl<'a> Fx<'a> {
                 let _ = writeln!(self.out, "push_{f}({list}, {item});");
                 plain("0".into())
             }
+            Builtin::ListSlice => {
+                let xs = self.expr(&args[0]).code;
+                let start = self.expr(&args[1]).code;
+                let end = self.expr(&args[2]).code;
+                let _ = writeln!(self.out, "lsr_slice_bounds({start}, {end}, ({xs})->len);");
+                let Ty::List(elem) = result else {
+                    unreachable!()
+                };
+                let list = self.temp(result, "{0}");
+                let push = format!("push_{}", self.types.fn_name(result));
+                let i = self.fresh("i");
+                let item = self.types.clone_of(elem, &format!("&({xs})->ptr[{i}]"));
+                let _ = writeln!(
+                    self.out,
+                    "for (uint64_t {i} = {start}; {i} < {end}; {i}++) {push}(&{}, {item});",
+                    list.code
+                );
+                list
+            }
             Builtin::Len => {
                 let x = self.expr(&args[0]).code;
                 let len = if matches!(args[0].ty, Ty::View(_)) && !is_ref(&args[0]) {
@@ -1038,6 +1057,17 @@ impl<'a> Fx<'a> {
             Builtin::StrConcat => {
                 let (a, b) = (self.expr(&args[0]).code, self.expr(&args[1]).code);
                 self.temp(result, &format!("lsr_concat({a}, {b})"))
+            }
+            Builtin::IntTryFrom(k) => {
+                let x = self.expr(&args[0]).code;
+                let r = self.temp(result, "{0}");
+                let _ = writeln!(
+                    self.out,
+                    "{r}.tag = k_{}_try_from((lsr_wide)({x}), &{r}.u.v1.f0);",
+                    k.name(),
+                    r = r.code
+                );
+                r
             }
             Builtin::Int(op) => {
                 let Ty::Int(k) = &args[0].ty else {

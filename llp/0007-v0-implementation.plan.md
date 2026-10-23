@@ -629,6 +629,17 @@ library, faults). `laser test --target native` now reports `trap` and
 | P39 | Contracts follow Pilot's order: `requires` at entry, then each `old(e)` snapshot, the body, and `ensures` against `result` and the parameters' final values. With `ensures`, the body becomes an inner function so every `return` reaches the exit checks. A reached hole traps `E_HOLE_REACHED`; a test whose closure is incomplete is reported `incomplete` without running, by the same rule Pilot uses (`test_support::incomplete`) |
 | P40 | `Option` and `Result` helpers (`unwrap`, `unwrap_or`, `ok_or`, `ok`, `err`, `is_ok`, `is_err`) lower to the `match` each one is, operands first, so neither emitter implements them. The integer library follows Pilot's `numbers.rs` formulas in both runtimes; wrapping is modulo the range's width, so `i53` wraps modulo 2^54 − 1 |
 
+[observed] Rung 0 Q1 of [LLP 0008](0008-improvement-loop.rfc.md) adds
+`list.slice` and integer `T.try_from(x)` to both native emitters. Slices
+clone elements into a fresh list and preserve Pilot's `E_INDEX_OUT_OF_RANGE`
+for reversed or out-of-range bounds, after evaluating both arguments.
+Conversions check the destination range in a 128-bit intermediate before
+narrowing, including `i53` and `size`. The `collections/list_slice*` and
+`numeric/try_from` conformance fixtures, with Pilot goldens, also run in
+`native_test_verdicts_equal_pilot`; the conversion matrix covers all 100
+integer source/destination pairs at source extremes and every representable
+destination boundary and its neighbors.
+
 ### Objects — 2026-10-23
 
 [observed] `object` records lower natively. A handle is a pointer to a

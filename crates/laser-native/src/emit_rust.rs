@@ -529,6 +529,7 @@ impl Emitter<'_> {
         match op {
             Builtin::ListEmpty => format!("<{}>::new()", ty(self.p, result)),
             Builtin::ListPush => format!("({}).push({})", a[0], a[1]),
+            Builtin::ListSlice => format!("rt::list_slice({}, {}, {})", a[0], a[1], a[2]),
             Builtin::Len => format!("(({}).len() as u64)", a[0]),
             Builtin::StrBytes => format!("({}).as_bytes().to_vec()", a[0]),
             Builtin::BytesToList => format!("({}).clone()", a[0]),
@@ -541,6 +542,7 @@ impl Emitter<'_> {
             Builtin::Print => format!("rt::print({})", a[1]),
             Builtin::IntToString => format!("({}).to_string()", a[0]),
             Builtin::StrConcat => format!("format!(\"{{}}{{}}\", {}, {})", a[0], a[1]),
+            Builtin::IntTryFrom(k) => format!("rt::k_{}::try_from(({}) as i128)", k.name(), a[0]),
             Builtin::Int(op) => {
                 let Ty::Int(k) = &args[0].ty else {
                     unreachable!("integer method on {:?}", args[0].ty)
