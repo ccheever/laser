@@ -14,7 +14,11 @@ pub fn emit(p: &Program, main: bool) -> String {
     let mut out = String::from(RUNTIME);
     // Records are tuple structs: the IR addresses fields by position.
     for r in &p.records {
-        let tys: Vec<_> = r.fields.iter().map(|(_, t)| format!("pub {}", ty(p, t))).collect();
+        let tys: Vec<_> = r
+            .fields
+            .iter()
+            .map(|(_, t)| format!("pub {}", ty(p, t)))
+            .collect();
         let _ = writeln!(
             out,
             "#[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Debug)]\npub struct R_{}({});",
@@ -39,7 +43,11 @@ pub fn emit(p: &Program, main: bool) -> String {
         out.push_str("}\n");
     }
     for f in &p.functions {
-        let mut e = Emitter { p, locals: &f.locals, main };
+        let mut e = Emitter {
+            p,
+            locals: &f.locals,
+            main,
+        };
         let params: Vec<_> = f
             .params
             .iter()
@@ -63,7 +71,11 @@ pub fn emit(p: &Program, main: bool) -> String {
         );
     }
     for (i, t) in p.tests.iter().enumerate() {
-        let mut e = Emitter { p, locals: &t.locals, main };
+        let mut e = Emitter {
+            p,
+            locals: &t.locals,
+            main,
+        };
         let _ = writeln!(out, "fn t_{i}() {}\n", e.block(&t.body));
     }
     out.push_str("const TESTS: &[(&str, fn())] = &[\n");
@@ -148,7 +160,11 @@ impl Emitter<'_> {
                 ty(self.p, &self.locals[*l].ty),
                 self.expr(init)
             ),
-            Stmt::Let(pat, init) => format!("let {} = {};", self.pat(pat, Some(&init.ty)), self.expr(init)),
+            Stmt::Let(pat, init) => format!(
+                "let {} = {};",
+                self.pat(pat, Some(&init.ty)),
+                self.expr(init)
+            ),
             Stmt::Assign(place, value) => {
                 // Evaluate the value before taking the place mutably.
                 format!(
@@ -161,7 +177,11 @@ impl Emitter<'_> {
             Stmt::Assert(e) => format!(
                 "if !({}) {{ {} }}",
                 self.expr(e),
-                if self.main { "rt::trap(\"E_ASSERT_FAILED\", \"assertion failed\")" } else { "rt::assert_failed()" }
+                if self.main {
+                    "rt::trap(\"E_ASSERT_FAILED\", \"assertion failed\")"
+                } else {
+                    "rt::assert_failed()"
+                }
             ),
         }
     }
@@ -244,7 +264,12 @@ impl Emitter<'_> {
                     ArithOp::Shl => "shl",
                     ArithOp::Shr => "shr",
                 };
-                format!("rt::k_{}::{f}({}, {})", k.name(), self.expr(a), self.expr(b))
+                format!(
+                    "rt::k_{}::{f}({}, {})",
+                    k.name(),
+                    self.expr(a),
+                    self.expr(b)
+                )
             }
             ExprKind::Compare(op, a, b) => {
                 let op = match op {
@@ -297,7 +322,12 @@ impl Emitter<'_> {
             }
             ExprKind::Block(b) => self.block(b),
             ExprKind::While(label, c, body) => {
-                format!("{}while {} {}", label_def(label), self.expr(c), self.block(body))
+                format!(
+                    "{}while {} {}",
+                    label_def(label),
+                    self.expr(c),
+                    self.block(body)
+                )
             }
             ExprKind::Loop(label, body) => format!("{}loop {}", label_def(label), self.block(body)),
             ExprKind::ForRange(label, l, lo, hi, inclusive, body) => format!(
@@ -327,6 +357,7 @@ impl Emitter<'_> {
             ExprKind::Return(Some(v)) => format!("return {}", self.expr(v)),
             ExprKind::Break(label) => format!("break{}", label_use(label)),
             ExprKind::Continue(label) => format!("continue{}", label_use(label)),
+            ExprKind::Trap(code, message) => format!("rt::trap({code:?}, {message:?})"),
         }
     }
 
@@ -346,6 +377,12 @@ impl Emitter<'_> {
             Builtin::Print => format!("rt::print({})", a[1]),
             Builtin::IntToString => format!("({}).to_string()", a[0]),
             Builtin::StrConcat => format!("format!(\"{{}}{{}}\", {}, {})", a[0], a[1]),
+            Builtin::Int(op) => {
+                let Ty::Int(k) = &args[0].ty else {
+                    unreachable!("integer method on {:?}", args[0].ty)
+                };
+                format!("rt::k_{}::{}({})", k.name(), op.name(), a.join(", "))
+            }
         }
     }
 
@@ -371,7 +408,9 @@ impl Emitter<'_> {
                     .map(|(i, p)| self.pat(p, tys.get(i)))
                     .collect();
                 match scrutinee {
-                    Some(Ty::Record(i)) => format!("R_{}({})", self.p.records[*i].name, ps.join(", ")),
+                    Some(Ty::Record(i)) => {
+                        format!("R_{}({})", self.p.records[*i].name, ps.join(", "))
+                    }
                     _ => format!("({},)", ps.join(", ")),
                 }
             }

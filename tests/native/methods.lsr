@@ -1,0 +1,44 @@
+// Lockstep: native verdicts must equal Pilot's (laser-cli native.rs).
+value type Stack = { items: List<i53>, pushes: i53 }
+
+impl Stack {
+  fn new() -> Stack { Stack { items: List.empty(), pushes: 0 } }
+  fn push(inout self, x: i53) {
+    self.items.push(x)
+    self.pushes += 1
+  }
+  fn len(self) -> size { self.items.len() }
+  fn top(self) -> Option<i53> {
+    if self.items.len() == 0 { None } else { Some(self.items[self.items.len() - 1]) }
+  }
+  fn sum(self) -> i53 {
+    let mut t = 0
+    for x in self.items { t += x }
+    t
+  }
+}
+
+value type Pair = { a: Stack, b: Stack }
+impl Pair {
+  fn len(self) -> size { self.a.len() + self.b.len() }
+}
+
+test "methods" {
+  let mut s = Stack.new()
+  s.push(3)
+  s.push(4)
+  assert s.len() == 2
+  assert s.top() == Some(4)
+  assert s.sum() == 7
+  assert s.pushes == 2
+  let p = Pair { a: s, b: Stack.new() }
+  assert p.len() == 2
+  assert Stack.new().len() == 0
+}
+
+test "method trap" {
+  let mut s = Stack.new()
+  s.push(9007199254740991)
+  s.push(1)
+  assert s.sum() > 0
+}

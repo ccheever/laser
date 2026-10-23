@@ -1,0 +1,47 @@
+// Lockstep: native verdicts must equal Pilot's (laser-cli native.rs).
+value type Point = { x: i53, y: i53 }
+value type Named = { name: string, at: Point, tags: List<string> }
+enum Shape { Dot(Point), Box { lo: Point, hi: Point }, Empty }
+fn area(s: Shape) -> i53 {
+  match s {
+    Shape.Box { lo, hi } => (hi.x - lo.x) * (hi.y - lo.y),
+    Shape.Dot(_) => 0,
+    Shape.Empty => 0,
+  }
+}
+fn make(n: i53) -> Named {
+  Named { tags: ["a", "b"], at: Point { y: n + 1, x: n }, name: "pt" }
+}
+fn shift(inout p: Point, by: i53) {
+  p.x = p.x + by
+  p.y += by
+}
+test "construct and read" {
+  let n = make(5)
+  assert n.at.x == 5 && n.at.y == 6 && n.name == "pt" && n.tags.len() == 2
+  assert make(7).at.y == 8
+}
+test "update, mutate, compare" {
+  let p = Point { x: 1, y: 2 }
+  let q = { ..p, y: 9 }
+  assert q == Point { x: 1, y: 9 } && p != q
+  let mut m = make(1)
+  m.at.x = 40
+  m.tags.push("c")
+  shift(m.at, 2)
+  assert m.at == Point { x: 42, y: 4 } && m.tags.len() == 3
+}
+test "patterns" {
+  let Point { x, y } = Point { x: 3, y: 4 }
+  assert x + y == 7
+  assert area(Shape.Box { hi: Point { x: 4, y: 5 }, lo: Point { x: 1, y: 1 } }) == 12
+  match make(2) {
+    Named { name, at: Point { x: 2, .. }, .. } => { assert name == "pt" },
+    _ => { assert false },
+  }
+}
+test "a trap inside a field initializer" {
+  let big = Point { x: 9007199254740991, y: 0 }
+  let q = { ..big, x: big.x + 1 }
+  assert q.x > 0
+}

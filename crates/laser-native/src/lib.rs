@@ -67,7 +67,9 @@ pub fn build(
     let started = Instant::now();
     let program = lower(files, tables).map_err(BuildError::Unsupported)?;
     if mode == Mode::Main && program.main.is_none() {
-        return Err(BuildError::Toolchain("the package has no fn main(caps: Caps)".into()));
+        return Err(BuildError::Toolchain(
+            "the package has no fn main(caps: Caps)".into(),
+        ));
     }
     phases.push(("lower", started.elapsed()));
     let main = mode == Mode::Main;
@@ -156,7 +158,10 @@ pub fn run_test(binary: &Path, index: usize) -> Outcome {
         None => Outcome {
             status: "trap".into(),
             code: Some("E_NATIVE_CRASH".into()),
-            message: Some(format!("the test process ended without a report ({})", output.status)),
+            message: Some(format!(
+                "the test process ended without a report ({})",
+                output.status
+            )),
             elapsed,
         },
     }

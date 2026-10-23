@@ -205,7 +205,11 @@ impl Types {
             }
             Ty::View(_) | Ty::Utf8Error => {
                 clone.push_str("r = *x;");
-                let field = if matches!(t, Ty::View(_)) { "len" } else { "offset" };
+                let field = if matches!(t, Ty::View(_)) {
+                    "len"
+                } else {
+                    "offset"
+                };
                 let _ = write!(eq, "return a->{field} == b->{field};");
                 let _ = write!(cmp, "return lsr_cmp(a->{field}, b->{field});");
             }
@@ -213,9 +217,17 @@ impl Types {
                 for (i, f) in p.field_tys(&t).iter().enumerate() {
                     let (a, b) = (format!("&a->f{i}"), format!("&b->f{i}"));
                     let _ = write!(drop, "{} ", self.drop_of(f, &format!("&x->f{i}")));
-                    let _ = write!(clone, "r.f{i} = {}; ", self.clone_of(f, &format!("&x->f{i}")));
+                    let _ = write!(
+                        clone,
+                        "r.f{i} = {}; ",
+                        self.clone_of(f, &format!("&x->f{i}"))
+                    );
                     let _ = write!(eq, "if (!{}) return false; ", self.eq_of(f, &a, &b));
-                    let _ = write!(cmp, "{{ int c = {}; if (c) return c; }} ", self.cmp_of(f, &a, &b));
+                    let _ = write!(
+                        cmp,
+                        "{{ int c = {}; if (c) return c; }} ",
+                        self.cmp_of(f, &a, &b)
+                    );
                 }
                 eq.push_str("return true;");
                 cmp.push_str("return 0;");
@@ -224,7 +236,9 @@ impl Types {
                 drop.push_str("switch (x->tag) {");
                 clone.push_str("r.tag = x->tag;\n    switch (x->tag) {");
                 eq.push_str("if (a->tag != b->tag) return false;\n    switch (a->tag) {");
-                cmp.push_str("if (a->tag != b->tag) return lsr_cmp(a->tag, b->tag);\n    switch (a->tag) {");
+                cmp.push_str(
+                    "if (a->tag != b->tag) return lsr_cmp(a->tag, b->tag);\n    switch (a->tag) {",
+                );
                 for (v, payload) in variants(&t, p).iter().enumerate() {
                     if payload.is_empty() {
                         continue;
@@ -237,9 +251,17 @@ impl Types {
                         let field = format!("u.v{v}.f{j}");
                         let (a, b) = (format!("&a->{field}"), format!("&b->{field}"));
                         let _ = write!(drop, " {}", self.drop_of(f, &format!("&x->{field}")));
-                        let _ = write!(clone, " r.{field} = {};", self.clone_of(f, &format!("&x->{field}")));
+                        let _ = write!(
+                            clone,
+                            " r.{field} = {};",
+                            self.clone_of(f, &format!("&x->{field}"))
+                        );
                         let _ = write!(eq, " if (!{}) return false;", self.eq_of(f, &a, &b));
-                        let _ = write!(cmp, " {{ int c = {}; if (c) return c; }}", self.cmp_of(f, &a, &b));
+                        let _ = write!(
+                            cmp,
+                            " {{ int c = {}; if (c) return c; }}",
+                            self.cmp_of(f, &a, &b)
+                        );
                     }
                     drop.push_str(" break;");
                     clone.push_str(" break;");
@@ -289,7 +311,11 @@ impl Types {
     /// The suffix of a type's generated functions: `buf` or `tN`.
     pub fn fn_name(&mut self, t: &Ty) -> String {
         let name = self.name(t);
-        if name == "lsr_buf" { "buf".into() } else { name }
+        if name == "lsr_buf" {
+            "buf".into()
+        } else {
+            name
+        }
     }
 }
 
@@ -298,7 +324,11 @@ pub fn variants(t: &Ty, p: &Program) -> Vec<Vec<Ty>> {
     match t {
         Ty::Option(x) => vec![vec![], vec![(**x).clone()]],
         Ty::Result(x, e) => vec![vec![(**x).clone()], vec![(**e).clone()]],
-        Ty::Enum(i) => p.enums[*i].variants.iter().map(|(_, v)| v.clone()).collect(),
+        Ty::Enum(i) => p.enums[*i]
+            .variants
+            .iter()
+            .map(|(_, v)| v.clone())
+            .collect(),
         _ => vec![],
     }
 }

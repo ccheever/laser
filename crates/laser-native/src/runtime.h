@@ -78,7 +78,77 @@ typedef __int128 lsr_wide;
         return (unsigned)b;                                                                 \
     }                                                                                       \
     __attribute__((unused)) static inline T k_##K##_shl(T a, T b) { return k_##K##_fit((lsr_wide)a << k_##K##_amount(b)); } \
-    __attribute__((unused)) static inline T k_##K##_shr(T a, T b) { return k_##K##_fit((lsr_wide)a >> k_##K##_amount(b)); }
+    __attribute__((unused)) static inline T k_##K##_shr(T a, T b) { return k_##K##_fit((lsr_wide)a >> k_##K##_amount(b)); } \
+    LSR_INT_LIBRARY(K, T, LO, HI)
+
+/* The integer library, as Pilot's numbers.rs computes it. The checked forms
+ * report whether the exact result fits and store it through `out`. */
+#define LSR_W(LO, HI) ((lsr_wide)(HI) - (lsr_wide)(LO) + 1)
+static inline lsr_wide lsr_rem_euclid(lsr_wide a, lsr_wide b) {
+    lsr_wide r = a % b;
+    return r < 0 ? (b < 0 ? r - b : r + b) : r;
+}
+#define LSR_INT_LIBRARY(K, T, LO, HI)                                                       \
+    __attribute__((unused)) static inline bool k_##K##_put(lsr_wide v, T *out) {           \
+        if (v < (lsr_wide)(LO) || v > (lsr_wide)(HI)) return false;                         \
+        *out = (T)v;                                                                        \
+        return true;                                                                        \
+    }                                                                                       \
+    __attribute__((unused)) static inline bool k_##K##_checked_add(T a, T b, T *out) { return k_##K##_put((lsr_wide)a + (lsr_wide)b, out); } \
+    __attribute__((unused)) static inline bool k_##K##_checked_sub(T a, T b, T *out) { return k_##K##_put((lsr_wide)a - (lsr_wide)b, out); } \
+    __attribute__((unused)) static inline bool k_##K##_checked_mul(T a, T b, T *out) {     \
+        lsr_wide r;                                                                         \
+        if (__builtin_mul_overflow((lsr_wide)a, (lsr_wide)b, &r)) return false;            \
+        return k_##K##_put(r, out);                                                         \
+    }                                                                                       \
+    __attribute__((unused)) static inline bool k_##K##_checked_div(T a, T b, T *out) {     \
+        if (b == 0) return false;                                                           \
+        return k_##K##_put((lsr_wide)a / (lsr_wide)b, out);                                 \
+    }                                                                                       \
+    __attribute__((unused)) static inline T k_##K##_clamp(lsr_wide v) {                    \
+        return (T)(v < (lsr_wide)(LO) ? (lsr_wide)(LO) : v > (lsr_wide)(HI) ? (lsr_wide)(HI) : v); \
+    }                                                                                       \
+    __attribute__((unused)) static inline T k_##K##_saturating_add(T a, T b) { return k_##K##_clamp((lsr_wide)a + (lsr_wide)b); } \
+    __attribute__((unused)) static inline T k_##K##_saturating_sub(T a, T b) { return k_##K##_clamp((lsr_wide)a - (lsr_wide)b); } \
+    __attribute__((unused)) static inline T k_##K##_wrapping_add(T a, T b) {               \
+        lsr_wide w = LSR_W(LO, HI);                                                         \
+        return (T)(lsr_rem_euclid(lsr_rem_euclid((lsr_wide)a - (lsr_wide)(LO), w) + lsr_rem_euclid((lsr_wide)b, w), w) + (lsr_wide)(LO)); \
+    }                                                                                       \
+    __attribute__((unused)) static inline T k_##K##_wrapping_sub(T a, T b) {               \
+        lsr_wide w = LSR_W(LO, HI);                                                         \
+        return (T)(lsr_rem_euclid(lsr_rem_euclid((lsr_wide)a - (lsr_wide)(LO), w) - lsr_rem_euclid((lsr_wide)b, w), w) + (lsr_wide)(LO)); \
+    }                                                                                       \
+    __attribute__((unused)) static inline T k_##K##_wrapping_mul(T a, T b) {               \
+        lsr_wide w = LSR_W(LO, HI);                                                         \
+        unsigned __int128 x = (unsigned __int128)lsr_rem_euclid((lsr_wide)a, w);           \
+        unsigned __int128 y = (unsigned __int128)lsr_rem_euclid((lsr_wide)b, w);           \
+        lsr_wide m = (lsr_wide)((x * y) % (unsigned __int128)w);                           \
+        return (T)(lsr_rem_euclid(m - (lsr_wide)(LO), w) + (lsr_wide)(LO));                 \
+    }                                                                                       \
+    __attribute__((unused)) static inline T k_##K##_abs(T a) {                             \
+        lsr_wide v = (lsr_wide)a;                                                           \
+        return k_##K##_fit(v < 0 ? -v : v);                                                 \
+    }                                                                                       \
+    __attribute__((unused)) static inline T k_##K##_min(T a, T b) { return a < b ? a : b; } \
+    __attribute__((unused)) static inline T k_##K##_max(T a, T b) { return a > b ? a : b; } \
+    __attribute__((unused)) static inline T k_##K##_div_floor(T a, T b) {                  \
+        if (b == 0) lsr_trap("E_DIVIDE_BY_ZERO", "division by zero");                       \
+        lsr_wide x = (lsr_wide)a, y = (lsr_wide)b;                                          \
+        return k_##K##_fit(x / y - (x % y != 0 && ((x < 0) != (y < 0))));                   \
+    }                                                                                       \
+    __attribute__((unused)) static inline T k_##K##_rem_euclid(T a, T b) {                 \
+        if (b == 0) lsr_trap("E_DIVIDE_BY_ZERO", "division by zero");                       \
+        return k_##K##_fit(lsr_rem_euclid((lsr_wide)a, (lsr_wide)b));                       \
+    }                                                                                       \
+    __attribute__((unused)) static inline uint32_t k_##K##_popcount(T a) { return (uint32_t)__builtin_popcountll((unsigned long long)(int64_t)(lsr_wide)a); } \
+    __attribute__((unused)) static inline uint32_t k_##K##_ctz(T a) {                      \
+        unsigned long long v = (unsigned long long)(int64_t)(lsr_wide)a;                    \
+        return v ? (uint32_t)__builtin_ctzll(v) : 64;                                       \
+    }                                                                                       \
+    __attribute__((unused)) static inline uint32_t k_##K##_clz(T a) {                      \
+        unsigned long long v = (unsigned long long)(int64_t)(lsr_wide)a;                    \
+        return v ? (uint32_t)__builtin_clzll(v) : 64;                                       \
+    }
 
 LSR_INT(i8, int8_t, INT8_MIN, INT8_MAX, 8)
 LSR_INT(i16, int16_t, INT16_MIN, INT16_MAX, 16)

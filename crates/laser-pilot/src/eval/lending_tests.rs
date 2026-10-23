@@ -68,7 +68,9 @@ test "lent field" {{
         ));
         assert_ne!(status, "passed", "{body}");
         assert!(
-            message.as_deref().is_some_and(|m| m.contains("E_ACCESS_CONFLICT")),
+            message
+                .as_deref()
+                .is_some_and(|m| m.contains("E_ACCESS_CONFLICT")),
             "{body}: {message:?}"
         );
     }

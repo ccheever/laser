@@ -139,8 +139,10 @@ impl Evaluator<'_> {
                 "take" | "peek" | "remaining" | "position"
             );
             let inspected = self.cx.world().heap.with_place(place, |v| {
-                Ok((cursor_method && matches!(v, Value::Record { def: CURSOR, .. }))
-                    .then(|| v.clone()))
+                Ok(
+                    (cursor_method && matches!(v, Value::Record { def: CURSOR, .. }))
+                        .then(|| v.clone()),
+                )
             })?;
             if let Some(inspected) = inspected {
                 inspected
@@ -336,7 +338,8 @@ impl Evaluator<'_> {
                     && !(lendable
                         && !receiver.moving
                         && function.as_ref().is_none_or(|f| f.intrinsic.is_some())
-                        && def.is_none_or(|d| !self.program.tables.generated_bodies.contains_key(&d)))
+                        && def
+                            .is_none_or(|d| !self.program.tables.generated_bodies.contains_key(&d)))
                 {
                     let place = receiver.place.as_ref().expect("shallow receiver place");
                     self.task_mut().operands[receiver.operand] = self.cx.world().read(place)?;

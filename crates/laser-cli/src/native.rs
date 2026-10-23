@@ -45,9 +45,13 @@ fn compile(
     };
     let dir = match out_dir {
         Some(d) => Path::new(d).to_path_buf(),
-        None => std::env::temp_dir()
-            .join("laser-native")
-            .join(c.inputs.revision.trim_start_matches("sha256:").get(..16).unwrap_or("program")),
+        None => std::env::temp_dir().join("laser-native").join(
+            c.inputs
+                .revision
+                .trim_start_matches("sha256:")
+                .get(..16)
+                .unwrap_or("program"),
+        ),
     };
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     match laser_native::build(&c.files, tables, emitter, mode, &dir) {
@@ -58,7 +62,9 @@ fn compile(
             r.set("mode", if mode == Mode::Main { "main" } else { "tests" });
             r.set("binary", built.binary.display().to_string());
             r.set("source", built.source.display().to_string());
-            let size = std::fs::metadata(&built.binary).map(|m| m.len()).unwrap_or(0);
+            let size = std::fs::metadata(&built.binary)
+                .map(|m| m.len())
+                .unwrap_or(0);
             r.set("binary_bytes", size as i64);
             let mut phases = Json::object();
             for (name, time) in &built.phases {
@@ -92,7 +98,11 @@ pub(crate) fn build(
     let started = Instant::now();
     let c = load(path)?;
     // A package without `main` builds its test binary instead.
-    let mode = if c.tables.as_ref().is_some_and(has_main) { Mode::Main } else { Mode::Tests };
+    let mode = if c.tables.as_ref().is_some_and(has_main) {
+        Mode::Main
+    } else {
+        Mode::Tests
+    };
     let built = compile(&c, emitter, mode, out_dir, out)?;
     let mut r = record("summary", &c.inputs.revision);
     r.set("command", "build");
@@ -121,8 +131,28 @@ pub(crate) fn test(
         return Ok(1);
     };
     let (mut passed, mut failed) = (0usize, 0usize);
+    let incomplete: Vec<_> = c
+        .files
+        .iter()
+        .flat_map(|f| &f.items)
+        .filter_map(|item| crate::test_support::incomplete(&c, item))
+        .collect();
     for (index, name) in built.tests.iter().enumerate() {
         if filter.is_some_and(|f| !name.contains(f)) {
+            continue;
+        }
+        // Pilot does not run a test with an incomplete closure; neither do we.
+        if let Some(report) = incomplete.iter().find(|r| r.name == *name) {
+            failed += 1;
+            let mut r = record("test", &c.inputs.revision);
+            r.set("name", name.as_str());
+            r.set("status", "incomplete");
+            r.set(
+                "message",
+                report.message.clone().map(Json::from).unwrap_or(Json::Null),
+            );
+            r.set("span", Json::Null);
+            out.emit(r);
             continue;
         }
         let outcome = laser_native::run_test(&built.binary, index);
@@ -163,10 +193,9 @@ pub(crate) fn test(
 
 fn has_main(tables: &laser_sema::Tables) -> bool {
     tables.main.is_some()
-        || tables
-            .defs
-            .iter()
-            .any(|d| d.name == "main" && d.kind == laser_sema::tables::DefKind::Fn && d.span.is_some())
+        || tables.defs.iter().any(|d| {
+            d.name == "main" && d.kind == laser_sema::tables::DefKind::Fn && d.span.is_some()
+        })
 }
 
 #[cfg(test)]
@@ -174,9 +203,14 @@ mod tests {
     use super::*;
 
     fn package(label: &str, files: &[(&str, &str)]) -> std::path::PathBuf {
-        let dir = std::env::temp_dir().join(format!("laser-cli-native-{label}-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("laser-cli-native-{label}-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("package.json"), r#"{"name":"t","laser":{"edition":"2026","profile":"systems"}}"#).unwrap();
+        std::fs::write(
+            dir.join("package.json"),
+            r#"{"name":"t","laser":{"edition":"2026","profile":"systems"}}"#,
+        )
+        .unwrap();
         for (name, text) in files {
             std::fs::write(dir.join(name), text).unwrap();
         }
@@ -184,7 +218,10 @@ mod tests {
     }
 
     fn native(c: &Compilation, emitter: Emitter, mode: Mode, label: &str) -> Built {
-        let dir = std::env::temp_dir().join(format!("laser-cli-native-out-{label}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!(
+            "laser-cli-native-out-{label}-{}",
+            std::process::id()
+        ));
         std::fs::create_dir_all(&dir).unwrap();
         match laser_native::build(&c.files, c.tables.as_ref().unwrap(), emitter, mode, &dir) {
             Ok(b) => b,
@@ -192,103 +229,6 @@ mod tests {
             Err(BuildError::Toolchain(t)) => panic!("{t}"),
         }
     }
-
-    const FAULTS: &str = "fn add(a: i53, b: i53) -> i53 { a + b }\ntest \"ok\" { assert add(1, 2) == 3 }\ntest \"no\" { assert add(1, 2) == 4 }\ntest \"trap\" { let big: i53 = 9007199254740991\n    assert add(big, 1) > 0 }\n";
-
-    const RECORDS: &str = r#"
-value type Point = { x: i53, y: i53 }
-value type Named = { name: string, at: Point, tags: List<string> }
-enum Shape { Dot(Point), Box { lo: Point, hi: Point }, Empty }
-fn area(s: Shape) -> i53 {
-  match s {
-    Shape.Box { lo, hi } => (hi.x - lo.x) * (hi.y - lo.y),
-    Shape.Dot(_) => 0,
-    Shape.Empty => 0,
-  }
-}
-fn make(n: i53) -> Named {
-  Named { tags: ["a", "b"], at: Point { y: n + 1, x: n }, name: "pt" }
-}
-fn shift(inout p: Point, by: i53) {
-  p.x = p.x + by
-  p.y += by
-}
-test "construct and read" {
-  let n = make(5)
-  assert n.at.x == 5 && n.at.y == 6 && n.name == "pt" && n.tags.len() == 2
-  assert make(7).at.y == 8
-}
-test "update, mutate, compare" {
-  let p = Point { x: 1, y: 2 }
-  let q = { ..p, y: 9 }
-  assert q == Point { x: 1, y: 9 } && p != q
-  let mut m = make(1)
-  m.at.x = 40
-  m.tags.push("c")
-  shift(m.at, 2)
-  assert m.at == Point { x: 42, y: 4 } && m.tags.len() == 3
-}
-test "patterns" {
-  let Point { x, y } = Point { x: 3, y: 4 }
-  assert x + y == 7
-  assert area(Shape.Box { hi: Point { x: 4, y: 5 }, lo: Point { x: 1, y: 1 } }) == 12
-  match make(2) {
-    Named { name, at: Point { x: 2, .. }, .. } => { assert name == "pt" },
-    _ => { assert false },
-  }
-}
-test "a trap inside a field initializer" {
-  let big = Point { x: 9007199254740991, y: 0 }
-  let q = { ..big, x: big.x + 1 }
-  assert q.x > 0
-}
-"#;
-
-    const METHODS: &str = r#"
-value type Stack = { items: List<i53>, pushes: i53 }
-
-impl Stack {
-  fn new() -> Stack { Stack { items: List.empty(), pushes: 0 } }
-  fn push(inout self, x: i53) {
-    self.items.push(x)
-    self.pushes += 1
-  }
-  fn len(self) -> size { self.items.len() }
-  fn top(self) -> Option<i53> {
-    if self.items.len() == 0 { None } else { Some(self.items[self.items.len() - 1]) }
-  }
-  fn sum(self) -> i53 {
-    let mut t = 0
-    for x in self.items { t += x }
-    t
-  }
-}
-
-value type Pair = { a: Stack, b: Stack }
-impl Pair {
-  fn len(self) -> size { self.a.len() + self.b.len() }
-}
-
-test "methods" {
-  let mut s = Stack.new()
-  s.push(3)
-  s.push(4)
-  assert s.len() == 2
-  assert s.top() == Some(4)
-  assert s.sum() == 7
-  assert s.pushes == 2
-  let p = Pair { a: s, b: Stack.new() }
-  assert p.len() == 2
-  assert Stack.new().len() == 0
-}
-
-test "method trap" {
-  let mut s = Stack.new()
-  s.push(9007199254740991)
-  s.push(1)
-  assert s.sum() > 0
-}
-"#;
 
     /// Status and failure code per test, the part both executors must agree on.
     fn verdicts(pairs: impl Iterator<Item = (String, String, Option<String>)>) -> Vec<String> {
@@ -299,27 +239,43 @@ test "method trap" {
         out
     }
 
-    // Pilot is the reference executor: native verdicts must equal its.
+    // Pilot is the reference executor: native verdicts must equal its, for
+    // the key encoder and every lockstep program in tests/native.
     #[test]
     fn native_test_verdicts_equal_pilot() {
-        let faults = package("faults", &[("f.lsr", FAULTS)]);
-        let records = package("records", &[("r.lsr", RECORDS)]);
-        let methods = package("methods", &[("m.lsr", METHODS)]);
-        let key_encoder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/key_encoder");
-        for (dir, label) in [
-            (key_encoder, "ke"),
-            (faults, "faults"),
-            (records, "records"),
-            (methods, "methods"),
-        ] {
-            let c = load(dir.to_str().unwrap()).unwrap();
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let mut inputs = vec![root.join("examples/key_encoder")];
+        let mut programs: Vec<_> = std::fs::read_dir(root.join("tests/native"))
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| p.extension().is_some_and(|e| e == "lsr"))
+            .collect();
+        programs.sort();
+        inputs.extend(programs);
+        for input in inputs {
+            let label = input.file_stem().unwrap().to_string_lossy().to_string();
+            let c = load(input.to_str().unwrap()).unwrap();
             assert_eq!(c.errors(), 0, "{label}");
-            let pilot = verdicts(crate::test_support::reports(&c, None, None).into_iter().map(|r| {
-                let code = r.message.as_deref().and_then(|m| m.split(':').next()).map(str::to_string);
-                (r.name, r.status, code.filter(|c| c.starts_with("E_")))
-            }));
+            let pilot = verdicts(
+                crate::test_support::reports(&c, None, None)
+                    .into_iter()
+                    .map(|r| {
+                        let code = r
+                            .message
+                            .as_deref()
+                            .and_then(|m| m.split(':').next())
+                            .map(str::to_string);
+                        (r.name, r.status, code.filter(|c| c.starts_with("E_")))
+                    }),
+            );
+            assert!(!pilot.is_empty(), "{label} has no tests");
             for emitter in [Emitter::C, Emitter::Rust] {
-                let built = native(&c, emitter, Mode::Tests, &format!("{label}-{}", emitter.name()));
+                let built = native(
+                    &c,
+                    emitter,
+                    Mode::Tests,
+                    &format!("{label}-{}", emitter.name()),
+                );
                 let got = verdicts(built.tests.iter().enumerate().map(|(i, name)| {
                     let o = laser_native::run_test(&built.binary, i);
                     (name.clone(), o.status, o.code)
@@ -348,7 +304,12 @@ test "method trap" {
             let built = native(&c, emitter, Mode::Main, &format!("main-{}", emitter.name()));
             let output = std::process::Command::new(&built.binary).output().unwrap();
             assert!(output.status.success());
-            assert_eq!(String::from_utf8_lossy(&output.stdout), pilot.stdout, "{}", emitter.name());
+            assert_eq!(
+                String::from_utf8_lossy(&output.stdout),
+                pilot.stdout,
+                "{}",
+                emitter.name()
+            );
         }
     }
 }

@@ -103,7 +103,13 @@ struct Fx<'a> {
 }
 
 impl<'a> Fx<'a> {
-    fn new(p: &'a Program, types: &'a mut Types, locals: &'a [Local], ret: Option<Ty>, main: bool) -> Self {
+    fn new(
+        p: &'a Program,
+        types: &'a mut Types,
+        locals: &'a [Local],
+        ret: Option<Ty>,
+        main: bool,
+    ) -> Self {
         Fx {
             p,
             types,
@@ -556,7 +562,11 @@ impl<'a> Fx<'a> {
             ExprKind::And(a, b) | ExprKind::Or(a, b) => {
                 let first = self.expr(a).code;
                 let result = self.temp(&Ty::Bool, &first);
-                let guard = if matches!(e.kind, ExprKind::And(..)) { "" } else { "!" };
+                let guard = if matches!(e.kind, ExprKind::And(..)) {
+                    ""
+                } else {
+                    "!"
+                };
                 let _ = writeln!(self.out, "if ({guard}{}) {{", result.code);
                 let name = result.code.clone();
                 self.statement(|s| {
@@ -636,7 +646,10 @@ impl<'a> Fx<'a> {
                     "if ({lo} {test} {hi}) {{\n{t} {last} = {end};\nfor ({t} {i} = {lo};; {i}++) {{"
                 );
                 self.block_into(body, None);
-                let _ = writeln!(self.out, "{cont}: ;\nif ({i} == {last}) break;\n}}\n}}\n{brk}: ;");
+                let _ = writeln!(
+                    self.out,
+                    "{cont}: ;\nif ({i} == {last}) break;\n}}\n}}\n{brk}: ;"
+                );
                 self.frames.pop();
                 plain("0".into())
             }
@@ -650,7 +663,10 @@ impl<'a> Fx<'a> {
                 let src = self.expr(source).code;
                 let (brk, cont) = self.open_loop(label);
                 let i = self.fresh("i");
-                let _ = writeln!(self.out, "for (uint64_t {i} = 0; {i} < {src}.len; {i}++) {{");
+                let _ = writeln!(
+                    self.out,
+                    "for (uint64_t {i} = 0; {i} < {src}.len; {i}++) {{"
+                );
                 self.frames.push(Frame::Scope(vec![]));
                 let mut bound = vec![];
                 let access = format!("{src}.ptr[{i}]");
@@ -699,6 +715,10 @@ impl<'a> Fx<'a> {
                     let unwind = self.unwind(index + 1);
                     let _ = writeln!(self.out, "{{ {unwind} goto {goto}; }}");
                 }
+                plain("0".into())
+            }
+            ExprKind::Trap(code, message) => {
+                let _ = writeln!(self.out, "lsr_trap({code:?}, {message:?});");
                 plain("0".into())
             }
         }
@@ -817,7 +837,10 @@ impl<'a> Fx<'a> {
             }
             Builtin::Print => {
                 let text = self.expr(&args[1]).code;
-                let _ = writeln!(self.out, "fwrite(({text})->ptr, 1, (size_t)({text})->len, stdout);");
+                let _ = writeln!(
+                    self.out,
+                    "fwrite(({text})->ptr, 1, (size_t)({text})->len, stdout);"
+                );
                 plain("0".into())
             }
             Builtin::IntToString => {
@@ -834,6 +857,25 @@ impl<'a> Fx<'a> {
                 let (a, b) = (self.expr(&args[0]).code, self.expr(&args[1]).code);
                 self.temp(result, &format!("lsr_concat({a}, {b})"))
             }
+            Builtin::Int(op) => {
+                let Ty::Int(k) = &args[0].ty else {
+                    unreachable!("integer method on {:?}", args[0].ty)
+                };
+                let a: Vec<_> = args.iter().map(|x| self.expr(x).code).collect();
+                let f = format!("k_{}_{}", k.name(), op.name());
+                if op.checked() {
+                    let r = self.temp(result, "{0}");
+                    let _ = writeln!(
+                        self.out,
+                        "{r}.tag = {f}({}, &{r}.u.v1.f0);",
+                        a.join(", "),
+                        r = r.code
+                    );
+                    r
+                } else {
+                    self.temp(result, &format!("{f}({})", a.join(", ")))
+                }
+            }
         }
     }
 }
@@ -844,4 +886,3 @@ fn is_ref(e: &Expr) -> bool {
         ExprKind::Borrow(_) | ExprKind::BorrowTemp(_) | ExprKind::BorrowMut(_)
     )
 }
-

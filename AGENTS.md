@@ -14,10 +14,11 @@ builds the `laser` executable, which checks, formats, runs, tests, and queries
 Laser programs under Pilot: the subscription slice of LLP 0001 §8.2, the
 2026-10-21 amendments of LLP 0001.018, and LLP 0001.019's composition
 improvements ([LLP 0007](llp/0007-v0-implementation.plan.md) records each
-iteration, its policy decisions P1–P38, and its status).
-A first native path lowers the key encoder's subset, `value` records, and
-methods to C or Rust for the system compiler: `laser test <pkg> --target native --emitter c|rust`, and
-`laser build <pkg> --target native` for a standalone `fn main(caps: Caps)`.
+iteration, its policy decisions P1–P40, and its status).
+A first native path lowers the key encoder's subset, `value` records,
+methods, and contracts to C or Rust for the system compiler: `laser test
+<pkg> --target native --emitter c|rust`, and `laser build <pkg> --target
+native` for a standalone `fn main(caps: Caps)`.
 Build with `cargo build --workspace`; test with `cargo test --workspace`;
 try it with `./target/debug/laser test examples/key_encoder`. Everything outside
 the v0 subset is rejected with `E_UNSUPPORTED`; the specs stay Draft and only

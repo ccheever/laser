@@ -16,21 +16,23 @@ fn checked(sources: &[String]) -> (Vec<File>, Tables) {
 }
 
 fn example(name: &str) -> Vec<String> {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples").join(name);
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../examples")
+        .join(name);
     let mut paths: Vec<_> = std::fs::read_dir(dir)
         .unwrap()
         .map(|e| e.unwrap().path())
         .filter(|p| p.extension().is_some_and(|e| e == "lsr"))
         .collect();
     paths.sort();
-    paths.iter().map(|p| std::fs::read_to_string(p).unwrap()).collect()
+    paths
+        .iter()
+        .map(|p| std::fs::read_to_string(p).unwrap())
+        .collect()
 }
 
 fn scratch(label: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!(
-        "laser-native-{label}-{}",
-        std::process::id()
-    ));
+    let dir = std::env::temp_dir().join(format!("laser-native-{label}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }
@@ -95,7 +97,11 @@ fn faults_report_pilot_codes_under_both_emitters() {
         ("shift", "trap Some(\"E_OVERFLOW\")"),
     ];
     for emitter in [Emitter::C, Emitter::Rust] {
-        let got = outcomes(&[FAULTS.to_string()], emitter, &format!("faults-{}", emitter.name()));
+        let got = outcomes(
+            &[FAULTS.to_string()],
+            emitter,
+            &format!("faults-{}", emitter.name()),
+        );
         let got: Vec<_> = got.iter().map(|(n, o)| (n.as_str(), o.as_str())).collect();
         assert_eq!(got, expected, "{}", emitter.name());
     }

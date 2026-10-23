@@ -111,7 +111,11 @@ impl Program {
     pub fn field_tys(&self, t: &Ty) -> Vec<Ty> {
         match t {
             Ty::Tuple(ts) => ts.clone(),
-            Ty::Record(i) => self.records[*i].fields.iter().map(|(_, t)| t.clone()).collect(),
+            Ty::Record(i) => self.records[*i]
+                .fields
+                .iter()
+                .map(|(_, t)| t.clone())
+                .collect(),
             _ => vec![],
         }
     }
@@ -209,6 +213,8 @@ pub enum ExprKind {
     Return(Option<Box<Expr>>),
     Break(Option<String>),
     Continue(Option<String>),
+    /// Ends the process with Pilot's trap code: a reached hole, a failed contract.
+    Trap(&'static str, &'static str),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -282,4 +288,97 @@ pub enum Builtin {
     IntToString,
     /// (a: ref, b: ref) -> string
     StrConcat,
+    /// An integer method on owned operands; the receiver's kind is the
+    /// first operand's type.
+    Int(IntOp),
+}
+
+/// Pilot's integer library (`numbers.rs`), operand by operand.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum IntOp {
+    /// -> Option<T>; `None` outside the range or on division by zero.
+    CheckedAdd,
+    CheckedSub,
+    CheckedMul,
+    CheckedDiv,
+    /// Clamped to the range.
+    SaturatingAdd,
+    SaturatingSub,
+    /// Modulo the range's width, which for `i53` is 2^54 - 1.
+    WrappingAdd,
+    WrappingSub,
+    WrappingMul,
+    Abs,
+    Min,
+    Max,
+    /// Traps `E_DIVIDE_BY_ZERO` on zero.
+    DivFloor,
+    RemEuclid,
+    /// -> u32, over the value's 64-bit two's-complement form.
+    Popcount,
+    Ctz,
+    Clz,
+}
+
+impl IntOp {
+    pub fn name(self) -> &'static str {
+        match self {
+            IntOp::CheckedAdd => "checked_add",
+            IntOp::CheckedSub => "checked_sub",
+            IntOp::CheckedMul => "checked_mul",
+            IntOp::CheckedDiv => "checked_div",
+            IntOp::SaturatingAdd => "saturating_add",
+            IntOp::SaturatingSub => "saturating_sub",
+            IntOp::WrappingAdd => "wrapping_add",
+            IntOp::WrappingSub => "wrapping_sub",
+            IntOp::WrappingMul => "wrapping_mul",
+            IntOp::Abs => "abs",
+            IntOp::Min => "min",
+            IntOp::Max => "max",
+            IntOp::DivFloor => "div_floor",
+            IntOp::RemEuclid => "rem_euclid",
+            IntOp::Popcount => "popcount",
+            IntOp::Ctz => "ctz",
+            IntOp::Clz => "clz",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<IntOp> {
+        use IntOp::*;
+        [
+            CheckedAdd,
+            CheckedSub,
+            CheckedMul,
+            CheckedDiv,
+            SaturatingAdd,
+            SaturatingSub,
+            WrappingAdd,
+            WrappingSub,
+            WrappingMul,
+            Abs,
+            Min,
+            Max,
+            DivFloor,
+            RemEuclid,
+            Popcount,
+            Ctz,
+            Clz,
+        ]
+        .into_iter()
+        .find(|op| op.name() == name)
+    }
+
+    pub fn arity(self) -> usize {
+        match self {
+            IntOp::Abs | IntOp::Popcount | IntOp::Ctz | IntOp::Clz => 1,
+            _ => 2,
+        }
+    }
+
+    pub fn checked(self) -> bool {
+        matches!(
+            self,
+            IntOp::CheckedAdd | IntOp::CheckedSub | IntOp::CheckedMul | IntOp::CheckedDiv
+        )
+    }
 }

@@ -615,21 +615,25 @@ shaped enum variants, and the methods of non-generic `impl` blocks, with
 receivers passed by the same mode rules as parameters. A lockstep script over
 the 83 positive conformance fixtures compares each fixture that lowers
 against Pilot: test verdicts (status and failure code) in test mode, and exit
-status, trap code, and exact stdout in run mode. All 8 fixtures that lower
+status, trap code, and exact stdout in run mode. All 17 fixtures that lower
 agree under both emitters; `laser-cli`'s `native_test_verdicts_equal_pilot`
-holds the same comparison for the key encoder and record, method, and fault
-programs. `laser test --target native` now reports `trap` where Pilot does.
+holds the same comparison for the key encoder and every program in
+`tests/native/` (records, methods, contracts, the integer and variant
+library, faults). `laser test --target native` now reports `trap` and
+`incomplete` where Pilot does.
 
 | P | Decision |
 |---|---|
 | P37 | A `value` record is a nominal tuple in the IR: fields by declaration position, C structs and Rust tuple structs, with generated or derived structural equality. A literal written out of declaration order holds its values in locals first, so evaluation stays in written order as in Pilot; an update evaluates the base, then assigns each written field. `object` and `frozen` records are refused (`E_UNSUPPORTED`) until reference-counted cells and their access reservations exist natively |
 | P38 | A failed `assert` traps (`E_ASSERT_FAILED`, exit 101) in a standalone program and fails the test in a test binary, which is what Pilot reports in each mode |
+| P39 | Contracts follow Pilot's order: `requires` at entry, then each `old(e)` snapshot, the body, and `ensures` against `result` and the parameters' final values. With `ensures`, the body becomes an inner function so every `return` reaches the exit checks. A reached hole traps `E_HOLE_REACHED`; a test whose closure is incomplete is reported `incomplete` without running, by the same rule Pilot uses (`test_support::incomplete`) |
+| P40 | `Option` and `Result` helpers (`unwrap`, `unwrap_or`, `ok_or`, `ok`, `err`, `is_ok`, `is_err`) lower to the `match` each one is, operands first, so neither emitter implements them. The integer library follows Pilot's `numbers.rs` formulas in both runtimes; wrapping is modulo the range's width, so `i53` wraps modulo 2^54 − 1 |
 
 [observed] Remaining blockers by the number of fixtures they stop:
 `Caps.fake()` and the async host behind it (18), `object` records (about 25
 across six fixture families), generic functions (5), byte-string and other
-literals (5), `view.to_bytes` (4), contracts (3), holes (2), and single
-library functions.
+literals (5), `view.to_bytes` (4), and single library functions, most of
+which take closures.
 
 ## What this displaces and unblocks
 

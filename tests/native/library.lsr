@@ -1,0 +1,73 @@
+// Lockstep: native verdicts must equal Pilot's (laser-cli native.rs).
+fn half(n: i53) -> Result<i53, string> {
+  if n % 2 == 0 { Ok(n / 2) } else { Err("odd") }
+}
+
+test "checked" {
+  assert 9007199254740991.checked_add(1).is_none()
+  assert 5.checked_sub(7) == Some(-2)
+  let a: u8 = 200
+  assert a.checked_add(a).is_none()
+  assert a.checked_mul(1) == Some(200 as u8)
+  assert 7.checked_div(0).is_none()
+  assert (-9007199254740991).checked_mul(2).is_none()
+}
+
+test "saturating and wrapping" {
+  let a: u8 = 250
+  assert a.saturating_add(10) == 255 as u8
+  assert a.saturating_sub(251) == 0 as u8
+  assert a.wrapping_add(10) == 4 as u8
+  assert (3 as u8).wrapping_sub(5) == 254 as u8
+  assert (16 as u8).wrapping_mul(17) == 16 as u8
+  assert 9007199254740991.wrapping_add(1) == -9007199254740991
+  assert (-9007199254740991).wrapping_sub(1) == 9007199254740991
+  assert 9007199254740991.saturating_add(5) == 9007199254740991
+  let m: u64 = 18446744073709551615
+  assert m.wrapping_mul(m) == 1 as u64
+  let i: i64 = -9223372036854775807 - 1
+  assert i.wrapping_sub(1) == 9223372036854775807
+}
+
+test "misc" {
+  assert (-5).abs() == 5
+  assert 3.min(4) == 3 && 3.max(4) == 4
+  assert (-7).div_floor(2) == -4
+  assert (-7).rem_euclid(2) == 1
+  assert 15.popcount() == 4 as u32
+  assert (-1).popcount() == 64 as u32
+  assert 8.ctz() == 3 as u32
+  assert 0.ctz() == 64 as u32
+  assert 1.clz() == 63 as u32
+}
+
+test "abs overflow traps" {
+  let i: i64 = -9223372036854775807 - 1
+  assert i.abs() > 0
+}
+
+test "div_floor by zero traps" {
+  assert 1.div_floor(0) == 0
+}
+
+test "option and result" {
+  assert Some(3).unwrap() == 3
+  let none: Option<string> = None
+  assert none.unwrap_or("d") == "d"
+  assert Some("s").unwrap_or("d") == "s"
+  assert none.ok_or(5) == Err(5)
+  assert half(4).is_ok() && half(3).is_err()
+  assert half(4).ok() == Some(2)
+  assert half(3).err() == Some("odd")
+  assert half(3).ok().is_none()
+  assert half(8).unwrap() == 4
+}
+
+test "unwrap none traps" {
+  let none: Option<i53> = None
+  assert none.unwrap() == 0
+}
+
+test "unwrap err traps" {
+  assert half(3).unwrap() == 0
+}

@@ -21,32 +21,14 @@ pub(crate) fn reports(
             if filter.is_some_and(|f| !test.name.contains(f)) {
                 continue;
             }
-            let def = match tables.res(item.id) {
-                Some(Res::Def(d)) => Some(d),
-                _ => None,
-            };
-            let state =
-                def.and_then(|d| tables.item_states.get(&d).copied().or(tables.def(d).state));
-            let syntax_error = c.parse_diags.items.iter().any(|d| {
-                d.severity == laser_core::Severity::Error
-                    && d.span.file == item.span.file
-                    && d.span.start >= item.span.start
-                    && d.span.start < item.span.end
-            });
-            if syntax_error || state != Some(ItemState::Complete) {
-                reports.push(TestReport {
-                    name: test.name.clone(),
-                    status: "incomplete".into(),
-                    message: Some(
-                        "test closure contains an invalid or incomplete item; see diagnostics"
-                            .into(),
-                    ),
-                    span: Some(item.span),
-                    trace: vec![],
-                });
+            if let Some(report) = incomplete(c, item) {
+                reports.push(report);
                 continue;
             }
-            let files = only_test(&c.files, def.unwrap(), tables);
+            let Some(Res::Def(def)) = tables.res(item.id) else {
+                continue;
+            };
+            let files = only_test(&c.files, def, tables);
             reports.extend(match session {
                 Some(s) => s.test_reports(&files, tables, None),
                 None => laser_pilot::run_tests(&files, tables, None),
@@ -55,6 +37,35 @@ pub(crate) fn reports(
     }
     reports
 }
+/// The report for a test whose closure holds a syntax error or an item that
+/// is not complete, which no executor runs.
+pub(crate) fn incomplete(c: &Compilation, item: &laser_syntax::ast::Item) -> Option<TestReport> {
+    let tables = c.tables.as_ref()?;
+    let ItemKind::Test(test) = &item.kind else {
+        return None;
+    };
+    let def = match tables.res(item.id) {
+        Some(Res::Def(d)) => Some(d),
+        _ => None,
+    };
+    let state = def.and_then(|d| tables.item_states.get(&d).copied().or(tables.def(d).state));
+    let syntax_error = c.parse_diags.items.iter().any(|d| {
+        d.severity == laser_core::Severity::Error
+            && d.span.file == item.span.file
+            && d.span.start >= item.span.start
+            && d.span.start < item.span.end
+    });
+    (syntax_error || state != Some(ItemState::Complete)).then(|| TestReport {
+        name: test.name.clone(),
+        status: "incomplete".into(),
+        message: Some(
+            "test closure contains an invalid or incomplete item; see diagnostics".into(),
+        ),
+        span: Some(item.span),
+        trace: vec![],
+    })
+}
+
 fn only_test(files: &[File], selected: DefId, tables: &laser_sema::Tables) -> Vec<File> {
     let mut files = files.to_vec();
     for file in &mut files {

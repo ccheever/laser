@@ -94,6 +94,56 @@ mod rt {
                 }
                 #[inline] pub fn shl(a: $t, b: $t) -> $t { fit((a as i128) << amount(b)) }
                 #[inline] pub fn shr(a: $t, b: $t) -> $t { fit((a as i128) >> amount(b)) }
+
+                // The integer library, written as Pilot's numbers.rs computes it.
+                const W: i128 = HI - LO + 1;
+                #[inline]
+                fn opt(v: Option<i128>) -> Option<$t> {
+                    v.filter(|v| (LO..=HI).contains(v)).map(|v| v as $t)
+                }
+                #[inline] pub fn checked_add(a: $t, b: $t) -> Option<$t> { opt((a as i128).checked_add(b as i128)) }
+                #[inline] pub fn checked_sub(a: $t, b: $t) -> Option<$t> { opt((a as i128).checked_sub(b as i128)) }
+                #[inline] pub fn checked_mul(a: $t, b: $t) -> Option<$t> { opt((a as i128).checked_mul(b as i128)) }
+                #[inline] pub fn checked_div(a: $t, b: $t) -> Option<$t> { opt((a as i128).checked_div(b as i128)) }
+                #[inline]
+                fn saturate(v: Option<i128>, a: $t, b: $t) -> $t {
+                    let negative = (a as i128) < 0;
+                    let v = v.unwrap_or(if negative ^ ((b as i128) < 0) { i128::MIN } else { i128::MAX });
+                    v.clamp(LO, HI) as $t
+                }
+                #[inline] pub fn saturating_add(a: $t, b: $t) -> $t { saturate((a as i128).checked_add(b as i128), a, b) }
+                #[inline] pub fn saturating_sub(a: $t, b: $t) -> $t { saturate((a as i128).checked_sub(b as i128), a, b) }
+                #[inline]
+                pub fn wrapping_add(a: $t, b: $t) -> $t {
+                    ((((a as i128) - LO).rem_euclid(W) + (b as i128).rem_euclid(W)).rem_euclid(W) + LO) as $t
+                }
+                #[inline]
+                pub fn wrapping_sub(a: $t, b: $t) -> $t {
+                    ((((a as i128) - LO).rem_euclid(W) - (b as i128).rem_euclid(W)).rem_euclid(W) + LO) as $t
+                }
+                #[inline]
+                pub fn wrapping_mul(a: $t, b: $t) -> $t {
+                    let x = (a as i128).rem_euclid(W) as u128;
+                    let y = (b as i128).rem_euclid(W) as u128;
+                    ((((x * y) % W as u128) as i128 - LO).rem_euclid(W) + LO) as $t
+                }
+                #[inline] pub fn abs(a: $t) -> $t { fit((a as i128).abs()) }
+                #[inline] pub fn min(a: $t, b: $t) -> $t { if a < b { a } else { b } }
+                #[inline] pub fn max(a: $t, b: $t) -> $t { if a > b { a } else { b } }
+                #[inline]
+                pub fn div_floor(a: $t, b: $t) -> $t {
+                    if b == 0 { super::trap("E_DIVIDE_BY_ZERO", "division by zero") }
+                    let (a, b) = (a as i128, b as i128);
+                    fit(a / b - i128::from(a % b != 0 && (a < 0) != (b < 0)))
+                }
+                #[inline]
+                pub fn rem_euclid(a: $t, b: $t) -> $t {
+                    if b == 0 { super::trap("E_DIVIDE_BY_ZERO", "division by zero") }
+                    fit((a as i128).rem_euclid(b as i128))
+                }
+                #[inline] pub fn popcount(a: $t) -> u32 { (a as i128 as u64).count_ones() }
+                #[inline] pub fn ctz(a: $t) -> u32 { (a as i128 as u64).trailing_zeros() }
+                #[inline] pub fn clz(a: $t) -> u32 { (a as i128 as u64).leading_zeros() }
             }
         )*};
     }
