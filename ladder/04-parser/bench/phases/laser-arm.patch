@@ -1,0 +1,35 @@
+--- /Users/ccheever/projects/laser-loop/ladder/04-parser/laser/main.lsr	2026-10-23 11:53:43
++++ main.lsr	2026-10-23 15:32:55
+@@ -45,5 +45,20 @@
+   }
+   let dir = caps.fs.read_dir(directory).unwrap()
+   let src = string.from_utf8(dir.read(parts.last().unwrap()).unwrap()).unwrap()
+-  caps.console.print(dump(src).concat("\n"))
++  let phase = caps.env.get("PHASE").unwrap_or("full")
++  if phase == "parse" {
++    let parsed: Result<FnDecl, List<SyntaxError>> = parse_fn(src)
++    caps.console.print(if parsed.is_ok() { "parsed\n" } else { "err\n" })
++  } else if phase == "value" {
++    let parsed: Result<FnDecl, List<SyntaxError>> = parse_fn(src)
++    match parsed {
++      Ok(decl) => {
++        let v = decl_value(decl)
++        caps.console.print("value\n")
++      },
++      Err(errors) => caps.console.print("err\n"),
++    }
++  } else {
++    caps.console.print(dump(src).concat("\n"))
++  }
+ }
+--- /Users/ccheever/projects/laser-loop/ladder/04-parser/laser/parser.lsr	2026-10-23 11:53:43
++++ parser.lsr	2026-10-23 15:33:18
+@@ -965,7 +965,7 @@
+ }
+ 
+ #[id("3294a3348391")]
+-fn decl_value(decl: FnDecl) -> Value {
++pub fn decl_value(decl: FnDecl) -> Value ! {alloc, trap} {
+   let mut params: List<Value> = []
+   let mut scopes: List<Binder> = []
+   for param in decl.params {
