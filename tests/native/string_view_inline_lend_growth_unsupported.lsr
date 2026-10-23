@@ -1,4 +1,4 @@
-// Native: E_UNSUPPORTED list.push with string.view backing
+// Native: E_UNSUPPORTED list.push with buffer view backing
 // Pilot: passed
 fn lend(s: string) -> []u8 @s { s.view() }
 test "a view lent from an inline string survives the list growing" {

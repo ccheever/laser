@@ -171,9 +171,12 @@ struct Lower<'t> {
 #[derive(Default)]
 struct Body {
     locals: Vec<Local>,
+    local_depths: Vec<usize>,
+    depth: usize,
     by_def: HashMap<DefId, LocalId>,
     ret: Option<Ty>,
-    string_view_roots: BTreeSet<LocalId>,
+    buffer_view_roots: BTreeSet<LocalId>,
+    view_backings: HashMap<LocalId, BTreeSet<LocalId>>,
 }
 
 impl<'t> Lower<'t> {
@@ -396,11 +399,17 @@ impl<'t> Lower<'t> {
             decl.name.name.clone()
         };
         let read_scoped = self.read_scoped(&body);
+        let view_origin = self.tables.view_origins.get(&def).map(|origin| {
+            origin
+                .parameter
+                .map_or(0, |i| i + usize::from(decl.self_param.is_some()))
+        });
         let mut function = ir::Function {
             name,
             params,
             locals: body.locals,
             ret,
+            view_origin,
             body: block,
             read_scoped,
         };
@@ -410,7 +419,10 @@ impl<'t> Lower<'t> {
             let mut body = Body {
                 locals: std::mem::take(&mut function.locals),
                 by_def: body.by_def,
-                string_view_roots: body.string_view_roots,
+                buffer_view_roots: body.buffer_view_roots,
+                local_depths: body.local_depths,
+                depth: body.depth,
+                view_backings: body.view_backings,
                 ret: Some(function.ret.clone()),
             };
             let mut stmts = vec![];
@@ -559,6 +571,7 @@ impl<'t> Lower<'t> {
             });
         }
         let ret = inner.ret.clone();
+        let view_origin = inner.view_origin;
         let index = self.fns.len() + self.inner.len();
         self.inner.push(ir::Function {
             name: format!("{}_body", inner.name),
@@ -605,6 +618,7 @@ impl<'t> Lower<'t> {
             read_scoped: self.read_scoped(&body),
             locals: body.locals,
             ret: ret.clone(),
+            view_origin,
             body: ir::Block {
                 stmts,
                 tail: Some(Box::new(Expr {
@@ -628,6 +642,7 @@ impl<'t> Lower<'t> {
     }
 
     fn block(&mut self, b: &mut Body, block: &ast::Block) -> R<ir::Block> {
+        b.depth += 1;
         let mut stmts = vec![];
         let mut tail = None;
         for (i, stmt) in block.stmts.iter().enumerate() {
@@ -636,16 +651,24 @@ impl<'t> Lower<'t> {
                 StmtKind::Expr(e) if last => tail = Some(Box::new(self.expr(b, e)?)),
                 StmtKind::Expr(e) => stmts.push(ir::Stmt::Expr(self.expr(b, e)?)),
                 StmtKind::Let { pat, init, .. } => {
-                    let init = self.expr(b, init)?;
-                    let pat = self.pattern(b, pat, &init.ty.clone(), Hold::Owned)?;
-                    stmts.push(ir::Stmt::Let(pat, init));
+                    let value = self.expr(b, init)?;
+                    let backings = if matches!(value.ty, Ty::View(_)) {
+                        self.view_backings(b, init, b.depth)?
+                    } else {
+                        BTreeSet::new()
+                    };
+                    let pat = self.pattern(b, pat, &value.ty.clone(), Hold::Owned)?;
+                    if let Pat::Bind(local) = &pat {
+                        b.view_backings.insert(*local, backings);
+                    }
+                    stmts.push(ir::Stmt::Let(pat, value));
                 }
                 StmtKind::Assign { target, op, value } => {
                     let place = self.place(b, target)?.ok_or_else(|| Unsupported {
                         span: target.span,
                         what: "assignment to a non-place".into(),
                     })?;
-                    self.refuse_string_view_write(b, target)?;
+                    self.refuse_buffer_view_write(b, target)?;
                     self.stable_receiver(b, &place, target.span)?;
                     // Pilot resolves the object cell before evaluating the
                     // right-hand side; the emitters rebuild the place from the
@@ -674,6 +697,13 @@ impl<'t> Lower<'t> {
                         continue;
                     }
                     let mut rhs = self.expr(b, value)?;
+                    if matches!(place.ty, Ty::View(_)) {
+                        let backings = self.view_backings(b, value, b.local_depths[place.root])?;
+                        b.view_backings
+                            .entry(place.root)
+                            .or_default()
+                            .extend(backings);
+                    }
                     if op.is_none() {
                         self.reuse_concat(b, &place, &mut rhs);
                     }
@@ -702,6 +732,7 @@ impl<'t> Lower<'t> {
                 _ => return refuse(stmt.span, "this statement"),
             }
         }
+        b.depth -= 1;
         Ok(ir::Block { stmts, tail })
     }
 
@@ -771,6 +802,7 @@ impl<'t> Lower<'t> {
 
     /// A local with no source binding, for values the lowering sequences.
     fn temp_local(&self, b: &mut Body, name: &str, ty: Ty) -> LocalId {
+        b.local_depths.push(b.depth);
         b.locals.push(Local {
             name: name.into(),
             ty,
@@ -790,10 +822,10 @@ impl<'t> Lower<'t> {
         } else {
             Use::Clone
         };
-        if use_ == Use::Move && b.string_view_roots.contains(&place.root) {
+        if use_ == Use::Move && b.buffer_view_roots.contains(&place.root) {
             return refuse(
                 e.span,
-                "moving string.view backing: native views cannot retain moved string storage",
+                "moving buffer view backing: native views cannot retain moved buffer storage",
             );
         }
         Ok(Expr {
@@ -911,6 +943,7 @@ impl<'t> Lower<'t> {
                     .is_some_and(|t| laser_sema::is_copyable(self.tables, t))
                 {
                     if !ty.is_scalar()
+                        && !matches!(e.kind, E::Lit(ast::Lit::Str(_)))
                         && self
                             .tables
                             .view_loans
@@ -948,9 +981,9 @@ impl<'t> Lower<'t> {
     }
 
     fn expr(&mut self, b: &mut Body, e: &ast::Expr) -> R<Expr> {
-        self.note_string_view(b, e)?;
+        self.note_buffer_view(b, e)?;
         if matches!(e.kind, E::For { .. } | E::While { .. } | E::Loop { .. }) {
-            self.note_loop_string_views(b, e)?;
+            self.note_loop_buffer_views(b, e)?;
         }
         let ty = self.node_ty(e.id, e.span)?;
         let kind = match &e.kind {
@@ -1274,6 +1307,7 @@ fn trap(code: &'static str, message: &'static str) -> Expr {
 
 fn bind(b: &mut Body, def: DefId, name: &str, ty: Ty, hold: Hold) -> LocalId {
     let id = b.locals.len();
+    b.local_depths.push(b.depth);
     b.locals.push(Local {
         name: name.to_string(),
         ty,

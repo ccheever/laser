@@ -1,4 +1,4 @@
-// Native: E_UNSUPPORTED list.push with string.view backing
+// Native: E_UNSUPPORTED list.push with buffer view backing
 // Pilot: passed
 test "a view of an inline string survives the list growing" {
   let mut ss = [string.from_utf8(b"ab").unwrap(), "x=cd".strip_prefix("x=").unwrap(), (12).to_string()]

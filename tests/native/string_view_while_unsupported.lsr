@@ -1,4 +1,4 @@
-// Native: E_UNSUPPORTED replacing string.view backing
+// Native: E_UNSUPPORTED replacing buffer view backing
 // Pilot: passed
 test "view retained across while iterations" {
   let mut s = "abcdefgh".concat("ijklmnop")

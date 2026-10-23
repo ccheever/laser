@@ -1,4 +1,4 @@
-// Native: E_UNSUPPORTED string.view of temporary string storage
+// Native: E_UNSUPPORTED buffer view of temporary storage
 // Pilot: passed
 test "native refuses a view of a computed temporary" {
   let v = "a".concat("b").view()

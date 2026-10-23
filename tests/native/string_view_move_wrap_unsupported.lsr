@@ -1,4 +1,4 @@
-// Native: E_UNSUPPORTED moving string.view backing
+// Native: E_UNSUPPORTED moving buffer view backing
 // Pilot: passed
 value type Rec = { text: string, xs: List<u8> }
 value type Wrap = { inner: Rec }

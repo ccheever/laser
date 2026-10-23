@@ -1,0 +1,7 @@
+// Native: E_UNSUPPORTED a view outliving its block or iteration backing
+// Pilot: passed
+test "view outlives an owned foreach binding" {
+  let mut v = b"".view()
+  for s in ["abcdefgh".concat("ijklmnop")] { v = s.view() }
+  assert v[0] == 97 as u8
+}

@@ -1,4 +1,4 @@
-// Native: E_UNSUPPORTED replacing string.view backing
+// Native: E_UNSUPPORTED replacing buffer view backing
 // Pilot: passed
 value type Text = { text: string }
 fn header(t: Text) -> []u8 @t { t.text.view() }

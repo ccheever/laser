@@ -1,4 +1,4 @@
-// Native: E_UNSUPPORTED list.push with string.view backing
+// Native: E_UNSUPPORTED list.push with buffer view backing
 // Pilot: passed
 test "grow viewed list" {
   let mut ss = ["a".concat("b")]

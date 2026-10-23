@@ -67,13 +67,19 @@ pub fn emit(p: &Program, main: bool) -> String {
         let params: Vec<_> = f
             .params
             .iter()
-            .map(|l| {
+            .enumerate()
+            .map(|(i, l)| {
                 let local = &f.locals[*l];
-                let t = ty(p, &local.ty);
+                let origin = f.view_origin == Some(i);
+                let lifetime = if origin { "'a " } else { "" };
+                let t = match &local.ty {
+                    Ty::View(t) if origin => format!("&'a [{}]", ty(p, t)),
+                    t => ty(p, t),
+                };
                 match local.hold {
                     Hold::Owned => format!("mut {}: {t}", name(f.locals.as_slice(), *l)),
-                    Hold::Ref => format!("{}: &{t}", name(&f.locals, *l)),
-                    Hold::MutRef => format!("{}: &mut {t}", name(&f.locals, *l)),
+                    Hold::Ref => format!("{}: &{lifetime}{t}", name(&f.locals, *l)),
+                    Hold::MutRef => format!("{}: &{lifetime}mut {t}", name(&f.locals, *l)),
                 }
             })
             .collect();
@@ -83,13 +89,18 @@ pub fn emit(p: &Program, main: bool) -> String {
         } else {
             "let _rs = rt::Release(rt::mark()); let rs = rt::mark(); "
         };
+        // @ref LLP 0001.019#1-zero-copy-apis-a-view-result-with-exactly-one-origin — only the declared origin lends the result
+        let generic = if f.view_origin.is_some() { "<'a>" } else { "" };
+        let ret = match &f.ret {
+            Ty::View(t) if f.view_origin.is_some() => format!("&'a [{}]", ty(p, t)),
+            t => ty(p, t),
+        };
         // Object accesses dereference raw cell pointers.
         let _ = writeln!(
             out,
-            "#[allow(unused_unsafe)]\nfn f_{}({}) -> {} {{ {scope}unsafe {} }}\n",
+            "#[allow(unused_unsafe)]\nfn f_{}{generic}({}) -> {ret} {{ {scope}unsafe {} }}\n",
             f.name,
             params.join(", "),
-            ty(p, &f.ret),
             e.block(&f.body)
         );
     }
@@ -355,10 +366,13 @@ impl Emitter<'_> {
             }
             ExprKind::Borrow(place) => self.access(place, false, Check::Read, |p| format!("&{p}")),
             // @ref LLP 0007#q3-parser-native-performance--2026-10-23 — P51: shared literal arguments need no per-call allocation
-            ExprKind::BorrowTemp(value) if matches!(value.kind, ExprKind::Str(_)) => {
+            ExprKind::BorrowTemp(value)
+                if matches!(value.kind, ExprKind::Str(_) | ExprKind::Bytes(_)) =>
+            {
                 let literal = self.expr(value);
+                let t = ty(self.p, &value.ty);
                 format!(
-                    "{{ static S: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {literal}); &*S }}"
+                    "{{ static S: std::sync::LazyLock<{t}> = std::sync::LazyLock::new(|| {literal}); &*S }}"
                 )
             }
             ExprKind::BorrowTemp(value) => format!("&({})", self.expr(value)),

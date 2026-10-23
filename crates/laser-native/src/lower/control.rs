@@ -123,6 +123,7 @@ impl Lower<'_> {
         };
         let mut lowered = vec![];
         for arm in arms {
+            b.depth += 1;
             let pat = self.pattern(b, &arm.pat, &scrutinee.ty.clone(), hold)?;
             let guard = match &arm.guard {
                 Some(g) => Some(self.expr(b, g)?),
@@ -139,6 +140,7 @@ impl Lower<'_> {
                 };
             }
             lowered.push(ir::Arm { pat, guard, body });
+            b.depth -= 1;
         }
         let _ = e;
         Ok(Expr {
@@ -167,8 +169,10 @@ impl Lower<'_> {
             else {
                 return refuse(pat.span, "an unresolved loop binding");
             };
+            b.depth += 1;
             let local = bind(b, def, &name.name, lo.ty.clone(), Hold::Owned);
             let body = discard(self.block(b, body)?);
+            b.depth -= 1;
             return Ok(Expr {
                 ty: Ty::Unit,
                 kind: ExprKind::ForRange(
@@ -235,8 +239,10 @@ impl Lower<'_> {
             _ => return refuse(iter.span, "iterating this type"),
         };
         let hold = if owned { Hold::Owned } else { Hold::Ref };
+        b.depth += 1;
         let pat = self.pattern(b, pat, &elem, hold)?;
         let body = discard(self.block(b, body)?);
+        b.depth -= 1;
         let _ = e;
         let each = Expr {
             ty: Ty::Unit,

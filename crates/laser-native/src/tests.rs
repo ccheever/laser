@@ -39,11 +39,19 @@ fn scratch(label: &str) -> PathBuf {
 
 fn outcomes(sources: &[String], emitter: Emitter, label: &str) -> Vec<(String, String)> {
     let (files, tables) = checked(sources);
-    let built = match build(&files, &tables, emitter, Mode::Tests, &scratch(label)) {
+    let dir = scratch(label);
+    let built = match build(&files, &tables, emitter, Mode::Tests, &dir) {
         Ok(b) => b,
         Err(BuildError::Unsupported(u)) => panic!("unsupported: {u:?}"),
         Err(BuildError::Toolchain(t)) => panic!("{t}"),
     };
+    if emitter == Emitter::C
+        && sources
+            .iter()
+            .any(|s| s.contains("view") || s.contains("[]"))
+    {
+        assert_c_sanitizers(&built, &dir);
+    }
     (0..built.tests.len())
         .map(|i| {
             let o = run_test(&built.binary, i);
@@ -63,53 +71,6 @@ fn key_encoder_tests_pass_natively_through_rust() {
 fn key_encoder_tests_pass_natively_through_c() {
     for (name, outcome) in outcomes(&example("key_encoder"), Emitter::C, "ke-c") {
         assert_eq!(outcome, "passed None", "{name}");
-    }
-}
-
-// A `bytes.view` points at the buffer's storage. Byte literals therefore
-// stay static, never inline, or the view would dangle once the list holding
-// the literal reallocates (found by review of P51). The Rust emitter cannot
-// compile this program (rustc refuses the borrow across the push), so it is
-// checked through C alone; see the open issue on that refusal.
-const VIEW_ACROSS_REALLOCATION: &str = r#"
-test "a view of a short literal survives the list growing" {
-  let mut bs: List<bytes> = [b"ab"]
-  let v = bs[0].view()
-  bs.push(b"cd")
-  bs.push(b"ef")
-  bs.push(b"gh")
-  bs.push(b"ij")
-  bs.push(b"kl")
-  bs.push(b"mn")
-  bs.push(b"op")
-  bs.push(b"qr")
-  bs.push(b"st")
-  assert v[0] == 97 as u8
-  assert v.len() == 2 as size
-}
-test "pushing onto a list made from a short literal copies it first" {
-  let mut xs = b"ab".to_list()
-  xs.push(99 as u8)
-  assert xs == [97 as u8, 98 as u8, 99 as u8]
-  let mut ys = "cd".bytes().to_list()
-  ys.push(101 as u8)
-  assert ys.len() == 3 as size
-}
-"#;
-
-#[test]
-fn byte_views_survive_reallocation_through_c() {
-    let sources = [VIEW_ACROSS_REALLOCATION.to_string()];
-    let (files, tables) = checked(&sources);
-    let dir = scratch("view-static");
-    let built = match build(&files, &tables, Emitter::C, Mode::Tests, &dir) {
-        Ok(b) => b,
-        Err(BuildError::Unsupported(u)) => panic!("unsupported: {u:?}"),
-        Err(BuildError::Toolchain(t)) => panic!("{t}"),
-    };
-    assert_c_sanitizers(&built, &dir);
-    for i in 0..built.tests.len() {
-        assert_eq!(run_test(&built.binary, i).status, "passed");
     }
 }
 
@@ -156,12 +117,20 @@ fn assert_c_sanitizers(built: &Built, dir: &Path) {
 
 #[test]
 fn c_view_fixtures_agree_under_address_and_undefined_sanitizers() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/native");
-    let mut paths: Vec<_> = std::fs::read_dir(root)
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests");
+    let mut paths: Vec<_> = std::fs::read_dir(root.join("native"))
         .unwrap()
         .map(|e| e.unwrap().path())
         .filter(|p| p.extension().is_some_and(|e| e == "lsr"))
         .collect();
+    for fixture in [
+        "list_slice",
+        "list_slice_bounds",
+        "list_slice_order",
+        "string_views",
+    ] {
+        paths.push(root.join(format!("conformance/collections/{fixture}.lsr")));
+    }
     paths.sort();
     for path in paths {
         let source = std::fs::read_to_string(&path).unwrap();

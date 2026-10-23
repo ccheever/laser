@@ -310,7 +310,7 @@ impl Lower<'_> {
         for (i, (arg, (_, mode, pty))) in args.iter().zip(&sig.params).enumerate() {
             self.refuse_read_scoped(b, arg)?;
             if *mode == ParamMode::Inout {
-                self.refuse_string_view_write(b, arg)?;
+                self.refuse_buffer_view_write(b, arg)?;
             }
             let pty = self.ty(pty, arg.span)?;
             let later: Vec<_> = args[i + 1..].iter().collect();
@@ -352,7 +352,7 @@ impl Lower<'_> {
         let held = self.held.len();
         if let (Some(receiver), Some(mode)) = (receiver, sig.self_mode) {
             if mode == ParamMode::Inout {
-                self.refuse_string_view_write(b, receiver)?;
+                self.refuse_buffer_view_write(b, receiver)?;
             }
             let rty = self.node_ty(receiver.id, receiver.span)?;
             let later: Vec<_> = args.iter().collect();
@@ -362,7 +362,7 @@ impl Lower<'_> {
         }
         for (i, (arg, (_, mode, pty))) in args.iter().zip(&sig.params).enumerate() {
             if *mode == ParamMode::Inout {
-                self.refuse_string_view_write(b, arg)?;
+                self.refuse_buffer_view_write(b, arg)?;
             }
             let pty = self.ty(pty, arg.span)?;
             let later: Vec<_> = args[i + 1..].iter().collect();
@@ -491,16 +491,16 @@ impl Lower<'_> {
         for (i, (operand, hold)) in operands.iter().copied().zip(holds).enumerate() {
             if *hold == Hold::MutRef {
                 if matches!(op, Builtin::ListPush | Builtin::ListExtend)
-                    && self.has_string_view(b, operand)
+                    && self.has_buffer_view(b, operand)
                 {
                     return refuse(
                         operand.span,
                         format!(
-                            "{name} with string.view backing: native cannot borrow across list growth"
+                            "{name} with buffer view backing: native cannot borrow across list growth"
                         ),
                     );
                 }
-                self.refuse_string_view_write(b, operand)?;
+                self.refuse_buffer_view_write(b, operand)?;
             }
             let operand_ty = self.node_ty(operand.id, operand.span)?;
             let value = match hold {

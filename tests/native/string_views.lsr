@@ -26,3 +26,7 @@ test "bytes and views iterate UTF-8 in order" {
   }
   assert n == 1
 }
+test "a lent literal" {
+  let v = lend("abc")
+  assert v[0] == 97 as u8
+}

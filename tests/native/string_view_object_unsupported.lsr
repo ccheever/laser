@@ -1,4 +1,4 @@
-// Native: E_UNSUPPORTED string.view through an object alias
+// Native: E_UNSUPPORTED buffer view through an object alias
 // Pilot: passed
 object type Owner = { text: string }
 test "native refuses views of replaceable aliased string fields" {

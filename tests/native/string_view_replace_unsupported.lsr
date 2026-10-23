@@ -1,4 +1,4 @@
-// Native: E_UNSUPPORTED replacing string.view backing
+// Native: E_UNSUPPORTED replacing buffer view backing
 // Pilot: passed
 fn lend(s: string) -> []u8 @s { s.view() }
 test "native refuses replacing retained string backing" {
