@@ -36,7 +36,7 @@ fn compile(
     c: &Compilation,
     emitter: Emitter,
     mode: Mode,
-    out_dir: Option<&str>,
+    out_dir: Option<&Path>,
     out: &mut Output<'_>,
 ) -> Result<Option<Built>, String> {
     c.diagnostics(out);
@@ -44,7 +44,7 @@ fn compile(
         return Ok(None);
     };
     let dir = match out_dir {
-        Some(d) => Path::new(d).to_path_buf(),
+        Some(d) => d.to_path_buf(),
         None => std::env::temp_dir().join("laser-native").join(
             c.inputs
                 .revision
@@ -97,17 +97,22 @@ pub(crate) fn build(
 ) -> Result<i32, String> {
     let started = Instant::now();
     let c = load(path)?;
-    // A package without `main` builds its test binary instead.
-    let mode = if c.tables.as_ref().is_some_and(has_main) {
-        Mode::Main
+    let root = Path::new(path);
+    let root = enclosing_package(if root.is_dir() {
+        root
     } else {
-        Mode::Tests
-    };
-    let built = compile(&c, emitter, mode, out_dir, out)?;
+        root.parent().unwrap_or(Path::new("."))
+    });
+    let default_dir = root.join("target/native");
+    let dir = out_dir.map(Path::new).unwrap_or(&default_dir);
+    let built = compile(&c, emitter, Mode::Main, Some(dir), out)?;
     let mut r = record("summary", &c.inputs.revision);
     r.set("command", "build");
     r.set("errors", c.errors() as i64);
     r.set("elapsed_ms", started.elapsed().as_millis() as i64);
+    if let Some(built) = &built {
+        r.set("binary", built.binary.display().to_string());
+    }
     out.emit(r);
     Ok(i32::from(built.is_none()))
 }
@@ -191,11 +196,28 @@ pub(crate) fn test(
     Ok(i32::from(failed != 0))
 }
 
-fn has_main(tables: &laser_sema::Tables) -> bool {
-    tables.main.is_some()
-        || tables.defs.iter().any(|d| {
-            d.name == "main" && d.kind == laser_sema::tables::DefKind::Fn && d.span.is_some()
-        })
+/// The nearest directory at or above `start` holding a Laser `package.json`;
+/// `start` itself when there is none (a standalone file outside a package).
+fn enclosing_package(start: &Path) -> std::path::PathBuf {
+    let mut dir = start;
+    loop {
+        if let Ok(text) = std::fs::read_to_string(dir.join("package.json")) {
+            // A Laser package declares a top-level `"laser"` key; a dependency
+            // merely named laser-something does not.
+            let has_laser_key = text
+                .split('"')
+                .collect::<Vec<_>>()
+                .windows(3)
+                .any(|w| w[1] == "laser" && w[2].trim_start().starts_with(':'));
+            if has_laser_key {
+                return dir.to_path_buf();
+            }
+        }
+        match dir.parent() {
+            Some(parent) if parent != dir => dir = parent,
+            _ => return start.to_path_buf(),
+        }
+    }
 }
 
 #[cfg(test)]

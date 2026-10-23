@@ -65,6 +65,13 @@ pub fn build(
 ) -> Result<Built, BuildError> {
     let mut phases = vec![];
     let started = Instant::now();
+    let selected;
+    let files = if mode == Mode::Main {
+        selected = lower::reachable::from_main(files, tables);
+        &selected
+    } else {
+        files
+    };
     let program = lower(files, tables).map_err(BuildError::Unsupported)?;
     if mode == Mode::Main && program.main.is_none() {
         return Err(BuildError::Toolchain(

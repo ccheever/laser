@@ -308,6 +308,11 @@ impl<'a> Checker<'a> {
         self.finish_refinements();
         self.finish_states();
         self.finish_interfaces();
+        self.tables.calls = self
+            .calls
+            .iter()
+            .map(|(owner, edges)| (*owner, edges.iter().map(|edge| edge.callee).collect()))
+            .collect();
         for rule in [
             "types",
             "declared-effects",

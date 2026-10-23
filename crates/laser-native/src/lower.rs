@@ -21,6 +21,7 @@ pub struct Unsupported {
 mod access;
 mod calls;
 mod control;
+pub(super) mod reachable;
 
 use access::{Step, conflicted};
 
