@@ -1,0 +1,6 @@
+name = "laser-semantics"
+defaultTargets = ["Laser"]
+
+[[lean_lib]]
+name = "Laser"
+precompileModules = true

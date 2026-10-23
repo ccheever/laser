@@ -1,0 +1,100 @@
+# Laser stage 0 semantics
+
+This is an independently executable Lean 4 model of the handle-free key
+encoder test slice, extracted from checked Laser source. It is differential
+evidence, not a verified checker, compiler, or proof of program correctness.
+The definitions follow LLP 0001.002 §§4–7, 8.2, 10, 12 and LLP 0001.018
+§§3.8, 3.13; fixtures supply executable boundary cases. Pilot supplies the
+observation format and trap-code vocabulary, not the evaluation algorithm.
+
+```sh
+export PATH="$HOME/.elan/bin:$PATH"
+cd semantics
+lake build
+lake env lean --run Tests.lean
+cd ..
+cargo build -p laser-cli
+mkdir -p semantics/.generated
+./target/debug/laser lean examples/key_encoder -o semantics/.generated/Key.lean
+(cd semantics && lake env lean --run .generated/Key.lean)
+./target/debug/laser verify examples/key_encoder --human
+scripts/verify-corpus.sh > semantics/.generated/corpus.jsonl
+```
+
+`laser lean <pkg>` writes a Lean module to stdout. `-o <new-file.lean>`
+creates a file, refusing to overwrite an existing file. The output imports
+`Laser`, defines `program : Laser.Program`, and provides `main` to print
+verdicts. The source revision and extraction scope are in the module.
+`laser verify <pkg>` incrementally builds the library, emits a temporary module,
+runs it with `lake env lean --run`, runs the same test blocks under Pilot,
+and prints the first differing verdict, or `equal` and the test count.
+A mismatch keeps its module in `.generated/` for reproduction. Lake is found
+in `~/.elan/bin` or on PATH. No external Rust crates or Lean packages are used.
+
+The extraction boundary is **all test blocks and their transitive direct-call
+closure**. Package checking still runs first. Uncalled functions, including a
+benchmark `main` that uses host I/O, are not executed or certified. Packages
+without tests are refused, rather than reported equal on zero observations.
+Run-only conformance fixtures therefore count as refused. An unsupported
+construct in any reachable branch is `E_UNSUPPORTED`, even if the branch
+would not execute. `laser check` and ordinary Pilot execution retain their
+existing supported language; this command does not globally fence them.
+
+The model includes i53/i64/u8/size, checked arithmetic and casts, bool, UTF-8
+strings and immutable bytes, owned lists, tuples, payload enums and ordering,
+Option/Result, strict and short-circuit operators, patterns and guards, lexical
+bindings and assignments, list-index places, if/match, range/list/byte loops,
+return/break/continue, direct functions with inout, propagation, assertions and
+test isolation. Builtins are explicitly allowlisted in `lean_emit.rs`.
+Readonly view parameters are modeled by immutable snapshots under call loans;
+stored views, view results, identity-bearing values, other integer widths,
+floats, function values, closures, contracts, generics on user functions,
+resources, capabilities, async, regions and foreign code are refused.
+No accepted operation dispatches back into Pilot.
+
+Files:
+
+- `Laser/Syntax.lean`: checked AST; declaration identities are resolved by Rust.
+- `Laser/Value.lean`: values, comparison, UTF-8 validation, named trap outcomes.
+- `Laser/Primitives.lean`: independent exact arithmetic and library operations.
+- `Laser/Store.lean`: lexical environments, indexed places, access reservations.
+- `Laser/Eval.lean`: total, fuel-indexed big-step interpreter over that store.
+- `Laser/Observe.lean`: portable per-test JSON verdicts.
+- `Tests.lean`: direct semantic boundary checks, including unknown exhaustion.
+- `DIVERGENCES.md`: unresolved specification/implementation differences.
+
+Portable test records have `kind`, `revision`, `name`, `status`, `code`, and
+`values`. Passed records have no code or values. A failed assertion has
+`E_ASSERT_FAILED` and its predicate value, or its two top-level strict binary
+operand values, evaluated once. Pilot records dedicated positional operand
+snapshots, selected by checked AST node identity at the predicate's evaluation
+depth; recursive occurrences cannot replace an outer operand. These slots are
+independent of its bounded diagnostic subexpression trace. Messages, source spans, resource
+ids, timing, and retirement traces are outside this projection. Capture
+truncation that prevents comparison is an error, never equality. A test
+returning Err fails without assertion values. Unknown fuel exhaustion and
+invalid embeddings cannot count equal. The default limits are 10 million
+expression steps, one million recursive fuel, and 128 function frames; these
+are model execution bounds, not a termination theorem or portable resource
+contract. Pilot bounds assertion inspection; the semantics exposes full values.
+Truncation that prevents operand comparison cannot establish equality.
+
+`verify-corpus.sh` is for the async lane, separate from `npm run check`. Its
+JSONL log records HEAD, a dirty-worktree flag, per-package source revisions,
+refusal reasons, the first mismatch and counts. A dirty run is evidence for the
+working tree, not for an uncreated commit: the orchestrator must rerun it after
+committing to attach clean evidence to that commit. It counts packages/fixtures
+as embedded/refused/equal/divergent and separately counts equal test verdicts.
+The script exits nonzero for divergences, unknown runs, or harness errors.
+
+Round 2 regression programs live in `corpus/`. `assertion_occurrences.lsr`,
+`indexed_iterator.lsr`, and `remainder_min.lsr` agree with Pilot, including
+failed assertions and the overflowing quotient. `inferred_view.lsr` is refused
+with `E_UNSUPPORTED` naming the stored view; inferred binding types and function
+results are searched recursively. `nested_view_binding.lsr` and
+`nested_view_result.lsr` retain the checker's aggregate-view refusals.
+`owned_slice.lsr` covers the review's `xs.slice(0, 1)` spelling: in this branch
+it returns an owned `List<T>` and agrees; `xs[0..1]` is the inferred-view case.
+`frame_budget.lsr` and `finite_frame_budget.lsr` produce model `unknown` against
+Pilot's stack trap and pass respectively. No specification-defined language
+stack trap is modeled by this slice.

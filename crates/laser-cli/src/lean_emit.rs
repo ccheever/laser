@@ -1,0 +1,616 @@
+//! Checked test-closure extraction. No evaluation or Pilot lowering is shared.
+//! @ref LLP 0002#a1-an-executable-model — unsupported extraction must be explicit
+use laser_core::{NodeId, Span};
+use laser_sema::{DefId, DefKind, Res, Tables, Ty, types::IntKind};
+use laser_syntax::ast::*;
+use std::collections::{BTreeMap, BTreeSet};
+
+type Result<T> = std::result::Result<T, Refusal>;
+#[derive(Debug)]
+pub(crate) struct Refusal {
+    pub span: Span,
+    pub message: String,
+}
+fn refuse<T>(span: Span, what: impl Into<String>) -> Result<T> {
+    Err(Refusal {
+        span,
+        message: what.into(),
+    })
+}
+/// Lean string literals have different escapes from JSON (notably NUL).
+pub(crate) fn string(s: &str) -> String {
+    let mut out = String::from("\"");
+    for c in s.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if c.is_control() => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+fn list(xs: impl IntoIterator<Item = String>) -> String {
+    format!("[{}]", xs.into_iter().collect::<Vec<_>>().join(", "))
+}
+fn op(o: BinOp) -> &'static str {
+    match o {
+        BinOp::Add => "add",
+        BinOp::Sub => "sub",
+        BinOp::Mul => "mul",
+        BinOp::Div => "div",
+        BinOp::Rem => "rem",
+        BinOp::Eq => "eq",
+        BinOp::Ne => "ne",
+        BinOp::Lt => "lt",
+        BinOp::Le => "le",
+        BinOp::Gt => "gt",
+        BinOp::Ge => "ge",
+        BinOp::And => "and",
+        BinOp::Or => "or",
+        BinOp::BitAnd => "bitAnd",
+        BinOp::BitOr => "bitOr",
+        BinOp::BitXor => "bitXor",
+        BinOp::Shl => "shl",
+        BinOp::Shr => "shr",
+    }
+}
+fn contains_view(ty: &Ty) -> bool {
+    match ty {
+        Ty::View { .. } => true,
+        Ty::Tuple(ts) | Ty::Adt { args: ts, .. } => ts.iter().any(contains_view),
+        Ty::Array(_, t) | Ty::Region { inner: t, .. } => contains_view(t),
+        Ty::Fn { params, ret, .. } => params.iter().any(contains_view) || contains_view(ret),
+        _ => false,
+    }
+}
+struct Emitter<'a> {
+    tables: &'a Tables,
+    pending: BTreeSet<DefId>,
+}
+impl Emitter<'_> {
+    fn def(&self, id: NodeId, span: Span) -> Result<DefId> {
+        match self.tables.res(id) {
+            Some(Res::Def(d) | Res::SelfValue(d)) => Ok(d),
+            _ => refuse(span, "unresolved declaration in checked embedding"),
+        }
+    }
+    fn int_kind(&self, ty: &Ty, span: Span) -> Result<&'static str> {
+        match ty {
+            Ty::Int(IntKind::I53) => Ok("i53"),
+            Ty::Int(IntKind::I64) => Ok("i64"),
+            Ty::Int(IntKind::U8) => Ok("u8"),
+            Ty::Int(IntKind::Size) => Ok("size"),
+            _ => refuse(span, "stage 0 integers are i53, i64, u8, and size"),
+        }
+    }
+    fn ty(&self, ty: &Ty, span: Span) -> Result<()> {
+        match ty {
+            Ty::Int(_) => self.int_kind(ty, span).map(|_| ()),
+            Ty::Bool | Ty::Str | Ty::Bytes | Ty::Unit | Ty::Never => Ok(()),
+            Ty::Tuple(ts) => ts.iter().try_for_each(|t| self.ty(t, span)),
+            Ty::View {
+                mutable: false,
+                elem,
+            } => self.ty(elem, span),
+            Ty::Adt { def, args } => {
+                let info = self.tables.def(*def);
+                if matches!(
+                    info.name.as_str(),
+                    "List" | "Option" | "Result" | "Range" | "Utf8Error"
+                ) && info.span.is_none()
+                    || info.kind == DefKind::Enum
+                {
+                    for arg in args {
+                        self.ty(arg, span)?;
+                    }
+                    if info.kind == DefKind::Enum && info.span.is_some() {
+                        // Recursively inspecting payloads would loop on recursive enums;
+                        // concrete constructors and patterns check the reached payloads.
+                        if self.tables.generics.get(def).is_some_and(|g| !g.is_empty()) {
+                            return refuse(span, "generic user enums");
+                        }
+                    }
+                    Ok(())
+                } else {
+                    refuse(span, format!("type `{}` is outside stage 0", info.name))
+                }
+            }
+            _ => refuse(span, format!("type outside stage 0: {ty:?}")),
+        }
+    }
+    fn literal(&self, l: &Lit, ty: &Ty, span: Span) -> Result<String> {
+        Ok(match l {
+            Lit::Int(n) => format!("(.int .{} {n})", self.int_kind(ty, span)?),
+            Lit::Bool(b) => format!("(.bool {b})"),
+            Lit::Str(s) => format!("(.str {})", list(s.bytes().map(|b| b.to_string()))),
+            Lit::Bytes(bs) => format!("(.bytes {})", list(bs.iter().map(|b| b.to_string()))),
+            Lit::Unit => ".unit".into(),
+            _ => return refuse(span, "floating point literal"),
+        })
+    }
+    fn variant(&self, def: DefId, span: Span) -> Result<(String, usize, String)> {
+        let info = self.tables.def(def);
+        let Some(parent) = info.parent else {
+            return refuse(span, "variant without family");
+        };
+        let family = self.tables.def(parent);
+        let variants = self.tables.variants.get(&parent).ok_or_else(|| Refusal {
+            span,
+            message: "variant family has no cases".into(),
+        })?;
+        let ordinal = variants
+            .iter()
+            .position(|(d, _)| *d == def)
+            .ok_or_else(|| Refusal {
+                span,
+                message: "unknown variant ordinal".into(),
+            })?;
+        // Builtin Option's declaration is Some, None; canonical semantic tags
+        // are independent of that declaration order. User enum Ord uses it.
+        let tag = match (family.name.as_str(), info.name.as_str()) {
+            ("Option", "None") => 0,
+            ("Option", "Some") => 1,
+            ("Result", "Ok") => 0,
+            ("Result", "Err") => 1,
+            _ => ordinal,
+        };
+        let name = if family.span.is_none() {
+            info.name.clone()
+        } else {
+            format!("{}.{}", family.name, info.name)
+        };
+        let family = if family.span.is_none() {
+            family.name.clone()
+        } else {
+            format!("enum:{}", parent.0)
+        };
+        Ok((family, tag, name))
+    }
+    fn pattern(&mut self, pat: &Pattern) -> Result<String> {
+        let ty = self.tables.ty(pat.id).unwrap_or(&Ty::Unit);
+        self.ty(ty, pat.span)?;
+        Ok(match &pat.kind {
+            PatternKind::Wild => ".wild".into(),
+            PatternKind::Binding { name, sub } => {
+                let d = self
+                    .def(name.id, name.span)
+                    .or_else(|_| self.def(pat.id, pat.span))?;
+                let sub = sub
+                    .as_ref()
+                    .map(|p| self.pattern(p))
+                    .transpose()?
+                    .unwrap_or_else(|| ".wild".into());
+                format!("(.bind {} {sub})", d.0)
+            }
+            PatternKind::Lit(l) => format!("(.lit {})", self.literal(l, ty, pat.span)?),
+            PatternKind::NegativeInt(n) => {
+                format!("(.lit (.int .{} (-{n})))", self.int_kind(ty, pat.span)?)
+            }
+            PatternKind::Range { lo, hi, inclusive } => {
+                format!("(.range ({lo}) ({hi}) {inclusive})")
+            }
+            PatternKind::Tuple(ps) => {
+                let ps = ps
+                    .iter()
+                    .map(|p| self.pattern(p))
+                    .collect::<Result<Vec<_>>>()?;
+                format!("(.tuple {})", list(ps))
+            }
+            PatternKind::Path(path) | PatternKind::TupleStruct { path, .. } => {
+                let d = self
+                    .def(path.id, path.span)
+                    .or_else(|_| self.def(pat.id, pat.span))?;
+                let (fam, tag, _) = self.variant(d, pat.span)?;
+                let fields = match &pat.kind {
+                    PatternKind::TupleStruct { fields, .. } => fields.as_slice(),
+                    _ => &[],
+                };
+                let fields = fields
+                    .iter()
+                    .map(|p| self.pattern(p))
+                    .collect::<Result<Vec<_>>>()?;
+                format!("(.variant {} {tag} {})", string(&fam), list(fields))
+            }
+            _ => return refuse(pat.span, "record pattern"),
+        })
+    }
+    fn block(&mut self, b: &Block) -> Result<String> {
+        let mut es = Vec::new();
+        for s in &b.stmts {
+            es.push(match &s.kind {
+                StmtKind::Let { pat, init, .. } => {
+                    if [pat.id, init.id]
+                        .iter()
+                        .any(|id| self.tables.ty(*id).is_some_and(contains_view))
+                    {
+                        return refuse(s.span, "stored view binding");
+                    }
+                    format!("(.bind {} {})", self.pattern(pat)?, self.expr(init)?)
+                }
+                StmtKind::Assign {
+                    target,
+                    op: o,
+                    value,
+                } => {
+                    self.place(target)?;
+                    format!(
+                        "(.assign {} {} {})",
+                        self.expr(target)?,
+                        o.map(|o| format!("(some .{})", op(o)))
+                            .unwrap_or_else(|| "none".into()),
+                        self.expr(value)?
+                    )
+                }
+                StmtKind::Assert { cond, message } => {
+                    let msg = message
+                        .as_ref()
+                        .map(|e| self.expr(e))
+                        .transpose()?
+                        .map(|s| format!("(some {s})"))
+                        .unwrap_or_else(|| "none".into());
+                    format!("(.assert {} {msg})", self.expr(cond)?)
+                }
+                StmtKind::Expr(e) => self.expr(e)?,
+                _ => return refuse(s.span, "resource, region, or authority statement"),
+            });
+        }
+        Ok(format!("(.block {})", list(es)))
+    }
+    fn place(&self, e: &Expr) -> Result<()> {
+        match &e.kind {
+            ExprKind::Path(path) => {
+                let d = self
+                    .def(e.id, e.span)
+                    .or_else(|_| self.def(path.id, path.span))?;
+                if matches!(self.tables.def(d).kind, DefKind::Local | DefKind::Param) {
+                    Ok(())
+                } else {
+                    refuse(e.span, "nonlocal place")
+                }
+            }
+            ExprKind::Index { base, .. } => self.place(base),
+            _ => refuse(e.span, "stage 0 place must be a local or list index"),
+        }
+    }
+    fn apply(&mut self, def: DefId, args: &[&Expr], span: Span) -> Result<String> {
+        let info = self.tables.def(def);
+        if info.kind == DefKind::Variant {
+            let (fam, tag, name) = self.variant(def, span)?;
+            let args = args
+                .iter()
+                .map(|a| self.expr(a))
+                .collect::<Result<Vec<_>>>()?;
+            return Ok(format!(
+                "(.variant {} {tag} {} {})",
+                string(&fam),
+                string(&name),
+                list(args)
+            ));
+        }
+        if let Some(builtin) = info.builtin.as_deref() {
+            let builtin = match builtin {
+                "view.len" => "list.len",
+                "view.is_empty" => "list.is_empty",
+                "view.get" => "list.get",
+                "view.to_list" => "list.to_list",
+                "derive.clone" | "list.clone" | "string.clone" | "bytes.clone" => "clone",
+                b => b,
+            };
+            if !supported(builtin) {
+                return refuse(span, format!("library operation `{builtin}`"));
+            }
+            if builtin == "list.push" {
+                self.place(args[0])?;
+            }
+            let args = args
+                .iter()
+                .map(|a| self.expr(a))
+                .collect::<Result<Vec<_>>>()?;
+            return Ok(format!("(.builtin {} {})", string(builtin), list(args)));
+        }
+        if info.kind != DefKind::Fn {
+            return refuse(span, "indirect function call");
+        }
+        if let Some(sig) = self.tables.fn_sigs.get(&def) {
+            for ((_, mode, _), arg) in sig.params.iter().zip(args) {
+                if *mode == ParamMode::Inout {
+                    self.place(arg)?;
+                }
+            }
+        }
+        self.pending.insert(def);
+        let args = args
+            .iter()
+            .map(|a| self.expr(a))
+            .collect::<Result<Vec<_>>>()?;
+        Ok(format!("(.call {} {})", def.0, list(args)))
+    }
+    fn expr(&mut self, e: &Expr) -> Result<String> {
+        let ty = self.tables.ty(e.id).ok_or_else(|| Refusal {
+            span: e.span,
+            message: "missing checked expression type".into(),
+        })?;
+        // Callee paths carry function types and are handled by apply, never expr.
+        self.ty(ty, e.span)?;
+        Ok(match &e.kind {
+            ExprKind::Lit(l) => format!("(.lit {})", self.literal(l, ty, e.span)?),
+            ExprKind::Path(path) => {
+                let d = self
+                    .def(e.id, e.span)
+                    .or_else(|_| self.def(path.id, path.span))?;
+                match self.tables.def(d).kind {
+                    DefKind::Local | DefKind::Param => format!("(.var {})", d.0),
+                    DefKind::Variant => self.apply(d, &[], e.span)?,
+                    _ => return refuse(e.span, "constant or first-class function value"),
+                }
+            }
+            ExprKind::Tuple(es) | ExprKind::List(es) => {
+                let kind = if matches!(e.kind, ExprKind::Tuple(_)) {
+                    "tuple"
+                } else {
+                    "list"
+                };
+                let args = es
+                    .iter()
+                    .map(|e| self.expr(e))
+                    .collect::<Result<Vec<_>>>()?;
+                format!("(.{kind} {})", list(args))
+            }
+            ExprKind::Call { callee, args } => {
+                let d = self
+                    .def(callee.id, callee.span)
+                    .or_else(|_| match &callee.kind {
+                        ExprKind::Path(p) => self.def(p.id, p.span),
+                        _ => refuse(callee.span, "indirect call"),
+                    })?;
+                self.apply(d, &args.iter().collect::<Vec<_>>(), e.span)?
+            }
+            ExprKind::MethodCall { receiver, args, .. } => {
+                let m = self.tables.methods.get(&e.id).ok_or_else(|| Refusal {
+                    span: e.span,
+                    message: "method resolution missing".into(),
+                })?;
+                if m.frozen_depth != 0 {
+                    return refuse(e.span, "frozen receiver");
+                }
+                let args = m
+                    .self_mode
+                    .map(|_| receiver.as_ref())
+                    .into_iter()
+                    .chain(args.iter())
+                    .collect::<Vec<_>>();
+                self.apply(m.fn_def, &args, e.span)?
+            }
+            ExprKind::Index { base, index } => {
+                format!("(.index {} {})", self.expr(base)?, self.expr(index)?)
+            }
+            ExprKind::Unary {
+                op: UnOp::Neg,
+                expr,
+            } if matches!(expr.kind, ExprKind::Lit(Lit::Int(_))) => {
+                let ExprKind::Lit(Lit::Int(n)) = expr.kind else {
+                    unreachable!()
+                };
+                format!("(.lit (.int .{} (-{n})))", self.int_kind(ty, e.span)?)
+            }
+            ExprKind::Unary { op, expr } => format!(
+                "(.{} {})",
+                if *op == UnOp::Neg { "neg" } else { "not" },
+                self.expr(expr)?
+            ),
+            ExprKind::Binary { op: o, lhs, rhs } => format!(
+                "(.binary .{} {} {})",
+                op(*o),
+                self.expr(lhs)?,
+                self.expr(rhs)?
+            ),
+            ExprKind::Cast { expr, .. } => format!(
+                "(.cast .{} {})",
+                self.int_kind(ty, e.span)?,
+                self.expr(expr)?
+            ),
+            ExprKind::Range { lo, hi, inclusive } => {
+                format!("(.range {} {} {inclusive})", self.expr(lo)?, self.expr(hi)?)
+            }
+            ExprKind::Block(b) => self.block(b)?,
+            ExprKind::If { cond, then, else_ } => format!(
+                "(.ifE {} {} {})",
+                self.expr(cond)?,
+                self.block(then)?,
+                else_
+                    .as_ref()
+                    .map(|e| self.expr(e))
+                    .transpose()?
+                    .unwrap_or_else(|| "(.lit .unit)".into())
+            ),
+            ExprKind::Match { scrutinee, arms } => {
+                let value = self.expr(scrutinee)?;
+                let arms = arms
+                    .iter()
+                    .map(|a| {
+                        let pat = self.pattern(&a.pat)?;
+                        let guard = a
+                            .guard
+                            .as_ref()
+                            .map(|e| self.expr(e))
+                            .transpose()?
+                            .map(|e| format!("(some {e})"))
+                            .unwrap_or_else(|| "none".into());
+                        Ok(format!("({pat}, {guard}, {})", self.expr(&a.body)?))
+                    })
+                    .collect::<Result<Vec<_>>>()?;
+                format!("(.matchE {value} {})", list(arms))
+            }
+            ExprKind::For {
+                label: None,
+                pat,
+                iter,
+                body,
+            } => format!(
+                "(.forE {} {} {})",
+                self.pattern(pat)?,
+                self.expr(iter)?,
+                self.block(body)?
+            ),
+            ExprKind::While {
+                label: None,
+                cond,
+                body,
+            } => format!("(.whileE {} {})", self.expr(cond)?, self.block(body)?),
+            ExprKind::Loop { label: None, body } => format!("(.loop {})", self.block(body)?),
+            ExprKind::Return(value) | ExprKind::Break { label: None, value } => {
+                let kind = if matches!(e.kind, ExprKind::Return(_)) {
+                    "ret"
+                } else {
+                    "breakE"
+                };
+                let v = value
+                    .as_ref()
+                    .map(|e| self.expr(e))
+                    .transpose()?
+                    .unwrap_or_else(|| "(.lit .unit)".into());
+                format!("(.{kind} {v})")
+            }
+            ExprKind::Continue { label: None } => ".continueE".into(),
+            ExprKind::Try(e) => format!("(.tryE {})", self.expr(e)?),
+            _ => {
+                return refuse(
+                    e.span,
+                    "expression outside stage 0 (records, closures, async, labels, or foreign code)",
+                );
+            }
+        })
+    }
+}
+fn supported(name: &str) -> bool {
+    matches!(
+        name,
+        "clone"
+            | "list.empty"
+            | "list.push"
+            | "list.len"
+            | "list.is_empty"
+            | "list.get"
+            | "list.slice"
+            | "list.to_list"
+            | "string.bytes"
+            | "string.byte_len"
+            | "string.scalar_len"
+            | "string.from_utf8"
+            | "bytes.from_list"
+            | "bytes.to_list"
+            | "bytes.len"
+            | "bytes.is_empty"
+            | "bytes.slice"
+            | "option.is_some"
+            | "option.is_none"
+            | "option.unwrap"
+            | "option.unwrap_or"
+            | "option.ok_or"
+            | "result.is_ok"
+            | "result.is_err"
+            | "result.unwrap"
+            | "result.unwrap_or"
+            | "result.ok"
+            | "result.err"
+            | "int.to_string"
+            | "bool.to_string"
+            | "int.abs"
+            | "int.min"
+            | "int.max"
+            | "int.div_floor"
+            | "int.rem_euclid"
+            | "int.checked_add"
+            | "int.checked_sub"
+            | "int.checked_mul"
+            | "int.checked_div"
+            | "int.wrapping_add"
+            | "int.wrapping_sub"
+            | "int.wrapping_mul"
+            | "int.saturating_add"
+            | "int.saturating_sub"
+            | "unreachable"
+    )
+}
+
+pub(crate) fn emit(files: &[File], tables: &Tables, revision: &str) -> Result<String> {
+    let mut e = Emitter {
+        tables,
+        pending: BTreeSet::new(),
+    };
+    let mut functions = BTreeMap::new();
+    let mut tests = Vec::new();
+    for f in files {
+        for item in &f.items {
+            match &item.kind {
+                ItemKind::Fn(fun) => {
+                    functions.insert(e.def(item.id, item.span)?, (item, fun));
+                }
+                ItemKind::Test(t) => {
+                    tests.push(format!("⟨{}, {}⟩", string(&t.name), e.block(&t.body)?))
+                }
+                _ => (),
+            }
+        }
+    }
+    if tests.is_empty() {
+        return refuse(
+            files[0].span,
+            "stage 0 embeds test closures; package has no test blocks",
+        );
+    }
+    let mut done = BTreeSet::new();
+    let mut defs = Vec::new();
+    while let Some(d) = e.pending.pop_first() {
+        if !done.insert(d) {
+            continue;
+        }
+        let (item, f) = functions.get(&d).ok_or_else(|| Refusal {
+            span: files[0].span,
+            message: "reachable user method or generated body".into(),
+        })?;
+        if f.is_async
+            || !f.generics.is_empty()
+            || f.self_param.is_some()
+            || !f.uses.is_empty()
+            || !f.requires.is_empty()
+            || !f.ensures.is_empty()
+        {
+            return refuse(
+                item.span,
+                "async, generic, authority, method, or contracted function",
+            );
+        }
+        let sig = &tables.fn_sigs[&d];
+        if contains_view(&sig.ret) {
+            return refuse(item.span, "view results require retained backing semantics");
+        }
+        e.ty(&sig.ret, item.span)?;
+        let mut params = Vec::new();
+        for (id, mode, ty) in &sig.params {
+            e.ty(ty, item.span)?;
+            params.push(format!(
+                "({}, {}, {})",
+                id.0,
+                *mode == ParamMode::Inout,
+                matches!(mode, ParamMode::Default | ParamMode::Read)
+                    && !laser_sema::is_copyable(tables, ty)
+            ));
+        }
+        let FnBody::Block(body) = &f.body else {
+            return refuse(item.span, "hole or foreign function");
+        };
+        defs.push(format!("⟨{}, {}, {}⟩", d.0, list(params), e.block(body)?));
+    }
+    Ok(format!(
+        "import Laser\nopen Laser\n\n-- Checked source revision: {revision}\n-- Scope: every test block and its transitive direct-call closure; main is not run.\nset_option maxRecDepth 100000\nset_option maxHeartbeats 0\n\ndef program : Laser.Program :=\n  ⟨{}, {}⟩\n\ndef main : IO Unit := Laser.Observe.print program {}\n",
+        list(defs),
+        list(tests),
+        string(revision)
+    ))
+}

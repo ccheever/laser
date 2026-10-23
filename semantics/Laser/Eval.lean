@@ -1,0 +1,241 @@
+import Laser.Store
+namespace Laser
+
+-- @ref LLP 0001.002#82-parameter-passing — inout denotes the caller's place
+-- @ref LLP 0001.002#10-errors-assertions-and-traps — failures abort the test instance
+-- The Nat argument makes the interpreter total. Budget exhaustion is unknown,
+-- never a language trap or a successful differential result.
+mutual
+ def eval : Nat → Program → Expr → EvalM Value
+  | 0, _, _ => throw (.unknown "evaluation depth exhausted")
+  | fuel + 1, p, e => do
+    tick
+    match e with
+    | .lit l => liftResult (literal l)
+    | .var id => readPlace (← lookup id)
+    | .tuple es => return .tuple (← evalItems fuel p es)
+    | .list es => return .list (← evalItems fuel p es)
+    | .variant fam tag name es => return .variant fam tag name (← evalItems fuel p es)
+    | .index a i =>
+      let v ← eval fuel p a
+      let n ← liftResult (← eval fuel p i).asNat
+      match v with
+      | .bytes bs =>
+        let b ← liftResult ((bs[n]?).toExcept (.trap .indexOutOfRange))
+        return .int .u8 b
+      | _ => liftResult (atIndices v [n])
+    | .neg e =>
+      match ← eval fuel p e with
+      | .int k n => liftResult (checked k (-n))
+      | _ => throw (.invalid "negation")
+    | .not e => return .bool (!(← liftResult (← eval fuel p e).asBool))
+    | .binary .and a b =>
+      if ← liftResult (← eval fuel p a).asBool then eval fuel p b else pure (.bool false)
+    | .binary .or a b =>
+      if ← liftResult (← eval fuel p a).asBool then pure (.bool true) else eval fuel p b
+    | .binary op a b =>
+      let x ← eval fuel p a
+      let y ← eval fuel p b
+      liftResult (binary op x y)
+    | .cast k e =>
+      match ← eval fuel p e with
+      | .int _ n => liftResult (checked k n)
+      | _ => throw (.invalid "cast")
+    | .range a b inc =>
+      let x ← eval fuel p a
+      let y ← eval fuel p b
+      match x, y with
+      | .int k lo, .int _ hi => return .range k lo hi inc
+      | _, _ => throw (.invalid "range")
+    | .block es => withScope (evalBlock fuel p es)
+    | .bind pat e =>
+      let v ← eval fuel p e
+      let bs ← liftResult ((bindings pat v).toExcept (.invalid "binding pattern"))
+      install bs
+      return .unit
+    | .assign target op e =>
+      let place ← evalPlace fuel p target
+      checkWrite place
+      let before ← readPlace place
+      let v ← eval fuel p e
+      let v ← match op with | .none => pure v | .some o => liftResult (binary o before v)
+      writePlace place v
+      return .unit
+    | .assert cond message =>
+      let (v, values) ← match cond with
+        | .binary op a b => do
+          if op == .and || op == .or then
+            let v ← eval fuel p cond
+            pure (v, [v])
+          else
+            let x ← eval fuel p a
+            let y ← eval fuel p b
+            let v ← liftResult (binary op x y)
+            pure (v, [x, y])
+        | _ => do let v ← eval fuel p cond; pure (v, [v])
+      if ← liftResult v.asBool then return .unit
+      -- An assertion's message is evaluated only on failure.
+      if let .some m := message then let _ ← eval fuel p m; pure ()
+      throw (.failed values)
+    | .ifE cond yes no =>
+      if ← liftResult (← eval fuel p cond).asBool then eval fuel p yes else eval fuel p no
+    | .matchE e arms => evalArms fuel p (← eval fuel p e) arms
+    | .whileE cond body => evalWhile fuel p cond body
+    | .loop body => evalWhile fuel p (.lit (.bool true)) body
+    | .forE pat iter body =>
+      let (v, place?) ← match iter with
+        | .var _ | .index _ _ => do
+          let place ← evalPlace fuel p iter
+          pure (← readPlace place, Option.some place)
+        | _ => do pure (← eval fuel p iter, Option.none)
+      let oldLoans := (← get).loans
+      -- Reuse the evaluated place: index expressions may have effects.
+      if let .some place := place? then
+        modify fun s => { s with loans := ⟨place, s.owner, true, false⟩ :: s.loans }
+      try
+        let result ← match v with
+          | .list vs => evalFor fuel p pat body vs
+          | .bytes bs => evalFor fuel p pat body (bs.map (fun b => .int .u8 (Int.ofNat b)))
+          | .range k lo hi inc => evalRange fuel p pat body k lo hi inc
+          | _ => throw (.invalid "iterable")
+        modify fun s => { s with loans := oldLoans }
+        return result
+      catch e =>
+        modify fun s => { s with loans := oldLoans }
+        throw e
+    | .ret e => throw (.ret (← eval fuel p e))
+    | .breakE e => throw (.breakE (← eval fuel p e))
+    | .continueE => throw .continueE
+    | .tryE e =>
+      match ← eval fuel p e with
+      | .variant "Option" 1 _ [v] | .variant "Result" 0 _ [v] => return v
+      | v@(.variant "Option" 0 _ _) | v@(.variant "Result" 1 _ _) => throw (.ret v)
+      | _ => throw (.invalid "try family")
+    | .call id args =>
+      let f ← liftResult ((p.functions.find? (·.id == id)).toExcept (.invalid "missing function"))
+      let s ← get
+      if s.depth ≥ 128 then throw (.unknown "function frame budget exhausted")
+      let owner := s.nextOwner
+      modify fun s => { s with nextOwner := owner + 1 }
+      let params ← prepare fuel p owner f.params args
+      modify fun s => { s with env := params, owner := owner, depth := s.depth + 1 }
+      let result ← try pure (Except.ok (← eval fuel p f.body)) catch e => pure (.error e)
+      modify fun state => { state with env := s.env, owner := s.owner, loans := s.loans, depth := s.depth, cells := state.cells.extract 0 s.cells.size }
+      match result with
+      | .ok v | .error (.ret v) => return v
+      | .error e => throw e
+    | .builtin "list.push" [receiver, arg] =>
+      let place ← evalPlace fuel p receiver
+      checkWrite place
+      let oldLoans := (← get).loans
+      let owner := (← get).nextOwner
+      modify fun s => { s with nextOwner := owner + 1, loans := ⟨place, owner, false, true⟩ :: s.loans }
+      let v ← eval fuel p arg
+      modify fun s => { s with loans := oldLoans }
+      match ← readPlace place with
+      | .list xs => writePlace place (.list (xs ++ [v])); return .unit
+      | _ => throw (.invalid "push receiver")
+    | .builtin name args => liftResult (primitive name (← evalItems fuel p args))
+
+ def evalItems : Nat → Program → List Expr → EvalM (List Value)
+  | 0, _, _ => throw (.unknown "expression list depth exhausted")
+  | _ + 1, _, [] => pure []
+  | fuel + 1, p, e :: es => do
+    let v ← eval fuel p e
+    return v :: (← evalItems fuel p es)
+
+ def evalBlock : Nat → Program → List Expr → EvalM Value
+  | 0, _, _ => throw (.unknown "block depth exhausted")
+  | _ + 1, _, [] => pure .unit
+  | fuel + 1, p, [e] => eval fuel p e
+  | fuel + 1, p, e :: es => do let _ ← eval fuel p e; evalBlock fuel p es
+
+ def evalPlace : Nat → Program → Expr → EvalM Place
+  | 0, _, _ => throw (.unknown "place depth exhausted")
+  | _ + 1, _, .var id => lookup id
+  | fuel + 1, p, .index base index => do
+    let place ← evalPlace fuel p base
+    let i ← liftResult (← eval fuel p index).asNat
+    return { place with indices := place.indices ++ [i] }
+  | _, _, _ => throw (.invalid "not a place")
+
+ def prepare : Nat → Program → Nat → List (Nat × Bool × Bool) → List Expr → EvalM (List (Nat × Place))
+  | 0, _, _, _, _ => throw (.unknown "argument depth exhausted")
+  | _ + 1, _, _, [], [] => pure []
+  | fuel + 1, p, owner, (id, inout, borrowed) :: ps, arg :: args => do
+    let place ← if inout then do
+      let place ← evalPlace fuel p arg
+      checkWrite place
+      let _ ← readPlace place
+      -- Forwarding an exclusive parameter transfers its reservation to the
+      -- callee until return; caller argument evaluation remains outside it.
+      modify fun s => { s with loans := ⟨place, owner, false, true⟩ :: s.loans.map (fun l =>
+        if l.owner == s.owner && overlaps l.place place then { l with owner := owner } else l) }
+      pure place
+    else if borrowed then
+      match arg with
+      | .var _ | .index _ _ => do
+        let place ← evalPlace fuel p arg
+        let v ← readPlace place
+        modify fun s => { s with loans := ⟨place, owner, false, false⟩ :: s.loans }
+        allocate v
+      | _ => allocate (← eval fuel p arg)
+    else allocate (← eval fuel p arg)
+    return (id, place) :: (← prepare fuel p owner ps args)
+  | _, _, _, _, _ => throw (.invalid "arity")
+
+ def evalArms : Nat → Program → Value → List (Pattern × Option Expr × Expr) → EvalM Value
+  | 0, _, _, _ => throw (.unknown "match depth exhausted")
+  | _ + 1, _, _, [] => throw (.invalid "nonexhaustive match")
+  | fuel + 1, p, v, (pat, guard, body) :: rest =>
+    match bindings pat v with
+    | .none => evalArms fuel p v rest
+    | .some bs => do
+      let answer ← withScope do
+        install bs
+        let take ← match guard with
+          | .none => pure true
+          | .some e => liftResult (← eval fuel p e).asBool
+        if take then return Option.some (← eval fuel p body) else return Option.none
+      match answer with
+      | .some v => return v
+      | .none => evalArms fuel p v rest
+
+ def iteration : Nat → Program → Pattern → Expr → Value → EvalM (Option Value)
+  | 0, _, _, _, _ => throw (.unknown "iteration depth exhausted")
+  | fuel + 1, p, pat, body, v => withScope do
+    let bs ← liftResult ((bindings pat v).toExcept (.invalid "iteration pattern"))
+    install bs
+    try
+      let _ ← eval fuel p body
+      return .none
+    catch e => match e with
+      | .continueE => return .none
+      | .breakE v => return .some v
+      | e => throw e
+
+ def evalWhile : Nat → Program → Expr → Expr → EvalM Value
+  | 0, _, _, _ => throw (.unknown "loop fuel exhausted")
+  | fuel + 1, p, cond, body => do
+    if !(← liftResult (← eval fuel p cond).asBool) then return .unit
+    match ← iteration fuel p .wild body .unit with
+    | .some v => return v
+    | .none => evalWhile fuel p cond body
+
+ def evalFor : Nat → Program → Pattern → Expr → List Value → EvalM Value
+  | 0, _, _, _, _ => throw (.unknown "for fuel exhausted")
+  | _ + 1, _, _, _, [] => pure .unit
+  | fuel + 1, p, pat, body, v :: vs => do
+    match ← iteration fuel p pat body v with
+    | .some v => return v
+    | .none => evalFor fuel p pat body vs
+
+ def evalRange : Nat → Program → Pattern → Expr → IntKind → Int → Int → Bool → EvalM Value
+  | 0, _, _, _, _, _, _, _ => throw (.unknown "range fuel exhausted")
+  | fuel + 1, p, pat, body, k, lo, hi, inc => do
+    if lo > hi || (!inc && lo == hi) then return .unit
+    match ← iteration fuel p pat body (.int k lo) with
+    | .some v => return v
+    | .none => if lo == hi then return .unit else evalRange fuel p pat body k (lo + 1) hi inc
+end
+end Laser

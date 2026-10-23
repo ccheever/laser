@@ -6,6 +6,8 @@ pub struct Trap {
     pub message: String,
     pub span: Span,
     pub subexpressions: Vec<laser_core::Json>,
+    /// Positional predicate/strict binary operands, captured once at completion.
+    pub assertion_values: Option<Vec<laser_core::Json>>,
 }
 
 pub type RuntimeResult<T> = Result<T, Trap>;
@@ -17,6 +19,7 @@ impl Trap {
             message: message.into(),
             span: Span::new(FileId(0), 0, 0),
             subexpressions: vec![],
+            assertion_values: None,
         }
     }
 

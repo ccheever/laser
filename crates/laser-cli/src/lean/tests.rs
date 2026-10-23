@@ -1,0 +1,162 @@
+use super::*;
+use laser_core::{FileId, diag::Diagnostics};
+use laser_syntax::ast::File;
+
+fn checked(source: &str) -> (Vec<File>, laser_sema::Tables) {
+    let mut diagnostics = Diagnostics::new();
+    let (file, _) = laser_syntax::parse_file(FileId(0), source, 0, &mut diagnostics);
+    let tables = laser_sema::check_package(std::slice::from_ref(&file), &mut diagnostics);
+    assert!(!diagnostics.has_errors(), "{:?}", diagnostics.items);
+    (vec![file], tables)
+}
+#[test]
+fn embedding_keeps_calls_and_inout_and_refuses_unreached_branches() {
+    let (files, tables) = checked(
+        "fn add(inout x: i53) { x += 1 }\ntest \"inout\" { let mut x = 1\n add(x)\n assert x == 2 }",
+    );
+    let text = lean_emit::emit(&files, &tables, "fixture").unwrap();
+    assert!(text.contains(".call"));
+    assert!(text.contains(", true, false)"));
+    let (files, tables) = checked("test \"float\" { if false { let x = 1.0 } }");
+    assert!(
+        lean_emit::emit(&files, &tables, "fixture")
+            .unwrap_err()
+            .message
+            .contains("type outside")
+    );
+}
+#[test]
+fn no_tests_and_contracts_are_explicit_refusals() {
+    let (files, tables) = checked("fn f() -> i53 { 1 }");
+    assert!(
+        lean_emit::emit(&files, &tables, "fixture")
+            .unwrap_err()
+            .message
+            .contains("no test")
+    );
+    let (files, tables) =
+        checked("fn f(x: i53) -> i53 requires x > 0 { x }\ntest \"contract\" { assert f(1) == 1 }");
+    assert!(
+        lean_emit::emit(&files, &tables, "fixture")
+            .unwrap_err()
+            .message
+            .contains("contracted")
+    );
+}
+#[test]
+fn lean_subcommands_reject_unknown_flags() {
+    let parse =
+        |xs: &[&str]| crate::args::parse(&xs.iter().map(|s| s.to_string()).collect::<Vec<_>>());
+    assert!(parse(&["lean", "p", "--bogus"]).is_err());
+    assert!(parse(&["verify", "p", "extra"]).is_err());
+    assert!(parse(&["lean", "p", "-o", "p.lean"]).is_ok());
+}
+
+#[test]
+fn lean_strings_escape_control_characters_with_fixed_width_hex() {
+    assert_eq!(
+        lean_emit::string("\0\u{7f}\n\"\\λ"),
+        "\"\\u0000\\u007f\\n\\\"\\\\λ\""
+    );
+}
+
+#[test]
+fn assertion_evidence_is_positional_even_with_repeated_names() {
+    let path = project().join("corpus/assertion_occurrences.lsr");
+    let c = load(path.to_str().unwrap()).unwrap();
+    assert_eq!(c.errors(), 0);
+    let reports = crate::test_support::reports(&c, None, None);
+    assert_eq!(reports.len(), 3);
+    for (report, expected) in reports.iter().zip(["[0,1]", "[1,2]", "[0,1]"]) {
+        let verdict = portable(&c, report).unwrap();
+        assert_eq!(verdict.get("status").and_then(Json::as_str), Some("failed"));
+        assert_eq!(verdict.get("values"), Some(&Json::parse(expected).unwrap()));
+    }
+    let mut missing = reports[0].clone();
+    missing.assertion_values = None;
+    assert!(
+        portable(&c, &missing)
+            .unwrap_err()
+            .contains("comparison unknown")
+    );
+}
+
+#[test]
+fn assertion_operand_slots_survive_recursion_and_trace_exhaustion() {
+    let (files, tables) = checked(
+        r#"
+fn f(n: i53) -> i53 {
+  if n == 0 { return 1 }
+  assert n == f(n - 1)
+  2
+}
+test "recursive occurrences" { f(3) }
+test "capture bound" {
+  let n = 1
+  assert n == { let mut i = 0
+    while i < 300 { i += 1 }
+    2 }
+}
+test "short circuit" { assert false && f(3) == 0 }
+"#,
+    );
+    let reports = laser_pilot::run_tests(&files, &tables, None);
+    assert_eq!(reports.len(), 3);
+    for (report, expected) in reports.iter().zip(["[3,2]", "[1,2]", "[false]"]) {
+        assert_eq!(report.status, "failed");
+        assert_eq!(
+            report.assertion_values,
+            Json::parse(expected).unwrap().as_array().map(<[_]>::to_vec)
+        );
+    }
+    let trap = reports[1]
+        .trace
+        .iter()
+        .find(|j| j.get("kind").and_then(Json::as_str) == Some("trap"))
+        .unwrap();
+    assert_eq!(
+        trap.get("subexpressions")
+            .and_then(Json::as_array)
+            .unwrap()
+            .len(),
+        256
+    );
+}
+
+#[test]
+fn inferred_and_nested_views_are_explicit_refusals() {
+    for (source, reason) in [(
+        include_str!("../../../../semantics/corpus/inferred_view.lsr"),
+        "stored view binding",
+    )] {
+        let (files, tables) = checked(source);
+        for report in laser_pilot::run_tests(&files, &tables, None) {
+            assert_eq!(report.status, "passed", "{report:?}");
+        }
+        let refusal = lean_emit::emit(&files, &tables, "fixture").unwrap_err();
+        assert!(refusal.message.contains(reason), "{refusal:?}");
+    }
+    // Scoped aggregate results are rejected by today's checker. Exercise the
+    // extractor's recursive result fence too, so relaxing that checker cannot
+    // silently admit snapshots without backing semantics.
+    let (files, mut tables) =
+        checked("fn pair() -> (i53, i53) { (1, 7) }\ntest \"result\" { pair() }");
+    let def = tables
+        .defs
+        .iter()
+        .position(|d| d.name == "pair" && d.span.is_some())
+        .unwrap();
+    let signature = tables
+        .fn_sigs
+        .get_mut(&laser_sema::DefId(def as u32))
+        .unwrap();
+    signature.ret = laser_sema::Ty::Tuple(vec![
+        laser_sema::Ty::View {
+            mutable: false,
+            elem: Box::new(laser_sema::Ty::Int(laser_sema::types::IntKind::I53)),
+        },
+        laser_sema::Ty::Int(laser_sema::types::IntKind::I53),
+    ]);
+    let refusal = lean_emit::emit(&files, &tables, "fixture").unwrap_err();
+    assert!(refusal.message.contains("view results"), "{refusal:?}");
+}

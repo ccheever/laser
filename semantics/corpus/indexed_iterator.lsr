@@ -1,0 +1,29 @@
+// Pilot: first two pass; the last traps E_ITER_INVALIDATED. Verify: equal.
+// Each index call runs once and its selected place is reserved.
+fn bump(inout calls: size) -> size {
+  calls += 1
+  0
+}
+test "indexed iterator evaluates once" {
+  let mut calls: size = 0
+  let rows = [[1]]
+  for _ in rows[bump(calls)] {}
+  assert calls == 1
+}
+test "nested indexed iterator evaluates each index once" {
+  let mut calls: size = 0
+  let rows = [[[1]]]
+  for _ in rows[bump(calls)][bump(calls)] {}
+  assert calls == 2
+}
+fn position(inout calls: size) -> size {
+  calls += 1
+  calls - 1
+}
+test "reservation uses the evaluated index" {
+  let mut calls: size = 0
+  let mut rows = [[1], [2]]
+  for _ in rows[position(calls)] {
+    rows[0].push(3)
+  }
+}

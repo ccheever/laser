@@ -1,0 +1,20 @@
+//! mode: test
+//! expect: trap E_OVERFLOW
+//! note: Each isolated test instance observes a checked integer trap.
+
+test "i53 addition" { let n: i53 = 9007199254740991
+  let _ = n + 1 }
+test "i64 multiplication" { let n: i64 = 9223372036854775807
+  let _ = n * 2 }
+test "u8 addition" { let n: u8 = 255
+  let _ = n + 1 }
+test "size subtraction" { let n: size = 0
+  let _ = n - 1 }
+test "i64 negation" { let n: i64 = -9223372036854775808
+  let _ = -n }
+test "i64 division overflow" { let n: i64 = -9223372036854775808
+  let _ = n / -1 }
+test "negative shift" { let count = -1
+  let _ = 1 << count }
+test "shift width" { let n: u8 = 1
+  let _ = n >> 8 }

@@ -129,3 +129,13 @@ Builds the loop runs stay inside the planned sequence of LLP 0001.018 §8;
 anything beyond it remains a directional change under LLP 0008 §3.6. The
 deferred infrastructure, the registry, verification, and the OS port stay
 deferred.
+
+## Scope movement — verification stage 0, 2026-10-23
+
+ccheever requested the key encoder's executable Lean semantics, checked
+extraction (`laser lean`), differential comparison (`laser verify`), and an
+async corpus script through LLP 0008. [LLP 0002.001](../llp/0002.001-semantics-stage-0.plan.md)
+records the bounded assignment. This unblocks a second oracle for that test
+slice and displaces verification's wholly deferred status for it. It adds no
+blocking check. Whole-language semantics, checker soundness, compiler
+refinement, host effects, and user-program proof automation remain later stages.

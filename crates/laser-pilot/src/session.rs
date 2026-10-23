@@ -599,6 +599,10 @@ impl Session {
                         ))
                     })
                 });
+            let assertion_values = result
+                .as_ref()
+                .err()
+                .and_then(|t| t.assertion_values.clone());
             let (status, message, span) = match result {
                 Ok(value)
                     if value.get("type").and_then(Json::as_str) == Some("Result")
@@ -628,6 +632,7 @@ impl Session {
                 status: status.into(),
                 message,
                 span,
+                assertion_values,
                 trace: session.trace(),
             });
         }

@@ -62,6 +62,7 @@ pub(crate) fn incomplete(c: &Compilation, item: &laser_syntax::ast::Item) -> Opt
             "test closure contains an invalid or incomplete item; see diagnostics".into(),
         ),
         span: Some(item.span),
+        assertion_values: None,
         trace: vec![],
     })
 }

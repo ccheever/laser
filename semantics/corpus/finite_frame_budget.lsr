@@ -1,0 +1,7 @@
+// Pilot: passed. Verify: unknown (model frame budget, even for termination).
+fn countdown(n: i53) -> i53 {
+  if n == 0 { 0 } else { countdown(n - 1) }
+}
+test "finite recursion exceeds model frame budget" {
+  assert countdown(129) == 0
+}

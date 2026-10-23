@@ -1,8 +1,16 @@
 //! @ref LLP 0001.002#12-tests-contracts-and-examples — checks are asserted at runtime; old operands are captured at entry
 use super::{EvalResult, Evaluator, Flow};
 use crate::{fault::Trap, place::Place, value::*};
-use laser_core::Json;
+use laser_core::{Json, NodeId};
 use laser_syntax::ast::*;
+
+// @ref LLP 0002.001#delivered-cases — portable evidence is the top-level operands once each
+pub(super) struct PredicateCapture {
+    subexpressions: Vec<Json>,
+    operands: Vec<(NodeId, Option<Json>)>,
+    depth: usize,
+    operand_depth: usize,
+}
 
 pub(super) fn expression_text(expr: &Expr) -> String {
     let printed = laser_syntax::print_file(&File {
@@ -45,20 +53,42 @@ impl Evaluator<'_> {
     // Whether some enclosing assertion still records subexpressions; each
     // keeps at most 256, and a full one must not cost a snapshot per argument.
     pub(super) fn capturing(&self) -> bool {
-        self.captures.iter().any(|capture| capture.len() < 256)
+        self.captures
+            .iter()
+            .any(|capture| capture.subexpressions.len() < 256)
     }
-    pub(super) fn capture_expression(&mut self, expr: &Expr, value: &Value) {
-        if !self.capturing() {
-            return;
-        }
-        let snapshot = self.cx.world().snapshot(value, 0);
+    pub(super) fn capture_expression(&mut self, expr: &Expr, value: Option<&Value>) {
+        let wanted = self.capturing()
+            || self.captures.iter().any(|c| {
+                c.depth == c.operand_depth && c.operands.iter().any(|(id, _)| *id == expr.id)
+            });
+        let snapshot = value
+            .filter(|_| wanted)
+            .map(|v| self.cx.world().snapshot(v, 0));
         for capture in &mut self.captures {
-            if capture.len() < 256 {
-                let mut entry = Json::object();
-                entry.set("text", expression_text(expr));
-                entry.set("value", snapshot.clone());
-                capture.push(entry);
+            if let Some(snapshot) = &snapshot {
+                // Depth distinguishes recursive occurrences of the same AST node.
+                // Operand evidence has its own slots, independent of the trace cap.
+                if capture.depth == capture.operand_depth {
+                    for (id, value) in &mut capture.operands {
+                        if *id == expr.id {
+                            *value = Some(snapshot.clone());
+                        }
+                    }
+                }
+                if capture.subexpressions.len() < 256 {
+                    let mut entry = Json::object();
+                    entry.set("text", expression_text(expr));
+                    entry.set("value", snapshot.clone());
+                    capture.subexpressions.push(entry);
+                }
             }
+            capture.depth -= 1;
+        }
+    }
+    pub(super) fn begin_capture_expression(&mut self) {
+        for capture in &mut self.captures {
+            capture.depth += 1;
         }
     }
     pub(super) fn predicate(
@@ -67,14 +97,31 @@ impl Evaluator<'_> {
         code: &'static str,
         message: String,
     ) -> EvalResult {
-        self.captures.push(vec![]);
+        let (ids, operand_depth) = match &expr.kind {
+            ExprKind::Binary { op, lhs, rhs } if !matches!(op, BinOp::And | BinOp::Or) => {
+                (vec![lhs.id, rhs.id], 2)
+            }
+            _ => (vec![expr.id], 1),
+        };
+        self.captures.push(PredicateCapture {
+            subexpressions: vec![],
+            operands: ids.into_iter().map(|id| (id, None)).collect(),
+            depth: 0,
+            operand_depth,
+        });
         let value = self.expr(expr);
-        let subexpressions = self.captures.pop().unwrap();
+        let capture = self.captures.pop().unwrap();
         if value?.as_bool()? {
             return Ok(Value::Unit);
         }
+        let subexpressions = capture.subexpressions;
         let mut trap =
             Trap::new(code, format!("{message}: {}", expression_text(expr))).at(expr.span);
+        trap.assertion_values = capture
+            .operands
+            .into_iter()
+            .map(|(_, value)| value)
+            .collect();
         let values = subexpressions
             .iter()
             .map(|e| {

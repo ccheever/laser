@@ -1,0 +1,8 @@
+//! mode: test
+//! expect: trap E_DIVIDE_BY_ZERO
+//! note: Division and remainder never hide a zero divisor.
+
+test "division" { let zero = 0
+  let _ = 1 / zero }
+test "remainder" { let zero: i64 = 0
+  let _ = 1 % zero }
