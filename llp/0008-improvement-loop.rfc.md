@@ -363,7 +363,9 @@ authored (landed) and then built natively (step 3: the expression kinds,
 `list.extend`/`join`, a pattern kind, indexed access through an object
 handle), because that is the program the stop rule can read; **Build 2**
 runs beside it: verification stage 0, the semantics slice and `laser
-verify`; after it, generics, closures, async and the host
+verify` (first slice landed); **Build 3** is Pilot's per-call cost, the
+loop's measured bottleneck on deep recursion (a 2 KB, 1,000-deep probe
+takes 2.7 minutes), with the T1 author's probe as acceptance; after it, generics, closures, async and the host
 interface, `Caps` fakes in native tests, debug-line mapping, the prelude's
 integer byte conversions (C5); then Sunfish caching and the evidence
 record (v0.1b). Rung and probe evidence reorders this; it does not add to it
@@ -1322,6 +1324,98 @@ scoped to the key encoder's subset (the systems profile's integers, bytes,
 lists, enums, match, functions with `inout`, tests), dispatched as lane
 `lane-semantics` with the Lean 4.34.1 toolchain installed for it. Its
 record follows when it lands.
+
+### Build 1, change tasks — 2026-10-23, the maintenance half of the matched comparison
+
+[observed] Three matched change tasks on the parser module, one fresh
+`claude-opus-5-5` author per arm per task, withheld acceptance withheld
+from all six: T1 (maintenance) match the reference's three refusals the
+first authors both missed; T2 (bug) arrows are recognized only where a call
+argument begins, so a top-level `a => a` is `syntax-expected-newline`, a real
+divergence both arms had with invented messages; T3 (evolution) the
+resolution table gains a binder `kind`.
+
+| Task | Metric | Laser | Rust | Ratio |
+|---|---|---|---|---|
+| T1 | wall s / cost $ / output tokens | 1,561 / 1.70 / 29,415 | 565 / 1.85 / 36,220 | 2.76 / 0.92 / 0.81 |
+| T2 | wall s / cost $ / output tokens | 227 / 0.95 / 13,553 | 177 / 0.74 / 11,068 | 1.28 / 1.29 / 1.22 |
+| T3 | wall s / cost $ / output tokens | 241 / 0.85 / 13,458 | 188 / 0.74 / 11,991 | 1.28 / 1.15 / 1.12 |
+| T1–T3 | withheld defects | 0, 0, 0 | 0, 0, 0 | — |
+| Tags (Laser) | | T1: 3 tooling, 1 language; T2: 1 tooling, 1 prior clash; T3: 2 tooling, 1 prior clash | T1: 3 tooling, 1 language, 1 prior clash; T2: 2 tooling; T3: 2 tooling, 1 language | — |
+
+Cost and output tokens on the parser's change tasks are within or near the
+calibration band (0.81–1.29); the author's work was the same size in both
+languages. The one large gap is T1's wall-clock, 2.76×, and the diary names
+its cause: the author's five depth probes of about 1,000 nested
+parentheses took **13 minutes 26 seconds under Pilot**, about 2.7 minutes
+per 2 KB input, against seconds in Rust. That is the tooling line of the
+stop rule in its purest form, and also a product fact: the authoring loop
+on Laser is bounded by the interpreter's per-call cost on deep recursion.
+It goes to the top of the build queue as **Build 3: Pilot's per-call cost**,
+with the author's probe as the acceptance program (LLP 0007's profiling
+pass left name-keyed frames and per-call setup as "the tree-walking
+design"; this measurement says it is now the loop's bottleneck). Both T1
+authors also had to discover Pilot's stack limit by experiment (no number
+in `laser why E_STACK_OVERFLOW`), a documentation item.
+
+### Build 2, first slice — 2026-10-23, the Lean semantics runs the key encoder
+
+[observed] **Scope.** LLP 0002.000's stage 0, first slice (lane
+`lane-semantics`, Sol at xhigh, 38 minutes, 11.6 M input tokens of which
+11.3 M cached, 74 K output): `semantics/`, a Lean 4 project (toolchain
+4.34.1, 836 lines) with a deep embedding of the systems-profile subset the
+key encoder uses, an executable interpreter whose traps carry Pilot's
+codes, and an observation producing per-test verdicts in Pilot's shape;
+`laser lean <pkg>` emits a checked package as a Lean term and refuses
+constructs outside the slice; `laser verify <pkg>` runs a package's tests on
+Pilot and on the semantics and names the first differing verdict;
+`scripts/verify-corpus.sh` runs the corpus for the asynchronous lane and is
+not on the gate. The semantics was written from LLP 0001.002 and 0001.018
+and the fixtures, not from Pilot, as the program requires. LLP 0002.001
+(Plan, Draft) records the slice and what stage 0 still needs; it displaces
+LLP 0006.037's working-set link.
+
+[observed] **Differential run**, reproduced by the orchestrator from a clean
+`lake build`: of the two key-encoder packages, 146 conformance fixtures,
+and two semantics probes, **15 embedded, 142 refused** (outside the slice),
+**14 equal** across 51 test verdicts, **1 divergent**. The divergence (D1 in
+`semantics/DIVERGENCES.md`): for `xs[2] = 1 / zero` with a one-element list
+and a zero divisor, Pilot evaluates the right-hand side first and reports
+`E_DIVIDE_BY_ZERO`; the semantics validates the target's bounds first and
+reports `E_INDEX_OUT_OF_RANGE`. LLP 0001.018 §3.13 fixes left-to-right
+evaluation but does not say whether an indexed assignment's bounds are part
+of evaluating the place or of the store. Neither side is declared right;
+the lane left it as a recorded disagreement, which is the behavior the
+program asked for. [inferred] It is a language rule the orchestrator is
+under 80% sure of, so it goes to the panel at the next retrospective with
+the native lowering's own order (writes are checked before their right-hand
+side since Build 1) as evidence; whichever rule wins gets a conformance
+fixture and the losing executor changes.
+
+[observed] **Round 2.** Sol's review of the slice found two P1s that could
+make `laser verify` say equal when verdicts differ (a textual assertion
+capture matcher; inferred stored views passing the refusal fence) and
+three P2s (an indexed iterator's index evaluated twice; `i64::MIN % -1`
+overflowing where the exact remainder is zero; the model's frame budget
+reported as a language trap). All five are fixed: operands are captured by
+AST identity and evaluation depth on both sides, fences inspect inferred
+types recursively, indices evaluate once, remainder range-checks the exact
+result, budget exhaustion is `unknown` and never equal. Nine corpus
+programs added; the corpus is now 21 embedded, 145 refused, 18 equal, 1
+divergent (D1), 2 unknown. The round changed Pilot's assertion capture to
+match, which is why it had the full gate and a review of its own.
+
+[observed] **Reviews.** Sol reviewed both rounds (the first found the five
+defects above; the second found nothing); Grok was not convened for this
+lane. Landed on `main` after the full gate and an orchestrator re-run of
+the differential corpus.
+
+[inferred] **What it means for the loop.** Every construct landed from here
+carries a semantics case or stays refused, and `laser verify` is the
+differential tester the lockstep comparison lacked ("Pilot compares with
+Pilot" is no longer the only reference). The three verification metrics
+stay unmeasured until stage 2. Stage 0's next slice is the subscription
+slice's subset (objects, async, resources), which the plan sequences.
 
 ## 11. Panel review and disposition — 2026-10-23
 
