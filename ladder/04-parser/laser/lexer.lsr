@@ -1,0 +1,472 @@
+#[id("2b5a4d5334b7")]
+#[derive(Eq, Clone, Debug)]
+pub enum TokenKind {
+  Ident(string),
+  Number(f64),
+  Str(string),
+  Template(string),
+  Punct(string),
+  Newline,
+  Indent,
+  Dedent,
+  Eof,
+}
+
+#[id("42589b361158")]
+#[derive(Eq, Clone, Debug)]
+pub value type Token = {
+  kind: TokenKind,
+  line: i53,
+  col: i53,
+  end_col: i53,
+}
+
+#[id("858e6a1b720a")]
+#[derive(Eq, Clone, Debug)]
+pub value type LexError = {
+  id: string,
+  message: string,
+  line: i53,
+  col: i53,
+}
+
+#[id("7035fa881c4b")]
+fn letter(c: u8) -> bool {
+  c >= 65 && c <= 90 || c >= 97 && c <= 122
+}
+
+#[id("ad43468cec6f")]
+fn digit(c: u8) -> bool {
+  c >= 48 && c <= 57
+}
+
+#[id("d1d0ea4270cd")]
+fn hex(c: u8) -> bool {
+  digit(c) || c >= 65 && c <= 70 || c >= 97 && c <= 102
+}
+
+#[id("7a7e7c1ec2ff")]
+fn space(c: u8) -> bool {
+  c == 32 || c == 9
+}
+
+#[id("bc3f761a81a8")]
+fn trailing_space(c: u8) -> bool {
+  c == 32 || c >= 9 && c <= 13
+}
+
+#[id("96bbfcb58e3f")]
+fn word(c: u8) -> bool {
+  letter(c) || digit(c) || c == 95
+}
+
+#[id("b959959de003")]
+fn at(b: []u8, i: size) -> u8 {
+  if i < b.len() {
+    b[i]
+  } else {
+    0
+  }
+}
+
+#[id("8ca2f26fe4a8")]
+fn text(b: []u8, start: size, end: size) -> string {
+  let mut out: List<u8> = []
+  for i in start..end {
+    out.push(b[i])
+  }
+  string.from_utf8(bytes.from_list(out)).unwrap()
+}
+
+#[id("48a0c1546ce0")]
+fn emit(inout tokens: List<Token>, kind: TokenKind, line: i53, start: size, end: size) {
+  tokens.push(Token {kind, line, col: i53.try_from(start).unwrap() + 1, end_col: i53.try_from(end).unwrap() + 1})
+}
+
+#[id("57ce28123e56")]
+fn refusal(id: string, message: string, line: i53, start: size) -> LexError {
+  LexError {id, message, line, col: i53.try_from(start).unwrap() + 1}
+}
+
+#[id("439f3550ac68")]
+fn ident_end(b: []u8, start: size) -> size {
+  let mut i = start
+  while i < b.len() {
+    if word(b[i]) || b[i] == 45 && letter(at(b, i + 1)) {
+      i += 1
+    } else {
+      break
+    }
+  }
+  i
+}
+
+#[id("ad13689ce792")]
+fn vendor_end(b: []u8, start: size) -> size {
+  for prefix in ["-webkit-", "-apple-", "-exact-"] {
+    let p = prefix.bytes().to_list()
+    let mut matches = true
+    for j in 0..p.len() {
+      if at(b, start + j) != p[j] {
+        matches = false
+      }
+    }
+    if matches && letter(at(b, start + p.len())) {
+      let end = ident_end(b, start + p.len())
+      let mut j = end
+      while space(at(b, j)) {
+        j += 1
+      }
+      if at(b, j) == 61 && at(b, j + 1) != 61 {
+        return end
+      }
+    }
+  }
+  start
+}
+
+// Each recursive template owns its interpolation brace depth. Quoted strings in
+// expressions are skipped without interpreting their escapes.
+#[id("5dd30bb7816d")]
+fn template_end(b: []u8, start: size) -> Option<size> {
+  let mut i = start + 1
+  while i < b.len() {
+    if b[i] == 92 {
+      i += 2
+      continue
+    }
+    if b[i] == 96 {
+      return Some(i + 1)
+    }
+    if b[i] == 36 && at(b, i + 1) == 123 {
+      i += 2
+      let mut braces = 1
+      while i < b.len() && braces > 0 {
+        let c = b[i]
+        if c == 92 {
+          i += 2
+          continue
+        }
+        if c == 34 {
+          i += 1
+          while i < b.len() && b[i] != 34 {
+            if b[i] == 92 {
+              i += 1
+            }
+            i += 1
+          }
+          if i < b.len() {
+            i += 1
+          }
+          continue
+        }
+        if c == 96 {
+          let nested: Option<size> = template_end(b, i)
+          if nested.is_none() {
+            return None
+          }
+          i = nested.unwrap()
+          continue
+        }
+        if c == 123 {
+          braces += 1
+        }
+        if c == 125 {
+          braces -= 1
+        }
+        i += 1
+      }
+      if braces != 0 {
+        return None
+      }
+      continue
+    }
+    i += 1
+  }
+  None
+}
+
+#[id("96a5c6d5b768")]
+fn scan_line(b: []u8, start: size, line: i53, inout depth: i53, inout tokens: List<Token>) -> Option<LexError> {
+  let mut i = start
+  while i < b.len() {
+    let c = b[i]
+    if space(c) {
+      i += 1
+      continue
+    }
+    if c == 47 && at(b, i + 1) == 47 {
+      break
+    }
+    let begin = i
+    let vendor = if c == 45 {
+      vendor_end(b, i)
+    } else {
+      i
+    }
+    if letter(c) || c == 95 || vendor > i {
+      i = if vendor > i {
+        vendor
+      } else {
+        ident_end(b, i)
+      }
+      emit(tokens, TokenKind.Ident(text(b, begin, i)), line, begin, i)
+      continue
+    }
+    if digit(c) {
+      while digit(at(b, i)) {
+        i += 1
+      }
+      if at(b, i) == 46 && digit(at(b, i + 1)) {
+        i += 1
+        while digit(at(b, i)) {
+          i += 1
+        }
+      }
+      let mut exponent = false
+      if at(b, i) == 101 || at(b, i) == 69 {
+        let mut j = i + 1
+        if at(b, j) == 43 || at(b, j) == 45 {
+          j += 1
+        }
+        if digit(at(b, j)) {
+          exponent = true
+          i = j + 1
+          while digit(at(b, i)) {
+            i += 1
+          }
+        }
+      }
+      let raw = text(b, begin, i)
+      let n = Number {lexeme: raw}.to_f64()
+      if exponent && (n > 1.7976931348623157e308 || n < -1.7976931348623157e308 || n.is_nan()) {
+        return Some(refusal("syntax-bad-number", "`".concat(raw).concat("` is not a number"), line, begin))
+      }
+      emit(tokens, TokenKind.Number(n), line, begin, i)
+      continue
+    }
+    if c == 34 {
+      i += 1
+      let mut raw: List<u8> = []
+      let mut closed = false
+      while i < b.len() {
+        let ch = b[i]
+        i += 1
+        if ch == 34 {
+          closed = true
+          break
+        }
+        if ch == 92 {
+          let accepts = "; a string accepts \\n \\t \\\" \\\\ \\` \\$"
+          if i == b.len() {
+            return Some(refusal("syntax-bad-escape", "a `\\` ends the line, escaping nothing".concat(accepts), line, begin))
+          }
+          let escaped = b[i]
+          i += 1
+          if escaped == 110 {
+            raw.push(10)
+          } else if escaped == 116 {
+            raw.push(9)
+          } else if escaped == 34 || escaped == 92 || escaped == 96 || escaped == 36 {
+            raw.push(escaped)
+          } else {
+            return Some(refusal("syntax-bad-escape", "unknown escape `\\".concat(text(b, i - 1, i)).concat("`").concat(accepts), line, begin))
+          }
+        } else {
+          raw.push(ch)
+        }
+      }
+      if !closed {
+        return Some(refusal("syntax-unterminated-string", "string never closes", line, begin))
+      }
+      emit(tokens, TokenKind.Str(string.from_utf8(bytes.from_list(raw)).unwrap()), line, begin, i)
+      continue
+    }
+    if c == 96 {
+      let template: Option<size> = template_end(b, i)
+      if template.is_none() {
+        return Some(refusal("syntax-unterminated-template", "template string never closes", line, begin))
+      }
+      i = template.unwrap()
+      emit(tokens, TokenKind.Template(text(b, begin + 1, i - 1)), line, begin, i)
+      continue
+    }
+    if c == 35 {
+      i += 1
+      while hex(at(b, i)) {
+        i += 1
+      }
+      let count = i - begin - 1
+      if (count == 3 || count == 4 || count == 6 || count == 8) && !word(at(b, i)) && at(b, i) != 45 {
+        emit(tokens, TokenKind.Str(text(b, begin, i)), line, begin, i)
+        continue
+      }
+      return Some(refusal("syntax-unexpected-char", "unexpected `#`: a hex color is `#` and 3, 4, 6 or 8 hex digits (`#1f9d62`), and a comment starts with `//`", line, begin))
+    }
+    let mut width: size = 0
+    if i + 1 < b.len() {
+      let next = b[i + 1]
+      if next == 61 && (c == 61 || c == 33 || c == 60 || c == 62) ||
+        c == 38 && next == 38 || c == 124 && next == 124 || c == 61 && next == 62 {
+        width = 2
+      }
+    }
+    if width == 0 {
+      if c == 40 || c == 41 || c == 123 || c == 125 || c == 91 || c == 93 ||
+        c == 44 || c == 58 || c == 63 || c == 46 || c == 61 || c == 43 ||
+        c == 45 || c == 42 || c == 47 || c == 37 || c == 60 || c == 62 || c == 33 {
+        width = 1
+      }
+    }
+    if width == 0 {
+      // Include a complete UTF-8 scalar in the diagnostic, while counting bytes.
+      let mut end = i + 1
+      while end < b.len() && b[end] >= 128 && b[end] < 192 {
+        end += 1
+      }
+      return Some(refusal("syntax-unexpected-char", "unexpected `".concat(text(b, i, end)).concat("`"), line, begin))
+    }
+    i += width
+    if c == 40 || c == 91 || c == 123 {
+      depth += 1
+    }
+    if (c == 41 || c == 93 || c == 125) && depth > 0 {
+      depth -= 1
+    }
+    emit(tokens, TokenKind.Punct(text(b, begin, i)), line, begin, i)
+  }
+  None
+}
+
+#[id("4cb0b91ce938")]
+fn declaration(b: []u8) -> bool {
+  let mut end: size = 0
+  while letter(at(b, end)) || digit(at(b, end)) {
+    end += 1
+  }
+  let first = text(b, 0, end)
+  first == "component" || first == "font" || first == "shape" || first == "style" || first == "fn" || first == "test"
+}
+
+#[id("2c301356b7e8")]
+fn attribute(tokens: []Token, start: size) -> bool {
+  if tokens.len() < start + 2 {
+    return false
+  }
+  let first: Token = tokens[start]
+  let kind: TokenKind = first.kind
+  match kind {
+    TokenKind.Ident(name) => tokens[start + 1].kind == TokenKind.Punct("="),
+    _ => false,
+  }
+}
+
+#[id("88a23fcbd718")]
+pub fn tokenize_all(src: string) -> Result<List<Token>, List<LexError>> ! {alloc, trap} {
+  let mut tokens: List<Token> = []
+  let mut errors: List<LexError> = []
+  let mut levels: List<size> = [0]
+  // One flag per indentation level; an ordinary dedent invalidates the
+  // enclosing block's attribute-only status, even if its own lines are attrs.
+  let mut attributes: List<bool> = [true]
+  let mut depth = 0
+  let mut lines = src.split("\n")
+  if src.is_empty() || src.ends_with("\n") {
+    let _ = lines.pop()
+  }
+  let mut line = 0
+  for source_line in lines {
+    line += 1
+    let mut b = source_line.bytes().to_list()
+    while !b.is_empty() && trailing_space(b[b.len() - 1]) {
+      let _ = b.pop()
+    }
+    let end = b.len()
+    let mut indent: size = 0
+    let mut tab = false
+    while indent < end && space(b[indent]) {
+      if b[indent] == 9 {
+        tab = true
+      }
+      indent += 1
+    }
+    if indent == end || at(b, indent) == 47 && at(b, indent + 1) == 47 {
+      continue
+    }
+    if depth > 0 && indent == 0 && declaration(b) {
+      depth = 0
+      if !tokens.is_empty() {
+        let last = tokens[tokens.len() - 1]
+        tokens.push(Token {kind: TokenKind.Newline, line: last.line, col: last.end_col, end_col: last.end_col})
+      } else {
+        emit(tokens, TokenKind.Newline, line, 0, 0)
+      }
+    }
+    if depth == 0 {
+      if tab {
+        errors.push(refusal("syntax-tab-indent", "indent with spaces, not tabs", line, 0))
+        if errors.len() == 20 {
+          break
+        }
+        continue
+      }
+      if indent > levels.last().unwrap() {
+        levels.push(indent)
+        attributes.push(true)
+        emit(tokens, TokenKind.Indent, line, 0, 0)
+      } else if indent < levels.last().unwrap() {
+        let mut popped = 0
+        let mut only_attributes = false
+        while indent < levels.last().unwrap() {
+          let _ = levels.pop()
+          only_attributes = attributes.pop().unwrap()
+          popped += 1
+          emit(tokens, TokenKind.Dedent, line, 0, 0)
+        }
+        if popped == 1 && indent > levels.last().unwrap() && only_attributes {
+          let _ = tokens.pop()
+          levels.push(indent)
+          attributes.push(true)
+        } else {
+          attributes[attributes.len() - 1] = false
+          if indent != levels.last().unwrap() {
+            errors.push(refusal("syntax-bad-dedent", "indentation does not match any enclosing level", line, 0))
+            if errors.len() == 20 {
+              break
+            }
+            continue
+          }
+        }
+      }
+    }
+    let start = tokens.len()
+    let failed: Option<LexError> = scan_line(b, indent, line, depth, tokens)
+    if failed.is_some() {
+      let error = failed.unwrap()
+      if tokens.len() > start {
+        depth = 0
+        tokens.push(Token {kind: TokenKind.Newline, line, col: error.col, end_col: error.col})
+      }
+      errors.push(error)
+      if errors.len() == 20 {
+        break
+      }
+    } else {
+      if !attribute(tokens, start) {
+        attributes[attributes.len() - 1] = false
+      }
+      if depth == 0 {
+        emit(tokens, TokenKind.Newline, line, end, end)
+      }
+    }
+  }
+  if !errors.is_empty() {
+    return Err(errors)
+  }
+  while levels.len() > 1 {
+    let _ = levels.pop()
+    emit(tokens, TokenKind.Dedent, line + 1, 0, 0)
+  }
+  emit(tokens, TokenKind.Eof, line + 1, 0, 0)
+  Ok(tokens)
+}
