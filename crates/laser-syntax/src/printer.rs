@@ -23,7 +23,13 @@ pub fn print_file_with_source(file: &File, source: &str) -> String {
         ..Printer::default()
     };
     let printed = printer.print_file(file);
-    comments::preserve(file.file, source, printed, &printer.boundaries.into_inner())
+    comments::preserve(
+        file.file,
+        source,
+        printed,
+        &printer.boundaries.into_inner(),
+        &printer.item_outputs.into_inner(),
+    )
 }
 pub(crate) fn path_text(path: &Path) -> String {
     Printer::default().path_text(path)
@@ -36,15 +42,29 @@ pub(crate) fn type_text(ty: &Type) -> String {
 struct Printer<'a> {
     source: Option<&'a str>,
     boundaries: RefCell<Vec<comments::Boundary>>,
+    item_outputs: RefCell<Vec<comments::ItemOutput>>,
 }
 impl Printer<'_> {
     fn print_file(&self, file: &File) -> String {
-        let mut pieces = Vec::new();
+        let mut out = String::new();
         if let Some(profile) = &file.profile {
-            pieces.push(self.attribute(profile));
+            out.push_str(&self.attribute(profile));
+            self.item_outputs.borrow_mut().push(comments::ItemOutput {
+                source: profile.span,
+                printed: 0..out.len(),
+            });
         }
-        pieces.extend(file.items.iter().map(|i| self.item(i, 0)));
-        let mut out = pieces.join("\n\n");
+        for item in &file.items {
+            if !out.is_empty() {
+                out.push_str("\n\n");
+            }
+            let start = out.len();
+            out.push_str(&self.item(item, 0));
+            self.item_outputs.borrow_mut().push(comments::ItemOutput {
+                source: item.span,
+                printed: start..out.len(),
+            });
+        }
         out.push('\n');
         out
     }
@@ -306,7 +326,18 @@ impl Printer<'_> {
                 params.extend(f.params.iter().map(|p| {
                     let mut out = String::new();
                     for a in &p.attrs {
-                        out.push_str(&format!("{} ", self.attribute(a)));
+                        out.push_str(&self.attribute(a));
+                        let trailing_comment = self.source.is_some_and(|source| {
+                            source[a.span.end as usize..]
+                                .lines()
+                                .next()
+                                .is_some_and(|line| line.trim_start().starts_with("//"))
+                        });
+                        if trailing_comment {
+                            out.push_str(&format!("\n{}", self.indent(depth + 1)));
+                        } else {
+                            out.push(' ');
+                        }
                     }
                     out.push_str(&format!(
                         "{}{}: {}",
@@ -367,14 +398,23 @@ impl Printer<'_> {
                         } else {
                             "."
                         };
-                        let fields = self.joined(fields, |f| match &f.target {
+                        let selection = |f: &ShapeField| match &f.target {
                             Some(target) => format!("{}: {}", f.name.name, target.name),
                             None => f.name.name.clone(),
+                        };
+                        let commented = self.source.is_some_and(|text| {
+                            text[source.span.end as usize..i.span.end as usize].contains("//")
                         });
-                        let fields = if fields.is_empty() {
+                        let fields = if commented && !fields.is_empty() {
+                            let fields = fields
+                                .iter()
+                                .map(|f| format!("{}{},\n", self.indent(depth + 1), selection(f)))
+                                .collect::<String>();
+                            format!("{{\n{fields}{pad}}}")
+                        } else if fields.is_empty() {
                             "{}".into()
                         } else {
-                            format!("{{ {fields} }}")
+                            format!("{{ {} }}", self.joined(fields, selection))
                         };
                         out.push_str(&format!(" = {}{suffix}{fields}", self.path_text(source)));
                     }
@@ -1014,6 +1054,10 @@ mod tests {
     #[test]
     fn ordinary_comments_precede_their_items_and_statements() {
         assert_format(
+            "// module\n#[profile(systems)]\nfn f() {}\n",
+            "// module\n#[profile(systems)]\n\nfn f() {}\n",
+        );
+        assert_format(
             "// module\nfn f(){\n// explain\nlet x=1\n// result\nx\n}\n// next\nfn g(){}\n// end\n",
             "// module\nfn f() {\n  // explain\n  let x = 1\n  // result\n  x\n}\n\n// next\nfn g() {}\n// end\n",
         );
@@ -1046,6 +1090,32 @@ mod tests {
             "fn f(){\nlet x=call(1, // argument\n// another argument\n2)\nlet s=\"// string\"\nlet b=b\"// bytes\"\nlet t=`// literal ${call(1, // hole\n2)}`\n}\n",
             "fn f() {\n  // argument\n  // another argument\n  let x = call(1, 2)\n  let s = \"// string\"\n  let b = b\"// bytes\"\n  // hole\n  let t = `// literal ${call(1, 2)}`\n}\n",
         );
+    }
+
+    #[test]
+    fn hoisted_record_end_comments_take_the_statements_indentation() {
+        assert_format(
+            "value type Pair = { n: i53 }\nfn f() {\n  let p = Pair {\n    n: 1,\n    // keep\n  }\n}\n",
+            "value type Pair = {\n  n: i53,\n}\n\nfn f() {\n  // keep\n  let p = Pair {n: 1}\n}\n",
+        );
+    }
+
+    #[test]
+    fn parameter_attribute_comments_stay_with_each_attribute() {
+        assert_format(
+            "fn f(\n  #[noescape] // first\n  a: fn(),\n  #[noescape] // second\n  b: fn()\n) {}",
+            "fn f(#[noescape] // first\n  a: fn(), #[noescape] // second\n  b: fn()) {}\n",
+        );
+    }
+
+    #[test]
+    fn projection_and_patch_comments_stay_in_the_selection() {
+        for suffix in [".", ".patch "] {
+            assert_format(
+                &format!("value type Q = P{suffix}{{\n  n\n  // selection end\n}}"),
+                &format!("value type Q = P{suffix}{{\n  n,\n  // selection end\n}}\n"),
+            );
+        }
     }
 
     #[test]

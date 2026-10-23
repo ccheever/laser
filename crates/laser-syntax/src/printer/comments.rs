@@ -4,6 +4,7 @@ use crate::lexer::lex_range;
 use crate::token::{Punct, TemplateRaw, TokenKind};
 use laser_core::{FileId, Span, diag::Diagnostics};
 use std::collections::BTreeMap;
+use std::ops::Range;
 
 #[derive(PartialEq)]
 enum Key {
@@ -30,6 +31,39 @@ impl Boundary {
             Self::Item(span) | Self::Statement(span) => *span,
         }
     }
+}
+
+pub(super) struct ItemOutput {
+    pub source: Span,
+    pub printed: Range<usize>,
+}
+
+fn alignment_chunks(
+    source: &[Token],
+    printed: &[Token],
+    items: &[ItemOutput],
+) -> Vec<(Range<usize>, Range<usize>)> {
+    let mut chunks = Vec::new();
+    let (mut a, mut b) = (0, 0);
+    for item in items {
+        // The parser includes the module profile in the first item's span.
+        let start = source
+            .partition_point(|t| t.span.start < item.source.start)
+            .max(a);
+        let end = source.partition_point(|t| t.span.start < item.source.end);
+        let output_start =
+            printed.partition_point(|t| (t.span.start as usize) < item.printed.start);
+        let output_end = printed.partition_point(|t| (t.span.start as usize) < item.printed.end);
+        if a < start || b < output_start {
+            chunks.push((a..start, b..output_start));
+        }
+        chunks.push((start..end, output_start..output_end));
+        (a, b) = (end, output_end);
+    }
+    if a < source.len() || b < printed.len() {
+        chunks.push((a..source.len(), b..printed.len()));
+    }
+    chunks
 }
 
 fn trivia<'a>(source: &'a str, start: usize, end: usize, comments: &mut Vec<Comment<'a>>) {
@@ -272,6 +306,7 @@ pub(super) fn preserve(
     source: &str,
     mut printed: String,
     boundaries: &[Boundary],
+    items: &[ItemOutput],
 ) -> String {
     // @ref LLP 0001.002#2-lexical-structure — comments are source
     // Keep trivia out of the AST and the lexer token contract used by sema/Pilot.
@@ -290,7 +325,17 @@ pub(super) fn preserve(
         &mut Vec::new(),
         &mut canonical,
     );
-    let mapping = align(&original, &canonical);
+    // Generated identities add edits to every item. Sharing a Myers trace across
+    // the file makes those independent edits quadratic in the number of items.
+    let mut mapping = vec![None; original.len()];
+    for (input, output) in alignment_chunks(&original, &canonical, items) {
+        for (i, matched) in align(&original[input.clone()], &canonical[output.clone()])
+            .into_iter()
+            .enumerate()
+        {
+            mapping[input.start + i] = matched.map(|j| output.start + j);
+        }
+    }
     if canonical.is_empty() {
         printed.clear();
     }
@@ -397,8 +442,10 @@ pub(super) fn preserve(
                 start = printed.len();
             }
             let mut pad = indentation(&printed, start).to_string();
-            if after
-                .is_some_and(|i| canonical[i].key == Key::Token(TokenKind::Punct(Punct::RBrace)))
+            if next_start == Some(position)
+                && after.is_some_and(|i| {
+                    canonical[i].key == Key::Token(TokenKind::Punct(Punct::RBrace))
+                })
                 && printed[start..position].trim().is_empty()
             {
                 pad.push_str("  ");
@@ -419,4 +466,63 @@ pub(super) fn preserve(
         printed.replace_range(position..insertion.replace_until.unwrap_or(position), &text);
     }
     printed
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::printer::{Printer, print_file_with_source};
+
+    #[test]
+    fn repro_big_aligns_per_item_when_identities_are_generated() {
+        let mut source = String::from("// keep\n");
+        for i in 0..2_000 {
+            source.push_str(&format!("fn f{i}() {{}}\n"));
+        }
+        let mut diagnostics = Diagnostics::new();
+        let (mut file, _) = crate::parse_file(FileId(0), &source, 0, &mut diagnostics);
+        assert!(!diagnostics.has_errors());
+        crate::assign_ids(&mut file, "repro_big.lsr");
+        let printer = Printer {
+            source: Some(&source),
+            ..Printer::default()
+        };
+        let printed = printer.print_file(&file);
+        let mut original = Vec::new();
+        let mut canonical = Vec::new();
+        tokens(
+            file.file,
+            &source,
+            0,
+            source.len(),
+            &mut Vec::new(),
+            &mut original,
+        );
+        tokens(
+            file.file,
+            &printed,
+            0,
+            printed.len(),
+            &mut Vec::new(),
+            &mut canonical,
+        );
+        let chunks = alignment_chunks(&original, &canonical, &printer.item_outputs.borrow());
+        assert_eq!(chunks.len(), 2_000);
+        // Bound every Myers trace independently of the number of functions.
+        assert!(chunks.iter().all(|(a, b)| a.len() + b.len() <= 32));
+        assert_eq!(
+            chunks.iter().map(|(a, _)| a.len()).sum::<usize>(),
+            original.len()
+        );
+        assert_eq!(
+            chunks.iter().map(|(_, b)| b.len()).sum::<usize>(),
+            canonical.len()
+        );
+
+        let first = print_file_with_source(&file, &source);
+        assert!(first.starts_with("// keep\n#[id("));
+        let (second, _) = crate::parse_file(file.file, &first, 0, &mut diagnostics);
+        assert!(!diagnostics.has_errors());
+        assert_eq!(print_file_with_source(&second, &first), first);
+    }
 }
