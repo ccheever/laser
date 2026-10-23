@@ -66,6 +66,45 @@ fn key_encoder_tests_pass_natively_through_c() {
     }
 }
 
+// A `bytes.view` points at the buffer's storage. Byte literals therefore
+// stay static, never inline, or the view would dangle once the list holding
+// the literal reallocates (found by review of P51). The Rust emitter cannot
+// compile this program (rustc refuses the borrow across the push), so it is
+// checked through C alone; see the open issue on that refusal.
+const VIEW_ACROSS_REALLOCATION: &str = r#"
+test "a view of a short literal survives the list growing" {
+  let mut bs: List<bytes> = [b"ab"]
+  let v = bs[0].view()
+  bs.push(b"cd")
+  bs.push(b"ef")
+  bs.push(b"gh")
+  bs.push(b"ij")
+  bs.push(b"kl")
+  bs.push(b"mn")
+  bs.push(b"op")
+  bs.push(b"qr")
+  bs.push(b"st")
+  assert v[0] == 97 as u8
+  assert v.len() == 2 as size
+}
+test "pushing onto a list made from a short literal copies it first" {
+  let mut xs = b"ab".to_list()
+  xs.push(99 as u8)
+  assert xs == [97 as u8, 98 as u8, 99 as u8]
+  let mut ys = "cd".bytes().to_list()
+  ys.push(101 as u8)
+  assert ys.len() == 3 as size
+}
+"#;
+
+#[test]
+fn byte_views_survive_reallocation_through_c() {
+    let sources = [VIEW_ACROSS_REALLOCATION.to_string()];
+    for (name, outcome) in outcomes(&sources, Emitter::C, "view-static") {
+        assert_eq!(outcome, "passed None", "{name}");
+    }
+}
+
 const FAULTS: &str = r#"
 fn add(a: i53, b: i53) -> i53 { a + b }
 fn second(xs: []u8) -> u8 { xs[1] }
@@ -104,6 +143,134 @@ fn faults_report_pilot_codes_under_both_emitters() {
         );
         let got: Vec<_> = got.iter().map(|(n, o)| (n.as_str(), o.as_str())).collect();
         assert_eq!(got, expected, "{}", emitter.name());
+    }
+}
+
+#[test]
+fn native_reads_borrow_stable_values_and_consume_owned_payloads() {
+    let source = r#"
+enum Tree { Leaf(string), Branch(List<Node>) }
+value type Node = { kind: Tree, label: string }
+object type Cursor = { tokens: List<u8>, pos: size }
+fn cursor_len(c: Cursor) -> size { c.tokens.len() }
+fn inspect(node: Node) -> string {
+    match node.kind {
+        Tree.Leaf(text) => node.label.concat(text),
+        Tree.Branch(xs) => node.label,
+    }
+}
+fn transfer(own tree: Tree) -> Tree {
+    match tree {
+        Tree.Leaf(text) => Tree.Leaf(text),
+        Tree.Branch(xs) => Tree.Branch(xs),
+    }
+}
+fn bytes_at_end() -> bytes {
+    let mut out: List<u8> = []
+    out.push(97)
+    bytes.from_list(out)
+}
+test "borrowed match may read another field" {
+    let node = Node { kind: Tree.Leaf("leaf"), label: "label" }
+    assert inspect(node) == "labelleaf"
+    assert inspect(node) == "labelleaf"
+}
+test "owned recursive payload survives extend and match" {
+    let mut xs: List<Node> = []
+    xs.extend([Node { kind: Tree.Leaf("x"), label: "y" }])
+    let result = transfer(Tree.Branch(xs))
+    match result {
+        Tree.Branch(nodes) => { assert inspect(nodes[0]) == "yx" },
+        _ => { assert false },
+    }
+}
+test "literal copies and mutable byte conversions are independent" {
+    let original = "\0hé"
+    let copied = original
+    let bytes = original.bytes()
+    let mut xs = bytes.to_list()
+    xs[0] = 120
+    xs.push(33)
+    assert original == "\0hé"
+    assert copied == original
+    assert bytes == original.bytes()
+    assert xs[0] == 120 as u8
+    let empty = "".bytes().to_list()
+    assert empty.len() == 0 as size
+}
+test "decimal formatting keeps integer limits and exact float integers" {
+    let minimum: i64 = -9223372036854775808
+    let maximum: u64 = 18446744073709551615
+    assert minimum.to_string() == "-9223372036854775808"
+    assert maximum.to_string() == "18446744073709551615"
+    assert 0.to_string() == "0"
+    assert 9007199254740991.0.to_string() == "9007199254740991"
+    assert (-9007199254740991.0).to_string() == "-9007199254740991"
+    assert 9007199254740992.0.to_string() == "9007199254740992"
+    assert (-0.0).to_string() == "-0"
+}
+test "byte conversion snapshots survive later writes and repeated reads" {
+    let mut xs: List<u8> = [97]
+    let before = bytes.from_list(xs)
+    xs.push(98)
+    assert before == b"a"
+    for i in 0..3 {
+        assert bytes.from_list(xs) == b"ab"
+    }
+    assert bytes_at_end() == b"a"
+}
+test "concat keeps old copies and reuses a replaced local" {
+    let mut text = ""
+    for i in 0..100 {
+        text = text.concat("abc")
+    }
+    let before = text
+    text = text.concat("!")
+    assert before == "abc".repeat(100)
+    assert text == before.concat("!")
+    assert text.concat("") == text
+}
+test "an unreserved object cursor keeps indexed reads and bounds" {
+    let c = Cursor { tokens: [97, 98], pos: 0 }
+    assert cursor_len(c) == 2 as size
+    c.pos += 1
+    assert c.tokens[c.pos] == 98 as u8
+}
+"#;
+    let (files, tables) = checked(&[source.into()]);
+    let p = lower(&files, &tables).unwrap();
+    assert!(!p.reservations);
+    let scrutinee = |name: &str| {
+        let f = p.functions.iter().find(|f| f.name == name).unwrap();
+        let ir::ExprKind::Match(value, _) = &f.body.tail.as_ref().unwrap().kind else {
+            panic!("expected a match in {name}")
+        };
+        &value.kind
+    };
+    assert!(matches!(scrutinee("inspect"), ir::ExprKind::Borrow(_)));
+    assert!(matches!(
+        scrutinee("transfer"),
+        ir::ExprKind::Read(_, ir::Use::Move)
+    ));
+    let bytes = p
+        .functions
+        .iter()
+        .find(|f| f.name == "bytes_at_end")
+        .unwrap();
+    let ir::ExprKind::Builtin(ir::Builtin::BytesFromList, args) =
+        &bytes.body.tail.as_ref().unwrap().kind
+    else {
+        panic!("expected a byte conversion")
+    };
+    assert!(matches!(args[0].kind, ir::ExprKind::Read(_, ir::Use::Move)));
+    for emitter in [Emitter::C, Emitter::Rust] {
+        for (name, outcome) in outcomes(
+            &[source.into()],
+            emitter,
+            &format!("reads-{}", emitter.name()),
+        ) {
+            assert_eq!(outcome, "passed None", "{name}");
+        }
     }
 }
 

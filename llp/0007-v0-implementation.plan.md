@@ -828,6 +828,92 @@ AddressSanitizer and UBSan with the generated C path. The `leaks` tool could
 not acquire the process task port on this machine, so no leak-tool result
 is claimed.
 
+### Q3 parser native performance — 2026-10-23
+
+[confirmed] ccheever, 2026-10-23: Build 1 step 4 targets the unchanged fresh
+parser's native C binary within twice the fresh Rust arm's time on the
+6,000-item benchmark, with both emitters preserving all existing outputs.
+
+[inferred] P50–P56 are the lane's implemented choices; they are not human
+ratification of a new language contract.
+
+| P | Decision |
+|---|---|
+| P50 | A default/read argument may borrow a non-scalar value place without crossing an object when no later operand mentions its root; otherwise copyable arguments retain their snapshots. A match consumes a sema-proven owned move before considering a borrow. Matching through an immutable value reference with no objects may borrow even when arms mention other fields of that root. Object crossings, reservations, bounds, and operand order retain P42–P49 |
+| P51 | The C byte-buffer representation keeps its pointer/length/capacity footprint and zero-empty moves: capacity zero denotes an immortal literal or empty value, capacity `UINT64_MAX` denotes up to eight inline bytes in the pointer slot, and other positive capacities own heap storage. String and immutable-byte reads use `buf_data`; clones of static/inline values copy the representation, and mutable byte lists always own separate heap storage. Converting strings/bytes/views to a mutable list materializes that storage. Rust retains `String` and shares literal reference operands through per-site immutable `LazyLock<String>` values |
+| P52 | `list.extend` consumes its owned source's elements instead of cloning and then dropping them. C reserves geometrically once, transfers the elements, and clears the source length before cleanup; Rust uses consuming `Vec::extend`. Any source snapshot required by P32 has already happened before this transfer, so source-visible values and object identities are preserved |
+| P53 | String concatenation may consume a temporary receiver, or an owned local that the assignment immediately replaces when P50 already proved later operands cannot touch it. The shared IR records this as `StrAppend`; both emitters reuse capacity with amortized growth. Receivers whose old value remains observable retain ordinary concat/snapshot behavior |
+| P54 | The shared native IR may move a whole owned local `List<u8>` into `bytes.from_list` at its last access. This bounded pass excludes accesses in repeating regions and any local that is ever borrowed, except mutable operands of `list.push`, `list.extend`, and `json.print`, which cannot retain a view. Stores count as accesses after their RHS. Other reads retain P32's copy/clone decisions; in particular a surviving source, retained view, or repeated conversion still copies |
+| P55 | C generic lists start at eight elements on their first push, then grow geometrically; byte buffers retain their four-byte starting capacity. The parser's common five-to-seven-field JSON objects thereby avoid a second allocation. Capacity remains private runtime storage |
+| P56 | A leaf `len` operation needs its access check but no temporary read reservation: there are no later operands or reentrant operations before it returns. Read-scoped roots retain the original path. After lowering, a closed program with no reservations, guarded regions, or read scopes omits dynamic reservation checks on both emitters; bounds, indices, and statically emitted conflict traps remain. Hand-built IR defaults to retaining checks |
+
+[observed] Generated-C timers and allocation counters locate repeated token
+and literal snapshots, recursive AST clones during resolution, cloned owned
+`extend` payloads, numeric formatting, and JSON buffer copies. The C formatter
+now renders integers directly, and exact integral floats strictly below
+2^53 use that spelling (including signed zero); other floats retain the
+existing shortest-round-trip algorithm. JSON output batches unescaped spans,
+transfers its completed temporary into an empty destination, and still builds
+and validates the text before modifying that destination. UTF-8 validation
+skips complete ASCII words while retaining the first-invalid-byte result.
+
+[observed] Parser measurement artifacts and the fresh Rust source are
+unchanged. The three pre-existing withheld-golden disagreements documented
+above remain source-level defects, not goldens to update during this pass.
+The native read regression covers immutable matches, owned recursive
+payloads, small/empty/NUL/UTF-8 strings, independent mutable byte conversions,
+integer boundaries, repeated conversions, and concat snapshots.
+
+[observed] `sample` could not acquire the process task port. Generated C was
+compiled with `-O2 -g -ffp-contract=off`; generated-function timers measured
+process CPU, excluding selected child functions. Timer wrappers add overhead,
+so these phase times are diagnostic, not throughput measurements:
+
+| Phase | Before CPU ms | After CPU ms |
+|---|---:|---:|
+| Parsing, including token snapshots | 532.9 | 99.1 |
+| Name resolution | 200.8 | 33.3 |
+| JSON value construction and float formatting | 555.6 | 244.3 |
+| JSON serialization | 131.7 | 101.6 |
+| Output conversion and finalization | 121.6 | 2.6 |
+| Lexer | 82.9 | 48.6 |
+| Cleanup and declaration/result copies | 182.0 | 56.4 |
+
+[observed] Counted `lsr_alloc` calls (not list/buffer `realloc` calls) fell
+from 9,354,035 to 220,800 in parsing, 2,412,001 to zero in resolution,
+3,162,016 to zero in JSON value construction, and 750,083 to 65,905 in the
+lexer. The final whole-AST result copy disappears, as do 864,015 cloned
+owned span-field payloads and the full 15,993,569-byte output conversion
+copy. All 30,000 integral-float displays avoid the 1,100-digit search.
+An isolated generated-C capacity ablation measured 468.2 → 429.5 ms CPU
+(five-run medians) for four versus eight starting elements. A fixed-list
+producer specialization showed no clear benefit and was removed.
+
+[observed] Five-run back-to-back cohorts, capturing stdout and checking
+every result against `bench/golden.json`:
+
+| Program | Before CPU median ms | Final CPU median ms | Final wall median ms |
+|---|---:|---:|---:|
+| Native C | 1,635.4 | 458.1 | 1,835.8 |
+| Rust emit | 1,458.2 | 915.9 | 4,301.7 |
+| Fresh Rust arm | 177.8 | 184.1 | 650.8 |
+
+[observed] The final cohort runs C, Rust emit, and the Rust arm consecutively
+five times. Wall ranges were 1,461–3,237 ms, 2,864–5,955 ms, and 431–1,315 ms
+respectively. The Rust arm was built with `cargo build --release` through a
+scratch manifest referencing its unchanged source: its original manifest is
+rejected as an unlisted member of the enclosing workspace. The C target is
+**not met**: 2.82× the Rust arm by wall median, 2.49× by CPU. C CPU improves
+3.57× and Rust emit 1.59×; wall-time variation prevents a stable wall-speedup
+claim. The remaining profile is dominated by constructing and serializing
+the Laser author's intermediate JSON `Value` tree; the Rust arm's
+`parser.rs::write_expr` writes directly into a preallocated string.
+
+[observed] `cargo test --workspace` passes. Both emitters preserve all 50
+fixture outputs, including the three existing oracle disagreements. The C
+binary is clean under AddressSanitizer and UBSan on all 50 fixtures and the
+large benchmark, and its benchmark output is byte-identical to the golden.
+
 ## Pilot call representation — 2026-10-23
 
 [confirmed] ccheever, 2026-10-23: assigned Build 3 of LLP 0008 §4 to the

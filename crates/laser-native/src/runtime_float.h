@@ -11,6 +11,11 @@ static double lsr_float_bits(uint64_t bits) {
 static lsr_buf lsr_float_text(double v) {
     if (isnan(v)) return lsr_buf_lit("NaN", 3);
     if (isinf(v)) return signbit(v) ? lsr_buf_lit("-inf", 4) : lsr_buf_lit("inf", 3);
+    /* @ref LLP 0007#q3-parser-native-performance--2026-10-23 — exact integers below 2^53 have a unique integer spelling */
+    if (v >= -9007199254740991.0 && v <= 9007199254740991.0 && v == (double)(int64_t)v) {
+        if (v == 0 && signbit(v)) return lsr_buf_lit("-0", 2);
+        return lsr_signed_text((int64_t)v);
+    }
     /* Every binary64 has a terminating decimal expansion with fewer than
      * 1100 significant digits. Round that exact expansion ourselves: Rust's
      * shortest formatter breaks decimal ties away from zero, unlike printf.
