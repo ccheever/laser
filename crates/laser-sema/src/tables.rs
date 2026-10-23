@@ -121,6 +121,9 @@ pub struct Callable {
 pub struct MethodRes {
     pub fn_def: DefId,
     pub generic_args: Vec<Ty>,
+    /// Frozen payload layers selected by lookup; zero passes the receiver itself.
+    /// Dispatch must use this call-site fact, even for a method declared on Frozen.
+    pub frozen_depth: usize,
     /// `true` when the receiver is passed `own`, `inout`, or by view.
     pub self_mode: Option<ParamMode>,
 }

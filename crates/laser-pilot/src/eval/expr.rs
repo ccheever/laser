@@ -3,10 +3,11 @@ use super::{
     program::{path_name, type_name},
 };
 use crate::{
+    builtins,
     fault::Trap,
     heap::{FutureKind, Payload},
     numbers,
-    place::ReservationKind,
+    place::{Projection, ReservationKind},
     value::*,
 };
 use laser_sema::{Ty, types::IntKind};
@@ -709,8 +710,9 @@ impl Evaluator<'_> {
         } else {
             self.expr(iter)?
         };
-        let value = if matches!(value, Value::View { .. }) {
-            self.materialize_view(&value)?
+        let value = if matches!(value, Value::Frozen(_)) {
+            let task = self.cx.task;
+            builtins::invoke(self.cx.world_mut(), task, "frozen.list_get", &mut [value])?
         } else {
             value
         };
@@ -723,6 +725,17 @@ impl Evaluator<'_> {
             let mut index = 0u128;
             loop {
                 let value = match self.operand(operand) {
+                    // Read one element at a time; never materialize frozen/view backing.
+                    Value::View { place, start, len } => {
+                        if index >= *len as u128 {
+                            None
+                        } else {
+                            let mut element = *place.clone();
+                            element.range = None;
+                            element.path.push(Projection::Index(start + index as usize));
+                            Some(self.cx.world().read(&element)?)
+                        }
+                    }
                     Value::List(xs) | Value::Set(xs) | Value::HashSet(xs) | Value::Tuple(xs) => {
                         xs.get(index as usize).cloned()
                     }

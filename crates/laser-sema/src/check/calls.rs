@@ -239,6 +239,7 @@ impl Checker<'_> {
                                         .iter()
                                         .filter_map(|d| vars.get(d).cloned())
                                         .collect(),
+                                    frozen_depth: 0,
                                     self_mode: sig.self_mode,
                                 },
                             );
@@ -273,15 +274,60 @@ impl Checker<'_> {
                 }
             }
         }
+        // @ref LLP 0001.002#5-expressions-and-statements — select the nearest receiver before checking arguments
+        let mut layers = vec![(&plain, None)];
+        let mut payload = &plain;
+        while let Ty::Adt { args, .. } = payload {
+            let wrapper: Option<&'static str> = match self.adt_name(payload) {
+                Some("Frozen") => Some("Frozen"),
+                Some("Handle") => Some("Handle"),
+                _ => None,
+            };
+            if wrapper != Some("Frozen") && !(layers.len() == 1 && wrapper == Some("Handle")) {
+                break;
+            }
+            let Some(inner) = args.first() else { break };
+            layers.push((inner, wrapper));
+            payload = inner;
+            if wrapper == Some("Handle") {
+                break;
+            }
+        }
         let mut candidates = self
             .tables
             .method_receivers
             .iter()
             .filter(|(d, _)| self.tables.def(**d).name == name.name)
-            .map(|(d, t)| (*d, t.clone()))
+            .filter_map(|(d, template)| {
+                let trait_name = self.tables.def(*d).parent.and_then(|p| {
+                    let info = self.tables.def(p);
+                    (info.kind == DefKind::Trait).then(|| info.name.clone())
+                });
+                layers
+                    .iter()
+                    .enumerate()
+                    .find_map(|(depth, (actual, forwarded))| {
+                        let mut subst = HashMap::new();
+                        if (depth == 0 && *template == Ty::SelfTy && trait_name.is_some())
+                            || receiver_match(template, actual, &mut subst)
+                        {
+                            Some((
+                                *d,
+                                template.clone(),
+                                subst,
+                                depth,
+                                *forwarded,
+                                trait_name.clone(),
+                            ))
+                        } else {
+                            None
+                        }
+                    })
+            })
             .collect::<Vec<_>>();
-        candidates.sort_by_key(|(d, t)| {
+        candidates.sort_by_key(|(d, t, _, depth, _, _)| {
             (
+                *depth,
                 if matches!(t,Ty::Adt{args,..} if args.iter().any(|t|!matches!(t,Ty::Param(_)))) {
                     0
                 } else if *t == Ty::SelfTy {
@@ -292,31 +338,9 @@ impl Checker<'_> {
                 *d,
             )
         });
-        for (d, template) in candidates {
-            let mut subst = HashMap::new();
-            let trait_name = self.tables.def(d).parent.and_then(|p| {
-                let info = self.tables.def(p);
-                (info.kind == DefKind::Trait).then(|| info.name.clone())
-            });
-            let mut forwarded = None;
+        for (d, template, mut subst, depth, forwarded, trait_name) in candidates {
             if template == Ty::SelfTy && trait_name.is_some() {
                 self.require_trait(&plain, trait_name.as_deref().unwrap_or(""), name.span);
-            } else if !receiver_match(&template, &plain, &mut subst) {
-                subst.clear();
-                if let Ty::Adt { args, .. } = &plain {
-                    let wrapper = self.adt_name(&plain);
-                    if matches!(wrapper, Some("Frozen" | "Handle"))
-                        && args
-                            .first()
-                            .is_some_and(|t| receiver_match(&template, t, &mut subst))
-                    {
-                        forwarded = wrapper.map(str::to_string);
-                    } else {
-                        continue;
-                    }
-                } else {
-                    continue;
-                }
             }
             let Some(mut sig) = self.tables.fn_sigs.get(&d).cloned() else {
                 continue;
@@ -387,6 +411,11 @@ impl Checker<'_> {
                             .filter_map(|d| subst.get(d).map(|t| self.infer.resolve(t)))
                             .collect()
                     },
+                    frozen_depth: if forwarded == Some("Frozen") {
+                        depth
+                    } else {
+                        0
+                    },
                     self_mode: sig.self_mode,
                 },
             );
@@ -414,6 +443,7 @@ impl Checker<'_> {
                     MethodRes {
                         fn_def: d,
                         generic_args: vec![plain.clone()],
+                        frozen_depth: 0,
                         self_mode: Some(ParamMode::Default),
                     },
                 );
@@ -501,7 +531,35 @@ impl Checker<'_> {
                 _ => {}
             }
         }
-        self.arity(sig.params.len(), args.len(), e.span);
+        let hidden = receiver.and_then(|(_, ty)| {
+            let Ty::Adt { args: payload_args, .. } = ty else { return None };
+            if self.adt_name(ty) != Some("Frozen")
+                || !self.tables.method_receivers.get(&sig.def).is_some_and(|t| {
+                    receiver_match(t, ty, &mut HashMap::new())
+                })
+            {
+                return None;
+            }
+            let payload = payload_args.first()?;
+            let name = &self.tables.def(sig.def).name;
+            let mut candidates = self.tables.method_receivers.iter().filter_map(|(d, t)| {
+                (self.tables.def(*d).name == *name
+                    && receiver_match(t, payload, &mut HashMap::new()))
+                    .then_some(*d)
+            }).collect::<Vec<_>>();
+            candidates.sort();
+            candidates.first().map(|d| {
+                let count = self.tables.fn_sigs[d].params.len();
+                format!("Frozen.{name} expects {} arguments, found {}; {}.{name} expects {count} arguments but is hidden by Frozen.{name}", sig.params.len(), args.len(), self.show(payload))
+            })
+        });
+        if args.len() != sig.params.len()
+            && let Some(message) = hidden
+        {
+            self.error("E_ARITY", e.span, message);
+        } else {
+            self.arity(sig.params.len(), args.len(), e.span);
+        }
         let result = if sig.is_async {
             self.builtin_ty("Future", vec![sig.ret.clone()])
         } else {

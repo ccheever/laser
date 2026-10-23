@@ -280,6 +280,7 @@ impl Checker<'_> {
                 } else {
                     vec![]
                 },
+                frozen_depth: 0,
                 self_mode: None,
             },
         );

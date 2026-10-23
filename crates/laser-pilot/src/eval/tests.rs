@@ -782,6 +782,7 @@ fn checked_moves_captures_and_intrinsic_resolution_are_used() {
         MethodRes {
             fn_def: len,
             generic_args: vec![],
+            frozen_depth: 0,
             self_mode: Some(ParamMode::Default),
         },
     );

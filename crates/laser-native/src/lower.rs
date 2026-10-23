@@ -272,7 +272,12 @@ impl<'t> Lower<'t> {
                 let arg = |i: usize| -> R<Box<Ty>> {
                     Ok(Box::new(self.ty(args.get(i).unwrap_or(&STy::Error), span)?))
                 };
-                if info.builtin.as_deref() == Some("list") {
+                if info.builtin.as_deref() == Some("frozen") {
+                    return refuse(
+                        span,
+                        "Frozen<T> payloads, including frozen-list iteration and Frozen.get",
+                    );
+                } else if info.builtin.as_deref() == Some("list") {
                     Ty::List(arg(0)?)
                 } else if self.prelude(*def, "Option") {
                     Ty::Option(arg(0)?)

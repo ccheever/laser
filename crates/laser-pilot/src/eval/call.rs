@@ -111,13 +111,34 @@ impl Evaluator<'_> {
         method: &Ident,
         args: &[Expr],
     ) -> EvalResult {
-        let place = if self.is_place(receiver) {
+        let resolution = self.program.tables.methods.get(&node).cloned();
+        let def = resolution.as_ref().map(|r| r.fn_def);
+        let frozen_depth = resolution.as_ref().map_or(0, |r| r.frozen_depth);
+        let place = if frozen_depth > 0 {
+            let mut value = if self.is_place(receiver) {
+                let place = self.place(receiver)?;
+                self.cx.world().read(&place)?
+            } else {
+                self.expr(receiver)?
+            };
+            let mut place = None;
+            for layer in 0..frozen_depth {
+                let Value::Frozen(root) = value else {
+                    return Err(Trap::type_error("Frozen receiver").into());
+                };
+                let mut payload = Place::root(root);
+                payload.readonly = true;
+                if layer + 1 < frozen_depth {
+                    value = self.cx.world().read(&payload)?;
+                }
+                place = Some(payload);
+            }
+            place
+        } else if self.is_place(receiver) {
             Some(self.place(receiver)?)
         } else {
             None
         };
-        let resolution = self.program.tables.methods.get(&node).cloned();
-        let def = resolution.as_ref().map(|r| r.fn_def);
         // Calling a builtin on a collection must not copy it on every call.
         let shallow = match &place {
             Some(place)

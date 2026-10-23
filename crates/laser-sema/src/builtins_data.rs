@@ -124,6 +124,7 @@ pub(crate) fn register_functions(b: &mut Builder<'_>) {
     b.function("HashSet<T>", "to_list", "", Some(Default), &[], "List<T>", &[Alloc], "hashset.to_list");
     b.function("HashSet<T>", "from_list", "", None, &[("xs", Own, "List<T>"), ("policy", Default, "CollisionPolicy")], "Result<HashSet<T>, CollisionError<T>>", &[Alloc], "hashset.from_list");
     b.function("Frozen<T>", "new", "", None, &[("x", Own, "T")], "Frozen<T>", &[Alloc], "frozen.new");
+    b.function("Frozen<List<T>>", "get", "", Some(Default), &[], "[]T @self", &[], "frozen.list_get");
     b.function("Frozen<T>", "get", "", Some(Default), &[], "[]T", &[], "frozen.get");
     b.function("Frozen<T>", "clone_payload", "", Some(Default), &[], "T", &[Alloc], "frozen.clone_payload");
     b.function("Box<T>", "new", "", None, &[("x", Own, "T")], "Box<T>", &[Alloc], "box.new");

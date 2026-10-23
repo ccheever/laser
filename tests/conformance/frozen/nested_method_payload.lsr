@@ -1,0 +1,32 @@
+//! mode: test
+//! expect: ok
+//! note: Lookup records the Frozen payload depth even when the selected user method is itself declared on Frozen.
+// Native: E_UNSUPPORTED Frozen<T> payloads
+// Pilot: passed
+
+impl Frozen<List<i53>> {
+  pub fn total(self) -> i53 ! {trap} {
+    let mut n = 0
+    for x in self { n += x }
+    n
+  }
+}
+object type Source = { rows: Frozen<Frozen<List<i53>>>, calls: i53 }
+fn delivered(source: Source) -> Frozen<Frozen<List<i53>>> {
+  source.calls += 1
+  source.rows
+}
+test "nested frozen forwarding" {
+  let inner = Frozen.new([1, 2])
+  let outer = Frozen.new(inner)
+  assert inner.total() == 3
+  assert outer.total() == 3
+  let source = Source {rows: outer, calls: 0}
+  assert source.rows.total() == 3
+  assert delivered(source).total() == 3
+  assert source.calls == 1
+  assert Frozen.new(Frozen.new([1, 2])).total() == 3
+  let deeper = Frozen.new(outer)
+  assert deeper.total() == 3
+  assert deeper.len() == 2
+}

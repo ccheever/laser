@@ -96,6 +96,16 @@ Known gaps the first author hit: `bytes.view`, `view.to_list`, `bytes.len`,
 `string.byte_len`, `list.slice`, `int.try_from`. `s.bytes().to_list()` and
 `bytes.from_list` do lower. Pilot runs everything.
 
+## Frozen lists
+
+Read a `rows: Frozen<List<Row>>` with `for row in rows { ... }`, or use
+`rows.get()` for a read-only `[]Row` slice, such as `rows.get()[0].key`.
+Both read the existing payload without copying the list; element reads follow
+the usual frozen-value rules. Frozen's own methods win by name, so `rows.get(0)`
+is an arity error; use `rows.get()[0]` instead. Other methods such as `rows.len()`
+forward to the payload. `rows.clone_payload()` makes an independent owned copy
+when mutation is needed. Native currently rejects `Frozen<T>` with `E_UNSUPPORTED`.
+
 ## Control flow
 
 `if`/`else`, `while`, `for x in xs`, `for i in 0..n`, `match`. A `match`

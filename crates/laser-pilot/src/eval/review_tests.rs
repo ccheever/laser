@@ -384,3 +384,24 @@ fn main(caps: Caps) -> Result<(), NetError> ! {io, alloc, trap} {
     assert_eq!(report.status, "ok", "{:?}", diags.items);
     assert_eq!(report.stdout, "sum=5 total=12 pick=8\n");
 }
+
+#[test]
+fn frozen_list_get_keeps_the_original_readonly_backing() {
+    let mut world = crate::world::World::default();
+    let frozen = world
+        .heap
+        .frozen(Value::List(vec![Value::int(1), Value::int(2)]));
+    let root = frozen.reference().unwrap();
+    let view = builtins::invoke(&mut world, 0, "frozen.list_get", &mut [frozen]).unwrap();
+    let Value::View { place, start, len } = view else {
+        panic!("expected borrowed slice")
+    };
+    assert_eq!(place.root, root);
+    assert!(place.readonly);
+    assert_eq!((start, len), (0, 2));
+    assert!(place.path.is_empty());
+    let mut element = *place;
+    element.path.push(Projection::Index(0));
+    assert!(world.heap.write(&element, Value::int(9)).is_err());
+    assert_eq!(world.heap.read(&element).unwrap(), Value::int(1));
+}

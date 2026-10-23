@@ -203,6 +203,8 @@ impl HashSet<T> {
 // @ref LLP 0001.002#86-transitions — the transition table
 
 /// Immutable, shared, structural equality. Payload is deeply immutable data.
+/// A frozen list supports element reads with `for x in rows` or `rows.get()`.
+/// Frozen's own method names take precedence over payload methods.
 #[builtin("frozen")] pub frozen type Frozen<T>
 
 impl Frozen<T> {
@@ -211,6 +213,11 @@ impl Frozen<T> {
   #[intrinsic("frozen.get")] fn get(self) -> []T
   /// A fresh owned copy of the payload.
   #[intrinsic("frozen.clone_payload")] fn clone_payload(self) -> T ! {alloc}
+}
+
+impl Frozen<List<T>> {
+  /// A read-only slice of the list's elements, without copying the list.
+  #[intrinsic("frozen.list_get")] fn get(self) -> []T @self
 }
 
 /// The library object with one field, for boxing a value.

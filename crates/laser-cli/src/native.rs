@@ -288,6 +288,8 @@ mod tests {
             "collections/list_slice_bounds",
             "collections/list_slice_order",
             "numeric/try_from",
+            "frozen/iteration",
+            "frozen/get",
         ] {
             inputs.push(root.join(format!("tests/conformance/{fixture}.lsr")));
         }
