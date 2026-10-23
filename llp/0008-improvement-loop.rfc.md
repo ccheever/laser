@@ -348,7 +348,7 @@ its case in the executable Lean semantics, its fixtures, and its
 differential run under `laser verify`, or it is `E_UNSUPPORTED`; the
 semantics may lag the language by at most one rung before features wait;
 the differential run is asynchronous and attributed to the commit, never
-on the 60-second gate (LLP 0002.000's rule for this loop). A build ends
+on the 60-second gate ([LLP 0002.000 P2](0002.000-full-verification-and-cheap-proofs.rfc.md#p2-one-semantics-executable-and-no-construct-without-a-case)'s rule for this loop). A build ends
 the way a rung does: the
 reference tasks and the ladder re-run by the measuring script, which needs
 no authoring; the size vector measured; no silent regression; the spec
@@ -465,7 +465,7 @@ across rungs, because the program, the author, and the toolchain all moved.
 | Quality | withheld-fixture and differential defects per arm; defects the checker caught before run; defects found only by review | Fewer, and more caught statically |
 | Size | prelude items, diagnostic codes, grammar productions, spec words of LLP 0001.002–0001.004 and 0001.018, compiler lines | No growth without a named displacement or a recorded justification; never a silent regression |
 | Ergonomics | the rubric of §6.3 | Advisory |
-| Verification | proved claims per reference task; median tokens per proved obligation; trusted lines per build (LLP 0002.000 P7); unmeasured until its stage 2 | More proved, fewer tokens, fewer trusted lines |
+| Verification | proved claims per reference task; median tokens per proved obligation; trusted lines per build ([LLP 0002.000 P7](0002.000-full-verification-and-cheap-proofs.rfc.md#p7-on-by-default-graded-and-printed)); unmeasured until its stage 2 | More proved, fewer tokens, fewer trusted lines |
 
 Changes smaller than a metric's measured run-to-run spread are noise and
 count neither way. The size vector exists because every friction entry
@@ -1303,10 +1303,10 @@ this module run (the maintenance half of the comparison).
 
 [confirmed] ccheever, 2026-10-23: "Make sure we are incorporating the
 verification concepts laid out in the latest LLP about verification stuff."
-[observed] That document is LLP 0002.000 ("Full verification of Laser, and
-programs that are cheap to prove"), written today by a parallel session and
-not yet committed as this is written, so it is referred to by name here and
-linked once it lands. What it asks of this loop: a **semantics lane** beside
+[observed] That document is [LLP 0002.000](0002.000-full-verification-and-cheap-proofs.rfc.md)
+("Full verification of Laser, and programs that are cheap to prove"),
+written today by a parallel session and landed on `main` with its first
+panel pass while Build 1 ran. What it asks of this loop: a **semantics lane** beside
 the implementation lane in every build step (a construct lands with its
 semantics case, its fixtures, and its differential run, or it is
 `E_UNSUPPORTED`; the semantics may lag the language by at most one rung;
