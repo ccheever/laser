@@ -562,13 +562,15 @@ impl Evaluator<'_> {
             })));
         }
         match (a, b) {
+            // @ref LLP 0001.002#6-numeric-semantics — shifts check the count against the left operand's width
+            // @ref LLP 0007#checker-policy-decisions-taken-during-integration--2026-10-21 — P14 permits any integer type for a shift count
             (
                 Value::Int { kind, value: a },
                 Value::Int {
                     kind: bkind,
                     value: b,
                 },
-            ) if kind == bkind => Ok(numbers::integer(op, kind, a, b)?),
+            ) if kind == bkind || matches!(op, Shl | Shr) => Ok(numbers::integer(op, kind, a, b)?),
             (Value::Float(a), Value::Float(b)) => Ok(Value::Float(match op {
                 Add => a + b,
                 Sub => a - b,

@@ -1,0 +1,36 @@
+//! mode: test
+//! expect: ok
+//! note: LLP 0001.002 §§4.1, 6 and LLP 0007 P6/P14: literals use operand context; shift counts may have any integer type and results keep the left type.
+//! note: Reproduces repro_shift.lsr; the i53 count 56 is valid for an i64 shift, and the mask and comparison literals take i64 context.
+
+#[id("e3e379718d04")]
+fn masked(n: i64) -> i64 {
+  n >> 56 & 255
+}
+
+#[id("1aac14a586f2")]
+test "mixed shift operands" {
+  assert masked(256) == 0
+  assert masked(-1) == 255
+  assert masked(9223372036854775807) == 127
+  let n: i64 = 8
+  assert n << 56 == 576460752303423488
+  let count: size = 2
+  let byte: u8 = 128
+  assert byte >> count == 32
+  assert 1 as u8 << count == 4
+  assert n + 1 == 9
+  assert 1 + n == 9
+  assert n - 1 == 7
+  assert n * 2 == 16
+  assert n / 2 == 4
+  assert n % 3 == 2
+  assert n & 15 == 8
+  assert 1 | n == 9
+  assert n ^ 3 == 11
+  assert n > 7
+  assert 9 >= n
+  assert n < 9
+  assert 7 <= n
+  assert n != 0
+}
