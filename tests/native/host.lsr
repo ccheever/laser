@@ -14,6 +14,15 @@ fn read_input(caps: Caps, root: string) -> string {
   assert caps.fs.read_dir(root.concat("/source")).err() == Some(FsError.NotADirectory)
   string.from_utf8(dir.read("unused/.././source").unwrap()).unwrap()
 }
+fn host_edges(caps: Caps, root: string) {
+  let dir = caps.fs.read_dir(root).unwrap()
+  assert dir.read("search-only/source").unwrap() == "searchable".bytes()
+  let search = caps.fs.read_dir(root.concat("/search-only")).unwrap()
+  assert search.read("source").unwrap() == "searchable".bytes()
+  assert dir.read("below-limit").unwrap() == dir.read("source").unwrap()
+  assert dir.read("above-limit").err() == Some(FsError.Io {message: "__native_eloop_message__"})
+  assert dir.read("dangling-escape").err() == Some(FsError.NotFound)
+}
 fn authority(caps: Caps, inout seen: i53) -> Caps { seen += 1
   caps
 }
@@ -26,6 +35,12 @@ fn main(caps: Caps) {
   assert caps.env.get("PATH").is_some()
   assert caps.fs.read_dir("relative").err() == Some(FsError.Escapes)
   assert caps.fs.read_dir("/bad\0path").err() == Some(FsError.Io {message: "file name contained an unexpected NUL byte"})
+  // Pilot's checker rejects Dir ordering with E_MISSING_BOUND; the host harness
+  // also probes these lines uncommented before checking the native runtimes.
+  // ORDER: let nested = caps.fs.read_dir("/__native_fixture_root__/a/b").unwrap()
+  // ORDER: let sibling = caps.fs.read_dir("/__native_fixture_root__/a-b").unwrap()
+  // ORDER: assert nested > sibling
+  host_edges(caps, "/__native_fixture_root__")
   // Host lockstep adds internal and outside leaf/directory symlinks here.
   // The native host test also swaps a component after openat and replaces the root
   // name deterministically, before the leaf read; no manual race test needed.
