@@ -74,7 +74,8 @@ portable to every Laser target.
 - [Language design and workload-led implementation plan](llp/0001-fire-language-design.rfc.md#part-8-a-pragmatic-path)
 - [Research synthesis and the review of all 21 prior-art studies](llp/0003-prior-art-lessons.research.md)
 - [Data schemas](llp/0001.000-types-as-schemas.rfc.md),
-  [verification](llp/0002-lean-verification.rfc.md), and
+  [verification](llp/0002-lean-verification.rfc.md) and
+  [its full-verification direction](llp/0002.000-full-verification-and-cheap-proofs.rfc.md), and
   [performance experiments](llp/0004-holy-grails.research.md)
 - First-draft specs, unassigned and non-binding: the
   [language](llp/0001.002-fire-language.spec.md), the

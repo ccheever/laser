@@ -7,7 +7,7 @@
 **Systems:** Language, Compiler, Sunfish, Pilot, Chandler
 **Author:** Claude (Fable 5.1), requested by ccheever; Codex (replacement review)
 **Date:** 2026-10-20
-**Related:** LLP 0000, LLP 0000.000, LLP 0001, LLP 0001.001, LLP 0001.002, LLP 0001.003, LLP 0003.012, LLP 0003.019, LLP 0003.047, LLP 0006.009, LLP 0006.010, LLP 0006.020
+**Related:** LLP 0002.000 (raises this document's ceiling: full verification of the language and proofs by default for programs, 2026-10-23), LLP 0000, LLP 0000.000, LLP 0001, LLP 0001.001, LLP 0001.002, LLP 0001.003, LLP 0003.012, LLP 0003.019, LLP 0003.047, LLP 0006.009, LLP 0006.010, LLP 0006.020
 
 ## Summary
 
