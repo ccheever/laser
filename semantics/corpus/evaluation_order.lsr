@@ -1,0 +1,13 @@
+// Left-to-right evaluation also determines when a place is validated.
+fn ignore(inout n: i53) {}
+
+test "unused inout validates the place" {
+  let mut xs = [1]
+  ignore(xs[2])
+}
+
+test "assignment target before value" {
+  let mut xs = [1]
+  let zero = 0
+  xs[2] = 1 / zero
+}

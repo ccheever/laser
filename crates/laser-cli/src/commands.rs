@@ -215,6 +215,8 @@ pub(crate) fn execute(
             c.summary("check", started, out);
             Ok(i32::from(c.errors() != 0))
         }
+        Command::Lean(path, dest) => crate::lean::emit(&path, dest.as_deref(), out),
+        Command::Verify(path) => crate::lean::verify(&path, out),
         Command::Run(path, target, _) => run_program(&path, &target, out),
         Command::Test(path, filter, None) => test_program(&path, filter.as_deref(), out),
         Command::Test(path, filter, Some(emitter)) => crate::native::test(

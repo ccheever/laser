@@ -1,0 +1,79 @@
+/-
+The checked, handle-free test closure of Laser stage 0.
+@ref LLP 0001.002#5-expressions-and-statements — expressions and control flow
+@ref LLP 0001.018#313-determinism — left-to-right evaluation
+Declaration identities are the checker's; execution and arithmetic are independent.
+-/
+namespace Laser
+inductive IntKind where
+  | i53 | i64 | u8 | size
+  deriving Repr, BEq, Inhabited
+
+inductive Literal where
+  | int (kind : IntKind) (value : Int)
+  | bool (value : Bool)
+  | str (utf8 : List Nat)
+  | bytes (value : List Nat)
+  | unit
+  deriving Repr, Inhabited
+
+inductive BinOp where
+  | add | sub | mul | div | rem | eq | ne | lt | le | gt | ge
+  | and | or | bitAnd | bitOr | bitXor | shl | shr
+  deriving Repr, BEq, Inhabited
+
+inductive Pattern where
+  | wild
+  | bind (id : Nat) (sub : Pattern)
+  | lit (value : Literal)
+  | range (lo hi : Int) (inclusive : Bool)
+  | tuple (items : List Pattern)
+  | variant (family : String) (tag : Nat) (items : List Pattern)
+  deriving Repr, Inhabited
+
+inductive Expr where
+  | lit (value : Literal)
+  | var (id : Nat)
+  | tuple (items : List Expr)
+  | list (items : List Expr)
+  | variant (family : String) (tag : Nat) (name : String) (items : List Expr)
+  | call (id : Nat) (args : List Expr)
+  | builtin (name : String) (args : List Expr)
+  | index (base index : Expr)
+  | neg (value : Expr)
+  | not (value : Expr)
+  | binary (op : BinOp) (left right : Expr)
+  | cast (kind : IntKind) (value : Expr)
+  | range (lo hi : Expr) (inclusive : Bool)
+  | block (items : List Expr)
+  | bind (pat : Pattern) (value : Expr)
+  | assign (target : Expr) (op : Option BinOp) (value : Expr)
+  | assert (cond : Expr) (message : Option Expr)
+  | ifE (cond yes no : Expr)
+  | matchE (value : Expr) (arms : List (Pattern × Option Expr × Expr))
+  | forE (pat : Pattern) (iter body : Expr)
+  | whileE (cond body : Expr)
+  | loop (body : Expr)
+  | ret (value : Expr)
+  | breakE (value : Expr)
+  | continueE
+  | tryE (value : Expr)
+  deriving Repr, Inhabited
+
+structure Function where
+  id : Nat
+  /-- Parameter identity, inout mode, and whether a default argument is borrowed. -/
+  params : List (Nat × Bool × Bool)
+  body : Expr
+  deriving Repr, Inhabited
+
+structure Test where
+  name : String
+  body : Expr
+  deriving Repr, Inhabited
+
+structure Program where
+  functions : List Function
+  tests : List Test
+  deriving Repr, Inhabited
+end Laser

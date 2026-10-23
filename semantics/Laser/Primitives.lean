@@ -1,0 +1,114 @@
+import Laser.Value
+namespace Laser
+
+def bitwise (k : IntKind) (op : Nat → Nat → Nat) (x y : Int) : Int :=
+  let bits := if k == .i53 then 64 else k.bits
+  let modulus : Int := 2^bits
+  let n : Int := op (x % modulus).toNat (y % modulus).toNat
+  if (k == .i53 || k == .i64) && n ≥ 2^(bits-1) then n - modulus else n
+
+
+-- @ref LLP 0001.002#6-numeric-semantics — exact math followed by range checking
+-- Int.tdiv/tmod give truncation toward zero and the dividend's remainder sign.
+def binary (op : BinOp) (a b : Value) : Except Outcome Value := do
+  if op == .eq then return .bool (compareValue a b == .eq)
+  if op == .ne then return .bool (compareValue a b != .eq)
+  if op == .lt then return .bool (compareValue a b == .lt)
+  if op == .le then return .bool (compareValue a b != .gt)
+  if op == .gt then return .bool (compareValue a b == .gt)
+  if op == .ge then return .bool (compareValue a b != .lt)
+  match op, a, b with
+  | .add, .str x, .str y => return .str (x ++ y)
+  | _, .int k x, .int _ y =>
+    match op with
+    | .add => checked k (x + y)
+    | .sub => checked k (x - y)
+    | .mul => checked k (x * y)
+    | .div | .rem =>
+      if y == 0 then throw (.trap .divideByZero)
+      if k == .i64 && x == -(2^63) && y == -1 then throw (.trap .overflow)
+      checked k (if op == .div then x.tdiv y else x.tmod y)
+    | .bitAnd => checked k (bitwise k Nat.land x y)
+    | .bitOr => checked k (bitwise k Nat.lor x y)
+    | .bitXor => checked k (bitwise k Nat.xor x y)
+    | .shl | .shr =>
+      if y < 0 || y ≥ k.bits then throw (.trap .overflow)
+      checked k (if op == .shl then x * (2^y.toNat) else x / (2^y.toNat))
+    | _ => throw (.invalid "integer operator")
+  | _, _, _ => throw (.invalid "binary operands")
+
+def slice (xs : List α) (a b : Value) : Except Outcome (List α) := do
+  let lo ← a.asNat
+  let hi ← b.asNat
+  if lo > hi || hi > xs.length then throw (.trap .indexOutOfRange)
+  return (xs.drop lo).take (hi - lo)
+
+def primitive (name : String) (vs : List Value) : Except Outcome Value := do
+  match name, vs with
+  | "list.empty", [] => return .list []
+  | "clone", [v] => return v
+  | "list.len", [.list xs] => return .int .size xs.length
+  | "list.is_empty", [.list xs] => return .bool xs.isEmpty
+  | "list.slice", [.list xs, a, b] => return .list (← slice xs a b)
+  | "list.get", [.list xs, i] => return (xs[← i.asNat]?).map some |>.getD none
+  | "list.to_list", [.list xs] => return .list xs
+  | "string.bytes", [.str bs] => return .bytes bs
+  | "string.byte_len", [.str bs] => return .int .size bs.length
+  | "string.scalar_len", [.str bs] => return .int .size (bs.filter (fun b => b < 128 || b ≥ 192)).length
+  | "string.from_utf8", [.bytes bs] =>
+    return if validUtf8 bs then ok (.str bs) else err (.variant "Utf8Error" 0 "Invalid" [])
+  | "bytes.from_list", [.list xs] =>
+    let bs ← xs.mapM fun | .int .u8 n => pure n.toNat | _ => throw (.invalid "expected u8")
+    return .bytes bs
+  | "bytes.to_list", [.bytes bs] => return .list (bs.map (fun b => .int .u8 (Int.ofNat b)))
+  | "bytes.len", [.bytes bs] => return .int .size bs.length
+  | "bytes.is_empty", [.bytes bs] => return .bool bs.isEmpty
+  | "bytes.slice", [.bytes bs, a, b] => return .bytes (← slice bs a b)
+  | "option.is_some", [.variant "Option" tag _ _] => return .bool (tag == 1)
+  | "option.is_none", [.variant "Option" tag _ _] => return .bool (tag == 0)
+  | "option.unwrap", [.variant "Option" 1 _ [v]] => return v
+  | "option.unwrap", [_] => throw (.trap .unwrapNone)
+  | "option.unwrap_or", [.variant "Option" 1 _ [v], _] => return v
+  | "option.unwrap_or", [_, v] => return v
+  | "option.ok_or", [.variant "Option" 1 _ [v], _] => return ok v
+  | "option.ok_or", [_, e] => return err e
+  | "result.is_ok", [.variant "Result" tag _ _] => return .bool (tag == 0)
+  | "result.is_err", [.variant "Result" tag _ _] => return .bool (tag == 1)
+  | "result.unwrap", [.variant "Result" 0 _ [v]] => return v
+  | "result.unwrap", [_] => throw (.trap .unwrapErr)
+  | "result.unwrap_or", [.variant "Result" 0 _ [v], _] => return v
+  | "result.unwrap_or", [_, v] => return v
+  | "result.ok", [.variant "Result" 0 _ [v]] => return some v
+  | "result.ok", [_] => return none
+  | "result.err", [.variant "Result" 1 _ [v]] => return some v
+  | "result.err", [_] => return none
+  | "int.to_string", [.int _ n] => return .str ((toString n).toUTF8.data.toList.map UInt8.toNat)
+  | "bool.to_string", [.bool b] => return .str ((toString b).toUTF8.data.toList.map UInt8.toNat)
+  | "int.abs", [.int k n] => checked k n.natAbs
+  | "int.min", [.int k a, .int _ b] => checked k (min a b)
+  | "int.max", [.int k a, .int _ b] => checked k (max a b)
+  | "int.div_floor", [.int k a, .int _ b] =>
+    if b == 0 then throw (.trap .divideByZero)
+    checked k (a.fdiv b)
+  | "int.rem_euclid", [.int k a, .int _ b] =>
+    if b == 0 then throw (.trap .divideByZero)
+    checked k (a % b.natAbs)
+  | _, [.int k a, .int _ b] =>
+    let op ← if name.endsWith "add" then pure BinOp.add
+      else if name.endsWith "sub" then pure BinOp.sub
+      else if name.endsWith "mul" then pure BinOp.mul
+      else if name.endsWith "div" then pure BinOp.div
+      else throw (.invalid s!"primitive {name}")
+    if name.startsWith "int.checked_" then
+      match binary op (.int k a) (.int k b) with
+      | .ok v => return some v
+      | .error (.trap _) => return none
+      | .error e => throw e
+    let n := if op == .add then a + b else if op == .sub then a - b else a * b
+    let (lo, hi) := k.bounds
+    if name.startsWith "int.wrapping_" then checked k ((n - lo) % (hi - lo + 1) + lo)
+    else if name.startsWith "int.saturating_" then checked k (max lo (min hi n))
+    else throw (.invalid s!"primitive {name}")
+  | "unreachable", _ => throw (.trap .unreachable)
+  | _, _ => throw (.invalid s!"primitive {name}")
+end Laser

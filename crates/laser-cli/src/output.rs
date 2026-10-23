@@ -201,6 +201,26 @@ fn human_record(value: &Json) -> String {
             value.get("errors").and_then(Json::as_i64).unwrap_or(0),
             value.get("warnings").and_then(Json::as_i64).unwrap_or(0)
         ),
+        "verify" if field("status") == "equal" => format!(
+            "equal ({} tests)",
+            value.get("count").and_then(Json::as_i64).unwrap_or(0)
+        ),
+        "verify" => format!(
+            "verify: {} at test {}\nPilot: {}\nLean: {}",
+            field("status"),
+            value
+                .get("index")
+                .map(Json::to_string_compact)
+                .unwrap_or_default(),
+            value
+                .get("pilot")
+                .map(Json::to_string_compact)
+                .unwrap_or_default(),
+            value
+                .get("lean")
+                .map(Json::to_string_compact)
+                .unwrap_or_default()
+        ),
         "why" => format!("{}\n{}", field("code"), field("text")),
         "help" => field("text").into(),
         "version" => format!("laser {}", field("version")),
