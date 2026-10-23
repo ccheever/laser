@@ -143,7 +143,7 @@ impl Types {
             // which needs only the typedef.
             for part in parts(&t, Some(p))
                 .iter()
-                .filter(|p| !matches!(p, Ty::Object(_)))
+                .filter(|part| !matches!(part, Ty::Object(_)) && !p.indirect(&t, part))
             {
                 if let Some(&dep) = self.ids.get(&canon(part)) {
                     self.body(p, dep, done, out);
@@ -182,8 +182,9 @@ impl Types {
                         }
                         s.push_str("        struct {");
                         for (j, t) in payload.iter().enumerate() {
+                            let indirect = p.indirect(&self.order[id], t);
                             let t = self.name(t);
-                            let _ = write!(s, " {t} f{j};");
+                            let _ = write!(s, " {t}{} f{j};", if indirect { "*" } else { "" });
                         }
                         let _ = writeln!(s, " }} v{i};");
                     }
@@ -296,6 +297,30 @@ impl Types {
                     let _ = write!(cmp, " case {v}:");
                     for (j, f) in payload.iter().enumerate() {
                         let field = format!("u.v{v}.f{j}");
+                        if p.indirect(&t, f) {
+                            let n = self.name(f);
+                            let _ = write!(
+                                drop,
+                                " if (x->{field}) {{ {} free(x->{field}); }}",
+                                self.drop_of(f, &format!("x->{field}"))
+                            );
+                            let _ = write!(
+                                clone,
+                                " if (x->{field}) {{ r.{field} = lsr_alloc(sizeof({n})); *r.{field} = {}; }}",
+                                self.clone_of(f, &format!("x->{field}"))
+                            );
+                            let _ = write!(
+                                eq,
+                                " if (!{}) return false;",
+                                self.eq_of(f, &format!("a->{field}"), &format!("b->{field}"))
+                            );
+                            let _ = write!(
+                                cmp,
+                                " {{ int c = {}; if (c) return c; }}",
+                                self.cmp_of(f, &format!("a->{field}"), &format!("b->{field}"))
+                            );
+                            continue;
+                        }
                         let (a, b) = (format!("&a->{field}"), format!("&b->{field}"));
                         let _ = write!(drop, " {}", self.drop_of(f, &format!("&x->{field}")));
                         let _ = write!(

@@ -164,6 +164,7 @@ struct Lower<'t> {
 struct Body {
     locals: Vec<Local>,
     by_def: HashMap<DefId, LocalId>,
+    ret: Option<Ty>,
 }
 
 impl<'t> Lower<'t> {
@@ -360,6 +361,7 @@ impl<'t> Lower<'t> {
         let mut body = Body::default();
         let params = self.params(&mut body, decl, &sig)?;
         let ret = self.ty(&sig.ret, item.span)?;
+        body.ret = Some(ret.clone());
         if decl.name.name == "main" && !method {
             if params.len() != 1 || body.locals[params[0]].ty != Ty::Caps || ret != Ty::Unit {
                 return refuse(item.span, "a main other than fn main(caps: Caps)");
@@ -399,6 +401,7 @@ impl<'t> Lower<'t> {
             let mut body = Body {
                 locals: std::mem::take(&mut function.locals),
                 by_def: body.by_def,
+                ret: Some(function.ret.clone()),
             };
             let mut stmts = vec![];
             for clause in &decl.requires {
@@ -1071,6 +1074,7 @@ impl<'t> Lower<'t> {
                 ExprKind::If(Box::new(cond), then, else_.map(unit))
             }
             E::Match { scrutinee, arms } => return self.match_(b, e, ty, scrutinee, arms),
+            E::Try(inner) => return self.try_(b, e, ty, inner),
             E::While { label, cond, body } => ExprKind::While(
                 label.as_ref().map(|l| l.name.clone()),
                 Box::new(self.expr(b, cond)?),

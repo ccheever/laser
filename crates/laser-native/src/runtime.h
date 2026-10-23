@@ -242,6 +242,15 @@ __attribute__((unused)) static lsr_buf lsr_concat(lsr_buf *a, lsr_buf *b) {
     }
     return r;
 }
+/* @ref LLP 0007#q3-parser-native--2026-10-23 — join counts bytes, including NULs */
+__attribute__((unused)) static lsr_buf lsr_join(lsr_buf *xs, uint64_t len, lsr_buf *sep) {
+    lsr_buf r = {0};
+    for (uint64_t i = 0; i < len; i++) {
+        if (i) for (uint64_t j = 0; j < sep->len; j++) push_buf(&r, sep->ptr[j]);
+        for (uint64_t j = 0; j < xs[i].len; j++) push_buf(&r, xs[i].ptr[j]);
+    }
+    return r;
+}
 __attribute__((unused)) static lsr_buf lsr_signed_text(long long v) {
     char text[24];
     int n = snprintf(text, sizeof text, "%lld", v);

@@ -1,0 +1,33 @@
+enum Text { Word(string), End }
+fn classify(s: string) -> i53 {
+  match s {
+    "" => 0,
+    "é\0" => 1,
+    "other" => 2,
+    _ => 3,
+  }
+}
+fn wrapped(t: Text) -> string {
+  match t {
+    Text.Word("é\0") => "yes",
+    Text.Word(s) => s,
+    Text.End => "end",
+  }
+}
+test "string literal patterns compare UTF-8 and embedded NUL" {
+  assert classify("") == 0
+  assert classify("é\0") == 1
+  assert classify("é") == 3
+  assert classify("other") == 2
+  assert wrapped(Text.Word("é\0")) == "yes"
+  assert wrapped(Text.Word("x")) == "x"
+  assert wrapped(Text.End) == "end"
+}
+test "guards preserve owned bindings for a later arm" {
+  assert match Text.Word("é\0") {
+    Text.Word("é\0") if false => false,
+    Text.Word(s) if s == "wrong" => false,
+    Text.Word(s) => s == "é\0",
+    _ => false,
+  }
+}
