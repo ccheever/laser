@@ -1,0 +1,14 @@
+// Lockstep: native verdicts must equal Pilot's (laser-cli native.rs).
+enum Token { Ident(string), Eof }
+
+fn is_ident(token: Token) -> bool {
+  match token {
+    Token.Ident(_) => true,
+    Token.Eof => false,
+  }
+}
+
+test "unit and wildcard payloads" {
+  assert is_ident(Token.Ident("x"))
+  assert !is_ident(Token.Eof)
+}

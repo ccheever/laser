@@ -66,6 +66,11 @@ pub fn lower(files: &[ast::File], tables: &Tables) -> Result<ir::Program, Vec<Un
             cx.errors.push(e);
         }
     }
+    // Bodies index these shapes. A refused field or payload leaves its
+    // declaration empty, so report the shape errors before lowering uses.
+    if !cx.errors.is_empty() {
+        return Err(cx.errors);
+    }
     // Free functions and the methods of non-generic impls, indexed first so
     // bodies can call forward.
     let mut functions = vec![];
