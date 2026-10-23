@@ -113,7 +113,7 @@ and the one sequencing split reserved for ccheever are in
 
 | Status | What it means here |
 |---|---|
-| Human direction | Replace Rust/TypeScript in exact2 and snapback4 and build Exposé-owned OS software; the four outcomes in LLP 0000.000 |
+| Human direction | Replace Rust/TypeScript in exact2 and snapback4 and build Exposé-owned OS software; the five outcomes in LLP 0000.000 |
 | Recommended first experiment | Stateful application slice, explicit resource lifetimes, incumbent controls, then native/browser conformance |
 | Candidate design | Types, effects, ownership/sharing, runtime, backend, and package mechanisms below |
 | Unresolved hinge | Which defaults and checked boundaries make several memory policies compose across targets |
