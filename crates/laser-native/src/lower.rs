@@ -18,7 +18,11 @@ pub struct Unsupported {
     pub what: String,
 }
 
+mod access;
 mod calls;
+mod control;
+
+use access::{Step, conflicted};
 
 type R<T> = Result<T, Unsupported>;
 
@@ -37,6 +41,7 @@ pub fn lower(files: &[ast::File], tables: &Tables) -> Result<ir::Program, Vec<Un
         enums: HashMap::new(),
         fns: HashMap::new(),
         inner: vec![],
+        held: vec![],
         olds: HashMap::new(),
         errors: vec![],
     };
@@ -129,6 +134,11 @@ struct Lower<'t> {
     inner: Vec<ir::Function>,
     /// `old(e)` calls, by node, and the local holding their entry snapshot.
     olds: HashMap<laser_core::NodeId, LocalId>,
+    /// Places earlier arguments of the calls being lowered hold. Pilot
+    /// reserves each argument as it evaluates, so a later argument touching
+    /// an overlapping local place traps; locals cannot alias otherwise, so
+    /// this is decided here rather than at run time.
+    held: Vec<(LocalId, Vec<Step>, ir::Resv)>,
     errors: Vec<Unsupported>,
 }
 
@@ -152,8 +162,9 @@ impl<'t> Lower<'t> {
     }
 
     /// Registers a non-generic `value` record. Object records need
-    /// reference-counted cells and frozen ones shared immutable storage;
-    /// neither is lowered yet, so they stay unregistered and refuse at use.
+    /// Registers a non-generic `value` or `object` record. Frozen records
+    /// need shared immutable storage, which is not lowered yet, so they stay
+    /// unregistered and refuse at use.
     fn declare_record(
         &mut self,
         item: &ast::Item,
@@ -165,13 +176,15 @@ impl<'t> Lower<'t> {
         let Some(def) = self.item_def(item, Some(&decl.name)) else {
             return Ok(None);
         };
-        if !decl.generics.is_empty() || self.tables.def(def).form != Some(Form::Value) {
+        let form = self.tables.def(def).form;
+        if !decl.generics.is_empty() || !matches!(form, Some(Form::Value | Form::Object)) {
             return Ok(None);
         }
         self.records.insert(def, self.program.records.len());
         self.program.records.push(ir::RecordDef {
             name: decl.name.name.clone(),
             fields: vec![],
+            object: form == Some(Form::Object),
         });
         Ok(Some((item.span, def)))
     }
@@ -266,8 +279,12 @@ impl<'t> Lower<'t> {
                     Ty::Console
                 } else if let Some(i) = self.enums.get(def) {
                     Ty::Enum(*i)
-                } else if let Some(i) = self.records.get(def) {
-                    Ty::Record(*i)
+                } else if let Some(&i) = self.records.get(def) {
+                    if self.program.records[i].object {
+                        Ty::Object(i)
+                    } else {
+                        Ty::Record(i)
+                    }
                 } else {
                     return refuse(
                         span,
@@ -336,12 +353,14 @@ impl<'t> Lower<'t> {
         } else {
             decl.name.name.clone()
         };
+        let read_scoped = self.read_scoped(&body);
         let mut function = ir::Function {
             name,
             params,
             locals: body.locals,
             ret,
             body: block,
+            read_scoped,
         };
         if !decl.ensures.is_empty() {
             function = self.ensured(item, def, decl, &sig, function)?;
@@ -539,6 +558,7 @@ impl<'t> Lower<'t> {
         Ok(ir::Function {
             name: decl.name.name.clone(),
             params,
+            read_scoped: self.read_scoped(&body),
             locals: body.locals,
             ret: ret.clone(),
             body: ir::Block {
@@ -658,7 +678,7 @@ impl<'t> Lower<'t> {
                 let i: usize = name.parse().ok()?;
                 Some((i, ts.get(i)?.clone()))
             }
-            Ty::Record(r) => self.program.records[*r]
+            Ty::Record(r) | Ty::Object(r) => self.program.records[*r]
                 .fields
                 .iter()
                 .position(|(n, _)| n == name)
@@ -697,10 +717,14 @@ impl<'t> Lower<'t> {
     /// A shared reference to the operand, borrowing a place when it is one.
     fn reference(&mut self, b: &mut Body, e: &ast::Expr) -> R<Expr> {
         if let Some(place) = self.place(b, e)? {
-            return Ok(Expr {
-                ty: place.ty.clone(),
-                kind: ExprKind::Borrow(place),
-            });
+            let conflict = self.conflict(b, &place, false, e.span)?;
+            return Ok(conflicted(
+                conflict,
+                Expr {
+                    ty: place.ty.clone(),
+                    kind: ExprKind::Borrow(place),
+                },
+            ));
         }
         let value = self.expr(b, e)?;
         Ok(Expr {
@@ -726,7 +750,10 @@ impl<'t> Lower<'t> {
         })
     }
 
-    /// An argument for a parameter held as `hold` with type `ty`.
+    /// An argument for a parameter held as `hold`. A borrow of a place that
+    /// crosses an object handle is reserved for the call, as Pilot's
+    /// `prepare` does: exclusively for `inout`, for reading when the value is
+    /// not copyable.
     fn argument(&mut self, b: &mut Body, e: &ast::Expr, ty: &Ty, hold: Hold) -> R<Expr> {
         match hold {
             Hold::MutRef => {
@@ -734,12 +761,40 @@ impl<'t> Lower<'t> {
                     span: e.span,
                     what: "an inout argument that is not a place".into(),
                 })?;
-                Ok(Expr {
-                    ty: place.ty.clone(),
-                    kind: ExprKind::BorrowMut(place),
+                let crosses = self.crosses(b, &place);
+                let conflict = self.conflict(b, &place, true, e.span)?;
+                let borrow = conflicted(
+                    conflict,
+                    Expr {
+                        ty: place.ty.clone(),
+                        kind: ExprKind::BorrowMut(place),
+                    },
+                );
+                Ok(if crosses {
+                    Expr {
+                        ty: borrow.ty.clone(),
+                        kind: ExprKind::Reserved(ir::Resv::Exclusive, Box::new(borrow)),
+                    }
+                } else {
+                    borrow
                 })
             }
-            Hold::Ref => self.reference(b, e),
+            Hold::Ref => {
+                let borrow = self.reference(b, e)?;
+                let reserve = matches!(&borrow.kind, ExprKind::Borrow(p) if self.crosses(b, p))
+                    && !self
+                        .tables
+                        .ty(e.id)
+                        .is_some_and(|t| laser_sema::is_copyable(self.tables, t));
+                Ok(if reserve {
+                    Expr {
+                        ty: borrow.ty.clone(),
+                        kind: ExprKind::Reserved(ir::Resv::Read, Box::new(borrow)),
+                    }
+                } else {
+                    borrow
+                })
+            }
             Hold::Owned if matches!(ty, Ty::View(_)) => self.view(b, e),
             Hold::Owned => self.expr(b, e),
         }
@@ -757,7 +812,7 @@ impl<'t> Lower<'t> {
             },
             E::Path(path) => {
                 if let Some(place) = self.place(b, e)? {
-                    return Ok(self.read(b, place, e.id));
+                    return self.read_place(b, place, e);
                 }
                 let def = match self.tables.res(path.id).or_else(|| self.tables.res(e.id)) {
                     Some(Res::Def(d)) => d,
@@ -776,7 +831,7 @@ impl<'t> Lower<'t> {
             }
             E::Field { base, name } => {
                 if let Some(place) = self.place(b, e)? {
-                    return Ok(self.read(b, place, e.id));
+                    return self.read_place(b, place, e);
                 }
                 // A field of a temporary: hold it, move the field out, drop the rest.
                 let value = self.expr(b, base)?;
@@ -809,7 +864,7 @@ impl<'t> Lower<'t> {
                     span: e.span,
                     what: "indexing a temporary".into(),
                 })?;
-                return Ok(self.read(b, place, e.id));
+                return self.read_place(b, place, e);
             }
             E::Call { callee, args } => return self.call(b, e, ty, callee, args),
             E::MethodCall {
@@ -954,288 +1009,6 @@ impl<'t> Lower<'t> {
             (_, Ty::Int(kind)) => arith(op, *kind, a, c, e.span),
             _ => refuse(e.span, "this binary operator"),
         }
-    }
-
-    /// Defs referenced anywhere under `node`, for the borrow decisions below.
-    fn mentions(&self, visit: impl FnOnce(&mut dyn FnMut(&ast::Expr))) -> BTreeSet<DefId> {
-        let mut out = BTreeSet::new();
-        visit(&mut |e: &ast::Expr| {
-            if let E::Path(p) = &e.kind {
-                for node in [p.id, e.id] {
-                    if let Some(Res::Def(d) | Res::SelfValue(d)) = self.tables.res(node) {
-                        out.insert(d);
-                    }
-                }
-            }
-        });
-        out
-    }
-
-    fn root_def(&self, b: &Body, place: &Place) -> Option<DefId> {
-        b.by_def
-            .iter()
-            .find(|(_, l)| **l == place.root)
-            .map(|(d, _)| *d)
-    }
-
-    fn match_(
-        &mut self,
-        b: &mut Body,
-        e: &ast::Expr,
-        ty: Ty,
-        scrutinee: &ast::Expr,
-        arms: &[ast::Arm],
-    ) -> R<Expr> {
-        let place = self.place(b, scrutinee)?;
-        // Matching a place by reference avoids copying it, which is only the
-        // same as Pilot's read-then-match when no arm can touch that place.
-        let borrow = place.as_ref().is_some_and(|p| {
-            !p.ty.is_scalar()
-                && self.root_def(b, p).is_some_and(|root| {
-                    !self
-                        .mentions(|f| arms.iter().for_each(|a| walk_arm(a, f)))
-                        .contains(&root)
-                })
-        });
-        let (scrutinee, hold) = match place {
-            Some(place) if borrow => (
-                Expr {
-                    ty: place.ty.clone(),
-                    kind: ExprKind::Borrow(place),
-                },
-                Hold::Ref,
-            ),
-            Some(place) => (self.read(b, place, scrutinee.id), Hold::Owned),
-            None => (self.expr(b, scrutinee)?, Hold::Owned),
-        };
-        let mut lowered = vec![];
-        for arm in arms {
-            let pat = self.pattern(b, &arm.pat, &scrutinee.ty.clone(), hold)?;
-            let guard = match &arm.guard {
-                Some(g) => Some(self.expr(b, g)?),
-                None => None,
-            };
-            let mut body = self.expr(b, &arm.body)?;
-            if ty == Ty::Unit && !matches!(body.ty, Ty::Unit | Ty::Never) {
-                body = Expr {
-                    ty: Ty::Unit,
-                    kind: ExprKind::Block(ir::Block {
-                        stmts: vec![ir::Stmt::Expr(body)],
-                        tail: None,
-                    }),
-                };
-            }
-            lowered.push(ir::Arm { pat, guard, body });
-        }
-        let _ = e;
-        Ok(Expr {
-            ty,
-            kind: ExprKind::Match(Box::new(scrutinee), lowered),
-        })
-    }
-
-    fn for_(
-        &mut self,
-        b: &mut Body,
-        e: &ast::Expr,
-        label: &Option<ast::Ident>,
-        pat: &ast::Pattern,
-        iter: &ast::Expr,
-        body: &ast::Block,
-    ) -> R<Expr> {
-        let label = label.as_ref().map(|l| l.name.clone());
-        if let E::Range { lo, hi, inclusive } = &iter.kind {
-            let lo = self.expr(b, lo)?;
-            let hi = self.expr(b, hi)?;
-            let PatternKind::Binding { name, sub: None } = &pat.kind else {
-                return refuse(pat.span, "a pattern over an integer range");
-            };
-            let Some(Res::Def(def)) = self.tables.res(pat.id).or_else(|| self.tables.res(name.id))
-            else {
-                return refuse(pat.span, "an unresolved loop binding");
-            };
-            let local = bind(b, def, &name.name, lo.ty.clone(), Hold::Owned);
-            let body = discard(self.block(b, body)?);
-            return Ok(Expr {
-                ty: Ty::Unit,
-                kind: ExprKind::ForRange(
-                    label,
-                    local,
-                    Box::new(lo),
-                    Box::new(hi),
-                    *inclusive,
-                    body,
-                ),
-            });
-        }
-        let source = match self.place(b, iter)? {
-            Some(place) => {
-                let root = self.root_def(b, &place);
-                if root.is_some_and(|r| self.mentions(|f| walk_block(body, f)).contains(&r)) {
-                    return refuse(
-                        iter.span,
-                        "a loop body that touches the collection it iterates",
-                    );
-                }
-                let inner = Expr {
-                    ty: place.ty.clone(),
-                    kind: ExprKind::Borrow(place),
-                };
-                (self.view_of_ref(inner, iter.span)?, false)
-            }
-            None => (self.expr(b, iter)?, true),
-        };
-        let (view, owned) = source;
-        let elem = match &view.ty {
-            Ty::List(t) | Ty::View(t) => (**t).clone(),
-            _ => return refuse(iter.span, "iterating this type"),
-        };
-        let hold = if owned { Hold::Owned } else { Hold::Ref };
-        let pat = self.pattern(b, pat, &elem, hold)?;
-        let body = discard(self.block(b, body)?);
-        let _ = e;
-        Ok(Expr {
-            ty: Ty::Unit,
-            kind: ExprKind::ForEach(label, pat, Box::new(view), owned, body),
-        })
-    }
-
-    fn view_of_ref(&self, inner: Expr, span: Span) -> R<Expr> {
-        Ok(match inner.ty.clone() {
-            Ty::View(_) => match inner.kind {
-                ExprKind::Borrow(place) => Expr {
-                    ty: place.ty.clone(),
-                    kind: ExprKind::Read(place, Use::Copy),
-                },
-                _ => inner,
-            },
-            Ty::List(elem) => Expr {
-                ty: Ty::View(elem),
-                kind: ExprKind::ViewOf(Box::new(inner)),
-            },
-            _ => return refuse(span, "iterating this type"),
-        })
-    }
-
-    fn pattern(&mut self, b: &mut Body, p: &ast::Pattern, ty: &Ty, hold: Hold) -> R<Pat> {
-        Ok(match &p.kind {
-            PatternKind::Wild => Pat::Wild,
-            PatternKind::Binding { name, sub: None } => {
-                let Some(Res::Def(def)) =
-                    self.tables.res(p.id).or_else(|| self.tables.res(name.id))
-                else {
-                    return refuse(p.span, "an unresolved binding");
-                };
-                Pat::Bind(bind(b, def, &name.name, ty.clone(), hold))
-            }
-            PatternKind::Lit(ast::Lit::Int(n)) => Pat::Int(*n as i128),
-            PatternKind::Lit(ast::Lit::Bool(v)) => Pat::Bool(*v),
-            PatternKind::NegativeInt(n) => Pat::Int(-(*n as i128)),
-            PatternKind::Range { lo, hi, inclusive } => Pat::Range(*lo, *hi, *inclusive),
-            PatternKind::Tuple(ps) => {
-                let Ty::Tuple(ts) = ty else {
-                    return refuse(p.span, "a tuple pattern on a non-tuple");
-                };
-                Pat::Tuple(
-                    ps.iter()
-                        .zip(ts)
-                        .map(|(p, t)| self.pattern(b, p, t, hold))
-                        .collect::<R<Vec<_>>>()?,
-                )
-            }
-            PatternKind::Path(path) | PatternKind::TupleStruct { path, .. } => {
-                let def = match self.tables.res(path.id).or_else(|| self.tables.res(p.id)) {
-                    Some(Res::Def(d)) if self.tables.def(d).kind == DefKind::Variant => d,
-                    _ => return refuse(p.span, "a constant pattern"),
-                };
-                let index = self.variant_index(def, p.span)?;
-                let payload = self.payload(ty, index, p.span)?;
-                let fields = match &p.kind {
-                    PatternKind::TupleStruct { fields, .. } => fields.as_slice(),
-                    _ => &[],
-                };
-                Pat::Variant(
-                    index,
-                    fields
-                        .iter()
-                        .zip(&payload)
-                        .map(|(p, t)| self.pattern(b, p, t, hold))
-                        .collect::<R<Vec<_>>>()?,
-                )
-            }
-            PatternKind::Record { path, fields, .. } => {
-                let def = match path {
-                    Some(path) => {
-                        match self.tables.res(path.id).or_else(|| self.tables.res(p.id)) {
-                            Some(Res::Def(d)) => Some(d),
-                            _ => return refuse(p.span, "an unresolved record pattern"),
-                        }
-                    }
-                    None => None,
-                };
-                let variant = match def {
-                    Some(d) if self.tables.def(d).kind == DefKind::Variant => {
-                        Some((d, self.variant_index(d, p.span)?))
-                    }
-                    _ => None,
-                };
-                let (names, tys): (Vec<String>, Vec<Ty>) = match variant {
-                    Some((d, v)) => (
-                        self.tables
-                            .fields
-                            .get(&d)
-                            .into_iter()
-                            .flatten()
-                            .map(|(n, _)| n.clone())
-                            .collect(),
-                        self.payload(ty, v, p.span)?,
-                    ),
-                    None => match ty {
-                        Ty::Record(r) => self.program.records[*r].fields.iter().cloned().unzip(),
-                        _ => return refuse(p.span, "a record pattern on this type"),
-                    },
-                };
-                let mut pats = vec![Pat::Wild; names.len()];
-                for f in fields {
-                    let Some(pos) = names.iter().position(|n| *n == f.name.name) else {
-                        return refuse(f.span, format!("the field {}", f.name.name));
-                    };
-                    let sub = match &f.pat {
-                        Some(sub) => self.pattern(b, sub, &tys[pos], hold)?,
-                        None => self.pattern(
-                            b,
-                            &ast::Pattern {
-                                id: f.id,
-                                span: f.span,
-                                kind: PatternKind::Binding {
-                                    name: f.name.clone(),
-                                    sub: None,
-                                },
-                            },
-                            &tys[pos],
-                            hold,
-                        )?,
-                    };
-                    pats[pos] = sub;
-                }
-                match variant {
-                    Some((_, v)) => Pat::Variant(v, pats),
-                    None => Pat::Tuple(pats),
-                }
-            }
-            _ => return refuse(p.span, "this pattern"),
-        })
-    }
-
-    fn payload(&self, ty: &Ty, variant: usize, span: Span) -> R<Vec<Ty>> {
-        Ok(match (ty, variant) {
-            (Ty::Option(_), 0) => vec![],
-            (Ty::Option(t), 1) => vec![(**t).clone()],
-            (Ty::Result(t, _), 0) => vec![(**t).clone()],
-            (Ty::Result(_, e), 1) => vec![(**e).clone()],
-            (Ty::Enum(i), v) => self.program.enums[*i].variants[v].1.clone(),
-            _ => return refuse(span, "a variant pattern on this type"),
-        })
     }
 }
 
