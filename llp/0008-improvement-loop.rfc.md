@@ -345,11 +345,11 @@ amended alongside the code; pushed or reverted. A build's adoption ground
 is capability (§3.9): the program or fixture it was meant to unblock
 passes. Consecutive builds run until an event (§3) calls a full rung.
 
-[inferred] Today's queue, from LLP 0007's status and before any rung has
-run: native lowering of records (done in part), objects and reference
-counting, generics, closures, async and the host interface, `Caps` fakes
-in native tests, debug-line mapping; then Sunfish caching and the evidence
-record (v0.1b). Rung and probe evidence reorders this; it does not add to it
+[inferred] The queue after rung 0 (native records and objects landed on
+`main` during the rung; `list.slice` and `try_from` landed in the rung):
+generics, closures, async and the host interface, `Caps` fakes in native
+tests, debug-line mapping, the prelude's integer byte conversions (C5);
+then Sunfish caching and the evidence record (v0.1b). Rung and probe evidence reorders this; it does not add to it
 without passing through §3.6. Two ladder programs reach past the queue:
 the bounded profile and fixed memory of rung 8 and the scoped jobs of rung
 9 are deferred to v1 and M3 by [LLP 0001.018 §9](0001.018-laser-v0-implementation.spec.md#9-deferred-to-v1-with-return-conditions)
@@ -626,8 +626,120 @@ rung's spec touches nothing that family built in the preceding build, and
 is always eligible for change tasks, where familiarity with the compiler's
 internals does not help an author who sees only the program.
 
-[observed] No rung has run; the second panel pass is recorded in §11 and
-rung 0's record follows it here.
+[observed] The second panel pass is recorded in §11. Rung records follow,
+newest last.
+
+### Rung 0 — 2026-10-23, baseline and the key encoder
+
+[observed] **Program.** The order-preserving key encoder of LLP 0001.002
+§17.2, re-specified language-neutrally in `ladder/00-baseline/SPEC.md` with
+fifteen worked byte vectors, eight malformed inputs, a fixed public API per
+language, and a benchmark (24,000 values round-tripped, total bytes
+printed). Three withheld tests (empty input and tuples; order across types
+and extremes; eight further malformed inputs) were held back from both
+authors. No change tasks: rung 0 is construction and baseline only.
+
+[observed] **Arms.** Both by codex `gpt-6.1-sol` at high effort, blind, in
+parallel, in sandboxes outside the repository. The Laser author had the
+README, the four other examples, `std/prelude.lsr`, the release `laser`
+binary, and the spec; no guide existed. The Rust author had the spec and
+cargo. Both reached green and done; both passed every withheld test on
+every executor (Laser: Pilot, C, Rust emit). The grader was `grok-4.7`
+(high), a family that authored no arm.
+
+| Metric | Laser | Rust | Ratio |
+|---|---|---|---|
+| Wall-clock to green | 214 s | 43 s | 5.0 |
+| Author process lifetime | 289 s | 140 s | 2.1 |
+| Input tokens (of which cached) | 1,240,350 (1,183,232) | 184,719 (164,480) | 6.7 |
+| Output tokens | 8,156 | 5,492 | 1.5 |
+| Distinct diagnostics hit | 11 | 0 | — |
+| Withheld defects | 0 | 0 | — |
+| Benchmark wall, native C / Rust emit | 67 / 51 ms | 39 ms | 1.7 / 1.3 |
+| Benchmark wall, Pilot | 13,234 ms | — | interpreter line |
+| Cold compile, C / Rust emit | 1,576 / 2,965 ms | 2,975 ms | 0.5 / 1.0 |
+| Binary, C / Rust emit | 37,864 / 486,856 B | 450,864 B | 0.08 / 1.08 |
+| Grades: fit, correctness, diagnostics, library, loop | 3, 4, 4, 3, 4 | 5, 5, —, 5, 5 | advisory |
+
+All construction ratios are descriptive (§3.2); the load average was
+130–220 throughout, so the wall-clock numbers carry the spread recorded in
+the ledger. Size vector at the rung's toolchain: 62,827 compiler lines, 78
+diagnostic codes, 80 prelude items, 120 AST variants, 48,936 spec words.
+Baseline of the five examples (Pilot `test` wall, medians): 64–392 ms.
+
+[observed] **Friction, classified** (`ladder/00-baseline/CHANGES.md`): eight
+entries. Two tooling bugs (B1: the checker accepted `n >> 56 & 255` on an
+`i64` and Pilot trapped `E_TYPE_MISMATCH`; B2: `laser fmt` deleted every
+`//` comment), six `E_UNSUPPORTED` reaches on the native target (library
+functions), two tooling frictions in `laser build` (lowered test-only code;
+wrote to a temporary directory), two unfamiliarity entries that became
+guide sections (`as` versus `try_from`; `match` arms take expressions), one
+author error with a diagnostic cascade. The grader added two library and
+diagnostics gaps (no integer byte conversions; the runtime type trap names
+no types). Neither arm's author hit any wall the other did.
+
+[observed] **Changes and dispositions.**
+
+| Id | Bin | Disposition |
+|---|---|---|
+| B1 | Bug | Landed: Pilot keeps sema's operand types and shifts by the left operand's width; native runtimes take a wide count and check it before narrowing; a C left shift of a negative value became a multiply. Two review rounds (Grok clean; Sol found the native count width, then the C undefined behavior). Fixtures: `tests/conformance/numeric/shift_operands`, `tests/native/shift_operands` |
+| B2 | Bug | Landed after a change of approach: three review rounds of placement fixes kept surfacing new classes, two of which altered program text (a comment pulled into a template string, an operator pushed to the next line), so the fourth round replaced the placement rules with two trivial placements plus hoisting before the enclosing statement or item, per-item and per-member alignment under a budget, and tested invariants (comment multiplicity, idempotence, unchanged canonical tree). Generic lists, effect rows, `} else`, parameter attributes, projection selections, and paired bindings now hoist their comments; accepted as degradation, not defect. 2,000 one-line functions: 3.6 s and 904 MB before the fix, 0.07 s and 13 MB after; 20,000 paired bindings: 0.2 s and 43 MB |
+| C1, C2 | Bounded | Landed: `laser build` lowers only what `main` reaches through sema's call graph (tests stay checked, not lowered); the default output is `<package>/target/native/`, resolved to the enclosing package root from a file or subdirectory argument, and the path is the report's last line. Reviews: Sol found the file-argument root; Grok found the directory-argument root and the substring match (fixed) and raised three reachability cases through trait bounds, default methods, and `::<T>`, none of which the v0 checker accepts, so they do not hold in v0 and are recorded for the generics build |
+| C3 | Bounded | Landed: `docs/laser-guide.md`, linked from the README, written from L1, L2, F1, F8 |
+| C4 | Candidate | Not acted on: one occurrence |
+| C5, C6 | Bounded | Queued for rung 1: integer byte conversions in the prelude; typed runtime numeric trap |
+| C7 | Bounded | Queued for rung 1, found while repointing a test: the native `E_UNSUPPORTED` for a closure prints the type's Rust `Debug` form (`Fn { is_async: false, … }`) instead of Laser syntax |
+| Q1 | Build | Landed: `list.slice` and the integer `try_from` conversions lower on both emitters. The receiver materialization this needed went three review rounds plus two orchestrator fixes under the rule that a native program yields Pilot's verdict or is refused on both emitters: copyable arguments and left comparison operands are snapshotted when a later operand has statements; writes are checked before and after their right-hand side; receivers across object handles, list elements whose sibling is mutated in an argument, and handle-rebinding right-hand sides are refused. Five lockstep fixtures record verdicts and refusals; one over-refusal is deferred as an issue. Four of the six functions were already lowered by the concurrent session's commits on `main` (objects as reference-counted cells; view copies), merged into the loop branch during the rung |
+
+Directional changes: none; the panel was not convened for the rung.
+Adoption grounds (§3.9): B1, B2 by fixture; C1, C2 by the diary entries
+they answer; Q1 by capability (the author's probe program builds natively).
+Regression fence, same programs on the merged toolchain (medians; the
+load average fell from 130–220 to about 60 during the re-run, so the
+wall-clock drops are mostly the machine): key encoder benchmark 67 → 38 ms
+(C), 51 → 41 ms (Rust emit), Pilot 13.2 → 9.9 s; cold compile 1,576 → 906 ms
+(C), 2,965 → 1,694 ms (Rust emit); binaries 37,864 → 37,896 B (C), unchanged
+(Rust emit); the five examples' Pilot `test` wall 64–392 → 66–168 ms; the
+author's eight tests and the three withheld tests pass on Pilot, C, and
+Rust emit. No deterministic metric moved against Laser. Size vector: 62,827
+→ 65,721 compiler lines (+2,894: comment trivia and its tests, reachability,
+the two lowerings, the shift and recheck paths, each displacing a defect
+rather than apparatus), 48,936 → 49,093 spec words (+157: the comment rule
+in LLP 0001.002), diagnostic codes 78, prelude items 80, AST variants 120,
+all unchanged. Adopted; merged to `main` and pushed.
+
+[observed] **Process notes.** Lanes in codex's sandbox cannot write a linked
+worktree's git index, so the orchestrator commits for every lane (recorded
+in each prompt from round 2 on). The first review of the shift lane was
+given a wrong diff base (the loop branch had advanced), which produced five
+spurious findings; the review script now diffs from the merge base. Two
+Grok reviewers given a 40 KB packet in `dontAsk` mode spent 25–40 minutes
+retrying denied tool calls; they were stopped by recorded PID and re-run
+with an explicit no-tools line. Rung overhead: four lanes over eleven rounds plus
+two orchestrator fixes, ten blind review runs (two stalled and were
+stopped), one grader run, and two panel passes on the RFC, between 09:15
+and 13:15 UTC on 2026-10-23; the authoring arms themselves cost 1.43 M input
+and 13.6 K output tokens and five minutes of wall-clock, so the loop's own
+overhead exceeded the measured work by well over an order of magnitude,
+which the first retrospective must weigh (§9.5).
+
+[inferred] **Decided without asking.** Rung 0's construction used the
+compiler's main author family's competitor (GPT) for both arms, and the
+grader was Grok, so no Claude model authored or graded; Zig was installed
+but no Zig arm was written (the key encoder is not a systems-shaped
+program under §3.2's rule). The loop merged `main` mid-rung to avoid
+building what the concurrent session had just built; the merge is recorded
+in Q1.
+
+[inferred] **Next.** Rung 1: the subscription slice as the first reference
+task, with change tasks against a matched TypeScript arm written from one
+frozen spec (not the production snapback4 module, per §9.6), the §7.3
+comparison and the §7.4 behavioral review; the stored-borrow
+classification and copy budget for the reference modules (§6.1). The
+build queue after this rung: native objects are on `main`; next are
+generics, closures, async and the host interface, `Caps` fakes natively,
+then C5.
+
 
 ## 11. Panel review and disposition — 2026-10-23
 
