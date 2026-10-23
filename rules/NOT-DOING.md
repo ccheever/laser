@@ -109,4 +109,23 @@ native lowering of step 15, objects, the cycle collector, JavaScript emit,
 Wasm, caching, the registry, and verification stay deferred.
 On 2026-10-23 ccheever extended it ("keep going onto records, etc."): the
 same path now lowers `value` records and non-generic methods, and compares
-every lowerable conformance fixture against Pilot.
+every lowerable conformance fixture against Pilot. Objects followed the same
+day as reference-counted cells with Pilot's access reservations; the
+object-domain cycle collector stays deferred (LLP 0007 P41).
+
+## Scope movement — the improvement loop, 2026-10-23
+
+ccheever asked for a plan, as an RFC, for an open-ended loop that keeps
+making Laser better for exact2, snapback4, a SQLite-replacement database, a
+game engine, TigerBeetle, and an AOT TypeScript compiler, then exempted it
+from the design-document freeze and asked it to start.
+[LLP 0008](../llp/0008-improvement-loop.rfc.md) records the process and its
+panel reviews. This moves "scoring registry" off the process list for one
+artifact only: a ledger of observed measurements (`ladder/*/measures.jsonl`
+and the summarizing `scripts/ladder.mjs`, not a blocking check), which
+displaces the ad hoc scratch-package measurements LLP 0007 used. It also
+adds `ladder/` directories holding the measured programs and their diaries.
+Builds the loop runs stay inside the planned sequence of LLP 0001.018 §8;
+anything beyond it remains a directional change under LLP 0008 §3.6. The
+deferred infrastructure, the registry, verification, and the OS port stay
+deferred.

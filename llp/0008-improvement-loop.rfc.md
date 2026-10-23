@@ -1,0 +1,703 @@
+<a id="llp-0008-improvement-loop"></a>
+
+# LLP 0008: The improvement loop
+
+**Type:** RFC
+**Status:** Draft
+**Systems:** Language, Compiler, Pilot, Sunfish, Interop, Repository
+**Author:** Claude (Fable 5.1); requested by ccheever
+**Date:** 2026-10-23
+**Revision:** Claude (Fable 5.1), 2026-10-23, after the first panel pass (two seats): change tasks on existing programs become the primary authoring signal; a fixed set of reference tasks separates comparative improvement from capability progress; measurement and build-out run on separate cadences; the oracle gains withheld fixtures and observed lifecycle behavior; a size vector joins the kept metrics; the stop conditions of LLP 0001.018 §1.2 become a required retrospective output; the first three rungs are the v0.1a plan. Second revision, same day, after the second pass (three seats): adoption is split from credit, with deterministic grounds for adoption and an expressiveness-symptom count as the kept metric for language changes; authoring ratios are measured in batches at retrospectives; the stop condition is restated on the attribution lines and its verdict goes to the panel; the cadence after rung 3 is event-driven, with probes before builds and full rungs only on events.
+**Related:** LLP 0007, LLP 0001, LLP 0001.006, LLP 0001.008, LLP 0001.009, LLP 0001.012, LLP 0001.017, LLP 0001.018, LLP 0006.040, LLP 0003.016, LLP 0003.017
+**Implementer:** Claude (Fable 5.1), orchestrating codex and claude lanes, starting 2026-10-23 after the second panel pass; under [RULES](../rules/RULES.md) the measuring script, the ladder directories, and the ledger become binding apparatus only as they land
+
+## Summary
+
+[confirmed] ccheever, 2026-10-23: asked for a plan, as an RFC, for "a loop
+that will just keep working on laser and keep making it better until it's a
+great language" for six programs: **exact2, snapback4, a SQLite-replacement
+database, a game engine, the TigerBeetle database, and a high-performance AOT
+TypeScript compiler**. The loop writes progressively more substantive
+programs, runs them, keeps a diary of the authoring experience, measures
+performance, lists everything that would make authoring better, faster,
+cheaper, and higher quality and the system faster with more good properties,
+takes the proposed changes to the panel, makes the ones it is happy with,
+re-measures, commits and pushes or reverts, builds out planned features when
+the next program needs them, picks models and effort levels per step, scores
+the work against the same program in Rust, Zig, and TypeScript on ergonomics,
+performance, authoring wall-clock, and token cost, and may revise this plan
+as it goes.
+
+[inferred] The loop is a program whose state is the repository. It runs two
+cadences. A **rung** measures: a fresh author with only what a user has
+writes a program, and then makes matched feature, bug-fix, and maintenance
+changes to programs that already exist, in Laser and in the incumbent
+languages, blind and in parallel from one spec, with a diary. A **build**
+grows the implementation along the order [LLP 0001.018 §8](0001.018-laser-v0-implementation.spec.md#8-implementation-sequence)
+already fixes, reordered by what the rungs' authors reached for and could not
+have. The two never share a budget, so measurement is not what gets starved
+when a feature takes a day. A small set of **reference tasks** is held fixed
+across every toolchain revision; their ratios against the incumbents are the
+score, and their deterministic metrics (runtime, size, and the count of
+expressiveness symptoms in the Laser program) are the regression fence. A
+change is adopted on one of five named grounds (§3.9), never on a noisy
+ratio moving; the ratios are credit, measured in batches at retrospectives.
+After the v0.1a rungs the cadence is event-driven: the known build queue
+runs as consecutive builds, each preceded by a one-author probe, and a full
+rung runs when a reference task newly runs natively, a directional change
+has landed, or a retrospective is due.
+
+[inferred] Seven things are fixed while the loop runs, and everything else
+is revisable by the loop itself (§9): measurements are observed or absent,
+never estimated; the Laser author never sees what a user would not have;
+every defect becomes a fixture; no deterministic kept metric regresses
+silently, and size and the expressiveness symptom count are kept metrics;
+the stop conditions of [LLP 0001.018 §1.2](0001.018-laser-v0-implementation.spec.md#12-the-stop-condition-applied-where-it-can-fire),
+restated for model authors (§9.6), are evaluated at every retrospective by
+the panel and can end the loop; the repository
+rules hold; and ccheever can veto any decision from the status log.
+
+[observed] A two-seat panel ([GPT](reviews/0008-improvement-loop.astra.md),
+[Claude](reviews/0008-improvement-loop.fable.md)) reviewed the first draft
+blind; Grok and Muse could not sit (§11). Both seats found that the draft
+measured fresh construction while the targets depend on changing existing
+code, and that its cross-rung ratios could not attribute movement to any
+language change. One seat each found the differential oracle too weak, the
+rung budget mismatched with the cost of a language feature, the ladder in
+conflict with confirmed sequencing decisions and lacking a stop condition,
+and the change list an addition engine with no counterweight. This revision
+adopts all of it; §11 records each disposition.
+
+## 1. Motivation
+
+[observed] After three build days Laser has a checker, Pilot, a first native
+path for one program's subset, 566 workspace tests, and five examples, each
+under 150 ms ([LLP 0007](0007-v0-implementation.plan.md#first-native-path--2026-10-22)).
+The programs that exist were written by the agents who wrote the compiler,
+with the whole corpus in context. Nothing yet measures what a user with the
+README and the error messages experiences, nothing compares a Laser program
+to the same program in the language it is meant to replace, and the
+agent-loop comparison and behavioral review that [LLP 0001.018 §7.3–7.4](0001.018-laser-v0-implementation.spec.md#73-the-agent-loop-comparison)
+make the end of v0.1a have not run.
+
+[observed] [LLP 0001.017](0001.017-remaining-design-weaknesses.research.md)
+ranks the open risks: ownership and generic composition, everyday data
+APIs, ordinary runtime and compilation costs, failure containment, and the
+unproven agent advantage. [LLP 0001.016](0001.016-prior-art-integration.rfc.md)
+preserved a negative result on agent efficiency. [LLP 0006.040](0006.040-language-model-codesign.rfc.md)
+proposes designing the language against models as well as people, and
+warns that a model's familiarity with incumbents is a proxy that will be
+optimized if it is measured. All three ask for the same instrument: real
+programs, authored and then changed under realistic conditions, measured
+against incumbents, repeatedly, with the familiarity gap separated from the
+language.
+
+[inferred] The milestone ladder of [LLP 0001 §8.2](0001-fire-language-design.rfc.md#82-milestones-and-falsifiers)
+is a sequence of experiments and [LLP 0001.018 §8](0001.018-laser-v0-implementation.spec.md#8-implementation-sequence)
+is their build order; this RFC is the engine that runs both and the
+instrument that tells them apart. M1 is done for the slice; M2 and M3 are
+partly started by the native path; the six targets are M3–M5 workloads.
+
+## 2. The six targets and what each demands
+
+[inferred] The targets are different shapes, which is the point: a language
+tuned to one shape will show it on the others.
+
+| Target | Shape | Covering design | What work toward it exercises |
+|---|---|---|---|
+| exact2 | Application: retained state, subscriptions, decode/validate contracts, a web and native host | [LLP 0003.016](0003.016-exact2-contract.research.md), [LLP 0001 §8.1](0001-fire-language-design.rfc.md#81-workload-inventory-and-replacement-boundary) | Objects and callbacks, async, JSON and schema codecs, the agent repair loop on application code |
+| snapback4 | Application plus a typed query layer (Quarry) and generated TypeScript | [LLP 0003.017](0003.017-snapback4-quarry.research.md), [LLP 0003.021](0003.021-quarry-types-and-generated-typescript.research.md) | Generic data APIs, code generation, two hosts for one semantics |
+| SQLite replacement | Systems: pages, B-trees, cursors, WAL, crash recovery, embedding | [LLP 0001.009](0001.009-sqlite-and-embedded-databases.rfc.md) | Disjoint access, fallible allocation, `bytes`, storage capabilities, native throughput |
+| Game engine | Systems: ECS, fixed tick, deterministic math, scoped jobs, reload, GPU interface | [LLP 0001.006](0001.006-game-and-engine-workloads.rfc.md) | Aggregates and disjoint mutation, frame-boundary restrictions, FFI to a renderer |
+| TigerBeetle | Systems: fixed memory, operating phases, buffer leases, explicit completions, simulation | [LLP 0001.008](0001.008-tigerbeetle-systems-fit.rfc.md), [LLP 0003.011](0003.011-tigerbeetle-tiger-style.research.md) | No allocation after startup, deterministic simulation of production code, binary contracts |
+| AOT TypeScript compiler | Compiler: lexer, parser, checker, emitter, a guest heap, high throughput | [LLP 0001.012](0001.012-aot-typescript-runtime.rfc.md), [LLP 0003.001](0003.001-bun-and-aot-typescript.research.md) | Large sum types, pattern matching, arenas and interning, string handling at scale, compile speed of Laser itself |
+
+[observed] Exposé stays in the goal set under
+[NOT-DOING](../rules/NOT-DOING.md#scope-extension--expos%C3%A9-2026-10-20); the
+systems work (fixed memory, leases, I/O boundaries) serves it without a rung
+of its own. [inferred] This RFC adds no target and removes none.
+
+[inferred] Laser's claimed advantages over the incumbents are checked
+ownership and access, effect rows and capabilities, the retention oracle,
+deterministic scheduling, and the query surface. Every one of them pays
+when **changing, reviewing, and debugging stateful code**, not when typing a
+first draft. A loop that measured only first drafts would measure the
+incumbents' advantage, which is the size of their training corpora, and
+would optimize Laser toward a language that surprises a Rust-trained model
+least. The change tasks of §3.3 and the friction classification of §3.6
+exist to keep the signal on the claim.
+
+## 3. One rung
+
+[inferred] A rung is the measuring unit of the loop. It has ten steps; the
+orchestrator may merge or skip a step for a rung and must say so in the rung
+record. **A rung's spec must be writable in the implemented subset.** When
+an author reaches for a construct and gets `E_UNSUPPORTED`, that reach is
+recorded as capability evidence and feeds the build queue (§4); it is not a
+reason for the rung to build the feature. Rungs 0–3 run in order. After
+that a full rung runs only on an **event**: a reference task or ladder
+program newly runs natively, a directional change has landed, or a
+retrospective is due; between events the loop runs builds and probes (§4).
+
+### 3.1 Choose the program and the change set
+
+Take the next program from the ladder (§5) whose spec the implemented subset
+can carry. Write `SPEC.md`: the program's behavior, its public fixtures, its
+performance workload, and the acceptance tests every arm must pass. The spec
+names no language and is frozen before any arm starts; a change after that
+restarts the arms.
+
+Write `CHANGES.md` for the change tasks: three to five matched edits to be
+made to **existing** programs, chosen from the reference set (§6.1) and the
+previous rungs' polished Laser arms, each with an independently written
+request and acceptance examples, as [LLP 0001.018 §7.3](0001.018-laser-v0-implementation.spec.md#73-the-agent-loop-comparison)
+specifies: at least one feature, one bug fix, and one maintenance change
+(a schema or interface evolution, a representation change, a dependency
+update). One of the bug fixes is **seeded**: the orchestrator plants a
+defect that preserves every public signature, so the author has to find it.
+
+### 3.2 Author the construction arms, blind and in parallel
+
+The **Laser arm** is authored by an agent with a fresh context, given only
+what a user has: the README, the language guide and why pages `laser`
+ships, `laser --help`, the examples, and the spec. It never sees `llp/`,
+`crates/`, or this document. It is told to keep a diary (§7). Its model and
+effort are recorded.
+
+The **comparison arms** are authored by agents of the same model and effort
+as the Laser arm, from the same spec, at the same time, blind to each other.
+Rust is always written. Zig is written for systems-shaped programs
+(database, TigerBeetle, engine); TypeScript under Bun for application- and
+compiler-shaped ones. Comparison arms use the libraries and tooling an
+engineer in that language would, including a language server, as
+[LLP 0001 §8.3](0001-fire-language-design.rfc.md#83-evaluation-and-adoption-criteria)
+requires of the controls; the comparison is meant to be fair to the
+incumbent and hard on Laser.
+
+Each arm stops at **green**: all public acceptance tests pass. Then one
+bounded pass, same budget for every arm, to make it idiomatic and fast. The
+two checkpoints are measured separately.
+
+Construction is measured for its diary and its capability evidence. Its
+authoring ratios are **descriptive**: they are reported, they are not the
+score, and they never decide adoption (§6).
+
+### 3.3 Author the change tasks, blind and in parallel
+
+For each change in `CHANGES.md`, a fresh author per arm receives the
+existing program, its tests, the request, and the acceptance examples, and
+makes the change. The Laser arm's existing program is the polished Laser
+version; the incumbent arm's is the incumbent version of the same program
+(for reference tasks drawn from exact2 and snapback4, the real incumbent
+module). Counted per change: completion, escaped defects against withheld
+acceptance tests, repair turns attributed to the language, the surface, or
+the tooling as [LLP 0001.018 §4.8](0001.018-laser-v0-implementation.spec.md#48-budgets-and-measurement)
+names them, human help, wall time, and tokens.
+
+Within a rung each change task is authored once per arm; that is a diary
+and a defect-and-review sample, not an authoring measurement. Authoring
+ratios are measured in **batches at retrospectives** (§9.5): the affected
+reference change tasks are authored by several authors per arm, the trial
+count sized from the spread the ledger has recorded so far, families rotated
+within the batch, and the spread reported with the median. Before any
+authoring ratio can adopt, revert, or stop anything, the loop runs one
+**calibration**: one frozen change task, one model, an unchanged toolchain,
+and enough trials to publish the noise band; until a later effect clears
+that band, authoring evidence stays in the diary and the attribution
+counts. When the affordable count cannot resolve the effect, the
+retrospective says so instead of reporting a ratio.
+
+For every change task, the orchestrator also assembles the behavioral
+review packet of [LLP 0001.018 §7.4](0001.018-laser-v0-implementation.spec.md#74-the-behavioral-review-experiment)
+and a reviewer who has not seen the source judges whether the change is
+correct or seeded; detection rate and review effort are recorded.
+
+### 3.4 Run, against the oracle
+
+Correctness comes from the spec's contract, not from the arms agreeing.
+Every arm runs: the public fixtures; the **withheld fixtures**, which no
+author saw and which cover behavior the public set omits; property tests
+and, where the program has lifecycle (retention, cancellation, allocation,
+crash recovery), fault and crash schedules whose observations are part of
+the acceptance relation; and, where an incumbent exists, the incumbent's own
+tests through the shadow pipe. Differential comparison between arms runs as
+well and is a defect finder: a disagreement is a defect in at least one arm
+and the orchestrator finds which. A Laser defect the checker should have
+caught becomes a negative conformance fixture; one the diagnostics made hard
+to find becomes a diagnostics issue. Fixtures outlive the rung.
+
+### 3.5 Measure
+
+The ledger (§6.4) gets one line per measurement. Performance is measured on
+**native** wherever the program lowers, interleaved with the comparison arms
+on the same box in the same hour, medians of at least five runs, load
+average recorded. Pilot is measured too and reported on its own line as the
+interpreter's cost; a Pilot number is never compared with a compiled
+incumbent as a claim about the design. Authoring metrics come from §3.2 and
+§3.3. The size vector (§6.2) is measured on the toolchain commit. Ergonomics
+is graded by a model family that authored none of the rung's arms (§6.3).
+
+### 3.6 Classify friction and list the changes
+
+The orchestrator reads every diary, every differential and withheld-fixture
+defect, every diagnostic hit, the review results, and the measurements, and
+classifies each friction entry before anything becomes a change candidate:
+
+| Class | Symptom | May motivate |
+|---|---|---|
+| Unfamiliarity | A lookup; a one-round syntax or naming fix; a surprise the guide should have pre-empted | Documentation, the guide, a diagnostic's wording or fix hint. Never a language rule |
+| Expressiveness | The stop-condition symptoms of [LLP 0001.018 §1.2](0001.018-laser-v0-implementation.spec.md#12-the-stop-condition-applied-where-it-can-fire): a workaround for a rule, a copy above the module's budget, index plumbing, a trusted adapter for an ordinary operation, pervasive `unsafe`; or an `E_UNSUPPORTED` reach | A language or library change, or an entry in the build queue |
+| Tooling | Slow or wrong `laser` behavior; a diagnostic that lies; a missing query the author needed | A toolchain change |
+| Pleasure | Something easier than in the incumbent arm | Nothing to change; recorded so it is kept |
+
+A friction entry whose incumbent-arm author hit the same wall is weak
+evidence about Laser. The change list, in `CHANGES.md` of the rung, has one
+line per candidate with its class, its evidence, the metric it should move,
+and **what it displaces or why growth is justified**. Candidates fall into
+three bins.
+
+| Bin | Examples | Who decides |
+|---|---|---|
+| Bug | Wrong behavior, a crash, a diagnostic that lies, a copy the profile shows is accidental | Fix in the rung; no panel |
+| Bounded | A library function, a diagnostic, a formatter rule, a representation change behind the same semantics, a documentation gap, a reordering of the build queue | The orchestrator, above 80% confidence, logged as decided without asking |
+| Directional | A new language rule, a change to a confirmed decision of [LLP 0001.018 §10](0001.018-laser-v0-implementation.spec.md#10-decisions-confirmed-by-ccheever), a new dependency, removing a feature, an item on the NOT-DOING list, a change to this loop's invariants | The panel (§3.7), then ccheever at the next digest; invariants and §10 decisions need ccheever |
+
+### 3.7 Panel the directional changes
+
+The directional bin goes to the panel as one packet, in the `panel` skill's
+scope. One pass; a second only if the first changed direction. The packet
+and each seat's response are recorded under `llp/reviews/0008-rung-NN.*`,
+never summarized into one. The panel does not see the other bins.
+
+### 3.8 Make the bug and bounded changes
+
+Bug and bounded changes land in the rung, following the `orchestrate`
+skill: small chunks, two blind code reviews from different families, three
+fix rounds then descope. Each change that implements a specified rule
+carries an `@ref` to the section; when the code decides what the spec left
+open, the spec is amended in the same change, as LLP 0007 did with P1–P38,
+and the policy numbering continues from the last decision LLP 0007 records.
+Directional changes that survive the panel and ccheever's veto window land
+in the next build (§4), not in the rung.
+
+### 3.9 Adopt, then credit
+
+Adoption and credit are separate. The **reference tasks** (§6.1) and the
+whole ladder so far are re-run on the changed toolchain. A change is
+**adopted** when every existing test and fixture passes, the review
+findings are dispositioned, no deterministic kept metric (runtime, build,
+size, expressiveness symptoms) moved against Laser beyond its noise band,
+and the change's own evidence is dispositioned on one of five grounds:
+
+| Ground | Evidence that dispositions it |
+|---|---|
+| A correctness defect is fixed | Its fixture, previously failing, passes |
+| A target capability lands | A reference task or ladder program, or a withheld fixture of one, newly passes, natively or at all |
+| An expressiveness change | The symptom it removes (§6.1) is gone from the reference program it was counted on, and the count fell |
+| A documentation or diagnostic change | The classified diary entries it answers, named; a later author's lookup or friction on the same point is the test |
+| A matched comparison | A reference-task ratio moved beyond the recorded spread at a retrospective batch |
+
+Runtime, build, size, and symptom metrics attribute cleanly, because the
+program is unchanged or its migration is counted: when an adopted language
+change forces the reference Laser programs to change, the migration is a
+measured change task of its own (edits, wall-clock, tokens) and the
+reference program's new text is frozen again. Authoring ratios do not
+attribute per rung and never gate adoption; they are **credit**, measured
+in batches at retrospectives (§3.3, §9.5), and that is where re-authoring
+happens, off the rung's critical path.
+
+Adopted changes merge to `main` and are pushed. A change that regresses a
+deterministic kept metric is reverted, or accepted with the regression
+named in the rung record and a reason; a silent acceptance is a process
+defect.
+
+### 3.10 Record and hand off
+
+The rung record is a section of this document's status log (§10): the
+program, the arms and their models, the ledger summary as a table, the
+friction classification counts, defects found and where they went, the
+change list and each item's disposition, the panel's report, the build
+queue as reordered, what was decided without asking, open questions for
+ccheever, and the next rung or build chosen with a reason. The
+orchestrator's conversation ends. The next rung begins from the repository.
+
+## 4. A build
+
+[inferred] A build grows the implementation. Its order is
+[LLP 0001.018 §8](0001.018-laser-v0-implementation.spec.md#8-implementation-sequence),
+reordered by the **build queue**: the `E_UNSUPPORTED` reaches and
+expressiveness-class friction the rungs recorded, weighted by how many
+authors hit them and which target they block. A build is an `orchestrate`
+program with its own budget and record; it runs between rungs, never inside
+one. [confirmed] ccheever, 2026-10-23: the loop may "build out more of the
+planned features" when the next programs need them; [inferred] planned means
+specified in LLP 0001.002–0001.004 or 0001.018, and anything else is a
+directional change (§3.6).
+
+Every build is preceded by a **probe**: one fresh Laser author with a diary
+writes a small program on the shape the build serves, with no incumbent
+arms, no trials, and no grader. The probe costs one author and yields the
+documentation and reach evidence a rung would, which is all a rung adds
+while the queue is already known. A build ends the way a rung does: the
+reference tasks and the ladder re-run by the measuring script, which needs
+no authoring; the size vector measured; no silent regression; the spec
+amended alongside the code; pushed or reverted. A build's adoption ground
+is capability (§3.9): the program or fixture it was meant to unblock
+passes. Consecutive builds run until an event (§3) calls a full rung.
+
+[inferred] Today's queue, from LLP 0007's status and before any rung has
+run: native lowering of records (done in part), objects and reference
+counting, generics, closures, async and the host interface, `Caps` fakes
+in native tests, debug-line mapping; then Sunfish caching and the evidence
+record (v0.1b). Rung and probe evidence reorders this; it does not add to it
+without passing through §3.6. Two ladder programs reach past the queue:
+the bounded profile and fixed memory of rung 8 and the scoped jobs of rung
+9 are deferred to v1 and M3 by [LLP 0001.018 §9](0001.018-laser-v0-implementation.spec.md#9-deferred-to-v1-with-return-conditions)
+with return conditions, so the builds they need are **directional** under
+§3.6 and go to the panel with the return conditions' evidence before they
+are queued.
+
+## 5. The ladder
+
+[inferred] The ladder starts where [LLP 0001.018 §8](0001.018-laser-v0-implementation.spec.md#8-implementation-sequence)
+step 8 and [§10](0001.018-laser-v0-implementation.spec.md#10-decisions-confirmed-by-ccheever)
+item 6 already point: the application slice beside the Rust-shaped slice,
+the agent-loop comparison, and the behavioral review, which is the end of
+v0.1a. Rungs 0–2 are that plan with this loop's instruments attached. The
+exploratory rungs from 3 on start only after the first retrospective (§9.5)
+shows the diary signal is attributable and neither stop condition fired.
+The loop reorders, splits, and adds exploratory rungs as the evidence says
+and records every change to the ladder in the status log with the reason.
+The ladder is an order, not a cadence: after rung 3 each program is written
+as a full rung only when an event calls one (§3), and otherwise as the
+probe before the build it needs (§4).
+
+| Rung | Program and change set | Serves | Arms | Builds it may need first |
+|---|---|---|---|---|
+| 0 | Baseline: the five examples measured on Pilot and native; the measuring script; the key encoder re-authored by a fresh agent from the README alone; the language guide written from that author's lookups | All | Rust | None |
+| 1 | The subscription slice as the application reference task: change tasks (feature, seeded bug, schema evolution) on `examples/subscription` and on its TypeScript incumbent (`snapback4/packages/snapback4/src/client.ts` in the snapback checkout beside this repository, and exact2's `apps/realworld/app.ts`) with inexpensive tooling improvements; the behavioral review on each change. This is [§7.3](0001.018-laser-v0-implementation.spec.md#73-the-agent-loop-comparison) and [§7.4](0001.018-laser-v0-implementation.spec.md#74-the-behavioral-review-experiment) on the first slice | exact2, snapback4 | TS | Possibly none; the slice runs today |
+| 2 | The Rust-shaped parser slice: exact2's lexer, one parser production family, its AST with spans into a retained buffer, and the symbol table, with the Rust tests as fixtures, as [§7.1](0001.018-laser-v0-implementation.spec.md#71-the-slices) specifies; the first stop condition of §1.2 evaluated on it; change tasks against the Rust incumbent | AOT TS, exact2, database | Rust | Stored relationships, retained cursors, several simultaneous borrows; native records and enums |
+| 3 | **Retrospective** (§9.5), then the exact2 data module and field-evolution change tasks on `examples/data_module` and `examples/field_evolution` against the incumbent seam | exact2 | TS | None expected |
+| 4 | In-memory data structures from scratch: a B-tree with cursors, a sorted-run merge, an open-addressing hash table, an arena with reset | Database, TigerBeetle | Rust, Zig | Generics over element types; `inout` through containers natively |
+| 5 | The application slice grown: optimistic retained state, a schema-checked decoder, a typed query layer shaped like Quarry, on Pilot and native | exact2, snapback4 | TS, Rust | Native objects and reference counting; async |
+| 6 | **Retrospective**, then the page store with a write-ahead log and crash recovery, as [LLP 0001.009 §3](0001.009-sqlite-and-embedded-databases.rfc.md#3-first-experiment-and-acceptance-criteria) specifies, with crash schedules in the oracle | Database | Rust, Zig | Storage capabilities natively; fallible allocation |
+| 7 | A TypeScript type-checker subset and emitter for a strict profile, over real files; Laser's own compile time on it | AOT TS | Rust, TS | Whatever rung 2 left unsupported, at scale |
+| 8 | A deterministic state machine over fixed memory with a fault-injecting simulation harness, as [LLP 0001.008 §4](0001.008-tigerbeetle-systems-fit.rfc.md#4-evaluation-plan-and-falsifiers) asks | TigerBeetle | Rust, Zig | No allocation after startup; buffer leases; explicit completions |
+| 9 | **Retrospective**, then a headless game simulation: ECS storage, a fixed tick, deterministic math, a scoped job system, a replay test | Game engine | Rust, Zig | Scoped jobs; later an FFI boundary to a renderer |
+| 10 | A SQL front end and executor over rung 6's page store, against SQLite on the same queries | Database | Rust, Zig | The embedding boundary |
+| 11+ | Ports of real modules from `exact2` and `snapback4` (checked out at `../exact2` and `../snapback/snapback4`), behind their existing tests, through the shadow pipe of decision 37 | exact2, snapback4 | The incumbent module | Interop and migration tooling: M4 |
+
+[inferred] From rung 3 on, shapes alternate so no two consecutive rungs tune
+the same part of the language, and every rung carries change tasks on the
+reference set in addition to its construction. A rung is one program and
+its change set, and should take between a few hours and a day of
+wall-clock; a rung that cannot reach green in its budget is split, not
+extended. A rung's "builds it may need first" column is a prediction; the
+build queue decides.
+
+## 6. Scoring
+
+### 6.1 Reference tasks: the score
+
+[inferred] The score is the ratio of Laser to the best incumbent arm on a
+**fixed** set of programs and change tasks, measured on every toolchain
+revision. The set starts as the four v0.1a slices of [LLP 0001.018 §7.1](0001.018-laser-v0-implementation.spec.md#71-the-slices)
+(the subscription client, the key encoder, the exact2 data module, the
+Rust-shaped parser slice) with the change tasks rungs 1–3 define for them,
+and gains at most one program per retrospective, chosen for a shape the set
+lacks. A reference task's spec, fixtures, change requests, and incumbent
+arms are frozen when it enters the set; the incumbent arms are measured
+once per toolchain of theirs, not per rung. The reference set is the
+controlled comparison and the regression fence; adoption is by the grounds
+of §3.9, and a reference plateau alone never forces a process change (§9.5).
+
+[inferred] The deterministic signal for language and library changes is
+the **expressiveness symptom count** on each reference Laser program: the
+symptoms [LLP 0001.018 §1.2](0001.018-laser-v0-implementation.spec.md#12-the-stop-condition-applied-where-it-can-fire)
+and [§7.0](0001.018-laser-v0-implementation.spec.md#70-the-stored-borrow-classification)
+name, counted by reading the program and through the `storage` and
+`access` queries that exist today: copies above the module's budget, index
+plumbing where a reference would do, a workaround for a rule, a trusted
+adapter for an ordinary operation, and `unsafe`. Each symptom is recorded
+with its location and its class. Two classes need a denominator the corpus
+has not produced: "copy above budget" needs the per-module copy budget of
+§7.0, and "index plumbing" must not count a designed stored view
+(`E_VIEW_STORED`) as a symptom. The stored-borrow classification and copy
+budget are therefore a deliverable of rung 1 for each reference module,
+and until a module has them those two classes are recorded as candidates,
+not counted. The count moves only when the language or library changes,
+which is why it is the adoption test for expressiveness changes and a kept
+metric with a target of zero.
+
+[inferred] The exploratory rungs produce two other things, kept apart from
+the score: **capability evidence**, the list of target behaviors that newly
+run in Laser with their fixtures, which is how progress toward the six
+targets is reported; and **descriptive ratios** for the new program, which
+say how the current toolchain fares on a new shape and are not comparable
+across rungs, because the program, the author, and the toolchain all moved.
+
+### 6.2 Kept metrics
+
+| Dimension | Metrics | Direction |
+|---|---|---|
+| Runtime performance | wall, CPU, peak RSS on the spec's workload, native; Pilot on its own line | Ratio to the best incumbent → 1.0 |
+| Build | compile time cold and warm; binary size | Ratio → 1.0 |
+| Expressiveness | symptom count per reference program, by class and location | Zero; the adoption test for language and library changes |
+| Change tasks | completion; escaped defects against withheld tests; repair turns by attribution line; behavioral-review detection rate and effort; wall-clock; tokens and dollars, the last two in retrospective batches | Deterministic rows: fewer and higher; ratios: credit, → below 1.0 |
+| Construction | wall-clock to green and to done; rounds; tokens and dollars | Descriptive only |
+| Quality | withheld-fixture and differential defects per arm; defects the checker caught before run; defects found only by review | Fewer, and more caught statically |
+| Size | prelude items, diagnostic codes, grammar productions, spec words of LLP 0001.002–0001.004 and 0001.018, compiler lines | No growth without a named displacement or a recorded justification; never a silent regression |
+| Ergonomics | the rubric of §6.3 | Advisory |
+
+Changes smaller than a metric's measured run-to-run spread are noise and
+count neither way. The size vector exists because every friction entry
+otherwise maps to an addition, the rules say delete rather than deprecate,
+and [LLP 0001.017 §6](0001.017-remaining-design-weaknesses.research.md) warns
+that machinery raises context and repair cost. Each retrospective carries a
+**removal packet**: queries no repair used, library functions no author
+reached for, diagnostics that never fired, and rules no fixture exercises.
+
+### 6.3 Ergonomics rubric
+
+A grader from a family that authored no arm of the rung reads every arm's
+code, spec, and diary and scores each arm 1–5 on: fit of the language to the
+problem; confidence the code is correct from reading it; clarity and
+actionability of the diagnostics the diary quotes; sufficiency of the
+standard library; and speed of the edit-check-run loop as the diary records
+it, with one paragraph per score. Grades are opinions, marked [inferred] in
+the ledger, advisory, and read against the facts.
+
+### 6.4 The ledger and honest cost accounting
+
+Each rung directory holds `measures.jsonl`, one JSON object per
+measurement, appended by the measuring script and never edited by hand:
+rung, arm, language, toolchain commit, target and emitter, task (construct
+or the change id), trial, metric, value, unit, command, machine, load
+average, timestamp. `scripts/ladder.mjs` reads every ledger and prints the
+reference-task ratios over toolchain revisions, the capability evidence,
+the size vector, and the descriptive table per rung. Retired metrics stay
+in the ledger and are reported as retired.
+
+Tokens come from the CLIs' own machine-readable output (`codex exec --json`,
+`claude -p --output-format stream-json`, `grok --output-format json`,
+`muse exec --json`). Dollars are tokens times a pricing table in the script,
+each price [observed] from the provider's page with the date read. A run
+whose usage the CLI did not report is **unmeasured**, never estimated.
+Authoring cost excludes the orchestrator, grader, panel, and builds, which
+are reported separately as the loop's overhead per rung and per build.
+
+[observed] The development machine ran at a load average between 35 and 96
+during LLP 0007's measurements and 74 while this document was written.
+[inferred] Absolute times on it mean little; interleaving, medians, recorded
+load, and ratios cancel most of the shared load, and any claim resting on an
+absolute number needs a quiet machine and says so.
+
+## 7. The diary
+
+[inferred] The diary is the loop's qualitative instrument, so its form is
+fixed enough to compare across rungs and languages. Each author appends to
+`DIARY.md` as it works, never after the fact, with timestamps. Entries are:
+**friction** (what I tried, what happened, what I expected, what I did
+instead, how long it cost; every diagnostic hit, quoted), **lookup** (what
+I had to find out, where I looked, whether I found it), **surprise**,
+**pleasure** (what was easier than expected; the loop needs to know what to
+keep), and **checkpoint** (green or done, with the command). The
+orchestrator classifies entries by §3.6; authors are not asked to propose
+language changes and are not told what the loop does with the diary. A
+Laser friction entry is read beside the incumbent author's diary for the
+same task.
+
+## 8. Models and effort
+
+[inferred] Defaults, revisable by the loop and recorded per rung:
+
+| Step | Default | Why |
+|---|---|---|
+| Spec, change requests, withheld fixtures | Fable, high | Needs the corpus and the ladder's intent; the withheld set is the orchestrator's secret |
+| Construction authors | One family per rung, rotating among Sol, Fable, Grok, and Muse; all arms at the same effort (high) | Fairness across arms; rotation across rungs so no family's prior is the fixed point |
+| Change-task authors | One per arm in a rung; several per arm in a retrospective batch, the count sized from the recorded spread, families rotated within the batch | The spread is the measurement; rotation estimates the family effect instead of confounding it with the rung |
+| Probe author | One fresh author, rotating family, high | Documentation and reach evidence before a build |
+| Behavioral reviewer | A family that authored no arm, high | Reviews without source |
+| Friction classification and change list | Fable, xhigh | Reads everything; the most consequential synthesis |
+| Panel | Per the `panel` skill | Direction only |
+| Implementation lanes (builds and bounded changes) | Sol, high or xhigh per chunk | Per the `orchestrate` skill |
+| Code review | Grok 4.7 and Sol xhigh, blind | Two families |
+| Grader | A family that authored no arm, high | Not grading its own work |
+| Measurement | Scripts, no model | Numbers come from runs |
+| Orchestrator | Fable, high; xhigh at decision steps | Judgment, not throughput |
+
+A seat that cannot sit (as Grok and Muse could not for this document's
+panel) is recorded as absent; the loop never substitutes a second seat of a
+family already present and calls it a panel.
+
+## 9. The loop may revise itself
+
+[confirmed] ccheever, 2026-10-23: the agent may revise the plan as it goes,
+"so we're not stuck on it if a different process could help us make better
+progress faster."
+
+[inferred] Revision rules:
+
+1. Anything in §3–§8 may change. The change is recorded in the status log
+   as **process change** with the rung evidence that motivated it, and this
+   document's body is edited to match, so the document always describes the
+   loop as it runs.
+2. A directional process change, meaning one that changes what the loop
+   optimizes for, removes a kept metric, or changes the reference set other
+   than by the one-per-retrospective rule, goes to the panel with that
+   rung's directional changes.
+3. The **invariants** do not change without ccheever: measurements are
+   observed or absent; the Laser author is fresh and sees only what a user
+   sees; every withheld-fixture or differential defect becomes a fixture;
+   no deterministic kept metric regresses silently, and size and the
+   symptom count are kept metrics; the stop verdict of §9.6 is evaluated
+   at every retrospective and decided by the panel, not the orchestrator; the rules in
+   `rules/` hold, including the 60-second gate and three fix rounds; and
+   every decision made without asking is in the status log where ccheever
+   can veto it.
+4. A dropped metric's history stays in the ledger as retired.
+5. Every third rung is a **retrospective** before the next program is
+   chosen. It runs the authoring batches of §3.3 on the affected reference
+   change tasks and must answer, in the status log: did the deterministic
+   metrics and the symptom counts move, and did the changes the loop
+   predicted would move them do so; did the authoring ratios move beyond
+   the recorded spread, or could the affordable trials not resolve it; is
+   the friction signal attributable (do re-authored tasks move when the
+   language changes and hold still when it does not); is the ladder still
+   pointed at the six targets; is the loop's overhead per rung and per
+   build acceptable; what the removal packet deletes; and the **stop
+   verdict** below. A retrospective that finds no deterministic metric,
+   symptom count, or capability moved in three rungs changes the process,
+   not the effort; a reference ratio plateau alone is not that finding.
+
+6. The stop verdict restates the two conditions of
+   [LLP 0001.018 §1.2](0001.018-laser-v0-implementation.spec.md#12-the-stop-condition-applied-where-it-can-fire)
+   for a loop whose authors are models with no Laser in their training
+   data, so that it fires on the design and not on the familiarity gap.
+   First condition, unchanged: the Rust-shaped slice needs pervasive
+   `unsafe`, index plumbing, over-budget copies, or trusted adapters, which
+   sends the memory model back to design before any further build. Second
+   condition, restated on the attribution lines of
+   [§4.8](0001.018-laser-v0-implementation.spec.md#48-budgets-and-measurement):
+   repair turns attributed to prior clash and lookup are set aside, and
+   the rest is compared with the incumbent control arms, which have the
+   inexpensive tooling [LLP 0001 §8.3](0001-fire-language-design.rfc.md#83-evaluation-and-adoption-criteria)
+   requires: completion, escaped defects against withheld fixtures, and
+   behavioral-review detection rate, which is where checked ownership,
+   effects, and the retention oracle should show. "Ceiling advantage" is
+   replaced by the §8.3 criterion: the Rust-shaped slice runs natively
+   within its copy budget and the product budget without `unsafe` or a
+   trusted adapter. The comparison is made only on **matched programs**:
+   both arms written to one frozen spec, or both the real module behind the
+   same tests, never a teaching example against a production module; and
+   only once the Rust-shaped slice runs natively, since before that the
+   second clause would be read off Pilot. If both hold against Laser,
+   improving the incumbents is the better investment and that is the
+   recommendation. The verdict is
+   **deferred**, pre-registered, when more than half of Laser's repair
+   turns fall on the familiarity lines, because the comparison is then
+   measuring the surface; that share is itself a stop condition: it must
+   fall across retrospectives as the guide and examples grow, and if it
+   does not, the surface is the problem and the verdict is to fix or stop.
+   The orchestrator does not decide the verdict; the numbers go to the
+   panel with that retrospective's packet, and the panel's answer and the
+   orchestrator's recommendation go to ccheever together.
+
+## 10. Status log
+
+[confirmed] ccheever, 2026-10-23: this document is **exempt from the
+design-document freeze** of LLP 0001.018 §10 ("yes exempt"); the loop is to
+**start and run every rung it can reach** ("do all the rungs you can"),
+after one more panel pass on the revised RFC with changes at the
+orchestrator's discretion; and the open questions of §12 on Zig, budgets,
+rung order, and author-family inclusion are delegated to the orchestrator
+("pick whatever you think").
+
+[inferred] Decisions taken under that delegation, each reversible: Zig is
+installed for the systems arms; a rung's budget is six hours of wall-clock
+or 150 dollars of measured authoring and review tokens, whichever first,
+and a build's is one day or 400 dollars, with overruns split rather than
+extended (the second pass noted a rung with per-rung trials would not fit
+that budget; with trials moved to retrospective batches and probes between
+builds, a rung is one author per arm per task and fits); rungs run in ladder order with rung 11 not pulled forward until
+rung 5 has shown native objects on the application slice; the compiler's
+main author family (Claude) may sit as a construction author only when the
+rung's spec touches nothing that family built in the preceding build, and
+is always eligible for change tasks, where familiarity with the compiler's
+internals does not help an author who sees only the program.
+
+[observed] No rung has run; the second panel pass is recorded in §11 and
+rung 0's record follows it here.
+
+## 11. Panel review and disposition — 2026-10-23
+
+[observed] The first draft went to the panel the day it was written. Astra
+(`gpt-6-astra`, max) and Fable (`claude-fable-5-1`, xhigh) sat; Grok
+(`grok-4.7`) could not start because the CLI was signed out, and Muse
+refused the skill's model id and then reported its subscription quota
+exhausted until 2026-10-26. The packet and both responses are under
+`llp/reviews/0008-improvement-loop.*`. The Fable seat is of the author's
+family, run as a fresh process on the frozen packet alone; its findings are
+weighed as one family's, and the two seats' agreement is one GPT–Claude
+agreement, not three families'. Stated confidence that ten rungs as drafted
+beat ten ad hoc iterations: 78 and 60.
+
+| # | Finding | Seats | Disposition |
+|---|---|---|---|
+| 1 | The draft measured fresh construction; the targets depend on changing and composing existing code, which is where LLP 0001.017's central risk and Laser's claimed advantages both live | Both | Adopted. Change tasks on existing programs are the primary authoring signal (§3.1, §3.3); construction ratios are descriptive (§3.2, §6.1) |
+| 2 | Cross-rung ratios cannot attribute movement to a language change when the program, author, and toolchain all move; one author per arm adopts and reverts on noise | Both | Adopted. A fixed reference set decides adoption (§6.1); three trials when an authoring metric decides; mandatory re-authoring for authoring claims (§3.9); capability evidence reported separately |
+| 3 | Differential agreement is too weak an oracle: same-model authors share misreadings, and identical outputs hide different retention, cancellation, and recovery behavior | Astra | Adopted. Withheld fixtures, property tests, fault and crash schedules in the acceptance relation, incumbent tests through the shadow pipe; differential testing kept as a defect finder (§3.4) |
+| 4 | The signal is the training-data gap, and the bounded bin would file Laser down to a Rust a Rust-trained model expects | Fable | Adopted. Friction is classified before it can motivate a change, and only expressiveness-class evidence can motivate a language rule (§3.6); §2 names the fixed point so the loop watches for it |
+| 5 | A rung's budget (hours to a day) cannot contain a language feature (a multi-lane build day each in LLP 0007), so measurement is what gets starved; Pilot-versus-compiled ratios say nothing about the design | Fable | Adopted. Two cadences: rungs measure on the implemented subset, builds grow it from a queue the rungs order (§3, §4); performance is native with Pilot on its own line (§3.5) |
+| 6 | The draft superseded confirmed decisions without saying so (the design-document freeze; the application slice first beside the Rust-shaped slice) and had no condition under which it concludes its premise is false | Fable | Adopted. Rungs 0–2 are the v0.1a plan (§5); both §1.2 stop conditions are a required retrospective output and can end the loop (§9.5). The freeze conflict is named below for ccheever |
+| 7 | The loop only adds; no kept metric penalizes language, library, spec, or compiler size | Fable | Adopted. A size vector is a kept metric under the no-silent-regression rule; each candidate names what it displaces; retrospectives carry a removal packet (§6.2) |
+| 8 | A simpler shape: the diary, fixtures, and measuring script bolted onto the confirmed v0.1a plan, with the ladder added once rung 1 shows the diary signal is attributable | Fable | Adopted in part. Rungs 0–2 are exactly that; the exploratory ladder waits for the first retrospective (§5). The bins and the per-rung panel stay, because the user asked for the panel to review proposed changes and the bins are what keep it to directional ones |
+
+### Second pass — 2026-10-23
+
+[observed] After ccheever's confirmations, the revised document went back to
+the panel. Astra (max) and Fable (xhigh) sat; Grok (`grok-4.7`, xhigh) was
+signed back in by ccheever and sat on a second attempt, after its first run
+in plan mode exited on a shell command a headless session could not
+approve; Muse remained quota-exhausted. The three responses are under
+`llp/reviews/0008-improvement-loop.panel2-*.md`. Stated confidence that ten rungs as
+revised beat ten ad hoc iterations: Astra 85, Fable 68 (about 80 with its
+three findings addressed), Grok 58. All three found the cadence split, the
+withheld fixtures, the size vector, and rungs 0–2 sound, and all three
+found the same flaw in the success rule. Dispositions:
+
+| # | Finding | Seats | Disposition |
+|---|---|---|---|
+| 9 | Adoption gated on a reference-task ratio moving rejects real progress (a crash-recovery fix, a new capability, a build that unblocks a target) and, at affordable trial counts, either reverts on noise or is decorative; the deterministic signal the spec already defines (the §1.2 symptoms) was used only to classify friction | All three | Adopted. Adoption is split from credit with five grounds (§3.9); the expressiveness symptom count is a kept metric with a target of zero and the adoption test for language changes (§6.1); authoring ratios are credit, measured in batches at retrospectives with trial counts sized from the recorded spread (§3.3, §9.5); re-authoring leaves the rung's critical path; a reference plateau alone forces nothing |
+| 10 | The inherited second stop condition fires on the familiarity gap at the first retrospective or is waived by the author's own family; it would also read a teaching example against a production module, and read Pilot as the ceiling | Fable, Grok | Adopted. §9.6 restates it on the §4.8 attribution lines, replaces "ceiling advantage" with the §8.3 native-within-budget criterion, pre-registers deferral when more than half of repair turns are familiarity, makes that share its own stop condition, and sends the verdict to the panel |
+| 11 | Six of ten rungs sit between builds whose order is already known and steer nothing; rungs 8–9 pull v1/M3 deferrals in as if they were queue reorderings | Fable | Adopted. Event-driven cadence after rung 3: consecutive builds, each preceded by a one-author probe, full rungs on events (§3, §4, §5); the rung 8–9 builds are directional and go to the panel with the return conditions (§4) |
+| 12 | The authoring statistic does not measure the language: the corpus's own learnability pilot (124 trials) and repair study (24 sessions, a grader artifact) show three trials cannot find an effect of the size expected, and the box's load moves wall-clock | Grok | Adopted. A calibration run publishes the noise band before any authoring ratio can adopt, revert, or stop (§3.3); until an effect clears it, authoring stays in the diary and the attribution counts |
+| 13 | The "over budget" and "index plumbing" symptoms have no denominator until the §7.0 copy budget exists, so a designed stored view could be scored as a symptom | Grok | Adopted. The §7.0 classification and copy budget per reference module are a rung 1 deliverable; those two classes are candidates, not counts, until a module has them (§6.1) |
+| — | Below the bar: snapback4's location; migration of reference programs under adopted changes; the rung budget | Fable | Fixed in text: the checkout path is named; migration is a counted change task (§3.9); the budget note in §10 records why a rung now fits |
+
+[inferred] One confirmed decision this RFC touches and does not change:
+[LLP 0001.018 §10](0001.018-laser-v0-implementation.spec.md#10-decisions-confirmed-by-ccheever)
+freezes **new design documents** until the v0.1a slices execute. This RFC
+is a new document, requested by ccheever on 2026-10-23, that proposes
+process and sequencing and no language design; its ladder begins with the
+v0.1a slices themselves. The author reads it as outside the freeze's
+intent, which targets speculative subsystem documents, and asks ccheever to
+confirm or exempt it explicitly rather than by implication.
+
+## 12. Open questions
+
+[inferred] Resolved by ccheever on 2026-10-23: the freeze exemption, Zig,
+budgets, rung order, author-family inclusion (§10). Still open, for the
+loop to answer with evidence and for ccheever to veto:
+
+- Whether the trial counts the retrospective batches can afford will ever
+  resolve an authoring effect of a few percent, or whether authoring credit
+  stays qualitative (diaries and attribution counts) for the life of the
+  loop.
+- Whether the symptom count can be taken mechanically from the `storage`
+  and `access` queries alone, or needs a reader, which would make it
+  slower and less deterministic than §6.1 assumes.
+- Whether the panel skill's Muse seat should name the configured default
+  model (`muse-wonder-full-1.0`), since the id it names is refused, and
+  whether a Grok seat should run in `dontAsk` mode by default, since plan
+  mode exits on the first shell command.
