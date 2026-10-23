@@ -1,0 +1,362 @@
+#[id("7c4a297209da")]
+fn listening(console: Console, own name: string) -> Listener {
+  Listener {on_change: |rows: Frozen<List<Row>>| console.print(name)}
+}
+
+#[id("f2b79082cd42")]
+test "one update in registration order" {
+  let caps = Caps.fake()
+  using scope = Scope.new()
+  let client = create_client(scope.handle(), caps.net, caps.clock, "https://example.com")
+  let a = observe(client, "/rows", listening(caps.console, "A")).unwrap()
+  let b = observe(client, "/rows", listening(caps.console, "B")).unwrap()
+  let _ = await yield_now()
+  caps.net.respond(200, b"seq=3\nrow=a\nrow=b\n")
+  let _ = await yield_now()
+  assert caps.console.output() == ["A", "B"]
+  unsubscribe(a)
+  unsubscribe(b)
+  let _ = await yield_now()
+  assert listener_count(client) == 0
+  while caps.net.pending() > 0 {
+    caps.net.respond(200, b"seq=99\nrow=retired\n")
+  }
+  assert caps.net.pending() == 0
+}
+
+#[id("6380d9cab57b")]
+test "repeated updates while subscribed" {
+  let caps = Caps.fake()
+  using scope = Scope.new()
+  let client = create_client(scope.handle(), caps.net, caps.clock, "https://example.com")
+  let sub = observe(client, "/rows", listening(caps.console, "update")).unwrap()
+  for seq in 1..4 {
+    let _ = await yield_now()
+    let message = `seq=${seq}\nrow=a\n`
+    caps.net.respond(200, message.bytes())
+    let _ = await yield_now()
+  }
+  assert caps.console.output() == ["update", "update", "update"]
+  unsubscribe(sub)
+  let _ = await yield_now()
+  while caps.net.pending() > 0 {
+    caps.net.respond(200, b"seq=99\nrow=retired\n")
+  }
+  assert caps.net.pending() == 0
+  assert listener_count(client) == 0
+}
+
+#[id("629e0bd86a5a")]
+test "unsubscribe pending fetch fences late completion" {
+  let caps = Caps.fake()
+  using scope = Scope.new()
+  let client = create_client(scope.handle(), caps.net, caps.clock, "https://example.com")
+  let sub = observe(client, "/rows", listening(caps.console, "late")).unwrap()
+  let _ = await yield_now()
+  assert caps.net.pending() == 1
+  unsubscribe(sub)
+  caps.net.respond(200, b"seq=3\nrow=late\n")
+  let _ = await yield_now()
+  assert caps.console.output().is_empty()
+  while caps.net.pending() > 0 {
+    caps.net.respond(200, b"seq=99\nrow=retired\n")
+  }
+  assert caps.net.pending() == 0
+  assert listener_count(client) == 0
+}
+
+#[id("725cf7d854b9")]
+test "listener A closes B during delivery" {
+  let caps = Caps.fake()
+  let console = caps.console
+  let b = Registration {open: true, detached: false, on_change: |rows: Frozen<List<Row>>| console.print("B")}
+  let a = Registration {open: true, detached: false, on_change: |rows: Frozen<List<Row>>| {
+    console.print("A")
+    b.close()
+  }}
+  let watch = Watch {query: "/rows", generation: 1, sequence: -1, listeners: [a, b]}
+  apply_update(watch, 1, 1, Frozen.new([Row {key: "a"}]))
+  assert caps.console.output() == ["A"]
+}
+
+#[id("eb787eb8fae2")]
+test "older generation cannot replace a newer response" {
+  let caps = Caps.fake()
+  let listener = Registration {open: true, detached: false, on_change: listening(caps.console, "new").on_change}
+  let watch = Watch {query: "/rows", generation: 2, sequence: -1, listeners: [listener]}
+  apply_update(watch, 2, 20, Frozen.new([Row {key: "new"}]))
+  apply_update(watch, 1, 21, Frozen.new([Row {key: "stale"}]))
+  assert watch.sequence == 20
+  assert caps.console.output() == ["new"]
+}
+
+#[id("5877c69882cc")]
+test "scope cancellation closes subscription and ends its handle" {
+  let caps = Caps.fake()
+  let scope = Scope.new()
+  let handle = scope.handle()
+  let client = create_client(handle, caps.net, caps.clock, "https://example.com")
+  let sub = observe(client, "/rows", listening(caps.console, "cancelled")).unwrap()
+  let _ = await yield_now()
+  scope.close()
+  assert !handle.is_open()
+  assert !sub.registration.open
+  match handle.spawn(async {
+    ()
+  }) {
+    Err(Closed) => (),
+    Ok(task) => {
+      task.close()
+      assert false
+    },
+  }
+  match observe(client, "/rows", listening(caps.console, "closed")) {
+    Err(Closed) => (),
+    Ok(unexpected) => {
+      unsubscribe(unexpected)
+      assert false
+    },
+  }
+  unsubscribe(sub)
+  assert listener_count(client) == 0
+  while caps.net.pending() > 0 {
+    caps.net.respond(200, b"seq=99\nrow=retired\n")
+  }
+  assert caps.net.pending() == 0
+}
+
+#[id("0238d5510542")]
+test "unsubscribe releases listener captures after drain" {
+  let caps = Caps.fake()
+  using scope = Scope.new()
+  let client = create_client(scope.handle(), caps.net, caps.clock, "https://example.com")
+  let listener = listening(caps.console, "retained")
+  let sub = observe(client, "/rows", listener).unwrap()
+  let registration = sub.registration
+  let _ = await yield_now()
+  unsubscribe(sub)
+  let _ = await yield_now()
+  assert !registration.open
+  assert listener_count(client) == 0
+  while caps.net.pending() > 0 {
+    caps.net.respond(200, b"seq=99\nrow=retired\n")
+  }
+  assert caps.net.pending() == 0
+}
+
+#[id("e829fd043c40")]
+test "same listener has independent registrations for two queries" {
+  let caps = Caps.fake()
+  using scope = Scope.new()
+  let client = create_client(scope.handle(), caps.net, caps.clock, "https://example.com")
+  let listener = listening(caps.console, "shared")
+  let first = observe(client, "/first", listener).unwrap()
+  let second = observe(client, "/second", listener).unwrap()
+  unsubscribe(first)
+  assert second.registration.open
+  assert listener_count(client) == 1
+  apply_update(second.watch, second.watch.generation, 1, Frozen.new([Row {key: "second"}]))
+  assert caps.console.output() == ["shared"]
+  unsubscribe(second)
+  assert listener_count(client) == 0
+}
+
+#[id("755ec2b71871")]
+test "delivery rechecks generation before each callback" {
+  let caps = Caps.fake()
+  let watch = Watch {query: "/rows", generation: 1, sequence: -1, listeners: List.empty()}
+  let console = caps.console
+  let first = Registration {open: true, detached: false, on_change: |rows: Frozen<List<Row>>| {
+    console.print("A")
+    watch.generation = 2
+  }}
+  let second = Registration {open: true, detached: false, on_change: |rows: Frozen<List<Row>>| console.print("B")}
+  watch.listeners.push(first)
+  watch.listeners.push(second)
+  apply_update(watch, 1, 1, Frozen.new([Row {key: "a"}]))
+  assert caps.console.output() == ["A"]
+  first.close()
+  second.close()
+}
+
+#[id("bedd4066f070")]
+test "retention census at pending point and after drain" {
+  let caps = Caps.fake()
+  trace_census("baseline")
+  {
+    using scope = Scope.new()
+    let client = create_client(scope.handle(), caps.net, caps.clock, "https://example.com")
+    let sub = observe(client, "/rows", listening(caps.console, "retained")).unwrap()
+    let _ = await yield_now()
+    unsubscribe(sub)
+    let _ = await yield_now()
+    assert listener_count(client) == 0
+    trace_census("pending")
+    caps.net.respond(200, b"seq=1\nrow=retired\n")
+    let _ = await yield_now()
+    assert caps.net.pending() == 0
+  }
+  trace_census("after-drain")
+}
+
+#[id("8ff5421641fd")]
+fn unexpected_write(own outcome: Result<Receipt, OpError<NetError>>) {
+  match outcome {
+    Err(OpError.Unknown(u)) => u.accept(Uncertainty.Accepted {reason: "unexpected outcome in failing test"}),
+    Err(OpError.Failed(_)) => (),
+    Err(OpError.Cancelled) => (),
+    Ok(_) => (),
+  }
+  assert false
+}
+
+#[id("bbc1b25b9dfe")]
+test "committed write records pending state until the reply" {
+  let caps = Caps.fake()
+  using scope = Scope.new()
+  let client = create_client(scope.handle(), caps.net, caps.clock, "https://example.com")
+  let task = scope.spawn(write(client, "/write", b"payload"))
+  let _ = await yield_now()
+  assert client.state.pending.len() == 1
+  assert client.state.pending[0].key == "/write"
+  assert caps.net.pending() == 1
+  let requests = caps.net.requests()
+  assert requests[0] == Request {method: "POST", origin: "https://example.com", path: "/write", body: b"payload"}
+  caps.net.respond(201, b"committed")
+  let joined = await task.join()
+  match joined.unwrap() {
+    Ok(receipt) => {
+      assert receipt.status == 201
+      assert receipt.body == b"committed"
+    },
+    Err(error) => unexpected_write(Err(error)),
+  }
+  assert client.state.pending.is_empty()
+}
+
+#[id("b197f5bfa497")]
+test "failed write certifies noncommitment" {
+  let caps = Caps.fake()
+  using scope = Scope.new()
+  let client = create_client(scope.handle(), caps.net, caps.clock, "https://example.com")
+  let task = scope.spawn(write(client, "/write", b"payload"))
+  let _ = await yield_now()
+  assert client.state.pending.len() == 1
+  caps.net.fail(NetError.Refused)
+  let joined = await task.join()
+  match joined.unwrap() {
+    Err(OpError.Failed(error)) => {
+      assert error == NetError.Refused
+    },
+    Err(OpError.Unknown(u)) => {
+      u.accept(Uncertainty.Accepted {reason: "unexpected unknown"})
+      assert false
+    },
+    Err(OpError.Cancelled) => {
+      assert false
+    },
+    Ok(_) => {
+      assert false
+    },
+  }
+  assert client.state.pending.is_empty()
+}
+
+#[id("215bb39db388")]
+test "lost acknowledgement accepted with an explicit reason" {
+  let caps = Caps.fake()
+  using scope = Scope.new()
+  let client = create_client(scope.handle(), caps.net, caps.clock, "https://example.com")
+  caps.net.lose_acknowledgement()
+  let outcome = await write(client, "/write", b"payload")
+  assert client.state.pending.is_empty()
+  match outcome {
+    Err(OpError.Unknown(u)) => {
+      assert u.recovery_id().id == "0:0"
+      trace_census("write-unknown")
+      u.accept(Uncertainty.Accepted {reason: "duplicate-safe write; reconciliation may retry"})
+      trace_census("write-accepted")
+    },
+    Err(OpError.Failed(_)) => {
+      assert false
+    },
+    Err(OpError.Cancelled) => {
+      assert false
+    },
+    Ok(_) => {
+      assert false
+    },
+  }
+}
+
+#[id("fd1722e6bb24")]
+test "lost acknowledgement transferred outside the write scope and drained" {
+  let caps = Caps.fake()
+  using resolver = Resolver.new()
+  {
+    using scope = Scope.new()
+    let client = create_client(scope.handle(), caps.net, caps.clock, "https://example.com")
+    caps.net.lose_acknowledgement()
+    let outcome = await write(client, "/write", b"payload")
+    match outcome {
+      Err(OpError.Unknown(u)) => {
+        match u.transfer(resolver.handle()) {
+          Ok(_) => {},
+          Err(refused) => {
+            refused.accept(Uncertainty.Accepted("resolver refused the transfer"))
+            assert false
+          },
+        }
+      },
+      Err(OpError.Failed(_)) => {
+        assert false
+      },
+      Err(OpError.Cancelled) => {
+        assert false
+      },
+      Ok(_) => {
+        assert false
+      },
+    }
+    assert client.state.pending.is_empty()
+  }
+  assert resolver.pending() == 1
+  caps.net.resolve_as(Resolution.Committed)
+  let resolutions = await resolver.drain()
+  assert resolutions.unwrap() == [Resolution.Committed]
+  assert resolver.pending() == 0
+}
+
+#[id("6dc353cb794b")]
+test "lost acknowledgement resolved directly" {
+  let caps = Caps.fake()
+  using scope = Scope.new()
+  let client = create_client(scope.handle(), caps.net, caps.clock, "https://example.com")
+  caps.net.lose_acknowledgement()
+  let outcome = await write(client, "/write", b"payload")
+  caps.net.resolve_as(Resolution.Committed)
+  match outcome {
+    Err(OpError.Unknown(u)) => {
+      let answer = await u.resolve(StatusQuery.Ask)
+      match answer {
+        Ok(resolution) => {
+          assert resolution == Resolution.Committed
+        },
+        Err(again) => {
+          again.accept(Uncertainty.Accepted {reason: "unexpected resolution cancellation"})
+          assert false
+        },
+      }
+    },
+    Err(OpError.Failed(_)) => {
+      assert false
+    },
+    Err(OpError.Cancelled) => {
+      assert false
+    },
+    Ok(_) => {
+      assert false
+    },
+  }
+  assert client.state.pending.is_empty()
+}

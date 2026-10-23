@@ -1,0 +1,9 @@
+test "withheld T2: a newer generation with an equal seq is still stale" {
+  let caps = Caps.fake()
+  let listener = Registration {open: true, detached: false, on_change: |rows: Frozen<List<Row>>| caps.console.print("x")}
+  let watch = Watch {query: "/rows", generation: 1, sequence: -1, listeners: [listener]}
+  apply_update(watch, 1, 5, Frozen.new([Row {key: "a"}]))
+  apply_update(watch, 2, 5, Frozen.new([Row {key: "b"}]))
+  assert caps.console.output() == ["x"]
+  assert watch.sequence == 5
+}
