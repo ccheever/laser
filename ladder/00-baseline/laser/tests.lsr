@@ -1,0 +1,133 @@
+#[id("f77622ef1ab8")]
+fn example(values: []Value, expected: []u8) ! {alloc, trap} {
+  let mut out: List<u8> = []
+  encode(values, out)
+  assert out.len() == expected.len()
+  for i in 0..out.len() {
+    assert out[i] == expected[i]
+  }
+  let decoded = decode(out).unwrap()
+  assert decoded.len() == values.len()
+  for i in 0..decoded.len() {
+    assert decoded[i] == values[i]
+  }
+}
+
+#[id("96548c580d72")]
+test "all contract byte vectors and round trips" {
+  example([Value.Null], [0])
+  example([Value.Bool(false)], [1, 0])
+  example([Value.Bool(true)], [1, 1])
+  example([Value.Int(-9223372036854775808)], [2, 0, 0, 0, 0, 0, 0, 0, 0])
+  example([Value.Int(-1)], [2, 127, 255, 255, 255, 255, 255, 255, 255])
+  example([Value.Int(0)], [2, 128, 0, 0, 0, 0, 0, 0, 0])
+  example([Value.Int(1)], [2, 128, 0, 0, 0, 0, 0, 0, 1])
+  example([Value.Int(9223372036854775807)], [2, 255, 255, 255, 255, 255, 255, 255, 255])
+  example([Value.String("")], [3, 0, 0])
+  example([Value.String("\0")], [3, 0, 255, 0, 0])
+  example([Value.String("a")], [3, 97, 0, 0])
+  example([Value.String("a\0")], [3, 97, 0, 255, 0, 0])
+  example([Value.String("aa")], [3, 97, 97, 0, 0])
+  example([Value.String("λ")], [3, 206, 187, 0, 0])
+  example([Value.String("a"), Value.Null], [3, 97, 0, 0, 0])
+  example([], [])
+}
+
+#[id("40632696487f")]
+test "append leaves existing bytes intact" {
+  let mut out: List<u8> = [99, 0]
+  encode([Value.Int(1)], out)
+  encode([Value.String("a"), Value.Null], out)
+  assert out == [99 as u8, 0, 2, 128, 0, 0, 0, 0, 0, 0, 1, 3, 97, 0, 0, 0]
+  encode([], out)
+  assert out.len() == 16 as size
+}
+
+#[id("a2144d3b7b19")]
+test "required malformed inputs fail without partial results" {
+  assert decode([4]).is_none()
+  assert decode([1]).is_none()
+  assert decode([1, 2]).is_none()
+  assert decode([2, 0]).is_none()
+  assert decode([3, 97]).is_none()
+  assert decode([3, 0]).is_none()
+  assert decode([3, 0, 1]).is_none()
+  assert decode([3, 255, 0, 0]).is_none()
+  assert decode([0, 1, 1, 3, 97, 0, 0, 4]).is_none()
+}
+
+#[id("af7c76e474b6")]
+test "all integer truncations and invalid bool payloads fail" {
+  for n in 0..8 {
+    let mut input: List<u8> = [2]
+    for j in 0..n {
+      input.push(0)
+    }
+    assert decode(input).is_none()
+  }
+  for b in 2..256 {
+    assert decode([1 as u8, (b & 255) as u8]).is_none()
+    if b != 255 {
+      assert decode([3 as u8, 0, (b & 255) as u8]).is_none()
+    }
+  }
+}
+
+#[id("8c7e668b03be")]
+test "UTF8 rejects overlong surrogate truncated and out of range scalars" {
+  assert decode([3, 128, 0, 0]).is_none()
+  assert decode([3, 192, 128, 0, 0]).is_none()
+  assert decode([3, 224, 128, 128, 0, 0]).is_none()
+  assert decode([3, 237, 160, 128, 0, 0]).is_none()
+  assert decode([3, 244, 144, 128, 128, 0, 0]).is_none()
+  assert decode([3, 245, 128, 128, 128, 0, 0]).is_none()
+  assert decode([3, 206, 0, 0]).is_none()
+  example([Value.String("\0λ😀\0")], [3, 0, 255, 206, 187, 240, 159, 152, 128, 0, 255, 0, 0])
+}
+
+#[id("a21b16250bd4")]
+fn encoded(values: []Value) -> List<u8> ! {alloc, trap} {
+  let mut out: List<u8> = []
+  encode(values, out)
+  out
+}
+
+#[id("428bbfdb3aac")]
+test "value order equals byte order across types and payload boundaries" {
+  let ordered = [Value.Null, Value.Bool(false), Value.Bool(true), Value.Int(-9223372036854775808), Value.Int(-65537), Value.Int(-256), Value.Int(-255), Value.Int(-1), Value.Int(0), Value.Int(1), Value.Int(255), Value.Int(256), Value.Int(65536), Value.Int(9223372036854775807), Value.String(""), Value.String("\0"), Value.String("\0a"), Value.String("a"), Value.String("a\0"), Value.String("aa"), Value.String("λ"), Value.String("😀")]
+  for i in 0..ordered.len() {
+    for j in 0..ordered.len() {
+      assert (ordered[i] < ordered[j]) == (i < j)
+      assert (encoded([ordered[i].clone()]) < encoded([ordered[j].clone()])) == (i < j)
+    }
+  }
+}
+
+#[id("8fbc6b384fc3")]
+test "tuple lexicographic order and every extension prefix" {
+  let base = [Value.String("a\0λ"), Value.Int(-256), Value.Bool(true)]
+  for n in 0..base.len() {
+    let mut short: List<Value> = []
+    for i in 0..n {
+      short.push(base[i].clone())
+    }
+    let a = encoded(short)
+    let b = encoded(base)
+    assert a.len() < b.len()
+    for i in 0..a.len() {
+      assert a[i] == b[i]
+    }
+    assert short < base
+    assert a < b
+  }
+  assert encoded([Value.Int(-1), Value.String("z")]) < encoded([Value.Int(0), Value.Null])
+  assert encoded([Value.String("a"), Value.String("z")]) < encoded([Value.String("aa")])
+}
+
+#[id("da37f4d6f189")]
+test "integer round trips across many byte boundaries" {
+  for i in -1024..1025 {
+    let values = [Value.Int(i as i64), Value.Int(i as i64 * 7919), Value.String("\0"), Value.Null]
+    assert decode(encoded(values)).unwrap() == values
+  }
+}

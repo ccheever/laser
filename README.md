@@ -68,6 +68,7 @@ portable to every Laser target.
 
 ## Start here
 
+- [A user's guide to Laser v0](docs/laser-guide.md): the subset the toolchain accepts today, from a first user's lookups
 - [Project overview and design status](llp/0000-fire.explainer.md)
 - [Goals and what replacing Rust and TypeScript means](llp/0000.000-fire-goals.principles.md)
 - [Language design and workload-led implementation plan](llp/0001-fire-language-design.rfc.md#part-8-a-pragmatic-path)
