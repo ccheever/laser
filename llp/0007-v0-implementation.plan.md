@@ -637,6 +637,17 @@ library, faults). `laser test --target native` now reports `trap` and
 | P39 | Contracts follow Pilot's order: `requires` at entry, then each `old(e)` snapshot, the body, and `ensures` against `result` and the parameters' final values. With `ensures`, the body becomes an inner function so every `return` reaches the exit checks. A reached hole traps `E_HOLE_REACHED`; a test whose closure is incomplete is reported `incomplete` without running, by the same rule Pilot uses (`test_support::incomplete`) |
 | P40 | `Option` and `Result` helpers (`unwrap`, `unwrap_or`, `ok_or`, `ok`, `err`, `is_ok`, `is_err`) lower to the `match` each one is, operands first, so neither emitter implements them. The integer library follows Pilot's `numbers.rs` formulas in both runtimes; wrapping is modulo the range's width, so `i53` wraps modulo 2^54 − 1 |
 
+[observed] Rung 0 Q1 of [LLP 0008](0008-improvement-loop.rfc.md) adds
+`list.slice` and integer `T.try_from(x)` to both native emitters. Slices
+clone elements into a fresh list and preserve Pilot's `E_INDEX_OUT_OF_RANGE`
+for reversed or out-of-range bounds, after evaluating both arguments.
+Conversions check the destination range in a 128-bit intermediate before
+narrowing, including `i53` and `size`. The `collections/list_slice*` and
+`numeric/try_from` conformance fixtures, with Pilot goldens, also run in
+`native_test_verdicts_equal_pilot`; the conversion matrix covers all 100
+integer source/destination pairs at source extremes and every representable
+destination boundary and its neighbors.
+
 ### Objects — 2026-10-23
 
 [observed] `object` records lower natively. A handle is a pointer to a
@@ -653,6 +664,19 @@ conformance fixtures now lower, and all agree with Pilot.
 | P41 | An object cell is reference counted and freed with its last handle; cycles are not collected. This is decision 10's explicit-break-only counting arm; the object-domain cycle collector stays deferred, so orphaned cycles leak natively where Pilot's retention records report them |
 | P42 | Reservations are Pilot's (`place.rs`) on paths inside objects, held on a stack and released when the call or guarded scope that made them ends: an `inout` argument reserves exclusively and a non-copyable read argument for reading, both until the call returns; a `for` over a collection inside an object iterates a copy under an iteration reservation, as Pilot reads before it iterates; a record update reserves its base object for reading while the written fields evaluate. Every access that crosses a handle is checked against the stack first. A `read`-mode binding that holds objects reserves each object it first reaches until the function returns (LLP 0001.019 §2); passing such a binding to another call is refused, because Pilot extends the scope into the callee and the native scope is per function |
 | P43 | Pilot reserves each argument as it evaluates it, receiver first, so a later argument that reads a place an earlier `inout` argument holds traps `E_ACCESS_CONFLICT`, even for a local: `ys.push(ys.len())` traps. Locals cannot alias otherwise, so the native lowering decides this statically and emits the trap at the same point in evaluation order; it refuses the call when the overlap depends on run-time indices |
+
+[observed] Native arguments snapshot copyable values before later operands,
+resolve intermediate indexed bases before subsequent index expressions, and
+check assignment targets before their right-hand sides. A conflicting write
+still evaluates its index expressions before trapping. Nested object-handle
+receivers, writes that can replace a held receiver's owning object handle, and
+writes beside an indexed receiver are refused with `E_UNSUPPORTED` by both
+emitters: the frozen address could dangle, or Rust cannot split the list borrow.
+Complex object indexing, nested indexing under an exclusive reservation, and
+list-to-view arguments through object handles are likewise refused when a
+native reference or view could escape the supported reservation checks.
+`tests/native/library_order.lsr` covers the ordering; the
+`receiver_*_unsupported.lsr` fixtures record both the refusal and Pilot verdict.
 
 [inferred] P43 looks like an artifact of Pilot's argument preparation order
 rather than a rule anyone chose: Rust's two-phase borrows and Swift's

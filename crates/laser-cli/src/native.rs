@@ -239,13 +239,22 @@ mod tests {
         dir
     }
 
-    fn native(c: &Compilation, emitter: Emitter, mode: Mode, label: &str) -> Built {
+    fn try_native(
+        c: &Compilation,
+        emitter: Emitter,
+        mode: Mode,
+        label: &str,
+    ) -> Result<Built, BuildError> {
         let dir = std::env::temp_dir().join(format!(
             "laser-cli-native-out-{label}-{}",
             std::process::id()
         ));
         std::fs::create_dir_all(&dir).unwrap();
-        match laser_native::build(&c.files, c.tables.as_ref().unwrap(), emitter, mode, &dir) {
+        laser_native::build(&c.files, c.tables.as_ref().unwrap(), emitter, mode, &dir)
+    }
+
+    fn native(c: &Compilation, emitter: Emitter, mode: Mode, label: &str) -> Built {
+        match try_native(c, emitter, mode, label) {
             Ok(b) => b,
             Err(BuildError::Unsupported(u)) => panic!("{u:?}"),
             Err(BuildError::Toolchain(t)) => panic!("{t}"),
@@ -274,8 +283,25 @@ mod tests {
             .collect();
         programs.sort();
         inputs.extend(programs);
+        for fixture in [
+            "collections/list_slice",
+            "collections/list_slice_bounds",
+            "collections/list_slice_order",
+            "numeric/try_from",
+        ] {
+            inputs.push(root.join(format!("tests/conformance/{fixture}.lsr")));
+        }
         for input in inputs {
             let label = input.file_stem().unwrap().to_string_lossy().to_string();
+            let source = if input.is_file() {
+                std::fs::read_to_string(&input).unwrap()
+            } else {
+                String::new()
+            };
+            let refusal = source
+                .lines()
+                .find_map(|l| l.strip_prefix("// Native: E_UNSUPPORTED "));
+            let pilot_expected = source.lines().find_map(|l| l.strip_prefix("// Pilot: "));
             let c = load(input.to_str().unwrap()).unwrap();
             assert_eq!(c.errors(), 0, "{label}");
             let pilot = verdicts(
@@ -291,13 +317,41 @@ mod tests {
                     }),
             );
             assert!(!pilot.is_empty(), "{label} has no tests");
+            if let Some(expected) = pilot_expected {
+                assert!(
+                    pilot
+                        .iter()
+                        .all(|v| v.trim_end().ends_with(&format!(": {expected}"))),
+                    "{label}: {pilot:?}"
+                );
+            }
+            assert!(
+                refusal.is_none() || pilot_expected.is_some(),
+                "{label}: refusal needs a Pilot verdict"
+            );
             for emitter in [Emitter::C, Emitter::Rust] {
-                let built = native(
+                let result = try_native(
                     &c,
                     emitter,
                     Mode::Tests,
                     &format!("{label}-{}", emitter.name()),
                 );
+                let built = match (refusal, result) {
+                    (Some(expected), Err(BuildError::Unsupported(items))) => {
+                        assert!(
+                            items.iter().any(|u| u.what.contains(expected)),
+                            "{label} {}: {items:?}",
+                            emitter.name()
+                        );
+                        continue;
+                    }
+                    (Some(_), Ok(_)) => {
+                        panic!("{label} {} must report E_UNSUPPORTED", emitter.name())
+                    }
+                    (_, Err(BuildError::Unsupported(items))) => panic!("{label}: {items:?}"),
+                    (_, Err(BuildError::Toolchain(t))) => panic!("{label}: {t}"),
+                    (None, Ok(built)) => built,
+                };
                 let got = verdicts(built.tests.iter().enumerate().map(|(i, name)| {
                     let o = laser_native::run_test(&built.binary, i);
                     (name.clone(), o.status, o.code)

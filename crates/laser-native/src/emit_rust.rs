@@ -48,6 +48,7 @@ pub fn emit(p: &Program, main: bool) -> String {
             locals: &f.locals,
             main,
             read_scoped: f.read_scoped.clone(),
+            last_check: String::new(),
             next: 0,
         };
         let params: Vec<_> = f
@@ -85,6 +86,7 @@ pub fn emit(p: &Program, main: bool) -> String {
             locals: &t.locals,
             main,
             read_scoped: vec![],
+            last_check: String::new(),
             next: 0,
         };
         let _ = writeln!(
@@ -153,6 +155,8 @@ struct Emitter<'a> {
     main: bool,
     read_scoped: Vec<LocalId>,
     next: usize,
+    /// The last write check `checked` produced, repeated before a store.
+    last_check: String,
 }
 
 /// What an access to a place must be checked for, when it crosses a handle.
@@ -192,11 +196,12 @@ impl Emitter<'_> {
                 self.expr(init)
             ),
             Stmt::Assign(place, value) => {
-                // Evaluate the value before taking the place mutably.
-                let value = self.expr(value);
+                self.last_check.clear();
                 let (checks, lvalue) =
                     self.checked(place, true, Check::Write { structural: false });
-                format!("{{ let v = {value}; {checks}{lvalue} = v; }}")
+                let recheck = std::mem::take(&mut self.last_check);
+                let value = self.expr(value);
+                format!("{{ {checks}let v = {value}; {recheck}{lvalue} = v; }}")
             }
             Stmt::Expr(e) => format!("{};", self.expr(e)),
             Stmt::Assert(e) => format!(
@@ -212,27 +217,30 @@ impl Emitter<'_> {
     }
 
     /// The statements an access needs first (index operands bound once,
-    /// then Pilot's checks), and the place expression itself. A place that
-    /// crosses no object handle needs neither.
+    /// then Pilot's checks), and the place expression itself.
     fn checked(&mut self, place: &Place, mutable: bool, check: Check) -> (String, String) {
         let root = &self.locals[place.root];
         let steps = self.p.steps(&root.ty, place);
-        let crosses = steps.iter().any(|t| matches!(t, Ty::Object(_)));
         let mut s = match root.hold {
             Hold::Owned => name(self.locals, place.root),
             Hold::Ref | Hold::MutRef => format!("(*{})", name(self.locals, place.root)),
         };
         let mut pre = String::new();
         let mut crossings: Vec<(String, Vec<String>)> = vec![];
-        for (proj, base) in place.proj.iter().zip(&steps) {
+        for (pos, (proj, base)) in place.proj.iter().zip(&steps).enumerate() {
             let elem = match proj {
-                Proj::Index(i) if crosses => {
+                Proj::Index(i) => {
+                    if place.proj[..pos]
+                        .iter()
+                        .any(|p| matches!(p, Proj::Index(_)))
+                    {
+                        let _ = write!(pre, "let _ = &{s}; ");
+                    }
                     self.next += 1;
                     let n = format!("i{}", self.next);
                     let _ = write!(pre, "let {n}: u64 = {}; ", self.expr(i));
                     n
                 }
-                Proj::Index(i) => self.expr(i),
                 Proj::TupleField(n) => n.to_string(),
             };
             // Each crossing's path runs to the next crossing, the last one's
@@ -270,10 +278,9 @@ impl Emitter<'_> {
                     write!(pre, "rt::check_read({handle}.addr(), &[{path}]); ")
                 }
                 Check::Write { structural } => {
-                    write!(
-                        pre,
-                        "rt::check_write({handle}.addr(), &[{path}], {structural}); "
-                    )
+                    self.last_check =
+                        format!("rt::check_write({handle}.addr(), &[{path}], {structural}); ");
+                    write!(pre, "{}", self.last_check)
                 }
                 Check::Reserve(_) => {
                     write!(pre, "rt::check_write({handle}.addr(), &[{path}], true); ")
@@ -514,13 +521,19 @@ impl Emitter<'_> {
             ExprKind::Trap(code, message) => format!("rt::trap({code:?}, {message:?})"),
             // Typed, so methods called on the never-produced value resolve.
             ExprKind::Trapped(code, message, inner) => {
+                let pre = match &inner.kind {
+                    ExprKind::Read(place, _)
+                    | ExprKind::Borrow(place)
+                    | ExprKind::BorrowMut(place) => self.checked(place, false, Check::Read).0,
+                    _ => String::new(),
+                };
                 let t = ty(self.p, &inner.ty);
                 let t = match inner.kind {
                     ExprKind::Borrow(_) | ExprKind::BorrowTemp(_) => format!("&{t}"),
                     ExprKind::BorrowMut(_) => format!("&mut {t}"),
                     _ => t,
                 };
-                format!("{{ let t: {t} = rt::trap({code:?}, {message:?}); t }}")
+                format!("{{ {pre}let t: {t} = rt::trap({code:?}, {message:?}); t }}")
             }
         }
     }
@@ -530,6 +543,7 @@ impl Emitter<'_> {
         match op {
             Builtin::ListEmpty => format!("<{}>::new()", ty(self.p, result)),
             Builtin::ListPush => format!("({}).push({})", a[0], a[1]),
+            Builtin::ListSlice => format!("rt::list_slice({}, {}, {})", a[0], a[1], a[2]),
             Builtin::Len => format!("(({}).len() as u64)", a[0]),
             Builtin::StrBytes => format!("({}).as_bytes().to_vec()", a[0]),
             Builtin::BytesToList => format!("({}).clone()", a[0]),
@@ -542,6 +556,7 @@ impl Emitter<'_> {
             Builtin::Print => format!("rt::print({})", a[1]),
             Builtin::IntToString => format!("({}).to_string()", a[0]),
             Builtin::StrConcat => format!("format!(\"{{}}{{}}\", {}, {})", a[0], a[1]),
+            Builtin::IntTryFrom(k) => format!("rt::k_{}::try_from(({}) as i128)", k.name(), a[0]),
             Builtin::Int(op) => {
                 let Ty::Int(k) = &args[0].ty else {
                     unreachable!("integer method on {:?}", args[0].ty)

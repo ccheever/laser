@@ -1,0 +1,107 @@
+{"kind":"enforcement","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b","rule":"types","mode":"static"}
+{"kind":"enforcement","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b","rule":"declared-effects","mode":"static"}
+{"kind":"enforcement","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b","rule":"capability-provision","mode":"static"}
+{"kind":"enforcement","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b","rule":"straight-line-moves","mode":"static"}
+{"kind":"enforcement","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b","rule":"containment","mode":"static"}
+{"kind":"enforcement","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b","rule":"region-escape","mode":"static"}
+{"kind":"enforcement","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b","rule":"resource-cleanup","mode":"static"}
+{"kind":"enforcement","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b","rule":"straight-line-closure-captures","mode":"static"}
+{"kind":"enforcement","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b","rule":"view-across-await","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b","rule":"general-closure-escape","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b","rule":"await-in-expression","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b","rule":"shared-access-reservation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b","rule":"iterator-invalidation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b","rule":"integer-traps","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b","rule":"closed-resource-handles","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b","rule":"retention","mode":"dynamic"}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"task","task":0,"seq":5,"id":0,"action":"end","scope":null,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"resource","task":0,"seq":6,"id":0,"action":"close","owner":0,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":74,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"test","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b","name":"try_from to i8","status":"passed","message":null,"span":null}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"task","task":0,"seq":5,"id":0,"action":"end","scope":null,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"resource","task":0,"seq":6,"id":0,"action":"close","owner":0,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":68,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"test","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b","name":"try_from to i16","status":"passed","message":null,"span":null}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"task","task":0,"seq":5,"id":0,"action":"end","scope":null,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"resource","task":0,"seq":6,"id":0,"action":"close","owner":0,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":62,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"test","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b","name":"try_from to i32","status":"passed","message":null,"span":null}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"task","task":0,"seq":5,"id":0,"action":"end","scope":null,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"resource","task":0,"seq":6,"id":0,"action":"close","owner":0,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":50,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"test","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b","name":"try_from to i64","status":"passed","message":null,"span":null}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"task","task":0,"seq":5,"id":0,"action":"end","scope":null,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"resource","task":0,"seq":6,"id":0,"action":"close","owner":0,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":65,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"test","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b","name":"try_from to u8","status":"passed","message":null,"span":null}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"task","task":0,"seq":5,"id":0,"action":"end","scope":null,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"resource","task":0,"seq":6,"id":0,"action":"close","owner":0,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":61,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"test","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b","name":"try_from to u16","status":"passed","message":null,"span":null}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"task","task":0,"seq":5,"id":0,"action":"end","scope":null,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"resource","task":0,"seq":6,"id":0,"action":"close","owner":0,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":57,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"test","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b","name":"try_from to u32","status":"passed","message":null,"span":null}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"task","task":0,"seq":5,"id":0,"action":"end","scope":null,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"resource","task":0,"seq":6,"id":0,"action":"close","owner":0,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":49,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"test","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b","name":"try_from to u64","status":"passed","message":null,"span":null}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"task","task":0,"seq":5,"id":0,"action":"end","scope":null,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"resource","task":0,"seq":6,"id":0,"action":"close","owner":0,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":54,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"test","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b","name":"try_from to i53","status":"passed","message":null,"span":null}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"task","task":0,"seq":5,"id":0,"action":"end","scope":null,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"resource","task":0,"seq":6,"id":0,"action":"close","owner":0,"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":53,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b"}
+{"kind":"test","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b","name":"try_from to size","status":"passed","message":null,"span":null}
+{"kind":"summary","revision":"sha256:396ba532980b89f3d0bc642f7e8ef3ae80309713954c6b89d53a0acf9711487b","command":"test","passed":10,"failed":0,"errors":0,"elapsed_ms":780}

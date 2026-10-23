@@ -1,0 +1,21 @@
+//! mode: test
+//! expect: trap E_DIVIDE_BY_ZERO
+//! note: Slice operands evaluate left to right before bounds checks: a start expression traps before the end expression, and an end expression traps before invalid bounds are checked.
+
+fn divide(n: size) -> size {
+  (1 as size) / n
+}
+
+fn overflow(n: size) -> size {
+  n + (9007199254740991 as size)
+}
+
+test "start before end" {
+  let xs: List<u8> = [1]
+  let _ = xs.slice(divide(0), overflow(1))
+}
+
+test "end before bounds" {
+  let xs = ["a"]
+  let _ = xs.slice(2, divide(0))
+}

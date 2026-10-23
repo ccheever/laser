@@ -34,6 +34,16 @@ mod rt {
         let i = index(i, xs.len());
         &mut xs[i]
     }
+    // @ref LLP 0007#first-native-path--2026-10-22 — P35: Pilot's bounds trap, after both arguments
+    pub fn list_slice<T: Clone>(xs: &[T], start: u64, end: u64) -> Vec<T> {
+        let index = |i| usize::try_from(i).unwrap_or_else(|_| {
+            trap("E_INDEX_OUT_OF_RANGE", "negative or oversized index")
+        });
+        let (start, end) = (index(start), index(end));
+        xs.get(start..end).unwrap_or_else(|| {
+            trap("E_INDEX_OUT_OF_RANGE", "collection index outside bounds")
+        }).to_vec()
+    }
     pub fn view<T>(xs: &[T]) -> &[T] {
         xs
     }
@@ -102,6 +112,8 @@ mod rt {
                 fn opt(v: Option<i128>) -> Option<$t> {
                     v.filter(|v| (LO..=HI).contains(v)).map(|v| v as $t)
                 }
+                // @ref LLP 0001.002#6-numeric-semantics — test the destination range before narrowing
+                #[inline] pub fn try_from(v: i128) -> Option<$t> { opt(Some(v)) }
                 #[inline] pub fn checked_add(a: $t, b: $t) -> Option<$t> { opt((a as i128).checked_add(b as i128)) }
                 #[inline] pub fn checked_sub(a: $t, b: $t) -> Option<$t> { opt((a as i128).checked_sub(b as i128)) }
                 #[inline] pub fn checked_mul(a: $t, b: $t) -> Option<$t> { opt((a as i128).checked_mul(b as i128)) }

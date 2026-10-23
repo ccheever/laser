@@ -329,6 +329,8 @@ pub enum Builtin {
     ListEmpty,
     /// (list: mut ref, item: owned)
     ListPush,
+    /// (list: ref, start: size, end: size) -> owned copy of start..end
+    ListSlice,
     /// (list or view: ref) -> size
     Len,
     /// (string: ref) -> bytes
@@ -352,6 +354,8 @@ pub enum Builtin {
     StrConcat,
     /// (view) -> an owned copy of its elements, as `List<T>` or `bytes`
     ViewToList,
+    /// (integer: owned) -> Option<destination>, without narrowing the input
+    IntTryFrom(IntKind),
     /// An integer method on owned operands; the receiver's kind is the
     /// first operand's type.
     Int(IntOp),

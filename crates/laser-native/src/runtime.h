@@ -35,6 +35,11 @@ __attribute__((unused)) static uint64_t lsr_index(uint64_t i, uint64_t len) {
     if (i >= len) lsr_trap("E_INDEX_OUT_OF_RANGE", "index out of range");
     return i;
 }
+// @ref LLP 0007#first-native-path--2026-10-22 — P35: Pilot's slice bounds trap, before allocation
+__attribute__((unused)) static void lsr_slice_bounds(uint64_t start, uint64_t end, uint64_t len) {
+    if (start > end || end > len)
+        lsr_trap("E_INDEX_OUT_OF_RANGE", "collection index outside bounds");
+}
 
 /* Integer semantics are Pilot's: exact results, trapping outside the
  * destination range; i53 and size live in int64_t and uint64_t with narrower
@@ -89,12 +94,14 @@ static inline lsr_wide lsr_rem_euclid(lsr_wide a, lsr_wide b) {
     lsr_wide r = a % b;
     return r < 0 ? (b < 0 ? r - b : r + b) : r;
 }
+// @ref LLP 0001.002#6-numeric-semantics — try_from tests the destination range before narrowing
 #define LSR_INT_LIBRARY(K, T, LO, HI)                                                       \
     __attribute__((unused)) static inline bool k_##K##_put(lsr_wide v, T *out) {           \
         if (v < (lsr_wide)(LO) || v > (lsr_wide)(HI)) return false;                         \
         *out = (T)v;                                                                        \
         return true;                                                                        \
     }                                                                                       \
+    __attribute__((unused)) static inline bool k_##K##_try_from(lsr_wide v, T *out) { return k_##K##_put(v, out); } \
     __attribute__((unused)) static inline bool k_##K##_checked_add(T a, T b, T *out) { return k_##K##_put((lsr_wide)a + (lsr_wide)b, out); } \
     __attribute__((unused)) static inline bool k_##K##_checked_sub(T a, T b, T *out) { return k_##K##_put((lsr_wide)a - (lsr_wide)b, out); } \
     __attribute__((unused)) static inline bool k_##K##_checked_mul(T a, T b, T *out) {     \

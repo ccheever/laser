@@ -119,6 +119,10 @@ struct Fx<'a> {
     main: bool,
     /// The function's read-scoped locals and the mark their scope began at.
     read_scoped: Vec<LocalId>,
+    /// The last write check `checked` emitted, repeated before a store so a
+    /// reservation the right-hand side established is seen (Pilot checks at
+    /// the store as well).
+    last_check: Option<String>,
 }
 
 impl<'a> Fx<'a> {
@@ -139,6 +143,7 @@ impl<'a> Fx<'a> {
             next: 0,
             main,
             read_scoped: vec![],
+            last_check: None,
         }
     }
 
@@ -323,9 +328,13 @@ impl<'a> Fx<'a> {
                 }
             }
             Stmt::Assign(place, value) => self.statement(|s| {
+                let dst = s.checked(place, Check::Write { structural: false });
+                let recheck = s.last_check.take();
                 let op = s.expr(value);
                 let v = s.consume(op);
-                let dst = s.checked(place, Check::Write { structural: false });
+                if let Some(line) = recheck {
+                    let _ = writeln!(s.out, "{line}");
+                }
                 let drop = s.types.drop_of(&place.ty, &format!("&({dst})"));
                 let _ = writeln!(s.out, "{drop} {dst} = {v};");
             }),
@@ -429,7 +438,7 @@ impl<'a> Fx<'a> {
         }
     }
 
-    /// A C lvalue for the place (index operands are evaluated first), and
+    /// A C lvalue for the place (each index's base is resolved first), and
     /// each object handle it crosses: the C expression for the handle and the
     /// path after it, outermost first.
     fn access(&mut self, place: &Place) -> (String, Vec<(String, Vec<String>)>) {
@@ -441,7 +450,13 @@ impl<'a> Fx<'a> {
         let mut crossings: Vec<(String, Vec<String>)> = vec![];
         for (proj, base) in place.proj.iter().zip(&steps) {
             let elem = match proj {
-                Proj::Index(i) => self.expr(i).code,
+                Proj::Index(i) => {
+                    // Pilot resolves the base before evaluating this index.
+                    // In particular, an earlier index's bounds trap first.
+                    let _ = writeln!(self.out, "(void)({s});");
+                    let index = self.expr(i).code;
+                    self.temp(&i.ty, &index).code
+                }
                 Proj::TupleField(n) => n.to_string(),
             };
             // Each crossing's path runs to the next crossing, the last one's
@@ -464,6 +479,7 @@ impl<'a> Fx<'a> {
     /// handle crossed after the first, a read scope's first touch of each
     /// object, and the access itself against the reservations on its path.
     fn checked(&mut self, place: &Place, check: Check) -> String {
+        self.last_check = None;
         let (lvalue, crossings) = self.access(place);
         let scoped = self.read_scoped.contains(&place.root);
         for (k, (handle, _)) in crossings.iter().enumerate() {
@@ -487,11 +503,26 @@ impl<'a> Fx<'a> {
                 Check::Reserve(_) => format!("lsr_check_write({handle}, {args}, true);"),
             };
             let _ = writeln!(self.out, "{line}");
+            if matches!(check, Check::Write { .. }) {
+                self.last_check = Some(line);
+            }
             if let Check::Reserve(kind) = check {
                 let _ = writeln!(self.out, "lsr_reserve({handle}, {}, {args});", resv(kind));
             }
         }
         lvalue
+    }
+
+    /// Freeze the place, including projection checks, before later arguments.
+    fn borrow(&mut self, place: &Place, check: Check) -> Op {
+        let p = self.checked(place, check);
+        let name = self.fresh("p");
+        let t = self.types.name(&place.ty);
+        let _ = writeln!(self.out, "{t} *{name} = &({p});");
+        Op {
+            code: name,
+            temp: false,
+        }
     }
 
     // --- expressions ----------------------------------------------------------
@@ -525,20 +556,13 @@ impl<'a> Fx<'a> {
                 let init = self.types.clone_of(&e.ty, &format!("&({p})"));
                 self.temp(&e.ty, &init)
             }
-            ExprKind::Borrow(place) => {
-                let p = self.checked(place, Check::Read);
-                plain(format!("(&({p}))"))
-            }
-            ExprKind::BorrowMut(place) => {
-                let p = self.checked(place, Check::Write { structural: true });
-                plain(format!("(&({p}))"))
-            }
+            ExprKind::Borrow(place) => self.borrow(place, Check::Read),
+            ExprKind::BorrowMut(place) => self.borrow(place, Check::Write { structural: true }),
             ExprKind::Reserved(kind, inner) => {
                 let (ExprKind::Borrow(place) | ExprKind::BorrowMut(place)) = &inner.kind else {
                     unreachable!("a reservation of {:?}", inner.kind)
                 };
-                let p = self.checked(place, Check::Reserve(*kind));
-                plain(format!("(&({p}))"))
+                self.borrow(place, Check::Reserve(*kind))
             }
             ExprKind::Guard(kind, handle, path, inner) => {
                 let h = self.checked(handle, Check::Read);
@@ -859,6 +883,14 @@ impl<'a> Fx<'a> {
                 plain("0".into())
             }
             ExprKind::Trapped(code, message, inner) => {
+                if let ExprKind::Read(place, _)
+                | ExprKind::Borrow(place)
+                | ExprKind::BorrowMut(place) = &inner.kind
+                {
+                    // Resolve the path, including intermediate bounds, but
+                    // leave the final access after the conflict check.
+                    self.access(place);
+                }
                 let _ = writeln!(self.out, "lsr_trap({code:?}, {message:?});");
                 self.expr(inner)
             }
@@ -954,6 +986,25 @@ impl<'a> Fx<'a> {
                 let _ = writeln!(self.out, "push_{f}({list}, {item});");
                 plain("0".into())
             }
+            Builtin::ListSlice => {
+                let xs = self.expr(&args[0]).code;
+                let start = self.expr(&args[1]).code;
+                let end = self.expr(&args[2]).code;
+                let _ = writeln!(self.out, "lsr_slice_bounds({start}, {end}, ({xs})->len);");
+                let Ty::List(elem) = result else {
+                    unreachable!()
+                };
+                let list = self.temp(result, "{0}");
+                let push = format!("push_{}", self.types.fn_name(result));
+                let i = self.fresh("i");
+                let item = self.types.clone_of(elem, &format!("&({xs})->ptr[{i}]"));
+                let _ = writeln!(
+                    self.out,
+                    "for (uint64_t {i} = {start}; {i} < {end}; {i}++) {push}(&{}, {item});",
+                    list.code
+                );
+                list
+            }
             Builtin::Len => {
                 let x = self.expr(&args[0]).code;
                 let len = if matches!(args[0].ty, Ty::View(_)) && !is_ref(&args[0]) {
@@ -1038,6 +1089,17 @@ impl<'a> Fx<'a> {
             Builtin::StrConcat => {
                 let (a, b) = (self.expr(&args[0]).code, self.expr(&args[1]).code);
                 self.temp(result, &format!("lsr_concat({a}, {b})"))
+            }
+            Builtin::IntTryFrom(k) => {
+                let x = self.expr(&args[0]).code;
+                let r = self.temp(result, "{0}");
+                let _ = writeln!(
+                    self.out,
+                    "{r}.tag = k_{}_try_from((lsr_wide)({x}), &{r}.u.v1.f0);",
+                    k.name(),
+                    r = r.code
+                );
+                r
             }
             Builtin::Int(op) => {
                 let Ty::Int(k) = &args[0].ty else {

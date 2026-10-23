@@ -311,7 +311,7 @@ impl Lower<'_> {
             self.refuse_read_scoped(b, arg)?;
             let pty = self.ty(pty, arg.span)?;
             let value = self.argument(b, arg, &pty, hold_for(*mode, &pty))?;
-            self.hold(b, &value, arg);
+            self.hold(&value, arg);
             lowered.push(value);
         }
         self.held.truncate(held);
@@ -349,13 +349,13 @@ impl Lower<'_> {
         if let (Some(receiver), Some(mode)) = (receiver, sig.self_mode) {
             let rty = self.node_ty(receiver.id, receiver.span)?;
             let value = self.argument(b, receiver, &rty, hold_for(mode, &rty))?;
-            self.hold(b, &value, receiver);
+            self.hold(&value, receiver);
             lowered.push(value);
         }
         for (arg, (_, mode, pty)) in args.iter().zip(&sig.params) {
             let pty = self.ty(pty, arg.span)?;
             let value = self.argument(b, arg, &pty, hold_for(*mode, &pty))?;
-            self.hold(b, &value, arg);
+            self.hold(&value, arg);
             lowered.push(value);
         }
         self.held.truncate(held);
@@ -411,6 +411,17 @@ impl Lower<'_> {
             }
             "list.empty" => (Builtin::ListEmpty, &[]),
             "list.push" => (Builtin::ListPush, &[Hold::MutRef, Hold::Owned]),
+            // @ref LLP 0007#first-native-path--2026-10-22 — P32: borrow the source; own the copy
+            "list.slice" => (Builtin::ListSlice, &[Hold::Ref, Hold::Owned, Hold::Owned]),
+            "int.try_from" => {
+                let Ty::Option(target) = &ty else {
+                    return refuse(e.span, "an integer conversion without an Option result");
+                };
+                let Ty::Int(kind) = **target else {
+                    return refuse(e.span, "a conversion to a non-integer type");
+                };
+                (Builtin::IntTryFrom(kind), &[Hold::Owned])
+            }
             "list.len" | "view.len" | "bytes.len" | "string.byte_len" => {
                 (Builtin::Len, &[Hold::Ref])
             }
@@ -439,7 +450,7 @@ impl Lower<'_> {
                 Hold::Ref if matches!(operand_ty, Ty::View(_)) => self.expr(b, operand)?,
                 _ => self.argument(b, operand, &operand_ty, *hold)?,
             };
-            self.hold(b, &value, operand);
+            self.hold(&value, operand);
             lowered.push(value);
         }
         self.held.truncate(held);

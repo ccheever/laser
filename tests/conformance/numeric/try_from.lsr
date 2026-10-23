@@ -1,0 +1,1099 @@
+//! mode: test
+//! expect: ok
+//! note: All 100 integer conversion pairs check source extremes and representable values at and just outside both destination bounds; i53 and size retain their exact ranges.
+
+test "try_from to i8" {
+  // i8 -> i8
+  let n0: i8 = -128
+  assert i8.try_from(n0) == Some(n0)
+  let n1: i8 = 0
+  assert i8.try_from(n1) == Some(n1)
+  let n2: i8 = 127
+  assert i8.try_from(n2) == Some(n2)
+  // i16 -> i8
+  let n3: i16 = -32768
+  assert i8.try_from(n3) == None
+  let n4: i16 = -129
+  assert i8.try_from(n4) == None
+  let n5: i16 = -128
+  let expected5: i8 = -128
+  assert i8.try_from(n5) == Some(expected5)
+  let n6: i16 = 0
+  let expected6: i8 = 0
+  assert i8.try_from(n6) == Some(expected6)
+  let n7: i16 = 127
+  let expected7: i8 = 127
+  assert i8.try_from(n7) == Some(expected7)
+  let n8: i16 = 128
+  assert i8.try_from(n8) == None
+  let n9: i16 = 32767
+  assert i8.try_from(n9) == None
+  // i32 -> i8
+  let n10: i32 = -2147483648
+  assert i8.try_from(n10) == None
+  let n11: i32 = -129
+  assert i8.try_from(n11) == None
+  let n12: i32 = -128
+  let expected12: i8 = -128
+  assert i8.try_from(n12) == Some(expected12)
+  let n13: i32 = 0
+  let expected13: i8 = 0
+  assert i8.try_from(n13) == Some(expected13)
+  let n14: i32 = 127
+  let expected14: i8 = 127
+  assert i8.try_from(n14) == Some(expected14)
+  let n15: i32 = 128
+  assert i8.try_from(n15) == None
+  let n16: i32 = 2147483647
+  assert i8.try_from(n16) == None
+  // i64 -> i8
+  let n17: i64 = -9223372036854775807 - 1
+  assert i8.try_from(n17) == None
+  let n18: i64 = -129
+  assert i8.try_from(n18) == None
+  let n19: i64 = -128
+  let expected19: i8 = -128
+  assert i8.try_from(n19) == Some(expected19)
+  let n20: i64 = 0
+  let expected20: i8 = 0
+  assert i8.try_from(n20) == Some(expected20)
+  let n21: i64 = 127
+  let expected21: i8 = 127
+  assert i8.try_from(n21) == Some(expected21)
+  let n22: i64 = 128
+  assert i8.try_from(n22) == None
+  let n23: i64 = 9223372036854775807
+  assert i8.try_from(n23) == None
+  // u8 -> i8
+  let n24: u8 = 0
+  let expected24: i8 = 0
+  assert i8.try_from(n24) == Some(expected24)
+  let n25: u8 = 127
+  let expected25: i8 = 127
+  assert i8.try_from(n25) == Some(expected25)
+  let n26: u8 = 128
+  assert i8.try_from(n26) == None
+  let n27: u8 = 255
+  assert i8.try_from(n27) == None
+  // u16 -> i8
+  let n28: u16 = 0
+  let expected28: i8 = 0
+  assert i8.try_from(n28) == Some(expected28)
+  let n29: u16 = 127
+  let expected29: i8 = 127
+  assert i8.try_from(n29) == Some(expected29)
+  let n30: u16 = 128
+  assert i8.try_from(n30) == None
+  let n31: u16 = 65535
+  assert i8.try_from(n31) == None
+  // u32 -> i8
+  let n32: u32 = 0
+  let expected32: i8 = 0
+  assert i8.try_from(n32) == Some(expected32)
+  let n33: u32 = 127
+  let expected33: i8 = 127
+  assert i8.try_from(n33) == Some(expected33)
+  let n34: u32 = 128
+  assert i8.try_from(n34) == None
+  let n35: u32 = 4294967295
+  assert i8.try_from(n35) == None
+  // u64 -> i8
+  let n36: u64 = 0
+  let expected36: i8 = 0
+  assert i8.try_from(n36) == Some(expected36)
+  let n37: u64 = 127
+  let expected37: i8 = 127
+  assert i8.try_from(n37) == Some(expected37)
+  let n38: u64 = 128
+  assert i8.try_from(n38) == None
+  let n39: u64 = 18446744073709551615
+  assert i8.try_from(n39) == None
+  // i53 -> i8
+  let n40: i53 = -9007199254740991
+  assert i8.try_from(n40) == None
+  let n41: i53 = -129
+  assert i8.try_from(n41) == None
+  let n42: i53 = -128
+  let expected42: i8 = -128
+  assert i8.try_from(n42) == Some(expected42)
+  let n43: i53 = 0
+  let expected43: i8 = 0
+  assert i8.try_from(n43) == Some(expected43)
+  let n44: i53 = 127
+  let expected44: i8 = 127
+  assert i8.try_from(n44) == Some(expected44)
+  let n45: i53 = 128
+  assert i8.try_from(n45) == None
+  let n46: i53 = 9007199254740991
+  assert i8.try_from(n46) == None
+  // size -> i8
+  let n47: size = 0
+  let expected47: i8 = 0
+  assert i8.try_from(n47) == Some(expected47)
+  let n48: size = 127
+  let expected48: i8 = 127
+  assert i8.try_from(n48) == Some(expected48)
+  let n49: size = 128
+  assert i8.try_from(n49) == None
+  let n50: size = 9007199254740991
+  assert i8.try_from(n50) == None
+}
+
+test "try_from to i16" {
+  // i8 -> i16
+  let n0: i8 = -128
+  let expected0: i16 = -128
+  assert i16.try_from(n0) == Some(expected0)
+  let n1: i8 = 0
+  let expected1: i16 = 0
+  assert i16.try_from(n1) == Some(expected1)
+  let n2: i8 = 127
+  let expected2: i16 = 127
+  assert i16.try_from(n2) == Some(expected2)
+  // i16 -> i16
+  let n3: i16 = -32768
+  assert i16.try_from(n3) == Some(n3)
+  let n4: i16 = 0
+  assert i16.try_from(n4) == Some(n4)
+  let n5: i16 = 32767
+  assert i16.try_from(n5) == Some(n5)
+  // i32 -> i16
+  let n6: i32 = -2147483648
+  assert i16.try_from(n6) == None
+  let n7: i32 = -32769
+  assert i16.try_from(n7) == None
+  let n8: i32 = -32768
+  let expected8: i16 = -32768
+  assert i16.try_from(n8) == Some(expected8)
+  let n9: i32 = 0
+  let expected9: i16 = 0
+  assert i16.try_from(n9) == Some(expected9)
+  let n10: i32 = 32767
+  let expected10: i16 = 32767
+  assert i16.try_from(n10) == Some(expected10)
+  let n11: i32 = 32768
+  assert i16.try_from(n11) == None
+  let n12: i32 = 2147483647
+  assert i16.try_from(n12) == None
+  // i64 -> i16
+  let n13: i64 = -9223372036854775807 - 1
+  assert i16.try_from(n13) == None
+  let n14: i64 = -32769
+  assert i16.try_from(n14) == None
+  let n15: i64 = -32768
+  let expected15: i16 = -32768
+  assert i16.try_from(n15) == Some(expected15)
+  let n16: i64 = 0
+  let expected16: i16 = 0
+  assert i16.try_from(n16) == Some(expected16)
+  let n17: i64 = 32767
+  let expected17: i16 = 32767
+  assert i16.try_from(n17) == Some(expected17)
+  let n18: i64 = 32768
+  assert i16.try_from(n18) == None
+  let n19: i64 = 9223372036854775807
+  assert i16.try_from(n19) == None
+  // u8 -> i16
+  let n20: u8 = 0
+  let expected20: i16 = 0
+  assert i16.try_from(n20) == Some(expected20)
+  let n21: u8 = 255
+  let expected21: i16 = 255
+  assert i16.try_from(n21) == Some(expected21)
+  // u16 -> i16
+  let n22: u16 = 0
+  let expected22: i16 = 0
+  assert i16.try_from(n22) == Some(expected22)
+  let n23: u16 = 32767
+  let expected23: i16 = 32767
+  assert i16.try_from(n23) == Some(expected23)
+  let n24: u16 = 32768
+  assert i16.try_from(n24) == None
+  let n25: u16 = 65535
+  assert i16.try_from(n25) == None
+  // u32 -> i16
+  let n26: u32 = 0
+  let expected26: i16 = 0
+  assert i16.try_from(n26) == Some(expected26)
+  let n27: u32 = 32767
+  let expected27: i16 = 32767
+  assert i16.try_from(n27) == Some(expected27)
+  let n28: u32 = 32768
+  assert i16.try_from(n28) == None
+  let n29: u32 = 4294967295
+  assert i16.try_from(n29) == None
+  // u64 -> i16
+  let n30: u64 = 0
+  let expected30: i16 = 0
+  assert i16.try_from(n30) == Some(expected30)
+  let n31: u64 = 32767
+  let expected31: i16 = 32767
+  assert i16.try_from(n31) == Some(expected31)
+  let n32: u64 = 32768
+  assert i16.try_from(n32) == None
+  let n33: u64 = 18446744073709551615
+  assert i16.try_from(n33) == None
+  // i53 -> i16
+  let n34: i53 = -9007199254740991
+  assert i16.try_from(n34) == None
+  let n35: i53 = -32769
+  assert i16.try_from(n35) == None
+  let n36: i53 = -32768
+  let expected36: i16 = -32768
+  assert i16.try_from(n36) == Some(expected36)
+  let n37: i53 = 0
+  let expected37: i16 = 0
+  assert i16.try_from(n37) == Some(expected37)
+  let n38: i53 = 32767
+  let expected38: i16 = 32767
+  assert i16.try_from(n38) == Some(expected38)
+  let n39: i53 = 32768
+  assert i16.try_from(n39) == None
+  let n40: i53 = 9007199254740991
+  assert i16.try_from(n40) == None
+  // size -> i16
+  let n41: size = 0
+  let expected41: i16 = 0
+  assert i16.try_from(n41) == Some(expected41)
+  let n42: size = 32767
+  let expected42: i16 = 32767
+  assert i16.try_from(n42) == Some(expected42)
+  let n43: size = 32768
+  assert i16.try_from(n43) == None
+  let n44: size = 9007199254740991
+  assert i16.try_from(n44) == None
+}
+
+test "try_from to i32" {
+  // i8 -> i32
+  let n0: i8 = -128
+  let expected0: i32 = -128
+  assert i32.try_from(n0) == Some(expected0)
+  let n1: i8 = 0
+  let expected1: i32 = 0
+  assert i32.try_from(n1) == Some(expected1)
+  let n2: i8 = 127
+  let expected2: i32 = 127
+  assert i32.try_from(n2) == Some(expected2)
+  // i16 -> i32
+  let n3: i16 = -32768
+  let expected3: i32 = -32768
+  assert i32.try_from(n3) == Some(expected3)
+  let n4: i16 = 0
+  let expected4: i32 = 0
+  assert i32.try_from(n4) == Some(expected4)
+  let n5: i16 = 32767
+  let expected5: i32 = 32767
+  assert i32.try_from(n5) == Some(expected5)
+  // i32 -> i32
+  let n6: i32 = -2147483648
+  assert i32.try_from(n6) == Some(n6)
+  let n7: i32 = 0
+  assert i32.try_from(n7) == Some(n7)
+  let n8: i32 = 2147483647
+  assert i32.try_from(n8) == Some(n8)
+  // i64 -> i32
+  let n9: i64 = -9223372036854775807 - 1
+  assert i32.try_from(n9) == None
+  let n10: i64 = -2147483649
+  assert i32.try_from(n10) == None
+  let n11: i64 = -2147483648
+  let expected11: i32 = -2147483648
+  assert i32.try_from(n11) == Some(expected11)
+  let n12: i64 = 0
+  let expected12: i32 = 0
+  assert i32.try_from(n12) == Some(expected12)
+  let n13: i64 = 2147483647
+  let expected13: i32 = 2147483647
+  assert i32.try_from(n13) == Some(expected13)
+  let n14: i64 = 2147483648
+  assert i32.try_from(n14) == None
+  let n15: i64 = 9223372036854775807
+  assert i32.try_from(n15) == None
+  // u8 -> i32
+  let n16: u8 = 0
+  let expected16: i32 = 0
+  assert i32.try_from(n16) == Some(expected16)
+  let n17: u8 = 255
+  let expected17: i32 = 255
+  assert i32.try_from(n17) == Some(expected17)
+  // u16 -> i32
+  let n18: u16 = 0
+  let expected18: i32 = 0
+  assert i32.try_from(n18) == Some(expected18)
+  let n19: u16 = 65535
+  let expected19: i32 = 65535
+  assert i32.try_from(n19) == Some(expected19)
+  // u32 -> i32
+  let n20: u32 = 0
+  let expected20: i32 = 0
+  assert i32.try_from(n20) == Some(expected20)
+  let n21: u32 = 2147483647
+  let expected21: i32 = 2147483647
+  assert i32.try_from(n21) == Some(expected21)
+  let n22: u32 = 2147483648
+  assert i32.try_from(n22) == None
+  let n23: u32 = 4294967295
+  assert i32.try_from(n23) == None
+  // u64 -> i32
+  let n24: u64 = 0
+  let expected24: i32 = 0
+  assert i32.try_from(n24) == Some(expected24)
+  let n25: u64 = 2147483647
+  let expected25: i32 = 2147483647
+  assert i32.try_from(n25) == Some(expected25)
+  let n26: u64 = 2147483648
+  assert i32.try_from(n26) == None
+  let n27: u64 = 18446744073709551615
+  assert i32.try_from(n27) == None
+  // i53 -> i32
+  let n28: i53 = -9007199254740991
+  assert i32.try_from(n28) == None
+  let n29: i53 = -2147483649
+  assert i32.try_from(n29) == None
+  let n30: i53 = -2147483648
+  let expected30: i32 = -2147483648
+  assert i32.try_from(n30) == Some(expected30)
+  let n31: i53 = 0
+  let expected31: i32 = 0
+  assert i32.try_from(n31) == Some(expected31)
+  let n32: i53 = 2147483647
+  let expected32: i32 = 2147483647
+  assert i32.try_from(n32) == Some(expected32)
+  let n33: i53 = 2147483648
+  assert i32.try_from(n33) == None
+  let n34: i53 = 9007199254740991
+  assert i32.try_from(n34) == None
+  // size -> i32
+  let n35: size = 0
+  let expected35: i32 = 0
+  assert i32.try_from(n35) == Some(expected35)
+  let n36: size = 2147483647
+  let expected36: i32 = 2147483647
+  assert i32.try_from(n36) == Some(expected36)
+  let n37: size = 2147483648
+  assert i32.try_from(n37) == None
+  let n38: size = 9007199254740991
+  assert i32.try_from(n38) == None
+}
+
+test "try_from to i64" {
+  // i8 -> i64
+  let n0: i8 = -128
+  let expected0: i64 = -128
+  assert i64.try_from(n0) == Some(expected0)
+  let n1: i8 = 0
+  let expected1: i64 = 0
+  assert i64.try_from(n1) == Some(expected1)
+  let n2: i8 = 127
+  let expected2: i64 = 127
+  assert i64.try_from(n2) == Some(expected2)
+  // i16 -> i64
+  let n3: i16 = -32768
+  let expected3: i64 = -32768
+  assert i64.try_from(n3) == Some(expected3)
+  let n4: i16 = 0
+  let expected4: i64 = 0
+  assert i64.try_from(n4) == Some(expected4)
+  let n5: i16 = 32767
+  let expected5: i64 = 32767
+  assert i64.try_from(n5) == Some(expected5)
+  // i32 -> i64
+  let n6: i32 = -2147483648
+  let expected6: i64 = -2147483648
+  assert i64.try_from(n6) == Some(expected6)
+  let n7: i32 = 0
+  let expected7: i64 = 0
+  assert i64.try_from(n7) == Some(expected7)
+  let n8: i32 = 2147483647
+  let expected8: i64 = 2147483647
+  assert i64.try_from(n8) == Some(expected8)
+  // i64 -> i64
+  let n9: i64 = -9223372036854775807 - 1
+  assert i64.try_from(n9) == Some(n9)
+  let n10: i64 = 0
+  assert i64.try_from(n10) == Some(n10)
+  let n11: i64 = 9223372036854775807
+  assert i64.try_from(n11) == Some(n11)
+  // u8 -> i64
+  let n12: u8 = 0
+  let expected12: i64 = 0
+  assert i64.try_from(n12) == Some(expected12)
+  let n13: u8 = 255
+  let expected13: i64 = 255
+  assert i64.try_from(n13) == Some(expected13)
+  // u16 -> i64
+  let n14: u16 = 0
+  let expected14: i64 = 0
+  assert i64.try_from(n14) == Some(expected14)
+  let n15: u16 = 65535
+  let expected15: i64 = 65535
+  assert i64.try_from(n15) == Some(expected15)
+  // u32 -> i64
+  let n16: u32 = 0
+  let expected16: i64 = 0
+  assert i64.try_from(n16) == Some(expected16)
+  let n17: u32 = 4294967295
+  let expected17: i64 = 4294967295
+  assert i64.try_from(n17) == Some(expected17)
+  // u64 -> i64
+  let n18: u64 = 0
+  let expected18: i64 = 0
+  assert i64.try_from(n18) == Some(expected18)
+  let n19: u64 = 9223372036854775807
+  let expected19: i64 = 9223372036854775807
+  assert i64.try_from(n19) == Some(expected19)
+  let n20: u64 = 9223372036854775808
+  assert i64.try_from(n20) == None
+  let n21: u64 = 18446744073709551615
+  assert i64.try_from(n21) == None
+  // i53 -> i64
+  let n22: i53 = -9007199254740991
+  let expected22: i64 = -9007199254740991
+  assert i64.try_from(n22) == Some(expected22)
+  let n23: i53 = 0
+  let expected23: i64 = 0
+  assert i64.try_from(n23) == Some(expected23)
+  let n24: i53 = 9007199254740991
+  let expected24: i64 = 9007199254740991
+  assert i64.try_from(n24) == Some(expected24)
+  // size -> i64
+  let n25: size = 0
+  let expected25: i64 = 0
+  assert i64.try_from(n25) == Some(expected25)
+  let n26: size = 9007199254740991
+  let expected26: i64 = 9007199254740991
+  assert i64.try_from(n26) == Some(expected26)
+}
+
+test "try_from to u8" {
+  // i8 -> u8
+  let n0: i8 = -128
+  assert u8.try_from(n0) == None
+  let n1: i8 = -1
+  assert u8.try_from(n1) == None
+  let n2: i8 = 0
+  let expected2: u8 = 0
+  assert u8.try_from(n2) == Some(expected2)
+  let n3: i8 = 127
+  let expected3: u8 = 127
+  assert u8.try_from(n3) == Some(expected3)
+  // i16 -> u8
+  let n4: i16 = -32768
+  assert u8.try_from(n4) == None
+  let n5: i16 = -1
+  assert u8.try_from(n5) == None
+  let n6: i16 = 0
+  let expected6: u8 = 0
+  assert u8.try_from(n6) == Some(expected6)
+  let n7: i16 = 255
+  let expected7: u8 = 255
+  assert u8.try_from(n7) == Some(expected7)
+  let n8: i16 = 256
+  assert u8.try_from(n8) == None
+  let n9: i16 = 32767
+  assert u8.try_from(n9) == None
+  // i32 -> u8
+  let n10: i32 = -2147483648
+  assert u8.try_from(n10) == None
+  let n11: i32 = -1
+  assert u8.try_from(n11) == None
+  let n12: i32 = 0
+  let expected12: u8 = 0
+  assert u8.try_from(n12) == Some(expected12)
+  let n13: i32 = 255
+  let expected13: u8 = 255
+  assert u8.try_from(n13) == Some(expected13)
+  let n14: i32 = 256
+  assert u8.try_from(n14) == None
+  let n15: i32 = 2147483647
+  assert u8.try_from(n15) == None
+  // i64 -> u8
+  let n16: i64 = -9223372036854775807 - 1
+  assert u8.try_from(n16) == None
+  let n17: i64 = -1
+  assert u8.try_from(n17) == None
+  let n18: i64 = 0
+  let expected18: u8 = 0
+  assert u8.try_from(n18) == Some(expected18)
+  let n19: i64 = 255
+  let expected19: u8 = 255
+  assert u8.try_from(n19) == Some(expected19)
+  let n20: i64 = 256
+  assert u8.try_from(n20) == None
+  let n21: i64 = 9223372036854775807
+  assert u8.try_from(n21) == None
+  // u8 -> u8
+  let n22: u8 = 0
+  assert u8.try_from(n22) == Some(n22)
+  let n23: u8 = 255
+  assert u8.try_from(n23) == Some(n23)
+  // u16 -> u8
+  let n24: u16 = 0
+  let expected24: u8 = 0
+  assert u8.try_from(n24) == Some(expected24)
+  let n25: u16 = 255
+  let expected25: u8 = 255
+  assert u8.try_from(n25) == Some(expected25)
+  let n26: u16 = 256
+  assert u8.try_from(n26) == None
+  let n27: u16 = 65535
+  assert u8.try_from(n27) == None
+  // u32 -> u8
+  let n28: u32 = 0
+  let expected28: u8 = 0
+  assert u8.try_from(n28) == Some(expected28)
+  let n29: u32 = 255
+  let expected29: u8 = 255
+  assert u8.try_from(n29) == Some(expected29)
+  let n30: u32 = 256
+  assert u8.try_from(n30) == None
+  let n31: u32 = 4294967295
+  assert u8.try_from(n31) == None
+  // u64 -> u8
+  let n32: u64 = 0
+  let expected32: u8 = 0
+  assert u8.try_from(n32) == Some(expected32)
+  let n33: u64 = 255
+  let expected33: u8 = 255
+  assert u8.try_from(n33) == Some(expected33)
+  let n34: u64 = 256
+  assert u8.try_from(n34) == None
+  let n35: u64 = 18446744073709551615
+  assert u8.try_from(n35) == None
+  // i53 -> u8
+  let n36: i53 = -9007199254740991
+  assert u8.try_from(n36) == None
+  let n37: i53 = -1
+  assert u8.try_from(n37) == None
+  let n38: i53 = 0
+  let expected38: u8 = 0
+  assert u8.try_from(n38) == Some(expected38)
+  let n39: i53 = 255
+  let expected39: u8 = 255
+  assert u8.try_from(n39) == Some(expected39)
+  let n40: i53 = 256
+  assert u8.try_from(n40) == None
+  let n41: i53 = 9007199254740991
+  assert u8.try_from(n41) == None
+  // size -> u8
+  let n42: size = 0
+  let expected42: u8 = 0
+  assert u8.try_from(n42) == Some(expected42)
+  let n43: size = 255
+  let expected43: u8 = 255
+  assert u8.try_from(n43) == Some(expected43)
+  let n44: size = 256
+  assert u8.try_from(n44) == None
+  let n45: size = 9007199254740991
+  assert u8.try_from(n45) == None
+}
+
+test "try_from to u16" {
+  // i8 -> u16
+  let n0: i8 = -128
+  assert u16.try_from(n0) == None
+  let n1: i8 = -1
+  assert u16.try_from(n1) == None
+  let n2: i8 = 0
+  let expected2: u16 = 0
+  assert u16.try_from(n2) == Some(expected2)
+  let n3: i8 = 127
+  let expected3: u16 = 127
+  assert u16.try_from(n3) == Some(expected3)
+  // i16 -> u16
+  let n4: i16 = -32768
+  assert u16.try_from(n4) == None
+  let n5: i16 = -1
+  assert u16.try_from(n5) == None
+  let n6: i16 = 0
+  let expected6: u16 = 0
+  assert u16.try_from(n6) == Some(expected6)
+  let n7: i16 = 32767
+  let expected7: u16 = 32767
+  assert u16.try_from(n7) == Some(expected7)
+  // i32 -> u16
+  let n8: i32 = -2147483648
+  assert u16.try_from(n8) == None
+  let n9: i32 = -1
+  assert u16.try_from(n9) == None
+  let n10: i32 = 0
+  let expected10: u16 = 0
+  assert u16.try_from(n10) == Some(expected10)
+  let n11: i32 = 65535
+  let expected11: u16 = 65535
+  assert u16.try_from(n11) == Some(expected11)
+  let n12: i32 = 65536
+  assert u16.try_from(n12) == None
+  let n13: i32 = 2147483647
+  assert u16.try_from(n13) == None
+  // i64 -> u16
+  let n14: i64 = -9223372036854775807 - 1
+  assert u16.try_from(n14) == None
+  let n15: i64 = -1
+  assert u16.try_from(n15) == None
+  let n16: i64 = 0
+  let expected16: u16 = 0
+  assert u16.try_from(n16) == Some(expected16)
+  let n17: i64 = 65535
+  let expected17: u16 = 65535
+  assert u16.try_from(n17) == Some(expected17)
+  let n18: i64 = 65536
+  assert u16.try_from(n18) == None
+  let n19: i64 = 9223372036854775807
+  assert u16.try_from(n19) == None
+  // u8 -> u16
+  let n20: u8 = 0
+  let expected20: u16 = 0
+  assert u16.try_from(n20) == Some(expected20)
+  let n21: u8 = 255
+  let expected21: u16 = 255
+  assert u16.try_from(n21) == Some(expected21)
+  // u16 -> u16
+  let n22: u16 = 0
+  assert u16.try_from(n22) == Some(n22)
+  let n23: u16 = 65535
+  assert u16.try_from(n23) == Some(n23)
+  // u32 -> u16
+  let n24: u32 = 0
+  let expected24: u16 = 0
+  assert u16.try_from(n24) == Some(expected24)
+  let n25: u32 = 65535
+  let expected25: u16 = 65535
+  assert u16.try_from(n25) == Some(expected25)
+  let n26: u32 = 65536
+  assert u16.try_from(n26) == None
+  let n27: u32 = 4294967295
+  assert u16.try_from(n27) == None
+  // u64 -> u16
+  let n28: u64 = 0
+  let expected28: u16 = 0
+  assert u16.try_from(n28) == Some(expected28)
+  let n29: u64 = 65535
+  let expected29: u16 = 65535
+  assert u16.try_from(n29) == Some(expected29)
+  let n30: u64 = 65536
+  assert u16.try_from(n30) == None
+  let n31: u64 = 18446744073709551615
+  assert u16.try_from(n31) == None
+  // i53 -> u16
+  let n32: i53 = -9007199254740991
+  assert u16.try_from(n32) == None
+  let n33: i53 = -1
+  assert u16.try_from(n33) == None
+  let n34: i53 = 0
+  let expected34: u16 = 0
+  assert u16.try_from(n34) == Some(expected34)
+  let n35: i53 = 65535
+  let expected35: u16 = 65535
+  assert u16.try_from(n35) == Some(expected35)
+  let n36: i53 = 65536
+  assert u16.try_from(n36) == None
+  let n37: i53 = 9007199254740991
+  assert u16.try_from(n37) == None
+  // size -> u16
+  let n38: size = 0
+  let expected38: u16 = 0
+  assert u16.try_from(n38) == Some(expected38)
+  let n39: size = 65535
+  let expected39: u16 = 65535
+  assert u16.try_from(n39) == Some(expected39)
+  let n40: size = 65536
+  assert u16.try_from(n40) == None
+  let n41: size = 9007199254740991
+  assert u16.try_from(n41) == None
+}
+
+test "try_from to u32" {
+  // i8 -> u32
+  let n0: i8 = -128
+  assert u32.try_from(n0) == None
+  let n1: i8 = -1
+  assert u32.try_from(n1) == None
+  let n2: i8 = 0
+  let expected2: u32 = 0
+  assert u32.try_from(n2) == Some(expected2)
+  let n3: i8 = 127
+  let expected3: u32 = 127
+  assert u32.try_from(n3) == Some(expected3)
+  // i16 -> u32
+  let n4: i16 = -32768
+  assert u32.try_from(n4) == None
+  let n5: i16 = -1
+  assert u32.try_from(n5) == None
+  let n6: i16 = 0
+  let expected6: u32 = 0
+  assert u32.try_from(n6) == Some(expected6)
+  let n7: i16 = 32767
+  let expected7: u32 = 32767
+  assert u32.try_from(n7) == Some(expected7)
+  // i32 -> u32
+  let n8: i32 = -2147483648
+  assert u32.try_from(n8) == None
+  let n9: i32 = -1
+  assert u32.try_from(n9) == None
+  let n10: i32 = 0
+  let expected10: u32 = 0
+  assert u32.try_from(n10) == Some(expected10)
+  let n11: i32 = 2147483647
+  let expected11: u32 = 2147483647
+  assert u32.try_from(n11) == Some(expected11)
+  // i64 -> u32
+  let n12: i64 = -9223372036854775807 - 1
+  assert u32.try_from(n12) == None
+  let n13: i64 = -1
+  assert u32.try_from(n13) == None
+  let n14: i64 = 0
+  let expected14: u32 = 0
+  assert u32.try_from(n14) == Some(expected14)
+  let n15: i64 = 4294967295
+  let expected15: u32 = 4294967295
+  assert u32.try_from(n15) == Some(expected15)
+  let n16: i64 = 4294967296
+  assert u32.try_from(n16) == None
+  let n17: i64 = 9223372036854775807
+  assert u32.try_from(n17) == None
+  // u8 -> u32
+  let n18: u8 = 0
+  let expected18: u32 = 0
+  assert u32.try_from(n18) == Some(expected18)
+  let n19: u8 = 255
+  let expected19: u32 = 255
+  assert u32.try_from(n19) == Some(expected19)
+  // u16 -> u32
+  let n20: u16 = 0
+  let expected20: u32 = 0
+  assert u32.try_from(n20) == Some(expected20)
+  let n21: u16 = 65535
+  let expected21: u32 = 65535
+  assert u32.try_from(n21) == Some(expected21)
+  // u32 -> u32
+  let n22: u32 = 0
+  assert u32.try_from(n22) == Some(n22)
+  let n23: u32 = 4294967295
+  assert u32.try_from(n23) == Some(n23)
+  // u64 -> u32
+  let n24: u64 = 0
+  let expected24: u32 = 0
+  assert u32.try_from(n24) == Some(expected24)
+  let n25: u64 = 4294967295
+  let expected25: u32 = 4294967295
+  assert u32.try_from(n25) == Some(expected25)
+  let n26: u64 = 4294967296
+  assert u32.try_from(n26) == None
+  let n27: u64 = 18446744073709551615
+  assert u32.try_from(n27) == None
+  // i53 -> u32
+  let n28: i53 = -9007199254740991
+  assert u32.try_from(n28) == None
+  let n29: i53 = -1
+  assert u32.try_from(n29) == None
+  let n30: i53 = 0
+  let expected30: u32 = 0
+  assert u32.try_from(n30) == Some(expected30)
+  let n31: i53 = 4294967295
+  let expected31: u32 = 4294967295
+  assert u32.try_from(n31) == Some(expected31)
+  let n32: i53 = 4294967296
+  assert u32.try_from(n32) == None
+  let n33: i53 = 9007199254740991
+  assert u32.try_from(n33) == None
+  // size -> u32
+  let n34: size = 0
+  let expected34: u32 = 0
+  assert u32.try_from(n34) == Some(expected34)
+  let n35: size = 4294967295
+  let expected35: u32 = 4294967295
+  assert u32.try_from(n35) == Some(expected35)
+  let n36: size = 4294967296
+  assert u32.try_from(n36) == None
+  let n37: size = 9007199254740991
+  assert u32.try_from(n37) == None
+}
+
+test "try_from to u64" {
+  // i8 -> u64
+  let n0: i8 = -128
+  assert u64.try_from(n0) == None
+  let n1: i8 = -1
+  assert u64.try_from(n1) == None
+  let n2: i8 = 0
+  let expected2: u64 = 0
+  assert u64.try_from(n2) == Some(expected2)
+  let n3: i8 = 127
+  let expected3: u64 = 127
+  assert u64.try_from(n3) == Some(expected3)
+  // i16 -> u64
+  let n4: i16 = -32768
+  assert u64.try_from(n4) == None
+  let n5: i16 = -1
+  assert u64.try_from(n5) == None
+  let n6: i16 = 0
+  let expected6: u64 = 0
+  assert u64.try_from(n6) == Some(expected6)
+  let n7: i16 = 32767
+  let expected7: u64 = 32767
+  assert u64.try_from(n7) == Some(expected7)
+  // i32 -> u64
+  let n8: i32 = -2147483648
+  assert u64.try_from(n8) == None
+  let n9: i32 = -1
+  assert u64.try_from(n9) == None
+  let n10: i32 = 0
+  let expected10: u64 = 0
+  assert u64.try_from(n10) == Some(expected10)
+  let n11: i32 = 2147483647
+  let expected11: u64 = 2147483647
+  assert u64.try_from(n11) == Some(expected11)
+  // i64 -> u64
+  let n12: i64 = -9223372036854775807 - 1
+  assert u64.try_from(n12) == None
+  let n13: i64 = -1
+  assert u64.try_from(n13) == None
+  let n14: i64 = 0
+  let expected14: u64 = 0
+  assert u64.try_from(n14) == Some(expected14)
+  let n15: i64 = 9223372036854775807
+  let expected15: u64 = 9223372036854775807
+  assert u64.try_from(n15) == Some(expected15)
+  // u8 -> u64
+  let n16: u8 = 0
+  let expected16: u64 = 0
+  assert u64.try_from(n16) == Some(expected16)
+  let n17: u8 = 255
+  let expected17: u64 = 255
+  assert u64.try_from(n17) == Some(expected17)
+  // u16 -> u64
+  let n18: u16 = 0
+  let expected18: u64 = 0
+  assert u64.try_from(n18) == Some(expected18)
+  let n19: u16 = 65535
+  let expected19: u64 = 65535
+  assert u64.try_from(n19) == Some(expected19)
+  // u32 -> u64
+  let n20: u32 = 0
+  let expected20: u64 = 0
+  assert u64.try_from(n20) == Some(expected20)
+  let n21: u32 = 4294967295
+  let expected21: u64 = 4294967295
+  assert u64.try_from(n21) == Some(expected21)
+  // u64 -> u64
+  let n22: u64 = 0
+  assert u64.try_from(n22) == Some(n22)
+  let n23: u64 = 18446744073709551615
+  assert u64.try_from(n23) == Some(n23)
+  // i53 -> u64
+  let n24: i53 = -9007199254740991
+  assert u64.try_from(n24) == None
+  let n25: i53 = -1
+  assert u64.try_from(n25) == None
+  let n26: i53 = 0
+  let expected26: u64 = 0
+  assert u64.try_from(n26) == Some(expected26)
+  let n27: i53 = 9007199254740991
+  let expected27: u64 = 9007199254740991
+  assert u64.try_from(n27) == Some(expected27)
+  // size -> u64
+  let n28: size = 0
+  let expected28: u64 = 0
+  assert u64.try_from(n28) == Some(expected28)
+  let n29: size = 9007199254740991
+  let expected29: u64 = 9007199254740991
+  assert u64.try_from(n29) == Some(expected29)
+}
+
+test "try_from to i53" {
+  // i8 -> i53
+  let n0: i8 = -128
+  let expected0: i53 = -128
+  assert i53.try_from(n0) == Some(expected0)
+  let n1: i8 = 0
+  let expected1: i53 = 0
+  assert i53.try_from(n1) == Some(expected1)
+  let n2: i8 = 127
+  let expected2: i53 = 127
+  assert i53.try_from(n2) == Some(expected2)
+  // i16 -> i53
+  let n3: i16 = -32768
+  let expected3: i53 = -32768
+  assert i53.try_from(n3) == Some(expected3)
+  let n4: i16 = 0
+  let expected4: i53 = 0
+  assert i53.try_from(n4) == Some(expected4)
+  let n5: i16 = 32767
+  let expected5: i53 = 32767
+  assert i53.try_from(n5) == Some(expected5)
+  // i32 -> i53
+  let n6: i32 = -2147483648
+  let expected6: i53 = -2147483648
+  assert i53.try_from(n6) == Some(expected6)
+  let n7: i32 = 0
+  let expected7: i53 = 0
+  assert i53.try_from(n7) == Some(expected7)
+  let n8: i32 = 2147483647
+  let expected8: i53 = 2147483647
+  assert i53.try_from(n8) == Some(expected8)
+  // i64 -> i53
+  let n9: i64 = -9223372036854775807 - 1
+  assert i53.try_from(n9) == None
+  let n10: i64 = -9007199254740992
+  assert i53.try_from(n10) == None
+  let n11: i64 = -9007199254740991
+  let expected11: i53 = -9007199254740991
+  assert i53.try_from(n11) == Some(expected11)
+  let n12: i64 = 0
+  let expected12: i53 = 0
+  assert i53.try_from(n12) == Some(expected12)
+  let n13: i64 = 9007199254740991
+  let expected13: i53 = 9007199254740991
+  assert i53.try_from(n13) == Some(expected13)
+  let n14: i64 = 9007199254740992
+  assert i53.try_from(n14) == None
+  let n15: i64 = 9223372036854775807
+  assert i53.try_from(n15) == None
+  // u8 -> i53
+  let n16: u8 = 0
+  let expected16: i53 = 0
+  assert i53.try_from(n16) == Some(expected16)
+  let n17: u8 = 255
+  let expected17: i53 = 255
+  assert i53.try_from(n17) == Some(expected17)
+  // u16 -> i53
+  let n18: u16 = 0
+  let expected18: i53 = 0
+  assert i53.try_from(n18) == Some(expected18)
+  let n19: u16 = 65535
+  let expected19: i53 = 65535
+  assert i53.try_from(n19) == Some(expected19)
+  // u32 -> i53
+  let n20: u32 = 0
+  let expected20: i53 = 0
+  assert i53.try_from(n20) == Some(expected20)
+  let n21: u32 = 4294967295
+  let expected21: i53 = 4294967295
+  assert i53.try_from(n21) == Some(expected21)
+  // u64 -> i53
+  let n22: u64 = 0
+  let expected22: i53 = 0
+  assert i53.try_from(n22) == Some(expected22)
+  let n23: u64 = 9007199254740991
+  let expected23: i53 = 9007199254740991
+  assert i53.try_from(n23) == Some(expected23)
+  let n24: u64 = 9007199254740992
+  assert i53.try_from(n24) == None
+  let n25: u64 = 18446744073709551615
+  assert i53.try_from(n25) == None
+  // i53 -> i53
+  let n26: i53 = -9007199254740991
+  assert i53.try_from(n26) == Some(n26)
+  let n27: i53 = 0
+  assert i53.try_from(n27) == Some(n27)
+  let n28: i53 = 9007199254740991
+  assert i53.try_from(n28) == Some(n28)
+  // size -> i53
+  let n29: size = 0
+  let expected29: i53 = 0
+  assert i53.try_from(n29) == Some(expected29)
+  let n30: size = 9007199254740991
+  let expected30: i53 = 9007199254740991
+  assert i53.try_from(n30) == Some(expected30)
+}
+
+test "try_from to size" {
+  // i8 -> size
+  let n0: i8 = -128
+  assert size.try_from(n0) == None
+  let n1: i8 = -1
+  assert size.try_from(n1) == None
+  let n2: i8 = 0
+  let expected2: size = 0
+  assert size.try_from(n2) == Some(expected2)
+  let n3: i8 = 127
+  let expected3: size = 127
+  assert size.try_from(n3) == Some(expected3)
+  // i16 -> size
+  let n4: i16 = -32768
+  assert size.try_from(n4) == None
+  let n5: i16 = -1
+  assert size.try_from(n5) == None
+  let n6: i16 = 0
+  let expected6: size = 0
+  assert size.try_from(n6) == Some(expected6)
+  let n7: i16 = 32767
+  let expected7: size = 32767
+  assert size.try_from(n7) == Some(expected7)
+  // i32 -> size
+  let n8: i32 = -2147483648
+  assert size.try_from(n8) == None
+  let n9: i32 = -1
+  assert size.try_from(n9) == None
+  let n10: i32 = 0
+  let expected10: size = 0
+  assert size.try_from(n10) == Some(expected10)
+  let n11: i32 = 2147483647
+  let expected11: size = 2147483647
+  assert size.try_from(n11) == Some(expected11)
+  // i64 -> size
+  let n12: i64 = -9223372036854775807 - 1
+  assert size.try_from(n12) == None
+  let n13: i64 = -1
+  assert size.try_from(n13) == None
+  let n14: i64 = 0
+  let expected14: size = 0
+  assert size.try_from(n14) == Some(expected14)
+  let n15: i64 = 9007199254740991
+  let expected15: size = 9007199254740991
+  assert size.try_from(n15) == Some(expected15)
+  let n16: i64 = 9007199254740992
+  assert size.try_from(n16) == None
+  let n17: i64 = 9223372036854775807
+  assert size.try_from(n17) == None
+  // u8 -> size
+  let n18: u8 = 0
+  let expected18: size = 0
+  assert size.try_from(n18) == Some(expected18)
+  let n19: u8 = 255
+  let expected19: size = 255
+  assert size.try_from(n19) == Some(expected19)
+  // u16 -> size
+  let n20: u16 = 0
+  let expected20: size = 0
+  assert size.try_from(n20) == Some(expected20)
+  let n21: u16 = 65535
+  let expected21: size = 65535
+  assert size.try_from(n21) == Some(expected21)
+  // u32 -> size
+  let n22: u32 = 0
+  let expected22: size = 0
+  assert size.try_from(n22) == Some(expected22)
+  let n23: u32 = 4294967295
+  let expected23: size = 4294967295
+  assert size.try_from(n23) == Some(expected23)
+  // u64 -> size
+  let n24: u64 = 0
+  let expected24: size = 0
+  assert size.try_from(n24) == Some(expected24)
+  let n25: u64 = 9007199254740991
+  let expected25: size = 9007199254740991
+  assert size.try_from(n25) == Some(expected25)
+  let n26: u64 = 9007199254740992
+  assert size.try_from(n26) == None
+  let n27: u64 = 18446744073709551615
+  assert size.try_from(n27) == None
+  // i53 -> size
+  let n28: i53 = -9007199254740991
+  assert size.try_from(n28) == None
+  let n29: i53 = -1
+  assert size.try_from(n29) == None
+  let n30: i53 = 0
+  let expected30: size = 0
+  assert size.try_from(n30) == Some(expected30)
+  let n31: i53 = 9007199254740991
+  let expected31: size = 9007199254740991
+  assert size.try_from(n31) == Some(expected31)
+  // size -> size
+  let n32: size = 0
+  assert size.try_from(n32) == Some(n32)
+  let n33: size = 9007199254740991
+  assert size.try_from(n33) == Some(n33)
+}
