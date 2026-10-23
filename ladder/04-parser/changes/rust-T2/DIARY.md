@@ -1,0 +1,26 @@
+# Diary — rust arm, parser change task T2
+
+Append entries as you work, each starting with a UTC timestamp from `date -u +%H:%M:%S`
+and one of these kinds:
+
+- **friction** `[prior-clash|lookup|language|tooling]`: what you tried, what happened, what you expected, what you did instead,
+  and roughly how long it cost. Every diagnostic you hit is a friction entry; quote it.
+- **lookup**: something you had to find out, where you looked, whether you found it.
+- **surprise**: behavior that differed from what the code appeared to say, for good or ill.
+- **pleasure**: something that was easier than you expected.
+- **checkpoint**: `green` (all tests pass and the benchmark prints) or `done` (after the
+  idiomatic/fast pass), with the exact commands that proved it.
+
+Specificity is the only thing that matters here. The people who build this language
+read every entry. Do not propose language changes; describe what happened.
+
+---
+
+19:38:42 **friction** [tooling]: ran plain `cargo test` in exact_lexer/ for a baseline. It failed before any test ran, because `cargo test` also builds examples and examples/benchmark.rs pulls in three fixtures that aren't here: `error: couldn't read \`examples/../../fixtures/public/p05_strings_templates.exact\`: No such file or directory (os error 2)` (the same error for p07_calls_members.exact and p10_match_trailing_comma.exact), ending with `error: could not compile \`exact_lexer\` (example "benchmark") due to 3 previous errors`. I expected the baseline to build. That path resolves to ./fixtures/public/, which doesn't exist in this directory, and I won't invent fixture files that the reference was supposed to supply. From here on I use `cargo test --lib --tests`, which skips building examples. Baseline: 0+0+40+23 passed. This means the benchmark can't print, so the green checkpoint below can only cover tests. Cost about 1 min.
+19:38:42 **lookup**: read src/parser.rs to find where arrows are recognized. `parse_primary` calls `arrow_params()` first, so an arrow is recognized at the start of any primary expression. When an arrow's body is a bare ident that isn't followed by `,`/`)`, `parse_arrow` raises `syntax-callback-view`. That's the message the user got for `fn f(a: number): number = a => a`. The end-of-line check in `parse_decl` currently raises the generic `syntax-expected` "expected the end of the line after the function's body, found …". Found everything in one file.
+19:38:42 **surprise**: tests/goldens.rs is headed `// Generated from fixtures/public/*.json by the maintainers. Do not edit.`, so I'm putting the regression in a new tests/arrow_position.rs and leaving that file alone.
+19:39:25 **pleasure**: three edits in src/parser.rs did it. I removed the `arrow_params()` check from `parse_primary`; `parse_args` now tries `arrow_params()` before falling back to `parse_expr` for an unnamed argument; and `parse_decl`'s end-of-line check now raises `syntax-expected-newline` / `expected end of line, found {describe(next)}` at the offending token. `describe` already renders a punct as `\`=>\``, so I could reuse it for the message. It compiled and passed on the first try.
+19:39:25 **surprise**: there's a side effect I didn't ask for. An arrow argument no longer goes through the outer `parse_expr` frame, so it adds one less to `depth` against `MAX_DEPTH` (100) than before. That means nested callbacks can go slightly deeper before `syntax-expression-depth` fires. No existing test covers this, and REQUEST.md doesn't say how the reference counts depth, so I left it.
+19:39:25 **checkpoint** green: `cargo test --lib --tests` → unittests 0, main 0, arrow_position 3 passed, goldens 40 passed, lexer_goldens 23 passed; `cargo run -q -- /dev/stdin <<< 'fn f(a: number): number = a => a'` prints `{"error":"syntax-expected-newline","message":"expected end of line, found \`=>\`","line":1,"col":29}`. The benchmark doesn't print: `cargo run --release --example benchmark` can't compile because ./fixtures/public/ is missing (see the 19:38:42 friction entry).
+19:40:15 **friction** [tooling]: `rustfmt --check --edition 2021 tests/arrow_position.rs` reported a diff on my one-line `assert!(out.contains(r#"{"k":"arrow","params":["acc","x"]"#), "{out}");`, which went past the width limit; rustfmt wanted it split over four lines. I expected that line to fit. I ran `rustfmt` on the file and accepted its layout. Cost under 1 min.
+19:40:15 **checkpoint** done: the idiomatic pass was deliberately small. `cargo clippy --lib --tests` gave 0 warnings, so I left the parser change as written: the `match self.arrow_params()` arm in `parse_args`, and `refusal(..)` plus `describe(..)` in `parse_decl`, both following existing patterns in the file. I rewrote the expected JSON in tests/arrow_position.rs as `r#"…"#` raw strings instead of `\"`-escaped ones. Proof: `rustfmt --check --edition 2021 src/parser.rs tests/arrow_position.rs` is clean; `cargo test --lib --tests` → 3 + 40 + 23 passed, 0 failed; `cargo run -q -- /dev/stdin <<< 'fn f(a: number): number = a => a'` prints exactly `{"error":"syntax-expected-newline","message":"expected end of line, found \`=>\`","line":1,"col":29}`. The benchmark still can't build because ./fixtures/public/ is missing.
