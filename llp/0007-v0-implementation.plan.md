@@ -169,9 +169,13 @@ grammar because parsing is cheap and independent of semantics; sema and Pilot
 cover the slice and reject the rest.
 
 [inferred] Each phase reports every independent failure in one run. A parse
-error in one item does not hide diagnostics on another; a type error in one
-function does not prevent checking the next. Queries on an invalid file return
-the declared interfaces that parsed and label the rest unknown.
+error in one file does not hide diagnostics in another; a type error in one
+function does not prevent checking the next. [observed] The CLI suppresses
+same-file unresolved-name and cannot-infer cascades after a parse error,
+reporting their count on the last parse diagnostic
+([C4 regression](../crates/laser-cli/tests/cli.rs), 2026-10-23). Queries on an
+invalid file return the declared interfaces that parsed and label the rest
+unknown.
 
 [inferred] Evaluator: values are a Rust enum of plain data. Value-form data
 is owned inline and moved; objects, frozen payloads, resources, and task

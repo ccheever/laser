@@ -74,6 +74,7 @@ impl Compilation {
         };
         parse_diags.sort();
         check_diags.sort();
+        suppress_parse_cascades(&mut parse_diags, &mut check_diags);
         Ok(Self {
             inputs,
             files,
@@ -127,6 +128,43 @@ impl Compilation {
     }
 }
 
+// @ref LLP 0001.003#21-the-diagnostic-record — group dependent cascades under their parse failure
+pub(crate) fn suppress_parse_cascades(parse: &mut Diagnostics, checked: &mut Diagnostics) {
+    let mut counts = std::collections::BTreeMap::new();
+    for diagnostic in &mut parse.items {
+        diagnostic.related.retain(|r| {
+            !r.note
+                .ends_with("further diagnostics suppressed after the parse error")
+        });
+        if diagnostic.is_error() {
+            counts.entry(diagnostic.span.file).or_insert(0usize);
+        }
+    }
+    checked.items.retain(|diagnostic| {
+        if matches!(diagnostic.code, "E_UNRESOLVED_NAME" | "E_CANNOT_INFER") {
+            if let Some(count) = counts.get_mut(&diagnostic.span.file) {
+                *count += 1;
+                return false;
+            }
+        }
+        true
+    });
+    for (file, count) in counts {
+        if count > 0 {
+            let diagnostic = parse
+                .items
+                .iter_mut()
+                .rev()
+                .find(|d| d.is_error() && d.span.file == file)
+                .unwrap();
+            diagnostic.related.push(laser_core::diag::Related {
+                span: diagnostic.span,
+                note: format!("{count} further diagnostics suppressed after the parse error"),
+            });
+        }
+    }
+}
+
 pub(crate) fn execute(
     command: Command,
     stdin: &mut dyn BufRead,
@@ -134,9 +172,15 @@ pub(crate) fn execute(
 ) -> Result<i32, String> {
     let empty = laser_core::revision_of(&[]);
     match command {
-        Command::Help => {
+        Command::Help(command) => {
             let mut r = record("help", &empty);
-            r.set("text", HELP);
+            r.set(
+                "text",
+                command
+                    .as_deref()
+                    .and_then(crate::args::command_help)
+                    .unwrap_or_else(|| HELP.into()),
+            );
             out.emit(r);
             Ok(0)
         }

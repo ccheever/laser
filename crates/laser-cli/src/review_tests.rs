@@ -360,3 +360,41 @@ fn record_updates_bind_retained_bases_explicit_values_and_shorthand_names() {
         ok(&result);
     }
 }
+
+#[test]
+fn terminal_default_and_output_flag_precedence() {
+    let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/conformance/items/first_program.lsr");
+    for (terminal, flags, human) in [
+        (false, vec![], false),
+        (true, vec![], true),
+        (false, vec!["--human"], true),
+        (true, vec!["--json"], false),
+        (true, vec!["--human", "--json"], false),
+        (false, vec!["--json", "--human"], false),
+    ] {
+        let mut args = vec!["check".to_string(), fixture.to_string_lossy().into_owned()];
+        args.extend(flags.iter().map(|s| s.to_string()));
+        let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+        assert_eq!(
+            super::run_with_terminal_io(
+                &args,
+                &mut std::io::Cursor::new([]),
+                &mut stdout,
+                &mut stderr,
+                terminal,
+            ),
+            0
+        );
+        let text = String::from_utf8(stdout).unwrap();
+        assert_eq!(!text.starts_with('{'), human, "{flags:?}");
+        assert_eq!(
+            String::from_utf8(stderr).unwrap(),
+            if human {
+                ""
+            } else {
+                "check: 0 error(s), 0 warning(s)\n"
+            }
+        );
+    }
+}

@@ -1061,3 +1061,154 @@ fn review2_query_symbols_checks_bodies_and_type_query_ignores_subdirectories() {
         assert!(!records.iter().any(|r| field(r, "kind") == "diagnostic"));
     }
 }
+
+#[test]
+fn every_command_help_uses_its_own_usage_lines() {
+    for command in [
+        "check", "run", "test", "build", "fmt", "why", "query", "pilot",
+    ] {
+        let result = laser(&[command, "--help"]);
+        assert!(result.status.success(), "{command}: {result:?}");
+        let records = lines(&result.stdout);
+        assert_eq!(records.len(), 1);
+        assert_eq!(field(&records[0], "kind"), "help");
+        let prefix = format!("laser {command} ");
+        assert!(
+            field(&records[0], "text")
+                .lines()
+                .all(|line| line.starts_with(&prefix))
+        );
+        let result = laser(&[command, "--help", "--human"]);
+        assert!(
+            String::from_utf8(result.stdout)
+                .unwrap()
+                .starts_with(&prefix)
+        );
+    }
+}
+
+#[test]
+fn json_reports_finish_with_a_human_summary_on_stderr() {
+    let dir = Temp::new();
+    let path = dir.file("main.lsr", "fn main(caps: Caps) {}\ntest \"works\" {}\n");
+    for (command, summary) in [
+        ("check", "check: 0 error(s), 0 warning(s)"),
+        ("test", "test: 1 passed, 0 failed, 0 error(s)"),
+        ("run", "run: ok"),
+    ] {
+        let result = laser(&[command, path.to_str().unwrap(), "--json"]);
+        assert!(result.status.success(), "{result:?}");
+        assert_eq!(
+            String::from_utf8(result.stderr).unwrap().lines().last(),
+            Some(summary)
+        );
+        if command != "run" {
+            assert_eq!(
+                field(lines(&result.stdout).last().unwrap(), "kind"),
+                "summary"
+            );
+        }
+    }
+    let path = dir.file("bad.lsr", "fn bad() { missing }\n");
+    let result = laser(&["check", path.to_str().unwrap()]);
+    assert_eq!(result.status.code(), Some(1));
+    assert_eq!(
+        String::from_utf8(result.stderr).unwrap(),
+        "check: 1 error(s), 0 warning(s)\n"
+    );
+}
+
+#[test]
+fn fmt_reports_would_format_formatted_and_unchanged() {
+    let dir = Temp::new();
+    let original = "fn main() {}\n";
+    let path = dir.file("main.lsr", original);
+    let result = laser(&["fmt", path.to_str().unwrap(), "--check", "--human"]);
+    assert_eq!(result.status.code(), Some(1));
+    assert!(
+        String::from_utf8(result.stdout)
+            .unwrap()
+            .contains(": would format (1 identities assigned)")
+    );
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), original);
+    let result = laser(&["fmt", path.to_str().unwrap(), "--human"]);
+    assert!(result.status.success());
+    assert!(
+        String::from_utf8(result.stdout)
+            .unwrap()
+            .contains(": formatted (1 identities assigned)")
+    );
+    let formatted = std::fs::read_to_string(&path).unwrap();
+    assert_ne!(formatted, original);
+    let result = laser(&["fmt", path.to_str().unwrap(), "--human"]);
+    assert!(result.status.success());
+    assert!(
+        String::from_utf8(result.stdout)
+            .unwrap()
+            .contains(": unchanged")
+    );
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), formatted);
+}
+
+#[test]
+fn parse_errors_suppress_only_same_file_resolution_and_inference_cascades() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/conformance");
+    let fixture = root.join("diagnostics/parse_cascade.lsr");
+    let dir = Temp::new();
+    let other = dir.file("other.lsr", "fn other() { independent_missing }\n");
+    let result = laser(&["check", fixture.to_str().unwrap(), other.to_str().unwrap()]);
+    assert_eq!(result.status.code(), Some(1));
+    let records = lines(&result.stdout);
+    let diagnostics = records
+        .iter()
+        .filter(|r| field(r, "kind") == "diagnostic")
+        .collect::<Vec<_>>();
+    assert_eq!(diagnostics.len(), 3, "{records:?}");
+    assert!(
+        diagnostics
+            .iter()
+            .any(|r| field(r, "code") == "E_UNSUPPORTED")
+    );
+    let parse = diagnostics
+        .iter()
+        .find(|r| field(r, "code") == "E_UNEXPECTED_TOKEN")
+        .unwrap();
+    let related = parse.get("related").and_then(Json::as_array).unwrap();
+    assert_eq!(related.len(), 1);
+    assert_eq!(
+        field(&related[0], "note"),
+        "3 further diagnostics suppressed after the parse error"
+    );
+    let unresolved = diagnostics
+        .iter()
+        .find(|r| field(r, "code") == "E_UNRESOLVED_NAME")
+        .unwrap();
+    assert_eq!(
+        field(unresolved.get("span").unwrap(), "file"),
+        other.to_str().unwrap()
+    );
+    let result = laser(&["check", fixture.to_str().unwrap(), "--human"]);
+    let human = String::from_utf8(result.stdout).unwrap();
+    assert!(human.contains("3 further diagnostics suppressed after the parse error"));
+    assert!(!human.contains("E_UNRESOLVED_NAME") && !human.contains("E_CANNOT_INFER"));
+}
+
+#[test]
+fn callback_effect_row_diagnostic_matches_golden() {
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/conformance/effects/callback_row_mismatch.lsr");
+    let result = laser(&["check", fixture.to_str().unwrap()]);
+    assert_eq!(result.status.code(), Some(1));
+    let records = lines(&result.stdout);
+    let diagnostics = records
+        .iter()
+        .filter(|r| field(r, "kind") == "diagnostic")
+        .collect::<Vec<_>>();
+    assert_eq!(diagnostics.len(), 1, "{diagnostics:?}");
+    assert_eq!(field(diagnostics[0], "code"), "E_TYPE_MISMATCH");
+    assert_eq!(
+        field(diagnostics[0], "message"),
+        include_str!("../../../tests/conformance/effects/callback_row_mismatch.expected.txt")
+            .trim_end()
+    );
+}

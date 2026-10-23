@@ -417,7 +417,9 @@ impl<'a> Checker<'a> {
         };
         let expected = self.show(&b);
         let found = self.show(&a);
-        let message = if expected == found {
+        let message = if let Some(hint) = self.effect_row_mismatch(&a, &b) {
+            format!("expected {expected}, found {found}; {hint}")
+        } else if expected == found {
             format!(
                 "incompatible types named {expected}; their declarations or type structure differ"
             )
@@ -426,6 +428,76 @@ impl<'a> Checker<'a> {
         };
         self.error(code, span, message);
         Ty::Error
+    }
+    fn effect_row_mismatch(&mut self, got: &Ty, want: &Ty) -> Option<String> {
+        let (
+            Ty::Fn {
+                effects: actual, ..
+            },
+            Ty::Fn {
+                effects: expected,
+                uses,
+                ..
+            },
+        ) = (got, want)
+        else {
+            return None;
+        };
+        if actual == expected {
+            return None;
+        }
+        // Authority was checked above; isolate the effect row without changing inference.
+        let mut same_row = got.clone();
+        if let Ty::Fn {
+            effects,
+            uses: authority,
+            ..
+        } = &mut same_row
+        {
+            *effects = expected.clone();
+            *authority = uses.clone();
+        }
+        if !self.infer.can_unify(&same_row, want) {
+            return None;
+        }
+        let names = |row: &EffectSet| {
+            row.effects
+                .iter()
+                .map(|e| e.name().to_string())
+                .chain(row.vars.iter().map(|d| self.tables.def(*d).name.clone()))
+                .collect::<Vec<_>>()
+        };
+        let actual = names(actual);
+        let expected = names(expected);
+        let extra = actual
+            .iter()
+            .filter(|e| !expected.contains(e))
+            .cloned()
+            .collect::<Vec<_>>();
+        let missing = expected
+            .iter()
+            .filter(|e| !actual.contains(e))
+            .cloned()
+            .collect::<Vec<_>>();
+        let mut differences = Vec::new();
+        if !extra.is_empty() {
+            differences.push(format!(
+                "extra effects in found row: {{{}}}",
+                extra.join(", ")
+            ));
+        }
+        if !missing.is_empty() {
+            differences.push(format!(
+                "missing effects in found row: {{{}}}",
+                missing.join(", ")
+            ));
+        }
+        Some(format!(
+            "function types differ only in their effect rows ({}); annotate the closure with `! {{{}}}` or widen the expected type's effect row to include {{{}}}",
+            differences.join("; "),
+            expected.join(", "),
+            extra.join(", ")
+        ))
     }
     pub fn join_types(&mut self, a: &Ty, b: &Ty, span: Span) -> Ty {
         if let Some(joined) = self.infer.join(a, b) {

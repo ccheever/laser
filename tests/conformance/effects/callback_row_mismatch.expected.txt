@@ -1,0 +1,1 @@
+expected fn() -> () ! {io}, found fn() -> () ! {trap} uses {}; function types differ only in their effect rows (extra effects in found row: {trap}; missing effects in found row: {io}); annotate the closure with `! {io}` or widen the expected type's effect row to include {trap}

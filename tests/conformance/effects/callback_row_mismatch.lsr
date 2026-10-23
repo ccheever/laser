@@ -1,0 +1,6 @@
+//! mode: check
+//! expect: error E_TYPE_MISMATCH
+//! note: C12: a callback with an incompatible effect row names the differing effects and both repairs.
+
+fn wants(f: fn() ! {io}) {}
+fn bad() { wants(|| { assert false }) }

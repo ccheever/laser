@@ -430,3 +430,20 @@ fn consumed_unit_blocks_still_require_unit_and_callback_branches_join_effects() 
         &[],
     );
 }
+
+#[test]
+fn effect_row_hints_do_not_hide_other_type_differences_or_reject_subsets() {
+    let (_, diagnostics) =
+        checked("fn wants(f: fn() ! {io, trap}) {}\nfn good() { wants(|| { assert false }) }");
+    assert!(!diagnostics.has_errors(), "{:?}", diagnostics.items);
+    let (_, diagnostics) = checked(
+        "fn wants(f: fn(i53) ! {}) {}\nfn bad(console: Console) { wants(|s: string| console.print(s)) }",
+    );
+    has(&diagnostics, "E_TYPE_MISMATCH");
+    assert!(
+        diagnostics
+            .items
+            .iter()
+            .all(|d| !d.message.contains("differ only in their effect rows"))
+    );
+}

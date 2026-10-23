@@ -1,0 +1,8 @@
+//! mode: check
+//! expect: error E_UNEXPECTED_TOKEN
+//! expect: error E_UNSUPPORTED
+//! note: C4: a rejected field default must not bury the parse error in unresolved names or inference errors.
+
+value type Row = { version: Option<i53> = None }
+const LOST = unknown
+fn broken() { missing }
