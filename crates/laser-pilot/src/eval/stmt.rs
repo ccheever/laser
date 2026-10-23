@@ -177,6 +177,11 @@ impl Evaluator<'_> {
                 let inherited = self.read_binding_scopes(value);
                 let place = self.place(target)?;
                 self.cx.world().check_write(&place, false)?;
+                // @ref LLP 0007#checked-assignment-places--2026-10-23 — P59
+                // Validate without reading/copying the old value or its siblings.
+                if !place.path.is_empty() {
+                    self.cx.world().heap.validate_place(&place)?;
+                }
                 let old = if op.is_some() {
                     Some(self.cx.world().read(&place)?)
                 } else {

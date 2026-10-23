@@ -1,0 +1,26 @@
+{"kind":"enforcement","revision":"sha256:f92c0e764a370110cc2aa024669cd75e687e7f2cce572f4303a3669b692ae848","rule":"types","mode":"static"}
+{"kind":"enforcement","revision":"sha256:f92c0e764a370110cc2aa024669cd75e687e7f2cce572f4303a3669b692ae848","rule":"declared-effects","mode":"static"}
+{"kind":"enforcement","revision":"sha256:f92c0e764a370110cc2aa024669cd75e687e7f2cce572f4303a3669b692ae848","rule":"capability-provision","mode":"static"}
+{"kind":"enforcement","revision":"sha256:f92c0e764a370110cc2aa024669cd75e687e7f2cce572f4303a3669b692ae848","rule":"straight-line-moves","mode":"static"}
+{"kind":"enforcement","revision":"sha256:f92c0e764a370110cc2aa024669cd75e687e7f2cce572f4303a3669b692ae848","rule":"containment","mode":"static"}
+{"kind":"enforcement","revision":"sha256:f92c0e764a370110cc2aa024669cd75e687e7f2cce572f4303a3669b692ae848","rule":"region-escape","mode":"static"}
+{"kind":"enforcement","revision":"sha256:f92c0e764a370110cc2aa024669cd75e687e7f2cce572f4303a3669b692ae848","rule":"resource-cleanup","mode":"static"}
+{"kind":"enforcement","revision":"sha256:f92c0e764a370110cc2aa024669cd75e687e7f2cce572f4303a3669b692ae848","rule":"straight-line-closure-captures","mode":"static"}
+{"kind":"enforcement","revision":"sha256:f92c0e764a370110cc2aa024669cd75e687e7f2cce572f4303a3669b692ae848","rule":"view-across-await","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:f92c0e764a370110cc2aa024669cd75e687e7f2cce572f4303a3669b692ae848","rule":"general-closure-escape","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:f92c0e764a370110cc2aa024669cd75e687e7f2cce572f4303a3669b692ae848","rule":"await-in-expression","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:f92c0e764a370110cc2aa024669cd75e687e7f2cce572f4303a3669b692ae848","rule":"shared-access-reservation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:f92c0e764a370110cc2aa024669cd75e687e7f2cce572f4303a3669b692ae848","rule":"iterator-invalidation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:f92c0e764a370110cc2aa024669cd75e687e7f2cce572f4303a3669b692ae848","rule":"integer-traps","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:f92c0e764a370110cc2aa024669cd75e687e7f2cce572f4303a3669b692ae848","rule":"closed-resource-handles","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:f92c0e764a370110cc2aa024669cd75e687e7f2cce572f4303a3669b692ae848","rule":"retention","mode":"dynamic"}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:f92c0e764a370110cc2aa024669cd75e687e7f2cce572f4303a3669b692ae848"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:f92c0e764a370110cc2aa024669cd75e687e7f2cce572f4303a3669b692ae848"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:f92c0e764a370110cc2aa024669cd75e687e7f2cce572f4303a3669b692ae848"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:f92c0e764a370110cc2aa024669cd75e687e7f2cce572f4303a3669b692ae848"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:f92c0e764a370110cc2aa024669cd75e687e7f2cce572f4303a3669b692ae848"}
+{"kind":"trap","task":0,"seq":5,"site":{"file":0,"start":253,"end":275},"code":"E_INDEX_OUT_OF_RANGE","message":"missing field, index, or map key","domain":"test:inout place before faulting value","generation":0,"revision":"sha256:f92c0e764a370110cc2aa024669cd75e687e7f2cce572f4303a3669b692ae848"}
+{"kind":"task","task":0,"seq":6,"id":0,"action":"end","scope":null,"revision":"sha256:f92c0e764a370110cc2aa024669cd75e687e7f2cce572f4303a3669b692ae848"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":3,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:f92c0e764a370110cc2aa024669cd75e687e7f2cce572f4303a3669b692ae848"}
+{"kind":"test","revision":"sha256:f92c0e764a370110cc2aa024669cd75e687e7f2cce572f4303a3669b692ae848","name":"inout place before faulting value","status":"trap","message":"E_INDEX_OUT_OF_RANGE: missing field, index, or map key","span":{"file":"inout_before_value.lsr","start":[10,3],"end":[10,25]}}
+{"kind":"summary","revision":"sha256:f92c0e764a370110cc2aa024669cd75e687e7f2cce572f4303a3669b692ae848","command":"test","passed":0,"failed":1,"errors":0,"elapsed_ms":263}

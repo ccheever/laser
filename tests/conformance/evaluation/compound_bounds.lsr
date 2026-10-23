@@ -1,0 +1,9 @@
+//! mode: test
+//! expect: trap E_INDEX_OUT_OF_RANGE
+//! note: P59: compound assignment reads its destination before a faulting RHS.
+
+test "compound target before value" {
+  let mut xs = [1]
+  let zero = 0
+  xs[2] += 1 / zero
+}

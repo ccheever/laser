@@ -388,7 +388,7 @@ fn byte_list_block(b: &mut ir::Block, repeat: bool, f: &mut impl FnMut(&mut Expr
             ir::Stmt::Let(_, e) | ir::Stmt::Expr(e) | ir::Stmt::Assert(e) => {
                 byte_list_expr(e, repeat, false, false, f)
             }
-            ir::Stmt::Assign(p, e) => {
+            ir::Stmt::Assign(p, e, _) => {
                 byte_list_indices(p, repeat, f);
                 byte_list_expr(e, repeat, false, false, f);
                 // A store occurs after its RHS and keeps the old storage live

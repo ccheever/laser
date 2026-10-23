@@ -1026,6 +1026,62 @@ was made. `npm run check` passed with that index in 17.17 s (124 LLP
 documents, 0 reference/metadata errors, all cap and issue checks passed).
 
 
+### Checked assignment places — 2026-10-23
+
+[observed] Retrospective 2 adopted D1's checked-place order two seats to one
+([Astra](reviews/0008-retro-02.astra.md),
+[Grok](reviews/0008-retro-02.grok.md),
+[Fable](reviews/0008-retro-02.fable.md)); the panel decision and the
+orchestrator's disposition are in
+[LLP 0008](0008-improvement-loop.rfc.md#retrospective-2--2026-10-23-the-matched-native-comparison-read-by-the-panel).
+[confirmed] ccheever, 2026-10-23, assigned this lane to implement the adopted
+contract in Pilot and both native emitters, preserving reservation, cleanup,
+and trace behavior outside this ordering case.
+
+| P | Decision |
+|---|---|
+| P59 | [observed] Adopt the retrospective 2 majority's contract: evaluate the base and each index once in written order; validate the indexed/projected destination and establish its applicable reservation; evaluate the RHS; store. The same place rule covers plain and compound assignment, nested record/list projections, and assignment through an object handle. Each `inout` place is validated at its position among arguments. Compound assignment reads the old value before the RHS. An invalid destination therefore wins over a faulting RHS. Fable dissented: under value semantics an indexed assignment is a functional update that cannot run before the value exists, so bounds validation belongs to the final store; the majority's rule needs a hoisted check in both native targets. |
+
+[inferred] A validation-only heap traversal implements the chosen order in
+Pilot without cloning the old aggregate or reading moved siblings. Existing
+write reservation checks still precede that traversal and are repeated at
+the store. The native IR captures a compound assignment's old scalar in a
+local after validation; both emitters reuse the target's saved indices for
+that read and the final store. Native lowering keeps its explicit
+`E_UNSUPPORTED` refusals for unstable object handles and complex indexing
+across them, whose destination cannot be retained faithfully.
+
+[observed] The six fixtures in `tests/conformance/evaluation/` pin effectful
+index/value order, invalid plain assignment, `inout` before/after a faulting
+value, invalid compound assignment, and `rows[i].cells[j]` with invalid `i`.
+`tests/native/assignment_order.lsr` checks those cases against Pilot in C
+and Rust, plus object-handle targets, invalid final nested indices, and
+successful nested stores. `semantics/DIVERGENCES.md` preserves D1's original
+observation and records this disposition; no Lean source changes are needed.
+
+[observed] All 11 new native lockstep verdicts agree under Pilot, C, and
+Rust: three pass, seven trap `E_INDEX_OUT_OF_RANGE`, and one traps
+`E_DIVIDE_BY_ZERO`. The existing native lockstep suite also passes, including
+the explicit unsupported receiver/handle cases. All five example packages
+pass; their 856 structured records are unchanged after removing revision
+and timing fields. Replaying all 165 existing conformance/subscription-negative
+fixtures against the saved before binary changes no records, exit codes,
+or application output. The six new expected-record files add 165 records;
+no existing golden was edited.
+
+[observed] The before/after `scripts/verify-corpus.sh` counts are respectively
+21/26 embedded, 145/146 refused, 18/24 equal (60/68 tests), 1/0 divergent,
+2/2 unknown, 0/0 errors. The only existing case whose verdict changes is
+`semantics/corpus/evaluation_order.lsr`: divergent to equal on both tests.
+Five new fixtures embed; the nested `Row` fixture is outside stage 0.
+The Lean model hash is unchanged. Both script runs exit 1 because of the
+existing `finite_frame_budget.lsr` and `frame_budget.lsr` unknowns.
+
+[observed] The real Git index is outside this worktree's writable sandbox.
+New files remain untracked there; the repository check uses a disposable
+index/object directory under `target/d1/check-git/` that includes them.
+No commit was made.
+
 ## What this displaces and unblocks
 
 [inferred] This moves "a compiler, runtime, or backend" and "claims that

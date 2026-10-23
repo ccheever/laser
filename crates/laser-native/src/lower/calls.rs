@@ -222,7 +222,7 @@ impl Lower<'_> {
                 proj: vec![Proj::TupleField(index)],
                 ty: field_ty,
             };
-            stmts.push(ir::Stmt::Assign(place, value));
+            stmts.push(ir::Stmt::Assign(place, value, None));
         }
         let whole = Place {
             root: holder,

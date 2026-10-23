@@ -1,0 +1,26 @@
+{"kind":"enforcement","revision":"sha256:8f3bd205dcc2c3bb2f4e1af5613e54f02c4f9a250b82094d5e8ed0d13429c44a","rule":"types","mode":"static"}
+{"kind":"enforcement","revision":"sha256:8f3bd205dcc2c3bb2f4e1af5613e54f02c4f9a250b82094d5e8ed0d13429c44a","rule":"declared-effects","mode":"static"}
+{"kind":"enforcement","revision":"sha256:8f3bd205dcc2c3bb2f4e1af5613e54f02c4f9a250b82094d5e8ed0d13429c44a","rule":"capability-provision","mode":"static"}
+{"kind":"enforcement","revision":"sha256:8f3bd205dcc2c3bb2f4e1af5613e54f02c4f9a250b82094d5e8ed0d13429c44a","rule":"straight-line-moves","mode":"static"}
+{"kind":"enforcement","revision":"sha256:8f3bd205dcc2c3bb2f4e1af5613e54f02c4f9a250b82094d5e8ed0d13429c44a","rule":"containment","mode":"static"}
+{"kind":"enforcement","revision":"sha256:8f3bd205dcc2c3bb2f4e1af5613e54f02c4f9a250b82094d5e8ed0d13429c44a","rule":"region-escape","mode":"static"}
+{"kind":"enforcement","revision":"sha256:8f3bd205dcc2c3bb2f4e1af5613e54f02c4f9a250b82094d5e8ed0d13429c44a","rule":"resource-cleanup","mode":"static"}
+{"kind":"enforcement","revision":"sha256:8f3bd205dcc2c3bb2f4e1af5613e54f02c4f9a250b82094d5e8ed0d13429c44a","rule":"straight-line-closure-captures","mode":"static"}
+{"kind":"enforcement","revision":"sha256:8f3bd205dcc2c3bb2f4e1af5613e54f02c4f9a250b82094d5e8ed0d13429c44a","rule":"view-across-await","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:8f3bd205dcc2c3bb2f4e1af5613e54f02c4f9a250b82094d5e8ed0d13429c44a","rule":"general-closure-escape","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:8f3bd205dcc2c3bb2f4e1af5613e54f02c4f9a250b82094d5e8ed0d13429c44a","rule":"await-in-expression","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:8f3bd205dcc2c3bb2f4e1af5613e54f02c4f9a250b82094d5e8ed0d13429c44a","rule":"shared-access-reservation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:8f3bd205dcc2c3bb2f4e1af5613e54f02c4f9a250b82094d5e8ed0d13429c44a","rule":"iterator-invalidation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:8f3bd205dcc2c3bb2f4e1af5613e54f02c4f9a250b82094d5e8ed0d13429c44a","rule":"integer-traps","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:8f3bd205dcc2c3bb2f4e1af5613e54f02c4f9a250b82094d5e8ed0d13429c44a","rule":"closed-resource-handles","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:8f3bd205dcc2c3bb2f4e1af5613e54f02c4f9a250b82094d5e8ed0d13429c44a","rule":"retention","mode":"dynamic"}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:8f3bd205dcc2c3bb2f4e1af5613e54f02c4f9a250b82094d5e8ed0d13429c44a"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:8f3bd205dcc2c3bb2f4e1af5613e54f02c4f9a250b82094d5e8ed0d13429c44a"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:8f3bd205dcc2c3bb2f4e1af5613e54f02c4f9a250b82094d5e8ed0d13429c44a"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:8f3bd205dcc2c3bb2f4e1af5613e54f02c4f9a250b82094d5e8ed0d13429c44a"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:8f3bd205dcc2c3bb2f4e1af5613e54f02c4f9a250b82094d5e8ed0d13429c44a"}
+{"kind":"trap","task":0,"seq":5,"site":{"file":0,"start":245,"end":253},"code":"E_DIVIDE_BY_ZERO","message":"division or remainder by zero","domain":"test:faulting value before inout place","generation":0,"revision":"sha256:8f3bd205dcc2c3bb2f4e1af5613e54f02c4f9a250b82094d5e8ed0d13429c44a"}
+{"kind":"task","task":0,"seq":6,"id":0,"action":"end","scope":null,"revision":"sha256:8f3bd205dcc2c3bb2f4e1af5613e54f02c4f9a250b82094d5e8ed0d13429c44a"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":3,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:8f3bd205dcc2c3bb2f4e1af5613e54f02c4f9a250b82094d5e8ed0d13429c44a"}
+{"kind":"test","revision":"sha256:8f3bd205dcc2c3bb2f4e1af5613e54f02c4f9a250b82094d5e8ed0d13429c44a","name":"faulting value before inout place","status":"trap","message":"E_DIVIDE_BY_ZERO: division or remainder by zero","span":{"file":"value_before_inout.lsr","start":[10,10],"end":[10,18]}}
+{"kind":"summary","revision":"sha256:8f3bd205dcc2c3bb2f4e1af5613e54f02c4f9a250b82094d5e8ed0d13429c44a","command":"test","passed":0,"failed":1,"errors":0,"elapsed_ms":68}

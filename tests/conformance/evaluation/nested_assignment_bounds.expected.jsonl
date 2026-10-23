@@ -1,0 +1,26 @@
+{"kind":"enforcement","revision":"sha256:3b90eb4266cdc941b300492077cfa769ce845f9e9828264a91b56904aa37a9d8","rule":"types","mode":"static"}
+{"kind":"enforcement","revision":"sha256:3b90eb4266cdc941b300492077cfa769ce845f9e9828264a91b56904aa37a9d8","rule":"declared-effects","mode":"static"}
+{"kind":"enforcement","revision":"sha256:3b90eb4266cdc941b300492077cfa769ce845f9e9828264a91b56904aa37a9d8","rule":"capability-provision","mode":"static"}
+{"kind":"enforcement","revision":"sha256:3b90eb4266cdc941b300492077cfa769ce845f9e9828264a91b56904aa37a9d8","rule":"straight-line-moves","mode":"static"}
+{"kind":"enforcement","revision":"sha256:3b90eb4266cdc941b300492077cfa769ce845f9e9828264a91b56904aa37a9d8","rule":"containment","mode":"static"}
+{"kind":"enforcement","revision":"sha256:3b90eb4266cdc941b300492077cfa769ce845f9e9828264a91b56904aa37a9d8","rule":"region-escape","mode":"static"}
+{"kind":"enforcement","revision":"sha256:3b90eb4266cdc941b300492077cfa769ce845f9e9828264a91b56904aa37a9d8","rule":"resource-cleanup","mode":"static"}
+{"kind":"enforcement","revision":"sha256:3b90eb4266cdc941b300492077cfa769ce845f9e9828264a91b56904aa37a9d8","rule":"straight-line-closure-captures","mode":"static"}
+{"kind":"enforcement","revision":"sha256:3b90eb4266cdc941b300492077cfa769ce845f9e9828264a91b56904aa37a9d8","rule":"view-across-await","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:3b90eb4266cdc941b300492077cfa769ce845f9e9828264a91b56904aa37a9d8","rule":"general-closure-escape","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:3b90eb4266cdc941b300492077cfa769ce845f9e9828264a91b56904aa37a9d8","rule":"await-in-expression","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:3b90eb4266cdc941b300492077cfa769ce845f9e9828264a91b56904aa37a9d8","rule":"shared-access-reservation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:3b90eb4266cdc941b300492077cfa769ce845f9e9828264a91b56904aa37a9d8","rule":"iterator-invalidation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:3b90eb4266cdc941b300492077cfa769ce845f9e9828264a91b56904aa37a9d8","rule":"integer-traps","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:3b90eb4266cdc941b300492077cfa769ce845f9e9828264a91b56904aa37a9d8","rule":"closed-resource-handles","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:3b90eb4266cdc941b300492077cfa769ce845f9e9828264a91b56904aa37a9d8","rule":"retention","mode":"dynamic"}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:3b90eb4266cdc941b300492077cfa769ce845f9e9828264a91b56904aa37a9d8"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:3b90eb4266cdc941b300492077cfa769ce845f9e9828264a91b56904aa37a9d8"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:3b90eb4266cdc941b300492077cfa769ce845f9e9828264a91b56904aa37a9d8"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:3b90eb4266cdc941b300492077cfa769ce845f9e9828264a91b56904aa37a9d8"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:3b90eb4266cdc941b300492077cfa769ce845f9e9828264a91b56904aa37a9d8"}
+{"kind":"trap","task":0,"seq":5,"site":{"file":0,"start":0,"end":0},"code":"E_INDEX_OUT_OF_RANGE","message":"missing field, index, or map key","domain":"test:nested target before value","generation":0,"revision":"sha256:3b90eb4266cdc941b300492077cfa769ce845f9e9828264a91b56904aa37a9d8"}
+{"kind":"task","task":0,"seq":6,"id":0,"action":"end","scope":null,"revision":"sha256:3b90eb4266cdc941b300492077cfa769ce845f9e9828264a91b56904aa37a9d8"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":5,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:3b90eb4266cdc941b300492077cfa769ce845f9e9828264a91b56904aa37a9d8"}
+{"kind":"test","revision":"sha256:3b90eb4266cdc941b300492077cfa769ce845f9e9828264a91b56904aa37a9d8","name":"nested target before value","status":"trap","message":"E_INDEX_OUT_OF_RANGE: missing field, index, or map key","span":{"file":"nested_assignment_bounds.lsr","start":[1,1],"end":[1,1]}}
+{"kind":"summary","revision":"sha256:3b90eb4266cdc941b300492077cfa769ce845f9e9828264a91b56904aa37a9d8","command":"test","passed":0,"failed":1,"errors":0,"elapsed_ms":33}

@@ -673,14 +673,23 @@ impl<'t> Lower<'t> {
                     if op.is_none() {
                         self.reuse_concat(b, &place, &mut rhs);
                     }
-                    let value = match op {
-                        None => rhs,
+                    let (value, old) = match op {
+                        None => (rhs, None),
                         Some(op) => {
+                            // @ref LLP 0007#checked-assignment-places--2026-10-23 — P59
+                            let old = self.temp_local(b, "old", place.ty.clone());
                             let current = Expr {
                                 ty: place.ty.clone(),
-                                kind: ExprKind::Read(place.clone(), Use::Copy),
+                                kind: ExprKind::Read(
+                                    Place {
+                                        root: old,
+                                        proj: vec![],
+                                        ty: place.ty.clone(),
+                                    },
+                                    Use::Copy,
+                                ),
                             };
-                            match place.ty {
+                            let value = match place.ty {
                                 Ty::Int(kind) => arith(*op, kind, current, rhs, stmt.span)?,
                                 Ty::F64 => float_arith(*op, current, rhs, stmt.span)?,
                                 _ => {
@@ -689,10 +698,11 @@ impl<'t> Lower<'t> {
                                         "compound assignment to a non-number",
                                     );
                                 }
-                            }
+                            };
+                            (value, Some(old))
                         }
                     };
-                    stmts.push(ir::Stmt::Assign(place, value));
+                    stmts.push(ir::Stmt::Assign(place, value, old));
                 }
                 StmtKind::Assert { cond, .. } => stmts.push(ir::Stmt::Assert(self.expr(b, cond)?)),
                 _ => return refuse(stmt.span, "this statement"),
