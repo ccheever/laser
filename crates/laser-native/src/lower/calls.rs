@@ -30,7 +30,7 @@ impl Lower<'_> {
         };
         let variant = if self.tables.def(def).kind == DefKind::Variant {
             Some(self.variant_index(def, e.span)?)
-        } else if matches!(ty, Ty::Record(_)) {
+        } else if matches!(ty, Ty::Record(_) | Ty::Object(_)) {
             None
         } else {
             return refuse(e.span, "constructing this type");
@@ -45,7 +45,7 @@ impl Lower<'_> {
                 .map(|(n, _)| n.clone())
                 .collect(),
             None => self.program.records[match ty {
-                Ty::Record(r) => r,
+                Ty::Record(r) | Ty::Object(r) => r,
                 _ => unreachable!(),
             }]
             .fields
@@ -112,6 +112,84 @@ impl Lower<'_> {
         })
     }
 
+    /// `{ ..base, f: v }` on an object allocates a new object. Pilot holds a
+    /// read reservation on the base object while the written fields
+    /// evaluate, then copies the base's other fields into the new one.
+    fn object_update(
+        &mut self,
+        b: &mut Body,
+        ty: Ty,
+        base: &ast::Expr,
+        fields: &[ast::FieldInit],
+    ) -> R<Expr> {
+        let Ty::Object(r) = ty else { unreachable!() };
+        let base = match self.place(b, base)? {
+            Some(place) => self.read(b, place, base.id),
+            None => self.expr(b, base)?,
+        };
+        let handle = self.temp_local(b, "base", ty.clone());
+        let declared = self.program.records[r].fields.clone();
+        let mut written: Vec<Option<LocalId>> = vec![None; declared.len()];
+        let mut stmts = vec![];
+        for f in fields {
+            let Some(pos) = declared.iter().position(|(n, _)| *n == f.name.name) else {
+                return refuse(f.span, format!("the field {}", f.name.name));
+            };
+            let value = self.initializer(b, f)?;
+            let local = self.temp_local(b, &f.name.name, value.ty.clone());
+            stmts.push(ir::Stmt::Let(Pat::Bind(local), value));
+            written[pos] = Some(local);
+        }
+        let values = written
+            .iter()
+            .enumerate()
+            .map(|(i, w)| match w {
+                Some(local) => take(b, *local),
+                None => {
+                    let place = Place {
+                        root: handle,
+                        proj: vec![Proj::TupleField(i)],
+                        ty: declared[i].1.clone(),
+                    };
+                    let use_ = if place.ty.is_scalar() {
+                        Use::Copy
+                    } else {
+                        Use::Clone
+                    };
+                    Expr {
+                        ty: place.ty.clone(),
+                        kind: ExprKind::Read(place, use_),
+                    }
+                }
+            })
+            .collect();
+        let fresh = Expr {
+            ty: ty.clone(),
+            kind: ExprKind::Block(ir::Block {
+                stmts,
+                tail: Some(Box::new(Expr {
+                    ty: ty.clone(),
+                    kind: ExprKind::Tuple(values),
+                })),
+            }),
+        };
+        let whole = Place {
+            root: handle,
+            proj: vec![],
+            ty: ty.clone(),
+        };
+        Ok(Expr {
+            ty: ty.clone(),
+            kind: ExprKind::Block(ir::Block {
+                stmts: vec![ir::Stmt::Let(Pat::Bind(handle), base)],
+                tail: Some(Box::new(Expr {
+                    ty,
+                    kind: ExprKind::Guard(ir::Resv::Read, whole, vec![], Box::new(fresh)),
+                })),
+            }),
+        })
+    }
+
     /// `{ ..base, f: v }`: the base, then each field assigned as written,
     /// which is Pilot's evaluation order.
     pub(super) fn record_update(
@@ -122,6 +200,9 @@ impl Lower<'_> {
         base: &ast::Expr,
         fields: &[ast::FieldInit],
     ) -> R<Expr> {
+        if let Ty::Object(_) = ty {
+            return self.object_update(b, ty, base, fields);
+        }
         if !matches!(ty, Ty::Record(_)) {
             return refuse(e.span, "updating this type");
         }
@@ -225,10 +306,15 @@ impl Lower<'_> {
         };
         let sig = self.tables.fn_sigs[&def].clone();
         let mut lowered = vec![];
+        let held = self.held.len();
         for (arg, (_, mode, pty)) in args.iter().zip(&sig.params) {
+            self.refuse_read_scoped(b, arg)?;
             let pty = self.ty(pty, arg.span)?;
-            lowered.push(self.argument(b, arg, &pty, hold_for(*mode, &pty))?);
+            let value = self.argument(b, arg, &pty, hold_for(*mode, &pty))?;
+            self.hold(b, &value, arg);
+            lowered.push(value);
         }
+        self.held.truncate(held);
         Ok(Expr {
             ty,
             kind: ExprKind::Call(index, lowered),
@@ -256,14 +342,23 @@ impl Lower<'_> {
         };
         let sig = self.tables.fn_sigs[&res.fn_def].clone();
         let mut lowered = vec![];
+        for operand in receiver.into_iter().chain(args) {
+            self.refuse_read_scoped(b, operand)?;
+        }
+        let held = self.held.len();
         if let (Some(receiver), Some(mode)) = (receiver, sig.self_mode) {
             let rty = self.node_ty(receiver.id, receiver.span)?;
-            lowered.push(self.argument(b, receiver, &rty, hold_for(mode, &rty))?);
+            let value = self.argument(b, receiver, &rty, hold_for(mode, &rty))?;
+            self.hold(b, &value, receiver);
+            lowered.push(value);
         }
         for (arg, (_, mode, pty)) in args.iter().zip(&sig.params) {
             let pty = self.ty(pty, arg.span)?;
-            lowered.push(self.argument(b, arg, &pty, hold_for(*mode, &pty))?);
+            let value = self.argument(b, arg, &pty, hold_for(*mode, &pty))?;
+            self.hold(b, &value, arg);
+            lowered.push(value);
         }
+        self.held.truncate(held);
         Ok(Expr {
             ty,
             kind: ExprKind::Call(index, lowered),
@@ -283,6 +378,31 @@ impl Lower<'_> {
         if let Some(variant) = self.variant_method(b, e, &ty, name, &operands)? {
             return Ok(variant);
         }
+        // `is_empty` is `len() == 0`.
+        if let Some(family) = name.strip_suffix(".is_empty") {
+            if matches!(family, "list" | "view" | "bytes" | "string") && operands.len() == 1 {
+                let len = match family {
+                    "string" => "string.byte_len".to_string(),
+                    _ => format!("{family}.len"),
+                };
+                let len = self.builtin(b, e, Ty::Int(IntKind::Size), &len, receiver, args)?;
+                let zero = Expr {
+                    ty: Ty::Int(IntKind::Size),
+                    kind: ExprKind::Int(0),
+                };
+                return Ok(Expr {
+                    ty,
+                    kind: ExprKind::Compare(ir::CmpOp::Eq, Box::new(len), Box::new(zero)),
+                });
+            }
+        }
+        if name == "bytes.view" && operands.len() == 1 {
+            let inner = self.reference(b, operands[0])?;
+            return Ok(Expr {
+                ty,
+                kind: ExprKind::ViewOf(Box::new(inner)),
+            });
+        }
         let int_op = name.strip_prefix("int.").and_then(ir::IntOp::from_name);
         let (op, holds): (Builtin, &[Hold]) = match name {
             _ if int_op.is_some() => {
@@ -291,7 +411,9 @@ impl Lower<'_> {
             }
             "list.empty" => (Builtin::ListEmpty, &[]),
             "list.push" => (Builtin::ListPush, &[Hold::MutRef, Hold::Owned]),
-            "list.len" | "view.len" => (Builtin::Len, &[Hold::Ref]),
+            "list.len" | "view.len" | "bytes.len" | "string.byte_len" => {
+                (Builtin::Len, &[Hold::Ref])
+            }
             "string.bytes" => (Builtin::StrBytes, &[Hold::Ref]),
             "bytes.to_list" => (Builtin::BytesToList, &[Hold::Ref]),
             "bytes.from_list" => (Builtin::BytesFromList, &[Hold::Owned]),
@@ -302,20 +424,25 @@ impl Lower<'_> {
             "console.print" => (Builtin::Print, &[Hold::Owned, Hold::Ref]),
             "int.to_string" => (Builtin::IntToString, &[Hold::Owned]),
             "string.concat" => (Builtin::StrConcat, &[Hold::Ref, Hold::Ref]),
+            "view.to_bytes" | "view.to_list" => (Builtin::ViewToList, &[Hold::Ref]),
             _ => return refuse(e.span, format!("the library function {name}")),
         };
         if operands.len() != holds.len() {
             return refuse(e.span, format!("{name} with these arguments"));
         }
         let mut lowered = vec![];
+        let held = self.held.len();
         for (operand, hold) in operands.into_iter().zip(holds) {
             let operand_ty = self.node_ty(operand.id, operand.span)?;
-            lowered.push(match hold {
+            let value = match hold {
                 // A view receiver is already a reference value.
                 Hold::Ref if matches!(operand_ty, Ty::View(_)) => self.expr(b, operand)?,
                 _ => self.argument(b, operand, &operand_ty, *hold)?,
-            });
+            };
+            self.hold(b, &value, operand);
+            lowered.push(value);
         }
+        self.held.truncate(held);
         Ok(Expr {
             ty,
             kind: ExprKind::Builtin(op, lowered),
