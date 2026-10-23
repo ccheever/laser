@@ -10,6 +10,8 @@ pub(crate) struct Output<'a> {
     writer: Option<&'a mut dyn Write>,
     application: Option<&'a mut dyn Write>,
     errors: Option<&'a mut dyn Write>,
+    summary_writer: Option<&'a mut dyn Write>,
+    summary: Option<String>,
     pub human: bool,
     records_to_stderr: bool,
     json_errors: bool,
@@ -21,10 +23,18 @@ impl<'a> Output<'a> {
             writer: Some(writer),
             application: None,
             errors: None,
+            summary_writer: None,
+            summary: None,
             human,
             records_to_stderr: false,
             json_errors: false,
             failed: false,
+        }
+    }
+    pub fn with_summary(writer: &'a mut dyn Write, errors: &'a mut dyn Write, human: bool) -> Self {
+        Self {
+            summary_writer: Some(errors),
+            ..Self::new(writer, human)
         }
     }
     pub fn for_run(
@@ -39,6 +49,8 @@ impl<'a> Output<'a> {
             writer: records,
             application: Some(application),
             errors: Some(errors),
+            summary_writer: None,
+            summary: None,
             human,
             records_to_stderr,
             json_errors,
@@ -68,9 +80,19 @@ impl<'a> Output<'a> {
         self.failed
     }
     pub fn flush(&mut self) {
-        for writer in [&mut self.writer, &mut self.application, &mut self.errors]
-            .into_iter()
-            .flatten()
+        if let Some(summary) = self.summary.take() {
+            if let Some(writer) = self.summary_writer.as_mut().or(self.errors.as_mut()) {
+                self.failed |= writeln!(writer, "{summary}").is_err();
+            }
+        }
+        for writer in [
+            &mut self.writer,
+            &mut self.application,
+            &mut self.errors,
+            &mut self.summary_writer,
+        ]
+        .into_iter()
+        .flatten()
         {
             self.failed |= writer.flush().is_err();
         }
@@ -81,6 +103,15 @@ impl<'a> Output<'a> {
         }
     }
     pub fn emit(&mut self, value: Json) {
+        let kind = value.get("kind").and_then(Json::as_str);
+        let command = value.get("command").and_then(Json::as_str);
+        if !self.human
+            && !self.records_to_stderr
+            && (kind == Some("summary") && matches!(command, Some("check" | "test"))
+                || kind == Some("run") && self.json_errors)
+        {
+            self.summary = Some(human_record(&value));
+        }
         if self.records_to_stderr {
             if let Some(writer) = &mut self.errors {
                 self.failed |= writeln!(
@@ -195,9 +226,13 @@ fn human_record(value: &Json) -> String {
             "{}: {} ({} identities assigned)",
             field("file"),
             if value.get("changed").and_then(Json::as_bool) == Some(true) {
-                "formatting differs"
+                if value.get("check").and_then(Json::as_bool) == Some(true) {
+                    "would format"
+                } else {
+                    "formatted"
+                }
             } else {
-                "formatted"
+                "unchanged"
             },
             value
                 .get("ids_assigned")

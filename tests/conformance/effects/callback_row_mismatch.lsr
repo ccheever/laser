@@ -1,0 +1,23 @@
+//! mode: check
+//! expect: error E_TYPE_MISMATCH
+//! expect: error E_TYPE_MISMATCH
+//! note: C12: report both effect differences; annotations cannot erase extra effects, and strict subsets are accepted.
+
+fn wants(f: fn() ! {io}) {}
+fn pure(f: fn() ! {}) {}
+fn wider(f: fn() ! {io, trap}) {}
+
+// Extra trap and missing io: widen the parameter, not the closure.
+fn both_directions() { wants(|| { assert false }) }
+// Extra trap only: an empty closure annotation cannot repair this.
+fn extra_only() { pure(|| { assert false }) }
+
+// Missing effects only are accepted by P4, with or without a type annotation.
+fn strict_subsets() {
+    wants(|| ())
+    let annotated: fn() ! {io} = || ()
+    wants(annotated)
+    wider(|| { assert false })
+    let annotated_trap: fn() ! {io, trap} = || { assert false }
+    wider(annotated_trap)
+}

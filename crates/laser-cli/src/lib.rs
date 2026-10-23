@@ -23,10 +23,16 @@ mod stub_bodies;
 mod test_support;
 #[path = "../why/mod.rs"]
 pub mod why;
-use std::io::{BufRead, Write};
+use std::io::{BufRead, IsTerminal, Write};
 
 pub fn run(args: &[String], stdin: &mut dyn BufRead, stdout: &mut dyn Write) -> i32 {
-    run_with_io(args, stdin, stdout, &mut std::io::stderr())
+    run_with_terminal_io(
+        args,
+        stdin,
+        stdout,
+        &mut std::io::stderr(),
+        std::io::stdout().is_terminal(),
+    )
 }
 
 /// Explicit streams let embedders preserve the same stdout contract as the executable.
@@ -36,12 +42,24 @@ pub fn run_with_io(
     stdout: &mut dyn Write,
     stderr: &mut dyn Write,
 ) -> i32 {
-    let human = args.iter().any(|a| a == "--human");
+    run_with_terminal_io(args, stdin, stdout, stderr, false)
+}
+
+fn run_with_terminal_io(
+    args: &[String],
+    stdin: &mut dyn BufRead,
+    stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
+    terminal: bool,
+) -> i32 {
+    let human =
+        !args.iter().any(|a| a == "--json") && (terminal || args.iter().any(|a| a == "--human"));
     let is_run = args
         .iter()
         .find(|a| !matches!(a.as_str(), "--human" | "--json"))
         .is_some_and(|a| a == "run");
     let parsed = args::parse(args);
+    let is_run = is_run && !matches!(&parsed, Ok(args::Command::Help(_)));
     let mut records = match &parsed {
         Ok(args::Command::Run(source, _, Some(path))) if path != "/dev/stderr" => {
             match open_records(source, path) {
@@ -66,7 +84,7 @@ pub fn run_with_io(
             args.iter().any(|a| a == "--json"),
         )
     } else {
-        output::Output::new(stdout, human)
+        output::Output::with_summary(stdout, stderr, human)
     };
     let result = parsed.and_then(|command| commands::execute(command, stdin, &mut out));
     let code = match result {

@@ -1,6 +1,6 @@
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Command {
-    Help,
+    Help(Option<String>),
     Version,
     Check(Vec<String>),
     CheckStubBodies(String),
@@ -16,7 +16,15 @@ pub(crate) enum Command {
     Session,
     Fixtures(Option<String>),
 }
-pub(crate) const HELP: &str = "laser check <paths>\nlaser check --stub-bodies <file.lsr>\nlaser run <path> [--target pilot] [--records <path>]\nlaser test <path> [filter] [--target pilot|native] [--emitter c|rust]\nlaser build <path> --target native [--emitter c|rust] [--out <dir>]\nlaser fmt <paths> [--check]\nlaser fmt --package <file.lsr>\nlaser why <CODE>\nlaser query <symbols|type|effects|capabilities|storage|access> <subject>\nlaser query <interface|expand> <item-id|file:name>\nlaser query context <item-id|file:name> [--budget <tokens>]\nlaser query divergences\nlaser pilot --session\nlaser --version\nlaser --help\nAdd --human for prose; run defaults to human stderr diagnostics (--json for JSON); run reserves stdout for the program; other commands default to JSON lines.";
+pub(crate) const HELP: &str = "laser check <paths>\nlaser check --stub-bodies <file.lsr>\nlaser run <path> [--target pilot] [--records <path>]\nlaser test <path> [filter] [--target pilot|native] [--emitter c|rust]\nlaser build <path> --target native [--emitter c|rust] [--out <dir>]\nlaser fmt <paths> [--check]\nlaser fmt --package <file.lsr>\nlaser why <CODE>\nlaser query <symbols|type|effects|capabilities|storage|access> <subject>\nlaser query <interface|expand> <item-id|file:name>\nlaser query context <item-id|file:name> [--budget <tokens>]\nlaser query divergences\nlaser pilot --session\nlaser --version\nlaser --help\nOutput defaults to prose on a terminal and JSON lines in a pipe; --json overrides --human. JSON check/test reports end with a human summary on stderr. Run reserves stdout for the program; --json selects JSON stderr diagnostics.";
+pub(crate) fn command_help(command: &str) -> Option<String> {
+    let prefix = format!("laser {command} ");
+    let lines = HELP
+        .lines()
+        .filter(|line| line.starts_with(&prefix))
+        .collect::<Vec<_>>();
+    (!lines.is_empty()).then(|| lines.join("\n"))
+}
 pub(crate) fn parse(args: &[String]) -> Result<Command, String> {
     let args = args
         .iter()
@@ -28,8 +36,11 @@ pub(crate) fn parse(args: &[String]) -> Result<Command, String> {
     };
     let usage = || format!("invalid arguments for `{name}`; use laser --help");
     let path = |s: &&str| !s.starts_with('-');
+    if rest.contains(&"--help") && command_help(name).is_some() {
+        return Ok(Command::Help(Some(name.to_string())));
+    }
     Ok(match (*name, rest) {
-        ("--help" | "help", []) => Command::Help,
+        ("--help" | "help", []) => Command::Help(None),
         ("--version", []) => Command::Version,
         ("check", ["--stub-bodies", file] | [file, "--stub-bodies"]) if !file.starts_with('-') => {
             Command::CheckStubBodies(file.to_string())

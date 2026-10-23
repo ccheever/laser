@@ -7,6 +7,7 @@ pub(crate) fn check(c: &mut Compilation, keep: FileId) -> Result<(), String> {
     let tables =
         laser_sema::check_package_with_stubs(&c.files, keep, &c.module_paths, &mut diagnostics);
     diagnostics.sort();
+    crate::commands::suppress_parse_cascades(&mut c.parse_diags, &mut diagnostics);
     c.check_diags = diagnostics;
     c.tables = Some(tables);
     Ok(())

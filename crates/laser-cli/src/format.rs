@@ -55,6 +55,7 @@ pub(crate) fn execute(paths: &[String], check: bool, out: &mut Output<'_>) -> Re
         let mut r = record("fmt", &c.inputs.revision);
         r.set("file", source.path.as_str());
         r.set("changed", changed);
+        r.set("check", check);
         r.set("ids_assigned", count);
         out.emit(r);
     }

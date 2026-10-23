@@ -417,7 +417,9 @@ impl<'a> Checker<'a> {
         };
         let expected = self.show(&b);
         let found = self.show(&a);
-        let message = if expected == found {
+        let message = if let Some(hint) = self.effect_row_mismatch(&a, &b) {
+            format!("expected {expected}, found {found}; {hint}")
+        } else if expected == found {
             format!(
                 "incompatible types named {expected}; their declarations or type structure differ"
             )
@@ -426,6 +428,95 @@ impl<'a> Checker<'a> {
         };
         self.error(code, span, message);
         Ty::Error
+    }
+    fn effect_row_mismatch(&mut self, got: &Ty, want: &Ty) -> Option<String> {
+        let (
+            Ty::Fn {
+                effects: actual, ..
+            },
+            Ty::Fn {
+                effects: expected,
+                uses,
+                ..
+            },
+        ) = (got, want)
+        else {
+            return None;
+        };
+        if actual == expected {
+            return None;
+        }
+        // Isolate the effect row. A closure's authority is still unresolved
+        // here, so an unresolved `uses` takes the expected one; a resolved
+        // authority that differs is a mismatch of its own, never reported as
+        // an effect-row difference.
+        let mut same_row = got.clone();
+        if let Ty::Fn {
+            effects,
+            uses: authority,
+            ..
+        } = &mut same_row
+        {
+            *effects = expected.clone();
+            match authority {
+                None => *authority = uses.clone(),
+                Some(_) if authority != uses => return None,
+                Some(_) => {}
+            }
+        }
+        if !self.infer.can_unify(&same_row, want) {
+            return None;
+        }
+        let names = |row: &EffectSet| {
+            row.effects
+                .iter()
+                .map(|e| e.name().to_string())
+                .chain(row.vars.iter().map(|d| self.tables.def(*d).name.clone()))
+                .collect::<Vec<_>>()
+        };
+        let widened = names(&actual.union(expected));
+        let actual = names(actual);
+        let expected = names(expected);
+        let extra = actual
+            .iter()
+            .filter(|e| !expected.contains(e))
+            .cloned()
+            .collect::<Vec<_>>();
+        let missing = expected
+            .iter()
+            .filter(|e| !actual.contains(e))
+            .cloned()
+            .collect::<Vec<_>>();
+        let mut differences = Vec::new();
+        if !extra.is_empty() {
+            differences.push(format!(
+                "extra effects in found row: {{{}}}",
+                extra.join(", ")
+            ));
+        }
+        if !missing.is_empty() {
+            differences.push(format!(
+                "missing effects in found row: {{{}}}",
+                missing.join(", ")
+            ));
+        }
+        // An annotation can widen a closure's row, but cannot erase body effects.
+        let repair = if extra.is_empty() {
+            format!(
+                "annotate the closure's type with `! {{{}}}`",
+                expected.join(", ")
+            )
+        } else {
+            format!(
+                "remove or handle {{{}}} in the closure, or widen the expected type's effect row to `! {{{}}}`",
+                extra.join(", "),
+                widened.join(", ")
+            )
+        };
+        Some(format!(
+            "function types differ only in their effect rows ({}); {repair}",
+            differences.join("; ")
+        ))
     }
     pub fn join_types(&mut self, a: &Ty, b: &Ty, span: Span) -> Ty {
         if let Some(joined) = self.infer.join(a, b) {
