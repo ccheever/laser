@@ -1,19 +1,19 @@
 // Generated from fixtures/withheld/*.json by the maintainers. Do not edit.
 
 test "e09_reserved_value" {
-  assert dump("fn f(a: number): number = when + 1\n") == "{\"error\":\"syntax-keyword-as-value\",\"message\":\"\`when\` is reserved in Contract (it shapes an expression), so it is not a value\",\"line\":1,\"col\":27}"
+  assert dump("fn f(a: number): number = when + 1\n") == "{\"error\":\"syntax-keyword-as-value\",\"message\":\"`when` is reserved in Contract (it shapes an expression), so it is not a value\",\"line\":1,\"col\":27}"
 }
 
 test "e13_list_missing_comma" {
-  assert dump("fn f(a: number): number[] = [1 2]\n") == "{\"error\":\"syntax-expected\",\"message\":\"expected \`,\` or \`]\` in a list, found number 2\",\"line\":1,\"col\":32}"
+  assert dump("fn f(a: number): number[] = [1 2]\n") == "{\"error\":\"syntax-expected\",\"message\":\"expected `,` or `]` in a list, found number 2\",\"line\":1,\"col\":32}"
 }
 
 test "e17_depth" {
-  assert dump("fn f(a: number): number = a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a\n") == "{\"error\":\"syntax-expression-depth\",\"message\":\"this expression is more than 100 operations deep: split it into \`derive\`s\",\"line\":1,\"col\":27}"
+  assert dump("fn f(a: number): number = a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a + a\n") == "{\"error\":\"syntax-expression-depth\",\"message\":\"this expression is more than 100 operations deep: split it into `derive`s\",\"line\":1,\"col\":27}"
 }
 
 test "e19_missing_ret" {
-  assert dump("fn f(a: number) = a\n") == "{\"error\":\"syntax-expected\",\"message\":\"expected \`:\`, found \`=\`\",\"line\":1,\"col\":17}"
+  assert dump("fn f(a: number) = a\n") == "{\"error\":\"syntax-expected\",\"message\":\"expected `:`, found `=`\",\"line\":1,\"col\":17}"
 }
 
 test "p13_nested_parens" {
@@ -25,7 +25,7 @@ test "p17_shadowing" {
 }
 
 test "p19_template_escapes" {
-  assert dump("fn f(a: number): text = \`a\\\$b \\\` c \\n \${a}\\\\\${a}\`\n") == "{\"fn\":\"f\",\"params\":[{\"name\":\"a\",\"type\":\"number\",\"line\":1,\"col\":6,\"end_col\":7}],\"ret\":\"text\",\"body\":{\"k\":\"template\",\"parts\":[{\"text\":\"a\$b \` c \\n \"},{\"expr\":{\"k\":\"ident\",\"name\":\"a\",\"line\":1,\"col\":41,\"end_col\":42}},{\"text\":\"\\\\\"},{\"expr\":{\"k\":\"ident\",\"name\":\"a\",\"line\":1,\"col\":47,\"end_col\":48}}],\"line\":1,\"col\":25,\"end_col\":50},\"resolve\":[{\"name\":\"a\",\"line\":1,\"col\":41,\"end_col\":42,\"to\":{\"line\":1,\"col\":6,\"end_col\":7}},{\"name\":\"a\",\"line\":1,\"col\":47,\"end_col\":48,\"to\":{\"line\":1,\"col\":6,\"end_col\":7}}]}"
+  assert dump("fn f(a: number): text = `a\\$b \\` c \\n ${a}\\\\${a}`\n") == "{\"fn\":\"f\",\"params\":[{\"name\":\"a\",\"type\":\"number\",\"line\":1,\"col\":6,\"end_col\":7}],\"ret\":\"text\",\"body\":{\"k\":\"template\",\"parts\":[{\"text\":\"a$b ` c \\n \"},{\"expr\":{\"k\":\"ident\",\"name\":\"a\",\"line\":1,\"col\":41,\"end_col\":42}},{\"text\":\"\\\\\"},{\"expr\":{\"k\":\"ident\",\"name\":\"a\",\"line\":1,\"col\":47,\"end_col\":48}}],\"line\":1,\"col\":25,\"end_col\":50},\"resolve\":[{\"name\":\"a\",\"line\":1,\"col\":41,\"end_col\":42,\"to\":{\"line\":1,\"col\":6,\"end_col\":7}},{\"name\":\"a\",\"line\":1,\"col\":47,\"end_col\":48,\"to\":{\"line\":1,\"col\":6,\"end_col\":7}}]}"
 }
 
 test "p22_precedence_mix" {
@@ -37,5 +37,5 @@ test "p27_deep_nest" {
 }
 
 test "p29_template_only_text" {
-  assert dump("fn f(a: number): text = \`plain text with no holes\`\n") == "{\"fn\":\"f\",\"params\":[{\"name\":\"a\",\"type\":\"number\",\"line\":1,\"col\":6,\"end_col\":7}],\"ret\":\"text\",\"body\":{\"k\":\"template\",\"parts\":[{\"text\":\"plain text with no holes\"}],\"line\":1,\"col\":25,\"end_col\":51},\"resolve\":[]}"
+  assert dump("fn f(a: number): text = `plain text with no holes`\n") == "{\"fn\":\"f\",\"params\":[{\"name\":\"a\",\"type\":\"number\",\"line\":1,\"col\":6,\"end_col\":7}],\"ret\":\"text\",\"body\":{\"k\":\"template\",\"parts\":[{\"text\":\"plain text with no holes\"}],\"line\":1,\"col\":25,\"end_col\":51},\"resolve\":[]}"
 }

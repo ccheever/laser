@@ -1,63 +1,63 @@
 // Generated from fixtures/public/*.json by the maintainers. Do not edit.
 
 test "e01_nullish" {
-  assert dump("fn f(o: option<number>): number = o ?? 3\n") == "{\"error\":\"syntax-refused-idiom\",\"message\":\"Contract has no \`??\`: absence is an option, so \`x ?? d\` is \`match x { case some(v) => v, case none => d }\` and \`x?.f\` is \`match x { case some(v) => some(v.f), case none => none }\`\",\"line\":1,\"col\":38}"
+  assert dump("fn f(o: option<number>): number = o ?? 3\n") == "{\"error\":\"syntax-refused-idiom\",\"message\":\"Contract has no `??`: absence is an option, so `x ?? d` is `match x { case some(v) => v, case none => d }` and `x?.f` is `match x { case some(v) => some(v.f), case none => none }`\",\"line\":1,\"col\":38}"
 }
 
 test "e02_optional_chain" {
-  assert dump("fn f(o: option<number>): number = o?.x\n") == "{\"error\":\"syntax-refused-idiom\",\"message\":\"Contract has no \`?.\`: absence is an option, so \`x ?? d\` is \`match x { case some(v) => v, case none => d }\` and \`x?.f\` is \`match x { case some(v) => some(v.f), case none => none }\`\",\"line\":1,\"col\":37}"
+  assert dump("fn f(o: option<number>): number = o?.x\n") == "{\"error\":\"syntax-refused-idiom\",\"message\":\"Contract has no `?.`: absence is an option, so `x ?? d` is `match x { case some(v) => v, case none => d }` and `x?.f` is `match x { case some(v) => some(v.f), case none => none }`\",\"line\":1,\"col\":37}"
 }
 
 test "e03_triple_eq" {
-  assert dump("fn f(a: number): boolean = a === 3\n") == "{\"error\":\"syntax-refused-idiom\",\"message\":\"Contract has no \`===\`: write \`==\`, which compares lists and records by value\",\"line\":1,\"col\":32}"
+  assert dump("fn f(a: number): boolean = a === 3\n") == "{\"error\":\"syntax-refused-idiom\",\"message\":\"Contract has no `===`: write `==`, which compares lists and records by value\",\"line\":1,\"col\":32}"
 }
 
 test "e04_index" {
-  assert dump("fn f(xs: number[]): number = xs[0]\n") == "{\"error\":\"syntax-refused-idiom\",\"message\":\"Contract has no \`xs[i]\`: write \`xs.at(i)\`, an option (\`none\` past the end; a negative index counts from the end, unlike \`xs[i]\`); for text, \`s.slice(i, i + 1)\`\",\"line\":1,\"col\":32}"
+  assert dump("fn f(xs: number[]): number = xs[0]\n") == "{\"error\":\"syntax-refused-idiom\",\"message\":\"Contract has no `xs[i]`: write `xs.at(i)`, an option (`none` past the end; a negative index counts from the end, unlike `xs[i]`); for text, `s.slice(i, i + 1)`\",\"line\":1,\"col\":32}"
 }
 
 test "e05_spread" {
-  assert dump("fn f(xs: number[]): number[] = [...xs, 1]\n") == "{\"error\":\"syntax-refused-idiom\",\"message\":\"Contract has no spread: write \`xs.concat([x])\` for \`[...xs, x]\`\",\"line\":1,\"col\":33}"
+  assert dump("fn f(xs: number[]): number[] = [...xs, 1]\n") == "{\"error\":\"syntax-refused-idiom\",\"message\":\"Contract has no spread: write `xs.concat([x])` for `[...xs, x]`\",\"line\":1,\"col\":33}"
 }
 
 test "e06_some_two_args" {
-  assert dump("fn f(a: number): option<number> = some(a, 2)\n") == "{\"error\":\"syntax-refused-idiom\",\"message\":\"\`some(x)\` makes an option; \`some\` is refused (LLP 1017.003: lists have \`map\`, \`filter\`, \`join\`, \`concat\`, \`slice\`, \`includes\` and \`indexOf\`): write \`xs.map(x => …).includes(true)\`, or compute it in the data source and hand the view the result\",\"line\":1,\"col\":41}"
+  assert dump("fn f(a: number): option<number> = some(a, 2)\n") == "{\"error\":\"syntax-refused-idiom\",\"message\":\"`some(x)` makes an option; `some` is refused (LLP 1017.003: lists have `map`, `filter`, `join`, `concat`, `slice`, `includes` and `indexOf`): write `xs.map(x => …).includes(true)`, or compute it in the data source and hand the view the result\",\"line\":1,\"col\":41}"
 }
 
 test "e07_unknown_method" {
-  assert dump("fn f(s: text): text = s.frobnicate()\n") == "{\"error\":\"syntax-method-call\",\"message\":\"\`.frobnicate(…)\` is a method call: \`.\` reads a record's field, and \`frobnicate\` is not one of the methods Contract has (\`contract vocab frobnicate\` says what is)\",\"line\":1,\"col\":25}"
+  assert dump("fn f(s: text): text = s.frobnicate()\n") == "{\"error\":\"syntax-method-call\",\"message\":\"`.frobnicate(…)` is a method call: `.` reads a record's field, and `frobnicate` is not one of the methods Contract has (`contract vocab frobnicate` says what is)\",\"line\":1,\"col\":25}"
 }
 
 test "e08_method_as_fn" {
-  assert dump("fn f(s: text): text = trim(s)\n") == "{\"error\":\"syntax-method-form\",\"message\":\"write \`s.trim()\`: \`trim\` is called on its value, as the web's method is\",\"line\":1,\"col\":23}"
+  assert dump("fn f(s: text): text = trim(s)\n") == "{\"error\":\"syntax-method-form\",\"message\":\"write `s.trim()`: `trim` is called on its value, as the web's method is\",\"line\":1,\"col\":23}"
 }
 
 test "e10_keyword_call" {
-  assert dump("fn f(a: number): number = true(1)\n") == "{\"error\":\"syntax-keyword-as-value\",\"message\":\"\`true\` is reserved in Contract (it is a literal), so it names no shape or function\",\"line\":1,\"col\":27}"
+  assert dump("fn f(a: number): number = true(1)\n") == "{\"error\":\"syntax-keyword-as-value\",\"message\":\"`true` is reserved in Contract (it is a literal), so it names no shape or function\",\"line\":1,\"col\":27}"
 }
 
 test "e11_brace_expr" {
-  assert dump("fn f(a: number): number = {a}\n") == "{\"error\":\"syntax-expected-expression\",\"message\":\"expected an expression, found \`{\`; Contract has no \`{…}\`: a handler names an action (\`press=add\`, \`press=add(item)\`) and a value is written directly (\`width=10\`)\",\"line\":1,\"col\":27}"
+  assert dump("fn f(a: number): number = {a}\n") == "{\"error\":\"syntax-expected-expression\",\"message\":\"expected an expression, found `{`; Contract has no `{…}`: a handler names an action (`press=add`, `press=add(item)`) and a value is written directly (`width=10`)\",\"line\":1,\"col\":27}"
 }
 
 test "e12_ternary_colon_next_line" {
-  assert dump("fn f(a: number): text = a > 0 ? \"x\"\n  : \"y\"\n") == "{\"error\":\"syntax-expected\",\"message\":\"the ternary's \`:\` is on the next line, and a line ends an expression outside brackets: wrap the whole ternary in parentheses, as in \`let label = (done\\n      ? \\\"Done\\\"\\n      : \\\"Open\\\")\`\",\"line\":1,\"col\":36}"
+  assert dump("fn f(a: number): text = a > 0 ? \"x\"\n  : \"y\"\n") == "{\"error\":\"syntax-expected\",\"message\":\"the ternary's `:` is on the next line, and a line ends an expression outside brackets: wrap the whole ternary in parentheses, as in `let label = (done\\n      ? \\\"Done\\\"\\n      : \\\"Open\\\")`\",\"line\":1,\"col\":36}"
 }
 
 test "e14_unterminated_template_expr" {
-  assert dump("fn f(a: number): text = \`x \${a\`\n") == "{\"error\":\"syntax-unterminated-template\",\"message\":\"template string never closes\",\"line\":1,\"col\":25}"
+  assert dump("fn f(a: number): text = `x ${a`\n") == "{\"error\":\"syntax-unterminated-template\",\"message\":\"template string never closes\",\"line\":1,\"col\":25}"
 }
 
 test "e15_bad_escape_in_template" {
-  assert dump("fn f(a: number): text = \`x \\q y\`\n") == "{\"error\":\"syntax-bad-escape\",\"message\":\"unknown escape \`\\\\q\`; a string accepts \\\\n \\\\t \\\\\\\" \\\\\\\\ \\\\\` \\\\\$\",\"line\":1,\"col\":28}"
+  assert dump("fn f(a: number): text = `x \\q y`\n") == "{\"error\":\"syntax-bad-escape\",\"message\":\"unknown escape `\\\\q`; a string accepts \\\\n \\\\t \\\\\\\" \\\\\\\\ \\\\` \\\\$\",\"line\":1,\"col\":28}"
 }
 
 test "e18_dup_param" {
-  assert dump("fn f(a: number, a: number): number = a\n") == "{\"error\":\"syntax-duplicate-declaration\",\"message\":\"function parameter \`a\` is declared twice; first declared at 1:6\",\"line\":1,\"col\":17}"
+  assert dump("fn f(a: number, a: number): number = a\n") == "{\"error\":\"syntax-duplicate-declaration\",\"message\":\"function parameter `a` is declared twice; first declared at 1:6\",\"line\":1,\"col\":17}"
 }
 
 test "e20_expected_expression" {
-  assert dump("fn f(a: number): number = a + )\n") == "{\"error\":\"syntax-expected-expression\",\"message\":\"expected an expression, found \`)\`\",\"line\":1,\"col\":31}"
+  assert dump("fn f(a: number): number = a + )\n") == "{\"error\":\"syntax-expected-expression\",\"message\":\"expected an expression, found `)`\",\"line\":1,\"col\":31}"
 }
 
 test "p01_arith" {
@@ -77,7 +77,7 @@ test "p04_ternary" {
 }
 
 test "p05_strings_templates" {
-  assert dump("fn f(name: text, n: number): text = \`hi \${name}! you have \${n + 1} items, \"quoted\" and \${\`nested \${n}\`}\` \n") == "{\"fn\":\"f\",\"params\":[{\"name\":\"name\",\"type\":\"text\",\"line\":1,\"col\":6,\"end_col\":10},{\"name\":\"n\",\"type\":\"number\",\"line\":1,\"col\":18,\"end_col\":19}],\"ret\":\"text\",\"body\":{\"k\":\"template\",\"parts\":[{\"text\":\"hi \"},{\"expr\":{\"k\":\"ident\",\"name\":\"name\",\"line\":1,\"col\":43,\"end_col\":47}},{\"text\":\"! you have \"},{\"expr\":{\"k\":\"binary\",\"op\":\"+\",\"l\":{\"k\":\"ident\",\"name\":\"n\",\"line\":1,\"col\":61,\"end_col\":62},\"r\":{\"k\":\"number\",\"v\":1,\"line\":1,\"col\":65,\"end_col\":66},\"line\":1,\"col\":61,\"end_col\":62}},{\"text\":\" items, \\\"quoted\\\" and \"},{\"expr\":{\"k\":\"template\",\"parts\":[{\"text\":\"nested \"},{\"expr\":{\"k\":\"ident\",\"name\":\"n\",\"line\":1,\"col\":100,\"end_col\":101}}],\"line\":1,\"col\":90,\"end_col\":103}}],\"line\":1,\"col\":37,\"end_col\":105},\"resolve\":[{\"name\":\"name\",\"line\":1,\"col\":43,\"end_col\":47,\"to\":{\"line\":1,\"col\":6,\"end_col\":10}},{\"name\":\"n\",\"line\":1,\"col\":61,\"end_col\":62,\"to\":{\"line\":1,\"col\":18,\"end_col\":19}},{\"name\":\"n\",\"line\":1,\"col\":100,\"end_col\":101,\"to\":{\"line\":1,\"col\":18,\"end_col\":19}}]}"
+  assert dump("fn f(name: text, n: number): text = `hi ${name}! you have ${n + 1} items, \"quoted\" and ${`nested ${n}`}` \n") == "{\"fn\":\"f\",\"params\":[{\"name\":\"name\",\"type\":\"text\",\"line\":1,\"col\":6,\"end_col\":10},{\"name\":\"n\",\"type\":\"number\",\"line\":1,\"col\":18,\"end_col\":19}],\"ret\":\"text\",\"body\":{\"k\":\"template\",\"parts\":[{\"text\":\"hi \"},{\"expr\":{\"k\":\"ident\",\"name\":\"name\",\"line\":1,\"col\":43,\"end_col\":47}},{\"text\":\"! you have \"},{\"expr\":{\"k\":\"binary\",\"op\":\"+\",\"l\":{\"k\":\"ident\",\"name\":\"n\",\"line\":1,\"col\":61,\"end_col\":62},\"r\":{\"k\":\"number\",\"v\":1,\"line\":1,\"col\":65,\"end_col\":66},\"line\":1,\"col\":61,\"end_col\":62}},{\"text\":\" items, \\\"quoted\\\" and \"},{\"expr\":{\"k\":\"template\",\"parts\":[{\"text\":\"nested \"},{\"expr\":{\"k\":\"ident\",\"name\":\"n\",\"line\":1,\"col\":100,\"end_col\":101}}],\"line\":1,\"col\":90,\"end_col\":103}}],\"line\":1,\"col\":37,\"end_col\":105},\"resolve\":[{\"name\":\"name\",\"line\":1,\"col\":43,\"end_col\":47,\"to\":{\"line\":1,\"col\":6,\"end_col\":10}},{\"name\":\"n\",\"line\":1,\"col\":61,\"end_col\":62,\"to\":{\"line\":1,\"col\":18,\"end_col\":19}},{\"name\":\"n\",\"line\":1,\"col\":100,\"end_col\":101,\"to\":{\"line\":1,\"col\":18,\"end_col\":19}}]}"
 }
 
 test "p06_list_some_none" {
