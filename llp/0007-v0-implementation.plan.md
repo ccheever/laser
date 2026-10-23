@@ -1026,6 +1026,141 @@ was made. `npm run check` passed with that index in 17.17 s (124 LLP
 documents, 0 reference/metadata errors, all cap and issue checks passed).
 
 
+### Checked assignment places — 2026-10-23
+
+[observed] Retrospective 2 adopted D1's checked-place order two seats to one
+([Astra](reviews/0008-retro-02.astra.md),
+[Grok](reviews/0008-retro-02.grok.md),
+[Fable](reviews/0008-retro-02.fable.md)); the panel decision and the
+orchestrator's disposition are in
+[LLP 0008](0008-improvement-loop.rfc.md#retrospective-2--2026-10-23-the-matched-native-comparison-read-by-the-panel).
+[confirmed] ccheever, 2026-10-23, assigned this lane to implement the adopted
+contract in Pilot and both native emitters, preserving reservation, cleanup,
+and trace behavior outside this ordering case.
+
+| P | Decision |
+|---|---|
+| P59 | [observed] Adopt the retrospective 2 majority's contract: evaluate the base and each index once in written order; validate the indexed/projected destination and establish its applicable reservation; evaluate the RHS; store. The same place rule covers plain and compound assignment, nested record/list projections, and assignment through an object handle. Each `inout` place is validated at its position among arguments. Compound assignment reads the old value before the RHS. An invalid destination therefore wins over a faulting RHS. Fable dissented: under value semantics an indexed assignment is a functional update that cannot run before the value exists, so bounds validation belongs to the final store; the majority's rule needs a hoisted check in both native targets. |
+
+[inferred] A validation-only heap traversal implements the chosen order in
+Pilot without cloning the old aggregate or reading moved siblings. Existing
+write reservation checks still precede that traversal and are repeated at
+the store. The native IR captures a compound assignment's old scalar in a
+local after validation; both emitters reuse the target's saved indices for
+that read and the final store. Native lowering keeps its explicit
+`E_UNSUPPORTED` refusals for unstable object handles and complex indexing
+across them, whose destination cannot be retained faithfully.
+
+[observed] The original six fixtures in `tests/conformance/evaluation/` pin
+effectful index/value order, invalid plain assignment, `inout` before/after
+a faulting value, invalid compound assignment, and `rows[i].cells[j]` with
+invalid `i`.
+The round 2 fixtures `nested_assignment_final_bounds`,
+`object_assignment_bounds`, and `object_compound_bounds` add record-level
+coverage of the final-index validation, including object-handle targets.
+`tests/native/assignment_order.lsr` checks these cases against Pilot in C
+and Rust, plus successful nested stores. `semantics/DIVERGENCES.md` preserves
+D1's original observation and records this disposition; no Lean source
+changes are needed.
+
+[observed] In the initial P59 validation, all 11 new native lockstep verdicts
+agreed under Pilot, C, and Rust: three pass, seven trap `E_INDEX_OUT_OF_RANGE`, and one traps
+`E_DIVIDE_BY_ZERO`. The existing native lockstep suite also passes, including
+the explicit unsupported receiver/handle cases. All five example packages
+pass; their 856 structured records are unchanged after removing revision
+and timing fields. Replaying all 165 existing conformance/subscription-negative
+fixtures against the saved before binary changes no records, exit codes,
+or application output. The six new expected-record files add 165 records;
+no existing golden was edited.
+
+[observed] Round 2 attaches the assignment target's span to place-formation,
+validation, compound-read, and store traps. The statement fallback did not
+run because `?` inside the statement match returns from `stmt` before its
+trailing `map_err`. Only the trap site and terminal span change in the three
+original bounds goldens; index-expression traps keep their own sites.
+Pilot runtime tests additionally exercise reinitializing a moved `xs[0]`,
+a compound read from a moved leaf, and a store invalidated by its RHS.
+
+[observed] Review C's three concrete programs agree before and after this
+round under Pilot, C, and Rust. `assignment_moved_leaf` is rejected with
+`E_MOVE_OUT_OF_PLACE`: a non-copyable indexed field cannot be moved out.
+`assignment_moved_base` traps `E_DIVIDE_BY_ZERO`: its record contains only
+copyable fields, so binding `c` copies `b`. `assignment_call_rhs` traps
+`E_INDEX_OUT_OF_RANGE` before calling `boom`: lowering the RHS builds an
+expression and allocates locals, rather than spilling statements before the
+assignment's probe. These programs now have conformance records. The two
+executable cases and a compound variant of the faulting-call case also join
+the native lockstep fixture (14 tests: three pass, nine bounds traps, two
+division traps). The rejected program has a CLI test comparing the diagnostic
+under all three target modes, since an invalid program cannot enter the
+executable native lockstep harness. No native lowering change was needed.
+
+[observed] Round 2's five example packages have unchanged exit codes,
+application output, and 1,014 structured records (85 check, 856 test, 73 run),
+after excluding revision and timing fields. The subscription comparison
+uses its top-level package files, excluding the independent negative cases.
+
+[observed] The before/after `scripts/verify-corpus.sh` counts are respectively
+21/26 embedded, 145/146 refused, 18/24 equal (60/68 tests), 1/0 divergent,
+2/2 unknown, 0/0 errors. The only existing case whose verdict changes is
+`semantics/corpus/evaluation_order.lsr`: divergent to equal on both tests.
+Five new fixtures embed; the nested `Row` fixture is outside stage 0.
+The Lean model hash is unchanged. Both script runs exit 1 because of the
+existing `finite_frame_budget.lsr` and `frame_budget.lsr` unknowns.
+
+[observed] Round 2's corpus run reports 27 embedded, 151 refused, 25 equal
+(69 tests), zero divergent, two unknown, and zero errors. The faulting-call
+fixture adds one embedded/equal case; the other five new fixtures are
+refused. The same two frame-budget unknowns account for exit 1.
+
+[observed] The real Git index is outside this worktree's writable sandbox.
+New files remain untracked there; the repository check uses a disposable
+index/object directory under `target/p59-round2/` that includes them.
+No commit was made.
+
+[observed] Round 3 moves statement dispatch into `stmt_inner`, so every
+early return and `?` passes through `stmt`'s empty-span fallback. Compound
+arithmetic now gets the statement span, matching native lowering. Assignment
+reservation failures get the target span; direct view backing formation and
+reads get the initializer span; call-argument place formation and reads get
+the argument span. Existing expression spans and the P59 evaluation order
+are preserved. Whole-local assignment still skips projected-place validation
+so a moved local can be reinitialized.
+
+[observed] `evaluation/compound_divide_by_zero` pins `E_DIVIDE_BY_ZERO` at
+`[8,3]–[8,16]` (the before binary reported `[1,1]–[1,1]`); its concrete program
+also joins `tests/native/assignment_order.lsr`. The exact missing-row view
+program in review is rejected by the checker with `E_TYPE_MISMATCH`:
+`List<i53>` does not implicitly become `[]i53` in a local binding.
+`evaluation/view_missing_row` pins that diagnostic at `[9,21]`.
+The Pilot test `direct_view_binding_place_faults_have_the_initializer_span`
+replays this fixture without checker tables, plus a direct indexed backing
+read, and checks `E_INDEX_OUT_OF_RANGE` at each initializer.
+
+[observed] Comparing all 120 pre-existing runtime golden files changes only
+the trap site and terminal span in these seven files; all other record fields
+are preserved. Coordinates are one-based line and column pairs:
+
+| Golden under `tests/conformance/` | Before | After |
+|---|---|---|
+| `evaluation/inout_before_value` | `[10,3]–[10,25]` | `[10,9]–[10,14]` |
+| `forms/record_update` | `[36,34]–[36,47]` | `[24,3]–[24,12]` |
+| `read/alias_write` | `[19,3]–[19,22]` | `[13,3]–[13,10]` |
+| `read/listener_write` | `[19,20]–[22,4]` | `[21,5]–[21,12]` |
+| `semantics/bounds` | `[17,3]–[17,16]` | `[17,10]–[17,15]` |
+| `views/result_alias_write` | `[1,1]–[1,1]` | `[28,3]–[28,24]` |
+| `views/result_return_delivery` | `[35,52]–[38,4]` | `[37,5]–[37,26]` |
+
+[observed] Round 3's workspace build and tests pass, including conformance,
+the view-binding span regression, and native Pilot/C/Rust verdict comparison.
+The repository gate inspects all new files through a disposable index under
+`target/p59-round3/`; its Git wrapper excludes the cap regressions' temporary
+repositories from that index. Budgets (686 source files), all 22 cap
+regressions, issue formatting, and standalone reference/metadata validation
+pass individually. The combined gate exceeds 60 seconds under concurrent
+native-test load while starting its reference check. After native testing
+finishes, the final combined gate passes in 47.60 seconds. No commit was made.
+
 ## What this displaces and unblocks
 
 [inferred] This moves "a compiler, runtime, or backend" and "claims that

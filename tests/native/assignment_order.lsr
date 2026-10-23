@@ -1,0 +1,127 @@
+// Lockstep: P59 checked assignment places; expected faults are also pinned in conformance.
+
+fn mark(inout log: List<i53>, n: i53) -> size {
+  log.push(n)
+  0
+}
+
+fn value(inout log: List<i53>) -> i53 {
+  log.push(2)
+  7
+}
+
+test "index before value exactly once" {
+  let mut log: List<i53> = []
+  let mut xs = [3]
+  xs[mark(log, 1)] = value(log)
+  assert log == [1, 2]
+  assert xs == [7]
+}
+
+test "compound index before value exactly once" {
+  let mut log: List<i53> = []
+  let mut xs = [3]
+  xs[mark(log, 1)] += value(log)
+  assert log == [1, 2]
+  assert xs == [10]
+}
+
+test "assignment target before value" {
+  let mut xs = [1]
+  let zero = 0
+  xs[2] = 1 / zero
+}
+
+fn first(inout x: i53, n: i53) {}
+
+test "inout place before faulting value" {
+  let mut xs = [1]
+  let zero = 0
+  first(xs[2], 1 / zero)
+}
+
+fn second(n: i53, inout x: i53) {}
+
+test "faulting value before inout place" {
+  let mut xs = [1]
+  let zero = 0
+  second(1 / zero, xs[2])
+}
+
+test "compound target before value" {
+  let mut xs = [1]
+  let zero = 0
+  xs[2] += 1 / zero
+}
+
+test "compound divide" {
+  let mut xs = [1]
+  let zero = 0
+  xs[0] /= zero
+}
+
+value type Row = { cells: List<i53> }
+
+test "nested target before value" {
+  let mut rows = [Row {cells: [1]}]
+  let i: size = 2
+  let j: size = 0
+  let zero = 0
+  rows[i].cells[j] = 1 / zero
+}
+
+object type Buffer = { cells: List<i53> }
+
+test "object indexed target before value" {
+  let b = Buffer {cells: [1]}
+  let zero = 0
+  b.cells[2] = 1 / zero
+}
+
+test "object compound target before value" {
+  let b = Buffer {cells: [1]}
+  let zero = 0
+  b.cells[2] += 1 / zero
+}
+
+test "final nested index before value" {
+  let mut rows = [Row {cells: [1]}]
+  let zero = 0
+  rows[0].cells[2] = 1 / zero
+}
+
+test "nested indexed assignment stores" {
+  let mut rows = [Row {cells: [1]}]
+  rows[0].cells[0] = 7
+  rows[0].cells[0] += 2
+  assert rows[0].cells == [9]
+}
+
+value type Box = { n: i53 }
+test "moved base" {
+  let mut b = Box { n: 1 }
+  let c = b
+  let zero = 0
+  b.n = 1 / zero
+}
+
+fn boom(inout log: List<i53>) -> i53 {
+  log.push(2)
+  let zero = 0
+  1 / zero
+}
+test "call rhs" {
+  let mut log: List<i53> = []
+  let mut xs = [1]
+  xs[2] = boom(log)
+}
+
+test "compound target before faulting call" {
+  let mut log: List<i53> = []
+  let mut xs = [1]
+  xs[2] += boom(log)
+}
+
+// Review C's moved_leaf program is rejected by the checker, so it lives in
+// evaluation/assignment_moved_leaf.lsr; the CLI conformance test checks that
+// Pilot and both native targets reject it with E_MOVE_OUT_OF_PLACE.

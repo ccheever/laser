@@ -212,13 +212,23 @@ impl Emitter<'_> {
                 self.pat(pat, Some(&init.ty), &mut vec![]),
                 self.expr(init)
             ),
-            Stmt::Assign(place, value) => {
+            Stmt::Assign(place, value, old) => {
                 self.last_check.clear();
                 let (checks, lvalue) =
                     self.checked(place, true, Check::Write { structural: false });
                 let recheck = std::mem::take(&mut self.last_check);
+                // @ref LLP 0007#checked-assignment-places--2026-10-23 — P59
+                let validate = if let Some(old) = old {
+                    format!("let {} = {lvalue}; ", name(self.locals, *old))
+                } else if place.proj.iter().any(|p| matches!(p, Proj::Index(_))) {
+                    format!("let _ = &{lvalue}; ")
+                } else {
+                    // Fields are statically valid; borrowing here would reject
+                    // reinitialization of a moved local or field.
+                    String::new()
+                };
                 let value = self.expr(value);
-                format!("{{ {checks}let v = {value}; {recheck}{lvalue} = v; }}")
+                format!("{{ {checks}{validate}let v = {value}; {recheck}{lvalue} = v; }}")
             }
             Stmt::Expr(e) => format!("{};", self.expr(e)),
             Stmt::Assert(e) => format!(

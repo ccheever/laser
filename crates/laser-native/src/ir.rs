@@ -233,7 +233,9 @@ pub struct Block {
 #[derive(Clone, Debug)]
 pub enum Stmt {
     Let(Pat, Expr),
-    Assign(Place, Expr),
+    /// An optional scalar local captures the old value for compound assignment
+    /// after place validation, before the RHS, without evaluating indices twice.
+    Assign(Place, Expr, Option<LocalId>),
     Expr(Expr),
     Assert(Expr),
 }

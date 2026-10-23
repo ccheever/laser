@@ -1,11 +1,12 @@
 # Stage 0 divergences
 
-[observed] This log records disagreement; it does not choose between the
-specification, model, extractor and Pilot. No normative specification or Pilot
-behavior was changed. The [stage plan](../llp/0002.001-semantics-stage-0.plan.md)
-records the evidence boundary and corpus counts.
+[observed] This log preserves disagreements and their dispositions. The
+[stage plan](../llp/0002.001-semantics-stage-0.plan.md) records the evidence
+boundary and corpus counts. D1's original observation below predates its decision.
 
 ## D1: assignment bounds validation versus right-hand evaluation
+
+### Original observation
 
 [observed] Reproduce with:
 
@@ -29,6 +30,46 @@ evaluating the right-hand side. Pilot defers that bounds failure until after
 the right-hand side. This needs a human specification decision, followed by
 a regression fixture for the chosen rule. Neither evaluator is declared wrong
 by this lane, and the model's interpretation remains Draft.
+
+### Decided — 2026-10-23
+
+[observed] Decided 2026-10-23 by the retrospective 2 panel, two to one:
+[Astra](../llp/reviews/0008-retro-02.astra.md) and
+[Grok](../llp/reviews/0008-retro-02.grok.md) favored checked place formation;
+[Fable](../llp/reviews/0008-retro-02.fable.md) dissented. The
+[disposition](../llp/0008-improvement-loop.rfc.md#retrospective-2--2026-10-23-the-matched-native-comparison-read-by-the-panel)
+and [P59](../llp/0007-v0-implementation.plan.md#checked-assignment-places--2026-10-23)
+record the adopted contract and dissent.
+
+[confirmed] ccheever's lane instruction, 2026-10-23: evaluate the base and
+each index once, in written order; validate the indexed/projected place and
+establish its applicable reservation; then evaluate the RHS; then store.
+Plain and compound assignments, nested record/list projections, and object
+handles follow this rule. Each `inout` place is validated at its position in
+argument evaluation, before later arguments. Thus `xs[2] = 1 / zero` traps
+`E_INDEX_OUT_OF_RANGE` when `xs` has length one. Compound assignment reads
+the old value before evaluating its RHS. Existing reservation checks and
+cleanup remain in place.
+
+[observed] Regression fixtures (with expected records) are under
+`tests/conformance/evaluation/`: `assignment_effects.lsr` (index/value order
+and one index evaluation, plain and compound), `assignment_bounds.lsr`,
+`inout_before_value.lsr`, `value_before_inout.lsr`, `compound_bounds.lsr`,
+and `nested_assignment_bounds.lsr`. `tests/native/assignment_order.lsr`
+covers these in both emitters plus object-handle assignments, the final
+nested index, and successful nested stores. The original corpus witness
+is retained unchanged.
+
+[observed] `scripts/verify-corpus.sh`, 2026-10-23, at
+`7f0848a44c46fa0b933fd53515278c97ad9d9430` (clean before, dirty after):
+before: 21 embedded, 145 refused, 18 equal (60 tests), 1 divergent,
+2 unknown, 0 errors; after: 26 embedded, 146 refused, 24 equal (68 tests),
+0 divergent, 2 unknown, 0 errors. `evaluation_order.lsr` now agrees on
+both tests. Five new fixtures embed; `nested_assignment_bounds.lsr` is
+refused because `Row` is outside stage 0. The model hash is unchanged
+(`83a56d13afd0b59aa20c54c7ea0ec2c7195d9859c6f6b960bfbf8dc6ec31e84b`).
+The script still exits 1 for the existing two model-budget unknowns below;
+no new divergence was observed.
 
 ## Directed shift witnesses
 

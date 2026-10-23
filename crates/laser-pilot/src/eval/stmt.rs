@@ -133,7 +133,19 @@ impl Evaluator<'_> {
         result
     }
     fn stmt(&mut self, stmt: &Stmt, cleanups: &mut Vec<Place>) -> EvalResult {
-        let result = match &stmt.kind {
+        // Keep every `?` and early return inside the span fallback.
+        self.stmt_inner(stmt, cleanups).map_err(|flow| match flow {
+            Flow::Trap(mut t) => {
+                if t.span.is_empty() {
+                    t.span = stmt.span;
+                }
+                Flow::Trap(t)
+            }
+            other => other,
+        })
+    }
+    fn stmt_inner(&mut self, stmt: &Stmt, cleanups: &mut Vec<Place>) -> EvalResult {
+        match &stmt.kind {
             StmtKind::Let { pat, init, ty, .. } => {
                 let inherited = self.read_binding_scopes(init);
                 let view_mode = ty
@@ -148,8 +160,17 @@ impl Evaluator<'_> {
                     });
                 let value = if let Some(mutable) = view_mode {
                     if self.is_place(init) {
-                        let place = self.place(init)?;
-                        let backing = self.cx.world().read(&place)?;
+                        let place = self.place(init).map_err(|flow| match flow {
+                            Flow::Trap(t) if t.span.is_empty() => Flow::Trap(t.at(init.span)),
+                            other => other,
+                        })?;
+                        let backing = self.cx.world().read(&place).map_err(|t| {
+                            if t.span.is_empty() {
+                                t.at(init.span)
+                            } else {
+                                t
+                            }
+                        })?;
                         match backing {
                             Value::View { .. } => backing,
                             Value::List(ref xs) => self.make_view(place, 0, xs.len(), mutable)?,
@@ -175,10 +196,30 @@ impl Evaluator<'_> {
             StmtKind::Expr(expr) => self.expr(expr),
             StmtKind::Assign { target, op, value } => {
                 let inherited = self.read_binding_scopes(value);
-                let place = self.place(target)?;
-                self.cx.world().check_write(&place, false)?;
+                let place = self.place(target).map_err(|flow| match flow {
+                    Flow::Trap(t) if t.span.is_empty() => Flow::Trap(t.at(target.span)),
+                    other => other,
+                })?;
+                self.cx
+                    .world()
+                    .check_write(&place, false)
+                    .map_err(|t| t.at(target.span))?;
+                // @ref LLP 0007#checked-assignment-places--2026-10-23 — P59
+                // Validate without reading/copying the old value or its siblings.
+                if !place.path.is_empty() {
+                    self.cx
+                        .world()
+                        .heap
+                        .validate_place(&place)
+                        .map_err(|t| t.at(target.span))?;
+                }
                 let old = if op.is_some() {
-                    Some(self.cx.world().read(&place)?)
+                    Some(
+                        self.cx
+                            .world()
+                            .read(&place)
+                            .map_err(|t| t.at(target.span))?,
+                    )
                 } else {
                     None
                 };
@@ -194,7 +235,10 @@ impl Evaluator<'_> {
                 } else {
                     value
                 };
-                self.cx.world_mut().write(&place, value, false)?;
+                self.cx
+                    .world_mut()
+                    .write(&place, value, false)
+                    .map_err(|t| t.at(target.span))?;
                 if place.path.is_empty() {
                     for frame in self.task_mut().frames.last_mut().unwrap() {
                         for binding in frame
@@ -252,15 +296,6 @@ impl Evaluator<'_> {
                 }
                 result
             }
-        };
-        result.map_err(|flow| match flow {
-            Flow::Trap(mut t) => {
-                if t.span.is_empty() {
-                    t.span = stmt.span;
-                }
-                Flow::Trap(t)
-            }
-            other => other,
-        })
+        }
     }
 }

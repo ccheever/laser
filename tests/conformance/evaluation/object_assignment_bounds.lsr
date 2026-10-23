@@ -1,0 +1,11 @@
+//! mode: test
+//! expect: trap E_INDEX_OUT_OF_RANGE
+//! note: P59: plain assignment through an object handle validates the final index before the RHS.
+
+object type Buffer = { cells: List<i53> }
+
+test "object plain target before value" {
+  let b = Buffer {cells: [1]}
+  let zero = 0
+  b.cells[2] = 1 / zero
+}

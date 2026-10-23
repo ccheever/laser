@@ -331,9 +331,17 @@ impl<'a> Fx<'a> {
                     self.register(&name, &ty);
                 }
             }
-            Stmt::Assign(place, value) => self.statement(|s| {
+            Stmt::Assign(place, value, old) => self.statement(|s| {
                 let dst = s.checked(place, Check::Write { structural: false });
                 let recheck = s.last_check.take();
+                // @ref LLP 0007#checked-assignment-places--2026-10-23 — P59
+                if let Some(old) = old {
+                    let ty = s.types.name(&place.ty);
+                    let name = s.local(*old);
+                    let _ = writeln!(s.out, "{ty} {name} = {dst};");
+                } else if place.proj.iter().any(|p| matches!(p, Proj::Index(_))) {
+                    let _ = writeln!(s.out, "(void)(&({dst}));");
+                }
                 let op = s.expr(value);
                 let v = s.consume(op);
                 if let Some(line) = recheck {

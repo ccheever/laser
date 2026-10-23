@@ -26,6 +26,50 @@ fn conformance_corpus() {
     );
 }
 
+#[test]
+fn indexed_field_move_is_rejected_in_pilot_and_both_native_targets() {
+    let input = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/conformance/evaluation/assignment_moved_leaf.lsr");
+    for target in [
+        vec![],
+        vec!["--target", "native", "--emitter", "c"],
+        vec!["--target", "native", "--emitter", "rust"],
+    ] {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_laser"))
+            .arg("test")
+            .arg(&input)
+            .args(&target)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(1), "{target:?}");
+        let text = String::from_utf8(output.stdout).unwrap();
+        let records: Vec<_> = text
+            .lines()
+            .map(|line| laser_core::Json::parse(line).unwrap())
+            .collect();
+        let codes: Vec<_> = records
+            .iter()
+            .filter(|r| r.get("kind").and_then(laser_core::Json::as_str) == Some("diagnostic"))
+            .map(|r| r.get("code").and_then(laser_core::Json::as_str).unwrap())
+            .collect();
+        assert_eq!(codes, ["E_MOVE_OUT_OF_PLACE"], "{target:?}: {text}");
+        assert!(
+            !records
+                .iter()
+                .any(|r| r.get("kind").and_then(laser_core::Json::as_str) == Some("trap")),
+            "{target:?}: {text}"
+        );
+        let summary = records.last().unwrap();
+        for (field, expected) in [("passed", 0), ("errors", 1)] {
+            assert_eq!(
+                summary.get(field).and_then(laser_core::Json::as_i64),
+                Some(expected),
+                "{target:?}: {text}"
+            );
+        }
+    }
+}
+
 struct Temp(PathBuf);
 impl Temp {
     fn new() -> Self {

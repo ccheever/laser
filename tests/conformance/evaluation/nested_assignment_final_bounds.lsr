@@ -1,0 +1,12 @@
+//! mode: test
+//! expect: trap E_INDEX_OUT_OF_RANGE
+//! note: P59: the final nested index is validated before a faulting RHS.
+
+value type Row = { cells: List<i53> }
+
+test "final nested index before value" {
+  let mut rows = [Row {cells: [1]}]
+  let j: size = 2
+  let zero = 0
+  rows[0].cells[j] = 1 / zero
+}

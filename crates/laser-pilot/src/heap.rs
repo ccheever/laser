@@ -257,9 +257,22 @@ impl Heap {
         place: &Place,
         f: impl FnOnce(&Value) -> RuntimeResult<R>,
     ) -> RuntimeResult<R> {
+        self.with_place_checked(place, true, f)
+    }
+    // @ref LLP 0007#checked-assignment-places--2026-10-23 — P59
+    // A valid destination may be a moved leaf being reinitialized.
+    pub(crate) fn validate_place(&self, place: &Place) -> RuntimeResult<()> {
+        self.with_place_checked(place, false, |_| Ok(()))
+    }
+    fn with_place_checked<R>(
+        &self,
+        place: &Place,
+        read_leaf: bool,
+        f: impl FnOnce(&Value) -> RuntimeResult<R>,
+    ) -> RuntimeResult<R> {
         match &self.get(place.root)?.payload {
             Payload::Object(v) | Payload::Frozen(v) | Payload::Cell(Some(v)) => {
-                project(v, &place.path, f)
+                project(v, &place.path, read_leaf, f)
             }
             Payload::Cell(None) => Err(Trap::new("E_USE_AFTER_MOVE", "value has moved")),
             Payload::Resource(r) => {
@@ -267,7 +280,7 @@ impl Heap {
                     def: r.def,
                     fields: r.fields.clone(),
                 };
-                project(&record, &place.path, f)
+                project(&record, &place.path, read_leaf, f)
             }
             _ => Err(Trap::type_error("place")),
         }
@@ -720,9 +733,10 @@ fn ensure_initialized(value: &Value) -> RuntimeResult<()> {
 fn project<R>(
     value: &Value,
     path: &[Projection],
+    read_leaf: bool,
     f: impl FnOnce(&Value) -> RuntimeResult<R>,
 ) -> RuntimeResult<R> {
-    if matches!(value, Value::Moved) {
+    if (read_leaf || !path.is_empty()) && matches!(value, Value::Moved) {
         return Err(Trap::new("E_USE_AFTER_MOVE", "value has moved"));
     }
     let Some((first, rest)) = path.split_first() else {
@@ -738,6 +752,7 @@ fn project<R>(
                 value: *byte as i128,
             },
             rest,
+            read_leaf,
             f,
         );
     }
@@ -753,7 +768,7 @@ fn project<R>(
         _ => None,
     }
     .ok_or_else(|| Trap::new("E_INDEX_OUT_OF_RANGE", "missing field, index, or map key"))?;
-    project(next, rest, f)
+    project(next, rest, read_leaf, f)
 }
 fn project_mut<'a>(value: &'a mut Value, path: &[Projection]) -> RuntimeResult<&'a mut Value> {
     let Some((first, rest)) = path.split_first() else {
@@ -777,6 +792,18 @@ fn project_mut<'a>(value: &'a mut Value, path: &[Projection]) -> RuntimeResult<&
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn moved_indexed_destination_can_be_reinitialized() {
+        let mut heap = Heap::default();
+        let mut place = heap.cell(Value::List(vec![Value::Moved].into()));
+        place.path.push(Projection::Index(0));
+        heap.validate_place(&place).unwrap();
+        assert_eq!(heap.read(&place).unwrap_err().code, "E_USE_AFTER_MOVE");
+        heap.write(&place, Value::Bool(true)).unwrap();
+        assert!(matches!(heap.read(&place).unwrap(), Value::Bool(true)));
+        place.path.push(Projection::Index(0));
+        assert!(heap.validate_place(&place).is_err());
+    }
     #[test]
     fn orphan_cycle_and_broken_edge() {
         let mut heap = Heap::default();

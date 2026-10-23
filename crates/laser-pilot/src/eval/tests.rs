@@ -825,6 +825,61 @@ fn checked_moves_captures_and_intrinsic_resolution_are_used() {
 }
 
 #[test]
+fn assignment_reinitializes_a_moved_indexed_leaf_without_reading_it() {
+    // The checker rejects source-level moves out of indexed places. Exercise
+    // the runtime's defensive contract with an explicit move fact instead.
+    let a = Ast::default();
+    let moved = a.index(a.name("xs"), a.n(0));
+    let mut tables = Tables::default();
+    tables.moves.insert(moved.id);
+    let test = a.test(
+        "reinitialize moved index",
+        vec![
+            a.let_("xs", a.list(vec![a.list(vec![a.n(1)])])),
+            a.let_("taken", moved),
+            a.assign(a.index(a.name("xs"), a.n(0)), a.list(vec![a.n(2)])),
+            a.assert_eq(a.name("xs"), a.list(vec![a.list(vec![a.n(2)])])),
+            a.assert_eq(a.name("taken"), a.list(vec![a.n(1)])),
+        ],
+    );
+    let reports = run_tests(&[a.file(vec![test])], &tables, None);
+    assert_eq!(reports[0].status, "passed", "{:?}", reports[0]);
+}
+
+#[test]
+fn compound_assignment_read_trap_has_the_target_span() {
+    let a = Ast::default();
+    let moved = a.index(a.name("xs"), a.n(0));
+    let mut tables = Tables::default();
+    tables.moves.insert(moved.id);
+    let mut target = a.index(a.name("xs"), a.n(0));
+    target.span = Span::new(FileId(0), 20, 25);
+    let target_span = target.span;
+    let test = a.test(
+        "read moved index",
+        vec![
+            a.let_("xs", a.list(vec![a.n(1)])),
+            a.let_("taken", moved),
+            a.stmt(StmtKind::Assign {
+                target,
+                op: Some(BinOp::Add),
+                value: a.n(2),
+            }),
+        ],
+    );
+    let reports = run_tests(&[a.file(vec![test])], &tables, None);
+    assert_eq!(reports[0].status, "trap");
+    assert!(
+        reports[0]
+            .message
+            .as_ref()
+            .unwrap()
+            .contains("E_USE_AFTER_MOVE")
+    );
+    assert_eq!(reports[0].span, Some(target_span));
+}
+
+#[test]
 fn checked_signature_modes_and_cleanups_override_fallback_facts() {
     use laser_sema::{
         Ty,

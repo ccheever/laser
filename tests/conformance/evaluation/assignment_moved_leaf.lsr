@@ -1,0 +1,11 @@
+//! mode: test
+//! expect: error E_MOVE_OUT_OF_PLACE
+//! note: P59 review C: moving a non-copyable indexed field is rejected before execution on every target.
+
+value type Box = { items: List<i53> }
+test "moved leaf" {
+  let mut xs = [Box { items: [1] }]
+  let taken = xs[0].items
+  let zero = 0
+  xs[0].items = [1 / zero]
+}
