@@ -1,0 +1,14 @@
+   Compiling laser-syntax v0.0.1 (/Users/ccheever/projects/laser-lane-prove/crates/laser-syntax)
+   Compiling laser-sema v0.0.1 (/Users/ccheever/projects/laser-lane-prove/crates/laser-sema)
+   Compiling laser-native v0.0.1 (/Users/ccheever/projects/laser-lane-prove/crates/laser-native)
+   Compiling laser-pilot v0.0.1 (/Users/ccheever/projects/laser-lane-prove/crates/laser-pilot)
+   Compiling laser-cli v0.0.1 (/Users/ccheever/projects/laser-lane-prove/crates/laser-cli)
+    Finished `test` profile [optimized + debuginfo] target(s) in 23.39s
+     Running unittests src/lib.rs (target/debug/deps/laser_cli-c1e632c4cfa9600a)
+
+running 2 tests
+test prove::goals::tests::reviewer_round2_never_reuses_stale_head_facts_or_outer_clause_premises ... ok
+test lean::tests::reviewer_round2_condition_programs_and_contracts_retain_pilot_results ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 96 filtered out; finished in 0.07s
+

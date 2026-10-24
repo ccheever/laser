@@ -15,7 +15,7 @@ partial def hasTokens : Syntax → Bool
 def coreNotation : List Name := [
   `null, `char, `str, `num, `fieldIdx, `«term[_]», `hygieneInfo, `termIfThenElse,
   `«term_≤_», `«term_≥_», `«term_<_», `«term_>_», `«term_+_», `«term_-_»,
-  `«term_*_», `«term_/_», `«term_^_», `«term_=_», `«term_∧_», `«term_∨_», `«term_↔_»]
+  `«term_≠_», `«term¬_», `«term_%_», `«term_∣_», `«term_*_», `«term_/_», `«term_^_», `«term_=_», `«term_∧_», `«term_∨_», `«term_↔_»]
 
 partial def checkTree (stx : Syntax) : IO Unit := do
   let k := stx.getKind

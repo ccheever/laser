@@ -1,0 +1,160 @@
+✖ [26/30] Building Laser.Proofs (560ms)
+trace: .> LEAN_PATH=/Users/ccheever/projects/laser-lane-prove/semantics/.lake/build/lib/lean /Users/ccheever/.elan/toolchains/leanprover--lean4---v4.34.1/bin/lean /Users/ccheever/projects/laser-lane-prove/semantics/Laser/Proofs.lean -o /Users/ccheever/projects/laser-lane-prove/semantics/.lake/build/lib/lean/Laser/Proofs.olean -i /Users/ccheever/projects/laser-lane-prove/semantics/.lake/build/lib/lean/Laser/Proofs.ilean -c /Users/ccheever/projects/laser-lane-prove/semantics/.lake/build/ir/Laser/Proofs.c --setup /Users/ccheever/projects/laser-lane-prove/semantics/.lake/build/ir/Laser/Proofs.setup.json --json
+warning: Laser/Proofs.lean:84:43: This simp argument is unused:
+  h
+
+Hint: Omit it from the simp argument list.
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+error: Laser/Proofs.lean:110:21: Tactic `rfl` failed: The left-hand side
+  Prod.map (fun r => Except.map Prod.fst r) id
+    (match (Except.ok x, sa) with
+    | (Except.ok v, s') =>
+      match StateT.run (ExceptT.run b) s' with
+      | (Except.ok v_1, s') =>
+        match StateT.run (ExceptT.run (liftResult (binary op v v_1))) s' with
+        | (Except.ok v_2, s') => StateT.run (ExceptT.run (pure (v_2, [v, v_1]))) s'
+        | (Except.error e, s') => (Except.error e, s')
+      | (Except.error e, s') => (Except.error e, s')
+    | (Except.error e, s') => (Except.error e, s'))
+is not definitionally equal to the right-hand side
+  match (Except.ok x, sa) with
+  | (Except.ok v, s') =>
+    match StateT.run (ExceptT.run b) s' with
+    | (Except.ok v_1, s') => StateT.run (ExceptT.run (liftResult (binary op v v_1))) s'
+    | (Except.error e, s') => (Except.error e, s')
+  | (Except.error e, s') => (Except.error e, s')
+
+case mk.ok.mk.error
+op : BinOp
+a b : Action
+s : Store
+h_and : (op == BinOp.and) = false
+h_or : (op == BinOp.or) = false
+sa : Store
+x : Value
+ha : StateT.run (ExceptT.run a) s = (Except.ok x, sa)
+sb : Store
+e : Outcome
+hb : StateT.run (ExceptT.run b) sa = (Except.error e, sb)
+⊢ Prod.map (fun r => Except.map Prod.fst r) id
+      (match (Except.ok x, sa) with
+      | (Except.ok v, s') =>
+        match StateT.run (ExceptT.run b) s' with
+        | (Except.ok v_1, s') =>
+          match StateT.run (ExceptT.run (liftResult (binary op v v_1))) s' with
+          | (Except.ok v_2, s') => StateT.run (ExceptT.run (pure (v_2, [v, v_1]))) s'
+          | (Except.error e, s') => (Except.error e, s')
+        | (Except.error e, s') => (Except.error e, s')
+      | (Except.error e, s') => (Except.error e, s')) =
+    match (Except.ok x, sa) with
+    | (Except.ok v, s') =>
+      match StateT.run (ExceptT.run b) s' with
+      | (Except.ok v_1, s') => StateT.run (ExceptT.run (liftResult (binary op v v_1))) s'
+      | (Except.error e, s') => (Except.error e, s')
+    | (Except.error e, s') => (Except.error e, s')
+error: Laser/Proofs.lean:112:75: Tactic `rfl` failed: The left-hand side
+  Prod.map
+    (fun r =>
+      match r with
+      | Except.error err => Except.error err
+      | Except.ok v => Except.ok v.fst)
+    id
+    (match StateT.run (ExceptT.run b) sa with
+    | (Except.ok v, s') =>
+      match (binary op x v, s') with
+      | (Except.ok v_1, s') => pure (Except.ok (v_1, [x, v]), s')
+      | (Except.error e, s') => (Except.error e, s')
+    | (Except.error e, s') => (Except.error e, s'))
+is not definitionally equal to the right-hand side
+  match StateT.run (ExceptT.run b) sa with
+  | (Except.ok v, s') => (binary op x v, s')
+  | (Except.error e, s') => (Except.error e, s')
+
+case mk.ok.mk.ok.error
+op : BinOp
+a b : Action
+s : Store
+h_and : (op == BinOp.and) = false
+h_or : (op == BinOp.or) = false
+sa : Store
+x : Value
+ha : StateT.run (ExceptT.run a) s = (Except.ok x, sa)
+sb : Store
+y : Value
+hb : StateT.run (ExceptT.run b) sa = (Except.ok y, sb)
+a✝ : Outcome
+hc : binary op x y = Except.error a✝
+⊢ Prod.map
+      (fun r =>
+        match r with
+        | Except.error err => Except.error err
+        | Except.ok v => Except.ok v.fst)
+      id
+      (match StateT.run (ExceptT.run b) sa with
+      | (Except.ok v, s') =>
+        match (binary op x v, s') with
+        | (Except.ok v_1, s') => pure (Except.ok (v_1, [x, v]), s')
+        | (Except.error e, s') => (Except.error e, s')
+      | (Except.error e, s') => (Except.error e, s')) =
+    match StateT.run (ExceptT.run b) sa with
+    | (Except.ok v, s') => (binary op x v, s')
+    | (Except.error e, s') => (Except.error e, s')
+error: Laser/Proofs.lean:112:75: Tactic `rfl` failed: The left-hand side
+  Prod.map
+    (fun r =>
+      match r with
+      | Except.error err => Except.error err
+      | Except.ok v => Except.ok v.fst)
+    id
+    (match StateT.run (ExceptT.run b) sa with
+    | (Except.ok v, s') =>
+      match (binary op x v, s') with
+      | (Except.ok v_1, s') => pure (Except.ok (v_1, [x, v]), s')
+      | (Except.error e, s') => (Except.error e, s')
+    | (Except.error e, s') => (Except.error e, s'))
+is not definitionally equal to the right-hand side
+  match StateT.run (ExceptT.run b) sa with
+  | (Except.ok v, s') => (binary op x v, s')
+  | (Except.error e, s') => (Except.error e, s')
+
+case mk.ok.mk.ok.ok
+op : BinOp
+a b : Action
+s : Store
+h_and : (op == BinOp.and) = false
+h_or : (op == BinOp.or) = false
+sa : Store
+x : Value
+ha : StateT.run (ExceptT.run a) s = (Except.ok x, sa)
+sb : Store
+y : Value
+hb : StateT.run (ExceptT.run b) sa = (Except.ok y, sb)
+a✝ : Value
+hc : binary op x y = Except.ok a✝
+⊢ Prod.map
+      (fun r =>
+        match r with
+        | Except.error err => Except.error err
+        | Except.ok v => Except.ok v.fst)
+      id
+      (match StateT.run (ExceptT.run b) sa with
+      | (Except.ok v, s') =>
+        match (binary op x v, s') with
+        | (Except.ok v_1, s') => pure (Except.ok (v_1, [x, v]), s')
+        | (Except.error e, s') => (Except.error e, s')
+      | (Except.error e, s') => (Except.error e, s')) =
+    match StateT.run (ExceptT.run b) sa with
+    | (Except.ok v, s') => (binary op x v, s')
+    | (Except.error e, s') => (Except.error e, s')
+warning: Laser/Proofs.lean:112:55: This simp argument is unused:
+  hc
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [run_lift, Except.map]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+Some required targets logged failures:
+- Laser.Proofs
+error: build failed

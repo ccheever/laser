@@ -243,24 +243,21 @@ mutual
        let previous := (oldMeasures.find? (·.1 == f.id)).map (·.2)
        let n ← measureValue fuel p e previous
        modify fun s => { s with measures := (f.id, n) :: oldMeasures }
-     let result ← try pure (Except.ok (← contractedInner fuel p f)) catch e => pure (.error e)
+     let result ← try
+       let mut snapshots := []
+       for (id, e) in f.olds do
+         snapshots := (id, ← eval fuel p e) :: snapshots
+       modify fun s => { s with olds := snapshots }
+       let v ← try eval fuel p f.body catch e => match e with
+         | .ret v => pure v
+         | e => throw e
+       if !f.ensures.isEmpty then bindValue f.resultId v
+       for clause in f.ensures do
+         if !(← liftResult (← eval fuel p clause).asBool) then throw (.trap .contract)
+       pure (Except.ok v)
+       catch e => pure (.error e)
      modify fun s => { s with measures := oldMeasures }
      liftResult result
-
- def contractedInner : Nat → Program → Function → EvalM Value
-   | 0, _, _ => throw (.unknown "contract depth exhausted")
-   | fuel + 1, p, f => do
-     let mut snapshots := []
-     for (id, e) in f.olds do
-       snapshots := (id, ← eval fuel p e) :: snapshots
-     modify fun s => { s with olds := snapshots }
-     let v ← try eval fuel p f.body catch e => match e with
-       | .ret v => pure v
-       | e => throw e
-     if !f.ensures.isEmpty then bindValue f.resultId v
-     for clause in f.ensures do
-       if !(← liftResult (← eval fuel p clause).asBool) then throw (.trap .contract)
-     return v
 
  -- @ref LLP 0001.002#88-resources — successful close is logical and once; refusal retains responsibility
  def closeResource : Nat → Program → Value → EvalM Value
@@ -333,6 +330,12 @@ mutual
   | fuel + 1, p, label, inv, measure, cond, body, previous => do
     let result ← try pure (Except.ok (← eval fuel p cond)) catch e => pure (.error e)
     if iterationExit result && (match result with | .ok _ => false | _ => true) then invariants fuel p inv
+    match result with
+    | .error (.breakTo _ _) | .error (.continueTo _) =>
+      match ← routeLoop label result with
+      | Option.some v => return v
+      | Option.none => return ← evalWhileSpec fuel p label inv measure cond body previous
+    | _ => pure ()
     if !(← liftResult (← liftResult result).asBool) then return .unit
     let next ← match measure with
       | Option.none => pure previous

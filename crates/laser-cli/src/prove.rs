@@ -17,6 +17,8 @@ use std::{
 mod clauses;
 #[path = "prove_goals.rs"]
 mod goals;
+#[path = "prove_witness.rs"]
+mod witness;
 use goals::Goal;
 
 struct Attempt {
@@ -149,6 +151,14 @@ fn proof_module(g: &Goal, import: &str, tactic: &str) -> String {
             "import {import}\nopen Laser\ndef goal : Prop := {}\n",
             g.statement.as_deref().unwrap()
         )
+    };
+    let tactic = if g.prelude.is_none() {
+        tactic.replace(
+            "intros",
+            &witness::introductions(g.statement.as_deref().unwrap_or("")),
+        )
+    } else {
+        tactic.into()
     };
     let check = g
         .bounds_check
@@ -415,6 +425,8 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
             r.set("specification_file", path.as_str());
         }
         r.set("template", g.statement.is_none());
+        r.set("hypotheses_witnessed", Json::Null);
+        r.set("hypotheses_witness", Json::Null);
         r.set(
             "bounds_satisfiability",
             g.bounds_check
@@ -501,8 +513,15 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
                     r#"unfold _root_.«goal»
   intros
   simp only [Shallow.returns] at *
-  simp (disch := (unfold Shallow.inBounds; decide)) only [*, Shallow.holds, Shallow.nonnegative, Shallow.bin, Shallow.cast, Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add, Shallow.binary_mul, Shallow.binary_le, Shallow.checked_safe_iff, Shallow.run_lit_int, BEq.beq, instBEqBinOp, instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift, Bool.false_eq_true, Bool.true_eq_false, ite_false, ite_true, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx, Nat.reduceEqDiff, decide_true, decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false, Int.reduceLE, Int.reduceLT, Nat.reducePow, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative, Except.ok.injEq, Value.bool.injEq, decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
-  all_goals (try (simp (disch := (first | assumption | (unfold Shallow.inBounds; decide) | (simp only [Shallow.inBounds, IntKind.bounds] at * <;> omega))) only [*, Shallow.checked_result, Shallow.run_bind, Shallow.run_lift, Shallow.cast, Shallow.binary_add, Shallow.binary_sub, Shallow.binary_mul, Shallow.checked_safe_iff, Shallow.checked_nonnegative, Shallow.inBounds, IntKind.bounds] at *))
+  simp (disch := (first | rfl | decide | (unfold Shallow.inBounds; decide))) only [*, Shallow.holds, Shallow.clauses_cons, Shallow.clauses_nil, Shallow.operands_nonnegative, Shallow.nonnegative, Shallow.bin, Shallow.cast, Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add, Shallow.binary_mul, Shallow.binary_le, Shallow.binary_eq, Shallow.equalValue_int, Shallow.checked_safe_iff, Shallow.run_lit_int, BEq.beq, instBEqBinOp, instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift, Bool.false_eq_true, Bool.true_eq_false, ite_false, ite_true, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx, Nat.reduceEqDiff, decide_true, decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false, Int.reduceLE, Int.reduceLT, Nat.reducePow, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative, Prod.mk.injEq, Except.ok.injEq, Value.bool.injEq, decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
+  all_goals (try (
+    have h_store := congrArg Prod.snd h_condition
+    have h_result := congrArg Prod.fst h_condition
+    dsimp only [Prod.fst] at h_result
+    dsimp only [Prod.snd] at h_store
+    simp only [Except.ok.injEq, Value.bool.injEq, decide_eq_true_eq] at h_result
+    subst_vars))
+  simp (disch := (first | rfl | decide | (unfold Shallow.inBounds; decide))) only [*, Shallow.holds, Shallow.clauses_cons, Shallow.clauses_nil, Shallow.operands_nonnegative, Shallow.nonnegative, Shallow.bin, Shallow.cast, Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add, Shallow.binary_mul, Shallow.binary_le, Shallow.binary_eq, Shallow.equalValue_int, Shallow.checked_safe_iff, Shallow.run_lit_int, BEq.beq, instBEqBinOp, instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift, Bool.false_eq_true, Bool.true_eq_false, ite_false, ite_true, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx, Nat.reduceEqDiff, decide_true, decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false, Int.reduceLE, Int.reduceLT, Nat.reducePow, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative, Prod.mk.injEq, Except.ok.injEq, Value.bool.injEq, decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
   all_goals omega"#,
                 ),
                 ("bv_decide", "unfold _root_.«goal»; intros; bv_decide?"),
@@ -607,6 +626,7 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
                     break;
                 }
                 r.set("statement", audit.proposition.as_str());
+                let elaborated_statement = audit.proposition.clone();
                 let Audit {
                     axioms: xs,
                     declarations,
@@ -636,6 +656,18 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
                     g.span.file.0, g.span.start
                 ));
                 assumptions.push("shallow-adequacy(nonliteral constructs); per-test native_decide corpus validation only".into());
+                let (witnessed, witness, checks) =
+                    witness::check(&root, &name, g, proof_import, &elaborated_statement)?;
+                attempts.extend(checks);
+                r.set("hypotheses_witnessed", witnessed);
+                r.set(
+                    "hypotheses_witness",
+                    witness.as_deref().map(Json::from).unwrap_or(Json::Null),
+                );
+                if !witnessed {
+                    reason = "A proof candidate was checked, but no concrete store witnessing all its hypotheses was certified; obligation remains unknown.".into();
+                    break;
+                }
                 status = "proved-under";
                 step = label.into();
                 // Keep a sorry-free corpus artifact; the editable template survives.

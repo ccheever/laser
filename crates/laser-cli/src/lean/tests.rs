@@ -122,7 +122,7 @@ fn specification_clauses_retain_checks_labels_and_operand_types() {
     for term in [
         "Shallow.whileChecked",
         "Shallow.forChecked",
-        "Shallow.measured",
+        "Shallow.contracted",
         "Shallow.operands",
         ".continueTo",
         ".breakTo",
@@ -435,7 +435,6 @@ fn shallow_refuses_unexecuted_and_uncalled_unsupported_code() {
     for source in [
         "test \"dead branch\" { if false { let x = 1.0 } }",
         "fn uncalled() { let x = 1.0 }\ntest \"empty\" {}",
-        "fn f(x: i53) -> i53 ensures result > 0 { x }\ntest \"contract\" { f(1) }",
     ] {
         let (files, tables) = checked(source);
         assert!(lean_emit::emit_shallow(&files, &tables, "test").is_err());
@@ -878,7 +877,6 @@ fn reviewer_resource_programs_keep_the_actual_checker_verdicts() {
 #[test]
 fn shallow_refuses_slice_four_constructs_and_missing_function_signatures() {
     for source in [
-        include_str!("../../../../semantics/corpus/contracts.lsr"),
         include_str!("../../../../semantics/corpus/resources.lsr"),
         include_str!("../../../../semantics/corpus/refinements.lsr"),
         include_str!("../../../../semantics/corpus/numeric_surface.lsr"),
@@ -921,4 +919,57 @@ fn inline_byte_views_retain_snapshots_and_stored_views_are_refused() {
         checked("test \"stored\" { let s = \"a\"\n let v = s.view()\n assert v.len() == 1 }");
     assert!(lean_emit::emit(&files, &tables, "fixture").is_err());
     assert!(lean_emit::emit_shallow(&files, &tables, "fixture").is_err());
+}
+
+#[test]
+fn reviewer_round2_condition_programs_and_contracts_retain_pilot_results() {
+    let source = include_str!("../../../../semantics/corpus/prove_round2.lsr");
+    let (files, tables) = checked(source);
+    lean_emit::emit(&files, &tables, "round2").unwrap();
+    let shallow = lean_emit::emit_shallow(&files, &tables, "round2").unwrap();
+    assert!(shallow.contains("Shallow.operands .ge"));
+    assert!(shallow.contains("Shallow.predicate (Shallow.bin .or"));
+    assert!(shallow.contains("Shallow.contracted"));
+    let reports = laser_pilot::run_tests(&files, &tables, None);
+    let expected = [
+        ("trap", Some("E_OVERFLOW")),
+        ("trap", Some("E_INVARIANT_FAILED")),
+        ("passed", None),
+        ("failed", None),
+        ("trap", Some("E_CONTRACT")),
+        ("passed", None),
+        ("passed", None),
+    ];
+    assert_eq!(reports.len(), expected.len());
+    for (report, (status, code)) in reports.iter().zip(expected) {
+        assert_eq!(report.status, status, "{}", report.name);
+        if let Some(code) = code {
+            let c = compilation(source);
+            assert_eq!(
+                portable(&c, report)
+                    .unwrap()
+                    .get("code")
+                    .and_then(Json::as_str),
+                Some(code),
+                "{}",
+                report.name
+            );
+        }
+    }
+}
+
+#[test]
+fn while_condition_self_labels_remain_explicit_checker_refusals() {
+    let c = compilation(include_str!(
+        "../../../../semantics/corpus/while_condition_labels_refusal.lsr"
+    ));
+    assert_eq!(c.errors(), 2);
+    assert!(
+        c.check_diags
+            .items
+            .iter()
+            .filter(|d| d.code == "E_BREAK_OUTSIDE_LOOP")
+            .count()
+            == 2
+    );
 }

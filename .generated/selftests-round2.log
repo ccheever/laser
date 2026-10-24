@@ -1,0 +1,4 @@
+Tests.lean:75:4: error(lean.unknownIdentifier): Unknown constant `Laser.Expr.branch`
+
+Note: Inferred this name from the expected resulting type of `.branch`:
+  Expr

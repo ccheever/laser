@@ -185,6 +185,30 @@ def measured (id : Nat) (clause : Observation) (body : Action) : Action := do
   let result ← try pure (Except.ok (← body)) catch e => pure (.error e)
   modify fun s => { s with measures := old }
   liftResult result
+structure Contract where
+  requires : List Action := []
+  olds : List (Nat × Action) := []
+  resultId : Nat := 0
+  ensures : List Action := []
+
+def contracted (id : Nat) (c : Contract) (measure : Option Observation) (body : Action) : Action := do
+  for clause in c.requires do
+    if !(← liftResult (← clause).asBool) then throw (.trap .contract)
+  let inner : Action := do
+    let mut snapshots := []
+    for (id, e) in c.olds do snapshots := (id, ← e) :: snapshots
+    modify fun s => { s with olds := snapshots }
+    let v ← try body catch e => match e with
+      | .ret v => pure v
+      | e => throw e
+    if !c.ensures.isEmpty then bindValue c.resultId v
+    for clause in c.ensures do
+      if !(← liftResult (← clause).asBool) then throw (.trap .contract)
+    return v
+  match measure with
+  | .none => inner
+  | .some e => measured id e inner
+
 def checkedBody (inv : List Observation) (body : Action) : EvalM (Except Outcome Value) := do
   let result ← try pure (Except.ok (← body)) catch e => pure (.error e)
   if iterationExit result then invariants inv
@@ -194,6 +218,12 @@ def whileHeads : Nat → Option String → List Observation → Option Observati
   | fuel + 1, label, inv, measure, cond, body, previous => do
     let result ← try pure (Except.ok (← cond)) catch e => pure (.error e)
     if iterationExit result && (match result with | .ok _ => false | _ => true) then invariants inv
+    match result with
+    | .error (.breakTo _ _) | .error (.continueTo _) =>
+      match ← routeLoop label result with
+      | Option.some v => return v
+      | Option.none => return ← whileHeads fuel label inv measure cond body previous
+    | _ => pure ()
     if !(← liftResult (← liftResult result).asBool) then return .unit
     let next ← match measure with
       | Option.none => pure previous
@@ -280,7 +310,7 @@ def call (params : List (Nat × Bool × Bool)) (args : List Arg) (body : Action)
     catch e => modify fun state => { state with loans := s.loans }; throw e
   modify fun s => { s with env := params, owner := owner, depth := s.depth + 1 }
   let result ← try pure (Except.ok (← body)) catch e => pure (.error e)
-  modify fun state => { state with env := s.env, owner := s.owner, loans := s.loans, depth := s.depth, cells := state.cells.extract 0 s.cells.size }
+  modify fun state => { state with env := s.env, owner := s.owner, loans := s.loans, depth := s.depth, olds := s.olds, cells := state.cells.extract 0 s.cells.size }
   match result with
   | .ok v | .error (.ret v) => return v
   | .error e => throw e

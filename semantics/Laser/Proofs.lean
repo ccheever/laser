@@ -11,11 +11,19 @@ theorem clauses_cons (a : Action) (as : List Action) (s : Store) :
 theorem clauses_nil (s : Store) : clausesHold [] s := by simp [clausesHold]
 /-- Allocation/host length bounds are explicit proof-profile premises. -/
 def bytesTyped (xs : List Value) : Prop := ∀ v ∈ xs, ∃ n, v = .int .u8 n ∧ inBounds .u8 n
-/-- A canonical owned entry excludes aliases and ambient loans. -/
-def owned (ids : List Nat) (s : Store) : Prop :=
-  s.loans = [] ∧ ids.Pairwise (· ≠ ·) ∧
-  ∃ (values : List Value), s.env = (ids.zip (List.range ids.length)).map (fun (id, root) => (id, ⟨root, [], false⟩)) ∧
-    s.cells = values.toArray ∧ values.length = ids.length
+/-- Referenced cells are disjoint and have no overlapping foreign/iteration
+loans. Unrelated bindings, cells and loans are permitted. -/
+def frame (ids : List Nat) (s : Store) : Prop :=
+  ∃ ps : List Place, ps.length = ids.length ∧
+    (∀ (id : Nat) (p : Place), (id, p) ∈ ids.zip ps → (lookup id).run.run s = (.ok p, s)) ∧
+    ps.Pairwise (fun a b => overlaps a b = false) ∧
+    ∀ p ∈ ps, ∀ l ∈ s.loans, overlaps p l.place = true → l.iteration = false ∧ (l.exclusive = true → l.owner = s.owner)
+
+def observedNonnegative (a : Observation) (s : Store) : Prop :=
+  ∃ k n vs, (a.run.run s).1 = .ok (.int k n, vs) ∧ 0 ≤ n
+
+def observedBelow (a : Observation) (previous : Int) (s : Store) : Prop :=
+  ∃ k n vs, (a.run.run s).1 = .ok (.int k n, vs) ∧ 0 ≤ n ∧ n < previous
 
 def nonnegative (a : Action) (s : Store) : Prop := ∃ k n, (a.run.run s).1 = .ok (.int k n) ∧ 0 ≤ n
 def descending (a : Action) (before after : Store) : Prop :=
@@ -84,6 +92,56 @@ theorem bin_result (op : BinOp) (a b : Action) (s : Store) (x y : Value)
     (bin op a b).run.run s = (binary op x y, s) := by
   simp only [returns] at ha hb
   simp [bin, h_and, h_or, ha, hb]
+/-- The source observation and ordinary binary action have the same result
+and store; operand capture changes only the diagnostic payload. -/
+theorem operands_result (op : BinOp) (a b : Action) (s : Store)
+    (h_and : (op == .and) = false) (h_or : (op == .or) = false) :
+    ((operands op a b).run.run s).map (fun r => r.map Prod.fst) id =
+      (bin op a b).run.run s := by
+  simp only [operands, bin, h_and, h_or, Bool.false_eq_true, ite_false, run_bind]
+  cases ha : a.run.run s with
+  | mk ra sa =>
+    cases ra with
+    | error e => rfl
+    | ok x =>
+      simp only [run_bind]
+      cases hb : b.run.run sa with
+      | mk rb sb =>
+        cases rb with
+        | error e => rfl
+        | ok y =>
+          cases hc : binary op x y <;> simp [run_bind, run_lift, run_pure, hc, Except.map] <;> rfl
+
+theorem observedNonnegative_iff (a : Observation) (s : Store) :
+    observedNonnegative a s ↔ ∃ k n, (a.run.run s).1.map Prod.fst = .ok (.int k n) ∧ 0 ≤ n := by
+  cases ha : a.run.run s with
+  | mk ra sa =>
+    cases ra with
+    | error e => simp [observedNonnegative, ha, Except.map]
+    | ok v =>
+      obtain ⟨v, vs⟩ := v
+      simp [observedNonnegative, ha, Except.map]
+
+theorem operands_nonnegative (op : BinOp) (a b : Action) (s : Store)
+    (h_and : (op == .and) = false) (h_or : (op == .or) = false) :
+    observedNonnegative (operands op a b) s ↔ nonnegative (bin op a b) s := by
+  rw [observedNonnegative_iff]
+  have h := congrArg Prod.fst (operands_result op a b s h_and h_or)
+  change ((operands op a b).run.run s).1.map Prod.fst = ((bin op a b).run.run s).1 at h
+  rw [h]
+  rfl
+
+theorem equalValue_int (k k' : IntKind) (a b : Int) :
+    equalValue (.int k a) (.int k' b) = decide (a = b) := by
+  change ((compare a b) == .eq) = decide (a = b)
+  by_cases h : a < b <;> by_cases e : a = b <;>
+    simp [compare, compareOfLessAndEq, h, e] <;> omega
+
+theorem binary_eq (k k' : IntKind) (a b : Int) :
+    binary .eq (.int k a) (.int k' b) = .ok (.bool (a = b)) := by
+  simp [binary, BEq.beq, instBEqBinOp.beq, equalValue_int]
+  rfl
+
 theorem binary_lt (k k' : IntKind) (a b : Int) :
     binary .lt (.int k a) (.int k' b) = .ok (.bool (a < b)) := by
   change Except.ok (Value.bool ((compare a b) == .lt)) = _

@@ -1,0 +1,82 @@
+{"kind":"diagnostic","code":"W_CONTRACT_ASSERTED_NOT_PROVED","severity":"warning","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f","span":{"file":"semantics/corpus/prove_round2.lsr","start":[27,4],"end":[27,12]},"message":"contract evidence: asserted (runtime checks), not proved","rewrite":null,"related":[],"why":"laser why W_CONTRACT_ASSERTED_NOT_PROVED"}
+{"kind":"diagnostic","code":"W_CONTRACT_ASSERTED_NOT_PROVED","severity":"warning","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f","span":{"file":"semantics/corpus/prove_round2.lsr","start":[29,4],"end":[29,12]},"message":"contract evidence: asserted (runtime checks), not proved","rewrite":null,"related":[],"why":"laser why W_CONTRACT_ASSERTED_NOT_PROVED"}
+{"kind":"enforcement","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f","rule":"types","mode":"static"}
+{"kind":"enforcement","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f","rule":"declared-effects","mode":"static"}
+{"kind":"enforcement","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f","rule":"capability-provision","mode":"static"}
+{"kind":"enforcement","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f","rule":"straight-line-moves","mode":"static"}
+{"kind":"enforcement","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f","rule":"containment","mode":"static"}
+{"kind":"enforcement","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f","rule":"region-escape","mode":"static"}
+{"kind":"enforcement","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f","rule":"resource-cleanup","mode":"static"}
+{"kind":"enforcement","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f","rule":"straight-line-closure-captures","mode":"static"}
+{"kind":"enforcement","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f","rule":"view-across-await","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f","rule":"general-closure-escape","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f","rule":"await-in-expression","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f","rule":"shared-access-reservation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f","rule":"iterator-invalidation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f","rule":"integer-traps","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f","rule":"closed-resource-handles","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f","rule":"retention","mode":"dynamic"}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"trap","task":0,"seq":5,"site":{"file":0,"start":205,"end":210},"code":"E_OVERFLOW","message":"result outside size range","domain":"test:Fable stale site traps","generation":0,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"task","task":0,"seq":6,"id":0,"action":"end","scope":null,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":4,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"test","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f","name":"Fable stale site traps","status":"trap","message":"E_OVERFLOW: result outside size range","span":{"file":"semantics/corpus/prove_round2.lsr","start":[7,9],"end":[7,14]}}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"trap","task":0,"seq":5,"site":{"file":0,"start":353,"end":369},"code":"E_INVARIANT_FAILED","message":"invariant failed: n == 0; subexpressions: n = 1, 0 = 0, n == 0 = false","domain":"test:Grok condition changes invariant","generation":0,"subexpressions":[{"text":"n","value":1},{"text":"0","value":0},{"text":"n == 0","value":false}],"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"task","task":0,"seq":6,"id":0,"action":"end","scope":null,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":2,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"test","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f","name":"Grok condition changes invariant","status":"trap","message":"E_INVARIANT_FAILED: invariant failed: n == 0; subexpressions: n = 1, 0 = 0, n == 0 = false","span":{"file":"semantics/corpus/prove_round2.lsr","start":[15,8],"end":[15,24]}}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"task","task":0,"seq":5,"id":0,"action":"end","scope":null,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"resource","task":0,"seq":6,"id":0,"action":"close","owner":0,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":2,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"test","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f","name":"Grok condition precedes measure","status":"passed","message":null,"span":null}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"trap","task":0,"seq":5,"site":{"file":0,"start":590,"end":596},"code":"E_ASSERT_FAILED","message":"assertion failed: n != 0; subexpressions: n = 0, 0 = 0, n != 0 = false","domain":"test:Grok condition changes body assertion","generation":0,"subexpressions":[{"text":"n","value":0},{"text":"0","value":0},{"text":"n != 0","value":false}],"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"task","task":0,"seq":6,"id":0,"action":"end","scope":null,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":2,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"test","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f","name":"Grok condition changes body assertion","status":"failed","message":"E_ASSERT_FAILED: assertion failed: n != 0; subexpressions: n = 0, 0 = 0, n != 0 = false","span":{"file":"semantics/corpus/prove_round2.lsr","start":[25,32],"end":[25,38]}}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"trap","task":0,"seq":5,"site":{"file":0,"start":637,"end":642},"code":"E_CONTRACT","message":"requires failed: n > 0; subexpressions: n = 0, 0 = 0, n > 0 = false","domain":"test:requires before measured","generation":0,"subexpressions":[{"text":"n","value":0},{"text":"0","value":0},{"text":"n > 0","value":false}],"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"task","task":0,"seq":6,"id":0,"action":"end","scope":null,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":2,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"test","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f","name":"requires before measured","status":"trap","message":"E_CONTRACT: requires failed: n > 0; subexpressions: n = 0, 0 = 0, n > 0 = false","span":{"file":"semantics/corpus/prove_round2.lsr","start":[27,37],"end":[27,42]}}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"task","task":0,"seq":5,"id":0,"action":"end","scope":null,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"resource","task":0,"seq":6,"id":0,"action":"close","owner":0,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":5,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"test","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f","name":"snapshots and ensures inside measure","status":"passed","message":null,"span":null}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"task","task":0,"seq":5,"id":0,"action":"end","scope":null,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"resource","task":0,"seq":6,"id":0,"action":"close","owner":0,"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":2,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f"}
+{"kind":"test","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f","name":"strict and short circuit clause observations","status":"passed","message":null,"span":null}
+{"kind":"summary","revision":"sha256:37764aa6558fcb86ba9837e04e126aa8e47bc35e8c07cb3af87224efd50b414f","command":"test","passed":3,"failed":4,"errors":0,"elapsed_ms":19}

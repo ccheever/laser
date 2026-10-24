@@ -232,6 +232,18 @@ impl Emitter<'_> {
                     .collect::<Result<Vec<_>>>()?;
                 format!("(Shallow.aggregate .{make} {})", list(xs))
             }
+            ExprKind::Call { .. }
+                if self
+                    .tables
+                    .contracts
+                    .values()
+                    .any(|c| c.olds.contains(&e.id)) =>
+            {
+                format!(
+                    "(do liftResult (((← get).olds.find? (·.1 == {})).map (·.2) |>.toExcept (.invalid \"missing old snapshot\")))",
+                    e.id.0
+                )
+            }
             ExprKind::Call { callee, args } => {
                 let d = self
                     .def(callee.id, callee.span)

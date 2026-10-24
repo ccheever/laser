@@ -4,7 +4,7 @@ use super::goals::{Goal, goal};
 use crate::{commands::Compilation, lean_emit, query_support as q};
 use laser_sema::{DefId, DefKind, Res, Ty};
 use laser_syntax::ast::*;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 fn term(c: &Compilation, e: &Expr) -> Option<String> {
     lean_emit::proof_expr(&c.files, c.tables.as_ref()?, e).ok()
@@ -18,6 +18,16 @@ fn clauses(c: &Compilation, spec: &LoopSpec) -> Option<String> {
         spec.invariants
             .iter()
             .map(|e| term(c, e))
+            .collect::<Option<Vec<_>>>()?
+            .join(", ")
+    ))
+}
+fn observation_list(c: &Compilation, spec: &LoopSpec) -> Option<String> {
+    Some(format!(
+        "[{}]",
+        spec.invariants
+            .iter()
+            .map(|e| observation(c, e))
             .collect::<Option<Vec<_>>>()?
             .join(", ")
     ))
@@ -58,7 +68,7 @@ fn variables(c: &Compilation, exprs: &[&Expr], blocks: &[&Block], cutoff: u32) -
 }
 
 // Pure fragments need only successful, non-mutating typed reads. Body proofs
-// additionally require canonical owned cells, excluding aliases and loans.
+// additionally require a frame for the referenced cells, allowing ambient storage.
 fn entry(vars: &[(DefId, Ty)]) -> Option<String> {
     let mut binders = String::from("∀ (fuel : Nat) (s : Store)");
     let mut hypotheses = String::new();
@@ -120,46 +130,130 @@ fn typed_entry(
 }
 fn ownership(ids: &[DefId]) -> String {
     format!(
-        " (h_owned : Shallow.owned [{}] s)",
+        " (h_frame : Shallow.frame [{}] s)",
         ids.iter()
             .map(|d| d.0.to_string())
             .collect::<Vec<_>>()
             .join(", ")
     )
 }
-fn hypoth(c: &Compilation, loops: &[&Expr]) -> Option<String> {
+// A head fact may be reused only for expressions with no store effects.
+fn pure(c: &Compilation, e: &Expr) -> bool {
+    let t = c.tables.as_ref().unwrap();
+    let mut result = true;
+    q::walk_expr(
+        e,
+        &mut |x| {
+            result &= match &x.kind {
+                ExprKind::Lit(_)
+                | ExprKind::Path(_)
+                | ExprKind::Binary { .. }
+                | ExprKind::Unary { .. }
+                | ExprKind::Cast { .. } => true,
+                ExprKind::MethodCall { .. } => t.methods.get(&x.id).is_some_and(|m| {
+                    matches!(
+                        t.def(m.fn_def).builtin.as_deref(),
+                        Some("list.len" | "view.len" | "bytes.len")
+                    )
+                }),
+                _ => false,
+            };
+        },
+        &mut |_| {},
+    );
+    result
+}
+fn stable(c: &Compilation, head: &Expr, site: &Expr) -> bool {
+    let (spec, cond, b) = loop_parts(head).unwrap();
+    let refs = source_exprs(site, &[head]);
+    let ids = variables(c, &refs[1..], &[], u32::MAX)
+        .into_iter()
+        .map(|v| v.0)
+        .collect::<BTreeSet<_>>();
+    if !spec.invariants.iter().all(|e| pure(c, e)) || cond.is_some_and(|e| !pure(c, e)) {
+        return false;
+    }
+    if ids.is_empty() {
+        return true;
+    }
+    let changed = std::cell::Cell::new(false);
+    q::block(
+        b,
+        &mut |e| {
+            if e.span.start < site.span.start
+                && matches!(e.kind, ExprKind::Call { .. } | ExprKind::MethodCall { .. })
+                && !pure(c, e)
+            {
+                changed.set(true); // Includes inout calls and mutating builtins.
+            }
+        },
+        &mut |s| {
+            if s.span.start < site.span.start {
+                if let StmtKind::Assign { target, .. } = &s.kind {
+                    changed.set(
+                        changed.get()
+                            || variables(c, &[target], &[], u32::MAX)
+                                .iter()
+                                .any(|v| ids.contains(&v.0)),
+                    );
+                }
+            }
+        },
+    );
+    !changed.get()
+}
+// Return the emitted premises and their names together, so evidence cannot
+// accidentally claim a dependency missing from the theorem. Equal terms occur once.
+fn hypoth(
+    c: &Compilation,
+    loops: &[&Expr],
+    conditions: bool,
+    justification: &str,
+) -> Option<(String, Vec<String>)> {
     let mut result = String::new();
+    let mut assumptions = Vec::new();
+    let mut seen = BTreeSet::new();
     for e in loops {
         let (spec, cond, _) = loop_parts(e)?;
-        if !spec.invariants.is_empty() {
-            result.push_str(&format!(
-                " (h_invariant_{} : Shallow.clausesHold {} s)",
-                e.id.0,
-                clauses(c, spec)?
-            ));
+        for inv in &spec.invariants {
+            let p = format!("Shallow.holds {} s", term(c, inv)?);
+            if seen.insert(p.clone()) {
+                result.push_str(&format!(" (h_invariant_{} : {p})", inv.id.0));
+                assumptions.push(format!("loop-invariant({}:{}); justified-by: {justification}; establishment/preservation remain separate obligations", inv.span.file.0, inv.span.start));
+            }
         }
-        if let Some(cond) = cond {
-            result.push_str(&format!(
-                " (h_condition_{} : Shallow.holds {} s)",
-                e.id.0,
-                term(c, cond)?
-            ));
-        }
-    }
-    Some(result)
-}
-fn dependencies(g: &mut Goal, loops: &[&Expr]) {
-    g.assumptions.push("typed entry/read premises and site reachability; propagation from function entry is not proved".into());
-    for e in loops {
-        if let Some((spec, _, _)) = loop_parts(e) {
-            for inv in &spec.invariants {
-                g.assumptions.push(format!(
-                    "loop-invariant({}:{}); establishment/preservation remain separate obligations",
-                    inv.span.file.0, inv.span.start
-                ));
+        if conditions {
+            if let Some(cond) = cond {
+                let p = format!("Shallow.holds {} s", term(c, cond)?);
+                if seen.insert(p.clone()) {
+                    result.push_str(&format!(" (h_condition_{} : {p})", e.id.0));
+                    assumptions.push(format!(
+                        "loop-condition({}:{}; justified-by: {justification})",
+                        cond.span.file.0, cond.span.start
+                    ));
+                }
             }
         }
     }
+    Some((result, assumptions))
+}
+fn dependencies(g: &mut Goal, assumptions: &[String]) {
+    g.assumptions
+        .retain(|a| !a.starts_with("source-loop-ranges("));
+    if g.statement.as_ref().is_some_and(|s| s.contains("h_frame")) {
+        g.assumptions.push("storage-frame: distinct referenced cells and no overlapping iteration/foreign exclusive loans; propagation from reachable storage remains unproved".into());
+    }
+    g.assumptions.push("typed entry/read premises and site reachability; propagation from function entry is not proved".into());
+    g.assumptions.extend_from_slice(assumptions);
+}
+fn condition_dependency(g: &mut Goal, cond: &Expr, reason: &str) {
+    g.assumptions.push(format!(
+        "loop-condition({}:{}; justified-by: {reason})",
+        cond.span.file.0, cond.span.start
+    ));
+}
+fn observation(c: &Compilation, e: &Expr) -> Option<String> {
+    lean_emit::proof_observation(&c.files, c.tables.as_ref()?, e).ok()
 }
 fn source_exprs<'a>(target: &'a Expr, loops: &[&'a Expr]) -> Vec<&'a Expr> {
     let mut es = vec![target];
@@ -172,7 +266,7 @@ fn source_exprs<'a>(target: &'a Expr, loops: &[&'a Expr]) -> Vec<&'a Expr> {
     es
 }
 
-fn prefix(item: &Item, exprs: &[Expr], target: &Expr) -> Option<Block> {
+fn prefix(item: &Item, _exprs: &[Expr], target: &Expr) -> Option<Block> {
     let mut blocks = Vec::new();
     match &item.kind {
         ItemKind::Fn(FnDecl {
@@ -181,16 +275,6 @@ fn prefix(item: &Item, exprs: &[Expr], target: &Expr) -> Option<Block> {
         }) => blocks.push(b),
         ItemKind::Test(t) => blocks.push(&t.body),
         _ => (),
-    }
-    for e in exprs {
-        match &e.kind {
-            ExprKind::Block(b)
-            | ExprKind::Loop { body: b, .. }
-            | ExprKind::While { body: b, .. }
-            | ExprKind::For { body: b, .. } => blocks.push(b),
-            ExprKind::If { then, .. } => blocks.push(then),
-            _ => (),
-        }
     }
     for b in blocks {
         if let Some(i) = b
@@ -233,6 +317,19 @@ pub(super) fn enrich(
         }) else {
             continue;
         };
+        // Clause/condition sites must never inherit an enclosing body's facts.
+        if loops.iter().any(|e| {
+            let (spec, cond, _) = loop_parts(e).unwrap();
+            spec.invariants
+                .iter()
+                .chain(spec.decreases.as_deref())
+                .chain(cond)
+                .any(|clause| q::contains(clause.span, site.span))
+        }) {
+            g.statement = None;
+            g.reason = "Template: clause/condition expression uses its owning loop's evaluation phase; measure safety is included in decreases-nonnegative.".into();
+            continue;
+        }
         let enclosing = loops
             .iter()
             .copied()
@@ -244,15 +341,20 @@ pub(super) fn enrich(
         }) {
             continue;
         }
-        if let Some((entry, _)) =
-            typed_entry(c, &source_exprs(site, &enclosing), &[], site.span.start)
-        {
-            if let (Some(term), Some(hyp)) = (term(c, site), hypoth(c, &enclosing)) {
-                g.statement = Some(format!("{entry}{hyp}, Shallow.safe (({term}).run.run s).1"));
-                g.bounds_check = None;
-                g.reason = "Actual source expression under named typed reads, loop invariants and active conditions; reachability/propagation are open assumptions.".into();
-                dependencies(g, &enclosing);
-            }
+        if !enclosing.iter().all(|e| stable(c, e, site)) {
+            g.statement = None;
+            g.reason = "Template: loop head facts may have changed before this site (assignment/inout/mutation/effectful condition); supply the complete head-to-site prefix relation.".into();
+            continue;
+        }
+        if let (Some((entry, _)), Some(term), Some((hyp, assumptions))) = (
+            typed_entry(c, &source_exprs(site, &enclosing), &[], site.span.start),
+            term(c, site),
+            hypoth(c, &enclosing, true, "unmodified-since-head"),
+        ) {
+            g.statement = Some(format!("{entry}{hyp}, Shallow.safe (({term}).run.run s).1"));
+            g.bounds_check = None;
+            g.reason = "Actual source expression; syntactic write/effect check preserves each named head fact through the body prefix.".into();
+            dependencies(g, &assumptions);
         }
     }
     for e in &loops {
@@ -268,30 +370,35 @@ pub(super) fn enrich(
                     && loop_parts(outer).is_some_and(|(_, _, b)| q::contains(b.span, e.span))
             })
             .collect::<Vec<_>>();
-        let mut active = enclosing.clone();
-        active.push(e);
-        let mut es = source_exprs(e, &active);
-        es.extend(spec.decreases.as_deref());
+        // Only this loop's invariants hold at its head. Enclosing conditions can
+        // already be stale, even before the first statement of this body.
+        let active = [*e];
+        let es = source_exprs(e, &active);
         let typed = typed_entry(c, &es, &[b], b.span.start);
         let inv = clauses(c, spec);
-        let hyp = hypoth(c, &active);
-        // Establishment needs a real source prefix. A missing typed prefix is a
-        // template, never an implication assuming the invariant being proved.
+        let hyp = hypoth(c, &active, false, "head");
+        let pure_inv = spec.invariants.iter().all(|e| pure(c, e));
+        let cond_term = cond.and_then(|e| term(c, e));
+        let body_term = body(c, b);
+        let observation = spec.decreases.as_deref().and_then(|e| observation(c, e));
+        let measure_premise = observation.as_ref().map(|o| format!(
+            " (start : Store) (n : Int) (h_measure : (Shallow.measureValue {o} none).run.run mid = (.ok n, start))"
+        )).unwrap_or_default();
+        let start = if observation.is_some() {
+            "start"
+        } else {
+            "mid"
+        };
         for g in goals
             .iter_mut()
             .filter(|g| g.item == name && g.span == e.span)
         {
             if g.kind == "invariant-establishment" {
-                g.reason = "Template: source invariant present; supply the typed reachable entry/prefix relation for this loop, then establish each clause before the first condition (for: after binding).".into();
-                if cond.is_some() && !spec.invariants.is_empty() {
+                g.reason = "Template: source invariant present; nested entry needs the enclosing head and complete body prefix (including branches/bindings), or a for-binding relation.".into();
+                // A local block prefix alone is insufficient for nested loops.
+                if enclosing.is_empty() && cond.is_some() && !spec.invariants.is_empty() {
                     if let Some(prefix) = prefix(item, exprs, e) {
-                        let refs =
-                            spec.invariants
-                                .iter()
-                                .chain(enclosing.iter().flat_map(|outer| {
-                                    loop_parts(outer).unwrap().0.invariants.iter()
-                                }))
-                                .collect::<Vec<_>>();
+                        let refs = spec.invariants.iter().collect::<Vec<_>>();
                         if let (Some((entry, ids)), Some(inv), Ok(prefix_term)) = (
                             typed_entry(c, &refs, &[&prefix], prefix.span.start),
                             &inv,
@@ -305,22 +412,35 @@ pub(super) fn enrich(
                                 "{entry}{} (after : Store) (value : Value) (h_prefix : ({prefix_term}).run.run s = (.ok value, after)), Shallow.clausesHold {inv} after",
                                 ownership(&ids)
                             ));
-                            g.reason = "Actual source block prefix establishes the loop clauses on completed entry, before evaluating the first while condition.".into();
-                            dependencies(g, &enclosing);
+                            g.reason = "Actual function entry prefix establishes clauses before the first condition.".into();
+                            dependencies(g, &[]);
                         }
                     }
                 }
             }
-            if g.kind == "invariant-preservation" && !spec.invariants.is_empty() {
-                if let (Some((entry, ids)), Some(inv), Some(hyp), Some(body)) =
-                    (&typed, &inv, &hyp, body(c, b))
-                {
-                    g.statement = Some(format!(
-                        "{entry}{}{hyp} (after : Store) (result : Except Outcome Value) (h_iteration : ({body}).run.run s = (result, after)) (h_exit : iterationExit result = true), Shallow.clausesHold {inv} after",
-                        ownership(ids)
-                    ));
-                    g.reason = "Source body preserves its clauses on normal and jump exits, including labeled exits; return/traps are excluded exactly as P60.".into();
-                    dependencies(g, &active);
+            if g.kind == "invariant-preservation" {
+                g.reason = "Template: source invariant present; unsupported typed entry (for example List<Value>), clause effects, or missing while-condition/binding transition.".into();
+                if pure_inv && !spec.invariants.is_empty() {
+                    if let (
+                        Some((entry, ids)),
+                        Some(inv),
+                        Some((hyp, assumptions)),
+                        Some(cond_term),
+                        Some(body),
+                    ) = (&typed, &inv, &hyp, &cond_term, &body_term)
+                    {
+                        g.statement = Some(format!(
+                            "{entry}{}{hyp} (mid : Store) (h_condition : ({cond_term}).run.run s = (.ok (.bool true), mid)){measure_premise} (after : Store) (result : Except Outcome Value) (h_iteration : ({body}).run.run {start} = (result, after)) (h_exit : iterationExit result = true), Shallow.clausesHold {inv} after",
+                            ownership(ids)
+                        ));
+                        g.reason = "Invariant at the head, then condition, measure, body, and preservation at the resulting store on normal/jump exits.".into();
+                        dependencies(g, assumptions);
+                        condition_dependency(
+                            g,
+                            cond.unwrap(),
+                            "head transition yields true at mid",
+                        );
+                    }
                 }
             }
         }
@@ -330,13 +450,24 @@ pub(super) fn enrich(
                 "decreases-nonnegative",
                 measure.span,
                 None,
-                "Template: decreases expression needs a typed loop binding/entry condition.",
+                "Template: unsupported typed loop entry, clause effects, or for-binding transition.",
             );
             let head = typed_entry(c, &source_exprs(measure, &active), &[], b.span.start);
-            if let (Some((entry, _)), Some(hyp), Some(measure)) = (&head, &hyp, term(c, measure)) {
-                nonneg.statement = Some(format!("{entry}{hyp}, Shallow.nonnegative {measure} s"));
-                nonneg.reason = "Nonnegative measure at the actual active loop head under named typed entry and invariant/condition premises.".into();
-                dependencies(&mut nonneg, &active);
+            if pure_inv {
+                if let (Some((entry, _)), Some((hyp, assumptions)), Some(obs), Some(cond_term)) =
+                    (&head, &hyp, &observation, &cond_term)
+                {
+                    nonneg.statement = Some(format!(
+                        "{entry}{hyp} (mid : Store) (h_condition : ({cond_term}).run.run s = (.ok (.bool true), mid)), Shallow.observedNonnegative {obs} mid"
+                    ));
+                    nonneg.reason = "Actual measure observation after the condition returns true, including its resulting store.".into();
+                    dependencies(&mut nonneg, assumptions);
+                    condition_dependency(
+                        &mut nonneg,
+                        cond.unwrap(),
+                        "head transition yields true at mid",
+                    );
+                }
             }
             goals.push(nonneg);
             let mut decrease = goal(
@@ -344,29 +475,37 @@ pub(super) fn enrich(
                 "decreases-strict",
                 measure.span,
                 None,
-                "Template: connect consecutive active heads, including the next for binding, and prove strict decrease.",
+                "Template: connect consecutive active heads, including next binding, with a typed transition.",
             );
-            if let (Some((entry, ids)), Some(hyp), Some(measure), Some(cond), Some(body)) = (
-                &typed,
-                &hyp,
-                term(c, measure),
-                cond.and_then(|e| term(c, e)),
-                body(c, b),
-            ) {
-                // Only normal/matching-continue backedges reach another head.
-                let label = match &e.kind {
-                    ExprKind::While { label, .. } => {
-                        label.as_ref().map(|l| lean_emit::string(&l.name))
-                    }
-                    _ => None,
-                };
-                let backedge = label.map(|l| format!("(∃ value, result = .ok value) ∨ result = .error .continueE ∨ result = .error (.continueTo {l})")).unwrap_or_else(|| "(∃ value, result = .ok value) ∨ result = .error .continueE".into());
-                decrease.statement = Some(format!(
-                    "{entry}{}{hyp} (after next : Store) (result : Except Outcome Value) (h_iteration : ({body}).run.run s = (result, after)) (h_backedge : {backedge}) (h_next_condition : ({cond}).run.run after = (.ok (.bool true), next)), Shallow.descending {measure} s next",
-                    ownership(ids)
-                ));
-                decrease.reason = "Strict descent compares consecutive active heads; break/return/trap/final-false exits do not evaluate another measure.".into();
-                dependencies(&mut decrease, &active);
+            if pure_inv {
+                if let (
+                    Some((entry, ids)),
+                    Some((hyp, assumptions)),
+                    Some(obs),
+                    Some(cond_term),
+                    Some(body),
+                ) = (&typed, &hyp, &observation, &cond_term, &body_term)
+                {
+                    let label = match &e.kind {
+                        ExprKind::While { label, .. } => {
+                            label.as_ref().map(|l| lean_emit::string(&l.name))
+                        }
+                        _ => None,
+                    };
+                    let backedge = label.map(|l| format!("(∃ value, result = .ok value) ∨ result = .error .continueE ∨ result = .error (.continueTo {l})")).unwrap_or_else(|| "(∃ value, result = .ok value) ∨ result = .error .continueE".into());
+                    decrease.statement = Some(format!(
+                        "{entry}{}{hyp} (mid : Store) (h_condition : ({cond_term}).run.run s = (.ok (.bool true), mid)){measure_premise} (after checked next : Store) (result : Except Outcome Value) (h_iteration : ({body}).run.run {start} = (result, after)) (h_backedge : {backedge}) (h_invariant_check : (Shallow.invariants {}).run.run after = (.ok (), checked)) (h_next_condition : ({cond_term}).run.run checked = (.ok (.bool true), next)), Shallow.observedBelow {obs} n next",
+                        ownership(ids),
+                        observation_list(c, spec).unwrap_or_else(|| "[]".into())
+                    ));
+                    decrease.reason = "Condition, measure, body, preservation checks, next condition, then next measure; compares consecutive active heads.".into();
+                    dependencies(&mut decrease, assumptions);
+                    condition_dependency(
+                        &mut decrease,
+                        cond.unwrap(),
+                        "head and next-head transitions yield true",
+                    );
+                }
             }
             goals.push(decrease);
         }
@@ -375,15 +514,24 @@ pub(super) fn enrich(
             "no_trap_from",
             b.span,
             None,
-            "Template: loop-body safety needs typed reachable storage and entry assumptions.",
+            "Template: unsupported typed entry, clause effects, or missing while-condition/for-binding transition.",
         );
-        if let (Some((entry, ids)), Some(hyp), Some(body)) = (&typed, &hyp, body(c, b)) {
-            safe.statement = Some(format!(
-                "{entry}{}{hyp}, Shallow.controlSafe (({body}).run.run s).1",
-                ownership(ids)
-            ));
-            safe.reason = "Source loop body under its invariant and active condition; returns/jumps are control flow and unknown fuel is partial correctness.".into();
-            dependencies(&mut safe, &active);
+        if pure_inv {
+            if let (Some((entry, ids)), Some((hyp, assumptions)), Some(cond_term), Some(body)) =
+                (&typed, &hyp, &cond_term, &body_term)
+            {
+                safe.statement = Some(format!(
+                    "{entry}{}{hyp} (mid : Store) (h_condition : ({cond_term}).run.run s = (.ok (.bool true), mid)){measure_premise}, Shallow.controlSafe (({body}).run.run {start}).1",
+                    ownership(ids)
+                ));
+                safe.reason = "Body safety from the store left by the successful condition and measure; control exits and fuel exhaustion are partial correctness.".into();
+                dependencies(&mut safe, assumptions);
+                condition_dependency(
+                    &mut safe,
+                    cond.unwrap(),
+                    "head transition yields true at mid",
+                );
+            }
         }
         goals.push(safe);
     }
@@ -399,9 +547,9 @@ pub(super) fn enrich(
             if f.requires.is_empty() {
                 if let (Some((entry, _)), Some(term)) = (
                     typed_entry(c, &[measure], &[], measure.span.start),
-                    term(c, measure),
+                    observation(c, measure),
                 ) {
-                    g.statement = Some(format!("{entry}, Shallow.nonnegative {term} s"));
+                    g.statement = Some(format!("{entry}, Shallow.observedNonnegative {term} s"));
                     dependencies(&mut g, &[]);
                 }
             }

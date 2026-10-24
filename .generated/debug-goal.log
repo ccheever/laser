@@ -1,0 +1,510 @@
+../.generated/DebugGoal.lean:3:22: warning: Variable name `fuel` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _fuel
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+../.generated/DebugGoal.lean:3:80: warning: Variable name `h_type_907` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h_type_907
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+../.generated/DebugGoal.lean:3:160: warning: Variable name `h_entry_907` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h_entry_907
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+../.generated/DebugGoal.lean:3:226: warning: Variable name `h_type_921` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h_type_921
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+../.generated/DebugGoal.lean:3:269: warning: Variable name `h_entry_921` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h_entry_921
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+../.generated/DebugGoal.lean:3:340: warning: Variable name `h_invariant_349` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h_invariant_349
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+../.generated/DebugGoal.lean:3:477: warning: Variable name `h_condition` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h_condition
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+../.generated/DebugGoal.lean:17:12: error: omega could not prove the goal:
+a possible counterexample may satisfy the constraints
+  0 ≤ b ≤ 9007199254740991
+  0 ≤ a ≤ 9007199254740991
+  a - b ≥ 0
+where
+ a := ↑v907✝.length
+ b := v921✝
+fuel✝ : Nat
+s✝ : Store
+v907✝ : List Value
+v921✝ : Int
+h_type_907✝ : Shallow.bytesTyped v907✝ ∧ ↑v907✝.length ≤ 9007199254740991
+h_entry_907✝ : StateT.run (ExceptT.run (Shallow.read 907)) s✝ = (Except.ok (Value.list v907✝), s✝)
+h_type_921✝ : 0 ≤ v921✝ ∧ v921✝ ≤ 9007199254740991
+h_entry_921✝ : StateT.run (ExceptT.run (Shallow.read 921)) s✝ = (Except.ok (Value.int IntKind.size v921✝), s✝)
+mid✝ : Store
+h_invariant_349✝ : v921✝ ≤ ↑v907✝.length
+h_condition✝ : (Except.ok (Value.bool (decide (v921✝ < ↑v907✝.length))), s✝) = (Except.ok (Value.bool true), mid✝)
+⊢ ∃ k n,
+    (match
+            match StateT.run (ExceptT.run (Shallow.read 907)) mid✝ with
+            | (Except.ok v, s') => (primitive "list.len" [v], s')
+            | (Except.error e, s') => (Except.error e, s') with
+          | (Except.ok v, s') =>
+            match StateT.run (ExceptT.run (Shallow.read 921)) s' with
+            | (Except.ok v_1, s') => (binary BinOp.sub v v_1, s')
+            | (Except.error e, s') => (Except.error e, s')
+          | (Except.error e, s') => (Except.error e, s')).fst =
+        Except.ok (Value.int k n) ∧
+      0 ≤ n
+../.generated/DebugGoal.lean:11:101: warning: This simp argument is unused:
+  Shallow.clauses_cons
+
+Hint: Omit it from the simp argument list.
+  [apply] simp (disch :=
+    (first
+      | rfl
+      | decide
+      | (unfold Shallow.inBounds; decide))) only [*,
+    Shallow.holds, Shallow.clauses_nil, Shallow.operands_nonnegative, Shallow.nonnegative, Shallow.bin, Shallow.cast,
+    Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add, Shallow.binary_mul, Shallow.binary_le,
+    Shallow.binary_eq, Shallow.equalValue_int, Shallow.checked_safe_iff, Shallow.run_lit_int, BEq.beq, instBEqBinOp,
+    instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift, Bool.false_eq_true, Bool.true_eq_false,
+    ite_false, ite_true, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx, Nat.reduceEqDiff, decide_true,
+    decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false, Int.reduceLE, Int.reduceLT,
+    Nat.reducePow, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative, Except.ok.injEq, Value.bool.injEq,
+    decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+../.generated/DebugGoal.lean:11:123: warning: This simp argument is unused:
+  Shallow.clauses_nil
+
+Hint: Omit it from the simp argument list.
+  [apply] simp (disch :=
+    (first
+      | rfl
+      | decide
+      | (unfold Shallow.inBounds; decide))) only [*,
+    Shallow.holds, Shallow.clauses_cons, Shallow.operands_nonnegative, Shallow.nonnegative, Shallow.bin, Shallow.cast,
+    Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add, Shallow.binary_mul, Shallow.binary_le,
+    Shallow.binary_eq, Shallow.equalValue_int, Shallow.checked_safe_iff, Shallow.run_lit_int, BEq.beq, instBEqBinOp,
+    instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift, Bool.false_eq_true, Bool.true_eq_false,
+    ite_false, ite_true, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx, Nat.reduceEqDiff, decide_true,
+    decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false, Int.reduceLE, Int.reduceLT,
+    Nat.reducePow, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative, Except.ok.injEq, Value.bool.injEq,
+    decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+../.generated/DebugGoal.lean:11:208: warning: This simp argument is unused:
+  Shallow.cast
+
+Hint: Omit it from the simp argument list.
+  [apply] simp (disch :=
+    (first
+      | rfl
+      | decide
+      | (unfold Shallow.inBounds; decide))) only [*,
+    Shallow.holds, Shallow.clauses_cons, Shallow.clauses_nil, Shallow.operands_nonnegative, Shallow.nonnegative,
+    Shallow.bin, Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add, Shallow.binary_mul,
+    Shallow.binary_le, Shallow.binary_eq, Shallow.equalValue_int, Shallow.checked_safe_iff, Shallow.run_lit_int,
+    BEq.beq, instBEqBinOp, instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift, Bool.false_eq_true,
+    Bool.true_eq_false, ite_false, ite_true, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx, Nat.reduceEqDiff,
+    decide_true, decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false, Int.reduceLE, Int.reduceLT,
+    Nat.reducePow, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative, Except.ok.injEq, Value.bool.injEq,
+    decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+../.generated/DebugGoal.lean:11:273: warning: This simp argument is unused:
+  Shallow.binary_add
+
+Hint: Omit it from the simp argument list.
+  [apply] simp (disch :=
+    (first
+      | rfl
+      | decide
+      | (unfold Shallow.inBounds; decide))) only [*,
+    Shallow.holds, Shallow.clauses_cons, Shallow.clauses_nil, Shallow.operands_nonnegative, Shallow.nonnegative,
+    Shallow.bin, Shallow.cast, Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_mul, Shallow.binary_le,
+    Shallow.binary_eq, Shallow.equalValue_int, Shallow.checked_safe_iff, Shallow.run_lit_int, BEq.beq, instBEqBinOp,
+    instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift, Bool.false_eq_true, Bool.true_eq_false,
+    ite_false, ite_true, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx, Nat.reduceEqDiff, decide_true,
+    decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false, Int.reduceLE, Int.reduceLT,
+    Nat.reducePow, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative, Except.ok.injEq, Value.bool.injEq,
+    decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+../.generated/DebugGoal.lean:11:293: warning: This simp argument is unused:
+  Shallow.binary_mul
+
+Hint: Omit it from the simp argument list.
+  [apply] simp (disch :=
+    (first
+      | rfl
+      | decide
+      | (unfold Shallow.inBounds; decide))) only [*,
+    Shallow.holds, Shallow.clauses_cons, Shallow.clauses_nil, Shallow.operands_nonnegative, Shallow.nonnegative,
+    Shallow.bin, Shallow.cast, Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add, Shallow.binary_le,
+    Shallow.binary_eq, Shallow.equalValue_int, Shallow.checked_safe_iff, Shallow.run_lit_int, BEq.beq, instBEqBinOp,
+    instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift, Bool.false_eq_true, Bool.true_eq_false,
+    ite_false, ite_true, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx, Nat.reduceEqDiff, decide_true,
+    decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false, Int.reduceLE, Int.reduceLT,
+    Nat.reducePow, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative, Except.ok.injEq, Value.bool.injEq,
+    decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+../.generated/DebugGoal.lean:11:332: warning: This simp argument is unused:
+  Shallow.binary_eq
+
+Hint: Omit it from the simp argument list.
+  [apply] simp (disch :=
+    (first
+      | rfl
+      | decide
+      | (unfold Shallow.inBounds; decide))) only [*,
+    Shallow.holds, Shallow.clauses_cons, Shallow.clauses_nil, Shallow.operands_nonnegative, Shallow.nonnegative,
+    Shallow.bin, Shallow.cast, Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add,
+    Shallow.binary_mul, Shallow.binary_le, Shallow.equalValue_int, Shallow.checked_safe_iff, Shallow.run_lit_int,
+    BEq.beq, instBEqBinOp, instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift, Bool.false_eq_true,
+    Bool.true_eq_false, ite_false, ite_true, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx, Nat.reduceEqDiff,
+    decide_true, decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false, Int.reduceLE, Int.reduceLT,
+    Nat.reducePow, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative, Except.ok.injEq, Value.bool.injEq,
+    decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+../.generated/DebugGoal.lean:11:351: warning: This simp argument is unused:
+  Shallow.equalValue_int
+
+Hint: Omit it from the simp argument list.
+  [apply] simp (disch :=
+    (first
+      | rfl
+      | decide
+      | (unfold Shallow.inBounds; decide))) only [*,
+    Shallow.holds, Shallow.clauses_cons, Shallow.clauses_nil, Shallow.operands_nonnegative, Shallow.nonnegative,
+    Shallow.bin, Shallow.cast, Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add,
+    Shallow.binary_mul, Shallow.binary_le, Shallow.binary_eq, Shallow.checked_safe_iff, Shallow.run_lit_int, BEq.beq,
+    instBEqBinOp, instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift, Bool.false_eq_true,
+    Bool.true_eq_false, ite_false, ite_true, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx, Nat.reduceEqDiff,
+    decide_true, decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false, Int.reduceLE, Int.reduceLT,
+    Nat.reducePow, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative, Except.ok.injEq, Value.bool.injEq,
+    decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+../.generated/DebugGoal.lean:11:375: warning: This simp argument is unused:
+  Shallow.checked_safe_iff
+
+Hint: Omit it from the simp argument list.
+  [apply] simp (disch :=
+    (first
+      | rfl
+      | decide
+      | (unfold Shallow.inBounds; decide))) only [*,
+    Shallow.holds, Shallow.clauses_cons, Shallow.clauses_nil, Shallow.operands_nonnegative, Shallow.nonnegative,
+    Shallow.bin, Shallow.cast, Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add,
+    Shallow.binary_mul, Shallow.binary_le, Shallow.binary_eq, Shallow.equalValue_int, Shallow.run_lit_int, BEq.beq,
+    instBEqBinOp, instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift, Bool.false_eq_true,
+    Bool.true_eq_false, ite_false, ite_true, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx, Nat.reduceEqDiff,
+    decide_true, decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false, Int.reduceLE, Int.reduceLT,
+    Nat.reducePow, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative, Except.ok.injEq, Value.bool.injEq,
+    decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+../.generated/DebugGoal.lean:11:401: warning: This simp argument is unused:
+  Shallow.run_lit_int
+
+Hint: Omit it from the simp argument list.
+  [apply] simp (disch :=
+    (first
+      | rfl
+      | decide
+      | (unfold Shallow.inBounds; decide))) only [*,
+    Shallow.holds, Shallow.clauses_cons, Shallow.clauses_nil, Shallow.operands_nonnegative, Shallow.nonnegative,
+    Shallow.bin, Shallow.cast, Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add,
+    Shallow.binary_mul, Shallow.binary_le, Shallow.binary_eq, Shallow.equalValue_int, Shallow.checked_safe_iff, BEq.beq,
+    instBEqBinOp, instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift, Bool.false_eq_true,
+    Bool.true_eq_false, ite_false, ite_true, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx, Nat.reduceEqDiff,
+    decide_true, decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false, Int.reduceLE, Int.reduceLT,
+    Nat.reducePow, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative, Except.ok.injEq, Value.bool.injEq,
+    decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+../.generated/DebugGoal.lean:11:431: warning: This simp argument is unused:
+  instBEqBinOp
+
+Hint: Omit it from the simp argument list.
+  [apply] simp (disch :=
+    (first
+      | rfl
+      | decide
+      | (unfold Shallow.inBounds; decide))) only [*,
+    Shallow.holds, Shallow.clauses_cons, Shallow.clauses_nil, Shallow.operands_nonnegative, Shallow.nonnegative,
+    Shallow.bin, Shallow.cast, Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add,
+    Shallow.binary_mul, Shallow.binary_le, Shallow.binary_eq, Shallow.equalValue_int, Shallow.checked_safe_iff,
+    Shallow.run_lit_int, BEq.beq, instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift,
+    Bool.false_eq_true, Bool.true_eq_false, ite_false, ite_true, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx,
+    Nat.reduceEqDiff, decide_true, decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false,
+    Int.reduceLE, Int.reduceLT, Nat.reducePow, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative,
+    Except.ok.injEq, Value.bool.injEq, decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+../.generated/DebugGoal.lean:11:481: warning: This simp argument is unused:
+  Shallow.run_pure
+
+Hint: Omit it from the simp argument list.
+  [apply] simp (disch :=
+    (first
+      | rfl
+      | decide
+      | (unfold Shallow.inBounds; decide))) only [*,
+    Shallow.holds, Shallow.clauses_cons, Shallow.clauses_nil, Shallow.operands_nonnegative, Shallow.nonnegative,
+    Shallow.bin, Shallow.cast, Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add,
+    Shallow.binary_mul, Shallow.binary_le, Shallow.binary_eq, Shallow.equalValue_int, Shallow.checked_safe_iff,
+    Shallow.run_lit_int, BEq.beq, instBEqBinOp, instBEqBinOp.beq, Shallow.run_bind, Shallow.run_lift,
+    Bool.false_eq_true, Bool.true_eq_false, ite_false, ite_true, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx,
+    Nat.reduceEqDiff, decide_true, decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false,
+    Int.reduceLE, Int.reduceLT, Nat.reducePow, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative,
+    Except.ok.injEq, Value.bool.injEq, decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+../.generated/DebugGoal.lean:11:537: warning: This simp argument is unused:
+  Bool.true_eq_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp (disch :=
+    (first
+      | rfl
+      | decide
+      | (unfold Shallow.inBounds; decide))) only [*,
+    Shallow.holds, Shallow.clauses_cons, Shallow.clauses_nil, Shallow.operands_nonnegative, Shallow.nonnegative,
+    Shallow.bin, Shallow.cast, Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add,
+    Shallow.binary_mul, Shallow.binary_le, Shallow.binary_eq, Shallow.equalValue_int, Shallow.checked_safe_iff,
+    Shallow.run_lit_int, BEq.beq, instBEqBinOp, instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift,
+    Bool.false_eq_true, ite_false, ite_true, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx, Nat.reduceEqDiff,
+    decide_true, decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false, Int.reduceLE, Int.reduceLT,
+    Nat.reducePow, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative, Except.ok.injEq, Value.bool.injEq,
+    decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+../.generated/DebugGoal.lean:11:568: warning: This simp argument is unused:
+  ite_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp (disch :=
+    (first
+      | rfl
+      | decide
+      | (unfold Shallow.inBounds; decide))) only [*,
+    Shallow.holds, Shallow.clauses_cons, Shallow.clauses_nil, Shallow.operands_nonnegative, Shallow.nonnegative,
+    Shallow.bin, Shallow.cast, Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add,
+    Shallow.binary_mul, Shallow.binary_le, Shallow.binary_eq, Shallow.equalValue_int, Shallow.checked_safe_iff,
+    Shallow.run_lit_int, BEq.beq, instBEqBinOp, instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift,
+    Bool.false_eq_true, Bool.true_eq_false, ite_false, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx,
+    Nat.reduceEqDiff, decide_true, decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false,
+    Int.reduceLE, Int.reduceLT, Nat.reducePow, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative,
+    Except.ok.injEq, Value.bool.injEq, decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+../.generated/DebugGoal.lean:11:597: warning: This simp argument is unused:
+  Shallow.binary_sub
+
+Hint: Omit it from the simp argument list.
+  [apply] simp (disch :=
+    (first
+      | rfl
+      | decide
+      | (unfold Shallow.inBounds; decide))) only [*,
+    Shallow.holds, Shallow.clauses_cons, Shallow.clauses_nil, Shallow.operands_nonnegative, Shallow.nonnegative,
+    Shallow.bin, Shallow.cast, Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add,
+    Shallow.binary_mul, Shallow.binary_le, Shallow.binary_eq, Shallow.equalValue_int, Shallow.checked_safe_iff,
+    Shallow.run_lit_int, BEq.beq, instBEqBinOp, instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift,
+    Bool.false_eq_true, Bool.true_eq_false, ite_false, ite_true, Shallow.binary_lt, BinOp.ctorIdx, Nat.reduceEqDiff,
+    decide_true, decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false, Int.reduceLE, Int.reduceLT,
+    Nat.reducePow, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative, Except.ok.injEq, Value.bool.injEq,
+    decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+../.generated/DebugGoal.lean:11:650: warning: This simp argument is unused:
+  decide_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp (disch :=
+    (first
+      | rfl
+      | decide
+      | (unfold Shallow.inBounds; decide))) only [*,
+    Shallow.holds, Shallow.clauses_cons, Shallow.clauses_nil, Shallow.operands_nonnegative, Shallow.nonnegative,
+    Shallow.bin, Shallow.cast, Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add,
+    Shallow.binary_mul, Shallow.binary_le, Shallow.binary_eq, Shallow.equalValue_int, Shallow.checked_safe_iff,
+    Shallow.run_lit_int, BEq.beq, instBEqBinOp, instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift,
+    Bool.false_eq_true, Bool.true_eq_false, ite_false, ite_true, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx,
+    Nat.reduceEqDiff, decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false, Int.reduceLE,
+    Int.reduceLT, Nat.reducePow, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative, Except.ok.injEq,
+    Value.bool.injEq, decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+../.generated/DebugGoal.lean:11:677: warning: This simp argument is unused:
+  Bool.true_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp (disch :=
+    (first
+      | rfl
+      | decide
+      | (unfold Shallow.inBounds; decide))) only [*,
+    Shallow.holds, Shallow.clauses_cons, Shallow.clauses_nil, Shallow.operands_nonnegative, Shallow.nonnegative,
+    Shallow.bin, Shallow.cast, Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add,
+    Shallow.binary_mul, Shallow.binary_le, Shallow.binary_eq, Shallow.equalValue_int, Shallow.checked_safe_iff,
+    Shallow.run_lit_int, BEq.beq, instBEqBinOp, instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift,
+    Bool.false_eq_true, Bool.true_eq_false, ite_false, ite_true, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx,
+    Nat.reduceEqDiff, decide_true, decide_false, Bool.false_and, Bool.and_true, Bool.and_false, Int.reduceLE,
+    Int.reduceLT, Nat.reducePow, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative, Except.ok.injEq,
+    Value.bool.injEq, decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+../.generated/DebugGoal.lean:11:692: warning: This simp argument is unused:
+  Bool.false_and
+
+Hint: Omit it from the simp argument list.
+  [apply] simp (disch :=
+    (first
+      | rfl
+      | decide
+      | (unfold Shallow.inBounds; decide))) only [*,
+    Shallow.holds, Shallow.clauses_cons, Shallow.clauses_nil, Shallow.operands_nonnegative, Shallow.nonnegative,
+    Shallow.bin, Shallow.cast, Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add,
+    Shallow.binary_mul, Shallow.binary_le, Shallow.binary_eq, Shallow.equalValue_int, Shallow.checked_safe_iff,
+    Shallow.run_lit_int, BEq.beq, instBEqBinOp, instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift,
+    Bool.false_eq_true, Bool.true_eq_false, ite_false, ite_true, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx,
+    Nat.reduceEqDiff, decide_true, decide_false, Bool.true_and, Bool.and_true, Bool.and_false, Int.reduceLE,
+    Int.reduceLT, Nat.reducePow, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative, Except.ok.injEq,
+    Value.bool.injEq, decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+../.generated/DebugGoal.lean:11:708: warning: This simp argument is unused:
+  Bool.and_true
+
+Hint: Omit it from the simp argument list.
+  [apply] simp (disch :=
+    (first
+      | rfl
+      | decide
+      | (unfold Shallow.inBounds; decide))) only [*,
+    Shallow.holds, Shallow.clauses_cons, Shallow.clauses_nil, Shallow.operands_nonnegative, Shallow.nonnegative,
+    Shallow.bin, Shallow.cast, Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add,
+    Shallow.binary_mul, Shallow.binary_le, Shallow.binary_eq, Shallow.equalValue_int, Shallow.checked_safe_iff,
+    Shallow.run_lit_int, BEq.beq, instBEqBinOp, instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift,
+    Bool.false_eq_true, Bool.true_eq_false, ite_false, ite_true, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx,
+    Nat.reduceEqDiff, decide_true, decide_false, Bool.true_and, Bool.false_and, Bool.and_false, Int.reduceLE,
+    Int.reduceLT, Nat.reducePow, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative, Except.ok.injEq,
+    Value.bool.injEq, decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+../.generated/DebugGoal.lean:11:723: warning: This simp argument is unused:
+  Bool.and_false
+
+Hint: Omit it from the simp argument list.
+  [apply] simp (disch :=
+    (first
+      | rfl
+      | decide
+      | (unfold Shallow.inBounds; decide))) only [*,
+    Shallow.holds, Shallow.clauses_cons, Shallow.clauses_nil, Shallow.operands_nonnegative, Shallow.nonnegative,
+    Shallow.bin, Shallow.cast, Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add,
+    Shallow.binary_mul, Shallow.binary_le, Shallow.binary_eq, Shallow.equalValue_int, Shallow.checked_safe_iff,
+    Shallow.run_lit_int, BEq.beq, instBEqBinOp, instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift,
+    Bool.false_eq_true, Bool.true_eq_false, ite_false, ite_true, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx,
+    Nat.reduceEqDiff, decide_true, decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Int.reduceLE,
+    Int.reduceLT, Nat.reducePow, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative, Except.ok.injEq,
+    Value.bool.injEq, decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+../.generated/DebugGoal.lean:11:739: warning: This simp argument is unused:
+  Int.reduceLE
+
+Hint: Omit it from the simp argument list.
+  [apply] simp (disch :=
+    (first
+      | rfl
+      | decide
+      | (unfold Shallow.inBounds; decide))) only [*,
+    Shallow.holds, Shallow.clauses_cons, Shallow.clauses_nil, Shallow.operands_nonnegative, Shallow.nonnegative,
+    Shallow.bin, Shallow.cast, Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add,
+    Shallow.binary_mul, Shallow.binary_le, Shallow.binary_eq, Shallow.equalValue_int, Shallow.checked_safe_iff,
+    Shallow.run_lit_int, BEq.beq, instBEqBinOp, instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift,
+    Bool.false_eq_true, Bool.true_eq_false, ite_false, ite_true, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx,
+    Nat.reduceEqDiff, decide_true, decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false,
+    Int.reduceLT, Nat.reducePow, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative, Except.ok.injEq,
+    Value.bool.injEq, decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+../.generated/DebugGoal.lean:11:753: warning: This simp argument is unused:
+  Int.reduceLT
+
+Hint: Omit it from the simp argument list.
+  [apply] simp (disch :=
+    (first
+      | rfl
+      | decide
+      | (unfold Shallow.inBounds; decide))) only [*,
+    Shallow.holds, Shallow.clauses_cons, Shallow.clauses_nil, Shallow.operands_nonnegative, Shallow.nonnegative,
+    Shallow.bin, Shallow.cast, Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add,
+    Shallow.binary_mul, Shallow.binary_le, Shallow.binary_eq, Shallow.equalValue_int, Shallow.checked_safe_iff,
+    Shallow.run_lit_int, BEq.beq, instBEqBinOp, instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift,
+    Bool.false_eq_true, Bool.true_eq_false, ite_false, ite_true, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx,
+    Nat.reduceEqDiff, decide_true, decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false,
+    Int.reduceLE, Nat.reducePow, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative, Except.ok.injEq,
+    Value.bool.injEq, decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+../.generated/DebugGoal.lean:11:767: warning: This simp argument is unused:
+  Nat.reducePow
+
+Hint: Omit it from the simp argument list.
+  [apply] simp (disch :=
+    (first
+      | rfl
+      | decide
+      | (unfold Shallow.inBounds; decide))) only [*,
+    Shallow.holds, Shallow.clauses_cons, Shallow.clauses_nil, Shallow.operands_nonnegative, Shallow.nonnegative,
+    Shallow.bin, Shallow.cast, Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add,
+    Shallow.binary_mul, Shallow.binary_le, Shallow.binary_eq, Shallow.equalValue_int, Shallow.checked_safe_iff,
+    Shallow.run_lit_int, BEq.beq, instBEqBinOp, instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift,
+    Bool.false_eq_true, Bool.true_eq_false, ite_false, ite_true, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx,
+    Nat.reduceEqDiff, decide_true, decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false,
+    Int.reduceLE, Int.reduceLT, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative, Except.ok.injEq,
+    Value.bool.injEq, decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+../.generated/DebugGoal.lean:11:812: warning: This simp argument is unused:
+  Shallow.checked_nonnegative
+
+Hint: Omit it from the simp argument list.
+  [apply] simp (disch :=
+    (first
+      | rfl
+      | decide
+      | (unfold Shallow.inBounds; decide))) only [*,
+    Shallow.holds, Shallow.clauses_cons, Shallow.clauses_nil, Shallow.operands_nonnegative, Shallow.nonnegative,
+    Shallow.bin, Shallow.cast, Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add,
+    Shallow.binary_mul, Shallow.binary_le, Shallow.binary_eq, Shallow.equalValue_int, Shallow.checked_safe_iff,
+    Shallow.run_lit_int, BEq.beq, instBEqBinOp, instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift,
+    Bool.false_eq_true, Bool.true_eq_false, ite_false, ite_true, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx,
+    Nat.reduceEqDiff, decide_true, decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false,
+    Int.reduceLE, Int.reduceLT, Nat.reducePow, Int.reducePow, Int.reduceSub, Except.ok.injEq, Value.bool.injEq,
+    decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`

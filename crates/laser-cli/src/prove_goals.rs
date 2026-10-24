@@ -354,10 +354,10 @@ pub(super) fn collect(c: &Compilation) -> Vec<Goal> {
         super::clauses::enrich(c, item, &name, &exprs, &mut goals);
         let Some(f) = f else { continue };
         for (i, e) in f.requires.iter().enumerate() {
-            goals.push(goal(&name,&format!("requires-{i}"),e.span,None,"E_UNSUPPORTED: runtime contract translation/old snapshots are outside the deep validated slice."));
+            goals.push(goal(&name,&format!("requires-{i}"),e.span,None,"Template: runtime clause translation is available; supply its typed caller-entry or completed-exit/snapshot relation."));
         }
         for (i, e) in f.ensures.iter().enumerate() {
-            goals.push(goal(&name,&format!("ensures-{i}"),e.span,None,"E_UNSUPPORTED: runtime contract translation/old snapshots are outside the deep validated slice."));
+            goals.push(goal(&name,&format!("ensures-{i}"),e.span,None,"Template: runtime clause translation is available; supply its typed caller-entry or completed-exit/snapshot relation."));
         }
         if let Some(d) = q::definition(t, item) {
             let mut g = goal(
@@ -622,8 +622,56 @@ mod tests {
         {
             assert!(statement.contains("∃ value, result = .ok value"));
             assert!(statement.contains("(.ok (.bool true), next)"));
-            assert!(statement.ends_with("s next"));
+            assert!(statement.contains("Shallow.observedBelow") && statement.ends_with("n next"));
         }
+    }
+    #[test]
+    fn reviewer_round2_never_reuses_stale_head_facts_or_outer_clause_premises() {
+        let c = compilation("prove_round2.lsr");
+        let goals = collect(&c);
+        let stale = goals
+            .iter()
+            .find(|g| {
+                g.item == "g"
+                    && g.kind == "trap-site"
+                    && c.inputs.sources.get(g.span.file).slice(g.span) == "n - i"
+                    && g.reason.contains("changed before this site")
+            })
+            .unwrap();
+        assert!(stale.statement.is_none());
+        for g in goals.iter().filter(|g| {
+            matches!(
+                g.kind.as_str(),
+                "invariant-preservation" | "decreases-nonnegative" | "no_trap_from"
+            ) && g.statement.is_some()
+        }) {
+            let s = g.statement.as_ref().unwrap();
+            assert!(s.contains("(mid : Store)"), "{s}");
+            assert!(s.contains("(.ok (.bool true), mid)"), "{s}");
+            if g.kind == "no_trap_from" || g.kind == "invariant-preservation" {
+                assert!(
+                    s.contains(".run.run mid") || s.contains(".run.run start"),
+                    "{s}"
+                );
+            }
+            assert!(!s.contains("h_owned"));
+            assert!(
+                g.assumptions
+                    .iter()
+                    .any(|a| a.starts_with("loop-condition("))
+            );
+        }
+        let key = crate::lean::load(
+            crate::lean::project()
+                .join("../examples/key_encoder")
+                .to_str()
+                .unwrap(),
+        )
+        .unwrap();
+        let key_goals = collect(&key);
+        // All nested establishment goals need the enclosing prefix; local
+        // declarations by themselves never establish an outer offset bound.
+        assert!(key_goals.iter().filter(|g| g.kind == "invariant-establishment" && g.reason.contains("nested entry")).all(|g| g.statement.is_none()));
     }
     #[test]
     fn sidecars_cannot_supply_elaborators_native_cheats_or_registered_lemmas() {
@@ -675,6 +723,8 @@ macro_rules
         ] {
             assert!(validate_sidecar(source).is_err(), "{source}");
         }
+        validate_sidecar("import ShallowProgram\ndef goal : Prop := (0 : Nat) ≠ 1\n").unwrap();
+        validate_sidecar("import ShallowProgram\ndef goal : Prop := ∀ (n : Nat), ¬ (n < n) ∧ (n + 1 ≥ n) ∧ (n * 2 / 1 % 3 ≤ n ^ 2 + 3) ∧ (n = n ↔ True)\n").unwrap();
         validate_sidecar("import ShallowProgram\ndef q : Char := '\"'\ndef s : String := \"--\"\ndef goal : Prop := True\n").unwrap();
         validate_sidecar(include_str!(
             "../../../examples/key_encoder/proofs/RoundTrip.lean"

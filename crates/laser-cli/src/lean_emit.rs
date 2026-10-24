@@ -119,9 +119,6 @@ impl Emitter<'_> {
                 return refuse(item.span, reason);
             }
         }
-        if self.shallow && (!f.requires.is_empty() || !f.ensures.is_empty()) {
-            return refuse(item.span, "shallow contracts and old snapshots");
-        }
         let sig = self.tables.fn_sigs.get(&d).ok_or_else(|| Refusal {
             span: item.span,
             message: "missing checked function signature".into(),
@@ -165,15 +162,17 @@ impl Emitter<'_> {
                 d.0,
                 {
                     let body = self.block(body)?;
-                    if let Some(measure) = &f.decreases {
-                        format!(
-                            "(Shallow.measured {} {} {body})",
-                            d.0,
-                            self.shallow_observation(measure)?
-                        )
-                    } else {
-                        body
-                    }
+                    let contract = self.contracts(d, f)?;
+                    let measure = f
+                        .decreases
+                        .as_ref()
+                        .map(|e| self.shallow_observation(e).map(|s| format!("(some {s})")))
+                        .transpose()?
+                        .unwrap_or_else(|| "none".into());
+                    format!(
+                        "(Shallow.contracted {} {{ {contract} }} {measure} {body})",
+                        d.0
+                    )
                 }
             ));
         }
@@ -1071,4 +1070,14 @@ pub(crate) fn proof_open_block(files: &[File], tables: &Tables, block: &Block) -
         shallow: true,
     }
     .shallow_open_block(block)
+}
+
+pub(crate) fn proof_observation(files: &[File], tables: &Tables, expr: &Expr) -> Result<String> {
+    Emitter {
+        files,
+        tables,
+        pending: BTreeSet::new(),
+        shallow: true,
+    }
+    .shallow_observation(expr)
 }
