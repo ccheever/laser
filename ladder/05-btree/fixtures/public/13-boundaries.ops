@@ -1,0 +1,7 @@
+put 18446744073709551615 nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn 9223372036854775807 UIS,tBn,9xX,joo,Mre,0SZ,xFv,Y9q,cSo,5yL,9Le,T6W,jdv,p8L,DjT,8mW
+put 0 z -9223372036854775808 -
+get 18446744073709551615
+get 0
+scan 0 18446744073709551615
+save
+count

@@ -275,6 +275,9 @@ impl Lower<'_> {
             };
             return self.read(b, place, e);
         }
+        if self.tables.res(e.id).is_none() {
+            return self.callback_call(b, ty, callee, args);
+        }
         let E::Path(path) = &callee.kind else {
             return refuse(callee.span, "calling a computed function");
         };

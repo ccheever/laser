@@ -1575,3 +1575,99 @@ ignored), including Pilot/C/Rust lockstep and C address/undefined sanitizers.
 The archived ladder change-artifact exemption carried by main remains intact.
 The lane adds 17 conformance programs with expected records and three native
 condition-target fixtures; all new source files also satisfy the line cap.
+
+## Specification follow-up — 2026-10-24
+
+[inferred] **P63**, implemented by Codex in `lane-spec-followup`, pending human
+ratification. This follows P60 and the Grok findings recorded in
+[LLP 0008's Build 5 round 3](0008-improvement-loop.rfc.md#build-5-specification-surface-round-3--2026-10-23).
+The runtime checks remain assertions, not proofs.
+
+| Decision | Policy |
+|---|---|
+| P63 | [inferred] A loop's decreases measure is evaluated, required to be nonnegative, and compared with the preceding active iteration only after its condition admits an iteration (or a for element is bound). Following Dafny's rule, a zero-trip loop checks no measure: `n = -1; while n > 0 decreases n { ... }` passes. A false condition, break or return performs no further measure check; continue checks only if the next condition admits another iteration. While invariants still establish before the first condition and preserve on body/jump exits, as P60 specifies. Keep the conservative `E_USE_AFTER_MOVE` for a condition moving a clause operand: clauses may run after any condition evaluation admitting another iteration, and the checker does not prove the condition false. Function-level requires/ensures/decreases calls that reach their owning function receive `E_SPEC_RECURSION`: those clauses re-enter on every invocation. Ghost and loop clauses receive that hard error only on a syntactically unconditional path from owner entry through the clause and its callees. Branches, base-case returns, short-circuit operands and conditionally admitted iterations do not establish unconditional re-entry; potentially terminating recursion is accepted as Pilot executes it. Tests and properties skip the owner-recursion walk because they have no callable entry. Passing a function value does not invoke it. Each actual call edge retains its own callback argument targets; an invocation of parameter k resolves against that edge's bindings, including forwarding through helpers. Expanding a callee follows its own function/loop clauses and ghost initializers as well as runtime calls. No callback targets or unknown marks are shared globally per callee or builtin. An actual unresolved invocation on a walked path receives `E_UNSUPPORTED`. A direct unresolved invocation in a clause or ghost initializer receives that refusal at the call itself, even when guarded or inside a test/property: its root has no incoming callback binding. Known function-item handles called directly in clauses retain their signatures and undergo the same owner-reentry walk; the existing direct-closure purity restriction remains. Pilot gives ghost bindings distinct frame slots only with `--ghost`; erasure reserves no ghost slots. Every property runs in a fresh test world and root task, separate from other properties and main. Property failures retain their trace and report `E_PROPERTY_FAILED`; all properties and main still execute, and an otherwise successful run reports failed. Native C and Rust retain default ghost erasure and refuse `--ghost` with `E_UNSUPPORTED`. Synchronous noncapturing function-item callbacks with scalar arguments/results lower to closed-program tags and the shared match/direct-call IR; captured closures, async, generic, receiver and authority-bearing callback values remain unsupported. |
+
+[observed] `tests/conformance/specification/decreases_zero_trip.lsr` pins
+negative entry (`n = -1`), a negative final value, continue to a false condition,
+break without a final measure, and an unevaluated trapping measure. The
+condition-operand-move fixture pins the review's consuming-condition shape as
+`E_USE_AFTER_MOVE`, even with a helper returning false; the note explains the
+conservative rejection. Owner-recursion fixtures cover direct/transitive function decreases,
+requires/ensures, unconditional invariants and ghost initializers, including
+an invoked owner callback. Unknown invoked targets still receive an explicit
+refusal. Round 2 adds accepted regressions for ignored callbacks, a known leaf
+measure, forwarded callback parameters, properties and ghost calls, separate
+helper and shared-builtin call sites (including an unrelated unknown callback),
+and base-case-guarded ghost/invariant/loop-measure recursion. `callback_known`
+and `callback_callsite` run under Pilot, C and Rust; `decreases_labeled_reentry`,
+`decreases_continue_same` and `decreases_condition_labeled_break` pin the three
+reviewer measure probes on all three executors. Known local closure identities
+remain accepted, including the existing erased-helper reachability fixture.
+The property-slot fixture reads a ghost binding after a runtime let; the layout regression checks
+that enabled slots are distinct and erased ghost bindings have no slot.
+
+[observed] The property-isolation fixture allocates an object in each of two
+failing properties, then prints from main. Its regression checks both test-world
+trap domains, independent heap allocation IDs, execution of main, both failures
+under the test runner, and monotonically ordered merged trace records. Run
+trace events from properties carry their property name. The existing
+property-failure golden changes intentionally: isolated failure now permits
+main's task and epilogue, and the aggregate run reports failed rather than
+aborting main at the first property assertion.
+
+[observed] Final follow-up validation passes `cargo build --workspace` and
+`cargo test --workspace --no-fail-fast`: 678 passed, zero failed, and one
+existing manual performance test ignored. This includes the conformance corpus,
+Pilot/C/Rust verdict checks, native ghost refusals, callback recursion and
+closure-identity regressions, and C address/undefined sanitizers. Node 24
+`node scripts/check.mjs` passes in 22.77 seconds; final `npm run check` passes
+in 24.20 seconds (budgets, 22 cap regressions, issue formatting, references and
+metadata). All changed source files remain below 1,500 lines (largest: 1,094).
+The sandbox prevents writing this worktree's shared Git index outside the
+worktree; validation uses a temporary index and object store under `target/`,
+including the new fixtures and four closed issues. Real staging and the commit
+remain with the orchestrator.
+
+[observed] Round 2 responds to Sol A1/A2 and Fable B1–B5. The recursion walk
+uses invocation metadata on `CallEdge`, separate from latent effect/evidence
+edges. Parameter bindings travel with the particular walked invocation; passing
+an unused callback creates no invocation edge. A conservative syntactic entry
+scan establishes unconditional body paths; a branch or possible control exit
+ends that sufficient test, so guarded recursion remains accepted without a
+termination claim. Properties and tests skip this walk. The diagnostic now
+names the function-level or unconditional path rather than asserting that all
+reachable body recursion diverges. `property_failure_main_error.lsr` pins main
+returning Err plus a failing property: run status remains `error`, but exit 1
+is an execution failure; `E_PROPERTY_FAILED` is excluded from entry errors.
+
+[observed] Final round 2 validation passes `cargo build --workspace` and
+`cargo test --workspace --no-fail-fast`: 681 passed, zero failed, one existing
+manual performance test ignored. This includes the complete conformance
+corpus, Pilot/C/Rust lockstep and C address/undefined sanitizers. The reviewer
+programs have 19 conformance fixtures (17 with expected records); a twentieth
+fixture, `tests/native/scalar_callbacks.lsr`, pins distinct callback targets,
+joined function handles and arguments evaluated once. Standalone C and Rust
+builds of `callback_known.lsr` both print `ok`. Native function measures still
+receive `E_UNSUPPORTED`, as the existing refusal regression requires.
+`python3 ref-check` and the
+Node 24 repository gate (`npm run check`, invoking `node scripts/check.mjs`)
+pass. Changed source files remain below 1,500 lines (largest: 1,400). Validation
+uses the temporary index under `target/` to enumerate the new files; the shared
+index and commit remain with the orchestrator.
+
+[observed] Round 3 pins Reviewer C's four programs as `reviewer_c1_invariant_unknown`,
+`reviewer_c2_callsite_measure`, `reviewer_c3_known_measure`, and
+`reviewer_c4_decreases_cycle` in `tests/conformance/specification/`.
+Round 2's unified invocation edges already reject the exact direct-parameter
+and clause-only cycle programs and accept the two known-callback programs.
+Round 3 makes direct unresolved clause roots an explicit final check, independent
+of the unconditional-entry scan, with one diagnostic at the invocation instead
+of duplicate blanket/walk refusals. Additional fixtures cover direct function
+decreases, guarded unknown calls, safe known function-item handles, a known
+handle re-entering its owner, and a cycle through a callee's invariant and
+ghost initializer. Direct closure purity refusals remain unchanged.
+The executable verdict matrix checks Pilot with and without `--ghost`, native
+C, and native Rust. Unknown roots receive `E_UNSUPPORTED`; both clause-only
+cycles receive `E_SPEC_RECURSION` at each participating clause. Safe direct
+handles pass all three executors. Review findings 2 and 3 pass Pilot; both native
+emitters retain their pre-existing `E_UNSUPPORTED` for function decreases.

@@ -1,4 +1,5 @@
 mod specification;
+mod specification_entry;
 use crate::{builtins, infer::Infer, tables::*, types::*};
 use laser_core::{FileId, NodeId, Span, diag::Diagnostics};
 use laser_syntax::ast::*;
@@ -26,6 +27,7 @@ pub(crate) struct CallEdge {
     pub span: Span,
     pub provided: Vec<String>,
     pub effect_args: HashMap<DefId, EffectSet>,
+    pub specification: Option<specification::SpecificationCall>,
 }
 #[derive(Clone, Default)]
 pub(crate) struct Flow {
@@ -89,7 +91,8 @@ pub(crate) struct Checker<'a> {
     pub ghost_context: bool,
     pub clause_context: bool,
     pub ghost_calls: Vec<(DefId, DefId, Span)>,
-    pub clause_calls: Vec<(DefId, DefId, Span)>,
+    pub function_clause_context: bool,
+    pub specification_entry_nodes: HashSet<NodeId>,
     pub flow: Flow,
     pub loops: Vec<Loop>,
     pub regions: Vec<DefId>,
@@ -200,7 +203,8 @@ impl<'a> Checker<'a> {
             ghost_context: false,
             clause_context: false,
             ghost_calls: vec![],
-            clause_calls: vec![],
+            function_clause_context: false,
+            specification_entry_nodes: HashSet::new(),
             flow: Flow::default(),
             loops: vec![],
             regions: vec![],

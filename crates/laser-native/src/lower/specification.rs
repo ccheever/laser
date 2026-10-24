@@ -53,6 +53,7 @@ impl Lower<'_> {
         let mut pre = post.clone();
         let mut init = vec![];
         if let Some(measure) = &spec.decreases {
+            // @ref LLP 0007#specification-follow-up--2026-10-24 — P63 keeps measure evaluation inside the admitted iteration
             let expr = self.expr(b, measure)?;
             let ty = expr.ty.clone();
             let current = self.temp_local(b, "measure", ty.clone());

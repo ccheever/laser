@@ -843,6 +843,7 @@ impl Checker<'_> {
         if let Some(Ty::Fn { params: ps, .. }) = expected {
             self.arity(ps.len(), params.len(), e.span);
         }
+        self.specification_entry_expr(body);
         let saved = self.begin_closure(e);
         let mut pts = vec![];
         for (n, p) in params.iter().enumerate() {

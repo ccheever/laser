@@ -1,0 +1,14 @@
+//! mode: check
+//! expect: error E_SPEC_RECURSION
+//! note: [observed] A specification or ghost call must not re-enter its owning function, even transitively.
+
+#[id("4893b9430950")]
+fn owner(n: i53) -> i53 {
+  ghost let saved = helper(n)
+  n
+}
+
+#[id("218e811b3f85")]
+fn helper(n: i53) -> i53 {
+  owner(n)
+}

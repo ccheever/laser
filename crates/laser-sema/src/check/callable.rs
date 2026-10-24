@@ -135,6 +135,7 @@ impl Checker<'_> {
                     span: e.span,
                     provided: self.provided.clone(),
                     effect_args: HashMap::new(),
+                    specification: None,
                 });
             }
         }
@@ -153,6 +154,20 @@ impl Checker<'_> {
             args,
             expected,
         );
+        let target = self.specification_target(callee);
+        if let Some(edge) = self
+            .current
+            .and_then(|owner| self.calls.get_mut(&owner))
+            .and_then(|edges| {
+                edges
+                    .iter_mut()
+                    .rev()
+                    .find(|edge| edge.span == e.span && edge.specification.is_some())
+            })
+            && let Some(call) = &mut edge.specification
+        {
+            call.target = target;
+        }
         for c in contracts.iter().skip(1) {
             for (generic, ty) in &c.type_args {
                 for bound in self.tables.bounds.get(generic).cloned().unwrap_or_default() {

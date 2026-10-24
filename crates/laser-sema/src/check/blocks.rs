@@ -273,6 +273,7 @@ impl Checker<'_> {
                                 span: s.span,
                                 provided: self.provided.clone(),
                                 effect_args: HashMap::new(),
+                                specification: None,
                             });
                         }
                     }

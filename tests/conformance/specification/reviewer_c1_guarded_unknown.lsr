@@ -1,0 +1,10 @@
+//! mode: check
+//! expect: error E_UNSUPPORTED
+//! note: [observed] Reviewer C1: guarding a clause does not establish a complete target set for its direct parameter call.
+
+#[id("305367c0b858")]
+fn owner(n: i53, read callback: fn(i53) -> i53 ! {trap}) -> i53 {
+  if n == 0 { return 0 }
+  while false invariant callback(n) == n {}
+  n
+}

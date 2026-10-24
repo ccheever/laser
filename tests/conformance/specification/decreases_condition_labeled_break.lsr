@@ -1,0 +1,13 @@
+//! mode: test
+//! expect: ok
+//! note: [observed] B measure probe: labeled break from a nested condition ends the outer loop without a measure check.
+
+#[id("521c4aac8bb8")]
+test "break from nested condition" {
+  let mut i = 1
+  'outer: while i > 0 decreases i {
+    while { break 'outer
+      true } decreases 1 {}
+  }
+  assert i == 1
+}

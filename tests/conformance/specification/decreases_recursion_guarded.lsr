@@ -1,0 +1,18 @@
+//! mode: run
+//! expect: ok
+//! ghost: true
+//! stdout: "ok"
+//! note: [observed] P63 accepts loop-measure recursion protected by an entry base case.
+
+#[id("7e3a542c5678")]
+fn owner(n: i53) -> i53 {
+  if n <= 0 { return 0 }
+  let mut i = 1
+  while i > 0 decreases owner(n - 1) { i -= 1 }
+  n
+}
+#[id("7e3a542c5679")]
+fn main(caps: Caps) {
+  assert owner(3) == 3
+  caps.console.print("ok")
+}

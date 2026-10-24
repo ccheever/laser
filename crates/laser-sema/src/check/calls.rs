@@ -178,12 +178,25 @@ impl Checker<'_> {
                 return Ty::Error;
             }
         }
-        if self.ghost_context {
-            self.unsupported(e.span, "indirect call inside ghost code");
-        } else if self.clause_context {
-            self.unsupported(e.span, "indirect call inside specification clause");
-        }
         let ty = self.expr(callee, None);
+        // Known function items retain their signatures. Direct closure calls still
+        // require a separate purity rule; unresolved targets are refused at finish.
+        if (self.ghost_context || self.clause_context)
+            && let super::specification::Target::Functions(targets) =
+                self.specification_target(callee.id)
+            && targets
+                .iter()
+                .any(|d| self.closure_functions.values().any(|closure| closure == d))
+        {
+            self.unsupported(
+                e.span,
+                if self.ghost_context {
+                    "indirect call inside ghost code"
+                } else {
+                    "indirect call inside specification clause"
+                },
+            );
+        }
         self.latent_call(callee);
         self.function_value_call(e, callee.id, &ty, args, expected)
     }
@@ -519,11 +532,6 @@ impl Checker<'_> {
             }
         }
         if self.ghost_context || self.clause_context {
-            if self.clause_context
-                && let Some(owner) = self.current
-            {
-                self.clause_calls.push((owner, sig.def, e.span));
-            }
             let builtin = self.tables.def(sig.def).builtin.is_some();
             if (!builtin
                 && sig.params.iter().any(|(_, m, t)| {
@@ -763,12 +771,15 @@ impl Checker<'_> {
             }
         }
         self.builtin_bounds(&builtin, receiver.map(|(_, t)| t), e.span);
+        let specification = self.specification_call(e, sig.def, args);
         if let Some(d) = self.current {
+            // Clause and ghost invocations are both roots and transitive edges.
             self.calls.entry(d).or_default().push(CallEdge {
                 callee: sig.def,
                 span: e.span,
                 provided: self.provided.clone(),
                 effect_args: effect_args.clone(),
+                specification: Some(specification),
             });
             let effects = self.direct.entry(d).or_default();
             *effects = effects
@@ -919,6 +930,7 @@ impl Checker<'_> {
                     span: e.span,
                     provided: self.provided.clone(),
                     effect_args: HashMap::new(),
+                    specification: None,
                 });
             }
         }

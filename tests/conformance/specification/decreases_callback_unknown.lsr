@@ -1,0 +1,13 @@
+//! mode: check
+//! expect: error E_UNSUPPORTED
+//! note: [observed] P63 refuses unresolved indirect targets reachable from a measure because owner re-entry cannot be ruled out.
+
+#[id("8f2cbb3b9482")]
+fn invoke(read callback: fn() -> i53 ! {trap}) -> i53 {
+  callback()
+}
+
+#[id("59cb2db45abc")]
+fn measured(read callback: fn() -> i53 ! {trap}) -> i53 decreases invoke(callback) {
+  0
+}

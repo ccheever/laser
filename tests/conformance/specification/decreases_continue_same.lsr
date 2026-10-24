@@ -1,0 +1,9 @@
+//! mode: test
+//! expect: trap E_DECREASES_FAILED
+//! note: [observed] B measure probe: a continue that preserves the measure traps on the next admitted iteration.
+
+#[id("142662d9d6fe")]
+test "continue must descend" {
+  let mut i = 1
+  while i > 0 decreases i { continue }
+}

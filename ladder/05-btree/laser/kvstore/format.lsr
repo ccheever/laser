@@ -1,0 +1,199 @@
+#[profile(systems)]
+
+// Output and field helpers over byte buffers.
+
+fn push_str(inout out: List<u8>, s: string) {
+  for b in s.view() {
+    out.push(b)
+  }
+}
+
+fn push_u64(inout out: List<u8>, n: u64) {
+  let mut p: u64 = 1
+  while n / p >= 10 {
+    p *= 10
+  }
+  let mut rest = n
+  while p > 0 {
+    let d = rest / p
+    out.push(u8.try_from(d).unwrap() + 48)
+    rest -= d * p
+    p /= 10
+  }
+}
+
+fn push_i64(inout out: List<u8>, q: i64) {
+  if q < 0 {
+    out.push(45)
+    push_u64(out, u64.try_from(-(q + 1)).unwrap() + 1)
+  } else {
+    push_u64(out, u64.try_from(q).unwrap())
+  }
+}
+
+fn push_arena(inout out: List<u8>, st: Store, off: size, len: size) {
+  let mut i = off
+  let end = off + len
+  while i < end {
+    out.push(st.arena[i])
+    i += 1
+  }
+}
+
+fn push_record(inout out: List<u8>, st: Store, k: u64, r: size) {
+  push_u64(out, k)
+  out.push(32)
+  push_arena(out, st, st.noff[r], name_len(st, r))
+  out.push(32)
+  push_i64(out, st.qtys[r])
+  out.push(32)
+  if tags_len(st, r) == 0 {
+    out.push(45)
+  } else {
+    push_arena(out, st, tags_off(st, r), tags_len(st, r))
+  }
+  out.push(10)
+}
+
+fn push_line(inout out: List<u8>, s: string) {
+  push_str(out, s)
+  out.push(10)
+}
+
+// "word N\n"
+fn push_count(inout out: List<u8>, word: string, n: size) {
+  push_str(out, word)
+  out.push(32)
+  push_u64(out, n as u64)
+  out.push(10)
+}
+
+// Whether bytes a..b of v spell lit.
+fn field_is(v: []u8, a: size, b: size, lit: string) -> bool {
+  if b - a != lit.byte_len() {
+    return false
+  }
+  let mut i = a
+  for c in lit.view() {
+    if v[i] != c {
+      return false
+    }
+    i += 1
+  }
+  true
+}
+
+fn is_name_byte(c: u8) -> bool {
+  (c >= 97 && c <= 122) || (c >= 65 && c <= 90) || (c >= 48 && c <= 57) || c == 95
+}
+
+fn valid_name(v: []u8, a: size, b: size) -> bool {
+  if b <= a || b - a > 64 {
+    return false
+  }
+  let mut i = a
+  while i < b {
+    if !is_name_byte(v[i]) {
+      return false
+    }
+    i += 1
+  }
+  true
+}
+
+// `-`, or 1 to 16 names joined by `,`.
+fn valid_tags(v: []u8, a: size, b: size) -> bool {
+  if b - a == 1 && v[a] == 45 {
+    return true
+  }
+  let mut count: size = 0
+  let mut start = a
+  let mut i = a
+  while i <= b {
+    if i == b || v[i] == 44 {
+      if !valid_name(v, start, i) {
+        return false
+      }
+      count += 1
+      if count > 16 {
+        return false
+      }
+      start = i + 1
+    }
+    i += 1
+  }
+  true
+}
+
+fn valid_cursor(v: []u8, a: size, b: size) -> bool {
+  if b <= a || b - a > 8 {
+    return false
+  }
+  if v[a] < 97 || v[a] > 122 {
+    return false
+  }
+  let mut i = a + 1
+  while i < b {
+    let c = v[i]
+    if !((c >= 97 && c <= 122) || (c >= 48 && c <= 57)) {
+      return false
+    }
+    i += 1
+  }
+  true
+}
+
+// An unsigned decimal without sign or leading zeros, at most 2^64 - 1.
+fn parse_u64(v: []u8, a: size, b: size) -> Option<u64> {
+  if b <= a || b - a > 20 {
+    return None
+  }
+  if v[a] == 48 && b - a > 1 {
+    return None
+  }
+  let mut n: u64 = 0
+  let mut i = a
+  while i < b {
+    let c = v[i]
+    if c < 48 || c > 57 {
+      return None
+    }
+    let d = (c - 48) as u64
+    if n > 1844674407370955161 || (n == 1844674407370955161 && d > 5) {
+      return None
+    }
+    n = n * 10 + d
+    i += 1
+  }
+  Some(n)
+}
+
+// A signed decimal in the i64 range; `-0` is refused.
+fn parse_i64(v: []u8, a: size, b: size) -> Option<i64> {
+  if b > a && v[a] == 45 {
+    let m = match parse_u64(v, a + 1, b) {
+      Some(m) => m,
+      None => return None,
+    }
+    if m == 0 || m > 9223372036854775808 {
+      return None
+    }
+    if m == 9223372036854775808 {
+      let low: i64 = -9223372036854775807
+      return Some(low - 1)
+    }
+    return Some(-i64.try_from(m).unwrap())
+  }
+  match parse_u64(v, a, b) {
+    Some(m) => i64.try_from(m),
+    None => None,
+  }
+}
+
+fn hex_digit(n: u8) -> u8 {
+  if n < 10 {
+    n + 48
+  } else {
+    n + 87
+  }
+}

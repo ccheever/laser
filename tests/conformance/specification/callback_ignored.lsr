@@ -1,0 +1,10 @@
+//! mode: test
+//! expect: ok
+//! note: [observed] A1: passing the owner is harmless when the recipient never invokes its callback.
+
+#[id("4071e3cb7370")]
+fn helper(read callback: fn(i53) -> i53 ! {trap}, n: i53) -> i53 { n }
+#[id("47133a1cb6c1")]
+fn owner(n: i53) -> i53 decreases helper(owner, n) { n }
+#[id("d5c56fb6430d")]
+test "unused callback" { assert owner(3) == 3 }

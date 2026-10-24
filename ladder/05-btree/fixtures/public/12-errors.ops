@@ -1,0 +1,29 @@
+put 1 a 1
+put 1 a 1 - extra
+put -1 a 1 -
+put 01 a 1 -
+put 18446744073709551616 a 1 -
+put 1 a-b 1 -
+put 1 nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn 1 -
+put 1 a 1 x,,y
+put 1 a 1 ,x
+put 1 a -0 -
+put 1 a 9223372036854775808 -
+put 1 a 1 t,t,t,t,t,t,t,t,t,t,t,t,t,t,t,t,t
+get
+get x
+del 1 2
+scan 1
+count 1
+stats now
+open A 1
+open abcdefghi 1
+next
+close 1x
+frobnicate
+put  1 a 1 -
+put 1 a 1 - 
+PUT 1 a 1 -
+
+# a comment
+count

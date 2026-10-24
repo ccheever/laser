@@ -48,7 +48,10 @@ pub struct Program {
 
 impl Program {
     pub fn new(files: &[File], tables: &Tables) -> Self {
-        let layouts = super::layout::Layouts::new(files, tables);
+        Self::with_ghost(files, tables, false)
+    }
+    pub fn with_ghost(files: &[File], tables: &Tables, ghost: bool) -> Self {
+        let layouts = super::layout::Layouts::new(files, tables, ghost);
         let facts = super::facts::Facts::new(tables, &layouts);
         let mut p = Self {
             tables: tables.clone(),

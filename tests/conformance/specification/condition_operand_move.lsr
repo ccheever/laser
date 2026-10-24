@@ -1,0 +1,14 @@
+//! mode: check
+//! expect: error E_USE_AFTER_MOVE
+//! note: [observed] P63 deliberately rejects the condition moving a clause operand even when take returns false: clauses may run after any condition evaluation admitting another iteration.
+
+#[id("645e606728f9")]
+fn take(own xs: List<i53>) -> bool {
+  false
+}
+
+#[id("8e4554b30af7")]
+fn probe() {
+  let xs = [1, 2]
+  while take(xs) invariant xs.len() == 2 {}
+}

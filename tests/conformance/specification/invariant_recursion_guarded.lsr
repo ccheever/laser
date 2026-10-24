@@ -1,0 +1,15 @@
+//! mode: run
+//! expect: ok
+//! note: [observed] P63: a base case permits terminating recursion from a loop invariant.
+//! ghost: true
+//! stdout: "ok"
+
+#[id("12d48c977778")]
+fn owner(n: i53) -> i53 {
+  if n <= 0 { return 0 }
+  while false invariant owner(n - 1) == 0 {}
+  0
+}
+#[id("e55fe560c252")]
+fn main(caps: Caps) { assert owner(3) == 0
+  caps.console.print("ok") }

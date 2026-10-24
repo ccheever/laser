@@ -1,0 +1,45 @@
+//! mode: test
+//! expect: ok
+//! note: [observed] P63 follows Dafny: only admitted iterations evaluate a nonnegative, decreasing measure; n = -1 passes.
+
+#[id("bb76bafc8196")]
+fn down(n: i53) {
+  let mut remaining = n
+  while remaining > 0 decreases remaining {
+    remaining -= 2
+  }
+}
+
+#[id("d671d9f5927e")]
+test "negative entry with zero iterations" {
+  down(-1)
+}
+
+#[id("11fa0732296e")]
+test "negative final value does not run" {
+  down(1)
+}
+
+#[id("c6b3b2c52b45")]
+test "continue to false condition" {
+  let mut n = 1
+  while n > 0 decreases n {
+    n -= 2
+    continue
+  }
+}
+
+#[id("e52bf7a25ba5")]
+test "break has no further measure" {
+  let mut n = 1
+  while true decreases n {
+    n = -1
+    break
+  }
+}
+
+#[id("1eaa03d97470")]
+test "zero trip does not evaluate clauses" {
+  while false decreases 1 / 0 {}
+  for i in 0..0 decreases -1 {}
+}

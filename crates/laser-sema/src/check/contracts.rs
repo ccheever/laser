@@ -118,6 +118,7 @@ impl Checker<'_> {
                     span: pred.span,
                     provided: vec![],
                     effect_args: Default::default(),
+                    specification: None,
                 });
             }
             self.members

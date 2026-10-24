@@ -78,6 +78,14 @@ pub(crate) fn from_main(files: &[ast::File], tables: &Tables) -> Vec<ast::File> 
                 if let Some(ty) = tables.ty(e.id) {
                     types(ty, &mut pending);
                 }
+                pending.extend(
+                    tables
+                        .callables
+                        .get(&e.id)
+                        .into_iter()
+                        .flatten()
+                        .map(|c| c.sig.def),
+                );
                 pending.extend(tables.methods.get(&e.id).map(|m| m.fn_def));
                 pending.extend(tables.try_conversions.get(&e.id).copied());
                 if let Some(Res::Def(d)) = tables.res(e.id) {

@@ -30,6 +30,21 @@ fn load(path: &str) -> Result<Compilation, String> {
     Compilation::load(&paths, true)
 }
 
+pub(crate) fn refuse_ghost(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
+    let c = load(path)?;
+    c.diagnostics(out);
+    out.diagnostic(
+        &Diagnostic::error(
+            "E_UNSUPPORTED",
+            c.files[0].span,
+            "native ghost execution is unsupported; use Pilot --ghost",
+        ),
+        &c.inputs.sources,
+        &c.inputs.revision,
+    );
+    Ok(1)
+}
+
 /// Builds the package, reporting diagnostics and the build record. `None`
 /// means the build did not produce a binary and the reason was reported.
 fn compile(
@@ -300,6 +315,11 @@ mod tests {
             "numeric/i53_shift_width",
             "frozen/iteration",
             "frozen/get",
+            "specification/callback_known",
+            "specification/callback_callsite",
+            "specification/decreases_labeled_reentry",
+            "specification/decreases_continue_same",
+            "specification/decreases_condition_labeled_break",
         ] {
             inputs.push(root.join(format!("tests/conformance/{fixture}.lsr")));
         }

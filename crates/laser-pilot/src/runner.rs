@@ -46,7 +46,7 @@ pub fn run_main_with_ghost(
             returned_error: None,
         };
     }
-    let program = Arc::new(Program::new(files, tables));
+    let program = Arc::new(Program::with_ghost(files, tables, ghost));
     let Some(main) = tables.main.or_else(|| program.names.get("main").copied()) else {
         let span = files
             .first()
@@ -60,6 +60,17 @@ pub fn run_main_with_ghost(
             returned_error: None,
         };
     };
+    // @ref LLP 0007#specification-follow-up--2026-10-24 — P63 properties never share a task or heap
+    let properties = if ghost {
+        program
+            .tests
+            .iter()
+            .filter(|(_, _, def)| tables.properties.contains(def))
+            .map(|(name, block, def)| run_test(program.clone(), name, block, *def, ghost))
+            .collect::<Vec<_>>()
+    } else {
+        vec![]
+    };
     let mut world = World::new("program", false);
     world.ghost_enabled = ghost;
     program.configure_world(&mut world);
@@ -71,14 +82,6 @@ pub fn run_main_with_ghost(
         .unwrap_or(0);
     let mut scheduler = Scheduler::new(world);
     let root = scheduler.spawn_root(Box::new(move |cx| {
-        if ghost {
-            for (_, block, def) in &program.tests {
-                if program.tables.properties.contains(def) {
-                    program.check_entry(*def)?;
-                    Evaluator::new(program.clone(), cx).run_block(block)?;
-                }
-            }
-        }
         let mut evaluator = Evaluator::new(program, cx);
         let result = evaluator.run_function(main, if params == 0 { vec![] } else { vec![caps] })?;
         if matches!(result, Value::Future(_)) {
@@ -115,8 +118,35 @@ pub fn run_main_with_ghost(
         status = "failed";
     }
     let world = scheduler.into_world();
+    let mut trace = vec![];
+    for property in properties {
+        if property.status != "passed" {
+            if status == "ok" {
+                status = "failed";
+            }
+            diags.error(
+                "E_PROPERTY_FAILED",
+                property.span.unwrap_or(files[0].span),
+                format!(
+                    "property `{}`: {}",
+                    property.name,
+                    property.message.as_deref().unwrap_or(&property.status)
+                ),
+            );
+        }
+        trace.extend(property.trace.into_iter().map(|mut event| {
+            event.set("property", property.name.as_str());
+            event
+        }));
+    }
+    trace.extend(world.trace.records);
+    if ghost {
+        for (seq, event) in trace.iter_mut().enumerate() {
+            event.set("seq", seq);
+        }
+    }
     RunReport {
-        trace: world.trace.records,
+        trace,
         status: status.into(),
         stdout: world.stdout,
         returned_error,
@@ -132,7 +162,7 @@ pub fn run_tests_with_ghost(
     filter: Option<&str>,
     ghost: bool,
 ) -> Vec<TestReport> {
-    let program = Arc::new(Program::new(files, tables));
+    let program = Arc::new(Program::with_ghost(files, tables, ghost));
     let mut reports = vec![];
     for (name, block, def) in &program.tests {
         if tables.properties.contains(def) && !ghost {
@@ -141,56 +171,65 @@ pub fn run_tests_with_ghost(
         if filter.is_some_and(|f| !name.contains(f)) {
             continue;
         }
-        let block = block.clone();
-        let def = *def;
-        let p = program.clone();
-        let mut world = World::new(format!("test:{name}"), true);
-        world.ghost_enabled = ghost;
-        let mut scheduler = Scheduler::new(world);
-        let root = scheduler.spawn_root(Box::new(move |cx| {
-            p.check_entry(def)?;
-            Evaluator::new(p, cx).run_block(&block)
-        }));
-        let result = run(&mut scheduler, root);
-        let assertion_values = result
-            .as_ref()
-            .err()
-            .and_then(|t| t.assertion_values.clone());
-        let (mut status, mut message, span) = match result {
-            Ok(value) if value.is_err() => (
-                "failed",
-                Some(format!("test returned {}", value.display())),
-                None,
-            ),
-            Ok(_) => ("passed", None, None),
-            Err(trap) => (
-                match trap.code {
-                    "E_ASSERT_FAILED" => "failed",
-                    "E_HOLE_REACHED" => "incomplete",
-                    _ => "trap",
-                },
-                Some(format!("{}: {}", trap.code, trap.message)),
-                Some(trap.span),
-            ),
-        };
-        if let Some(failure) = retention_failure(&mut scheduler) {
-            status = "failed";
-            message = Some(match message {
-                Some(m) => format!("{m}; {failure}"),
-                None => failure,
-            });
-        }
-        reports.push(TestReport {
-            name: name.clone(),
-            def: Some(def),
-            status: status.into(),
-            message,
-            span,
-            assertion_values,
-            trace: scheduler.into_world().trace.records,
-        });
+        reports.push(run_test(program.clone(), name, block, *def, ghost));
     }
     reports
+}
+
+fn run_test(
+    program: Arc<Program>,
+    name: &str,
+    block: &laser_syntax::ast::Block,
+    def: laser_sema::DefId,
+    ghost: bool,
+) -> TestReport {
+    let block = block.clone();
+    let mut world = World::new(format!("test:{name}"), true);
+    world.ghost_enabled = ghost;
+    program.configure_world(&mut world);
+    let mut scheduler = Scheduler::new(world);
+    let root = scheduler.spawn_root(Box::new(move |cx| {
+        program.check_entry(def)?;
+        Evaluator::new(program, cx).run_block(&block)
+    }));
+    let result = run(&mut scheduler, root);
+    let assertion_values = result
+        .as_ref()
+        .err()
+        .and_then(|t| t.assertion_values.clone());
+    let (mut status, mut message, span) = match result {
+        Ok(value) if value.is_err() => (
+            "failed",
+            Some(format!("test returned {}", value.display())),
+            None,
+        ),
+        Ok(_) => ("passed", None, None),
+        Err(trap) => (
+            match trap.code {
+                "E_ASSERT_FAILED" => "failed",
+                "E_HOLE_REACHED" => "incomplete",
+                _ => "trap",
+            },
+            Some(format!("{}: {}", trap.code, trap.message)),
+            Some(trap.span),
+        ),
+    };
+    if let Some(failure) = retention_failure(&mut scheduler) {
+        status = "failed";
+        message = Some(match message {
+            Some(m) => format!("{m}; {failure}"),
+            None => failure,
+        });
+    }
+    TestReport {
+        name: name.into(),
+        def: Some(def),
+        status: status.into(),
+        message,
+        span,
+        assertion_values,
+        trace: scheduler.into_world().trace.records,
+    }
 }
 
 fn run(scheduler: &mut Scheduler, root: RuntimeResult<u64>) -> RuntimeResult<Value> {

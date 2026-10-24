@@ -20,6 +20,7 @@ pub struct Unsupported {
 
 mod access;
 mod append;
+mod callbacks;
 mod calls;
 mod constants;
 mod control;
@@ -306,6 +307,7 @@ impl<'t> Lower<'t> {
             STy::Bytes => Ty::Bytes,
             STy::Unit => Ty::Unit,
             STy::Never => Ty::Never,
+            STy::Fn { .. } if callbacks::scalar_callback(t) => Ty::Int(IntKind::Size),
             STy::Tuple(ts) if ts.is_empty() => Ty::Unit,
             STy::Tuple(ts) => {
                 Ty::Tuple(ts.iter().map(|t| self.ty(t, span)).collect::<R<Vec<_>>>()?)
@@ -1043,6 +1045,8 @@ impl<'t> Lower<'t> {
                 }
                 if self.tables.def(def).kind == DefKind::Variant {
                     ExprKind::Variant(self.variant_index(def, e.span)?, vec![])
+                } else if self.tables.def(def).kind == DefKind::Fn {
+                    self.function_handle(def, e.span)?
                 } else {
                     return refuse(e.span, "a function used as a value");
                 }

@@ -1,0 +1,161 @@
+#[profile(systems)]
+
+// Runs a whole script and returns everything it printed.
+fn run_text(script: string) -> string {
+  let mut st = new_store()
+  let mut cur = new_cursors()
+  let mut sc = Script {starts: [], ends: [], epoch: 0}
+  let mut out: List<u8> = []
+  let mut a: size = 0
+  let mut line: size = 1
+  let _ = run_chunk(st, cur, sc, out, script.view(), a, line, 1000000000)
+  string.from_utf8(bytes.from_list(out)).unwrap()
+}
+
+fn u64_of(s: string) -> Option<u64> {
+  parse_u64(s.view(), 0, s.byte_len())
+}
+
+fn i64_of(s: string) -> Option<i64> {
+  parse_i64(s.view(), 0, s.byte_len())
+}
+
+// A deterministic pseudo-random sequence (64-bit LCG, high bits).
+fn next_rand(inout seed: u64) -> u64 {
+  seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407)
+  seed >> 33
+}
+
+test "integer fields" {
+  assert u64_of("0") == Some(0)
+  assert u64_of("18446744073709551615") == Some(18446744073709551615)
+  assert u64_of("18446744073709551616") == None
+  assert u64_of("99999999999999999999") == None
+  assert u64_of("007") == None
+  assert u64_of("+1") == None
+  assert u64_of("") == None
+  assert i64_of("-9223372036854775808") == Some(-9223372036854775807 - 1)
+  assert i64_of("9223372036854775807") == Some(9223372036854775807)
+  assert i64_of("9223372036854775808") == None
+  assert i64_of("-9223372036854775809") == None
+  assert i64_of("-0") == None
+  assert i64_of("-") == None
+  assert i64_of("-01") == None
+  assert i64_of("-12") == Some(-12)
+}
+
+test "name, tag and cursor fields" {
+  let long = "a".repeat(64)
+  assert valid_name(long.view(), 0, 64)
+  let longer = "a".repeat(65)
+  assert !valid_name(longer.view(), 0, 65)
+  let tags = "a,B_9,c"
+  assert valid_tags(tags.view(), 0, tags.byte_len())
+  let dash = "-"
+  assert valid_tags(dash.view(), 0, 1)
+  let empty_tag = "a,,b"
+  assert !valid_tags(empty_tag.view(), 0, empty_tag.byte_len())
+  let trailing = "a,"
+  assert !valid_tags(trailing.view(), 0, trailing.byte_len())
+  let sixteen = "t,".repeat(15).concat("t")
+  assert valid_tags(sixteen.view(), 0, sixteen.byte_len())
+  let seventeen = "t,".repeat(16).concat("t")
+  assert !valid_tags(seventeen.view(), 0, seventeen.byte_len())
+  let c8 = "abcdefg9"
+  assert valid_cursor(c8.view(), 0, 8)
+  let c9 = "abcdefgh9"
+  assert !valid_cursor(c9.view(), 0, 9)
+  let digit_first = "9a"
+  assert !valid_cursor(digit_first.view(), 0, 2)
+}
+
+test "basic operations" {
+  let out = run_text("count\nput 5 a 1 -\nput 1 b -2 x,y\nget 1\nget 2\nput 1 c 3 -\nget 1\nscan 0 10\ndel 5\ndel 5\nstats\ncheck\n")
+  assert out == "count 0\ninserted\ninserted\n1 b -2 x,y\nmissing\nupdated\n1 c 3 -\n1 c 3 -\n5 a 1 -\nscan 2\ndeleted\nmissing\nstats height 1 nodes 1 keys 1\ncheck ok\n"
+}
+
+test "malformed lines and ignored lines" {
+  let out = run_text("\n# note\n \nput 1 a 1\nput 1  a 1 -\nput 1 a 1 - \ncount\r\nget 01\nscan 1\nopen 1a 0\nnext\nbogus\ncount")
+  assert out == "error line 3\nerror line 4\nerror line 5\nerror line 6\nerror line 7\nerror line 8\nerror line 9\nerror line 10\nerror line 11\nerror line 12\ncount 0\n"
+}
+
+test "cursors" {
+  let out = run_text("put 1 a 1 -\nput 3 c 3 -\nopen c 2\nnext c\nnext c\nnext c\nnext d\nopen d 0\nput 2 b 2 -\nnext d\nnext c\nopen d 0\nnext d\ndel 9\nnext d\nclose d\nnext d\nclose d\n")
+  assert out == "inserted\ninserted\nopened c\n3 c 3 -\nend\nend\nno cursor d\nopened d\ninserted\ninvalidated\ninvalidated\nopened d\n1 a 1 -\nmissing\n2 b 2 -\nclosed d\nno cursor d\nno cursor d\n"
+}
+
+test "a cursor at the largest key ends" {
+  let out = run_text("put 18446744073709551615 m 0 -\nopen z 18446744073709551615\nnext z\nnext z\n")
+  assert out == "inserted\nopened z\n18446744073709551615 m 0 -\nend\n"
+}
+
+test "image round trip" {
+  // LKV1, version 1, count 2; key 1 "a" i64::MAX no tags; key 2 "b" -1 tags t,u.
+  let hex = "4c4b563101020000000100000000000000010061ffffffffffffff7f00000200000000000000010062ffffffffffffffff0200010074010075"
+  let out = run_text("put 2 b -1 t,u\nput 1 a 9223372036854775807 -\nsave\n")
+  assert out == "inserted\ninserted\nimage ".concat(hex).concat("\n")
+  let reloaded = run_text("load ".concat(hex).concat("\ncount\nget 2\nsave\ncheck\n"))
+  assert reloaded == "loaded 2\ncount 2\n2 b -1 t,u\nimage ".concat(hex).concat("\ncheck ok\n")
+}
+
+test "bad images change nothing" {
+  let out = run_text("put 1 a 1 -\nload 4c4b5631\nload 4C4B5631010000000000\nload 4c4b563101000000000\nload 4c4b563101010000000000\nload 4c4b56310100000000ff\nload 4c4b56310100000000\ncount\n")
+  assert out == "inserted\nbad image\nbad image\nbad image\nbad image\nbad image\nloaded 0\ncount 0\n"
+}
+
+test "random inserts and deletes keep every invariant" {
+  let mut st = new_store()
+  let mut model: Map<u64, bool> = Map.empty()
+  let mut seed: u64 = 7
+  let name = "n"
+  let mut i: size = 0
+  while i < 3000 {
+    let k = next_rand(seed) % 500
+    let present = model.contains(k)
+    if next_rand(seed) % 3 == 0 {
+      if present {
+        let r = search(st, k).unwrap()
+        delete(st, k)
+        free_rec(st, r)
+        let _ = model.remove(k)
+      }
+    } else if !present {
+      let r = alloc_rec(st)
+      set_rec(st, r, name.view(), 0, 1, 0, 1, 1)
+      insert(st, k, r)
+      let _ = model.insert(k, true)
+    }
+    if i % 100 == 0 {
+      assert check(st)
+    }
+    i += 1
+  }
+  assert check(st)
+  assert st.count == model.len()
+  for k in model.keys() {
+    assert search(st, k).is_some()
+  }
+}
+
+test "draining the tree returns to a single empty leaf" {
+  let mut st = new_store()
+  let name = "n"
+  let mut k: u64 = 0
+  while k < 400 {
+    let r = alloc_rec(st)
+    set_rec(st, r, name.view(), 0, 1, 0, 1, 1)
+    insert(st, k, r)
+    k += 1
+  }
+  assert check(st)
+  assert st.height > 2
+  k = 0
+  while k < 400 {
+    let r = search(st, k).unwrap()
+    delete(st, k)
+    free_rec(st, r)
+    k += 1
+  }
+  assert check(st)
+  assert st.height == 1 && st.nodes == 1 && st.count == 0
+}
