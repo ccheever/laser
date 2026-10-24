@@ -16,9 +16,12 @@ a later ambition; it is not required to complete this project goal.
 
 ## Not building in this adoption
 
-- A compiler backend of our own. v0 (LLP 0007) implements a checker, the
-  Pilot interpreter, and a first native path that hands C or Rust to an
-  existing compiler; JavaScript and Wasm targets remain unallocated.
+- A general-purpose compiler backend of our own. v0 (LLP 0007) implements a
+  checker, the Pilot interpreter, and a first native path that hands C or Rust
+  to an existing compiler; JavaScript and Wasm targets remain unallocated. The
+  one exception is the verified lowering of LLP 0002.003's designed fragment
+  to Arm64 (scope change below); it lowers only that fragment, emits only
+  images its theorem covers, and does not replace the C and Rust paths.
 - A separate Laser scripting dialect or a permanent TypeScript-only application
   tier. One Laser source language is the goal; JavaScript/TypeScript is an
   interop surface while adoption proceeds.
@@ -151,3 +154,22 @@ It adds no gate and changes no Pilot/checker behavior. General adequacy,
 contracts/old snapshots, inferred loop invariants, schema/footprint proofs,
 termination, the agent/corpus prover, whole-language semantics and compiler
 refinement remain deferred; LLP 0002.001 records the delivered boundary.
+
+## Scope change — the verified fragment lowering, 2026-10-24 (proposed)
+
+[inferred] Proposed by the orchestrating agent for ccheever's approval, as
+LLP 0002.003 §4 requires before S3 starts. It moves "a compiler backend of
+our own" to "a general-purpose compiler backend of our own". **It unblocks**
+S3 of LLP 0002.003: a near-identity lowering of the designed fragment
+(`showcase/FRAGMENT.md`) to Arm64 words, a register-allocation checker, the
+encoder, a Mach-O image writer and the whole-function theorem, then the
+showcases that reuse them (UTF-8 validation, JSON, a decompressor). It
+adds `validator/` lowering code and an asynchronous lane; no gate. **It
+displaces** the lanes S3 occupies, about four to six weeks of agent time
+by the LLP's estimate (likely less at S1's measured pace), which would
+otherwise run LLP 0008's improvement-loop rungs; those rungs pause while S3
+runs rather than sharing the fleet. **It does not allocate** a general
+optimizer, other targets (x86-64, Wasm, JavaScript), replacing the C or
+Rust emitters, or lowering anything outside the pinned fragment; those
+stay on this list.
+
