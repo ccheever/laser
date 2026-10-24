@@ -1,0 +1,11 @@
+// @ref LLP 0002.003#36-benchmark-discipline — retain the span entry in native main reachability
+#[id("0d0e5c2dc09e")]
+fn main(caps: Caps) {
+  let src = b""
+  let mut toks = [Token {start: 0, end: 0, line: 0, col_kind: 0}]
+  let mut refs = [Refusal {id: 0, line: 0, col: 0}]
+  let mut levels = [Level {indent: 0, attributes: true}]
+  let mut saved = [Level {indent: 0, attributes: true}]
+  let out = lex_spans(src.view(), 0, toks, 1, refs, levels, saved)
+  assert out.ntok == 1
+}

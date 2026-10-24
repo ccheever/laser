@@ -1,0 +1,25 @@
+[package]
+name = "lexer_arm_c"
+version = "0.1.0"
+edition = "2021"
+publish = false
+build = "build.rs"
+
+[dependencies]
+lexer_common = { path = "../common" }
+
+[dev-dependencies]
+exact_lexer = { path = "../../../ladder/02-lexer/rust" }
+
+[[bin]]
+name = "arm-c-O0"
+path = "src/o0.rs"
+
+[[bin]]
+name = "arm-c-O3"
+path = "src/o3.rs"
+
+[profile.release]
+debug = 1
+
+[workspace]
