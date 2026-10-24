@@ -28,7 +28,7 @@ for d, n, m in [(0, 1, 2), (25, 26, 27)]:
             prefix = f'{mnemonic}{suffix} {dest}{d}, '
             ctor = f'.memory {str(load).lower()} .{size} {d} {n}'
             add(prefix + f'[x{n}, #{3 << scale}]', f'{ctor} (.offset {3 << scale})')
-            for ext, spelling, src in [('uxtx', 'lsl', 'x'), ('uxtw', 'uxtw', 'w'), ('sxtw', 'sxtw', 'w')]:
+            for ext, spelling, src in [('uxtx', 'lsl', 'x'), ('uxtw', 'uxtw', 'w'), ('sxtw', 'sxtw', 'w'), ('sxtx', 'sxtx', 'x')]:
                 for amount in sorted(set([0, scale])):
                     add(prefix + f'[x{n}, {src}{m}, {spelling} #{amount}]',
                         f'{ctor} (.reg {m} .{ext} {amount})')
@@ -168,7 +168,7 @@ rejects = [
     'ldursb x0, [x1]', 'ldurh w0, [x1]', 'sturb w0, [x1]', 'ldur q0, [x1]', 'stur q0, [x1]',
     'ldrsb x0, [x1]', 'ldrsh w0, [x1]', 'ldrsw x0, [x1]', 'ldrsw x0, .+8',
     'ldpsw x0, x2, [x1]', 'ldnp x0, x2, [x1]', 'stnp w0, w2, [x1]',
-    'ldr x0, [x1, x2, sxtx #3]', 'ldtr x0, [x1]', 'prfm pldl1keep, [x1]',
+    'ldtr x0, [x1]', 'prfm pldl1keep, [x1]',
     'ld1 {v0.16b}, [x1], x2', 'st1 {v0.16b}, [x1], #16', 'ld1 {v0.8b}, [x1]',
     'ld1 {v0.16b, v1.16b}, [x1]', 'ld2 {v0.16b, v1.16b}, [x1]',
     'and v0.8b, v1.8b, v2.8b', 'cmeq v0.8h, v1.8h, v2.8h', 'cmgt v0.16b, v1.16b, v2.16b',

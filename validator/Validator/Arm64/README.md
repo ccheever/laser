@@ -3,7 +3,7 @@
 [observed] This is the phase-1 trusted ISA definition for
 [LLP 0002.003 §3.1](../../../llp/0002.003-validated-native-backend.rfc.md#31-the-theorem-and-its-trusted-base).
 It is an executable model, not a proved implementation of the Arm ARM.
-The [hardware harness](../../conformance/README.md) supplies phase-2 development
+The [hardware harness](../../conformance/README.md) supplies development
 evidence; these phase-1 tests alone do not supply a hardware record.
 
 [observed] [`Types.lean`](Types.lean) defines `State` with X0–X30, SP, PC,
@@ -39,7 +39,9 @@ Only the requested unscaled LDURB, LDUR W/X and STUR W/X forms are admitted;
 LDURH, STURB and unscaled Q forms are outside this subset. LD1 single-register
 16B base/immediate-post and ST1 base normalize to Q memory constructors;
 FMOV and UMOV normalize to bit-transfer constructors. ST1 post-index,
-register-post LD1, and multi-register structures are excluded. Hand-built
+register-post LD1, and multi-register structures are excluded. Register-offset
+loads/stores accept UXTW, UXTX/LSL, SXTW and SXTX (options 010/011/110/111);
+the additive SXTX wrapper preserves all previously successful parses. Hand-built
 `Instr` values are not checked for encoding validity; instruction-stream
 claims must go through `decode`.
 
@@ -58,11 +60,11 @@ lake build
 lake exe arm64-tests
 ```
 
-[observed] [`fixtures.py`](fixtures.py) assembles 851 supported and 49
+[observed] [`fixtures.py`](fixtures.py) assembles 887 supported and 48
 unsupported cases with `clang -c -target arm64-apple-macos`, reads encoded
 words with `otool -t`, and rejects unresolved relocations. Expected `Instr`
 terms are specified independently of the decoder in the generator.
-[`Tests.lean`](Tests.lean) also checks nine raw reserved/overlap words,
+[`Tests.lean`](Tests.lean) also checks pairwise form-mask disjointness, nine raw reserved/overlap words,
 425 hand-calculated execution cases and 16,448 independently constructed
 bitmask cases. [`ProofTests.lean`](ProofTests.lean) checks four symbolic
 `simp`/`bv_decide` examples, a kernel-evaluated decode, and `#eval` execution.
