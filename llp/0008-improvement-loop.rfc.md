@@ -2109,6 +2109,44 @@ is typed, which is every specification construct; the fix (validate clause
 reads against each exit, as `ensures` already does) is the rule to carry
 into `modifies`/`reads` and the proof profile.
 
+### Build 5a — 2026-10-24, stage 1a's first slice: `laser prove` runs and proves nothing, honestly
+
+[observed] **Scope.** Queued by the parallel session as Build 5 (LLP
+0002.000 decision 2). The lane (`lane-prove`, Sol at xhigh; three rounds)
+built the shallow embedding (`Shallow.lean`, `laser lean --shallow`),
+validated per construct against the deep model on the corpus (round 2 made
+the validation compare the open block's final cells, environments and
+loans, after a reviewer showed the scoped comparison was vacuous); `laser
+prove`, which emits one Lean module per obligation (contract clauses,
+invariants, trap sites, `no_trap_from`, schema obligations) and runs the
+cheap-first ladder (grind, omega, bv_decide with certificate replay, simp)
+recording proved / proved-under / counterexample / unknown / unsupported,
+with a trusted dependency inspector; and the §5 walkthrough on the key
+encoder. Round 1 reported 6 proved-under of 69; round 2 reports **103
+obligations, 0 proved, 103 unknown**: the six were vacuous (contradictory
+bounds, closed statements over an empty store) and the 46 refutable closed
+statements are now explicit templates without statements until typed entry
+conditions exist. `laser prove examples/key_encoder` runs in 38 seconds.
+
+[observed] **Review**, two families (Grok produced only a preamble). Sol:
+the axiom audit forgeable by a sidecar's macro, notation substituting the
+goal, trap sites not enumerated, two small panics. Fable: test obligations
+indexed by sorted name instead of source order (a statement about the
+wrong test), the vacuous validation, a panic before admission, the 46
+refutable statements, missed trap sites, vacuous grind, sidecar axiom
+smuggling, tool errors indistinguishable from failed search. All fixed
+with regressions (forged-audit, decoy-goal and native-cheat sidecars are
+rejected). 651 tests; corpus unchanged at 0 divergent.
+
+[inferred] **What this is.** The honest baseline for the proof experiment:
+the machinery exists end to end and the number is zero, which is the
+number the kill rule of stage 1a will be measured against (automation under
+a third of a dozen obligations at acceptable cost). What is missing is
+named: typed entry conditions, adequacy/range/bitwise lemmas, loop
+invariants as hypotheses (Build 5b's surface), the codec induction. The
+review pattern repeated: the first report's six proofs were artifacts of
+the statements, and a blind reviewer, not the ladder, said so.
+
 ## 11. Panel review and disposition — 2026-10-23
 
 [observed] The first draft went to the panel the day it was written. Astra
