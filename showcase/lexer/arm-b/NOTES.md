@@ -301,7 +301,8 @@ caps-test, issue, and LLP validations are green. Source: `raw/npm-check-final.tx
 
 ## Round 3: review fixes and tuning
 
-[confirmed] ccheever, 2026-10-24: the two blind reviews require the ordinary
+[inferred] The orchestrator's round-3 brief, 2026-10-24, from two blind
+reviews (Sol, Grok), requires the ordinary
 `lex` entry alone, safe feature combinations, all three input shapes for
 tuning, and narrower profile conclusions. Both local review files were read
 and deleted; neither is part of this handoff.
