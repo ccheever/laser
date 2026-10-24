@@ -14,6 +14,7 @@ pub mod program;
 mod runtime;
 mod schema;
 mod schema_data;
+mod specification;
 mod stmt;
 
 use crate::{
@@ -46,6 +47,7 @@ pub struct Evaluator<'a> {
     pub cx: &'a mut TaskContext,
     pub(crate) depth: usize,
     captures: Vec<contracts::PredicateCapture>,
+    measures: Vec<(laser_sema::DefId, i128)>,
     free_frames: Vec<Frame>,
     view_bindings: Vec<BTreeMap<laser_sema::DefId, Place>>,
     temporary_views: Vec<BTreeMap<laser_core::NodeId, Value>>,
@@ -71,6 +73,7 @@ impl<'a> Evaluator<'a> {
             cx,
             depth: 0,
             captures: vec![],
+            measures: vec![],
             free_frames: vec![],
             view_bindings: vec![],
             temporary_views: vec![],

@@ -1,0 +1,18 @@
+{"code":"E_UNSUPPORTED","kind":"diagnostic","message":"trap_free requires a function and no arguments is outside the v0 subset","related":[],"rewrite":null,"severity":"error","span":{"end":[6,13],"file":"trap_free_non_function.lsr","start":[6,1]},"why":"laser why E_UNSUPPORTED"}
+{"kind":"enforcement","mode":"static","rule":"types"}
+{"kind":"enforcement","mode":"static","rule":"declared-effects"}
+{"kind":"enforcement","mode":"static","rule":"capability-provision"}
+{"kind":"enforcement","mode":"static","rule":"straight-line-moves"}
+{"kind":"enforcement","mode":"static","rule":"containment"}
+{"kind":"enforcement","mode":"static","rule":"region-escape"}
+{"kind":"enforcement","mode":"static","rule":"resource-cleanup"}
+{"kind":"enforcement","mode":"static","rule":"straight-line-closure-captures"}
+{"kind":"enforcement","mode":"unsupported","rule":"view-across-await"}
+{"kind":"enforcement","mode":"unsupported","rule":"general-closure-escape"}
+{"kind":"enforcement","mode":"unsupported","rule":"await-in-expression"}
+{"kind":"enforcement","mode":"dynamic","rule":"shared-access-reservation"}
+{"kind":"enforcement","mode":"dynamic","rule":"iterator-invalidation"}
+{"kind":"enforcement","mode":"dynamic","rule":"integer-traps"}
+{"kind":"enforcement","mode":"dynamic","rule":"closed-resource-handles"}
+{"kind":"enforcement","mode":"dynamic","rule":"retention"}
+{"command":"check","errors":1,"kind":"summary","warnings":0}

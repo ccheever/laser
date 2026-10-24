@@ -468,6 +468,7 @@ fn c_emitter_pins_inline_string_views_across_reallocation() {
         binary,
         source,
         tests: program.tests.iter().map(|t| t.name.clone()).collect(),
+        test_defs: program.tests.iter().map(|t| t.def).collect(),
         phases: vec![],
     };
     for i in 0..built.tests.len() {
@@ -825,4 +826,83 @@ fn main() {
     assert_eq!(host::read(&copy, &"sub/secret".into()), Err(E_prelude_FsError::Escapes));
 }
 "#;
+}
+
+#[test]
+fn draft_loop_specifications_check_every_native_jump_path() {
+    let sources = [r#"
+test "heads and descent" {
+  let mut n = 3
+  while n > 0 invariant n >= 0 decreases n { n -= 1 }
+  for i in 0..3 invariant i < 3 decreases 3 - i { continue }
+  for i in 0..0 invariant false { }
+}
+test "zero trip establishes" { while false invariant false { } }
+test "break preserves" {
+  let mut n = 0
+  for i in 0..2 invariant n == 0 { n += 1
+    break }
+}
+test "continue preserves" {
+  let mut n = 0
+  while true invariant n == 0 { n += 1
+    continue }
+}
+test "decreases checks while" { while true decreases 1 { } }
+test "decreases checks for" { for i in 0..3 decreases i { } }
+test "negative measure" { while true decreases -1 { } }
+test "labeled jump preserves inner" {
+  let mut n = 0
+  'outer: while n < 2 invariant n <= 2 {
+    for i in 0..2 invariant n == 0 { n += 1
+      continue 'outer }
+  }
+}
+"#
+    .to_owned()];
+    let expected = [
+        "passed None",
+        "trap Some(\"E_INVARIANT_FAILED\")",
+        "trap Some(\"E_INVARIANT_FAILED\")",
+        "trap Some(\"E_INVARIANT_FAILED\")",
+        "trap Some(\"E_DECREASES_FAILED\")",
+        "trap Some(\"E_DECREASES_FAILED\")",
+        "trap Some(\"E_DECREASES_FAILED\")",
+        "trap Some(\"E_INVARIANT_FAILED\")",
+    ];
+    for emitter in [Emitter::C, Emitter::Rust] {
+        let results = outcomes(
+            &sources,
+            emitter,
+            &format!("specification-{}", emitter.name()),
+        );
+        assert_eq!(results.len(), expected.len());
+        for ((name, actual), expected) in results.into_iter().zip(expected) {
+            assert_eq!(actual, expected, "{} {name}", emitter.name());
+        }
+    }
+}
+
+#[test]
+fn draft_native_erases_ghost_work_and_refuses_recursive_measures() {
+    let source = r#"fn probe() { ghost let ignored = 1 / 0 }
+property "erased" { assert false }
+test "default ghost erasure" { probe() }
+"#
+    .to_owned();
+    for emitter in [Emitter::C, Emitter::Rust] {
+        let results = outcomes(
+            &[source.clone()],
+            emitter,
+            &format!("ghost-{}", emitter.name()),
+        );
+        assert_eq!(results.len(), 1);
+        assert_eq!(results[0].1, "passed None");
+        let (files, tables) = checked(&[
+            "fn down(n: i53) -> i53 decreases n { n }\ntest \"refuse\" { assert down(1) == 1 }"
+                .into(),
+        ]);
+        let errors = lower(&files, &tables).unwrap_err();
+        assert!(errors.iter().any(|e| e.what == "function decreases clause"));
+    }
 }

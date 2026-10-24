@@ -1,3 +1,4 @@
+mod specification;
 use crate::{builtins, infer::Infer, tables::*, types::*};
 use laser_core::{FileId, NodeId, Span, diag::Diagnostics};
 use laser_syntax::ast::*;
@@ -49,6 +50,7 @@ pub(crate) struct Loop {
     pub destination: DefId,
     pub values: Vec<NodeId>,
     pub exits: Vec<Flow>,
+    pub clause_reads: Vec<(DefId, Vec<String>, Span)>,
 }
 pub(crate) struct Checker<'a> {
     #[cfg(test)]
@@ -59,6 +61,7 @@ pub(crate) struct Checker<'a> {
     pub contract_entry_scopes: Option<Vec<HashMap<String, DefId>>>,
     pub postcondition_reads: HashMap<DefId, Vec<(DefId, Vec<String>, Span)>>,
     pub contract_exits: HashMap<DefId, Vec<Flow>>,
+    pub loop_clause_reads: Option<Vec<(DefId, Vec<String>, Span)>>,
     pub update_borrows: Vec<(DefId, Vec<String>)>,
     pub pending_trait_bounds: Vec<(Option<DefId>, Ty, String, Span)>,
     pub pending_instances: Vec<(NodeId, Ty, Span, bool)>,
@@ -83,6 +86,10 @@ pub(crate) struct Checker<'a> {
     pub self_ty: Option<Ty>,
     pub async_ok: bool,
     pub test: bool,
+    pub ghost_context: bool,
+    pub clause_context: bool,
+    pub ghost_calls: Vec<(DefId, DefId, Span)>,
+    pub clause_calls: Vec<(DefId, DefId, Span)>,
     pub flow: Flow,
     pub loops: Vec<Loop>,
     pub regions: Vec<DefId>,
@@ -165,6 +172,7 @@ impl<'a> Checker<'a> {
             contract_entry_scopes: None,
             postcondition_reads: HashMap::new(),
             contract_exits: HashMap::new(),
+            loop_clause_reads: None,
             update_borrows: vec![],
             pending_trait_bounds: vec![],
             pending_instances: vec![],
@@ -189,6 +197,10 @@ impl<'a> Checker<'a> {
             self_ty: None,
             async_ok: false,
             test: false,
+            ghost_context: false,
+            clause_context: false,
+            ghost_calls: vec![],
+            clause_calls: vec![],
             flow: Flow::default(),
             loops: vec![],
             regions: vec![],
@@ -305,14 +317,33 @@ impl<'a> Checker<'a> {
         }
         self.check_collection_types();
         self.finish_effects();
+        self.finish_specification_effects();
         self.finish_refinements();
         self.finish_states();
         self.finish_interfaces();
         self.tables.calls = self
             .calls
             .iter()
-            .map(|(owner, edges)| (*owner, edges.iter().map(|edge| edge.callee).collect()))
+            .map(|(owner, edges)| {
+                (
+                    *owner,
+                    edges
+                        .iter()
+                        .filter(|edge| {
+                            !self.ghost_calls.contains(&(*owner, edge.callee, edge.span))
+                        })
+                        .map(|edge| edge.callee)
+                        .collect(),
+                )
+            })
             .collect();
+        for (owner, callee, _) in &self.ghost_calls {
+            self.tables
+                .ghost_calls
+                .entry(*owner)
+                .or_default()
+                .push(*callee);
+        }
         for rule in [
             "types",
             "declared-effects",

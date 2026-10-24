@@ -150,7 +150,10 @@ fn item_key(item: &Item) -> (&'static str, String) {
         ItemKind::Trait(t) => ("trait", t.name.name.clone()),
         ItemKind::Resource(r) => ("resource", r.name.name.clone()),
         ItemKind::Const(c) => ("const", c.name.name.clone()),
-        ItemKind::Test(t) => ("test", t.name.clone()),
+        ItemKind::Test(t) => (
+            if t.is_property { "property" } else { "test" },
+            t.name.clone(),
+        ),
         ItemKind::Import(i) => (
             "import",
             i.module

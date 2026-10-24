@@ -1,0 +1,12 @@
+//! mode: check
+//! expect: error E_UNSUPPORTED
+//! expect: error E_UNSUPPORTED
+//! note: [observed] Round 3 clause purity and condition-exit regression.
+
+fn holds(own xs: List<i53>) -> bool { xs.len() == 1 }
+test "clause moves" {
+  let xs = [1]
+  let mut i = 0
+  while i < 1 invariant holds(xs) { i += 1 }
+  assert xs.len() == 1
+}

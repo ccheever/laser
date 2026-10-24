@@ -1,0 +1,18 @@
+//! mode: run
+//! expect: ok
+//! note: [observed] Draft. Ghost evaluation is opt-in and erased bindings cannot affect runtime code.
+
+#[id("98510503c40f")]
+fn probe() {
+  ghost let ignored = 1 / 0
+}
+
+#[id("f8397303b75a")]
+property "disabled false claim" {
+  assert false
+}
+
+#[id("855f9c2545e5")]
+fn main(caps: Caps) {
+  probe()
+}

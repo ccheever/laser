@@ -265,7 +265,11 @@ impl Checker<'_> {
                     })
             }
             ExprKind::For {
-                pat, iter, body, ..
+                pat,
+                iter,
+                spec,
+                body,
+                ..
             } => {
                 if !self.read_expr_safe(iter, aliases, candidates) {
                     return false;
@@ -273,10 +277,20 @@ impl Checker<'_> {
                 if mentions(iter, aliases) {
                     bind_names(pat, aliases);
                 }
-                self.read_loop_safe(None, body, aliases, candidates)
+                spec.invariants
+                    .iter()
+                    .chain(spec.decreases.as_deref())
+                    .all(|e| self.read_expr_safe(e, aliases, candidates))
+                    && self.read_loop_safe(None, body, aliases, candidates)
             }
-            ExprKind::While { cond, body, .. } => {
-                self.read_loop_safe(Some(cond), body, aliases, candidates)
+            ExprKind::While {
+                cond, spec, body, ..
+            } => {
+                spec.invariants
+                    .iter()
+                    .chain(spec.decreases.as_deref())
+                    .all(|e| self.read_expr_safe(e, aliases, candidates))
+                    && self.read_loop_safe(Some(cond), body, aliases, candidates)
             }
             ExprKind::Loop { body, .. } => self.read_loop_safe(None, body, aliases, candidates),
             ExprKind::Return(Some(e)) => !mentions(e, aliases),
@@ -412,10 +426,17 @@ fn children(e: &Expr) -> Vec<&Expr> {
             .chain(block_exprs(then))
             .chain(else_.iter().map(|e| e.as_ref()))
             .collect(),
-        ExprKind::For { iter, body, .. }
+        ExprKind::For {
+            iter, spec, body, ..
+        }
         | ExprKind::While {
-            cond: iter, body, ..
+            cond: iter,
+            spec,
+            body,
+            ..
         } => std::iter::once(iter.as_ref())
+            .chain(spec.invariants.iter())
+            .chain(spec.decreases.as_deref())
             .chain(block_exprs(body))
             .collect(),
         ExprKind::Match { scrutinee, arms } => std::iter::once(scrutinee.as_ref())

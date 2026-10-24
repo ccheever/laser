@@ -146,10 +146,14 @@ pub(crate) fn test(
         if filter.is_some_and(|f| !name.contains(f)) {
             continue;
         }
+        let def = Some(built.test_defs[index]);
         // Pilot does not run a test with an incomplete closure; neither do we.
-        if let Some(report) = incomplete.iter().find(|r| r.name == *name) {
+        if let Some(report) = incomplete.iter().find(|r| r.def == def) {
             failed += 1;
             let mut r = record("test", &c.inputs.revision);
+            if let Some(claims) = crate::test_support::claims(&c, def, false) {
+                r.set("claims", claims);
+            }
             r.set("name", name.as_str());
             r.set("status", "incomplete");
             r.set(
@@ -173,6 +177,9 @@ pub(crate) fn test(
             failed += 1;
         }
         let mut r = record("test", &c.inputs.revision);
+        if let Some(claims) = crate::test_support::claims(&c, def, false) {
+            r.set("claims", claims);
+        }
         r.set("name", name.as_str());
         r.set("status", status);
         r.set(

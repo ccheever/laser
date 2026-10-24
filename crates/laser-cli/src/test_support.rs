@@ -9,6 +9,14 @@ pub(crate) fn reports(
     filter: Option<&str>,
     session: Option<&Session>,
 ) -> Vec<TestReport> {
+    reports_with_ghost(c, filter, session, false)
+}
+pub(crate) fn reports_with_ghost(
+    c: &Compilation,
+    filter: Option<&str>,
+    session: Option<&Session>,
+    ghost: bool,
+) -> Vec<TestReport> {
     let Some(tables) = &c.tables else {
         return vec![];
     };
@@ -16,7 +24,8 @@ pub(crate) fn reports(
     for file in &mut files {
         file.items.retain(|item| match &item.kind {
             ItemKind::Test(test) => {
-                filter.is_none_or(|f| test.name.contains(f))
+                (!test.is_property || ghost)
+                    && filter.is_none_or(|f| test.name.contains(f))
                     && incomplete(c, item).is_none()
                     && matches!(tables.res(item.id), Some(Res::Def(_)))
             }
@@ -25,7 +34,7 @@ pub(crate) fn reports(
     }
     let mut executed = match session {
         Some(s) => s.test_reports(&files, tables, None),
-        None => laser_pilot::run_tests(&files, tables, None),
+        None => laser_pilot::run_tests_with_ghost(&files, tables, None, ghost),
     }
     .into_iter();
     let mut reports = Vec::new();
@@ -34,7 +43,7 @@ pub(crate) fn reports(
             let ItemKind::Test(test) = &item.kind else {
                 continue;
             };
-            if filter.is_some_and(|f| !test.name.contains(f)) {
+            if (test.is_property && !ghost) || filter.is_some_and(|f| !test.name.contains(f)) {
                 continue;
             }
             if let Some(report) = incomplete(c, item) {
@@ -66,6 +75,7 @@ pub(crate) fn incomplete(c: &Compilation, item: &laser_syntax::ast::Item) -> Opt
     });
     (syntax_error || state != Some(ItemState::Complete)).then(|| TestReport {
         name: test.name.clone(),
+        def,
         status: "incomplete".into(),
         message: Some(
             "test closure contains an invalid or incomplete item; see diagnostics".into(),
@@ -74,4 +84,36 @@ pub(crate) fn incomplete(c: &Compilation, item: &laser_syntax::ast::Item) -> Opt
         assertion_values: None,
         trace: vec![],
     })
+}
+
+/// [inferred] Declared claims in a checked test closure, with no proof inference.
+/// @ref LLP 0002.000#p3-the-specification-is-what-humans-already-review-it-is-short-and-it-can-say-what-a-proof-needs
+pub(crate) fn claims(
+    c: &Compilation,
+    def: Option<laser_sema::DefId>,
+    ghost: bool,
+) -> Option<laser_core::Json> {
+    let tables = c.tables.as_ref()?;
+    let test = def?;
+    let mut pending = vec![test];
+    let mut seen = std::collections::BTreeSet::new();
+    while let Some(d) = pending.pop() {
+        if seen.insert(d) {
+            pending.extend(tables.calls.get(&d).into_iter().flatten().copied());
+            if ghost {
+                pending.extend(tables.ghost_calls.get(&d).into_iter().flatten().copied());
+            }
+        }
+    }
+    let items = seen
+        .into_iter()
+        .filter(|d| tables.trap_free.contains(d))
+        .map(|d| {
+            let mut item = laser_core::Json::object();
+            item.set("item", tables.def(d).name.as_str());
+            item.set("trap_free", "asserted");
+            item
+        })
+        .collect::<Vec<_>>();
+    (!items.is_empty()).then_some(laser_core::Json::Array(items))
 }

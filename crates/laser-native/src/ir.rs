@@ -110,6 +110,7 @@ pub struct Function {
 
 #[derive(Clone, Debug)]
 pub struct Test {
+    pub def: laser_sema::DefId,
     pub name: String,
     pub locals: Vec<Local>,
     pub body: Block,

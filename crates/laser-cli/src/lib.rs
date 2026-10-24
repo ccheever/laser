@@ -62,7 +62,8 @@ fn run_with_terminal_io(
         .is_some_and(|a| a == "run");
     let parsed = args::parse(args);
     let is_run = is_run && !matches!(&parsed, Ok(args::Command::Help(_)));
-    let mut records = match &parsed {
+    let base = parsed.as_ref().map(|command| command.base());
+    let mut records = match &base {
         Ok(args::Command::Run(source, _, Some(path))) if path != "/dev/stderr" => {
             match open_records(source, path) {
                 Ok(file) => Some(file),
@@ -82,7 +83,7 @@ fn run_with_terminal_io(
             stderr,
             records.as_mut().map(|f| f as &mut dyn Write),
             human,
-            matches!(&parsed, Ok(args::Command::Run(_, _, Some(path))) if path == "/dev/stderr"),
+            matches!(&base, Ok(args::Command::Run(_, _, Some(path))) if path == "/dev/stderr"),
             args.iter().any(|a| a == "--json"),
         )
     } else {
@@ -167,3 +168,6 @@ fn emit_error(out: &mut output::Output<'_>, message: &str) {
 
 #[cfg(test)]
 mod review_tests;
+
+#[cfg(test)]
+mod specification_tests;

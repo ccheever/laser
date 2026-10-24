@@ -1498,3 +1498,80 @@ and references; 40.37 s for `npm run check`). Main's archived ladder cap
 exemption and exact float conversion are retained. Conflict markers are
 resolved in the files; staging the three unmerged index entries and the two
 new timing JSON files remains with the orchestrator. No Git write was made.
+
+## Specification surface — 2026-10-23
+
+[inferred] Draft implementation by Codex in `lane-spec-surface`, assigned as
+LLP 0008 Build 5's sibling lane under LLP 0002.000 decision 5. None of this
+section ratifies the surface or claims a proof.
+
+| Decision | Policy |
+|---|---|
+| P60 | [inferred] Add executable loop invariants and nonnegative integer descent, retaining clause spans and contract-style Pilot evidence. While invariants establish before the condition and preserve on normal/jump exits; for invariants establish per binding and preserve before leaving it. Measures compare active loop heads or same-function calls on the active stack, resetting between executions. Native emits loop checks and explicitly refuses function measures. Retain `trap_free` as an asserted claim in symbol queries and test records, without effect-row weakening. Erase scalar `ghost let` and named property blocks by default; Pilot `--ghost` evaluates them under a checker fence against ghost-to-runtime data flow, mutation, ownership consumption, capabilities and effectful calls. Footprints, data invariants, quantified properties and proof-profile enforcement remain deferred. |
+
+[observed] The implementation and examples are described in
+[the guide](../docs/laser-guide.md#draft-specification-checks). Conformance
+cases live in `tests/conformance/specification/`; the separate
+`semantics/corpus/specification_traps.lsr` requests honest deep-model refusal
+until those clauses are modeled. The key encoder's integer loops use explicit
+while counters: encode preserves `out.len() == start + i` for output growth;
+its `i < 8` condition bounds the shift. Integer decode preserves
+`offset + (7 - i) <= input.len()` after its length guard to justify indexing,
+and `n >> ((8 * i + 7) as i64) == 0 || n >> ((8 * i + 7) as i64) == -1`
+bounds the signed accumulator to 8·(i+1) bits, justifying `n * 256 + byte`.
+The body increments each counter before preservation. Both decoder scanning
+loops carry `offset <= input.len()` and the measure `input.len() - offset`;
+their conditions already imply the offset bound at every check. The integer
+length guard relies on that condition and the tag increment. Those scan
+invariants and the encoder growth invariant add descriptive facts, rather than
+carrying the trap-freedom argument. There is no
+recursive function in that package; none was invented for an annotation.
+
+[observed] Round 2 preserves P58 view scopes and P59 assignment ordering.
+Condition-generated labeled jumps now run while exit invariants; clause reads
+are checked against normal and jump ownership states. Test evidence follows
+DefId, including same-named properties and tests. Erased ghost initializers do
+not influence native reachability/collection borrowing or Pilot free captures.
+The four specification words are contextual identifiers (§2 of LLP 0001.002).
+Conformance and native fixtures pin expression traps, continue measures,
+invalid claim attributes, and ghost/runtime frame slots.
+[observed] The merged borrowed-for rule already rejects the review's exact
+moved-element input with `E_MOVE_OUT_OF_PLACE`; that fence is retained.
+Owned-root and partial-move fixtures exercise the new `E_USE_AFTER_MOVE`
+checks, while disjoint fields and returning exits remain accepted.
+
+[observed] Round 3 checks invariant and measure expressions under a purity
+fence separate from ghost evaluation: ownership consumption, assignment,
+own/inout arguments or receivers, indirect calls, effectful calls and authority
+use receive `E_UNSUPPORTED`. Runtime clauses still cannot read ghost bindings.
+While clauses are checked before the condition; their reads temporarily join
+the enclosing loop's exit reads during condition checking, without making this
+while a jump target. The reported condition move and its continue variant now
+receive `E_USE_AFTER_MOVE` before Pilot or native execution. Native explicitly
+refuses unlabeled condition break/continue; nested loops inside a condition
+retain their own targets. The two refusal fixtures pass under Pilot, and the
+nested-loop fixture passes under Pilot, C and Rust.
+
+[observed] `tables.ghost_calls` separates erased call edges for claim evidence;
+only Pilot `--ghost` traverses them. The exact `helper`/`probe` program passes
+without a claim under Pilot, C and Rust, and with the asserted `helper` claim
+under Pilot `--ghost`; a mixed ordinary/ghost call regression retains its
+ordinary edge. Parser recovery recognizes contextual `property` followed by a
+string. The malformed-function fixture keeps both the property and following
+test, which both pass with `--ghost`, alongside the two syntax diagnostics.
+New conformance fixtures under `tests/conformance/specification/` have expected
+records; condition-target fixtures live under `tests/native/`.
+
+[observed] The key encoder's four tests, including handwritten i64 minimum and
+maximum bytes and roundtrips, pass under Pilot, C and Rust with the accumulator
+bound above. These are runtime-check results; neither `trap_free` nor the
+invariants are reported as proved.
+
+[observed] Round 3 final validation passes `cargo build --workspace` and
+`cargo test --workspace` (658 passed, one existing manual performance test
+ignored), including Pilot/C/Rust lockstep and C address/undefined sanitizers.
+`python3 ref-check` reports zero errors or unchecked references;
+`node scripts/check.mjs` and `npm run check` pass (the latter in 51.87 seconds).
+The archived ladder change-artifact exemption carried by main remains intact.
+The lane adds 17 conformance programs with expected records and three native
+condition-target fixtures; all new source files also satisfy the line cap.

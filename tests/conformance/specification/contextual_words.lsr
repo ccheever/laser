@@ -1,0 +1,44 @@
+//! mode: test
+//! expect: ok
+//! note: [observed] Round 2 specification regression.
+
+#[id("2a1138262434")]
+fn f(property: i53) -> i53 {
+  property
+}
+
+#[id("572a63d0fffc")]
+value type Words = {
+  invariant: i53,
+  decreases: i53,
+  ghost: i53,
+  property: i53,
+}
+
+#[id("c29e6fd686d1")]
+fn ghost(invariant: i53, decreases: i53) -> i53 {
+  invariant + decreases
+}
+
+#[id("145c61f604b1")]
+fn decreases(property: i53) -> i53 {
+  property
+}
+
+#[id("ce59b8f37f64")]
+fn identity(ghost: i53) -> i53 {
+  ghost
+}
+
+#[id("6f66b7a0b636")]
+test "contextual words remain identifiers" {
+  let property = 1
+  let invariant = 2
+  let decreases = decreases(3)
+  let words = Words {invariant, decreases, ghost: ghost(property, invariant), property}
+  assert identity(words.invariant) == 2
+  assert words.decreases == 3
+  assert words.ghost == 3
+  assert f(words.property) == 1
+  ghost(0, 0)
+}

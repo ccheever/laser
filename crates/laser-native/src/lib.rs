@@ -46,6 +46,7 @@ pub struct Built {
     pub binary: PathBuf,
     pub source: PathBuf,
     pub tests: Vec<String>,
+    pub test_defs: Vec<laser_sema::DefId>,
     /// Phase name and wall time, in order: lower, emit, compile.
     pub phases: Vec<(&'static str, Duration)>,
 }
@@ -128,6 +129,7 @@ pub fn build(
         binary,
         source,
         tests: program.tests.iter().map(|t| t.name.clone()).collect(),
+        test_defs: program.tests.iter().map(|t| t.def).collect(),
         phases,
     })
 }

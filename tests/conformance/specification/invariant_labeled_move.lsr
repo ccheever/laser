@@ -1,0 +1,17 @@
+//! mode: check
+//! expect: error E_USE_AFTER_MOVE
+//! note: [observed] Labeled exits preserve every outer loop's clause ownership.
+
+#[id("f2f3febb22d5")]
+fn consume(own xs: List<i53>) {}
+
+#[id("3d0964e0ef8e")]
+test "labeled continue checks outer clause ownership" {
+  let xs = [1]
+  'outer: while true invariant xs.len() == 1 {
+    loop {
+      consume(xs)
+      continue 'outer
+    }
+  }
+}

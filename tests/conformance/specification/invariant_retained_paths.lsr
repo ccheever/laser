@@ -1,0 +1,29 @@
+//! mode: check
+//! expect: ok
+//! note: [observed] Disjoint moved fields and returning paths need no rejected preservation read.
+
+#[id("a4ade4c09121")]
+value type Pair = {
+  xs: List<i53>,
+  ys: List<i53>,
+}
+
+#[id("34ca1806960e")]
+fn consume(own xs: List<i53>) {}
+
+#[id("5a060de522d3")]
+fn return_after_move() {
+  let xs = [1]
+  while true invariant xs.len() == 1 {
+    consume(xs)
+    return
+  }
+}
+
+#[id("f2818101fbea")]
+test "a different field stays available" {
+  let p = Pair {xs: [1], ys: [2]}
+  for i in 0..1 invariant p.xs.len() == 1 {
+    consume(p.ys)
+  }
+}

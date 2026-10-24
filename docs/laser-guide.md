@@ -176,3 +176,98 @@ Read the code: `laser why E_UNSUPPORTED` and friends print the rule and the
 usual fix. The checker and Pilot are meant to agree; if a program checks
 clean and then traps with a type error under `laser test`, that is a bug in
 the toolchain, not in your program. Report it as a filesystem issue.
+
+## Draft specification checks
+
+[observed] `invariant <bool>` and `decreases <integer>` clauses precede a
+`while` or `for` body. A function may have one `decreases` after its contracts:
+
+```laser
+fn count(n: i53) -> i53 decreases n {
+  if n == 0 { 0 } else { count(n - 1) }
+}
+fn walk() {
+  let mut remaining = 3
+  while remaining > 0 invariant remaining >= 0 decreases remaining {
+    remaining -= 1
+  }
+  for i in 0..3 invariant i >= 0 && i < 3 decreases 3 - i { }
+}
+```
+
+[inferred] These reversible choices are runtime assertions, with no proof or
+ratification. A while invariant is checked before its first condition, even
+for zero iterations, and after each body, including `continue` and `break`.
+For invariants are checked after binding each element and after its body;
+an empty iterable has no binding and performs no clause evaluation. A return
+or an existing trap exits without another invariant check. Labeled jumps
+check the invariants of every loop they leave, including jumps from a while
+condition. Clause reads must remain available on normal, break and continue
+exits; moving a value they read is `E_USE_AFTER_MOVE`.
+
+[observed] Clauses cannot consume owned data, assign, or call through own/inout
+arguments or receivers, or use authority/effectful calls (`E_UNSUPPORTED`).
+Allocation and traps remain allowed. This purity fence does not enable
+ghost reads. Native lowering refuses unlabeled break/continue from a while
+condition; Pilot targets the enclosing loop and runs its exit invariants.
+
+[observed] The range-loop clauses above illustrate the syntax: a finite range
+already bounds its index and terminates. The key encoder instead uses explicit
+while counters to state preservation facts: `out.len() == start + i` for
+encoding, and `offset + (7 - i) <= input.len()` for integer decoding. The body
+increments the counter before the preservation check. A `for` binding retains
+its current element during that check.
+
+[observed] Measures must be integers. Pilot requires a nonnegative value at
+each active iteration and at function entry after preconditions, and strict descent between
+successive active iterations or calls to the same function already on the
+stack (including mutual recursion). Separate calls and loop executions reset
+that history. A break, return, or false condition needs no further measure.
+A failing clause traps with `E_INVARIANT_FAILED` or `E_DECREASES_FAILED`, its
+clause span, and contract-style captured operands and subexpressions. The
+previous measure also appears in the decrease failure message. Clause
+expression traps keep their original code. C and Rust emit loop checks;
+function measures currently receive `E_UNSUPPORTED` on native targets.
+Deep Lean extraction refuses specification clauses until their semantics land.
+
+[observed] `#[trap_free]` records a claim on a function. `laser query symbols`
+prints `claims.trap_free: "asserted"`, and test records list the claims in
+their executed call closure; ghost-only edges contribute only with `--ghost`.
+A claim does not remove `trap` from the effect
+row or establish proof; a trap still fails normally.
+
+[observed] `ghost let snapshot = expression` declares immutable scalar
+auxiliary state (integers, floats, Boolean, unit, or tuples of these). It is
+checked in every build and evaluated only by `laser run/test --ghost` on
+Pilot. Runtime code cannot read ghost bindings. Ghost expressions can read
+ordinary data, but cannot mutate, consume owned data, use capabilities, or
+call effectful functions; allocation and traps remain allowed. Other ghost
+data types are explicitly unsupported in this first slice.
+
+```laser
+fn increment(n: i53) -> i53 {
+  ghost let before = n
+  ghost let checked = {
+    assert before >= 0
+    true
+  }
+  n + 1
+}
+property "increment example" {
+  ghost let input = 2
+  assert increment(input) == 3
+}
+```
+
+[observed] A `property "name" { ... }` is a checked named block of assertions.
+`laser test --ghost` includes properties as test records; `laser run --ghost`
+checks them before `main`. The test CLI refuses incomplete closures; run
+reports a hole when execution reaches it. Properties use the same scalar, effect and ownership
+fence as ghost initializers. Without the flag, Pilot skips ghost initializers
+and property blocks, and native lowering erases them. Native `--ghost` is
+refused. Quantified properties, record invariants, footprints
+(`modifies`/`reads`), and `#[profile(proof)]` enforcement remain unimplemented;
+these runtime checks carry no shallow-adequacy or proof claim.
+
+[observed] `invariant`, `decreases`, `ghost`, and `property` are contextual:
+ordinary parameters, fields, functions, and locals may use those names.

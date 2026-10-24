@@ -1,0 +1,9 @@
+//! mode: check
+//! expect: error E_UNSUPPORTED
+//! note: [observed] Draft. Ghost evaluation is opt-in and erased bindings cannot affect runtime code.
+
+#[id("17bb6af99cfa")]
+fn invalid() -> i53 {
+  ghost let saved = 2
+  saved
+}

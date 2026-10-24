@@ -81,6 +81,7 @@ impl Emitter<'_> {
         let d = self.def(item.id, item.span)?;
         for (present, reason) in [
             (f.is_async, "outside semantics: tasks/async"),
+            (f.decreases.is_some(), "function decreases clause"),
             (!f.generics.is_empty(), "generic function"),
             (!f.uses.is_empty(), "authority-using function"),
         ] {
@@ -337,6 +338,7 @@ impl Emitter<'_> {
         let mut es = Vec::new();
         for s in &b.stmts {
             es.push(match &s.kind {
+                StmtKind::Let { ghost: true, .. } => return refuse(s.span, "ghost binding"),
                 StmtKind::Let { pat, init, .. } => {
                     if [pat.id, init.id]
                         .iter()
@@ -513,6 +515,11 @@ impl Emitter<'_> {
         Ok(format!("(.call {} {})", def.0, list(args)))
     }
     fn expr(&mut self, e: &Expr) -> Result<String> {
+        if let ExprKind::For { spec, .. } | ExprKind::While { spec, .. } = &e.kind {
+            if !spec.invariants.is_empty() || spec.decreases.is_some() {
+                return refuse(e.span, "loop invariant/decreases clauses");
+            }
+        }
         let ty = self.tables.ty(e.id).ok_or_else(|| Refusal {
             span: e.span,
             message: "missing checked expression type".into(),
@@ -709,7 +716,8 @@ impl Emitter<'_> {
                 pat,
                 iter,
                 body,
-            } => format!(
+                spec,
+            } if spec.invariants.is_empty() && spec.decreases.is_none() => format!(
                 "(.forE {} {} {})",
                 self.pattern(pat)?,
                 self.expr(iter)?,
@@ -719,7 +727,10 @@ impl Emitter<'_> {
                 label: None,
                 cond,
                 body,
-            } => format!("(.whileE {} {})", self.expr(cond)?, self.block(body)?),
+                spec,
+            } if spec.invariants.is_empty() && spec.decreases.is_none() => {
+                format!("(.whileE {} {})", self.expr(cond)?, self.block(body)?)
+            }
             ExprKind::Loop { label: None, body } => format!("(.loop {})", self.block(body)?),
             ExprKind::Return(value) | ExprKind::Break { label: None, value } => {
                 let kind = if matches!(e.kind, ExprKind::Return(_)) {
@@ -832,6 +843,9 @@ pub(crate) fn emit(files: &[File], tables: &Tables, revision: &str) -> Result<St
                     functions.insert(e.def(item.id, item.span)?, (item, fun));
                 }
                 ItemKind::Test(t) => {
+                    if t.is_property {
+                        return refuse(item.span, "ghost property");
+                    }
                     tests.push(format!("⟨{}, {}⟩", string(&t.name), e.block(&t.body)?))
                 }
                 _ => (),

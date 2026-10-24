@@ -1,0 +1,11 @@
+//! mode: test
+//! expect: ok
+//! note: [observed] Erased calls contribute claims only during ghost execution.
+
+#[trap_free]
+fn helper(n: i53) -> i53 { n }
+fn probe(n: i53) -> i53 {
+  ghost let h = helper(n)
+  n
+}
+test "t" { assert probe(1) == 1 }

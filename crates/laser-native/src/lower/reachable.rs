@@ -39,7 +39,6 @@ pub(crate) fn from_main(files: &[ast::File], tables: &Tables) -> Vec<ast::File> 
         if !reached.insert(def) {
             continue;
         }
-        pending.extend(tables.calls.get(&def).into_iter().flatten().copied());
         if let Some(sig) = tables.fn_sigs.get(&def) {
             for (_, _, ty) in &sig.params {
                 types(ty, &mut pending);
@@ -79,6 +78,8 @@ pub(crate) fn from_main(files: &[ast::File], tables: &Tables) -> Vec<ast::File> 
                 if let Some(ty) = tables.ty(e.id) {
                     types(ty, &mut pending);
                 }
+                pending.extend(tables.methods.get(&e.id).map(|m| m.fn_def));
+                pending.extend(tables.try_conversions.get(&e.id).copied());
                 if let Some(Res::Def(d)) = tables.res(e.id) {
                     pending.push(d);
                 }

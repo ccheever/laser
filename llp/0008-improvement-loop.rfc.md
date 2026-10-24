@@ -2077,6 +2077,20 @@ and whether the gap closes further is a question for the next matched
 performance task, not for the language. The six lowering gaps were bounded
 and are gone; the untyped-literal typing rule stays open as an issue.
 
+### Build 5, specification surface round 3 — 2026-10-23
+
+[observed] The `lane-spec-surface` worktree incorporated main's exact-float
+D2/P62 implementation, ladder change-artifact cap exemption, and status records.
+LLP 0007 retains main's sections before the lane's P60 section; this log retains
+main's records. The final Fable review found clause ownership/mutation unsoundness,
+condition-exit ownership gaps, native unlabeled condition-jump misrouting,
+a missing key-encoder accumulator bound, ghost-only claim edges, and property
+recovery loss. Each has a regression fixture; native explicitly refuses
+unlabeled condition break/continue while Pilot retains its enclosing-loop target.
+The runtime clauses remain assertions, and the added signed-bit bound does not
+promote `trap_free` to proved evidence. LLP 0007 records the implementation and
+validation results.
+
 ## 11. Panel review and disposition — 2026-10-23
 
 [observed] The first draft went to the panel the day it was written. Astra

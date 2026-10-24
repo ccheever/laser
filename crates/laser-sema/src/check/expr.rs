@@ -474,6 +474,7 @@ impl Checker<'_> {
                 label,
                 pat,
                 iter,
+                spec,
                 body,
             } => {
                 let t = self.expr(iter, None);
@@ -518,17 +519,37 @@ impl Checker<'_> {
                 self.pattern_access(pat, iter);
                 self.pattern_view = old_view;
                 self.require_irrefutable(pat, &elem);
-                self.loop_body(e.id, label, body, Some(&Ty::Unit), false);
+                let reads = self.check_loop_spec(spec);
+                self.loop_body(e.id, label, body, Some(&Ty::Unit), false, reads);
                 self.scopes.pop();
                 Ty::Unit
             }
-            ExprKind::While { label, cond, body } => {
+            ExprKind::While {
+                label,
+                cond,
+                spec,
+                body,
+            } => {
+                let reads = self.check_loop_spec(spec);
+                // A condition jump targets an enclosing loop, but also leaves
+                // this while and evaluates its invariants before propagating.
+                let pending = self.loops.last_mut().map(|lp| {
+                    let len = lp.clause_reads.len();
+                    lp.clause_reads.extend(reads.clone());
+                    len
+                });
                 self.expr(cond, Some(&Ty::Bool));
-                self.loop_body(e.id, label, body, Some(&Ty::Unit), false);
+                if let Some(len) = pending {
+                    self.loops.last_mut().unwrap().clause_reads.truncate(len);
+                }
+                if !self.flow.terminated {
+                    self.check_loop_clause_exit(&reads);
+                }
+                self.loop_body(e.id, label, body, Some(&Ty::Unit), false, reads);
                 Ty::Unit
             }
             ExprKind::Loop { label, body } => {
-                self.loop_body(e.id, label, body, expected.as_ref(), true)
+                self.loop_body(e.id, label, body, expected.as_ref(), true, vec![])
             }
             ExprKind::Closure { params, body } => self.closure(e, params, body, expected.as_ref()),
             ExprKind::Async(b) => self.async_block(e, b),
@@ -635,6 +656,7 @@ impl Checker<'_> {
                     })
                     .unwrap_or(Ty::Unit);
                 if let Some(n) = target {
+                    self.check_loop_jump_clauses(n);
                     let previous = self.loops[n].ty.clone();
                     self.loops[n].ty = self.join_types(&previous, &t, e.span);
                     self.loops[n].has_break = true;
@@ -644,7 +666,9 @@ impl Checker<'_> {
                 Ty::Never
             }
             ExprKind::Continue { label } => {
-                self.loop_target(label.as_ref(), e.span);
+                if let Some(n) = self.loop_target(label.as_ref(), e.span) {
+                    self.check_loop_jump_clauses(n);
+                }
                 self.flow.terminated = true;
                 Ty::Never
             }
@@ -738,6 +762,9 @@ impl Checker<'_> {
         let Some(d) = self.resolve_value_path(p) else {
             return Ty::Error;
         };
+        if !self.ghost_context && self.tables.ghost_bindings.contains(&d) {
+            self.unsupported(p.span, "ghost binding used by runtime code");
+        }
         self.use_def(d, p.span);
         self.initialize_borrowed_callback(d);
         match self.tables.def(d).kind {
@@ -832,6 +859,7 @@ impl Checker<'_> {
         body: &Block,
         expected: Option<&Ty>,
         unconditional: bool,
+        clause_reads: Vec<(DefId, Vec<String>, Span)>,
     ) -> Ty {
         let ty = Ty::Never;
         let def = label
@@ -860,6 +888,7 @@ impl Checker<'_> {
         self.local_regions.insert(destination, destination_regions);
         self.loops.push(Loop {
             destination,
+            clause_reads: clause_reads.clone(),
             expected: expected.cloned(),
             values: vec![],
             exits: vec![],
@@ -870,6 +899,9 @@ impl Checker<'_> {
         });
         let initial = self.flow.clone();
         self.discard_block(body);
+        if !self.flow.terminated {
+            self.check_loop_clause_exit(&clause_reads);
+        }
         let mut after = self.flow.clone();
         after.terminated = initial.terminated;
         self.flow = self.merge_flow(&initial, &after);

@@ -178,6 +178,11 @@ impl Checker<'_> {
                 return Ty::Error;
             }
         }
+        if self.ghost_context {
+            self.unsupported(e.span, "indirect call inside ghost code");
+        } else if self.clause_context {
+            self.unsupported(e.span, "indirect call inside specification clause");
+        }
         let ty = self.expr(callee, None);
         self.latent_call(callee);
         self.function_value_call(e, callee.id, &ty, args, expected)
@@ -508,6 +513,43 @@ impl Checker<'_> {
         args: &[Expr],
         expected: Option<&Ty>,
     ) -> Ty {
+        if self.ghost_context {
+            if let Some(owner) = self.current {
+                self.ghost_calls.push((owner, sig.def, e.span));
+            }
+        }
+        if self.ghost_context || self.clause_context {
+            if self.clause_context
+                && let Some(owner) = self.current
+            {
+                self.clause_calls.push((owner, sig.def, e.span));
+            }
+            let builtin = self.tables.def(sig.def).builtin.is_some();
+            if (!builtin
+                && sig.params.iter().any(|(_, m, t)| {
+                    *m != ParamMode::Read && !super::specification::ghost_scalar(t)
+                }))
+                || (!builtin
+                    && sig.self_mode.is_some_and(|m| m != ParamMode::Read)
+                    && !self.tables.inferred_read_self.contains(&sig.def))
+                || sig
+                    .self_mode
+                    .is_some_and(|m| matches!(m, ParamMode::Own | ParamMode::Inout))
+                || sig
+                    .params
+                    .iter()
+                    .any(|(_, m, _)| matches!(m, ParamMode::Own | ParamMode::Inout))
+            {
+                self.unsupported(
+                    e.span,
+                    if self.ghost_context {
+                        "own/inout calls inside ghost code"
+                    } else {
+                        "own/inout calls inside specification clause"
+                    },
+                );
+            }
+        }
         let builtin = self.tables.def(sig.def).builtin.clone().unwrap_or_default();
         self.read_capability_transfer(sig.def, e.span);
         self.check_obligation_intrinsic(&builtin, receiver.map(|(_, t)| t), e.span);
