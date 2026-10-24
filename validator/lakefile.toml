@@ -4,3 +4,7 @@ defaultTargets = ["Validator"]
 [[lean_lib]]
 name = "Validator"
 precompileModules = true
+
+[[lean_exe]]
+name = "showcase-check"
+root = "Validator.Showcase.Check"
