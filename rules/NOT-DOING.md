@@ -139,3 +139,15 @@ records the bounded assignment. This unblocks a second oracle for that test
 slice and displaces verification's wholly deferred status for it. It adds no
 blocking check. Whole-language semantics, checker soundness, compiler
 refinement, host effects, and user-program proof automation remain later stages.
+
+## Scope movement — verification stage 1a experiment, 2026-10-23
+
+[inferred] The Build 5 assignment authorizes a shallow translation of the
+stage-0 checked value slice, construct/corpus validation, and opt-in
+`laser prove` obligations with a cheap-first Lean ladder and explicit open
+assumptions. This unblocks the key-encoder proof-cost walkthrough and displaces
+user-program proof automation's wholly deferred status for this experiment.
+It adds no gate and changes no Pilot/checker behavior. General adequacy,
+contracts/old snapshots, inferred loop invariants, schema/footprint proofs,
+termination, the agent/corpus prover, whole-language semantics and compiler
+refinement remain deferred; LLP 0002.001 records the delivered boundary.

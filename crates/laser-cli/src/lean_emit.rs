@@ -71,6 +71,7 @@ fn contains_view(ty: &Ty) -> bool {
 struct Emitter<'a> {
     tables: &'a Tables,
     pending: BTreeSet<DefId>,
+    shallow: bool,
 }
 impl Emitter<'_> {
     fn function(&mut self, item: &Item, f: &FnDecl) -> Result<String> {
@@ -108,6 +109,13 @@ impl Emitter<'_> {
         let FnBody::Block(body) = &f.body else {
             return refuse(item.span, "hole or foreign function");
         };
+        if self.shallow {
+            return Ok(format!(
+                "def fn{} : Nat → Shallow.Action\n  | 0 => throw (.unknown \"function fuel exhausted\")\n  | fuel + 1 => {}\n",
+                d.0,
+                self.block(body)?
+            ));
+        }
         Ok(format!(
             "⟨{}, {}, {}⟩",
             d.0,
@@ -291,6 +299,9 @@ impl Emitter<'_> {
         })
     }
     fn block(&mut self, b: &Block) -> Result<String> {
+        if self.shallow {
+            return self.shallow_block(b);
+        }
         let mut es = Vec::new();
         for s in &b.stmts {
             es.push(match &s.kind {
@@ -419,6 +430,9 @@ impl Emitter<'_> {
         Ok(format!("(.call {} {})", def.0, list(args)))
     }
     fn expr(&mut self, e: &Expr) -> Result<String> {
+        if self.shallow {
+            return self.shallow_expr(e);
+        }
         let ty = self.tables.ty(e.id).ok_or_else(|| Refusal {
             span: e.span,
             message: "missing checked expression type".into(),
@@ -685,6 +699,7 @@ pub(crate) fn emit(files: &[File], tables: &Tables, revision: &str) -> Result<St
     let mut e = Emitter {
         tables,
         pending: BTreeSet::new(),
+        shallow: false,
     };
     let mut functions = BTreeMap::new();
     let mut tests = Vec::new();
@@ -730,3 +745,16 @@ pub(crate) fn emit(files: &[File], tables: &Tables, revision: &str) -> Result<St
 #[path = "lean_inventory.rs"]
 mod inventory;
 pub(crate) use inventory::refusal_counts;
+
+#[path = "lean_shallow.rs"]
+mod shallow;
+pub(crate) use shallow::emit as emit_shallow;
+
+pub(crate) fn shallow_expression(expr: &Expr, tables: &Tables) -> Result<String> {
+    Emitter {
+        tables,
+        pending: BTreeSet::new(),
+        shallow: true,
+    }
+    .expr(expr)
+}

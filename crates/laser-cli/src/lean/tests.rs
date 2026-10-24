@@ -314,3 +314,66 @@ fn recursive_record_cases_and_portable_record_assertions_use_pilot_evidence() {
         );
     }
 }
+
+#[test]
+fn shallow_functions_preserve_control_and_use_eval_only_as_a_witness() {
+    let (files, tables) = checked(
+        r#"
+fn add(inout x: i53) { x += 1 }
+test "control" {
+  let mut x = 0
+  for i in 0..2 { if i == 0 { continue }
+    add(x) }
+  assert x == 1
+  assert false || true
+}
+"#,
+    );
+    let emitted = lean_emit::emit_shallow(&files, &tables, "test").unwrap();
+    let functions = emitted
+        .split("-- Draft [inferred]: shallow functions")
+        .nth(1)
+        .unwrap()
+        .split("def validation")
+        .next()
+        .unwrap();
+    assert!(!functions.contains("eval "));
+    for term in [
+        "Shallow.forLoop",
+        "Shallow.branch",
+        "Shallow.call",
+        "Shallow.assign",
+        "Shallow.operands",
+        "throw .continueE",
+    ] {
+        assert!(functions.contains(term), "{term}");
+    }
+    assert!(emitted.contains("example : validation = true := by native_decide"));
+    assert!(emitted.contains("def source_add"));
+    assert!(emitted.contains("def params_add"));
+}
+
+#[test]
+fn shallow_refuses_unexecuted_and_uncalled_unsupported_code() {
+    for source in [
+        "test \"dead branch\" { if false { let x = 1.0 } }",
+        "fn uncalled() { let x = 1.0 }\ntest \"empty\" {}",
+        "fn f(x: i53) -> i53 ensures result > 0 { x }\ntest \"contract\" { f(1) }",
+    ] {
+        let (files, tables) = checked(source);
+        assert!(lean_emit::emit_shallow(&files, &tables, "test").is_err());
+    }
+}
+
+#[test]
+fn shallow_emission_retains_absolute_indices_and_modified_guards() {
+    for limit in [8, 9] {
+        let source = format!(
+            "fn decode(input: []u8, offset: size) -> Option<u8> {{ if input.len() - offset < {limit} {{ return None }}\n Some(input[offset]) }}\ntest \"guard\" {{ let _ = decode([1], 0) }}"
+        );
+        let (files, tables) = checked(&source);
+        let emitted = lean_emit::emit_shallow(&files, &tables, "test").unwrap();
+        assert!(emitted.contains(&format!("Shallow.lit (.int .size {limit})")));
+        assert!(emitted.contains("Shallow.index (Shallow.read"));
+    }
+}

@@ -26,6 +26,7 @@ pub(crate) fn refusal_counts(files: &[File], tables: &Tables) -> (usize, BTreeMa
         let mut e = Emitter {
             tables,
             pending: BTreeSet::new(),
+            shallow: false,
         };
         let mut reasons = BTreeSet::new();
         let mut items = vec![*test];
