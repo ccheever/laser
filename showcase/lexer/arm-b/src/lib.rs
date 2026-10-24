@@ -24,60 +24,21 @@ struct Level {
     indent: u32,
     epoch: u32,
 }
-struct Arena {
-    words: Vec<MaybeUninit<u64>>,
-    at: usize,
-    capacity: usize,
+// [inferred] Only profiling entry points use prepared, heap-backed caches.
+// Ordinary lex keeps its bounded indentation stack locally and borrows unused
+// token records for template frames; it never accesses this thread-local.
+#[derive(Default)]
+struct ProfileScratch {
     ends: Vec<scan::End>,
     scans: Vec<CachedScan>,
-}
-impl Arena {
-    fn new(n: usize) -> Self {
-        let len = 2 * (n + 2) + 16;
-        let mut words = Vec::with_capacity(len);
-        // [inferred] MaybeUninit permits uninitialized backing storage. Every
-        // slot used by lex is written before being read; reserve is outside it.
-        unsafe {
-            words.set_len(len);
-        }
-        Self {
-            words,
-            at: 0,
-            capacity: n,
-            ends: Vec::new(),
-            scans: Vec::new(),
-        }
-    }
-    unsafe fn bump<T>(&mut self, count: usize) -> *mut T {
-        // [inferred] Only Level, u32 and scan::Block use this allocator;
-        // their alignment is <= 8. The u64 backing preserves that alignment.
-        debug_assert!(std::mem::align_of::<T>() <= 8);
-        let words = (count * std::mem::size_of::<T>()).div_ceil(8);
-        assert!(self.at + words <= self.words.len());
-        let p = self.words.as_mut_ptr().add(self.at).cast::<T>();
-        self.at += words;
-        p
-    }
+    blocks: Vec<scan::Block>,
 }
 thread_local! {
-    // [inferred] Explicitly prepared per thread because LexFn cannot carry an
-    // arena argument. RefCell prevents reentrant/aliased access to its scratch.
-    static SCRATCH: RefCell<Option<Arena>> = const { RefCell::new(None) };
-}
-/// [inferred] Reserve the bump arena on the calling thread before lex/timing.
-/// Every thread calling lex must first prepare at least its maximum input size.
-pub fn prepare(n: usize) {
-    assert!(n <= 16_777_214);
-    SCRATCH.with(|cell| {
-        let mut scratch = cell.borrow_mut();
-        if scratch.as_ref().is_none_or(|s| s.capacity < n) {
-            *scratch = Some(Arena::new(n));
-        }
-    });
+    static PROFILE: RefCell<ProfileScratch> = RefCell::new(ProfileScratch::default());
 }
 
 /// [inferred] Endpoint caches exist only in scan-ablation builds and are
-/// constructed outside timing. Ordinary builds reserve scratch only.
+/// constructed outside timing. Ordinary lex does not use prepared storage.
 #[derive(Clone, Copy, Default)]
 struct CachedScan {
     kind: u32,
@@ -91,11 +52,20 @@ pub const SCAN_ABLATION: bool = cfg!(feature = "ablate-ident")
     || cfg!(feature = "ablate-template")
     || cfg!(feature = "ablate-punct");
 pub fn prepare_input(bytes: &[u8]) {
-    prepare(bytes.len());
-    if SCAN_ABLATION {
-        SCRATCH.with(|cell| {
-            let mut scratch = cell.borrow_mut();
-            let arena = scratch.as_mut().unwrap();
+    assert!(bytes.len() <= 16_777_214);
+    std::str::from_utf8(bytes).expect("profiling input must satisfy the UTF-8 contract");
+    if SCAN_ABLATION || cfg!(feature = "block-masks") {
+        PROFILE.with(|cell| {
+            let mut arena = cell.borrow_mut();
+            let padded = Padded::new(bytes);
+            if cfg!(feature = "block-masks") {
+                arena
+                    .blocks
+                    .resize(bytes.len().div_ceil(16) + 1, scan::Block::default());
+                unsafe {
+                    scan::blocks(padded.as_ptr(), bytes.len(), arena.blocks.as_mut_ptr());
+                }
+            }
             let n = bytes.len();
             arena.ends.resize(n + 1, scan::End::default());
             arena.ends[n] = scan::End {
@@ -152,7 +122,7 @@ pub fn prepare_input(bytes: &[u8]) {
                             let end = trim(padded.as_ptr(), p, arena.ends[p].line as usize);
                             arena.scans[p] = match scan_token_real(
                                 padded.as_ptr(),
-                                std::ptr::null(),
+                                arena.blocks.as_ptr(),
                                 arena.ends.as_ptr(),
                                 p,
                                 end,
@@ -294,6 +264,9 @@ unsafe fn vendor(
     p: usize,
     end: usize,
 ) -> Option<usize> {
+    if cfg!(feature = "vendor-filter") && !matches!(*src.add(p + 1), b'w' | b'a' | b'e') {
+        return None;
+    }
     let rest = std::slice::from_raw_parts(src.add(p), end - p);
     let len = if rest.starts_with(b"-webkit-") {
         8
@@ -403,7 +376,7 @@ unsafe fn scan_token(
             && !scan::letter(b)
             && !scan::digit(b)
             && !matches!(b, b'_' | b'"' | b'`' | b'#' | b' ' | b'\t' | b'\n' | b'-'));
-    if cached {
+    if cached && !cache.is_null() {
         let cached = *cache.add(p);
         assert!(cached.kind != 0, "prepare_input must precompute this token");
         if cached.kind & 0x80000000 != 0 {
@@ -491,7 +464,7 @@ unsafe fn trim(src: *const u8, start: usize, mut end: usize) -> usize {
     end
 }
 
-/// [inferred] Implements CONTRACT.md. Scratch must be prepared on this thread.
+/// [inferred] Implements CONTRACT.md with no preparation or allocation.
 ///
 /// # Safety
 /// [inferred] src is immutable valid UTF-8 of length n <= 16_777_214 plus
@@ -514,33 +487,48 @@ pub unsafe fn lex(
             consumed: n,
         };
     }
-    SCRATCH.with(|cell| {
-        let mut scratch = cell.borrow_mut();
-        let arena = scratch
-            .as_mut()
-            .expect("call prepare(n) outside lex on this thread");
-        assert!(
-            arena.capacity >= n,
-            "scratch too small; call prepare(n) outside lex"
-        );
-        arena.at = 0;
-        let levels = arena.bump::<Level>(n + 1);
-        let frames = arena.bump::<u32>(n + 1);
-        let masks = if cfg!(feature = "block-masks") {
-            let masks = arena.bump::<scan::Block>(n.div_ceil(16) + 1);
-            scan::blocks(src, n, masks);
-            masks
-        } else {
-            std::ptr::null_mut()
-        };
+    lex_core(
+        src,
+        n,
+        toks,
+        refs,
+        std::ptr::null(),
+        std::ptr::null(),
+        std::ptr::null(),
+    )
+}
+
+/// [inferred] Profiling instrument; prepare_input must match this input.
+/// The ordinary contract entry is lex and never consults prepared caches.
+///
+/// # Safety
+/// [inferred] lex's buffer contract plus matching prepare_input on this thread.
+pub unsafe fn profile_lex(
+    src: *const u8,
+    n: usize,
+    toks: *mut Token,
+    tok_cap: usize,
+    refs: *mut Refusal,
+) -> LexOut {
+    debug_assert!(tok_cap >= token_bound(n));
+    PROFILE.with(|cell| {
+        let mut arena = cell.borrow_mut();
+        if cfg!(feature = "block-masks") {
+            assert!(arena.blocks.len() > n.div_ceil(16));
+            // [inferred] Keep the whole-input classification pass inside timing.
+            scan::blocks(src, n, arena.blocks.as_mut_ptr());
+        }
+        assert!(arena.ends.len() > n);
         lex_core(
             src,
             n,
             toks,
             refs,
-            levels,
-            frames,
-            masks,
+            if cfg!(feature = "block-masks") {
+                arena.blocks.as_ptr()
+            } else {
+                std::ptr::null()
+            },
             arena.ends.as_ptr(),
             arena.scans.as_ptr(),
         )
@@ -552,12 +540,14 @@ unsafe fn lex_core(
     n: usize,
     toks: *mut Token,
     refs: *mut Refusal,
-    levels: *mut Level,
-    frames: *mut u32,
     masks: *const scan::Block,
     ends: *const scan::End,
     cache: *const CachedScan,
 ) -> LexOut {
+    // [inferred] D*(D+1)/2 <= n bounds non-root levels by 5792.
+    // @ref LLP 0002.003#32-the-fragment-a-designed-systems-sub-dialect — fixed-capacity local state
+    let mut storage = [MaybeUninit::<Level>::uninit(); 5793];
+    let levels = storage.as_mut_ptr().cast::<Level>();
     let mut out = Output {
         toks,
         ntok: 0,
@@ -572,15 +562,42 @@ unsafe fn lex_core(
     let mut line = 0u32;
     let mut start = 0;
     let mut consumed = n;
+    let mut window = scan::Window::new();
     while start < n {
         line += 1;
-        let raw_end = scan::newline(src, masks, ends, start).min(n);
-        let next = (raw_end + 1).min(n);
-        let end = trim(src, start, raw_end);
-        let pos = scan::spaces(src, masks, ends, start).min(end);
+        let mut raw_end = if cfg!(feature = "stream-lines") {
+            usize::MAX
+        } else {
+            if cfg!(feature = "register-masks") || cfg!(feature = "register-ident") {
+                window.line_head(src, start).min(n)
+            } else {
+                scan::newline(src, masks, ends, start).min(n)
+            }
+        };
+        let mut end = if cfg!(feature = "stream-lines") {
+            n
+        } else {
+            trim(src, start, raw_end)
+        };
+        let mut pos = if cfg!(feature = "stream-lines") || cfg!(feature = "register-masks") {
+            window.spaces(src, start).min(n)
+        } else {
+            scan::spaces(src, masks, ends, start).min(end)
+        };
+        if cfg!(feature = "stream-lines")
+            && matches!(*src.add(pos), b'\n' | b'\r' | 11 | 12 | 128..=255)
+        {
+            raw_end = window.newline(src, pos).min(n);
+            end = trim(src, start, raw_end);
+            pos = pos.min(end);
+        }
+        pos = pos.min(end);
         let indent = pos - start;
         if pos == end || (*src.add(pos) == b'/' && *src.add(pos + 1) == b'/') {
-            start = next;
+            if cfg!(feature = "stream-lines") && raw_end == usize::MAX {
+                raw_end = window.newline(src, pos).min(n);
+            }
+            start = (raw_end + 1).min(n);
             continue;
         }
         if depth > 0 && indent == 0 && !cfg!(feature = "no-state") {
@@ -639,24 +656,91 @@ unsafe fn lex_core(
         let mut scanned = 0;
         while refusal == 0 && p < end {
             if matches!(*src.add(p), b' ' | b'\t') {
-                p = scan::spaces(src, masks, ends, p).min(end);
+                p = if cfg!(feature = "stream-lines") || cfg!(feature = "register-masks") {
+                    window.spaces(src, p).min(end)
+                } else {
+                    scan::spaces(src, masks, ends, p).min(end)
+                };
                 if p == end {
                     break;
+                }
+            }
+            if cfg!(feature = "stream-lines") {
+                let b = *src.add(p);
+                if b == b'\n' {
+                    break;
+                }
+                if raw_end == usize::MAX
+                    && matches!(b, b'"' | b'`' | b'-' | b'\r' | 11 | 12 | 128..=255)
+                {
+                    raw_end = window.newline(src, p).min(n);
+                    end = trim(src, start, raw_end);
+                    if p >= end {
+                        break;
+                    }
                 }
             }
             if *src.add(p) == b'/' && *src.add(p + 1) == b'/' {
                 break;
             }
-            if cfg!(feature = "hot-ident") && START[*src.add(p) as usize] == 1 {
-                let q = scan::ident(src, masks, ends, p + 1);
+            if (cfg!(feature = "hot-ident")
+                || cfg!(feature = "stream-lines")
+                || cfg!(feature = "fused")
+                || cfg!(feature = "register-masks")
+                || cfg!(feature = "register-ident"))
+                && START[*src.add(p) as usize] == 1
+            {
+                let q = if cfg!(feature = "stream-lines")
+                    || cfg!(feature = "register-masks")
+                    || cfg!(feature = "register-ident")
+                {
+                    window.ident(src, p + 1)
+                } else {
+                    scan::ident(src, masks, ends, p + 1)
+                };
                 out.emit(1, p, q, line, p - start + 1);
                 if scanned < 2 {
                     kinds[scanned] = 1;
                 }
                 scanned += 1;
                 p = q;
+                if cfg!(feature = "fused") {
+                    // [inferred] Keep attribute's first-two-kind bookkeeping
+                    // identical while avoiding generic dispatch of common pairs.
+                    // @ref LLP 0002.003#36-benchmark-discipline — dev-measured identifier/punctuation fusion
+                    if matches!(*src.add(p), b' ' | b'\t') {
+                        p = if cfg!(feature = "stream-lines") {
+                            window.spaces(src, p).min(end)
+                        } else {
+                            scan::spaces(src, masks, ends, p).min(end)
+                        };
+                    }
+                    let kind = match *src.add(p) {
+                        b'=' if !matches!(*src.add(p + 1), b'=' | b'>') => 33,
+                        b':' => 30,
+                        b',' => 29,
+                        b'(' => 23,
+                        _ => 0,
+                    };
+                    if p < end && kind != 0 {
+                        if kind == 23 && !cfg!(feature = "no-state") {
+                            depth += 1;
+                        }
+                        out.emit(kind, p, p + 1, line, p - start + 1);
+                        if scanned < 2 {
+                            kinds[scanned] = kind;
+                        }
+                        scanned += 1;
+                        p += 1;
+                    }
+                }
                 continue;
             }
+            // [inferred] Before byte p, at most 2*p+1 records are used.
+            // The remaining >= 2*(n-p) records fit <= n-p u32 frames;
+            // scanning writes no output, and refusal suppresses later writes.
+            // @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — caller buffer scratch within the existing bound
+            let frames = out.toks.add(out.ntok).cast::<u32>();
             match scan_token(src, masks, ends, cache, p, end, frames) {
                 Ok((kind, q)) => {
                     if !cfg!(feature = "no-state") {
@@ -679,6 +763,11 @@ unsafe fn lex_core(
                 }
             }
         }
+        if cfg!(feature = "stream-lines") && raw_end == usize::MAX {
+            raw_end = window.newline(src, p).min(n);
+            end = trim(src, start, raw_end);
+        }
+        let next = (raw_end + 1).min(n);
         if refusal != 0 {
             refs.add(nref).write(Refusal {
                 id: refusal,
@@ -698,6 +787,7 @@ unsafe fn lex_core(
             // active level's attributes_only flag; no slot changes on refusal.
             count = new_count;
             if push {
+                assert!(count < 5793, "contract indentation bound");
                 levels.add(count).write(Level {
                     indent: indent as u32,
                     epoch,
