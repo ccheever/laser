@@ -142,6 +142,7 @@ fn ty(p: &Program, t: &Ty) -> String {
         Ty::F64 => "f64".into(),
         Ty::Str => "String".into(),
         Ty::Dir => "host::Dir".into(),
+        Ty::ReadFile => "host::ReadFile".into(),
         Ty::Bytes => "Vec<u8>".into(),
         Ty::List(t) => format!("Vec<{}>", ty(p, t)),
         Ty::View(t) => format!("&[{}]", ty(p, t)),
@@ -368,11 +369,22 @@ impl Emitter<'_> {
             ExprKind::Str(s) => format!("String::from({s:?})"),
             ExprKind::Bytes(v) => format!("{{ let v: Vec<u8> = vec!{v:?}; v }}"),
             ExprKind::Unit => "()".into(),
+            // @ref LLP 0007#build-8-streaming-input--2026-10-24 — P67: a dynamic owner move leaves a checked empty slot, as in Pilot
+            ExprKind::Read(place, Use::Move) if e.ty == Ty::ReadFile => {
+                self.access(place, true, Check::Write { structural: true }, |p| {
+                    format!("host::take_file(&mut {p})")
+                })
+            }
             ExprKind::Read(place, Use::Copy | Use::Move) => {
                 self.access(place, false, Check::Read, |p| p)
             }
             ExprKind::Read(place, Use::Clone) => {
                 self.access(place, false, Check::Read, |p| format!("{p}.clone()"))
+            }
+            ExprKind::Borrow(place) if e.ty == Ty::ReadFile => {
+                self.access(place, false, Check::Read, |p| {
+                    format!("host::borrow_file(&{p})")
+                })
             }
             ExprKind::Borrow(place) => self.access(place, false, Check::Read, |p| format!("&{p}")),
             // @ref LLP 0007#q3-parser-native-performance--2026-10-23 — P51: shared literal arguments need no per-call allocation
@@ -678,6 +690,10 @@ impl Emitter<'_> {
             Builtin::EnvGet => format!("{{ let _ = {}; std::env::var({}).ok() }}", a[0], a[1]),
             Builtin::FsReadDir => format!("{{ let _ = {}; host::read_dir({}) }}", a[0], a[1]),
             Builtin::DirRead => format!("host::read({}, {})", a[0], a[1]),
+            Builtin::DirOpenRead => format!("host::open_read({}, {})", a[0], a[1]),
+            Builtin::FileReadLine => format!("host::read_line({})", a[0]),
+            Builtin::FileRead => format!("host::read_bytes({}, {})", a[0], a[1]),
+            Builtin::FileClose => format!("host::close_file({})", a[0]),
             Builtin::Print => format!("{{ let _ = {}; rt::print({}) }}", a[0], a[1]),
             Builtin::NumberFromInt => format!("R_prelude_Number(({}).to_string())", a[0]),
             Builtin::NumberToFloat => format!("json::number_float(&({}).0)", a[0]),

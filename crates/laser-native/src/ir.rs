@@ -37,6 +37,7 @@ pub enum Ty {
     Args,
     Fs,
     Dir,
+    ReadFile,
     Never,
 }
 
@@ -432,6 +433,10 @@ pub enum Builtin {
     ArgsList,
     FsReadDir,
     DirRead,
+    DirOpenRead,
+    FileReadLine,
+    FileRead,
+    FileClose,
     /// (integer) -> decimal string
     IntToString,
     FloatToString,

@@ -2,6 +2,7 @@ mod capabilities;
 mod collections;
 mod filesystem;
 pub(crate) mod json;
+pub(crate) mod read_file;
 mod text;
 mod views;
 
@@ -90,6 +91,9 @@ pub fn invoke(
 ) -> RuntimeResult<Value> {
     if name.starts_with("json.") || name.starts_with("number.") {
         return json::invoke(world, name, args);
+    }
+    if name.starts_with("read_file.") {
+        return read_file::invoke(world, task, name, args);
     }
     if name.starts_with("fs.") || name.starts_with("dir.") {
         return filesystem::invoke(world, task, name, args);

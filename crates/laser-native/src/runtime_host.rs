@@ -108,6 +108,11 @@ mod host {
         { 40 }
     }
     pub fn read(base: &Dir, name: &String) -> Result<Vec<u8>, Error> {
+        let mut bytes = vec![];
+        resolve(base, name)?.read_to_end(&mut bytes).map_err(io)?;
+        Ok(bytes)
+    }
+    fn resolve(base: &Dir, name: &String) -> Result<File, Error> {
         let relative = relative(name)?;
         let mut todo: VecDeque<Vec<u8>> = relative.as_bytes().split(|b| *b == b'/').map(<[u8]>::to_vec).collect();
         let mut dirs = vec![base.root.clone()];
@@ -122,11 +127,9 @@ mod host {
             }
             let parent = dirs.last().unwrap();
             match open(parent, &part, !todo.is_empty()) {
-                Ok(mut file) => {
+                Ok(file) => {
                     if !todo.is_empty() { dirs.push(Rc::new(file)); continue; }
-                    let mut bytes = vec![];
-                    file.read_to_end(&mut bytes).map_err(io)?;
-                    return Ok(bytes);
+                    return Ok(file);
                 }
                 Err(e) => {
                     // A symlink is inspected, never followed by openat. Replacing it
@@ -160,9 +163,74 @@ mod host {
             }
         }
         // Empty names and links to a directory retain the host's read-directory error.
-        let mut file = open(dirs.last().unwrap(), b".", false).map_err(io)?;
-        let mut bytes = vec![];
-        file.read_to_end(&mut bytes).map_err(io)?;
-        Ok(bytes)
+        open(dirs.last().unwrap(), b".", false).map_err(io)
     }
+    // @ref LLP 0007#build-8-streaming-input--2026-10-24 — P67: bounded binary lines, one buffered cursor
+    #[derive(Clone, Debug)]
+    pub struct ReadFile(Option<Rc<std::cell::RefCell<Option<std::io::BufReader<File>>>>>);
+    impl PartialEq for ReadFile {
+        fn eq(&self, other: &Self) -> bool {
+            match (&self.0, &other.0) { (Some(a), Some(b)) => Rc::ptr_eq(a, b), (None, None) => true, _ => false }
+        }
+    }
+    impl PartialOrd for ReadFile {
+        fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+            self.0.as_ref().map(Rc::as_ptr).partial_cmp(&other.0.as_ref().map(Rc::as_ptr))
+        }
+    }
+    pub fn open_read(base: &Dir, name: &String) -> Result<ReadFile, Error> {
+        let file = resolve(base, name)?;
+        if file.metadata().map_err(io)?.is_dir() { return Err(Error::Io("cannot read a directory".into())); }
+        Ok(ReadFile(Some(Rc::new(std::cell::RefCell::new(Some(std::io::BufReader::with_capacity(8192, file)))))))
+    }
+    fn state(file: &ReadFile) -> &std::cell::RefCell<Option<std::io::BufReader<File>>> {
+        file.0.as_deref().unwrap_or_else(|| super::rt::trap("E_USE_AFTER_MOVE", "ReadFile has moved"))
+    }
+    pub fn borrow_file(file: &ReadFile) -> &ReadFile {
+        if state(file).borrow().is_none() { super::rt::trap("E_USE_AFTER_MOVE", "ReadFile is closed"); }
+        file
+    }
+    pub fn take_file(file: &mut ReadFile) -> ReadFile {
+        if state(file).borrow().is_none() { super::rt::trap("E_USE_AFTER_MOVE", "ReadFile is closed"); }
+        std::mem::replace(file, ReadFile(None))
+    }
+    pub fn close_file(file: &ReadFile) {
+        if state(file).borrow_mut().take().is_none() { super::rt::trap("E_USE_AFTER_MOVE", "ReadFile is closed"); }
+    }
+    pub fn read_line(file: &ReadFile) -> Result<Option<Vec<u8>>, Error> {
+        use std::io::BufRead;
+        let mut state = state(file).borrow_mut();
+        let reader = state.as_mut().unwrap_or_else(|| super::rt::trap("E_USE_AFTER_MOVE", "ReadFile is closed"));
+        let mut out = vec![];
+        let mut overflow = false;
+        loop {
+            let chunk = reader.fill_buf().map_err(io)?;
+            if chunk.is_empty() {
+                return if overflow { Err(Error::Io("line exceeds 1048576 bytes".into())) }
+                    else if out.is_empty() { Ok(None) } else { Ok(Some(out)) };
+            }
+            let end = chunk.iter().position(|b| *b == b'\n');
+            let n = end.unwrap_or(chunk.len());
+            if n > 1_048_576 - out.len() { overflow = true; }
+            if !overflow { out.extend_from_slice(&chunk[..n]); }
+            reader.consume(n + usize::from(end.is_some()));
+            if end.is_some() {
+                return if overflow { Err(Error::Io("line exceeds 1048576 bytes".into())) } else { Ok(Some(out)) };
+            }
+        }
+    }
+    pub fn read_bytes(file: &ReadFile, max: u64) -> Result<Vec<u8>, Error> {
+        let mut state = state(file).borrow_mut();
+        let reader = state.as_mut().unwrap_or_else(|| super::rt::trap("E_USE_AFTER_MOVE", "ReadFile is closed"));
+        let mut out = vec![];
+        let mut chunk = [0; 8192];
+        while (out.len() as u64) < max {
+            let n = ((max - out.len() as u64).min(chunk.len() as u64)) as usize;
+            let n = reader.read(&mut chunk[..n]).map_err(io)?;
+            if n == 0 { break; }
+            out.extend_from_slice(&chunk[..n]);
+        }
+        Ok(out)
+    }
+
 }

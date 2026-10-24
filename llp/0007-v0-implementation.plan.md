@@ -1726,3 +1726,54 @@ including argv in host-main mode. Both rung-5 native binaries match all
 Lean proof runner's ten-second module budget; the final whole-workspace
 run passes that regression without modifying the proof runner or semantics.
 The final compiler reproduces both measured generated-C sources exactly.
+
+## Build 8 streaming input — 2026-10-24
+
+[confirmed] ccheever, 2026-10-24: assigned streaming input for retrospective 3's
+rung 5 resident-input finding, across the checker, Pilot, and both native
+emitters, with a streamed copy of the rung program under `target/build8/`.
+
+[inferred] P67 is Codex's implemented decision in `lane-build8`, pending human
+ratification; it adds no ambient authority or language syntax.
+
+| P | Decision |
+|---|---|
+| P67 | Add opaque, noncopyable resource `ReadFile`, minted only by `Dir.open_read(name) -> Result<ReadFile, FsError>` with `{io, alloc}`. `read_line() -> Result<Option<bytes>, FsError>` and `read(max: size) -> Result<bytes, FsError>` require `{io, alloc, trap}` and share a sequential binary cursor. Lines exclude only LF: CR and arbitrary binary bytes survive; empty lines are `Some(b"")`, EOF is `None`, and an unterminated final line is returned. At most 1,048,576 bytes per line, excluding LF; overflow returns `FsError.Io {message: "line exceeds 1048576 bytes"}` after consuming through LF/EOF, so subsequent calls can continue with bounded storage. `read(max)` returns up to max bytes; empty at EOF or for zero, with allocation proportional to actual bytes, never an upfront allocation of max. `close(own self) ! {io}` consumes the owner; existing resource checks require close, transfer, or `using`. Straight-line reuse is rejected; dynamically repeated owner use traps `E_USE_AFTER_MOVE`. ReadFile carries filesystem authority in interface footprints but does not gain capability Clone. |
+
+[inferred] Alternatives considered: `Fs.open_read(absolute_path)` would bypass
+the established explicit-directory API; `Dir.open` with a mode flag would add
+unused write authority and mode combinations; `File` obscures the read-only
+surface. `Dir.open_read` / `ReadFile` name the right being delegated. A caller
+supplied line bound or `read_line(max)` is more flexible but adds policy to
+every call; the fixed 1 MiB bound covers the rung's image lines while making
+the no-argument operation predictably bounded. Silent truncation loses input;
+unbounded `read_until` recreates the memory problem. Overflow drains one line
+instead of poisoning the resource or resuming in the middle of a record.
+
+[observed] Native whole-file and streaming reads share P45's descriptor resolver:
+`openat` with `O_NOFOLLOW` on each component, contained symlink expansion from
+the pinned directory, no checked path reopened by name. C uses an 8 KiB input
+buffer and span copies; Rust uses an 8 KiB `BufReader<File>`. Neither preloads
+a host stream. Pilot opens a buffered host file through its existing Dir
+containment checks; fake opens snapshot the seeded bytes into an independent
+cursor. Pilot removes the reader when its ordinary resource closes. Native
+scope drops implement ReadFile cleanup on normal exits and jumps; explicit
+close releases the file immediately. Fatal traps retain the existing domain/
+process boundary policy, without a new cleanup promise. Native test binaries
+continue to refuse host acquisition and fakes.
+
+[observed] `tests/conformance/capabilities/streaming*` covers binary and mixed
+reads, CR/LF/empty lines, empty files, final unterminated lines, the exact bound
+and overflow recovery, lexical containment, resource accounting, forgery,
+static moved use, and dynamic closed use. `tests/native/streaming.lsr` supplies
+the host fixture; `native/streaming_tests.rs` compares it against Pilot through
+both emitters, tests escaping symlinks, and runs emitted C with ASan and UBSan.
+
+[observed] Build 8 validation passes all 733 workspace tests (one existing
+ignored test) with serial test execution, including the native descriptor-swap
+regression, complete conformance corpus, prelude/table agreement, and the three
+streaming host/sanitizer tests. Two retention golden type IDs advance by seven
+for the new prelude type, methods, and arguments; census counts/edges do not
+change. The copied rung program's public fixtures and regenerated benchmark
+match the Python oracle byte for byte through both native emitters; LLP 0008's
+Build 8 record preserves the measured memory/CPU trade and timing limitation.

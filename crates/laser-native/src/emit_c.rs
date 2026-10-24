@@ -35,6 +35,7 @@ pub fn emit(p: &Program, main: bool) -> String {
     let mut out = String::from(RUNTIME);
     out.push_str(include_str!("runtime_float.h"));
     out.push_str(include_str!("runtime_host.h"));
+    out.push_str(include_str!("runtime_read_file.h"));
     out.push_str(include_str!("runtime_json.h"));
     out.push_str(&defs);
     out.push_str(&emit_json(p, &mut types));
@@ -558,6 +559,9 @@ impl<'a> Fx<'a> {
     /// Freeze the place, including projection checks, before later arguments.
     fn borrow(&mut self, place: &Place, check: Check) -> Op {
         let p = self.checked(place, check);
+        if place.ty == Ty::ReadFile {
+            let _ = writeln!(self.out, "(void)lsr_file_live(&({p}));");
+        }
         let name = self.fresh("p");
         let t = self.types.name(&place.ty);
         let _ = writeln!(self.out, "{t} *{name} = &({p});");
@@ -597,6 +601,9 @@ impl<'a> Fx<'a> {
             }
             ExprKind::Read(place, Use::Move) => {
                 let p = self.checked(place, Check::Read);
+                if e.ty == Ty::ReadFile {
+                    let _ = writeln!(self.out, "(void)lsr_file_live(&({p}));");
+                }
                 let op = self.temp(&e.ty, &p);
                 let _ = writeln!(self.out, "memset(&({p}), 0, sizeof({}));", op.code);
                 op

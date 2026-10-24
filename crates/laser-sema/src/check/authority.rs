@@ -72,6 +72,9 @@ impl Checker<'_> {
                     "Env" => Some("env"),
                     "Args" => Some("args"),
                     "Fs" | "Dir" => Some("fs"),
+                    "ReadFile" if self.tables.def(*def).builtin.as_deref() == Some("read_file") => {
+                        Some("fs")
+                    }
                     _ => None,
                 };
                 if let Some(cap) = cap {

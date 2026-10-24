@@ -170,6 +170,47 @@ Capabilities are passed in, never ambient: `caps.console`, `caps.net`,
 `caps.clock`, `caps.fs`, `caps.env`, `caps.random`, `caps.args`. A function that uses one
 takes it as a parameter and lists `io` in its effect row.
 
+`caps.fs.read_dir(absolute_path)` returns a `Result<Dir, FsError>`.
+`dir.read(name)` reads an entire file into `bytes`. Names are relative to the
+handle: upward escapes, absolute names, NULs, and backslashes are refused.
+Native resolution uses the same pinned descriptor walk for whole-file and
+streaming reads, including contained symlinks; it never reopens a checked path.
+
+For large input, `dir.open_read(name) -> Result<ReadFile, FsError>` opens a
+buffered binary input resource. Bind it with `using`, explicitly `close()` it,
+or transfer it to an `own` parameter. `using` closes on normal scope exit,
+return, break, continue, and `?` propagation. A straight-line use after close
+is `E_USE_AFTER_MOVE`; dynamically repeated use traps with that code.
+
+- `file.read_line() -> Result<Option<bytes>, FsError>` removes only the LF.
+  CR, NUL, and non-UTF-8 bytes remain. Empty lines return `Some(b"")`;
+  EOF returns `None`, including after a final line without LF.
+- A line may contain at most **1,048,576 bytes**, excluding LF. A longer line
+  returns `FsError.Io {message: "line exceeds 1048576 bytes"}` and consumes
+  through the next LF or EOF; the next call can continue. Storage stays bounded.
+- `file.read(max: size) -> Result<bytes, FsError>` returns up to `max` bytes
+  from the same cursor. Empty means EOF or `max == 0`; do not assume a full read.
+
+Opening requires `{io, alloc}`; reading requires `{io, alloc, trap}`; closing
+requires `{io}`. Pilot supports host files and `Caps.fake().fs.seed(...)`.
+Both native emitters support host streams in standalone programs; native tests
+continue to refuse fake/host authority. No executor preloads a host stream.
+
+```laser
+fn process_log(caps: Caps, root: string, name: string) ! {io, alloc, trap} {
+  let dir = caps.fs.read_dir(root).unwrap()
+  using file = dir.open_read(name).unwrap()
+  loop {
+    let line = match file.read_line().unwrap() {
+      Some(line) => line,
+      None => break,
+    }
+    // Process this line before requesting the next; only this line is resident.
+    caps.console.print(line.len().to_string().concat(" bytes\n"))
+  }
+}
+```
+
 `caps.args.list() -> List<string>` returns arguments after the program name,
 in order, including empty strings. It requires `{io, alloc}`. Pilot receives
 only the arguments after `--`: `laser run app.lsr -- input.ops --verbose`.

@@ -164,6 +164,10 @@ pub(crate) fn register_functions(b: &mut Builder<'_>) {
     b.function("Fs", "write_dir", "", Some(Default), &[("path", Default, "string")], "Result<Dir, FsError>", &[Io], "fs.write_dir");
     b.function("Fs", "seed", "", Some(Default), &[("path", Default, "string"), ("data", Default, "bytes")], "()", &[Io], "fs.seed");
     b.function("Dir", "read", "", Some(Default), &[("name", Default, "string")], "Result<bytes, FsError>", &[Io, Alloc], "dir.read");
+    b.function("Dir", "open_read", "", Some(Default), &[("name", Default, "string")], "Result<ReadFile, FsError>", &[Io, Alloc], "dir.open_read");
+    b.function("ReadFile", "read_line", "", Some(Default), &[], "Result<Option<bytes>, FsError>", &[Io, Alloc, Trap], "read_file.read_line");
+    b.function("ReadFile", "read", "", Some(Default), &[("max", Default, "size")], "Result<bytes, FsError>", &[Io, Alloc, Trap], "read_file.read");
+    b.function("ReadFile", "close", "", Some(Own), &[], "()", &[Io], "read_file.close");
     b.function("Dir", "write", "", Some(Default), &[("name", Default, "string"), ("data", Default, "bytes")], "Result<(), FsError>", &[Io], "dir.write");
     b.function("Dir", "create", "", Some(Default), &[("name", Default, "string")], "Result<(), FsError>", &[Io], "dir.create");
     b.function("Dir", "remove", "", Some(Default), &[("name", Default, "string")], "Result<(), FsError>", &[Io], "dir.remove");

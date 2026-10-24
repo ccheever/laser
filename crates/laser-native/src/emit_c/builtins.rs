@@ -288,6 +288,38 @@ impl Fx<'_> {
                 );
                 r
             }
+            Builtin::DirOpenRead | Builtin::FileReadLine | Builtin::FileRead => {
+                let a: Vec<_> = args.iter().map(|x| self.expr(x).code).collect();
+                let call = match op {
+                    Builtin::DirOpenRead => format!("lsr_file_open({}, {})", a[0], a[1]),
+                    Builtin::FileReadLine => format!("lsr_file_line({})", a[0]),
+                    _ => format!("lsr_file_read({}, {})", a[0], a[1]),
+                };
+                let h = self.fresh("file");
+                let r = self.temp(result, "{0}");
+                let value = match op {
+                    Builtin::DirOpenRead => format!("{r}.u.v0.f0 = {h}.file;", r = r.code),
+                    Builtin::FileReadLine => format!(
+                        "{r}.u.v0.f0.tag = {h}.some; {r}.u.v0.f0.u.v1.f0 = {h}.host.value;",
+                        r = r.code
+                    ),
+                    _ => format!("{r}.u.v0.f0 = {h}.host.value;", r = r.code),
+                };
+                let _ = writeln!(
+                    self.out,
+                    "{{ lsr_file_result {h} = {call}; if ({h}.host.error < 0) {{ {value} }} else {{ {r}.tag = 1; {r}.u.v1.f0.tag = (uint32_t){h}.host.error; {r}.u.v1.f0.u.v5.f0 = {h}.host.message; }} }}",
+                    r = r.code
+                );
+                r
+            }
+            Builtin::FileClose => {
+                let file = self.expr(&args[0]).code;
+                let _ = writeln!(
+                    self.out,
+                    "(void)lsr_file_live({file}); lsr_close_file({file});"
+                );
+                plain("0".into())
+            }
             Builtin::Print => {
                 self.expr(&args[0]);
                 let text = self.expr(&args[1]).code;

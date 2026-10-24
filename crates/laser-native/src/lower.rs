@@ -359,6 +359,8 @@ impl<'t> Lower<'t> {
                     Ty::Fs
                 } else if info.builtin.as_deref() == Some("dir") {
                     Ty::Dir
+                } else if info.builtin.as_deref() == Some("read_file") {
+                    Ty::ReadFile
                 } else if let Some(i) = self.enums.get(def) {
                     Ty::Enum(*i)
                 } else if let Some(&i) = self.records.get(def) {
@@ -711,6 +713,18 @@ impl<'t> Lower<'t> {
                         b.view_backings.insert(*local, backings);
                     }
                     stmts.push(ir::Stmt::Let(pat, value));
+                }
+                // @ref LLP 0007#build-8-streaming-input--2026-10-24 — P67: ReadFile's last native drop closes its descriptor on every block exit
+                StmtKind::Using { name, init } => {
+                    let value = self.expr(b, init)?;
+                    if value.ty != Ty::ReadFile {
+                        return refuse(stmt.span, "using with a resource other than ReadFile");
+                    }
+                    let Some(Res::Def(def)) = self.tables.res(name.id) else {
+                        return refuse(stmt.span, "an unresolved using binding");
+                    };
+                    let local = bind(b, def, &name.name, Ty::ReadFile, Hold::Owned);
+                    stmts.push(ir::Stmt::Let(Pat::Bind(local), value));
                 }
                 StmtKind::Assign { target, op, value } => {
                     let place = self.place(b, target)?.ok_or_else(|| Unsupported {

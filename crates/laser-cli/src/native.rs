@@ -780,3 +780,7 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "native/streaming_tests.rs"]
+mod streaming_tests;

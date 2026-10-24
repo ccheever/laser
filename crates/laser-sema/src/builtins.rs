@@ -87,6 +87,7 @@ pub fn register(tables: &mut Tables) -> DefId {
         ("Args", "", Form::Value, "args", DefKind::Builtin),
         ("Fs", "", Form::Value, "fs", DefKind::Builtin),
         ("Dir", "", Form::Value, "dir", DefKind::Builtin),
+        ("ReadFile", "", Form::Value, "read_file", DefKind::Resource),
         (
             "HttpClient",
             "",

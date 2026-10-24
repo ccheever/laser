@@ -61,6 +61,7 @@ pub struct World {
     pub obligations: BTreeMap<ResRef, crate::outcomes::Obligation>,
     pub resolvers: BTreeMap<ResRef, VecDeque<ResRef>>,
     pub timers: BTreeMap<ResRef, (CapRef, i128)>,
+    pub(crate) read_files: BTreeMap<ResRef, crate::builtins::read_file::Input>,
     pub deadlines: Vec<(ResRef, CapRef, i128)>,
     pub cancelled_scopes: std::collections::BTreeSet<ResRef>,
     pub roots: BTreeMap<String, Value>,
@@ -105,6 +106,7 @@ impl World {
             obligations: BTreeMap::new(),
             resolvers: BTreeMap::new(),
             timers: BTreeMap::new(),
+            read_files: BTreeMap::new(),
             deadlines: vec![],
             cancelled_scopes: Default::default(),
             roots: BTreeMap::new(),
@@ -408,6 +410,7 @@ impl World {
         Ok(())
     }
     pub fn mark_closed(&mut self, task: TaskId, r: ResRef) -> RuntimeResult<()> {
+        self.read_files.remove(&r);
         let join_pending = self
             .heap
             .resource(r)?

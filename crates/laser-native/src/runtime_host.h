@@ -28,7 +28,7 @@ static unsigned lsr_symlink_limit(void) {
 }
 
 typedef struct { uint64_t rc; int fd; char *path; } lsr_dir;
-typedef struct { int error; lsr_buf value, message; lsr_dir *dir; } lsr_host_result;
+typedef struct { int error; lsr_buf value, message; lsr_dir *dir; int fd; } lsr_host_result;
 static lsr_host_result lsr_host_error(int tag) {
     return (lsr_host_result){ .error = tag };
 }
@@ -142,7 +142,10 @@ static lsr_host_result lsr_read_fd(int fd) {
     fclose(file);
     return r;
 }
-static lsr_host_result lsr_dir_read(lsr_dir **base, lsr_buf *name) {
+static lsr_host_result lsr_open_fd(int fd) {
+    lsr_host_result r = lsr_host_error(-1); r.fd = fd; return r;
+}
+static lsr_host_result lsr_dir_resolve(lsr_dir **base, lsr_buf *name) {
     if (name->len && (buf_data(name)[0] == '/' || memchr(buf_data(name), 0, (size_t)name->len) || memchr(buf_data(name), '\\', (size_t)name->len))) return lsr_host_error(3);
     char *relative = lsr_cstr(name);
     size_t *ends = lsr_alloc(((size_t)name->len + 1) * sizeof(size_t));
@@ -179,7 +182,7 @@ static lsr_host_result lsr_dir_read(lsr_dir **base, lsr_buf *name) {
         if (!*part || !strcmp(part, ".")) {
             if (!end) {
                 int fd = openat(dirs[depth], ".", O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
-                r = fd < 0 ? lsr_host_io(errno) : lsr_read_fd(fd);
+                r = fd < 0 ? lsr_host_io(errno) : lsr_open_fd(fd);
                 break;
             }
         } else if (!strcmp(part, "..")) {
@@ -188,7 +191,7 @@ static lsr_host_result lsr_dir_read(lsr_dir **base, lsr_buf *name) {
         } else {
             int fd = openat(dirs[depth], part, O_NOFOLLOW | O_CLOEXEC | (end ? LSR_SEARCH | O_DIRECTORY : O_RDONLY));
             if (fd >= 0) {
-                if (!end) { r = lsr_read_fd(fd); break; }
+                if (!end) { r = lsr_open_fd(fd); break; }
                 dirs = lsr_grow(dirs, &cap, depth + 2, sizeof(int));
                 dirs[++depth] = fd;
             } else {
@@ -242,4 +245,9 @@ static lsr_host_result lsr_dir_read(lsr_dir **base, lsr_buf *name) {
     while (depth) close(dirs[depth--]);
     free(dirs); free(todo);
     return r;
+}
+
+static lsr_host_result lsr_dir_read(lsr_dir **base, lsr_buf *name) {
+    lsr_host_result r = lsr_dir_resolve(base, name);
+    return r.error < 0 ? lsr_read_fd(r.fd) : r;
 }

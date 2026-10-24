@@ -67,6 +67,7 @@ impl Types {
             Ty::Int(k) => return int(*k).into(),
             Ty::F64 => return "double".into(),
             Ty::Dir => return "lsr_dir*".into(),
+            Ty::ReadFile => return "lsr_read_file*".into(),
             Ty::Args => return "lsr_args".into(),
             _ if is_buf(&t) => return "lsr_buf".into(),
             _ => {}

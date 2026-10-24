@@ -390,7 +390,11 @@ impl Lower<'_> {
         args: &[ast::Expr],
     ) -> R<Expr> {
         // @ref LLP 0001.002#91-capabilities-as-values — tests cannot acquire host authority
-        if matches!(name, "args.list" | "env.get" | "fs.read_dir" | "dir.read") && !self.host {
+        if matches!(
+            name,
+            "args.list" | "env.get" | "fs.read_dir" | "dir.read" | "dir.open_read"
+        ) && !self.host
+        {
             return refuse(
                 e.span,
                 "host capabilities in a native test binary (fakes remain unsupported)",
@@ -476,6 +480,10 @@ impl Lower<'_> {
             "env.get" => (Builtin::EnvGet, &[Hold::Owned, Hold::Ref]),
             "fs.read_dir" => (Builtin::FsReadDir, &[Hold::Owned, Hold::Ref]),
             "dir.read" => (Builtin::DirRead, &[Hold::Ref, Hold::Ref]),
+            "dir.open_read" => (Builtin::DirOpenRead, &[Hold::Ref, Hold::Ref]),
+            "read_file.read_line" => (Builtin::FileReadLine, &[Hold::Ref]),
+            "read_file.read" => (Builtin::FileRead, &[Hold::Ref, Hold::Owned]),
+            "read_file.close" => (Builtin::FileClose, &[Hold::Ref]),
             "console.print" => (Builtin::Print, &[Hold::Owned, Hold::Ref]),
             "number.from_i53" => (Builtin::NumberFromInt, &[Hold::Owned]),
             "number.to_f64" => (Builtin::NumberToFloat, &[Hold::Ref]),

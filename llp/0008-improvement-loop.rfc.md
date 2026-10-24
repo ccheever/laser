@@ -2382,6 +2382,69 @@ sanitizers, Rust, Lean model) as the promotion gate and as CI for every
 build, treating a rustc rejection of emitted Rust as a soundness failure of
 the copy-elision proofs; then the exact2 lexer arm; tactics last.
 
+### Build 8 — 2026-10-24, bounded streaming input (P67)
+
+[confirmed] ccheever assigned this build after retrospective 3's resident-input
+finding. [observed] `Dir.open_read` now returns a `ReadFile` resource with
+binary `read_line`, bounded at 1 MiB excluding LF, byte-counted `read(max)`, and
+consuming `close`; [LLP 0007 P67](0007-v0-implementation.plan.md#build-8-streaming-input--2026-10-24)
+records the alternatives, cursor/error/cleanup semantics, and executor boundary.
+The guide includes a line-by-line example. Pilot supports seeded fake streams;
+both native emitters buffer host input and share P45's anchored resolver with
+whole-file reads. Native lockstep fixtures cover CR/LF and binary bytes, empty
+files, EOF without LF, exact/over-limit lines and recovery, mixed reads across
+buffer boundaries, lexical and symlink containment, early cleanup, closed use,
+and repeated ownership transfer. Emitted C runs under ASan and UBSan.
+
+[observed] The demonstration copies `ladder/05-btree/laser/kvstore` into
+`target/build8/kvstore` and changes its input loop; the frozen ladder program
+is unchanged. Before and after executables reproduce all 16 public fixtures
+and the regenerated Python oracle's benchmark output byte for byte, through C and Rust. Input:
+10,265,467 bytes; final live records: 106,172. Benchmark output SHA-256:
+`972419ae876d0b47aa7cfec98be6340d47de8ec0f9f0e27e51d3a79bdcfa1ed9`.
+The absent benchmark was regenerated with the rung's existing generator.
+
+[observed] Same-worktree native C measurements, five interleaved runs with the
+pair order alternating, stdout discarded, median of each reported quantity:
+
+| | Whole-file input | Streaming input |
+|---|---:|---:|
+| peak RSS, bytes | 29,114,368 | 19,234,816 |
+| peak RSS, MiB | 27.77 | 18.34 |
+| CPU, user + system | 659.45 ms | 749.15 ms |
+| peak RSS / final live record | 274.22 bytes | 181.17 bytes |
+
+[observed] `/usr/bin/time -l -o file` was attempted and refused before launching
+the program: the sandbox denies its `sysctl kern.clockrate` query. These are
+explicitly **fallback `wait4` measurements**, not successful `time -l` runs.
+Raw samples, commands, output comparisons, and the refusal are under
+`target/build8/` (`measure.py`, `measurements-final.json`, `time-*.txt`,
+`time-unavailable.stderr`, and build/test logs). The box was also running the
+workspace checks and oracle generation; use the paired samples, not the
+historical rung's absolute CPU number, for this comparison.
+
+[inferred] Streaming removes 9,879,552 bytes (33.9%) of peak RSS in this run,
+consistent with retiring the 10.3 MB resident script. It costs 13.6% CPU here.
+This addresses the input-retention finding; it does not establish the rung's
+memory budget against Zig, explain the remaining retained bytes, or earn an
+authoring result. No ladder source or `semantics/Laser` source changed.
+
+[observed] Validation: `cargo build --workspace` passes; the full workspace
+suite passes with `RUST_TEST_THREADS=1 cargo test --workspace --no-fail-fast`
+(733 tests passed, one existing ignored test). The initial concurrent run's
+three Lean prelude/build failures disappear in the serial retry. Conformance,
+prelude/table agreement, ownership-transfer trap ordering, and C ASan/UBSan
+fixtures all pass. Two older retention goldens change only their internal
+nominal type numbers: one new type, four methods and two arguments shift the
+following definitions by seven; counts and graph edges are unchanged.
+`python3 ref-check` and `node scripts/check.mjs` pass; the latter scans 1,495
+source files and completes in 19.64 seconds. The real worktree index is
+read-only in the lane sandbox, so a temporary index includes every new source
+for the gate. Generated Cargo output was temporarily parked under the checker's
+existing `build/` exclusion, then restored; no maintained source was excluded.
+
+
+
 ## 11. Panel review and disposition — 2026-10-23
 
 [observed] The first draft went to the panel the day it was written. Astra

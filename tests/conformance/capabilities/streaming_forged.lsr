@@ -1,0 +1,6 @@
+//! mode: check
+//! expect: error E_FORGED_CAPABILITY
+//! note: P67 ReadFile is opaque; construction cannot mint filesystem authority.
+fn forge() {
+  using file = ReadFile {}
+}

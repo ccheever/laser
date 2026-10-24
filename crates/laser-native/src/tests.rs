@@ -716,7 +716,7 @@ mod host {
                         "    fn open(parent:",
                         &format!("{RUST_SHIM}\n    fn open(parent:"),
                     );
-                    format!("{RUST_MAIN}\n{runtime}")
+                    format!("{}\n{RUST_MAIN}\n{runtime}", include_str!("runtime.rs"))
                 }
             };
             std::fs::write(&source, text).unwrap();
@@ -816,7 +816,6 @@ int main(void) {
 "#;
 
     const RUST_MAIN: &str = r#"
-#![allow(dead_code, non_camel_case_types)]
 #[derive(Debug, PartialEq)]
 enum E_prelude_FsError { NotFound, Denied, Exists, Escapes, NotADirectory, Io(String) }
 fn main() {

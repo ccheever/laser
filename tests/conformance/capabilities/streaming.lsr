@@ -1,0 +1,91 @@
+//! mode: test
+//! expect: ok
+//! note: P67 binary streaming, shared cursor, bounded lines, fake isolation and cleanup.
+
+fn propagate(dir: Dir) -> Result<(), FsError> {
+  using first = dir.open_read("empty")?
+  using missing = dir.open_read("missing")?
+  Ok(())
+}
+fn early_return(dir: Dir) {
+  using f = dir.open_read("empty").unwrap()
+  return
+}
+fn cleanup_exits(dir: Dir) {
+  early_return(dir)
+  assert propagate(dir) == Err(FsError.NotFound)
+  for i in 0..3 {
+    using f = dir.open_read("empty").unwrap()
+    if i == 0 { continue }
+    if i == 1 { break }
+  }
+}
+
+fn stream_checks(dir: Dir) {
+  cleanup_exits(dir)
+  using f = dir.open_read("lines").unwrap()
+  assert f.read(0).unwrap() == b""
+  assert f.read_line().unwrap() == Some(b"a\r")
+  assert f.read_line().unwrap() == Some(b"")
+  assert f.read(2).unwrap() == b"bc"
+  assert f.read_line().unwrap() == Some(b"d")
+  assert f.read_line().unwrap() == Some(b"\0\xff\rZ")
+  assert f.read_line().unwrap() == None
+  assert f.read_line().unwrap() == None
+  assert f.read(10).unwrap() == b""
+  using empty = dir.open_read("empty").unwrap()
+  assert empty.read_line().unwrap() == None
+  using lf = dir.open_read("lf").unwrap()
+  assert lf.read_line().unwrap() == Some(b"")
+  assert lf.read_line().unwrap() == None
+  using long = dir.open_read("long").unwrap()
+  assert long.read_line().unwrap().unwrap().len() == 1048576
+  assert long.read_line() == Err(FsError.Io {message: "line exceeds 1048576 bytes"})
+  assert long.read_line().unwrap() == Some(b"after")
+  assert long.read_line().unwrap() == None
+  using long_eof = dir.open_read("long-eof").unwrap()
+  assert long_eof.read_line() == Err(FsError.Io {message: "line exceeds 1048576 bytes"})
+  assert long_eof.read_line().unwrap() == None
+  using exact_eof = dir.open_read("limit-eof").unwrap()
+  assert exact_eof.read_line().unwrap().unwrap().len() == 1048576
+  assert exact_eof.read_line().unwrap() == None
+  using mixed = dir.open_read("long").unwrap()
+  assert mixed.read(1048575).unwrap().len() == 1048575
+  assert mixed.read(3).unwrap() == b"x\nx"
+  assert mixed.read_line().unwrap().unwrap().len() == 1048576
+  assert mixed.read_line().unwrap() == Some(b"after")
+  using binary = dir.open_read("lines").unwrap()
+  assert binary.read(100).unwrap() == b"a\r\n\nbcd\n\0\xff\rZ"
+  assert binary.read(9007199254740991).unwrap() == b""
+  let closed = dir.open_read("empty").unwrap()
+  closed.close()
+}
+
+fn refused(dir: Dir, name: string, expected: FsError) {
+  match dir.open_read(name) {
+    Ok(f) => {
+      f.close()
+      assert false
+    },
+    Err(e) => { assert e == expected },
+  }
+}
+
+test "streaming file input" {
+  let caps = Caps.fake()
+  caps.fs.seed("/data/lines", b"a\r\n\nbcd\n\0\xff\rZ")
+  caps.fs.seed("/data/empty", b"")
+  caps.fs.seed("/data/lf", b"\n")
+  caps.fs.seed("/data/long", "x".repeat(1048576).concat("\n").concat("x".repeat(1048577)).concat("\nafter").bytes())
+  caps.fs.seed("/data/limit-eof", "x".repeat(1048576).bytes())
+  caps.fs.seed("/data/long-eof", "x".repeat(1048577).bytes())
+  let dir = caps.fs.read_dir("/data").unwrap()
+  stream_checks(dir)
+  refused(dir, "../data/lines", FsError.Escapes)
+  refused(dir, "/data/lines", FsError.Escapes)
+  refused(dir, "bad\\name", FsError.Escapes)
+  refused(dir, "bad\0name", FsError.Escapes)
+  refused(dir, "missing", FsError.NotFound)
+  refused(dir, "lines/child", FsError.NotADirectory)
+  refused(dir, "", FsError.Io {message: "cannot read a directory"})
+}

@@ -1,0 +1,6 @@
+//! mode: check
+//! expect: error E_RESOURCE_UNCLOSED
+//! note: P67 ReadFile participates in ordinary resource cleanup checks.
+fn forget(dir: Dir) {
+  let file = dir.open_read("input").unwrap()
+}

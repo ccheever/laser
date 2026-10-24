@@ -401,6 +401,7 @@ impl Fs {
 
 impl Dir {
   #[intrinsic("dir.read")] fn read(self, name: string) -> Result<bytes, FsError> ! {io, alloc}
+  #[intrinsic("dir.open_read")] fn open_read(self, name: string) -> Result<ReadFile, FsError> ! {io, alloc}
   #[intrinsic("dir.write")] fn write(self, name: string, data: bytes) -> Result<(), FsError> ! {io}
   #[intrinsic("dir.create")] fn create(self, name: string) -> Result<(), FsError> ! {io}
   #[intrinsic("dir.remove")] fn remove(self, name: string) -> Result<(), FsError> ! {io}
@@ -432,6 +433,16 @@ pub frozen type RecoveryId = { id: string }
 pub enum StatusQuery { Ask }
 pub enum Resolution { Committed, NotCommitted }
 pub enum Uncertainty { Accepted { reason: string } }
+
+/// A sequential binary input resource, opened only through a contained Dir name.
+#[builtin("read_file")] pub resource ReadFile {
+  /// Removes only LF, preserves CR and arbitrary bytes. None at EOF; returns a
+  /// final unterminated line. Over 1,048,576 bytes: Io, consuming through LF/EOF.
+  #[intrinsic("read_file.read_line")] fn read_line(self) -> Result<Option<bytes>, FsError> ! {io, alloc, trap}
+  /// Up to max bytes from the same cursor; empty at EOF (or when max is zero).
+  #[intrinsic("read_file.read")] fn read(self, max: size) -> Result<bytes, FsError> ! {io, alloc, trap}
+  #[intrinsic("read_file.close")] fn close(own self) ! {io}
+}
 
 /// An operation whose outcome is unknown. It cannot be closed or dropped:
 /// `resolve`, `transfer`, or `accept` are the only discharges.

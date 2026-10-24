@@ -17,7 +17,7 @@ fn error(tag: usize) -> Value {
         payload: vec![],
     }
 }
-fn io_error(e: std::io::Error) -> Value {
+pub(super) fn io_error(e: std::io::Error) -> Value {
     let tag = match e.kind() {
         std::io::ErrorKind::NotFound => 0,
         std::io::ErrorKind::PermissionDenied => 1,
@@ -148,14 +148,21 @@ pub(super) fn invoke(
     };
     let target = join(&path, &relative);
     let result = if world.caps[cap.set].host_epoch.is_some() {
-        host(world, cap, &path, &target, write, method, args)
+        host(world, task, cap, &path, &target, write, method, args)
     } else {
-        fake(world, cap, &path, &target, write, method, args)
+        fake(world, task, cap, &path, &target, write, method, args)
     }?;
     Ok(match result {
         Ok(value) => Value::ok(value),
         Err(e) => Value::err(e),
     })
+}
+fn directory_error() -> Value {
+    Value::Enum {
+        def: FS_ERROR,
+        variant: 5,
+        payload: vec![Value::string("cannot read a directory")],
+    }
 }
 fn metadata(world: &mut World, size: usize, is_dir: bool) -> Value {
     world.heap.frozen(Value::Record {
@@ -168,6 +175,7 @@ fn metadata(world: &mut World, size: usize, is_dir: bool) -> Value {
 }
 fn fake(
     world: &mut World,
+    task: TaskId,
     cap: CapRef,
     base: &str,
     target: &str,
@@ -185,6 +193,19 @@ fn fake(
         }
     }
     Ok(match method {
+        "open_read" => match files.get(target) {
+            Some(Some(data)) => {
+                let data = data.clone();
+                Ok(super::read_file::open(
+                    world,
+                    task,
+                    cap,
+                    std::io::Cursor::new(data),
+                ))
+            }
+            Some(None) => Err(directory_error()),
+            None => Err(error(0)),
+        },
         "read" => match files.get(target) {
             Some(Some(data)) => Ok(Value::Bytes(data.clone().into())),
             Some(None) => Err(error(4)),
@@ -268,6 +289,7 @@ fn anchored(base: &Path, target: &Path) -> Result<PathBuf, Value> {
 }
 fn host(
     world: &mut World,
+    task: TaskId,
     cap: CapRef,
     base: &str,
     target: &str,
@@ -280,6 +302,14 @@ fn host(
         Err(e) => return Ok(Err(e)),
     };
     Ok(match method {
+        "open_read" => std::fs::File::open(target)
+            .map_err(io_error)
+            .and_then(|file| {
+                if file.metadata().map_err(io_error)?.is_dir() {
+                    return Err(directory_error());
+                }
+                Ok(super::read_file::open(world, task, cap, file))
+            }),
         "read" => std::fs::read(target)
             .map(|b| Value::Bytes(b.into()))
             .map_err(io_error),

@@ -1,0 +1,16 @@
+//! mode: test
+//! expect: trap E_USE_AFTER_MOVE
+//! note: P67 repeated loop use reads a moved, closed file and traps dynamically.
+
+fn repeat_read(dir: Dir) {
+  using f = dir.open_read("empty").unwrap()
+  for i in 0..2 {
+    let _ = f.read_line()
+    f.close()
+  }
+}
+test "read after close" {
+  let caps = Caps.fake()
+  caps.fs.seed("/data/empty", b"")
+  repeat_read(caps.fs.read_dir("/data").unwrap())
+}

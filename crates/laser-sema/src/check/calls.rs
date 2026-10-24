@@ -978,6 +978,14 @@ impl Checker<'_> {
                 "capabilities can only originate at main or Caps.fake() in a test",
             );
         }
+        // @ref LLP 0007#build-8-streaming-input--2026-10-24 — P67: only Dir can mint an input resource; it is not a cloneable capability
+        if self.tables.def(parent).builtin.as_deref() == Some("read_file") {
+            self.error(
+                "E_FORGED_CAPABILITY",
+                path.span,
+                "ReadFile can only originate at Dir.open_read",
+            );
+        }
         let frozen = self.tables.def(parent).form == Some(Form::Frozen);
         for f in fields {
             if !seen.insert(f.name.name.clone()) {

@@ -1,0 +1,8 @@
+//! mode: check
+//! expect: error E_USE_AFTER_MOVE
+//! note: P67 close consumes the owner; straight-line use after close is rejected.
+fn closed(dir: Dir) {
+  let file = dir.open_read("input").unwrap()
+  file.close()
+  let _ = file.read_line()
+}
