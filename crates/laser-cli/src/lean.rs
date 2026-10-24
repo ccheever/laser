@@ -12,7 +12,7 @@ use std::{
     process::Command,
 };
 
-fn load(path: &str) -> Result<Compilation, String> {
+pub(crate) fn load(path: &str) -> Result<Compilation, String> {
     let root = Path::new(path);
     let paths = if root.is_dir() && crate::input::laser_package(root) {
         crate::query_support::source_paths(root, true)?
@@ -101,11 +101,35 @@ fn embedding(c: &Compilation, out: &mut Output<'_>) -> Option<String> {
 pub(crate) fn emit(
     path: &str,
     destination: Option<&str>,
+    shallow: bool,
     out: &mut Output<'_>,
 ) -> Result<i32, String> {
     let c = load(path)?;
-    let Some(text) = embedding(&c, out) else {
-        return Ok(2);
+    let text = if shallow {
+        if c.errors() != 0 {
+            c.diagnostics(out);
+            return Ok(2);
+        }
+        match lean_emit::emit_shallow(&c.files, c.tables.as_ref().unwrap(), &c.inputs.revision) {
+            Ok(text) => text,
+            Err(r) => {
+                out.diagnostic(
+                    &Diagnostic::error(
+                        "E_UNSUPPORTED",
+                        r.span,
+                        format!("Lean shallow: {}", r.message),
+                    ),
+                    &c.inputs.sources,
+                    &c.inputs.revision,
+                );
+                return Ok(2);
+            }
+        }
+    } else {
+        let Some(text) = embedding(&c, out) else {
+            return Ok(2);
+        };
+        text
     };
     if let Some(dest) = destination {
         // Do not let an output option overwrite source files or the semantics.
@@ -127,19 +151,19 @@ pub(crate) fn emit(
     }
     Ok(0)
 }
-fn project() -> PathBuf {
+pub(crate) fn project() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../semantics")
 }
-fn lake() -> PathBuf {
+pub(crate) fn lake() -> PathBuf {
     std::env::var_os("HOME")
         .map(PathBuf::from)
         .map(|p| p.join(".elan/bin/lake"))
         .filter(|p| p.is_file())
         .unwrap_or_else(|| "lake".into())
 }
-fn process(command: &mut Command, action: &str) -> Result<String, String> {
+pub(crate) fn process(command: &mut Command, action: &str) -> Result<String, String> {
     let output = command.output().map_err(|e| format!("{action}: {e}"))?;
-    if !output.status.success() {
+    if !output.status.success() || !output.stderr.is_empty() {
         return Err(format!(
             "{action}:\n{}{}",
             String::from_utf8_lossy(&output.stdout),
@@ -233,7 +257,7 @@ pub(crate) fn verify(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
     Ok(0)
 }
 
-fn portable(c: &Compilation, report: &laser_pilot::TestReport) -> Result<Json, String> {
+pub(crate) fn portable(c: &Compilation, report: &laser_pilot::TestReport) -> Result<Json, String> {
     let mut r = record("test", &c.inputs.revision);
     r.set("name", report.name.as_str());
     r.set("status", report.status.as_str());

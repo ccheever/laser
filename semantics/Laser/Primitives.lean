@@ -105,6 +105,9 @@ def primitive (name : String) (vs : List Value) : Except Outcome Value := do
       | .str bs => pure bs
       | _ => throw (.invalid "join requires modeled Display")
     return .str (List.flatten (pieces.intersperse sep))
+  -- @ref LLP 0007#string-byte-views-and-substrings--2026-10-23 — Pilot retains immutable payloads across binding replacement.
+  | "string.view", [.str bs] | "bytes.view", [.bytes bs] =>
+    return .list (bs.map (fun b => .int .u8 (Int.ofNat b)))
   | "string.bytes", [.str bs] => return .bytes bs
   | "string.is_empty", [.str bs] => return .bool bs.isEmpty
   | "string.concat", [.str a, .str b] => return .str (a ++ b)

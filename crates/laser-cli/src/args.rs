@@ -3,7 +3,8 @@ pub(crate) enum Command {
     Help(Option<String>),
     Ghost(Box<Command>),
     Version,
-    Lean(String, Option<String>),
+    Lean(String, Option<String>, bool),
+    Prove(String),
     Verify(String),
     Check(Vec<String>),
     CheckStubBodies(String),
@@ -19,7 +20,7 @@ pub(crate) enum Command {
     Session,
     Fixtures(Option<String>),
 }
-pub(crate) const HELP: &str = "laser check <paths>\nlaser check --stub-bodies <file.lsr>\nlaser run <path> [--ghost] [--target pilot] [--records <path>]\nlaser test <path> [filter] [--ghost] [--target pilot|native] [--emitter c|rust]\nlaser build <path> --target native [--emitter c|rust] [--out <dir>]\nlaser lean <path> [-o <file.lean>]\nlaser verify <path>\nlaser fmt <paths> [--check]\nlaser fmt --package <file.lsr>\nlaser why <CODE>\nlaser query <symbols|type|effects|capabilities|storage|access> <subject>\nlaser query <interface|expand> <item-id|file:name>\nlaser query context <item-id|file:name> [--budget <tokens>]\nlaser query divergences\nlaser pilot --session\nlaser --version\nlaser --help\nOutput defaults to prose on a terminal and JSON lines in a pipe; --json overrides --human. JSON check/test reports end with a human summary on stderr. Run reserves stdout for the program; --json selects JSON stderr diagnostics.";
+pub(crate) const HELP: &str = "laser check <paths>\nlaser check --stub-bodies <file.lsr>\nlaser run <path> [--ghost] [--target pilot] [--records <path>]\nlaser test <path> [filter] [--ghost] [--target pilot|native] [--emitter c|rust]\nlaser build <path> --target native [--emitter c|rust] [--out <dir>]\nlaser lean [--shallow] <path> [-o <file.lean>]\nlaser prove <path>\nlaser verify <path>\nlaser fmt <paths> [--check]\nlaser fmt --package <file.lsr>\nlaser why <CODE>\nlaser query <symbols|type|effects|capabilities|storage|access> <subject>\nlaser query <interface|expand> <item-id|file:name>\nlaser query context <item-id|file:name> [--budget <tokens>]\nlaser query divergences\nlaser pilot --session\nlaser --version\nlaser --help\nOutput defaults to prose on a terminal and JSON lines in a pipe; --json overrides --human. JSON check/test reports end with a human summary on stderr. Run reserves stdout for the program; --json selects JSON stderr diagnostics.";
 pub(crate) fn command_help(command: &str) -> Option<String> {
     let prefix = format!("laser {command} ");
     let lines = HELP
@@ -70,10 +71,19 @@ pub(crate) fn parse(args: &[String]) -> Result<Command, String> {
         ("check", paths) if !paths.is_empty() && paths.iter().all(path) => {
             Command::Check(paths.iter().map(|s| s.to_string()).collect())
         }
-        ("lean", [p]) if !p.starts_with('-') => Command::Lean(p.to_string(), None),
+        ("lean", [p]) if !p.starts_with('-') => Command::Lean(p.to_string(), None, false),
         ("lean", [p, "-o", dest]) if !p.starts_with('-') && !dest.starts_with('-') => {
-            Command::Lean(p.to_string(), Some(dest.to_string()))
+            Command::Lean(p.to_string(), Some(dest.to_string()), false)
         }
+        ("lean", ["--shallow", p] | [p, "--shallow"]) if !p.starts_with('-') => {
+            Command::Lean(p.to_string(), None, true)
+        }
+        ("lean", ["--shallow", p, "-o", dest] | [p, "--shallow", "-o", dest])
+            if !p.starts_with('-') && !dest.starts_with('-') =>
+        {
+            Command::Lean(p.to_string(), Some(dest.to_string()), true)
+        }
+        ("prove", [p]) if !p.starts_with('-') => Command::Prove(p.to_string()),
         ("verify", [p]) if !p.starts_with('-') => Command::Verify(p.to_string()),
         ("run", values) => {
             let mut path = None;

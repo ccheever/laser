@@ -72,8 +72,33 @@ struct Emitter<'a> {
     files: &'a [File],
     tables: &'a Tables,
     pending: BTreeSet<DefId>,
+    shallow: bool,
 }
 impl Emitter<'_> {
+    fn byte_view_receiver<'a>(&self, e: &'a Expr) -> Option<(&'a Expr, &'static str)> {
+        let ExprKind::MethodCall { receiver, args, .. } = &e.kind else {
+            return None;
+        };
+        if !args.is_empty() {
+            return None;
+        }
+        let method = self.tables.methods.get(&e.id)?;
+        match self.tables.def(method.fn_def).builtin.as_deref()? {
+            "string.view" => Some((receiver, "string.view")),
+            "bytes.view" => Some((receiver, "bytes.view")),
+            _ => None,
+        }
+    }
+    fn iter_expr(&mut self, e: &Expr) -> Result<String> {
+        if let Some((base, kind)) = self.byte_view_receiver(e) {
+            return Ok(format!(
+                "(.builtin {} [{}])",
+                string(kind),
+                self.expr(base)?
+            ));
+        }
+        self.expr(e)
+    }
     fn function(&mut self, item: &Item, f: &FnDecl) -> Result<String> {
         if item.attr("extern").is_some() {
             return refuse(item.span, "outside semantics: extern");
@@ -89,7 +114,13 @@ impl Emitter<'_> {
                 return refuse(item.span, reason);
             }
         }
-        let sig = &self.tables.fn_sigs[&d];
+        if self.shallow && (!f.requires.is_empty() || !f.ensures.is_empty()) {
+            return refuse(item.span, "shallow contracts and old snapshots");
+        }
+        let sig = self.tables.fn_sigs.get(&d).ok_or_else(|| Refusal {
+            span: item.span,
+            message: "missing checked function signature".into(),
+        })?;
         if contains_view(&sig.ret) {
             return refuse(item.span, "view results require retained backing semantics");
         }
@@ -123,6 +154,13 @@ impl Emitter<'_> {
         let FnBody::Block(body) = &f.body else {
             return refuse(item.span, "hole or foreign function");
         };
+        if self.shallow {
+            return Ok(format!(
+                "def fn{} : Nat → Shallow.Action\n  | 0 => throw (.unknown \"function fuel exhausted\")\n  | fuel + 1 => {}\n",
+                d.0,
+                self.block(body)?
+            ));
+        }
         Ok(format!(
             "{{ id := {}, params := {}, body := {}, {} }}",
             d.0,
@@ -148,6 +186,7 @@ impl Emitter<'_> {
     }
     fn ty(&self, ty: &Ty, span: Span) -> Result<()> {
         match ty {
+            Ty::Float(_) if self.shallow => refuse(span, "shallow floating-point values"),
             Ty::Int(_) => self.int_kind(ty, span).map(|_| ()),
             Ty::Bool
             | Ty::Str
@@ -162,6 +201,17 @@ impl Emitter<'_> {
             } => self.ty(elem, span),
             Ty::Adt { def, args } => {
                 let info = self.tables.def(*def);
+                if self.shallow
+                    && (matches!(
+                        info.kind,
+                        DefKind::Resource | DefKind::Newtype | DefKind::Refinement
+                    ) || info.name == "Number")
+                {
+                    return refuse(
+                        span,
+                        "shallow resource, nominal, refinement, or Number value",
+                    );
+                }
                 if info.form == Some(Form::Object) {
                     return refuse(span, "outside semantics: object identity");
                 }
@@ -335,6 +385,9 @@ impl Emitter<'_> {
         })
     }
     fn block(&mut self, b: &Block) -> Result<String> {
+        if self.shallow {
+            return self.shallow_block(b);
+        }
         let mut es = Vec::new();
         for s in &b.stmts {
             es.push(match &s.kind {
@@ -476,13 +529,31 @@ impl Emitter<'_> {
                 .map(|a| self.expr(a))
                 .collect::<Result<Vec<_>>>()?;
             if builtin == "number.from_i53" {
-                let Ty::Adt { def: family, .. } = &self.tables.fn_sigs[&def].ret else {
+                let Ty::Adt { def: family, .. } = &self
+                    .tables
+                    .fn_sigs
+                    .get(&def)
+                    .ok_or_else(|| Refusal {
+                        span,
+                        message: "missing checked builtin signature".into(),
+                    })?
+                    .ret
+                else {
                     return refuse(span, "Number constructor return missing");
                 };
                 args.push(format!("(.lit (.int .size {}))", family.0));
             }
             if builtin == "int.try_from" {
-                let Ty::Adt { args: types, .. } = &self.tables.fn_sigs[&def].ret else {
+                let Ty::Adt { args: types, .. } = &self
+                    .tables
+                    .fn_sigs
+                    .get(&def)
+                    .ok_or_else(|| Refusal {
+                        span,
+                        message: "missing checked builtin signature".into(),
+                    })?
+                    .ret
+                else {
                     return refuse(span, "integer conversion without destination");
                 };
                 args.insert(
@@ -515,10 +586,14 @@ impl Emitter<'_> {
         Ok(format!("(.call {} {})", def.0, list(args)))
     }
     fn expr(&mut self, e: &Expr) -> Result<String> {
+        // Clauses are refused in both embeddings until the model gives them a meaning.
         if let ExprKind::For { spec, .. } | ExprKind::While { spec, .. } = &e.kind {
             if !spec.invariants.is_empty() || spec.decreases.is_some() {
                 return refuse(e.span, "loop invariant/decreases clauses");
             }
+        }
+        if self.shallow {
+            return self.shallow_expr(e);
         }
         let ty = self.tables.ty(e.id).ok_or_else(|| Refusal {
             span: e.span,
@@ -720,7 +795,7 @@ impl Emitter<'_> {
             } if spec.invariants.is_empty() && spec.decreases.is_none() => format!(
                 "(.forE {} {} {})",
                 self.pattern(pat)?,
-                self.expr(iter)?,
+                self.iter_expr(iter)?,
                 self.block(body)?
             ),
             ExprKind::While {
@@ -833,6 +908,7 @@ pub(crate) fn emit(files: &[File], tables: &Tables, revision: &str) -> Result<St
         files,
         tables,
         pending: BTreeSet::new(),
+        shallow: false,
     };
     let mut functions = BTreeMap::new();
     let mut tests = Vec::new();
@@ -876,9 +952,10 @@ pub(crate) fn emit(files: &[File], tables: &Tables, revision: &str) -> Result<St
         defs.push(e.function(item, f)?);
     }
     Ok(format!(
-        "import Laser\nopen Laser\n\n-- Checked source revision: {revision}\n-- Scope: every test block and its transitive direct-call closure; main is not run.\nset_option maxRecDepth 100000\nset_option maxHeartbeats 0\n\ndef program : Laser.Program :=\n  ⟨{}, {}⟩\n\ndef main : IO Unit := Laser.Observe.print program {}\n",
+        "import Laser\nopen Laser\n\n-- Checked source revision: {revision}\n-- Scope: every test block and its transitive direct-call closure; main is not run.\nset_option maxRecDepth 100000\nset_option maxHeartbeats 0\n\ndef program : Laser.Program :=\n  ⟨{}, {}⟩\n\ndef deepFunctionIds : List Nat := {}\n\ndef main : IO Unit := Laser.Observe.print program {}\n",
         list(defs),
         list(tests),
+        list(done.iter().map(|d| d.0.to_string())),
         string(revision)
     ))
 }
@@ -888,6 +965,21 @@ mod inventory;
 pub(crate) use inventory::inventory;
 #[cfg(test)]
 pub(crate) use inventory::refusal_counts;
+
+#[path = "lean_shallow.rs"]
+mod shallow;
+pub(crate) use shallow::emit as emit_shallow;
+
+#[cfg(test)]
+pub(crate) fn shallow_expression(expr: &Expr, tables: &Tables) -> Result<String> {
+    Emitter {
+        files: &[],
+        tables,
+        pending: BTreeSet::new(),
+        shallow: true,
+    }
+    .expr(expr)
+}
 
 #[path = "lean_core.rs"]
 mod core;
