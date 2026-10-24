@@ -11,6 +11,38 @@ mutual
   | fuel + 1, p, e => do
     tick
     match e with
+    | .old id => liftResult (((← get).olds.find? (·.1 == id)).map (·.2) |>.toExcept (.invalid "missing old snapshot"))
+    | .nominal family selfId pred attempt arg => do
+      let v ← eval fuel p arg
+      let accepted ← withScope do
+        bindValue selfId v
+        match pred with
+        | .none => pure true
+        | .some e => liftResult (← eval fuel p e).asBool
+      if !accepted then
+        if attempt then return none else throw (.trap .refinement)
+      let wrapped := Value.record family [("inner", v)]
+      return if attempt then some wrapped else wrapped
+    | .resource family closeId layout fs =>
+      let values ← evalFields fuel p fs
+      let ordered ← liftResult (layout.mapM fun name =>
+        (values.find? (·.1 == name)).toExcept (.invalid "missing resource field"))
+      let id := (← get).resources.size
+      modify fun s => { s with resources := s.resources.push ⟨.record family ordered, closeId, false⟩, resourceTrace := s.resourceTrace ++ [("open", id)] }
+      return .resource id
+    | .close e => closeResource fuel p (← eval fuel p e)
+    | .cleanup ids es => withScope do
+      let result ← try pure (Except.ok (← evalBlock fuel p es)) catch e => pure (.error e)
+      let fatal := match result with
+        | .error (.trap _) | .error (.failed _) | .error (.unknown _) | .error (.invalid _) => true
+        | _ => false
+      if !fatal then
+        for id in ids.reverse do
+          if let .some (_, place) := (← get).env.find? (·.1 == id) then
+            let value ← readPlace place
+            let answer ← closeResource fuel p value
+            if let .variant "Result" 1 _ _ := answer then throw (.trap .resourceUnclosed)
+      liftResult result
     | .lit l => liftResult (literal l)
     | .var id => readPlace (← lookup id)
     | .tuple es => return .tuple (← evalItems fuel p es)
@@ -38,6 +70,7 @@ mutual
       | _ => liftResult (atIndices v [n])
     | .neg e =>
       match ← eval fuel p e with
+      | .f64 b => return .f64 (Binary64.neg b)
       | .int k n => liftResult (checked k (-n))
       | _ => throw (.invalid "negation")
     | .not e => return .bool (!(← liftResult (← eval fuel p e).asBool))
@@ -49,6 +82,11 @@ mutual
       let x ← eval fuel p a
       let y ← eval fuel p b
       liftResult (binary op x y)
+    | .toFloat e =>
+      match ← eval fuel p e with
+      | .int _ n => return .f64 (Binary64.encode (n < 0) n.natAbs 1)
+      | .f64 b => return .f64 b
+      | _ => throw (.invalid "float cast")
     | .cast k e =>
       match ← eval fuel p e with
       | .int _ n => liftResult (checked k n)
@@ -133,8 +171,8 @@ mutual
           modify fun state => { state with loans := s.loans }
           throw e
       modify fun s => { s with env := params, owner := owner, depth := s.depth + 1 }
-      let result ← try pure (Except.ok (← eval fuel p f.body)) catch e => pure (.error e)
-      modify fun state => { state with env := s.env, owner := s.owner, loans := s.loans, depth := s.depth, cells := state.cells.extract 0 s.cells.size }
+      let result ← try pure (Except.ok (← contracted fuel p f)) catch e => pure (.error e)
+      modify fun state => { state with env := s.env, owner := s.owner, loans := s.loans, depth := s.depth, olds := s.olds, cells := state.cells.extract 0 s.cells.size }
       match result with
       | .ok v | .error (.ret v) => return v
       | .error e => throw e
@@ -167,6 +205,44 @@ mutual
           | _, _ => throw (.invalid "list mutation arguments")
         | _ => throw (.invalid "list mutation receiver")
     | .builtin name args => liftResult (primitive name (← evalItems fuel p args))
+
+ -- @ref LLP 0001.002#12-tests-contracts-and-examples — entry guards precede snapshots; only completed exits check ensures
+ def contracted : Nat → Program → Function → EvalM Value
+   | 0, _, _ => throw (.unknown "contract depth exhausted")
+   | fuel + 1, p, f => do
+     for clause in f.requires do
+       if !(← liftResult (← eval fuel p clause).asBool) then throw (.trap .contract)
+     let mut snapshots := []
+     for (id, e) in f.olds do
+       snapshots := (id, ← eval fuel p e) :: snapshots
+     modify fun s => { s with olds := snapshots }
+     let v ← try eval fuel p f.body catch e => match e with
+       | .ret v => pure v
+       | e => throw e
+     if !f.ensures.isEmpty then bindValue f.resultId v
+     for clause in f.ensures do
+       if !(← liftResult (← eval fuel p clause).asBool) then throw (.trap .contract)
+     return v
+
+ -- @ref LLP 0001.002#88-resources — successful close is logical and once; refusal retains responsibility
+ def closeResource : Nat → Program → Value → EvalM Value
+   | 0, _, _ => throw (.unknown "close depth exhausted")
+   | fuel + 1, p, .resource id => do
+     let r ← liftResult (((← get).resources[id]?).toExcept (.invalid "missing resource"))
+     if r.closed then return .unit
+     checkWrite ⟨id, [], true⟩ true
+     let f ← liftResult ((p.functions.find? (·.id == r.closeId)).toExcept (.invalid "missing close method"))
+     let s ← get
+     let selfId ← liftResult (f.params.head?.map (·.1) |>.toExcept (.invalid "missing close self"))
+     modify fun s => { s with env := [] }
+     bindValue selfId (.resource id)
+     let result ← try pure (Except.ok (← contracted fuel p f)) catch e => pure (.error e)
+     modify fun state => { state with env := s.env, olds := s.olds, cells := state.cells.extract 0 s.cells.size }
+     let v ← liftResult result
+     if let .variant "Result" 1 _ _ := v then return v
+     modify fun s => { s with resources := s.resources.modify id (fun r => { r with closed := true }), resourceTrace := s.resourceTrace ++ [("close", id)] }
+     return v
+   | _, _, _ => throw (.invalid "close nonresource")
 
  def evalItems : Nat → Program → List Expr → EvalM (List Value)
   | 0, _, _ => throw (.unknown "expression list depth exhausted")
@@ -206,17 +282,19 @@ mutual
     let place ← if inout then do
       let place ← evalPlace fuel p arg
       checkWrite place true
-      let _ ← readPlace place
+      let v ← readPlace place
+      let loan := reservation place v
+      checkWrite loan true
       -- Forwarding an exclusive parameter transfers its reservation to the
       -- callee until return; caller argument evaluation remains outside it.
-      modify fun s => { s with loans := ⟨place, owner, false, true⟩ :: s.loans.map (fun l =>
-        if l.owner == s.owner && overlaps l.place place then { l with owner := owner } else l) }
+      modify fun s => { s with loans := ⟨loan, owner, false, true⟩ :: s.loans.map (fun l =>
+        if l.owner == s.owner && overlaps l.place loan then { l with owner := owner } else l) }
       pure place
     else if borrowed then
       if arg.rooted then do
         let place ← evalPlace fuel p arg
         let v ← readPlace place
-        modify fun s => { s with loans := ⟨place, owner, false, false⟩ :: s.loans }
+        modify fun s => { s with loans := ⟨reservation place v, owner, false, false⟩ :: s.loans }
         allocate v
       else allocate (← eval fuel p arg)
     else allocate (← eval fuel p arg)

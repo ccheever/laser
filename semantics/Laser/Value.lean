@@ -1,4 +1,5 @@
 import Laser.Syntax
+import Laser.Binary64
 import Lean.Data.Json
 
 open Lean
@@ -7,6 +8,7 @@ namespace Laser
 /-- Strings are UTF-8 byte sequences; construction validates, never replaces. -/
 inductive Value where
   | int (kind : IntKind) (value : Int)
+  | f64 (bits : Nat)
   | bool (value : Bool)
   | str (utf8 : List Nat)
   | bytes (value : List Nat)
@@ -15,16 +17,21 @@ inductive Value where
   | list (items : List Value)
   | variant (family : String) (tag : Nat) (name : String) (items : List Value)
   | record (family : Nat) (fields : List (String × Value))
+  | resource (id : Nat)
   | range (kind : IntKind) (lo hi : Int) (inclusive : Bool)
   deriving Repr, Inhabited
 
 /-- Named portable failures of this slice. Exhaustion is separately unknown. -/
 inductive Trap where
   | overflow | divideByZero | indexOutOfRange | unwrapNone | unwrapErr
-  | accessConflict | iterInvalidated | unreachable
+  | accessConflict | iterInvalidated | unreachable | contract | refinement | resourceUnclosed | typeMismatch
   deriving Repr, BEq
 
 def Trap.code : Trap → String
+  | .typeMismatch => "E_TYPE_MISMATCH"
+  | .contract => "E_CONTRACT"
+  | .refinement => "E_REFINEMENT"
+  | .resourceUnclosed => "E_RESOURCE_UNCLOSED"
   | .overflow => "E_OVERFLOW"
   | .divideByZero => "E_DIVIDE_BY_ZERO"
   | .indexOutOfRange => "E_INDEX_OUT_OF_RANGE"
@@ -89,6 +96,11 @@ def validUtf8 : List Nat → Bool
     else false
 
 def literal : Literal → Except Outcome Value
+  | .f64 text =>
+    if text.length > 10000 then .error (.unknown "float literal input budget exhausted")
+    else match Binary64.parse text with
+      | some b => .ok (.f64 b)
+      | none => .error (.invalid "invalid float literal")
   | .int k n => checked k n
   | .bool b => .ok (.bool b)
   | .str bs => if validUtf8 bs then .ok (.str bs) else .error (.invalid "invalid UTF-8 literal")
@@ -97,6 +109,7 @@ def literal : Literal → Except Outcome Value
 
 mutual
  def compareValue : Value → Value → Ordering
+  | .f64 a, .f64 b => if Binary64.lt a b then .lt else if Binary64.lt b a then .gt else .eq
   | .int _ a, .int _ b => compare a b
   | .bool a, .bool b => compare a b
   | .str a, .str b | .bytes a, .bytes b => compare a b
@@ -119,6 +132,23 @@ mutual
     match compareValue x y with | .eq => compareFields xs ys | o => o
 end
 
+mutual
+ def equalValue : Value → Value → Bool
+  | .f64 a, .f64 b => Binary64.eq a b
+  | .tuple a, .tuple b | .list a, .list b => equalValues a b
+  | .record a xs, .record b ys => a == b && equalFields xs ys
+  | .variant fam a _ xs, .variant fam' b _ ys => fam == fam' && a == b && equalValues xs ys
+  | a, b => compareValue a b == .eq
+ def equalValues : List Value → List Value → Bool
+  | [], [] => true
+  | a :: xs, b :: ys => equalValue a b && equalValues xs ys
+  | _, _ => false
+ def equalFields : List (String × Value) → List (String × Value) → Bool
+  | [], [] => true
+  | (_, a) :: xs, (_, b) :: ys => equalValue a b && equalFields xs ys
+  | _, _ => false
+end
+
 def none : Value := .variant "Option" 0 "None" []
 def some (v : Value) : Value := .variant "Option" 1 "Some" [v]
 def ok (v : Value) : Value := .variant "Result" 0 "Ok" [v]
@@ -133,6 +163,7 @@ def Value.asNat : Value → Except Outcome Nat
 
 mutual
  def Value.json : Value → Lean.Json
+  | .f64 b => Binary64.json b
   | .int _ n => if n.natAbs > 2^53-1 then toJson (toString n) else toJson n
   | .bool b => toJson b
   | .str bs => toJson (String.fromUTF8! (byteArray bs))
@@ -141,6 +172,7 @@ mutual
   | .list vs | .tuple vs => .arr (valuesJson vs).toArray
   | .record _ fs => Lean.Json.mkObj (fieldsJson fs)
   | .variant fam tag _ vs => Lean.Json.mkObj [("type", toJson (if fam.startsWith "enum:" then "enum" else fam)), ("variant", toJson tag), ("payload", .arr (valuesJson vs).toArray)]
+  | .resource id => Lean.Json.mkObj [("resource", toJson id), ("open", toJson true)]
   | .range _ a b inclusive => toJson [toString a, toString b, toString inclusive]
  def valuesJson : List Value → List Lean.Json
   | [] => []

@@ -205,6 +205,7 @@ fn human_record(value: &Json) -> String {
             "equal ({} tests)",
             value.get("count").and_then(Json::as_i64).unwrap_or(0)
         ),
+        "verify" if field("status") == "outside" => field("reason").to_string(),
         "verify" => format!(
             "verify: {} at test {}\nPilot: {}\nLean: {}",
             field("status"),

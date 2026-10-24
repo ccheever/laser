@@ -69,21 +69,20 @@ fn contains_view(ty: &Ty) -> bool {
     }
 }
 struct Emitter<'a> {
+    files: &'a [File],
     tables: &'a Tables,
     pending: BTreeSet<DefId>,
 }
 impl Emitter<'_> {
     fn function(&mut self, item: &Item, f: &FnDecl) -> Result<String> {
+        if item.attr("extern").is_some() {
+            return refuse(item.span, "outside semantics: extern");
+        }
         let d = self.def(item.id, item.span)?;
         for (present, reason) in [
-            (f.is_async, "async function"),
+            (f.is_async, "outside semantics: tasks/async"),
             (!f.generics.is_empty(), "generic function"),
-            (f.self_param.is_some(), "user method"),
             (!f.uses.is_empty(), "authority-using function"),
-            (
-                !f.requires.is_empty() || !f.ensures.is_empty(),
-                "contracted function",
-            ),
         ] {
             if present {
                 return refuse(item.span, reason);
@@ -95,6 +94,21 @@ impl Emitter<'_> {
         }
         self.ty(&sig.ret, item.span)?;
         let mut params = Vec::new();
+        if let Some(own) = &f.self_param {
+            let id = self.def(own.id, own.span)?;
+            let ty = &self.tables.def_types[&id];
+            self.ty(ty, own.span)?;
+            if !matches!(ty, Ty::Adt { def, .. } if self.tables.def(*def).kind == DefKind::Resource)
+            {
+                return refuse(item.span, "user method");
+            }
+            params.push(format!(
+                "({}, {}, {})",
+                id.0,
+                own.mode == ParamMode::Inout,
+                matches!(own.mode, ParamMode::Default | ParamMode::Read)
+            ));
+        }
         for (id, mode, ty) in &sig.params {
             self.ty(ty, item.span)?;
             params.push(format!(
@@ -109,10 +123,11 @@ impl Emitter<'_> {
             return refuse(item.span, "hole or foreign function");
         };
         Ok(format!(
-            "⟨{}, {}, {}⟩",
+            "{{ id := {}, params := {}, body := {}, {} }}",
             d.0,
             list(params),
-            self.block(body)?
+            self.block(body)?,
+            self.contracts(d, f)?
         ))
     }
     fn def(&self, id: NodeId, span: Span) -> Result<DefId> {
@@ -133,7 +148,12 @@ impl Emitter<'_> {
     fn ty(&self, ty: &Ty, span: Span) -> Result<()> {
         match ty {
             Ty::Int(_) => self.int_kind(ty, span).map(|_| ()),
-            Ty::Bool | Ty::Str | Ty::Bytes | Ty::Unit | Ty::Never => Ok(()),
+            Ty::Bool
+            | Ty::Str
+            | Ty::Bytes
+            | Ty::Unit
+            | Ty::Never
+            | Ty::Float(laser_sema::types::FloatKind::F64) => Ok(()),
             Ty::Tuple(ts) => ts.iter().try_for_each(|t| self.ty(t, span)),
             Ty::View {
                 mutable: false,
@@ -141,11 +161,24 @@ impl Emitter<'_> {
             } => self.ty(elem, span),
             Ty::Adt { def, args } => {
                 let info = self.tables.def(*def);
+                if info.form == Some(Form::Object) {
+                    return refuse(span, "outside semantics: object identity");
+                }
                 if matches!(
                     info.name.as_str(),
-                    "List" | "Option" | "Result" | "Range" | "Utf8Error"
+                    "Task" | "Scope" | "Channel" | "Sender" | "Receiver" | "Future" | "Join"
                 ) && info.span.is_none()
-                    || info.kind == DefKind::Enum
+                {
+                    return refuse(span, "outside semantics: tasks/channels");
+                }
+                if matches!(
+                    info.name.as_str(),
+                    "List" | "Option" | "Result" | "Range" | "Utf8Error" | "Number"
+                ) && info.span.is_none()
+                    || matches!(
+                        info.kind,
+                        DefKind::Enum | DefKind::Resource | DefKind::Newtype | DefKind::Refinement
+                    )
                     || info.kind == DefKind::Record
                         && info.form == Some(Form::Value)
                         && info.span.is_some()
@@ -175,7 +208,7 @@ impl Emitter<'_> {
             Lit::Str(s) => format!("(.str {})", list(s.bytes().map(|b| b.to_string()))),
             Lit::Bytes(bs) => format!("(.bytes {})", list(bs.iter().map(|b| b.to_string()))),
             Lit::Unit => ".unit".into(),
-            _ => return refuse(span, "floating point literal"),
+            Lit::Float(f) => format!("(.f64 {})", string(&f.text.replace('_', ""))),
         })
     }
     fn variant(&self, def: DefId, span: Span) -> Result<(String, usize, String)> {
@@ -195,8 +228,8 @@ impl Emitter<'_> {
                 span,
                 message: "unknown variant ordinal".into(),
             })?;
-        // Builtin Option's declaration is Some, None; canonical semantic tags
-        // are independent of that declaration order. User enum Ord uses it.
+        // Builtin Option's canonical tags are selected by name, independent
+        // of declaration order. User enum Ord follows declaration order.
         let tag = match (family.name.as_str(), info.name.as_str()) {
             ("Option", "None") => 0,
             ("Option", "Some") => 1,
@@ -326,11 +359,35 @@ impl Emitter<'_> {
                         .unwrap_or_else(|| "none".into());
                     format!("(.assert {} {msg})", self.expr(cond)?)
                 }
+                StmtKind::Using { name, init } => format!(
+                    "(.bind (.bind {} .wild) {})",
+                    self.def(name.id, name.span)?.0,
+                    self.expr(init)?
+                ),
                 StmtKind::Expr(e) => self.expr(e)?,
                 _ => return refuse(s.span, "resource, region, or authority statement"),
             });
         }
-        Ok(format!("(.block {})", list(es)))
+        let mut cleanups = Vec::new();
+        for stmt in &b.stmts {
+            if let StmtKind::Using { name, .. } = &stmt.kind {
+                cleanups.push(self.def(name.id, name.span)?.0);
+            }
+        }
+        for d in self.tables.cleanups.get(&b.id).into_iter().flatten() {
+            if !cleanups.contains(&d.0) {
+                cleanups.push(d.0);
+            }
+        }
+        if cleanups.is_empty() {
+            Ok(format!("(.block {})", list(es)))
+        } else {
+            Ok(format!(
+                "(.cleanup {} {})",
+                list(cleanups.into_iter().map(|id| id.to_string())),
+                list(es)
+            ))
+        }
     }
     fn place(&self, e: &Expr) -> Result<()> {
         match &e.kind {
@@ -366,6 +423,16 @@ impl Emitter<'_> {
                 list(args)
             ));
         }
+        if info
+            .builtin
+            .as_deref()
+            .is_some_and(|b| b.starts_with("newtype."))
+        {
+            return self.nominal(def, args, span);
+        }
+        if info.name == "close" && args.first().is_some_and(|a| matches!(self.tables.ty(a.id), Some(Ty::Adt { def, .. }) if self.tables.def(*def).kind == DefKind::Resource)) {
+            return Ok(format!("(.close {})", self.expr(args[0])?));
+        }
         if let Some(builtin) = info.builtin.as_deref() {
             let builtin = match builtin {
                 "view.len" => "list.len",
@@ -390,6 +457,12 @@ impl Emitter<'_> {
                 .iter()
                 .map(|a| self.expr(a))
                 .collect::<Result<Vec<_>>>()?;
+            if builtin == "number.from_i53" {
+                let Ty::Adt { def: family, .. } = &self.tables.fn_sigs[&def].ret else {
+                    return refuse(span, "Number constructor return missing");
+                };
+                args.push(format!("(.lit (.int .size {}))", family.0));
+            }
             if builtin == "int.try_from" {
                 let Ty::Adt { args: types, .. } = &self.tables.fn_sigs[&def].ret else {
                     return refuse(span, "integer conversion without destination");
@@ -405,8 +478,13 @@ impl Emitter<'_> {
             return refuse(span, "indirect function call");
         }
         if let Some(sig) = self.tables.fn_sigs.get(&def) {
-            for ((_, mode, _), arg) in sig.params.iter().zip(args) {
-                if *mode == ParamMode::Inout {
+            for (mode, arg) in sig
+                .self_mode
+                .into_iter()
+                .chain(sig.params.iter().map(|(_, mode, _)| *mode))
+                .zip(args)
+            {
+                if mode == ParamMode::Inout {
                     self.place(arg)?;
                 }
             }
@@ -449,6 +527,10 @@ impl Emitter<'_> {
                     .collect::<Result<Vec<_>>>()?;
                 format!("(.{kind} {})", list(args))
             }
+            ExprKind::Call { callee, .. } if matches!(&callee.kind, ExprKind::Path(p) if p.segments.len() == 1 && p.segments[0].name.name == "old") =>
+            {
+                format!("(.old {})", e.id.0)
+            }
             ExprKind::Call { callee, args } => {
                 let d = self
                     .def(callee.id, callee.span)
@@ -481,7 +563,10 @@ impl Emitter<'_> {
                 let Ty::Adt { def, .. } = ty else {
                     return refuse(e.span, "record without nominal type");
                 };
-                if self.tables.def(*def).kind != DefKind::Record {
+                if !matches!(
+                    self.tables.def(*def).kind,
+                    DefKind::Record | DefKind::Resource
+                ) {
                     return refuse(e.span, "record-shaped enum constructor");
                 }
                 let declared = self.tables.fields.get(def).ok_or_else(|| Refusal {
@@ -511,10 +596,20 @@ impl Emitter<'_> {
                         Ok(format!("({}, {value})", string(&f.name.name)))
                     })
                     .collect::<Result<Vec<_>>>()?;
-                format!("(.record {} {layout} {})", def.0, list(fields))
+                if self.tables.def(*def).kind == DefKind::Resource {
+                    let close = self.resource_close(*def, e.span)?;
+                    format!(
+                        "(.resource {} {} {layout} {})",
+                        def.0,
+                        close.0,
+                        list(fields)
+                    )
+                } else {
+                    format!("(.record {} {layout} {})", def.0, list(fields))
+                }
             }
             ExprKind::Field { base, name } => {
-                if !matches!(self.tables.ty(base.id), Some(Ty::Adt { def, .. }) if self.tables.def(*def).kind == DefKind::Record)
+                if !matches!(self.tables.ty(base.id), Some(Ty::Adt { def, .. }) if matches!(self.tables.def(*def).kind, DefKind::Record | DefKind::Resource | DefKind::Newtype | DefKind::Refinement))
                 {
                     return refuse(e.span, "field access outside value records");
                 }
@@ -540,6 +635,14 @@ impl Emitter<'_> {
                 self.expr(lhs)?,
                 self.expr(rhs)?
             ),
+            ExprKind::Cast { expr, .. } if matches!(ty, Ty::Float(_)) => {
+                format!("(.toFloat {})", self.expr(expr)?)
+            }
+            ExprKind::Cast { expr, .. }
+                if matches!(self.tables.ty(expr.id), Some(Ty::Float(_))) =>
+            {
+                return refuse(e.span, "float-to-integer cast");
+            }
             ExprKind::Cast { expr, .. } => format!(
                 "(.cast .{} {})",
                 self.int_kind(ty, e.span)?,
@@ -609,6 +712,10 @@ impl Emitter<'_> {
             }
             ExprKind::Continue { label: None } => ".continueE".into(),
             ExprKind::Try(e) => format!("(.tryE {})", self.expr(e)?),
+            ExprKind::Unsafe(_) => return refuse(e.span, "outside semantics: unsafe"),
+            ExprKind::Async(_) | ExprKind::Await(_) => {
+                return refuse(e.span, "outside semantics: tasks/async");
+            }
             ExprKind::Template(_) => return refuse(e.span, "template expression"),
             _ => {
                 return refuse(
@@ -623,6 +730,11 @@ fn supported(name: &str) -> bool {
     matches!(
         name,
         "clone"
+            | "float.is_nan"
+            | "float.to_string"
+            | "number.from_i53"
+            | "number.to_i53"
+            | "number.to_f64"
             | "list.empty"
             | "list.push"
             | "list.pop"
@@ -683,6 +795,7 @@ fn supported(name: &str) -> bool {
 
 pub(crate) fn emit(files: &[File], tables: &Tables, revision: &str) -> Result<String> {
     let mut e = Emitter {
+        files,
         tables,
         pending: BTreeSet::new(),
     };
@@ -707,6 +820,11 @@ pub(crate) fn emit(files: &[File], tables: &Tables, revision: &str) -> Result<St
             "stage 0 embeds test closures; package has no test blocks",
         );
     }
+    for item in core::functions(files) {
+        if let ItemKind::Fn(f) = &item.kind {
+            functions.insert(e.def(item.id, item.span)?, (item, f));
+        }
+    }
     let mut done = BTreeSet::new();
     let mut defs = Vec::new();
     while let Some(d) = e.pending.pop_first() {
@@ -729,4 +847,9 @@ pub(crate) fn emit(files: &[File], tables: &Tables, revision: &str) -> Result<St
 
 #[path = "lean_inventory.rs"]
 mod inventory;
+pub(crate) use inventory::inventory;
+#[cfg(test)]
 pub(crate) use inventory::refusal_counts;
+
+#[path = "lean_core.rs"]
+mod core;

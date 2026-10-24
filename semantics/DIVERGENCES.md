@@ -127,3 +127,20 @@ for its float, object, contract, template/effect and non-string Display uses.
 The global stored-view/result and frame-budget fences remain. String repeat
 output above the model's one-million-byte allocation budget is unknown,
 separate from language traps; empty output avoids allocating by repeat count.
+
+## D2: fractional float-to-integer conversion — 2026-10-23 (Draft, unresolved)
+
+[observed] `laser test semantics/corpus/numeric_surface.lsr` reports failed for
+`fractional integer conversion`: `i53.try_from(7.5)` is Some(7), so `is_none()`
+is false. The Draft model returns None, so the same assertion passes. Reproduce
+the differential verdict with `laser verify semantics/corpus/numeric_surface.lsr`.
+The witness is outside conformance goldens. Neither implementation was changed
+to dispose of this disagreement.
+
+[inferred] LLP 0001.002 §6 requires explicit float/integer conversion and names
+nonfinite and out-of-range failures, but does not specify the fractional-input
+policy of `try_from`. The model’s exact-integer interpretation and Pilot’s
+truncation interpretation need a specification decision. This lane makes none.
+
+[observed] D1 remains decided and implemented under LLP 0007 P59. References
+above saying it is undecided describe historical slice 3 evidence, before P59.

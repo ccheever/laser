@@ -21,7 +21,7 @@ paths = [pathlib.Path(p) for p in sys.argv[1:]] if len(sys.argv) > 1 else [
     pathlib.Path('examples/key_encoder'), pathlib.Path('ladder/00-baseline/laser'),
     *sorted(pathlib.Path('tests/conformance').rglob('*.lsr')),
     *sorted(pathlib.Path('semantics/corpus').glob('*.lsr'))]
-counts = dict(embedded=0, refused=0, equal=0, divergent=0, unknown=0, errors=0, tests=0)
+counts = dict(embedded=0, refused=0, outside=0, equal=0, divergent=0, unknown=0, errors=0, tests=0)
 model = hashlib.sha256()
 for p in sorted([*pathlib.Path('semantics/Laser').glob('*.lean'), pathlib.Path('semantics/Laser.lean'), pathlib.Path('semantics/lean-toolchain'), pathlib.Path('semantics/lakefile.toml')]):
     model.update(str(p).encode() + b'\0' + p.read_bytes())
@@ -34,16 +34,18 @@ for path in paths:
         print(json.dumps(dict(kind='case', path=str(path), status='error', error=str(error))), flush=True)
         continue
     if emit.returncode:
-        counts['refused'] += 1
         inventory = {}
+        status = 'refused'
         for line in emit.stdout.splitlines():
             try:
                 record = json.loads(line)
                 if record.get('kind') == 'lean-refusals':
-                    inventory = {k: record[k] for k in ('tests', 'refused', 'scope', 'reasons')}
+                    inventory = {k: record[k] for k in ('tests', 'embedded', 'refused', 'outside', 'scope', 'reasons') if k in record}
+                    status = record.get('status', 'refused')
             except ValueError:
                 pass
-        print(json.dumps(dict(kind='case', path=str(path), status='refused', reason=emit.stdout.strip(), **inventory)), flush=True)
+        counts[status] += 1
+        print(json.dumps(dict(kind='case', path=str(path), status=status, reason=emit.stdout.strip(), inventory=inventory)), flush=True)
         continue
     counts['embedded'] += 1
     try:

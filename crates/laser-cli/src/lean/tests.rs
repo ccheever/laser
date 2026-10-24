@@ -17,7 +17,7 @@ fn embedding_keeps_calls_and_inout_and_refuses_unreached_branches() {
     let text = lean_emit::emit(&files, &tables, "fixture").unwrap();
     assert!(text.contains(".call"));
     assert!(text.contains(", true, false)"));
-    let (files, tables) = checked("test \"float\" { if false { let x = 1.0 } }");
+    let (files, tables) = checked("test \"float\" { if false { let x: f32 = 1.0 } }");
     assert!(
         lean_emit::emit(&files, &tables, "fixture")
             .unwrap_err()
@@ -26,7 +26,7 @@ fn embedding_keeps_calls_and_inout_and_refuses_unreached_branches() {
     );
 }
 #[test]
-fn no_tests_and_contracts_are_explicit_refusals() {
+fn no_tests_are_refused_and_contracts_are_embedded() {
     let (files, tables) = checked("fn f() -> i53 { 1 }");
     assert!(
         lean_emit::emit(&files, &tables, "fixture")
@@ -38,9 +38,8 @@ fn no_tests_and_contracts_are_explicit_refusals() {
         checked("fn f(x: i53) -> i53 requires x > 0 { x }\ntest \"contract\" { assert f(1) == 1 }");
     assert!(
         lean_emit::emit(&files, &tables, "fixture")
-            .unwrap_err()
-            .message
-            .contains("contracted")
+            .unwrap()
+            .contains("requires := [")
     );
 }
 #[test]
@@ -165,10 +164,10 @@ fn inferred_and_nested_views_are_explicit_refusals() {
 fn refusal_inventory_follows_calls_and_unexecuted_branches_without_callee_values() {
     let (files, tables) = checked(
         r#"
-fn hidden() { if false { let x: f64 = 1.0 } }
+fn hidden() { if false { let x: f32 = 1.0 } }
 fn middle() { hidden() }
 fn ordinary(x: i53) -> i53 { x + 1 }
-fn uncalled() { let x: f64 = 2.0 }
+fn uncalled() { let x: f32 = 2.0 }
 const LIMIT: i53 = 3
 test "first closure" { middle() }
 test "second closure" { hidden() }
@@ -181,8 +180,10 @@ test "constant" { assert LIMIT == 3 }
 // Pilot passed; a bare function path is a value even outside a let binding.
 test "function value" { ordinary }
 // Earlier tuple payload failures must not hide later constant/function paths.
-test "hidden constant path" { (1.0, LIMIT) }
-test "hidden function path" { (1.0, ordinary) }
+test "hidden constant path" { { let n: f32 = 1.0
+ (n, LIMIT) } }
+test "hidden function path" { { let n: f32 = 1.0
+ (n, ordinary) } }
 "#,
     );
     assert!(
@@ -193,7 +194,7 @@ test "hidden function path" { (1.0, ordinary) }
     let (tests, reasons) = lean_emit::refusal_counts(&files, &tables);
     assert_eq!(tests, 7);
     assert_eq!(reasons.len(), 3, "{reasons:?}");
-    assert_eq!(reasons.get("type outside stage 0: Float(F64)"), Some(&4));
+    assert_eq!(reasons.get("type outside stage 0: Float(F32)"), Some(&4));
     assert_eq!(
         reasons.get("constant or first-class function value"),
         Some(&2)
@@ -211,7 +212,7 @@ fn shorthand_record_payloads_are_checked_even_in_unexecuted_branches() {
     for source in [
         // Reviewer A's program: Pilot passed; the float payload is unexecuted.
         r#"
-value type R = { number: f64 }
+value type R = { number: f32 }
 test "unsupported shorthand payload" {
   let r: Option<R> = None
   match r {
@@ -223,8 +224,8 @@ test "unsupported shorthand payload" {
         // Pilot passed. A constant outside the closure isolates construction:
         // no float literal or explicit binding can refuse before the shorthand.
         r#"
-value type R = { number: f64 }
-const number: f64 = 1.0
+value type R = { number: f32 }
+const number: f32 = 1.0
 test "unsupported shorthand construction" {
   if false { let r = R {number} }
 }
@@ -237,7 +238,7 @@ test "unsupported shorthand construction" {
                 .all(|r| r.status == "passed")
         );
         let refusal = lean_emit::emit(&files, &tables, "fixture").unwrap_err();
-        assert_eq!(refusal.message, "type outside stage 0: Float(F64)");
+        assert_eq!(refusal.message, "type outside stage 0: Float(F32)");
         let (_, reasons) = lean_emit::refusal_counts(&files, &tables);
         assert_eq!(reasons.get(&refusal.message), Some(&1));
     }
@@ -313,4 +314,64 @@ fn recursive_record_cases_and_portable_record_assertions_use_pilot_evidence() {
                 .all(|r| r.status == "passed")
         );
     }
+}
+
+#[test]
+fn core_inventory_separates_outside_from_missing_core_and_supported_tests() {
+    let (files, tables) = checked(
+        r#"
+object type Counter = { n: i53 }
+fn requires_positive(n: i53) -> i53 requires n > 0 { n }
+test "outside" { let c = Counter { n: 1 }; assert c.n == 1 }
+test "float core" { assert Number {lexeme: "2.5"}.to_f64() == 2.5 }
+test "contract core" { assert requires_positive(1) == 1 }
+test "missing core" { trace_value("x") }
+"#
+        .replace("; ", "\n")
+        .as_str(),
+    );
+    let scan = lean_emit::inventory(&files, &tables);
+    assert_eq!(
+        (scan.tests, scan.embedded, scan.refused, scan.outside),
+        (4, 2, 1, 1),
+        "{:?}",
+        scan.reasons
+    );
+    assert_eq!(
+        scan.reasons.get("outside semantics: object identity"),
+        Some(&1)
+    );
+}
+
+#[test]
+fn portable_ids_are_projected_by_checked_type_and_preserve_record_fields() {
+    let source = r#"
+value type Data = { id: i53, generation: i53, fields: i53 }
+value type Wrapped = { value: Option<Number> }
+test "data fields" { assert Data {id: 1, generation: 0, fields: 7} == Data {id: 2, generation: 0, fields: 7} }
+test "nested Number" { assert Wrapped {value: Some(Number {lexeme: "1"})} == Wrapped {value: Some(Number {lexeme: "2"})} }
+"#;
+    let mut sources = laser_core::SourceMap::new();
+    sources.add("evidence.lsr", source);
+    let inputs = crate::input::Inputs {
+        sources,
+        in_memory: true,
+        paths: vec!["evidence.lsr".into()],
+        canonical_paths: vec!["evidence.lsr".into()],
+        revision: "fixture".into(),
+    };
+    let c = Compilation::from_inputs(inputs, true).unwrap();
+    assert_eq!(c.errors(), 0);
+    let reports = crate::test_support::reports(&c, None, None);
+    let a = portable(&c, &reports[0]).unwrap();
+    assert_eq!(
+        a.get("values").unwrap().as_array().unwrap()[0]
+            .get("id")
+            .and_then(Json::as_i64),
+        Some(1)
+    );
+    let b = portable(&c, &reports[1]).unwrap();
+    let text = b.get("values").unwrap().to_string_compact();
+    assert!(text.contains("lexeme"));
+    assert!(!text.contains("generation"));
 }

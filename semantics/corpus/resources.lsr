@@ -1,0 +1,46 @@
+// [observed] Pilot verdicts recorded in LLP 0002.001 slice 4.
+// [inferred] Draft: open/close ordinals witness reverse cleanup without object identity.
+resource Guard { n: i53, fn close(own self) }
+impl Guard {
+  fn close(own self) { assert self.n > 0 }
+  fn value(self) -> i53 { self.n }
+  fn bump(inout self) { self.n += 1 }
+}
+resource Refusal { fn close(own self) -> Result<(), string> }
+impl Refusal { fn close(own self) -> Result<(), string> { Err("busy") } }
+fn early() -> i53 { using g = Guard { n: 1 }
+return 7 }
+test "reverse nested cleanup" {
+  using first = Guard { n: 1 }
+  { using second = Guard { n: 2 }
+using third = Guard { n: 3 } }
+}
+test "explicit close once" { using g = Guard { n: 1 }
+g.close() }
+test "return cleanup" { assert early() == 7 }
+test "break and continue cleanup" {
+  for i in 0..2 { using g = Guard { n: 1 }
+continue }
+  loop { using g = Guard { n: 2 }
+break }
+}
+test "fatal skips cleanup" { using g = Guard { n: 0 }
+let zero = 0
+1 / zero }
+test "implicit refusal traps" { using g = Refusal {} }
+test "explicit refusal preserves result" { let g = Refusal {}
+assert g.close().is_err() }
+// [inferred] Draft: a cleanup trap stops older cleanup and replaces a return.
+fn broken_exit() -> i53 ensures result == 1 { using g = Guard { n: 0 }
+ return 1 }
+test "cleanup failure stops older closes" {
+  using first = Guard { n: 1 }
+  using bad = Guard { n: 0 }
+}
+test "cleanup precedes ensures" { assert broken_exit() == 1 }
+test "resource methods and field places" {
+  let mut g = Guard { n: 1 }
+  g.bump()
+  assert g.value() == 2
+  g.close()
+}

@@ -33,7 +33,18 @@ def main : IO Unit := do
   let p : Program := ⟨[], [⟨"budget", .loop (.lit .unit)⟩]⟩
   let (result, _) := ((eval 20 p p.tests[0]!.body).run).run {}
   expect "exhaustion is unknown" (match result with | .error (.unknown _) => true | _ => false)
-  let recursion : Program := ⟨[⟨0, [], .call 0 []⟩], [⟨"frames", .call 0 []⟩]⟩
+  let recursion : Program := ⟨[{ id := 0, params := [], body := .call 0 [] }], [⟨"frames", .call 0 []⟩]⟩
   let (result, _) := ((eval 1000 recursion recursion.tests[0]!.body).run).run {}
   expect "frame exhaustion is unknown" (match result with | .error (.unknown _) => true | _ => false)
+  expect "binary64 signed zero" (Binary64.parse "-0" == Option.some Binary64.signBit)
+  expect "binary64 ties to even" (Binary64.parse "9007199254740993" == Option.some (1076 * 2^52))
+  expect "binary64 subnormal" (Binary64.parse "5e-324" == Option.some 1)
+  expect "binary64 half-subnormal below" (Binary64.parse "2.4703282292062327e-324" == Option.some 0)
+  expect "binary64 half-subnormal above" (Binary64.parse "2.4703282292062328e-324" == Option.some 1)
+  expect "binary64 maximum" (Binary64.parse "1.7976931348623157e308" == Option.some (Binary64.infinity-1))
+  expect "binary64 overflow" (Binary64.parse "1.7976931348623159e308" == Option.some Binary64.infinity)
+  expect "decimal grammar" (["01", "+1", "1.", ".1", "1e", "1e+", "NaN", " 1"].all fun s => (Binary64.parse s).isNone)
+  expect "NaN is not equal inside records" (!equalValue (.record 0 [("x", .f64 Binary64.nan)]) (.record 0 [("x", .f64 Binary64.nan)]))
+  for bits in [0, Binary64.signBit, 1, 2^52-1, 2^52, 1076*2^52, Binary64.infinity-1] do
+    expect "shortest decimal round trip" (Binary64.parse (Binary64.format bits) == Option.some bits)
   IO.println "semantics self-tests passed"

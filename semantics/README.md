@@ -61,9 +61,10 @@ bindings and assignments, list-index places, if/match, range/list/byte loops,
 return/break/continue, direct functions with inout, propagation, assertions and
 test isolation. Builtins are explicitly allowlisted in `lean_emit.rs`.
 Readonly view parameters are modeled by immutable snapshots under call loans;
-stored views, view results, identity-bearing values, other integer widths,
-floats, function values, closures, contracts, generics on user functions,
-resources, capabilities, async, regions and foreign code are refused.
+stored views, view results, resource-handle APIs, other integer widths,
+f32, function values, closures, generics on user functions,
+capabilities and regions remain core refusals. Identity objects, tasks/channels,
+unsafe and extern are reported as outside the semantics.
 No accepted operation dispatches back into Pilot.
 
 Place iteration uses the collection snapshot read before the loop. Assignments
@@ -92,6 +93,7 @@ Files:
 
 - `Laser/Syntax.lean`: checked AST; declaration identities are resolved by Rust.
 - `Laser/Value.lean`: values, comparison, UTF-8 validation, named trap outcomes.
+- `Laser/Binary64.lean`: [inferred] Draft exact decimal/binary64 model and formatting.
 - `Laser/Primitives.lean`: independent exact arithmetic and library operations.
 - `Laser/Store.lean`: lexical environments, indexed places, access reservations.
 - `Laser/Eval.lean`: total, fuel-indexed big-step interpreter over that store.
@@ -105,8 +107,10 @@ Portable test records have `kind`, `revision`, `name`, `status`, `code`, and
 operand values, evaluated once. Pilot records dedicated positional operand
 snapshots, selected by checked AST node identity at the predicate's evaluation
 depth; recursive occurrences cannot replace an outer operand. These slots are
-independent of its bounded diagnostic subexpression trace. Messages, source spans, resource
-ids, timing, and retirement traces are outside this projection. Capture
+independent of its bounded diagnostic subexpression trace. Messages, source spans, physical resource
+ids, timing, and retirement traces are outside this projection. Logical resource
+open/close events are compared in order, renumbered by opening order within each
+test (excluding the test runner’s root task resource). Capture
 truncation that prevents comparison is an error, never equality. A test
 returning Err fails without assertion values. Unknown fuel exhaustion and
 invalid embeddings cannot count equal. The default limits are 10 million
@@ -120,7 +124,7 @@ JSONL log records HEAD, a dirty-worktree flag, per-package source revisions,
 refusal reasons, the first mismatch and counts. A dirty run is evidence for the
 working tree, not for an uncreated commit: the orchestrator must rerun it after
 committing to attach clean evidence to that commit. It counts packages/fixtures
-as embedded/refused/equal/divergent and separately counts equal test verdicts.
+as embedded/refused/outside/equal/divergent/unknown and separately counts equal test verdicts.
 The script exits nonzero for divergences, unknown runs, or harness errors.
 
 Round 2 regression programs live in `corpus/`. `assertion_occurrences.lsr`,
@@ -138,7 +142,7 @@ stack trap is modeled by this slice.
 Slice 3 review regressions add `temporary_fields.lsr` (Pilot passes for both
 reviewers' field chains, temporary iteration and borrowed arguments) and
 `mutation_argument_exit.lsr` (Pilot passes for `continue` inside push/extend
-arguments). `divergence_with_unknown.lsr` keeps D1 unresolved while pinning
+arguments). `divergence_with_unknown.lsr` originally retained D1 while pinning
 package-status precedence with a passing Pilot recursion test that the model
 cannot finish within its frame budget. Extractor/inventory tests in
 `crates/laser-cli/src/lean/tests.rs` preserve Pilot passes for unsupported
@@ -150,4 +154,52 @@ continue/break and forwarded-loan restoration), `iteration_assignment.lsr`
 (field/element and compound writes over snapshots, plus invalidating whole-place,
 ancestor, structural and inout writes), and `mutator_receiver_order.lsr`
 (missing push/extend receivers precede argument traps and control exits).
-These cases match Pilot; D1's assignment validation order remains undecided.
+These cases match Pilot. D1 was subsequently decided under LLP 0007 P59;
+its assignment-order witness now agrees.
+
+Slice 4 — Draft, 2026-10-23
+
+[observed] Contracts now embed entry predicates, individually identified `old`
+operands, a distinct synthetic result binding, and exit predicates. Entry guards
+precede snapshots; successful ordinary returns and explicit returns check exit
+guards. False guards produce `E_CONTRACT`; traps evaluating a predicate keep
+their own code. Immutable value snapshots are retained across nested calls.
+
+[observed] Synchronous user resources have separate logical storage, close
+methods and a closed bit. `using` and checked cleanup bindings close in reverse
+order on ordinary exits, return, break, continue and Result propagation. Fatal
+traps skip cleanup; a failing close stops older cleanup. Explicit close keeps
+its Result; implicit refusal produces `E_RESOURCE_UNCLOSED`. The observation
+relation includes ordered logical resource events, excluding allocation IDs.
+Task/scope resources remain outside the core. No effect/retirement theorem is
+claimed by these executions.
+
+[observed] Nominal wrappers and the conformance fixtures’ refinement constructors
+embed their checked predicate with a synthetic self binding. `try_new` returns
+None on a false predicate, `new` traps `E_REFINEMENT`, and `inner` extracts the
+representation. Assertion operands retain nominal record fields.
+
+[inferred] `Binary64.lean` independently defines exact decimal parsing,
+round-to-nearest-even encoding (including gradual underflow and signed zero),
+IEEE comparisons, arithmetic and shortest round-tripping decimal digits,
+expanded without exponent notation for Display. Number stays an immutable
+lexeme record; its conversions and constructor are modeled. This is a Draft
+executable definition, not a proved binary64 library. Decimal runtime inputs
+longer than 10,000 bytes are model unknown; very large exponents are bounded
+using the mantissa-length limit. Other float/library operations remain refused.
+The fractional `i53.try_from` interpretation differs from Pilot: see D2.
+
+[observed] On refusal, the inventory separates eligible closures (`embedded`),
+missing core closures (`refused`) and closures using excluded constructs
+(`outside`). Outside takes precedence within a closure and for the package.
+Reasons still overlap. Eligible counts are extraction eligibility, not execution
+or equality: a mixed package is still not executed. For packages without test
+blocks, inventory scans source function closures for exclusions; no supported
+function is counted as an embedded test. `laser verify` prints status `outside`
+without an E_UNSUPPORTED refusal defect for such packages. Ordinary checker
+errors continue to precede extraction.
+
+[observed] Assertion projection follows the checked operand types through
+records, tuples, lists and enum payloads. Ordinary record fields named `id`,
+`generation`, `fields` or `open` remain data. The Number/resource projections
+are selected by type, including nested Option/Number operands.

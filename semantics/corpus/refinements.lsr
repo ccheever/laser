@@ -1,0 +1,15 @@
+// [observed] Pilot verdicts recorded in LLP 0002.001 slice 4.
+// [inferred] Draft: nominal wrappers preserve values
+// failed guards do not construct one.
+type Positive = i53 where (self > 0)
+type Rows = List<i53> as newtype
+type Nonempty = List<i53> where (!self.is_empty())
+test "nominal representations" {
+  assert Positive.try_new(0).is_none()
+  assert Positive.new(3) == Positive.try_new(3).unwrap()
+  assert Rows.new([1, 2]).inner() == [1, 2]
+  assert Nonempty.try_new([]).is_none()
+  assert Nonempty.new([4]).inner() == [4]
+}
+test "refinement trap" { Positive.new(0) }
+test "wrapper assertion evidence" { assert Positive.new(1) == Positive.new(2) }
