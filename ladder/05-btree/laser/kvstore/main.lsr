@@ -1,0 +1,399 @@
+#[profile(systems)]
+
+// Open cursors by name. A cursor is valid while its epoch matches the
+// store's; `pos` is the smallest key it may return next.
+value type Cursors = {
+  names: List<string>,
+  open: List<bool>,
+  pos: List<u64>,
+  ended: List<bool>,
+  epoch: List<size>,
+}
+
+value type Script = {
+  starts: List<size>,
+  ends: List<size>,
+  epoch: size,
+}
+
+fn find_cursor(cur: Cursors, v: []u8, a: size, b: size) -> Option<size> {
+  let n = cur.names.len()
+  let mut i: size = 0
+  while i < n {
+    if field_is(v, a, b, cur.names[i]) {
+      return Some(i)
+    }
+    i += 1
+  }
+  None
+}
+
+// The text of bytes a..b, which the caller has checked are ASCII.
+fn cut(v: []u8, a: size, b: size) -> string {
+  let mut l: List<u8> = []
+  let mut i = a
+  while i < b {
+    l.push(v[i])
+    i += 1
+  }
+  string.from_utf8(bytes.from_list(l)).unwrap()
+}
+
+fn push_cursor_reply(inout out: List<u8>, word: string, v: []u8, a: size, b: size) {
+  push_str(out, word)
+  let mut i = a
+  while i < b {
+    out.push(v[i])
+    i += 1
+  }
+  out.push(10)
+}
+
+fn push_error(inout out: List<u8>, line: size) {
+  push_str(out, "error line ")
+  push_u64(out, line as u64)
+  out.push(10)
+}
+
+// Prints records with lo <= key < hi under x; returns false once past hi.
+fn scan_node(inout out: List<u8>, st: Store, x: size, lo: u64, hi: u64, inout n: size) -> bool {
+  let count = count_of(st, x)
+  let is_leaf = leaf_of(st, x)
+  let mut j = find_pos(st, x, lo)
+  while j <= count {
+    if !is_leaf {
+      if !scan_node(out, st, kid_at(st, x, j), lo, hi, n) {
+        return false
+      }
+    }
+    if j == count {
+      break
+    }
+    let k = key_at(st, x, j)
+    if k >= hi {
+      return false
+    }
+    push_record(out, st, k, val_at(st, x, j))
+    n += 1
+    j += 1
+  }
+  true
+}
+
+// Runs one non-empty, non-comment line a..b (line number `line`).
+fn run_line(inout st: Store, inout cur: Cursors, inout sc: Script, inout out: List<u8>, v: []u8, a: size, b: size, line: size) {
+  sc.starts.clear()
+  sc.ends.clear()
+  let mut start = a
+  let mut i = a
+  while i <= b {
+    if i == b || v[i] == 32 {
+      if i == start {
+        push_error(out, line)
+        return
+      }
+      sc.starts.push(start)
+      sc.ends.push(i)
+      start = i + 1
+    }
+    i += 1
+  }
+  let nf = sc.starts.len()
+  let c0 = sc.starts[0]
+  let c1 = sc.ends[0]
+  if field_is(v, c0, c1, "get") && nf == 2 {
+    match parse_u64(v, sc.starts[1], sc.ends[1]) {
+      Some(k) => match search(st, k) {
+        Some(r) => push_record(out, st, k, r),
+        None => push_line(out, "missing"),
+      },
+      None => push_error(out, line),
+    }
+    return
+  }
+  if field_is(v, c0, c1, "put") && nf == 5 {
+    let k = match parse_u64(v, sc.starts[1], sc.ends[1]) {
+      Some(k) => k,
+      None => {
+        push_error(out, line)
+        return
+      },
+    }
+    if !valid_name(v, sc.starts[2], sc.ends[2]) {
+      push_error(out, line)
+      return
+    }
+    let q = match parse_i64(v, sc.starts[3], sc.ends[3]) {
+      Some(q) => q,
+      None => {
+        push_error(out, line)
+        return
+      },
+    }
+    if !valid_tags(v, sc.starts[4], sc.ends[4]) {
+      push_error(out, line)
+      return
+    }
+    let ta = sc.starts[4]
+    let tb = if sc.ends[4] - ta == 1 && v[ta] == 45 {
+      ta
+    } else {
+      sc.ends[4]
+    }
+    sc.epoch += 1
+    match search(st, k) {
+      Some(r) => {
+        set_rec(st, r, v, sc.starts[2], sc.ends[2], q, ta, tb)
+        push_line(out, "updated")
+      },
+      None => {
+        let r = alloc_rec(st)
+        set_rec(st, r, v, sc.starts[2], sc.ends[2], q, ta, tb)
+        insert(st, k, r)
+        push_line(out, "inserted")
+      },
+    }
+    return
+  }
+  if field_is(v, c0, c1, "del") && nf == 2 {
+    match parse_u64(v, sc.starts[1], sc.ends[1]) {
+      Some(k) => match search(st, k) {
+        Some(r) => {
+          delete(st, k)
+          free_rec(st, r)
+          sc.epoch += 1
+          push_line(out, "deleted")
+        },
+        None => push_line(out, "missing"),
+      },
+      None => push_error(out, line),
+    }
+    return
+  }
+  if field_is(v, c0, c1, "scan") && nf == 3 {
+    let lo = match parse_u64(v, sc.starts[1], sc.ends[1]) {
+      Some(k) => k,
+      None => {
+        push_error(out, line)
+        return
+      },
+    }
+    let hi = match parse_u64(v, sc.starts[2], sc.ends[2]) {
+      Some(k) => k,
+      None => {
+        push_error(out, line)
+        return
+      },
+    }
+    let mut n: size = 0
+    if lo < hi {
+      let _ = scan_node(out, st, st.root, lo, hi, n)
+    }
+    push_count(out, "scan", n)
+    return
+  }
+  if nf == 1 {
+    if field_is(v, c0, c1, "count") {
+      push_count(out, "count", st.count)
+      return
+    }
+    if field_is(v, c0, c1, "stats") {
+      push_str(out, "stats height ")
+      push_u64(out, st.height as u64)
+      push_str(out, " nodes ")
+      push_u64(out, st.nodes as u64)
+      push_str(out, " keys ")
+      push_u64(out, st.count as u64)
+      out.push(10)
+      return
+    }
+    if field_is(v, c0, c1, "check") {
+      if check(st) {
+        push_line(out, "check ok")
+      } else {
+        push_line(out, "check failed")
+      }
+      return
+    }
+    if field_is(v, c0, c1, "save") {
+      push_str(out, "image ")
+      push_hex(out, image(st))
+      out.push(10)
+      return
+    }
+  }
+  if field_is(v, c0, c1, "load") && nf == 2 {
+    match load_image(st, v, sc.starts[1], sc.ends[1]) {
+      Some(n) => {
+        sc.epoch += 1
+        push_count(out, "loaded", n)
+      },
+      None => push_line(out, "bad image"),
+    }
+    return
+  }
+  if field_is(v, c0, c1, "open") && nf == 3 {
+    let ca = sc.starts[1]
+    let cb = sc.ends[1]
+    if !valid_cursor(v, ca, cb) {
+      push_error(out, line)
+      return
+    }
+    let lo = match parse_u64(v, sc.starts[2], sc.ends[2]) {
+      Some(k) => k,
+      None => {
+        push_error(out, line)
+        return
+      },
+    }
+    match find_cursor(cur, v, ca, cb) {
+      Some(c) => {
+        cur.open[c] = true
+        cur.pos[c] = lo
+        cur.ended[c] = false
+        cur.epoch[c] = sc.epoch
+      },
+      None => {
+        cur.names.push(cut(v, ca, cb))
+        cur.open.push(true)
+        cur.pos.push(lo)
+        cur.ended.push(false)
+        cur.epoch.push(sc.epoch)
+      },
+    }
+    push_cursor_reply(out, "opened ", v, ca, cb)
+    return
+  }
+  if (field_is(v, c0, c1, "next") || field_is(v, c0, c1, "close")) && nf == 2 {
+    let ca = sc.starts[1]
+    let cb = sc.ends[1]
+    if !valid_cursor(v, ca, cb) {
+      push_error(out, line)
+      return
+    }
+    let c = match find_cursor(cur, v, ca, cb) {
+      Some(c) => c,
+      None => {
+        push_cursor_reply(out, "no cursor ", v, ca, cb)
+        return
+      },
+    }
+    if !cur.open[c] {
+      push_cursor_reply(out, "no cursor ", v, ca, cb)
+      return
+    }
+    if field_is(v, c0, c1, "close") {
+      cur.open[c] = false
+      push_cursor_reply(out, "closed ", v, ca, cb)
+      return
+    }
+    if cur.epoch[c] != sc.epoch {
+      push_line(out, "invalidated")
+      return
+    }
+    if cur.ended[c] {
+      push_line(out, "end")
+      return
+    }
+    match lower_bound(st, cur.pos[c]) {
+      Some(slot) => {
+        let k = key_at(st, slot / 8, slot % 8)
+        push_record(out, st, k, st.vals[slot])
+        if k == 18446744073709551615 {
+          cur.ended[c] = true
+        } else {
+          cur.pos[c] = k + 1
+        }
+      },
+      None => {
+        cur.ended[c] = true
+        push_line(out, "end")
+      },
+    }
+    return
+  }
+  push_error(out, line)
+}
+
+fn flush(caps: Caps, inout out: List<u8>) ! {alloc, io, trap} {
+  if !out.is_empty() {
+    caps.console.print(string.from_utf8(bytes.from_list(out)).unwrap())
+    out.clear()
+  }
+}
+
+fn read_script(caps: Caps, path: string) -> Option<bytes> ! {alloc, io, trap} {
+  let full = if path.starts_with("/") {
+    path
+  } else {
+    match caps.env.get("PWD") {
+      Some(pwd) => pwd.concat("/").concat(path),
+      None => "/".concat(path),
+    }
+  }
+  let mut cut_at: size = 0
+  let mut i: size = 0
+  for c in full.view() {
+    if c == 47 {
+      cut_at = i
+    }
+    i += 1
+  }
+  let dir_path = if cut_at == 0 {
+    "/"
+  } else {
+    full.slice(0, cut_at).unwrap()
+  }
+  let name = full.slice(cut_at + 1, full.byte_len()).unwrap()
+  match caps.fs.read_dir(dir_path) {
+    Ok(dir) => dir.read(name).ok(),
+    Err(_) => None,
+  }
+}
+
+// Runs lines from offset `a` (line number `line`) until the script ends or
+// at least `limit` output bytes are pending; returns whether lines remain.
+fn run_chunk(inout st: Store, inout cur: Cursors, inout sc: Script, inout out: List<u8>, v: []u8, inout a: size, inout line: size, limit: size) -> bool {
+  let len = v.len()
+  while a < len {
+    let mut b = a
+    while b < len && v[b] != 10 {
+      b += 1
+    }
+    if b > a && v[a] != 35 {
+      run_line(st, cur, sc, out, v, a, b, line)
+    }
+    a = b + 1
+    line += 1
+    if out.len() >= limit {
+      return a < len
+    }
+  }
+  false
+}
+
+fn new_cursors() -> Cursors {
+  Cursors {names: [], open: [], pos: [], ended: [], epoch: []}
+}
+
+fn run_script(caps: Caps, raw: bytes) ! {alloc, io, trap} {
+  let mut st = new_store()
+  let mut cur = new_cursors()
+  let mut sc = Script {starts: [], ends: [], epoch: 0}
+  let mut out: List<u8> = []
+  let v = raw.view()
+  let mut a: size = 0
+  let mut line: size = 1
+  while run_chunk(st, cur, sc, out, v, a, line, 65536) {
+    flush(caps, out)
+  }
+  flush(caps, out)
+}
+
+fn main(caps: Caps) ! {alloc, io, trap} {
+  let path = match caps.env.get("KV_INPUT") {
+    Some(p) => p,
+    None => return,
+  }
+  run_script(caps, read_script(caps, path).unwrap_or(b""))
+}
