@@ -163,7 +163,8 @@ retained solely as a validation witness. Admission checks every function,
 including uncalled bodies, and refuses constructs outside the deep slice.
 
 [observed] Every emitted test has a native-decision-checked equality between
-its shallow and deep outcomes and surviving cells. Integer kinds, enum names,
+its shallow and deep open-block outcomes, top-level cells, environments and
+loans. The scoped test wraps that same open-body definition. Integer kinds, enum names,
 returned values, failed-assertion operands and traps are compared without JSON
 normalization. Invalid states and budget exhaustion fail validation. This is
 corpus evidence, with Lean's code generator trusted; general construct
@@ -186,21 +187,25 @@ external specifications. Old directories are historical evidence, not a cache.
 [observed] The ladder tries `grind`, `omega`, `bv_decide?`, then `simp` over
 the prelude, with 20,000 heartbeats and a ten-second process limit per attempt.
 Validation gets 180 seconds. A successful SAT rung must save and replay its
-suggested `bv_check` certificate; normalization-only goals need no certificate.
-Axiom dependencies are printed and checked. Lean 4.34.1 replay introduces
+suggested `bv_check` certificate; normalization-only `bv_normalize` is replayed
+before retaining a proof artifact. `InspectProof.lean`, in a separate process
+with imported elaborator extensions disabled, traverses actual compiled kernel
+declarations and checks that the theorem type is exactly the designated `goal`.
+Sidecar printing and notation cannot supply audit results. Lean 4.34.1 replay introduces
 a fresh `obligation._native.bv_decide.ax_*` for `Reflect.verifyBVExpr`;
 this is accepted only after certificate replay, with a named code-generator
-assumption. A guard rejects pre-existing declarations under that reserved
-prefix. `sorryAx` and other unknown axioms cannot become proof evidence. Automation uses zero agent tokens. The
+assumption. Sidecars cannot declare axioms or executable elaboration commands.
+`Lean.ofReduceBool` and `Lean.trustCompiler` are accepted only for replayed
+SAT certificates, with the same named native-checker assumption. `sorryAx` and other unknown axioms cannot become proof evidence. Automation uses zero agent tokens. The
 `agent-with-proof-corpus` hook is named in the evidence and is not implemented.
 
-[observed] Numeric trap conditions are sufficient conditions over the actual
-checked primitive and universally quantified operand values. Simple literal
-loop bounds and immutable arithmetic ranges narrow their explicit hypotheses.
-Those source-range hypotheses are **open assumptions**, including bounds on
-host lengths, rather than a proved range analysis. Index/access sites and
-`no_trap_from` currently use stronger conditions over arbitrary stores; they
-need typed reachable-state invariants before automation can discharge them.
+[observed] Trap-site and `no_trap_from` obligations are templates
+(`statement: null`, `template: true`) until the actual source operands/term
+are related to a typed reachable entry store. Numeric intervals are metadata,
+not source-site propositions: primitive side conditions alone cannot establish
+source safety. Contradictory intervals are marked `unreachable-by-bounds` and
+skip the ladder. For future populated numeric statements the generated module
+checks interval consistency with Lean's `decide` before proof search.
 Function/profile status composes every obligation and retains all open
 assumptions. Conditional successes are `proved-under`, never unqualified
 `proved`. Model-only countermodels are not defects: `counterexample` requires
@@ -214,8 +219,12 @@ behavior is unchanged. The source's existing finite tests also get obligations;
 they are distinct from universal contracts or properties.
 
 [observed] A package may supply `proofs/*.lean` files. Each starts with
-`import ShallowProgram`, defines `goal : Prop`, and has no `sorry`. The runner
-adds the proof hole, runs the same ladder and audits the resulting axioms.
+`import ShallowProgram`, defines `goal : Prop`, and contains declarative specification definitions only.
+Axioms, proof lemmas, attributes, notation/macros, native execution overrides
+and executable commands are refused with a descriptive error. The runner
+adds the proof hole using a qualified constant, runs the same ladder and
+audits the resulting compiled theorem. Accepted sidecar declarations are
+listed as assumptions. Non-UTF-8 filenames return a descriptive error.
 Unique source function names get `source_<name>` and `params_<name>` aliases;
 unique source enum names get `family_<name>`. The key encoder's
 `proofs/RoundTrip.lean` is an explicit partial round-trip specification over
@@ -225,3 +234,11 @@ induction are still human work. These files are proof inputs, not new Laser
 syntax. Exit 0 means fully proved, 1 means open/conditional/refuted claims,
 and 2 means an unsupported profile or a tool failure; read the evidence for
 the distinction.
+
+[observed] Trap-site collection includes assertions and numeric operations in
+source tests, trapping integer builtins, index sites, plain/compound assignments,
+and access obligations for user calls with inout arguments. Test indices follow
+the emitter's source order. Reproducible failures record `replay_argv` to preserve
+argument boundaries. Attempt outcomes distinguish `proof-search-failed`,
+`timeout`, and `tool-failure`; elaboration/import errors mark the obligation
+unsupported and produce exit 2.

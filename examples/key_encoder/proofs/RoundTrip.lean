@@ -27,7 +27,7 @@ def roundTrip (fuel : Nat) (values : List KeyValue) : Prop :=
     if bytes.length ≤ 2^53 - 1 then
       match (Shallow.entry params_decode [.list bytes] (source_decode fuel)).1 with
       | .error (.unknown _) => True
-      | .ok result => result = some (.list original)
+      | .ok result => result = Laser.some (Value.list original)
       | _ => False
     else True
   | _ => False

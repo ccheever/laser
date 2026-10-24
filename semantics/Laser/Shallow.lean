@@ -18,10 +18,11 @@ def items (xs : List Action) : EvalM (List Value) := xs.mapM id
 def lit (l : Literal) : Action := liftResult (literal l)
 def aggregate (make : List Value → Value) (xs : List Action) : Action := do
   return make (← items xs)
-def block (xs : List Action) : Action := withScope do
+def openBlock (xs : List Action) : Action := do
   let mut v := Value.unit
   for x in xs do v ← x
   return v
+def block (xs : List Action) : Action := withScope (openBlock xs)
 def bind (p : Pattern) (x : Action) : Action := do
   let bs ← liftResult ((bindings p (← x)).toExcept (.invalid "binding pattern"))
   install bs
@@ -232,7 +233,8 @@ def agrees (deep shallow : Action) : Bool := Id.run do
   match a, b with
   | .error (.unknown _), _ | _, .error (.unknown _)
   | .error (.invalid _), _ | _, .error (.invalid _) => return false
-  | _, _ => return reprStr a == reprStr b && reprStr sa.cells == reprStr sb.cells
+  | _, _ => return reprStr a == reprStr b && reprStr sa.cells == reprStr sb.cells &&
+      reprStr sa.env == reprStr sb.env && reprStr sa.loans == reprStr sb.loans
 
 /-- Partial safety explicitly admits budget exhaustion; termination is separate. -/
 def safe : Except Outcome Value → Prop

@@ -377,3 +377,48 @@ fn shallow_emission_retains_absolute_indices_and_modified_guards() {
         assert!(emitted.contains("Shallow.index (Shallow.read"));
     }
 }
+
+#[test]
+fn open_validation_and_missing_shallow_tables_are_explicit() {
+    let (files, tables) = checked(include_str!(
+        "../../../../semantics/corpus/prove_review.lsr"
+    ));
+    let emitted = lean_emit::emit_shallow(&files, &tables, "test").unwrap();
+    assert!(emitted.contains("Shallow.agrees (evalBlock 1000000 program es) (shallowOpenTest"));
+    assert!(
+        emitted
+            .contains("def shallowOpenTest9 (fuel : Nat) : Shallow.Action := (Shallow.openBlock")
+    );
+    let (files, mut tables) = checked("test \"clone\" { let xs = [1]\n let ys = xs.clone() }");
+    let mut exprs = Vec::new();
+    crate::query_support::body(
+        &files[0].items[0],
+        &mut |e| exprs.push(e.clone()),
+        &mut |_| {},
+    );
+    let clone = exprs
+        .iter()
+        .find(|e| matches!(e.kind, laser_syntax::ast::ExprKind::MethodCall { .. }))
+        .unwrap();
+    tables.methods.remove(&clone.id);
+    assert!(
+        lean_emit::shallow_expression(clone, &tables)
+            .unwrap_err()
+            .message
+            .contains("method resolution")
+    );
+    let (files, tables) = checked(include_str!(
+        "../../../../semantics/corpus/record_enum_refusal.lsr"
+    ));
+    let mut exprs = Vec::new();
+    crate::query_support::body(
+        &files[0].items[1],
+        &mut |e| exprs.push(e.clone()),
+        &mut |_| {},
+    );
+    let record = exprs
+        .iter()
+        .find(|e| matches!(e.kind, laser_syntax::ast::ExprKind::Record { .. }))
+        .unwrap();
+    assert!(lean_emit::shallow_expression(record, &tables).is_err());
+}

@@ -72,7 +72,16 @@ impl Emitter<'_> {
                 .map(|e| self.expr(e))
                 .collect::<Result<Vec<_>>>()?;
             if b == "int.try_from" {
-                let Ty::Adt { args: ts, .. } = &self.tables.fn_sigs[&d].ret else {
+                let Ty::Adt { args: ts, .. } = &self
+                    .tables
+                    .fn_sigs
+                    .get(&d)
+                    .ok_or_else(|| Refusal {
+                        span,
+                        message: "missing shallow function signature".into(),
+                    })?
+                    .ret
+                else {
                     return refuse(span, "shallow conversion destination");
                 };
                 xs.insert(
@@ -86,7 +95,14 @@ impl Emitter<'_> {
             return refuse(span, "shallow indirect call");
         }
         self.pending.insert(d);
-        let params = self.tables.fn_sigs[&d]
+        let params = self
+            .tables
+            .fn_sigs
+            .get(&d)
+            .ok_or_else(|| Refusal {
+                span,
+                message: "missing shallow function signature".into(),
+            })?
             .params
             .iter()
             .map(|(id, mode, ty)| {
@@ -111,6 +127,9 @@ impl Emitter<'_> {
         ))
     }
     pub(super) fn shallow_block(&mut self, b: &Block) -> Result<String> {
+        Ok(format!("(withScope {})", self.shallow_open_block(b)?))
+    }
+    fn shallow_open_block(&mut self, b: &Block) -> Result<String> {
         let mut xs = Vec::new();
         for s in &b.stmts {
             xs.push(match &s.kind {
@@ -154,7 +173,7 @@ impl Emitter<'_> {
                 _ => return refuse(s.span, "shallow resource, region, or authority statement"),
             });
         }
-        Ok(format!("(Shallow.block {})", list(xs)))
+        Ok(format!("(Shallow.openBlock {})", list(xs)))
     }
     pub(super) fn shallow_expr(&mut self, e: &Expr) -> Result<String> {
         let ty = self.tables.ty(e.id).ok_or_else(|| Refusal {
@@ -194,7 +213,10 @@ impl Emitter<'_> {
                 self.shallow_apply(d, &args.iter().collect::<Vec<_>>(), e.span)?
             }
             ExprKind::MethodCall { receiver, args, .. } => {
-                let m = &self.tables.methods[&e.id];
+                let m = self.tables.methods.get(&e.id).ok_or_else(|| Refusal {
+                    span: e.span,
+                    message: "missing shallow method resolution".into(),
+                })?;
                 let args = m
                     .self_mode
                     .map(|_| receiver.as_ref())
@@ -221,7 +243,14 @@ impl Emitter<'_> {
                 let Ty::Adt { def, .. } = ty else {
                     return refuse(e.span, "shallow record type");
                 };
-                let layout = list(self.tables.fields[def].iter().map(|(n, _)| string(n)));
+                if self.tables.def(*def).kind != DefKind::Record {
+                    return refuse(e.span, "shallow record-shaped enum constructor");
+                }
+                let fields_layout = self.tables.fields.get(def).ok_or_else(|| Refusal {
+                    span: e.span,
+                    message: "record has no checked field layout".into(),
+                })?;
+                let layout = list(fields_layout.iter().map(|(n, _)| string(n)));
                 let fields = fields
                     .iter()
                     .map(|f| {
@@ -383,7 +412,7 @@ pub(crate) fn emit(files: &[File], tables: &Tables, revision: &str) -> Result<St
                 ItemKind::Fn(f) => {
                     functions.insert(e.def(item.id, item.span)?, (item, f));
                 }
-                ItemKind::Test(t) => tests.push(e.block(&t.body)?),
+                ItemKind::Test(t) => tests.push(e.shallow_open_block(&t.body)?),
                 _ => (),
             }
         }
@@ -452,11 +481,11 @@ pub(crate) fn emit(files: &[File], tables: &Tables, revision: &str) -> Result<St
         }
     }
     let mut checks = Vec::new();
-    for (i, body) in tests.iter().enumerate() {
+    for (i, open_body) in tests.iter().enumerate() {
         text.push_str(&format!(
-            "\ndef shallowTest{i} (fuel : Nat) : Shallow.Action := {body}\n"
+            "\ndef shallowOpenTest{i} (fuel : Nat) : Shallow.Action := {open_body}\ndef shallowTest{i} (fuel : Nat) : Shallow.Action := withScope (shallowOpenTest{i} fuel)\n"
         ));
-        checks.push(format!("Shallow.agrees (eval 1000000 program program.tests[{i}]!.body) (shallowTest{i} 1000000)"));
+        checks.push(format!("match program.tests[{i}]!.body with | .block es => Shallow.agrees (evalBlock 1000000 program es) (shallowOpenTest{i} 1000000) | _ => false"));
     }
     text.push_str(&format!("\ndef validation : Bool := {}.all id\n\n-- [observed] Native decision checking names Lean's code generator in the trust base.\nexample : validation = true := by native_decide\n\ndef main : IO Unit := do\n  IO.println (\"shallow validation: \" ++ toString validation)\n", list(checks)));
     Ok(text)

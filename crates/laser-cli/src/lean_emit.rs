@@ -750,6 +750,7 @@ pub(crate) use inventory::refusal_counts;
 mod shallow;
 pub(crate) use shallow::emit as emit_shallow;
 
+#[cfg(test)]
 pub(crate) fn shallow_expression(expr: &Expr, tables: &Tables) -> Result<String> {
     Emitter {
         tables,
