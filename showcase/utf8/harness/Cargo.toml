@@ -1,0 +1,43 @@
+[package]
+name = "utf8-harness"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "utf8_harness"
+
+[workspace]
+
+[features]
+default = ["simdutf", "laser"]
+simdutf = []
+laser = []
+
+[[bin]]
+name = "arm-a"
+path = "src/bin/arm_a.rs"
+
+[[bin]]
+name = "arm-b"
+path = "src/bin/arm_b.rs"
+required-features = ["simdutf"]
+
+[[bin]]
+name = "arm-b-errors"
+path = "src/bin/arm_b_errors.rs"
+required-features = ["simdutf"]
+
+[[bin]]
+name = "arm-c-o3"
+path = "src/bin/arm_c_o3.rs"
+required-features = ["laser"]
+
+[[bin]]
+name = "arm-c-o0"
+path = "src/bin/arm_c_o0.rs"
+required-features = ["laser"]
+
+[[bin]]
+name = "differential"
+path = "src/bin/differential.rs"
+required-features = ["simdutf", "laser"]
