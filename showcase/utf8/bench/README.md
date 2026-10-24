@@ -16,7 +16,8 @@ showcase/utf8/harness/target/release/arm-c-o3 --bench showcase/utf8/bench/raw/ge
 
 [observed] Binaries are `arm-a` (Rust standard library), `arm-b` (simdutf
 boolean), `arm-b-errors` (simdutf with error positions), `arm-c-o3` and
-`arm-c-o0` (the same emitted Laser C). Runtime dispatch is initialized before
+`arm-c-o0` (the same emitted Laser C), and `arm-d` (`d-proto`, the unproved
+Arm64 lookup validator in `../arm-d/validate.s`). Runtime dispatch is initialized before
 timing; `--check` prints the selected simdutf implementation once on stderr.
 `--bench` prints its existing JSON fields plus `batch` (calls per sample).
 Calibration, outside the reported samples, chooses the first power of two
@@ -28,7 +29,11 @@ defaults to 10 and `--iters` is required. Source: `../harness/`.
 
 [observed] `build.rs` invokes clang/clang++ and ar directly, without external
 Rust crates, and links libc++. It expects the root `target/debug/laser`;
-`LASER_BIN=/absolute/path/to/laser` overrides this. `--no-default-features
+`LASER_BIN=/absolute/path/to/laser` overrides this. The default `proto` feature
+requires Apple Arm64; `--no-default-features --features proto --bin arm-d`
+builds only the prototype. `UTF8_PROTO_ASM=/absolute/path/to/variant.s` selects
+an alternative assembly file for tuning; unset it for the checked-in words.
+`--no-default-features
 --bin arm-a` builds just arm (a); `--no-default-features --features simdutf
 --bin arm-b --bin arm-b-errors` builds only the simdutf binaries.
 All Rust builds, including the harness, drivers and local dependencies,
@@ -74,7 +79,7 @@ and the original truncation/overlong/continuation patterns at every offset;
 explicit placements at each lane around 16/64-byte boundaries; 250,000 deterministic
 random, valid Unicode and mutated buffers; three mutations of every complete
 upstream file; and 20,000 random mutated dataset windows. Every case runs all
-five binaries' functions at three padding patterns (zero, 0xff, seeded random)
+six binaries' functions at three padding patterns (zero, 0xff, seeded random)
 and a rotating alignment 0..63. The scalar generator explicitly samples
 U+10FFFF. Invalid with-errors positions must exactly equal Rust's
 `valid_up_to()`. All mismatches and file-read failures are
