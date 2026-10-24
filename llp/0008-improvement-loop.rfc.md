@@ -2042,6 +2042,41 @@ variant's **7.00×** result (**770→110 ms** CPU); the parser arm measures
 to the golden and essentially flat in RSS. The report preserves raw timing
 stderr, `wait4` RSS, and reconstruction/source/binary hashes.
 
+[observed] **Acceptance**, orchestrator, interleaved, same minute, load
+about 300: the T4 program with the author's generated tables removed and the
+direct `concat` forms restored builds identically on both compilers and runs
+at **740 ms CPU on the pre-Build-6 compiler and 120 ms on Build 6's**, byte-
+identical output; the table version is unchanged at 120; the original parser
+arm is unchanged in output and goldens on both emitters (480 ms C); the
+lexer arm is identical. The lane's own paired medians: 770 → 110 ms, with
+the tables 110 → 100, parser arm 480 → 450.
+
+[observed] **Review**, two families, three rounds. Round 1: Fable probed the
+aliasing cases (suffix mentions, inout aliases of object fields, list growth
+under a held pointer, inline and static receivers) and found none; Sol found
+two: an earlier suffix read after a later suffix mutated it (a Pilot/native
+divergence and a rustc borrow error), and object-field appends never reaching
+reuse. Round 2 fixed both; Fable's re-review found the mention walker skipping
+record-field shorthand (`Wrap { r }`), so a later move of `r` defeated the
+suffix-stability proof (C read a zeroed value; Rust failed to compile) and the
+handle-assignment freeze, and that the fixtures did not pin the fast paths
+(the copying lowering would have passed them). Round 3 fixed the walker (which
+also repairs the P50 borrow and match-borrow proofs built on it) and pinned
+every receiver kind in IR tests plus an allocation bound on a 30,000-append
+program (18 allocations; the copying control makes 60,001 and fails). Final
+interleaved medians: table-free T4 770 → 110 ms (7.0×), parser arm 470 → 460,
+outputs golden-identical. 645 tests.
+
+[inferred] **What this is.** Astra's controlled variant from retrospective 2,
+answered: with the parser and resolver fixed and only the output path in
+question, the 7× was the compiler's, not the program's or the language's.
+The author's 820 KB of generated literals, the clearest "directional"
+symptom in the T4 diary, is now unnecessary; what remains against the Rust
+arm (70 ms, 17.6 MB) is 1.7× CPU and 1.4× memory on the author's program,
+and whether the gap closes further is a question for the next matched
+performance task, not for the language. The six lowering gaps were bounded
+and are gone; the untyped-literal typing rule stays open as an issue.
+
 ## 11. Panel review and disposition — 2026-10-23
 
 [observed] The first draft went to the panel the day it was written. Astra
