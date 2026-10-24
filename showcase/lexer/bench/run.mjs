@@ -58,6 +58,8 @@ function main() {
             const text = execFileSync(binary, ['--bench', file, '--iters', String(iters), '--warmup', String(warmup)], { encoding: 'utf8', maxBuffer: 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
             row = JSON.parse(text);
             if (typeof row.arm !== 'string' || row.file !== file || row.iters !== iters
+                || !Number.isSafeInteger(row.batch) || row.batch < 1 || row.batch > 2 ** 20
+                || !Number.isInteger(Math.log2(row.batch))
                 || !['bytes', 'bytes_consumed', 'ns_median', 'ns_min', 'ns_p90', 'tokens', 'refusals'].every((k) => Number.isFinite(row[k]) && row[k] >= 0)
                 || row.bytes_consumed > row.bytes || row.ns_median <= 0 || row.ns_min > row.ns_median || row.refusals > 20) {
               throw new Error('invalid harness result');

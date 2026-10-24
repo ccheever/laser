@@ -5,18 +5,20 @@ unsafe extern "C" {
     fn utf8_laser_o0(src: *const u8, n: usize) -> bool;
 }
 
-pub fn validate_o3(src: &[u8], n: usize) -> Outcome {
-    assert!(src.len() >= n && src.len() - n >= 64);
+/// # Safety
+/// [inferred] The caller must satisfy `crate::Validator`'s readable-buffer contract.
+pub unsafe fn validate_o3(src: *const u8, n: usize) -> Outcome {
     Outcome {
-        valid: unsafe { utf8_laser_o3(src.as_ptr(), n) },
+        valid: unsafe { utf8_laser_o3(src, n) },
         bytes_consumed: n,
     }
 }
 
-pub fn validate_o0(src: &[u8], n: usize) -> Outcome {
-    assert!(src.len() >= n && src.len() - n >= 64);
+/// # Safety
+/// [inferred] The caller must satisfy `crate::Validator`'s readable-buffer contract.
+pub unsafe fn validate_o0(src: *const u8, n: usize) -> Outcome {
     Outcome {
-        valid: unsafe { utf8_laser_o0(src.as_ptr(), n) },
+        valid: unsafe { utf8_laser_o0(src, n) },
         bytes_consumed: n,
     }
 }

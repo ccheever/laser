@@ -30,3 +30,9 @@ in [`src/lib.rs`](src/lib.rs). Adaptations:
 [inferred] This is the ordinary scalar baseline; the storage adaptations
 follow the shared contract and do not claim a performance improvement or a
 machine-code proof.
+
+[observed] Build and test with `RUSTFLAGS="-C target-cpu=native" cargo
+build --release --manifest-path showcase/lexer/arm-a/Cargo.toml` (replace
+`build` with `test` to run its tests). This also compiles the path dependency
+`lexer_common` for the native CPU; Cargo release uses `-C opt-level=3`.
+Source: the lane's build/test commands and `../bench/README.md`.

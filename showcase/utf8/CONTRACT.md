@@ -16,9 +16,13 @@ error position on failure. These positions describe API results, not the
 furthest speculative/vector memory read. See the implementations in
 [harness/src/lib.rs](harness/src/lib.rs).
 
-[inferred] Timing encloses one validation call including its returned result;
+[inferred] Timing encloses a calibrated batch of validation calls, with each
+input pointer and result black-boxed; nanoseconds are divided by `batch`
+for per-call median/min/p90. Calibration chooses the first power of two
+reaching 200 µs, capped at 1,048,576 calls, outside reported samples;
 I/O, buffer construction, runtime kernel selection, warmup, sorting, JSON,
-and any independent checks stay outside. Throughput on `bytes` is explicitly
+and any independent checks stay outside. The caller checks readable buffer
+size once before entering the unsafe validation boundary. Source: `harness/src/lib.rs`. Throughput on `bytes` is explicitly
 nominal for invalid inputs; `bytes_consumed` preserves the early-stop caveat.
 The eventual bar remains parity with simdutf on its benchmark inputs plus a
 proof ([LLP 0002.003 §3.5](../../llp/0002.003-validated-native-backend.rfc.md#35-where-the-speed-comes-from-and-the-bars));

@@ -25,25 +25,25 @@ function main() {
     const folder = join(raw, 'unicode_lipsum', directory);
     for (const name of readdirSync(folder).sort()) {
       if (name.endsWith('.utf8.txt') || (directory === 'wikipedia_mars' && name.endsWith('.html'))) {
-        selected.push({ path: join(folder, name), group: directory });
+        selected.push({ path: join(folder, name), group: directory, expected: true, parity: true });
       }
     }
   }
   const generated = join(raw, 'generated');
   mkdirSync(generated, { recursive: true });
-  const add = (name, data, expected) => {
+  const add = (name, data, expected, parity = false) => {
     const path = join(generated, name);
     writeFileSync(path, data);
-    selected.push({ path, group: 'generated', expected });
+    selected.push({ path, group: 'generated', expected, parity });
   };
   const devPath = join(repo, 'showcase/lexer/bench/raw/dev.cat');
   if (!existsSync(devPath)) {
     execFileSync('node', [join(repo, 'showcase/lexer/bench/corpus.mjs')], { stdio: 'inherit' });
   }
   const dev = readFileSync(devPath);
-  add('exact2-dev.cat', dev, true);
+  add('exact2-dev.cat', dev, true, true);
   // [inferred] Keep a guaranteed ASCII control even if exact2 adds Unicode source text.
-  add('ascii.bin', Buffer.from(dev.map(byte => byte < 128 ? byte : 0x20)), true);
+  add('ascii.bin', Buffer.from(dev.map(byte => byte < 128 ? byte : 0x20)), true, true);
   add('empty.bin', Buffer.alloc(0), true);
   const classes = {
     'stray-continuation': [0x80],
@@ -88,7 +88,9 @@ function main() {
   });
   const manifest = { dataset_commit: DATASET, tarball_sha256: actual, files };
   writeFileSync(join(generated, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+  // [inferred] Correctness fixtures cannot contribute to the realistic-input parity bar.
   writeFileSync(join(generated, 'inputs.txt'), `${files.map(f => f.path).join('\n')}\n`);
+  writeFileSync(join(generated, 'parity-inputs.txt'), `${files.filter(f => f.parity).map(f => f.path).join('\n')}\n`);
   if (args.includes('--json')) console.log(JSON.stringify(manifest));
   else for (const file of files) console.log(file.path);
 }

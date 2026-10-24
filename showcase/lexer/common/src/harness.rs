@@ -1,4 +1,4 @@
-use crate::{project, token_bound, LexFn, LexOut, Padded, Refusal, Token};
+use crate::{project, token_bound, LexFn, Padded, Refusal, Token};
 use std::fmt::Write as _;
 use std::hint::black_box;
 use std::io::{self, Write as _};
@@ -60,22 +60,34 @@ pub fn harness_main(name: &str, lex: LexFn) -> ! {
                 black_box(refs.as_mut_ptr()),
             ))
         };
-        let mut out = LexOut::default();
         let mut times = Vec::with_capacity(iters.unwrap_or(0));
+        let mut batch = 1usize;
         if mode == "--bench" {
             for _ in 0..warmup.unwrap_or(5) {
                 black_box(call());
             }
-            // @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — only the lex call is timed
+            // @ref LLP 0002.003#36-benchmark-discipline — amortize clock resolution without hoisting lexing
+            loop {
+                let start = Instant::now();
+                for _ in 0..batch {
+                    call();
+                }
+                if start.elapsed().as_nanos() >= 200_000 || batch == 1 << 20 {
+                    break;
+                }
+                batch *= 2;
+            }
+            // @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — only batched lex calls are timed
             for _ in 0..iters.unwrap() {
                 let start = Instant::now();
-                out = call();
+                for _ in 0..batch {
+                    call();
+                }
                 let elapsed = start.elapsed().as_nanos();
-                times.push(elapsed);
+                times.push(elapsed as f64 / batch as f64);
             }
-        } else {
-            out = call();
         }
+        let out = call();
         if out.ntok > toks.len() || out.nref > 20 || out.consumed > src.len() {
             return Err(format!("invalid LexOut: {out:?}").into());
         }
@@ -109,14 +121,14 @@ pub fn harness_main(name: &str, lex: LexFn) -> ! {
                 }
             }
             _ => {
-                times.sort_unstable();
+                times.sort_unstable_by(f64::total_cmp);
                 let len = times.len();
                 let median = if len % 2 == 0 {
-                    (times[len / 2 - 1] as f64 + times[len / 2] as f64) / 2.0
+                    (times[len / 2 - 1] + times[len / 2]) / 2.0
                 } else {
-                    times[len / 2] as f64
+                    times[len / 2]
                 };
-                writeln!(stdout, "{{\"arm\":{},\"file\":{},\"bytes\":{},\"bytes_consumed\":{},\"ns_median\":{},\"ns_min\":{},\"ns_p90\":{},\"iters\":{},\"tokens\":{},\"refusals\":{}}}", json_text(name), json_text(&args[1]), src.len(), out.consumed, median, times[0], times[(9 * len).div_ceil(10) - 1], len, out.ntok, out.nref)?;
+                writeln!(stdout, "{{\"arm\":{},\"file\":{},\"bytes\":{},\"bytes_consumed\":{},\"ns_median\":{},\"ns_min\":{},\"ns_p90\":{},\"iters\":{},\"batch\":{},\"tokens\":{},\"refusals\":{}}}", json_text(name), json_text(&args[1]), src.len(), out.consumed, median, times[0], times[(9 * len).div_ceil(10) - 1], len, batch, out.ntok, out.nref)?;
             }
         }
         stdout.flush()?;

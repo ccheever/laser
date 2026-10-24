@@ -26,10 +26,11 @@ symbol is absent or the C view no longer compiles. Source: `build.rs` and
 `bridge.c`; native emission: `crates/laser-native/src/lib.rs` and `emit_c.rs`.
 
 [observed] Each bridge translation unit is compiled by `clang -std=c11
--O3|-O0 -ffp-contract=off -fPIC -w -c -DUTF8_ENTRY=utf8_laser_o3|utf8_laser_o0`,
+-O3|-O0 -ffp-contract=off -mcpu=native -fPIC -w -c -DUTF8_ENTRY=utf8_laser_o3|utf8_laser_o0`,
 then archived separately by `ar crs`. All validator and runtime helper code
 uses the selected optimization level. The Rust harness is release-built in
-both cases. Source: `../harness/build.rs`. No compiler file was modified.
+both cases with `RUSTFLAGS="-C target-cpu=native"` (Cargo release uses
+`-C opt-level=3`). Source: `../harness/build.rs`. No compiler file was modified.
 
 [observed] Contract limitation: Laser `size` is bounded by `2^53 - 1`,
 whereas the abstract contract has no explicit upper length bound. The

@@ -24,8 +24,16 @@ impl Random {
     fn valid(&mut self, limit: usize) -> Vec<u8> {
         let mut result = Vec::with_capacity(limit);
         while result.len() < limit {
-            let range = [0x80, 0x800, 0x10000, 0x110000][self.pick(4)];
-            if let Some(ch) = char::from_u32((self.next() % range) as u32) {
+            // [inferred] Sample the inclusive Unicode maximum explicitly so seeded
+            // runs exercise it, rather than relying on a one-in-a-million draw.
+            let scalar = match self.pick(5) {
+                4 => 0x10ffff,
+                width => {
+                    let maximum = [0x7f, 0x7ff, 0xffff, 0x10ffff][width];
+                    (self.next() % (maximum + 1)) as u32
+                }
+            };
+            if let Some(ch) = char::from_u32(scalar) {
                 let mut encoded = [0; 4];
                 let bytes = ch.encode_utf8(&mut encoded).as_bytes();
                 if bytes.len() > limit - result.len() {
@@ -48,7 +56,9 @@ struct Suite {
 impl Suite {
     fn check(&mut self, label: &str, input: &[u8], expected: Option<bool>) {
         self.cases += 1;
-        let oracle = std::str::from_utf8(input).is_ok();
+        let reference = std::str::from_utf8(input);
+        let oracle = reference.is_ok();
+        let valid_up_to = reference.map_or_else(|error| error.valid_up_to(), |_| input.len());
         if expected.is_some_and(|valid| valid != oracle) {
             self.disagreements += 1;
             eprintln!(
@@ -71,12 +81,14 @@ impl Suite {
                 };
             }
             let src = &storage[alignment..];
+            assert!(src.len() >= n && src.len() - n >= 64);
             for (name, validate) in ARMS {
                 self.calls += 1;
-                let outcome = validate(src, n);
+                let outcome = unsafe { validate(src.as_ptr(), n) };
                 if outcome.valid != oracle
                     || outcome.bytes_consumed > n
                     || (outcome.valid && outcome.bytes_consumed != n)
+                    || (name == "b-simdutf-errors" && outcome.bytes_consumed != valid_up_to)
                 {
                     self.disagreements += 1;
                     let hex: String = input.iter().map(|b| format!("{b:02x}")).collect();
@@ -143,18 +155,66 @@ fn execute() -> Result<(), String> {
         &[0xe1, 0x41, 0x80],
         &[0xf1, 0x80, 0x41, 0x80],
     ];
+    // @ref LLP 0002.003#36-benchmark-discipline — every continuation slot and vector lane is differential evidence
+    let mut patterns: Vec<(Vec<u8>, bool)> = errors.iter().map(|s| (s.to_vec(), false)).collect();
+    for sequence in [
+        vec![0xc2, 0x80],
+        vec![0xe1, 0x80, 0x80],
+        vec![0xf1, 0x80, 0x80, 0x80],
+    ] {
+        patterns.push((sequence.clone(), true));
+        for slot in 1..sequence.len() {
+            // [observed] This includes C0, F0 and FF individually in every slot.
+            for invalid in 0xc0..=0xff {
+                let mut bytes = sequence.clone();
+                bytes[slot] = invalid;
+                patterns.push((bytes, false));
+            }
+        }
+    }
+    for (sequence, valid) in [
+        (&[0xed, 0xbf][..], false),
+        (&[0xed, 0x9f, 0xbf][..], true),
+        (&[0xf8][..], false),
+        (&[0xfc][..], false),
+        (&[0xfe][..], false),
+        (&[0xf4, 0x8f, 0xbf, 0xbf][..], true),
+        (&[0xf4, 0x90, 0x80, 0x80][..], false),
+    ] {
+        patterns.push((sequence.to_vec(), valid));
+    }
     for length in 0..=200 {
         suite.check("ascii-length", &vec![b'a'; length], Some(true));
         for offset in 0..length {
-            for sequence in errors {
+            for (sequence, valid) in &patterns {
                 let mut bytes = vec![b'a'; length];
                 let count = sequence.len().min(length - offset);
                 bytes[offset..offset + count].copy_from_slice(&sequence[..count]);
-                suite.check("error-every-offset", &bytes, Some(false));
+                suite.check(
+                    "pattern-every-offset",
+                    &bytes,
+                    Some(*valid && count == sequence.len()),
+                );
             }
         }
     }
     let offset_cases = suite.cases - input_count as u64;
+    // [inferred] Explicit full-sequence placements cover each lane before,
+    // across and after 16/64-byte boundaries, with and without an ASCII tail.
+    for boundary in [16, 64] {
+        for lane in 0..boundary {
+            for offset in [boundary - lane - 1, boundary + lane] {
+                for (sequence, valid) in &patterns {
+                    for tail in [0, boundary] {
+                        let mut bytes = vec![b'a'; offset + sequence.len() + tail];
+                        bytes[offset..offset + sequence.len()].copy_from_slice(sequence);
+                        suite.check("boundary-every-lane", &bytes, Some(*valid));
+                    }
+                }
+            }
+        }
+    }
+    let boundary_cases = suite.cases - input_count as u64 - offset_cases;
     let mut random = Random(0x43cf_f0a8_19d2_b657);
     for case in 0..250_000 {
         let length = case % 201;
@@ -205,7 +265,7 @@ fn execute() -> Result<(), String> {
         eprintln!("input error: {error}");
     }
     println!(
-        "{{\"inputs\":{input_count},\"offset_cases\":{offset_cases},\"random_cases\":250000,\"dataset_window_mutations\":20000,\"dataset_full_mutations\":{},\"cases\":{},\"validation_calls\":{},\"disagreements\":{},\"input_errors\":{},\"elapsed_seconds\":{:.3}}}",
+        "{{\"inputs\":{input_count},\"offset_cases\":{offset_cases},\"boundary_cases\":{boundary_cases},\"random_cases\":250000,\"dataset_window_mutations\":20000,\"dataset_full_mutations\":{},\"cases\":{},\"validation_calls\":{},\"disagreements\":{},\"input_errors\":{},\"elapsed_seconds\":{:.3}}}",
         dataset.len() * 3,
         suite.cases,
         suite.calls,
@@ -217,5 +277,18 @@ fn execute() -> Result<(), String> {
         Err("differential validation failed; all disagreements reported above".into())
     } else {
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Random;
+
+    #[test]
+    fn valid_generator_reaches_unicode_maximum() {
+        let bytes = Random(0x43cf_f0a8_19d2_b657).valid(200);
+        let text = std::str::from_utf8(&bytes).unwrap();
+        assert_eq!(bytes.len(), 200);
+        assert!(text.chars().any(|ch| ch == '\u{10ffff}'));
     }
 }
