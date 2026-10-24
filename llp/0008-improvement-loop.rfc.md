@@ -2252,6 +2252,53 @@ held for a program whose records are constructed at many sites, as rung 1's
 were. Single trials; the calibration band (±7% wall, ±9% cost) is narrower
 than the construction gap and wider than some of the change-task gaps.
 
+### Build 5c — 2026-10-24, stage 1a's first honest proofs
+
+[observed] **Scope.** Stage 1a's second slice (`lane-prove-2`, then
+`lane-prove-3`; Sol at xhigh; four fix rounds and a follow-up, one resumed
+after a capacity error) modeled the specification surface's loop clauses in
+the deep and shallow semantics and turned them into obligations (invariant
+establishment and preservation, decreases non-negative and strict, trap
+sites with the loop's premises), closed the five `laser prove` issues, and
+gated every promotion on the Lean-vs-Pilot differential comparison of the
+package's tests.
+
+[observed] **Result.** `laser prove examples/key_encoder`: 134 obligations,
+**5 proved-under, 129 unknown**, all five by `omega`, each with its exact
+statement over the program term, its named assumptions (the loop condition
+and invariants it uses, typed reads, the open frame and reachability
+premises) and a kernel-checked concrete witness that its hypotheses can hold
+together: the measures `8 - i`, `input.len() - offset` (twice) and `7 - i`
+are non-negative, and `7 - i` cannot overflow. Nothing is proved
+unconditionally; reachability, invariant establishment and preservation,
+adequacy and the codec induction stay open.
+
+[observed] **Review.** This is the lane where review mattered most. A
+skeptical Fable reviewer regenerated the obligations and found the first
+round's five proofs included one over-claim and one coincidence, and that
+the tool could report a trap site proved while Pilot traps there (a loop
+condition assumed after the body wrote its variables); Grok found condition
+and body run on the same store. Round 2 fixed those; a second break attempt
+got through again by a nested loop's back edge; round 3 made the rule
+conservative (no enclosing-loop premise inside any nested loop, after any
+write, or across any call). A third break attempt found a construct where
+the Lean model and Pilot disagreed (a cast to a type alias) and that `prove`
+never compared them; the follow-up fixed Pilot's cast, gated promotion on
+agreement, and aligned two latent mismatches (index evaluation order, `i53`
+shift width). A fourth break attempt could not produce a contradicted
+promotion, but showed the agreement gate is weaker than it looks: the
+comparison projects away return values and trap sites, and the model
+compares ranges as always equal, so `laser verify` can report a false
+`equal`. Those are filed and are the next semantics slice's first work.
+
+[inferred] **What this is.** The proof experiment's honest starting point,
+and a lesson about where the risk is: every unsound promotion came from the
+obligation generator or the model, never from Lean, and every one was found
+by a reviewer running programs, not by reading. What keeps contradicted
+promotions out today is partly the gate and partly how little the tactics
+can prove; as the ladder strengthens, the gate's projection has to become
+exact first.
+
 ## 11. Panel review and disposition — 2026-10-23
 
 [observed] The first draft went to the panel the day it was written. Astra
