@@ -1,0 +1,13 @@
+[package]
+name = "lexer_arm_a"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+lexer_common = { path = "../common" }
+
+[dev-dependencies]
+exact_lexer = { path = "../../../ladder/02-lexer/rust" }
+
+[workspace]

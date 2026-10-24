@@ -214,3 +214,25 @@ magnitude at `text.len() + 1024` is sufficient: `|a-z| <= text.len()`, so
 saturation cannot change which side of order 309 is reached. The helper uses
 constant memory and linear byte work. Tests independently rebuild T as
 `(2^54 - 1) * 2^970` with decimal digit arithmetic and compare to Rust parsing.
+
+## Arm (a) stack storage
+
+[inferred] The existing input limit bounds active non-root indentation levels
+by 5792: level `d` has indent at least `d`, and each active level was pushed
+on a distinct physical line, consuming at least its indentation in spaces.
+Attribute-only replacement can lower an indent but cannot add a level;
+refusal recovery restores a previously bounded stack. Thus `D*(D+1)/2 <= n`;
+5793 levels would require at least 16,782,321 bytes. Arm (a) uses two local
+5793-entry arrays (root included), one for levels and one for saved recovery
+state, with only initialized prefixes read or copied.
+
+[inferred] A template beginning at byte `p` borrows the unfilled tail of the
+caller token buffer as its explicit frame stack. Before this scan, token
+writes are bounded by `2*p + 1`, using the token-bound charges above on the
+prefix (including its leading indentation). Hence at least `2*(n-p)` records
+remain. Each new template/expression frame consumes a distinct byte after
+`p`, so at most `n-p` frames are required, even for an unterminated template.
+No output record is written until the scan returns; later output overwrites
+scratch. After a refusal further output writes are suppressed, so available
+scratch cannot shrink faster. No additional caller allocation or stronger
+capacity precondition is required.

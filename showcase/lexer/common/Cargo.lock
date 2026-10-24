@@ -7,8 +7,16 @@ name = "exact_lexer"
 version = "0.1.0"
 
 [[package]]
+name = "lexer_arm_a"
+version = "0.1.0"
+dependencies = [
+ "lexer_common",
+]
+
+[[package]]
 name = "lexer_common"
 version = "0.1.0"
 dependencies = [
  "exact_lexer",
+ "lexer_arm_a",
 ]
