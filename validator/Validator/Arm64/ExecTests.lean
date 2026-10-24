@@ -254,6 +254,8 @@ private def systemCases : List (String × Bool) := Id.run do
 def execCases : List (String × Bool) := aluCases ++ controlCases ++ memoryCases ++ neonCases ++ systemCases
 
 -- [observed] Kernel-reduced concrete decode and symbolic branch/zero-step identities compile here.
+-- [inferred] The explicit form inventory needs deeper kernel reduction than four-family dispatch.
+set_option maxRecDepth 4096 in
 example : decode 0xd2800020 = some (.moveWide .x64 .movz 0 1 0) := by decide
 example (s : State) (off : BitVec 64) : (exec (.branch false off) s).pc = s.pc + off := rfl
 example (s : State) : run 0 s = some s := rfl

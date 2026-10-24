@@ -177,8 +177,126 @@ private def decodeNeon (b : BitVec 32) : Option Instr := do
   if matchBits b 0xffe08400 0x6e000000 then return .vecExt rd rn rm (field b 11 4)
   none
 
-/-- [inferred] Ordered family decoders reject unsupported/reserved encodings. -/
-def decode (b : BitVec 32) : Option Instr :=
-  decodeMemory b <|> decodeALU b <|> decodeControl b <|> decodeNeon b
+-- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — [inferred] decoding and mandatory hardware coverage share this form inventory.
+structure Form where
+  name : String
+  family : String
+  mask : BitVec 32
+  bits : BitVec 32
+  parse : BitVec 32 → Option Instr
+  deriving Inhabited
+
+private def form (name family : String) (mask bits : BitVec 32)
+    (parse : BitVec 32 → Option Instr) : Form := ⟨name, family, mask, bits, parse⟩
+
+/-- [observed] Every accepted word comes through exactly one listed form.
+Widths, operations, sizes and addressing modes have separate coverage counters;
+registers, immediates, conditions, shifts, extensions and lanes are sampled fields. -/
+def forms : List Form := Id.run do
+  let mut fs := []
+  for (size, sizeBits) in [("b", 0x00000000), ("h", 0x40000000),
+      ("w", 0x80000000), ("x", 0xc0000000), ("q", 0x04800000)] do
+    for (op, load) in [("str", 0), ("ldr", 0x00400000)] do
+      for (mode, mask, bits, family) in [
+          ("unsigned", 0x3b000000, 0x39000000, "mem-unsigned"),
+          ("register", 0x3b200c00, 0x38200800, "mem-register"),
+          ("pre", 0x3b200c00, 0x38000c00, "mem-pre"),
+          ("post", 0x3b200c00, 0x38000400, "mem-post")] do
+        fs := fs ++ [form s!"{op}.{size}.{mode}" family (mask ||| 0xc4c00000)
+          (bits ||| sizeBits ||| load) decodeMemory]
+      if (size == "b" && op == "ldr") || size == "w" || size == "x" then
+        fs := fs ++ [form s!"{op}.{size}.unscaled" "mem-unscaled" 0xffe00c00
+          (0x38000000 ||| sizeBits ||| load) decodeMemory]
+  for (w, sf) in [("w32", 0), ("x64", 0x80000000)] do
+    for (op, load) in [("stp", 0), ("ldp", 0x00400000)] do
+      for (mode, bits) in [("post", 0x28800000), ("offset", 0x29000000), ("pre", 0x29800000)] do
+        fs := fs ++ [form s!"{op}.{w}.{mode}" "pair" 0xffc00000 (bits ||| sf ||| load) decodeMemory]
+    for (op, opc) in [("add", 0), ("adds", 0x20000000), ("sub", 0x40000000), ("subs", 0x60000000)] do
+      for (mode, mask, bits, family) in [("imm", 0x1f800000, 0x11000000, "add-imm"),
+          ("shift", 0x1f200000, 0x0b000000, "add-shift"),
+          ("extend", 0x1fe00000, 0x0b200000, "add-extend")] do
+        fs := fs ++ [form s!"{op}.{w}.{mode}" family (mask ||| 0xe0000000) (bits ||| sf ||| opc) decodeALU]
+    for (op, opc) in [("and", 0), ("orr", 0x20000000), ("eor", 0x40000000),
+        ("ands", 0x60000000), ("bic", 0x00200000), ("orn", 0x20200000)] do
+      fs := fs ++ [form s!"{op}.{w}.shift" "logic-shift" 0xff200000 (0x0a000000 ||| sf ||| opc) decodeALU]
+      if op != "bic" && op != "orn" then
+        fs := fs ++ [form s!"{op}.{w}.imm" "logic-imm" 0xff800000 (0x12000000 ||| sf ||| opc) decodeALU]
+    for (op, opc) in [("movn", 0), ("movz", 0x40000000), ("movk", 0x60000000)] do
+      fs := fs ++ [form s!"{op}.{w}" "wide" 0xff800000 (0x12800000 ||| sf ||| opc) decodeALU]
+    for (op, opc) in [("sbfm", 0), ("ubfm", 0x40000000)] do
+      fs := fs ++ [form s!"{op}.{w}" "bitfield" 0xffc00000
+        (0x13000000 ||| sf ||| (if sf == 0 then 0 else 0x00400000) ||| opc) decodeALU]
+    for (op, bits) in [("lslv", 0x1ac02000), ("lsrv", 0x1ac02400), ("asrv", 0x1ac02800)] do
+      fs := fs ++ [form s!"{op}.{w}" "alu-reg" 0xffe0fc00 (bits ||| sf) decodeALU]
+    for (op, bits) in [("madd", 0x1b000000), ("msub", 0x1b008000)] do
+      fs := fs ++ [form s!"{op}.{w}" "multiply" 0xffe08000 (bits ||| sf) decodeALU]
+    for (op, bits) in [("rbit", 0x5ac00000), ("clz", 0x5ac01000),
+        ("rev", if sf == 0 then 0x5ac00800 else 0x5ac00c00)] do
+      fs := fs ++ [form s!"{op}.{w}" "alu-unary" 0xfffffc00 (bits ||| sf) decodeALU]
+    for (op, bits) in [("cbz", 0x34000000), ("cbnz", 0x35000000)] do
+      fs := fs ++ [form s!"{op}.{w}" "compare-branch" 0xff000000 (bits ||| sf) decodeControl]
+    for (op, opc) in [("ccmn", 0), ("ccmp", 0x40000000)] do
+      for (mode, imm) in [("reg", 0), ("imm", 0x800)] do
+        fs := fs ++ [form s!"{op}.{w}.{mode}" "ccmp" 0xffe00c10
+          (0x3a400000 ||| sf ||| opc ||| imm) decodeControl]
+    for (op, opc) in [("csel", 0), ("csinc", 0x400), ("csinv", 0x40000000), ("csneg", 0x40000400)] do
+      fs := fs ++ [form s!"{op}.{w}" "select" 0xffe00c00 (0x1a800000 ||| sf ||| opc) decodeControl]
+  for (name, family, mask, bits) in [
+      ("adr", "adr", 0x9f000000, 0x10000000), ("adrp", "adr", 0x9f000000, 0x90000000),
+      ("ldr.x.literal", "literal", 0xff000000, 0x58000000),
+      ("ldr.q.literal", "literal", 0xff000000, 0x9c000000),
+      ("ld1.base", "structure", 0xfffffc00, 0x4c407000),
+      ("st1.base", "structure", 0xfffffc00, 0x4c007000),
+      ("ld1.post", "structure", 0xfffffc00, 0x4cdf7000),
+      ("b", "branch", 0xfc000000, 0x14000000), ("bl", "branch", 0xfc000000, 0x94000000),
+      ("b.cond", "cond-branch", 0xff000010, 0x54000000),
+      ("tbz", "test-branch", 0x7f000000, 0x36000000),
+      ("tbnz", "test-branch", 0x7f000000, 0x37000000),
+      ("br", "reg-branch", 0xfffffc1f, 0xd61f0000),
+      ("ret", "reg-branch", 0xfffffc1f, 0xd65f0000)] do
+    let parse := if family == "adr" then decodeALU else
+      if family == "literal" || family == "structure" then decodeMemory else decodeControl
+    fs := fs ++ [form name family mask bits parse]
+  for (name, family, mask, bits) in [
+      ("movi.16b", "movi", 0xfff8fc00, 0x4f00e400),
+      ("movi.d.zero", "vec-unary", 0xffffffe0, 0x2f00e400),
+      ("dup.gp", "dup-gp", 0xfffffc00, 0x4e010c00),
+      ("dup.lane", "vec-unary", 0xffe1fc00, 0x4e010400),
+      ("tbl", "vec-reg", 0xffe0fc00, 0x4e000000),
+      ("cmeq.reg", "vec-reg", 0xffe0fc00, 0x6e208c00),
+      ("cmeq.zero", "vec-unary", 0xfffffc00, 0x4e209800),
+      ("cmhi", "vec-reg", 0xffe0fc00, 0x6e203400),
+      ("cmhs", "vec-reg", 0xffe0fc00, 0x6e203c00),
+      ("and.vec", "vec-reg", 0xffe0fc00, 0x4e201c00),
+      ("orr.vec", "vec-reg", 0xffe0fc00, 0x4ea01c00),
+      ("eor.vec", "vec-reg", 0xffe0fc00, 0x6e201c00),
+      ("bic.vec", "vec-reg", 0xffe0fc00, 0x4e601c00),
+      ("orn.vec", "vec-reg", 0xffe0fc00, 0x4ee01c00),
+      ("not.vec", "vec-unary", 0xfffffc00, 0x6e205800),
+      ("ushr.16b", "vec-shift", 0xfff8fc00, 0x6f080400),
+      ("ushr.8h", "vec-shift", 0xfff0fc00, 0x6f100400),
+      ("shl.16b", "vec-shift", 0xfff8fc00, 0x4f085400),
+      ("shl.8h", "vec-shift", 0xfff0fc00, 0x4f105400),
+      ("shrn", "vec-unary", 0xfff8fc00, 0x0f088400),
+      ("addv", "vec-unary", 0xfffffc00, 0x4e31b800),
+      ("umaxv", "vec-unary", 0xfffffc00, 0x6e30a800),
+      ("uminv", "vec-unary", 0xfffffc00, 0x6e31a800),
+      ("umov.b", "vec-to-gp", 0xffe1fc00, 0x0e013c00),
+      ("umov.d", "vec-to-gp", 0xffeffc00, 0x4e083c00),
+      ("fmov.x", "vec-to-gp", 0xfffffc00, 0x9e660000),
+      ("fmov.w", "vec-to-gp", 0xfffffc00, 0x1e260000),
+      ("ins.b", "ins", 0xffe1fc00, 0x4e011c00),
+      ("ins.s", "ins", 0xffe7fc00, 0x4e041c00),
+      ("ins.d", "ins", 0xffeffc00, 0x4e081c00),
+      ("ext", "vec-reg", 0xffe08400, 0x6e000000)] do
+    fs := fs ++ [form name family mask bits decodeNeon]
+  return fs
+
+def decodeWithForm (b : BitVec 32) : Option (String × Instr) :=
+  forms.findSome? fun f =>
+    if matchBits b f.mask f.bits then (f.parse b).map (f.name, ·) else none
+
+/-- [observed] The exported inventory is also the public decoder's entry path. -/
+def decode (b : BitVec 32) : Option Instr := (decodeWithForm b).map Prod.snd
 
 end Validator.Arm64
