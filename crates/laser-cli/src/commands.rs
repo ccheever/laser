@@ -220,6 +220,10 @@ pub(crate) fn execute(
         }
         Command::Prove(path) => crate::prove::execute(&path, out),
         Command::Verify(path) => crate::lean::verify(&path, out),
+        Command::VerifyFragment(path) => crate::fragment::verify(&path, out),
+        Command::Fragment(path, entry, contract, destination, check) => {
+            crate::fragment::emit(&path, &entry, &contract, &destination, check, out)
+        }
         Command::Run(path, target, _, args) => run_program(&path, &target, false, &args, out),
         Command::Test(path, filter, None) => test_program(&path, filter.as_deref(), false, out),
         Command::Ghost(command) => match *command {

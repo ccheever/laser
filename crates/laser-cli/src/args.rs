@@ -6,6 +6,8 @@ pub(crate) enum Command {
     Lean(String, Option<String>, bool),
     Prove(String),
     Verify(String),
+    VerifyFragment(String),
+    Fragment(String, String, String, String, bool),
     Check(Vec<String>),
     CheckStubBodies(String),
     Run(String, String, Option<String>, Vec<std::ffi::OsString>),
@@ -20,7 +22,7 @@ pub(crate) enum Command {
     Session,
     Fixtures(Option<String>),
 }
-pub(crate) const HELP: &str = "laser check <paths>\nlaser check --stub-bodies <file.lsr>\nlaser run <path> [--ghost] [--target pilot] [--records <path>] [-- <args>...]\nlaser test <path> [filter] [--ghost] [--target pilot|native] [--emitter c|rust]\nlaser build <path> --target native [--emitter c|rust] [--out <dir>]\nlaser lean [--shallow] <path> [-o <file.lean>]\nlaser prove <path>\nlaser verify <path>\nlaser fmt <paths> [--check]\nlaser fmt --package <file.lsr>\nlaser why <CODE>\nlaser query <symbols|type|effects|capabilities|storage|access> <subject>\nlaser query <interface|expand> <item-id|file:name>\nlaser query context <item-id|file:name> [--budget <tokens>]\nlaser query divergences\nlaser pilot --session\nlaser --version\nlaser --help\nOutput defaults to prose on a terminal and JSON lines in a pipe; --json overrides --human. JSON check/test reports end with a human summary on stderr. Run reserves stdout for the program; --json selects JSON stderr diagnostics.";
+pub(crate) const HELP: &str = "laser check <paths>\nlaser check --stub-bodies <file.lsr>\nlaser run <path> [--ghost] [--target pilot] [--records <path>] [-- <args>...]\nlaser test <path> [filter] [--ghost] [--target pilot|native] [--emitter c|rust]\nlaser build <path> --target native [--emitter c|rust] [--out <dir>]\nlaser lean [--shallow] <path> [-o <file.lean>]\nlaser prove <path>\nlaser verify <path> [--fragment]\nlaser fragment <pkg> --entry <fn> --contract lexer-v1 (-o <new-dir>|--check <snapshot-dir>)\nlaser fmt <paths> [--check]\nlaser fmt --package <file.lsr>\nlaser why <CODE>\nlaser query <symbols|type|effects|capabilities|storage|access> <subject>\nlaser query <interface|expand> <item-id|file:name>\nlaser query context <item-id|file:name> [--budget <tokens>]\nlaser query divergences\nlaser pilot --session\nlaser --version\nlaser --help\nOutput defaults to prose on a terminal and JSON lines in a pipe; --json overrides --human. JSON check/test reports end with a human summary on stderr. Run reserves stdout for the program; --json selects JSON stderr diagnostics.";
 pub(crate) fn command_help(command: &str) -> Option<String> {
     let prefix = format!("laser {command} ");
     let lines = HELP
@@ -123,6 +125,45 @@ pub(crate) fn parse(args: &[String]) -> Result<Command, String> {
         }
         ("prove", [p]) if !p.starts_with('-') => Command::Prove(p.to_string()),
         ("verify", [p]) if !p.starts_with('-') => Command::Verify(p.to_string()),
+        ("verify", [p, "--fragment"] | ["--fragment", p]) if !p.starts_with('-') => {
+            Command::VerifyFragment(p.to_string())
+        }
+        ("fragment", values) => {
+            let (mut pkg, mut entry, mut contract, mut destination) = (None, None, None, None);
+            let mut check = false;
+            let mut i = 0;
+            while i < values.len() {
+                let slot = match values[i] {
+                    "--entry" => &mut entry,
+                    "--contract" => &mut contract,
+                    "-o" | "--check" => {
+                        check = values[i] == "--check";
+                        &mut destination
+                    }
+                    p if !p.starts_with('-') && pkg.is_none() => {
+                        pkg = Some(p.to_owned());
+                        i += 1;
+                        continue;
+                    }
+                    _ => return Err(usage()),
+                };
+                let value = values
+                    .get(i + 1)
+                    .filter(|v| !v.starts_with('-'))
+                    .ok_or_else(usage)?;
+                if slot.replace(value.to_string()).is_some() {
+                    return Err(usage());
+                }
+                i += 2;
+            }
+            Command::Fragment(
+                pkg.ok_or_else(usage)?,
+                entry.ok_or_else(usage)?,
+                contract.ok_or_else(usage)?,
+                destination.ok_or_else(usage)?,
+                check,
+            )
+        }
         ("run", values) => {
             let mut path = None;
             let mut target = None;

@@ -7,6 +7,7 @@
 mod c_types;
 mod emit_c;
 mod emit_rust;
+pub mod fragment;
 pub mod ir;
 mod lower;
 
