@@ -2455,6 +2455,40 @@ sentence, B opens a window agents will probe, and Rust's two-phase borrows
 are a standing source of mistakes. To be recorded as LLP 0007 P69 by the
 implementing lane, pending ccheever's ratification.
 
+### Build 5d — 2026-10-24, the differential tester made exact
+
+[observed] **Scope.** Retrospective 3's first proof-work priority, unanimous:
+make the agreement gate exact before widening anything. The lane
+(`lane-semantics-5`, Sol at xhigh; three rounds, one restart after a capacity
+error) made the model's value comparison total (ranges added; no fallback to
+equal), added each test's final result, trap span, assertion identity, the
+failing conjunct of `&&`/`||` assertions and contract/refinement operand
+pairs to both observations, compared float operands by bits, built Lean
+prerequisites inside the tests (a fresh checkout's `cargo test --workspace`
+now passes), and replaced `laser prove`'s package-wide gate with
+per-obligation coverage: a site counts only if Pilot performed its operation,
+loop-body obligations need a back edge, property goals need every source
+function they mention to have run, and replayed counterexamples say so.
+
+[observed] **Review.** A first break attempt found the false `equal` the
+retrospective named; a second, against the fixed comparator, confirmed one
+more (a NaN's sign lost in assertion evidence compared as text) and four
+coverage gaps that only weak tactics kept harmless; all fixed with
+regressions. The landing gate then caught a detached task thread panicking
+during scheduler teardown (a coverage write after the world was handed back);
+round 3 fixed it and made the scheduler and instance harnesses fail on any
+task-thread panic. Making the comparison exact surfaced divergences that had
+been hidden: **D3**, Pilot rejecting equality of identical ranges (a Pilot
+bug, filed), and **D4**, NaN propagation (Pilot keeps a NaN's sign through
+arithmetic, the model canonicalizes it; the specs do not pin it), both
+recorded, not decided. Corpus: 371 inputs, 110 equal packages, 4 divergent,
+0 harness errors; the key encoder keeps its five proved-under obligations.
+
+[inferred] **What this is.** The tester is now the instrument the loop
+wanted: it found divergences the inexact comparison had been calling equal.
+The four-way differential (adding C under the sanitizers and the Rust
+emitter) is the next step on this line.
+
 ## 11. Panel review and disposition — 2026-10-23
 
 [observed] The first draft went to the panel the day it was written. Astra
