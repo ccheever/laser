@@ -288,6 +288,8 @@ impl Checker<'_> {
             StmtKind::Assign { target, op, value } => {
                 if self.ghost_context {
                     self.unsupported(s.span, "mutation inside ghost code");
+                } else if self.clause_context {
+                    self.unsupported(s.span, "mutation inside specification clause");
                 }
                 let ty = if op.is_none() {
                     self.assignment_target(target)

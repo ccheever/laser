@@ -147,7 +147,9 @@ impl Lower<'_> {
         let label = label.as_ref().map(|l| l.name.clone());
         let mut init = self.invariant_checks(b, spec)?;
         self.loop_exits.push((label.clone(), init.clone()));
+        self.while_conditions.push(self.loop_exits.len());
         let cond = self.expr(b, cond);
+        self.while_conditions.pop();
         self.loop_exits.pop();
         let cond = cond?;
         let (measure_init, mut body) = self.spec_body(b, &label, spec, body)?;
@@ -163,7 +165,15 @@ impl Lower<'_> {
             },
         ))
     }
-    pub(super) fn spec_jump(&self, label: &Option<ast::Ident>, is_break: bool) -> Expr {
+    pub(super) fn spec_jump(
+        &self,
+        span: Span,
+        label: &Option<ast::Ident>,
+        is_break: bool,
+    ) -> R<Expr> {
+        if label.is_none() && self.while_conditions.last() == Some(&self.loop_exits.len()) {
+            return refuse(span, "unlabeled break/continue in a while condition");
+        }
         let label = label.as_ref().map(|l| l.name.clone());
         let mut checks = vec![];
         for (current, post) in self.loop_exits.iter().rev() {
@@ -182,14 +192,14 @@ impl Lower<'_> {
             kind,
         };
         if checks.is_empty() {
-            return jump;
+            return Ok(jump);
         }
-        Expr {
+        Ok(Expr {
             ty: Ty::Never,
             kind: ExprKind::Block(ir::Block {
                 stmts: checks,
                 tail: Some(Box::new(jump)),
             }),
-        }
+        })
     }
 }

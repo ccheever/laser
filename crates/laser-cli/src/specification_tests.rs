@@ -39,9 +39,12 @@ test "claim" { assert increment(2) == 3 }
             .and_then(Json::as_str),
         Some("asserted")
     );
-    let claims =
-        crate::test_support::claims(&c, crate::test_support::reports(&c, None, None)[0].def)
-            .unwrap();
+    let claims = crate::test_support::claims(
+        &c,
+        crate::test_support::reports(&c, None, None)[0].def,
+        false,
+    )
+    .unwrap();
     assert_eq!(
         claims.as_array().unwrap()[0]
             .get("trap_free")
@@ -203,9 +206,35 @@ fn same_named_property_and_test_have_distinct_claim_evidence() {
     let reports = crate::test_support::reports_with_ghost(&c, None, None, true);
     assert_eq!(reports.len(), 2);
     assert_ne!(reports[0].def, reports[1].def);
-    assert!(crate::test_support::claims(&c, reports[0].def).is_some());
-    assert!(crate::test_support::claims(&c, reports[1].def).is_none());
+    assert!(crate::test_support::claims(&c, reports[0].def, true).is_some());
+    assert!(crate::test_support::claims(&c, reports[1].def, true).is_none());
     let ordinary = crate::test_support::reports(&c, None, None);
     assert_eq!(ordinary.len(), 1);
     assert_eq!(ordinary[0].def, reports[1].def);
+}
+
+#[test]
+fn claims_follow_ghost_edges_only_when_ghost_execution_is_enabled() {
+    let c = checked(include_str!(
+        "../../../tests/conformance/specification/ghost_claims_off.lsr"
+    ));
+    assert_eq!(c.errors(), 0, "{:?}", c.check_diags.items);
+    let def = crate::test_support::reports(&c, None, None)[0].def;
+    assert!(crate::test_support::claims(&c, def, false).is_none());
+    let claims = crate::test_support::claims(&c, def, true).unwrap();
+    assert_eq!(claims.as_array().unwrap().len(), 1);
+    assert_eq!(
+        claims.as_array().unwrap()[0]
+            .get("item")
+            .and_then(Json::as_str),
+        Some("helper")
+    );
+
+    // Calling the same callee normally as well must retain the runtime edge.
+    let mixed = checked(
+        "#[trap_free]\nfn helper(n: i53) -> i53 { n }\ntest \"mixed\" { ghost let h = helper(1)\n assert helper(2) == 2 }",
+    );
+    assert_eq!(mixed.errors(), 0);
+    let def = crate::test_support::reports(&mixed, None, None)[0].def;
+    assert!(crate::test_support::claims(&mixed, def, false).is_some());
 }

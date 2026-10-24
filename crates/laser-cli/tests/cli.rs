@@ -1262,5 +1262,21 @@ fn ghost_only_native_reachability_and_same_named_test_evidence() {
         assert_eq!(field(test, "name"), "same");
         assert!(test.get("claims").is_none());
         assert!(test.get("property").is_none());
+
+        let result = laser(&[
+            "test",
+            root.join("tests/conformance/specification/ghost_claims_off.lsr")
+                .to_str()
+                .unwrap(),
+            "--target",
+            "native",
+            "--emitter",
+            emitter,
+        ]);
+        assert!(result.status.success(), "{result:?}");
+        let records = lines(&result.stdout);
+        let test = records.iter().find(|r| field(r, "kind") == "test").unwrap();
+        assert_eq!(field(test, "name"), "t");
+        assert!(test.get("claims").is_none(), "{test:?}");
     }
 }

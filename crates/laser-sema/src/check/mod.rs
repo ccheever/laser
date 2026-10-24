@@ -87,7 +87,9 @@ pub(crate) struct Checker<'a> {
     pub async_ok: bool,
     pub test: bool,
     pub ghost_context: bool,
+    pub clause_context: bool,
     pub ghost_calls: Vec<(DefId, DefId, Span)>,
+    pub clause_calls: Vec<(DefId, DefId, Span)>,
     pub flow: Flow,
     pub loops: Vec<Loop>,
     pub regions: Vec<DefId>,
@@ -196,7 +198,9 @@ impl<'a> Checker<'a> {
             async_ok: false,
             test: false,
             ghost_context: false,
+            clause_context: false,
             ghost_calls: vec![],
+            clause_calls: vec![],
             flow: Flow::default(),
             loops: vec![],
             regions: vec![],
@@ -313,15 +317,33 @@ impl<'a> Checker<'a> {
         }
         self.check_collection_types();
         self.finish_effects();
-        self.finish_ghost_effects();
+        self.finish_specification_effects();
         self.finish_refinements();
         self.finish_states();
         self.finish_interfaces();
         self.tables.calls = self
             .calls
             .iter()
-            .map(|(owner, edges)| (*owner, edges.iter().map(|edge| edge.callee).collect()))
+            .map(|(owner, edges)| {
+                (
+                    *owner,
+                    edges
+                        .iter()
+                        .filter(|edge| {
+                            !self.ghost_calls.contains(&(*owner, edge.callee, edge.span))
+                        })
+                        .map(|edge| edge.callee)
+                        .collect(),
+                )
+            })
             .collect();
+        for (owner, callee, _) in &self.ghost_calls {
+            self.tables
+                .ghost_calls
+                .entry(*owner)
+                .or_default()
+                .push(*callee);
+        }
         for rule in [
             "types",
             "declared-effects",

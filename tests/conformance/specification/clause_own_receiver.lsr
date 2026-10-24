@@ -1,0 +1,11 @@
+//! mode: check
+//! expect: error E_UNSUPPORTED
+//! expect: error E_UNSUPPORTED
+//! note: [observed] Round 3 clause purity and condition-exit regression.
+
+value type Box = { xs: List<i53> }
+impl Box { fn holds(own self) -> bool { self.xs.len() == 1 } }
+test "clause owns receiver" {
+  let b = Box { xs: [1] }
+  while false invariant b.holds() {}
+}

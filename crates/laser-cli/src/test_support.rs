@@ -88,7 +88,11 @@ pub(crate) fn incomplete(c: &Compilation, item: &laser_syntax::ast::Item) -> Opt
 
 /// [inferred] Declared claims in a checked test closure, with no proof inference.
 /// @ref LLP 0002.000#p3-the-specification-is-what-humans-already-review-it-is-short-and-it-can-say-what-a-proof-needs
-pub(crate) fn claims(c: &Compilation, def: Option<laser_sema::DefId>) -> Option<laser_core::Json> {
+pub(crate) fn claims(
+    c: &Compilation,
+    def: Option<laser_sema::DefId>,
+    ghost: bool,
+) -> Option<laser_core::Json> {
     let tables = c.tables.as_ref()?;
     let test = def?;
     let mut pending = vec![test];
@@ -96,6 +100,9 @@ pub(crate) fn claims(c: &Compilation, def: Option<laser_sema::DefId>) -> Option<
     while let Some(d) = pending.pop() {
         if seen.insert(d) {
             pending.extend(tables.calls.get(&d).into_iter().flatten().copied());
+            if ghost {
+                pending.extend(tables.ghost_calls.get(&d).into_iter().flatten().copied());
+            }
         }
     }
     let items = seen

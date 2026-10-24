@@ -151,7 +151,7 @@ pub(crate) fn test(
         if let Some(report) = incomplete.iter().find(|r| r.def == def) {
             failed += 1;
             let mut r = record("test", &c.inputs.revision);
-            if let Some(claims) = crate::test_support::claims(&c, def) {
+            if let Some(claims) = crate::test_support::claims(&c, def, false) {
                 r.set("claims", claims);
             }
             r.set("name", name.as_str());
@@ -177,7 +177,7 @@ pub(crate) fn test(
             failed += 1;
         }
         let mut r = record("test", &c.inputs.revision);
-        if let Some(claims) = crate::test_support::claims(&c, def) {
+        if let Some(claims) = crate::test_support::claims(&c, def, false) {
             r.set("claims", claims);
         }
         r.set("name", name.as_str());
@@ -295,6 +295,7 @@ mod tests {
             "collections/list_slice_bounds",
             "collections/list_slice_order",
             "numeric/try_from",
+            "numeric/try_from_float",
             "frozen/iteration",
             "frozen/get",
         ] {

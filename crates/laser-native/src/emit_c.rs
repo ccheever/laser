@@ -1403,8 +1403,9 @@ impl<'a> Fx<'a> {
                 let r = self.temp(result, "{0}");
                 let _ = writeln!(
                     self.out,
-                    "{r}.tag = k_{}_try_from((lsr_wide)({x}), &{r}.u.v1.f0);",
+                    "{r}.tag = k_{}_try_from{}({x}, &{r}.u.v1.f0);",
                     k.name(),
+                    if args[0].ty == Ty::F64 { "_float" } else { "" },
                     r = r.code
                 );
                 r

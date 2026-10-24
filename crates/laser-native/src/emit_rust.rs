@@ -671,7 +671,13 @@ impl Emitter<'_> {
                 "{{ let mut text = {}; text.push_str({}); text }}",
                 a[0], a[1]
             ),
-            Builtin::IntTryFrom(k) => format!("rt::k_{}::try_from(({}) as i128)", k.name(), a[0]),
+            Builtin::IntTryFrom(k) => {
+                if args[0].ty == Ty::F64 {
+                    format!("rt::k_{}::try_from_float({})", k.name(), a[0])
+                } else {
+                    format!("rt::k_{}::try_from(({}) as i128)", k.name(), a[0])
+                }
+            }
             Builtin::Int(op) => {
                 let Ty::Int(k) = &args[0].ty else {
                     unreachable!("integer method on {:?}", args[0].ty)

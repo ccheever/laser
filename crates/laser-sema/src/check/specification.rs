@@ -8,7 +8,9 @@ use laser_syntax::ast::{Expr, LoopSpec};
 
 impl Checker<'_> {
     pub fn check_measure(&mut self, measure: &Expr) {
+        let previous = std::mem::replace(&mut self.clause_context, true);
         let ty = self.spec_expression(measure, None);
+        self.clause_context = previous;
         if !matches!(self.infer.resolve(&ty), Ty::Int(_)) {
             self.error("E_TYPE_MISMATCH", measure.span,
                 "decreases requires an integer measure; Pilot checks nonnegativity and strict descent");
@@ -16,6 +18,7 @@ impl Checker<'_> {
         self.effect(Effect::Trap);
     }
     pub fn check_loop_spec(&mut self, spec: &LoopSpec) -> Vec<(DefId, Vec<String>, Span)> {
+        let previous_context = std::mem::replace(&mut self.clause_context, true);
         let previous = self.loop_clause_reads.replace(vec![]);
         for invariant in &spec.invariants {
             self.predicate(invariant);
@@ -28,6 +31,7 @@ impl Checker<'_> {
             std::mem::replace(&mut self.loop_clause_reads, previous).unwrap_or_default();
         reads.sort();
         reads.dedup();
+        self.clause_context = previous_context;
         reads
     }
 
@@ -75,8 +79,18 @@ pub(super) fn ghost_scalar(ty: &Ty) -> bool {
     }
 }
 impl Checker<'_> {
-    pub fn finish_ghost_effects(&mut self) {
-        for (owner, def, span) in self.ghost_calls.clone() {
+    pub fn finish_specification_effects(&mut self) {
+        let calls = self
+            .ghost_calls
+            .iter()
+            .map(|call| (*call, "ghost code"))
+            .chain(
+                self.clause_calls
+                    .iter()
+                    .map(|call| (*call, "specification clause")),
+            )
+            .collect::<Vec<_>>();
+        for ((owner, def, span), context) in calls {
             if self.tables.fn_sigs.get(&def).is_none_or(|sig| {
                 !sig.uses.is_empty()
                     || !sig.effects.vars.is_empty()
@@ -88,7 +102,10 @@ impl Checker<'_> {
                         .any(|e| !matches!(e, Effect::Alloc | Effect::Trap))
             }) {
                 self.current = Some(owner);
-                self.unsupported(span, "effectful or authority-using call inside ghost code");
+                self.unsupported(
+                    span,
+                    &format!("effectful or authority-using call inside {context}"),
+                );
                 self.current = None;
             }
         }

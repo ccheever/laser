@@ -530,8 +530,21 @@ impl Checker<'_> {
                 spec,
                 body,
             } => {
-                self.expr(cond, Some(&Ty::Bool));
                 let reads = self.check_loop_spec(spec);
+                // A condition jump targets an enclosing loop, but also leaves
+                // this while and evaluates its invariants before propagating.
+                let pending = self.loops.last_mut().map(|lp| {
+                    let len = lp.clause_reads.len();
+                    lp.clause_reads.extend(reads.clone());
+                    len
+                });
+                self.expr(cond, Some(&Ty::Bool));
+                if let Some(len) = pending {
+                    self.loops.last_mut().unwrap().clause_reads.truncate(len);
+                }
+                if !self.flow.terminated {
+                    self.check_loop_clause_exit(&reads);
+                }
                 self.loop_body(e.id, label, body, Some(&Ty::Unit), false, reads);
                 Ty::Unit
             }

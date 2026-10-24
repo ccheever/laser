@@ -220,10 +220,31 @@ fn draft_ghost_and_property_roundtrip() {
   ghost let check = { assert saved == n }
   n
 }
+
 property "sample" {
   ghost let x = 1
   assert sample(x) == 1
 }
 "#,
     );
+}
+
+#[test]
+fn recovery_keeps_contextual_properties_after_a_malformed_function() {
+    let source = include_str!("../../../../tests/conformance/specification/property_recovery.lsr");
+    let mut diags = Diagnostics::new();
+    let (file, _) = parse_file(FileId(0), source, 0, &mut diags);
+    assert_eq!(diags.error_count(), 2, "{diags:?}");
+    let tests = file
+        .items
+        .iter()
+        .filter_map(|item| {
+            if let ItemKind::Test(test) = &item.kind {
+                Some((test.name.as_str(), test.is_property))
+            } else {
+                None
+            }
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(tests, [("p", true), ("t", false)]);
 }

@@ -180,6 +180,8 @@ impl Checker<'_> {
         }
         if self.ghost_context {
             self.unsupported(e.span, "indirect call inside ghost code");
+        } else if self.clause_context {
+            self.unsupported(e.span, "indirect call inside specification clause");
         }
         let ty = self.expr(callee, None);
         self.latent_call(callee);
@@ -515,6 +517,13 @@ impl Checker<'_> {
             if let Some(owner) = self.current {
                 self.ghost_calls.push((owner, sig.def, e.span));
             }
+        }
+        if self.ghost_context || self.clause_context {
+            if self.clause_context
+                && let Some(owner) = self.current
+            {
+                self.clause_calls.push((owner, sig.def, e.span));
+            }
             let builtin = self.tables.def(sig.def).builtin.is_some();
             if (!builtin
                 && sig.params.iter().any(|(_, m, t)| {
@@ -531,7 +540,14 @@ impl Checker<'_> {
                     .iter()
                     .any(|(_, m, _)| matches!(m, ParamMode::Own | ParamMode::Inout))
             {
-                self.unsupported(e.span, "own/inout calls inside ghost code");
+                self.unsupported(
+                    e.span,
+                    if self.ghost_context {
+                        "own/inout calls inside ghost code"
+                    } else {
+                        "own/inout calls inside specification clause"
+                    },
+                );
             }
         }
         let builtin = self.tables.def(sig.def).builtin.clone().unwrap_or_default();

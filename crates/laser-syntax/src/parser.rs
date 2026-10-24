@@ -319,6 +319,9 @@ impl Parser<'_> {
     }
     fn starts_item(&self, index: usize) -> bool {
         let next = self.tokens.get(index + 1).map(|t| &t.kind);
+        if matches!(&self.tokens[index].kind, TokenKind::Ident(s) if s == "property") {
+            return matches!(next, Some(TokenKind::Str(_)));
+        }
         match self.tokens[index].kind {
             TokenKind::Keyword("value" | "object" | "frozen") => {
                 return matches!(next, Some(TokenKind::Keyword("type")));

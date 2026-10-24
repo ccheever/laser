@@ -1,0 +1,10 @@
+//! mode: check
+//! expect: error E_UNSUPPORTED
+//! note: [observed] Round 3 clause purity and condition-exit regression.
+
+test "clause moves in block" {
+  let xs = [1]
+  while false invariant { let ys = xs
+    true } {}
+  assert xs.len() == 1
+}

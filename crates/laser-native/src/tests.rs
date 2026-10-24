@@ -158,6 +158,27 @@ fn c_view_fixtures_agree_under_address_and_undefined_sanitizers() {
 }
 
 #[test]
+fn c_float_try_from_checks_before_casting_under_sanitizers() {
+    let source = include_str!("../../../tests/conformance/numeric/try_from_float.lsr");
+    let (files, tables) = checked(&[source.to_string()]);
+    let dir = scratch("float-try-from");
+    let built = match build(&files, &tables, Emitter::C, Mode::Tests, &dir) {
+        Ok(built) => built,
+        Err(BuildError::Unsupported(items)) => panic!("unsupported: {items:?}"),
+        Err(BuildError::Toolchain(message)) => panic!("{message}"),
+    };
+    for i in 0..built.tests.len() {
+        assert_eq!(
+            run_test(&built.binary, i).status,
+            "passed",
+            "{}",
+            built.tests[i]
+        );
+    }
+    assert_c_sanitizers(&built, &dir);
+}
+
+#[test]
 fn c_emitter_pins_inline_string_views_across_reallocation() {
     use ir::{Block, Builtin, Expr, ExprKind, Hold, Local, Place, Stmt, Ty};
     use laser_sema::types::IntKind;

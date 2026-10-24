@@ -294,8 +294,10 @@ pub struct Tables {
     /// Every expression, pattern, parameter, field, and type node.
     pub types: HashMap<NodeId, Ty>,
     pub fn_sigs: HashMap<DefId, FnSig>,
-    /// Checked direct and method call edges, including calls in contracts.
+    /// Runtime direct and method call edges, including calls in contracts.
     pub calls: HashMap<DefId, Vec<DefId>>,
+    /// Calls evaluated only when ghost execution is enabled.
+    pub ghost_calls: HashMap<DefId, Vec<DefId>>,
     pub methods: HashMap<NodeId, MethodRes>,
     /// Record and enum field types by (type def, field name), after substitution
     /// is the caller's job; these are the declared types.

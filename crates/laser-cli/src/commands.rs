@@ -365,7 +365,7 @@ fn test_program(
                 r.set("property", true);
                 r.set("evidence", "asserted");
             }
-            if let Some(claims) = crate::test_support::claims(&c, report.def) {
+            if let Some(claims) = crate::test_support::claims(&c, report.def, ghost) {
                 r.set("claims", claims);
             }
             r.set("name", report.name);

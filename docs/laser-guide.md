@@ -70,6 +70,10 @@ trap with a code.
 - `x as T` is allowed only when it cannot fail. `i53` to `u8` is refused
   with E_TYPE_MISMATCH; write `u8.try_from(x)`, which returns an `Option`,
   and `.unwrap()` it where the range is known.
+- `int.try_from(f)` returns `Some` only for finite, integral floats in the
+  destination's range, including `-0.0` as zero. Fractional values, NaN,
+  infinities, and out-of-range values return `None`. Choose rounding explicitly
+  with `f.floor()` or `f.ceil()` before `try_from`.
 - Operands of `+ - * / % & | ^ << >>` must have the same type. An untyped
   literal beside an `i64` is being made to take the `i64` type
   (LLP 0008 rung 0, change B1); until that lands, write `n >> 56 as i64`
@@ -201,6 +205,12 @@ check the invariants of every loop they leave, including jumps from a while
 condition. Clause reads must remain available on normal, break and continue
 exits; moving a value they read is `E_USE_AFTER_MOVE`.
 
+[observed] Clauses cannot consume owned data, assign, or call through own/inout
+arguments or receivers, or use authority/effectful calls (`E_UNSUPPORTED`).
+Allocation and traps remain allowed. This purity fence does not enable
+ghost reads. Native lowering refuses unlabeled break/continue from a while
+condition; Pilot targets the enclosing loop and runs its exit invariants.
+
 [observed] The range-loop clauses above illustrate the syntax: a finite range
 already bounds its index and terminates. The key encoder instead uses explicit
 while counters to state preservation facts: `out.len() == start + i` for
@@ -222,7 +232,8 @@ Deep Lean extraction refuses specification clauses until their semantics land.
 
 [observed] `#[trap_free]` records a claim on a function. `laser query symbols`
 prints `claims.trap_free: "asserted"`, and test records list the claims in
-their checked call closure. A claim does not remove `trap` from the effect
+their executed call closure; ghost-only edges contribute only with `--ghost`.
+A claim does not remove `trap` from the effect
 row or establish proof; a trap still fails normally.
 
 [observed] `ghost let snapshot = expression` declares immutable scalar

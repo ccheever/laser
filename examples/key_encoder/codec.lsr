@@ -82,7 +82,10 @@ pub fn decode(input: []u8) -> Option<List<Value>> ! {alloc, trap} {
         }
         offset += 1
         let mut i: size = 0
-        while i < 7 invariant offset + (7 - i) <= input.len() decreases 7 - i {
+        while i < 7
+          invariant offset + (7 - i) <= input.len()
+          invariant n >> ((8 * i + 7) as i64) == 0 || n >> ((8 * i + 7) as i64) == -1
+          decreases 7 - i {
           n = n * 256 + input[offset] as i64
           offset += 1
           i += 1

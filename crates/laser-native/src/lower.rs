@@ -59,6 +59,7 @@ pub(super) fn lower_with_host(
         olds: HashMap::new(),
         errors: vec![],
         loop_exits: vec![],
+        while_conditions: vec![],
     };
     let items: Vec<&ast::Item> = files.iter().flat_map(|f| &f.items).collect();
     // Names first, so record fields and enum payloads can refer to each other.
@@ -170,6 +171,7 @@ struct Lower<'t> {
     held: Vec<(Place, ir::Resv)>,
     errors: Vec<Unsupported>,
     loop_exits: Vec<(Option<String>, Vec<ir::Stmt>)>,
+    while_conditions: Vec<usize>,
 }
 
 /// Per-body state: the locals table and the sema defs bound to them.
@@ -1213,8 +1215,8 @@ impl<'t> Lower<'t> {
                 Some(v) => Some(Box::new(self.expr(b, v)?)),
                 None => None,
             }),
-            E::Break { label, value: None } => return Ok(self.spec_jump(label, true)),
-            E::Continue { label } => return Ok(self.spec_jump(label, false)),
+            E::Break { label, value: None } => return self.spec_jump(e.span, label, true),
+            E::Continue { label } => return self.spec_jump(e.span, label, false),
             _ => return refuse(e.span, "this expression"),
         };
         Ok(Expr { ty, kind })
