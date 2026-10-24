@@ -37,7 +37,7 @@ function options(args) {
     }
   }
   if (!result.arms.length) result.arms = names.map((name, i) => ({ name, binary: resolve(result.binDir, binaries[i]) }));
-  if (!result.inputs.length) throw new Error('supply --input FILE or --inputs LIST');
+  if (!result.inputs.length) result.inputs = readFileSync(resolve(here, 'raw/generated/parity-inputs.txt'), 'utf8').split('\n').filter(Boolean).map(path => resolve(path));
   if (!result.arms.some(arm => arm.name === 'b-simdutf')) throw new Error('baseline must be named b-simdutf');
   if (new Set(result.arms.map(a => a.name)).size !== result.arms.length) throw new Error('duplicate arm names');
   result.inputs = [...new Set(result.inputs)];
@@ -91,6 +91,8 @@ function main() {
         try {
           const measurement = JSON.parse(child.stdout);
           if (measurement.arm !== arm.name || measurement.file !== file || measurement.iters !== config.iters
+              || !Number.isSafeInteger(measurement.batch) || measurement.batch < 1 || measurement.batch > 2 ** 20
+              || !Number.isInteger(Math.log2(measurement.batch))
               || !Number.isSafeInteger(measurement.bytes) || measurement.bytes < 0
               || !Number.isSafeInteger(measurement.bytes_consumed) || measurement.bytes_consumed < 0
               || measurement.bytes_consumed > measurement.bytes || typeof measurement.valid !== 'boolean'

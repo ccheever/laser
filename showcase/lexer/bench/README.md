@@ -34,6 +34,7 @@ Benchmarks use them: any refusal makes the whole result the refusal list, so
 [observed] The helper crate has opt-in validation commands (not CI gates):
 
 ```sh
+export RUSTFLAGS="-C target-cpu=native"
 cargo test --manifest-path showcase/lexer/common/Cargo.toml --release -- --nocapture
 cargo test --manifest-path showcase/lexer/common/Cargo.toml --release threshold_random_millions -- --ignored --nocapture
 cargo test --manifest-path showcase/lexer/common/Cargo.toml --release corpus_aggregate -- --ignored --nocapture
@@ -63,10 +64,14 @@ node --test showcase/lexer/bench/driver.test.mjs
 [observed] Every arm's binary supports `--project FILE`, `--spans FILE`, and
 `--bench FILE --iters N [--warmup W]`. Warmup defaults to 5; N must be
 positive and W may be zero. The benchmark JSON has exactly the fields in the
-phase-2 harness API, with no extra fields. `ns_median` averages the two middle
+phase-2 harness API, plus `batch` (calls per timed sample). `ns_median` averages the two middle
 samples for even N; `ns_p90` is nearest-rank (ceil(0.9*N)). All buffer setup,
 input validation, warmup, sample storage, sorting and output are outside the
-measured call. Per-call clock/black-box overhead remains in the measurement.
+measured batches. Calibration selects the first power-of-two batch reaching
+200 µs, capped at 1,048,576 calls. Each sample's elapsed nanoseconds are divided
+by `batch`; the input pointer and result are black-boxed on every call.
+Loop/black-box overhead remains; clock overhead is amortized across the batch.
+Source: `../common/src/harness.rs`.
 
 [observed] `--spans` begins `ntok N nref R consumed B`, followed by numeric
 `kind start end line col` or `ref id line col` records. On refusal it prints
@@ -93,8 +98,8 @@ modifying it:
 
 ```sh
 mkdir -p /tmp/lexer-ladder
-rustc --edition=2021 -O --crate-name exact_lexer --crate-type rlib ladder/02-lexer/rust/src/lib.rs --out-dir /tmp/lexer-ladder
-rustc --edition=2021 -O ladder/02-lexer/rust/src/main.rs --extern exact_lexer=/tmp/lexer-ladder/libexact_lexer.rlib -o /tmp/lexer-ladder/exact_lexer
+rustc --edition=2021 -O -C target-cpu=native --crate-name exact_lexer --crate-type rlib ladder/02-lexer/rust/src/lib.rs --out-dir /tmp/lexer-ladder
+rustc --edition=2021 -O -C target-cpu=native ladder/02-lexer/rust/src/main.rs --extern exact_lexer=/tmp/lexer-ladder/libexact_lexer.rlib -o /tmp/lexer-ladder/exact_lexer
 ```
 
 [observed] The timing driver accepts binary and input paths independently of
@@ -124,3 +129,11 @@ reported as failures. The driver reads only the explicitly named inputs.
 
 [inferred] Smoke timings from the lane machine are unofficial. The
 orchestrator's quiet benchmark machine supplies the performance evidence.
+
+[observed] Rust builds for common, arm (a), and arm (c)'s drivers use
+`export RUSTFLAGS="-C target-cpu=native"` for every Cargo command above;
+release also uses Cargo's `-C opt-level=3` (arm (c) adds `-C debuginfo=1`).
+Arm (c)'s measured C objects use
+`clang -std=c11 -O0|-O3 -ffp-contract=off -mcpu=native -g -w
+-fno-strict-aliasing -DLSR_COUNT_ALLOC -c`, with only optimization varying.
+Source: `../arm-c/build.rs`. Arm (b)'s flags are coordinated by its owner.
