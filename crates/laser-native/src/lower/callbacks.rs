@@ -3,7 +3,7 @@
 //! @ref LLP 0007#specification-follow-up--2026-10-24 — P63 pins known callback measures across Pilot, C and Rust
 use super::*;
 
-pub(super) fn scalar_callback(ty: &STy) -> bool {
+pub(super) fn scalar_callback(ty: &STy, tables: &Tables) -> bool {
     match ty {
         STy::Fn {
             is_async: false,
@@ -20,7 +20,8 @@ pub(super) fn scalar_callback(ty: &STy) -> bool {
                 )
             };
             params.iter().all(scalar)
-                && scalar(ret)
+                && (scalar(ret)
+                    || matches!(ret.as_ref(), STy::Adt { def, .. } if tables.def(*def).name == "Ordering"))
                 && !param_modes.contains(&ParamMode::Inout)
                 && uses.as_ref().is_none_or(|uses| uses.is_empty())
         }
@@ -65,7 +66,7 @@ impl Lower<'_> {
                 span: callee.span,
                 what: "an unresolved callback type".into(),
             })?;
-        if !scalar_callback(&source) {
+        if !scalar_callback(&source, self.tables) {
             return refuse(
                 callee.span,
                 "a callback outside the synchronous scalar native ABI",

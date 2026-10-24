@@ -78,6 +78,13 @@ trap with a code.
   literal beside an `i64` is being made to take the `i64` type
   (LLP 0008 rung 0, change B1); until that lands, write `n >> 56 as i64`
   or give the literal a typed `let`.
+- Every integer kind has `T.parse(s: string) -> Option<T>` and
+  `n.to_string() -> string`: `u64.parse("18446744073709551615")` succeeds.
+  Parsing accepts ASCII decimal digits, with a leading `-` only for signed
+  kinds. Empty text, `+`, whitespace, separators, leading zeros, `-0`, and
+  out-of-range numbers return `None`. Formatting produces the same canonical
+  decimal spelling. Native parsing allocates nothing; formatting allocates
+  only the returned string. `string.parse_i53()` retains its older behavior.
 - `i as i64` from a loop index is fine: `i53` widens without failure.
 
 ## Collections, bytes, strings
@@ -87,7 +94,8 @@ trap with a code.
   slice parameter type; a `List<T>` argument converts to it.
 - `bytes` is an immutable byte string; `b"..."` is a literal.
   `s.bytes()` gives a string's bytes; `.to_list()` turns bytes into a
-  `List<u8>`; `bytes.from_list(xs)` goes back. `bytes` and `[]u8` iterate
+  `List<u8>`; `xs.to_bytes()` and `bytes.from_list(xs)` go back.
+  Both return an independent byte string; native may transfer a dead list. `bytes` and `[]u8` iterate
   directly in byte order, yielding `u8`: `for b in s.bytes() { ... }`.
   `s.view() -> []u8 @self` reads the string's UTF-8 bytes without a byte/list
   copy: `for b in s.view() { ... }`. It follows `bytes.view()`'s second-class
@@ -158,6 +166,19 @@ test "handwritten bytes and roundtrip" {
 on failure. Tests may use `Caps.fake()` for fake capabilities (`caps.net`,
 `caps.console`, `caps.clock`) and `await yield_now()` to let tasks run.
 
+The ordinary List operations run on Pilot and both native emitters:
+`insert`, `remove`, `get`, `first`, `last`, `contains`, `index_of`, `sort`,
+`take`, `skip`, `zip`, `enumerate`, and the existing length, mutation, slice,
+and join operations. `insert` accepts the end index; `remove` requires an
+existing index and transfers that element. Invalid indices trap
+`E_INDEX_OUT_OF_RANGE`. Reads and copied lists remain independent.
+The callback methods `map`, `filter`, `any`, `all`, `fold`, `each`, `find`,
+and `sort_by` lower through the existing synchronous scalar function-item
+ABI (`sort_by` also accepts an `Ordering` result). Other callbacks, including
+closures, still receive `E_UNSUPPORTED`. Native `join` still requires string
+elements. Receiver and inout argument reservations retain their existing order;
+compute `let end = xs.len()` before `xs.insert(end, item)`.
+
 ## Programs and capabilities
 
 ```
@@ -192,6 +213,28 @@ test "arguments" {
 Each `Caps.fake()` starts with empty arguments; `set_for_test` is fake-only.
 Returned lists are independent snapshots. Flags after `--`, including
 `--ghost`, `--json` and `--help`, belong to the program.
+
+`caps.fs.read_dir(path)` accepts absolute paths and paths relative to the
+process working directory captured when the program's Caps are created.
+`"."` and `""` name that directory; `"fixtures/public"` names its descendant.
+The relative spelling chooses the root at acquisition, with the same authority
+as an absolute spelling. Reads through the returned Dir remain contained:
+`..` cannot climb above its opened root and symlinks cannot reach outside it.
+Native roots retain P45's descriptor walk and never reopen a checked path.
+Fake Caps use an isolated filesystem rooted at `/`, so relative fake paths
+resolve there rather than accessing the host working directory.
+
+Native tests support `Caps.fake()`, console `print`/`output`, env `set`/`get`,
+args `set_for_test`/`list`, fs `seed`/`read_dir`/`write_dir`, and fake directory
+`read`, `write`, `create`, `remove`, `sub`, `read_only`, and `list`.
+Handles from one Caps share fake state; separate Caps remain isolated.
+Output and collection reads return snapshots. Fake metadata (whose result
+is frozen), lexical `uses`/`provide`, asynchronous capabilities, and other
+unlowered constructs receive
+`E_UNSUPPORTED` at their specific construct. Native tests never substitute
+host access for a fake. Host mutation and additional host directory operations
+remain outside the native subset. Host console output streams to stdout;
+native capture through `console.output()` is supported for fakes.
 
 Native string templates support string, integer, float, bool and unit holes,
 evaluating and formatting each hole once from left to right. Other Display

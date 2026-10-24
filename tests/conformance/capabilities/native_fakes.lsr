@@ -1,0 +1,60 @@
+//! mode: test
+//! expect: ok
+//! note: Fake console, env, args and filesystem state share handles and isolate Caps roots.
+
+fn say(console: Console) { console.print("a\0é") }
+test "fake capabilities share state and stay isolated" {
+  let caps = Caps.fake()
+  let other = Caps.fake()
+  let console = caps.console
+  say(console)
+  console.print("")
+  let before = console.output()
+  console.print("tail")
+  assert before == ["a\0é", ""]
+  assert caps.console.output() == ["a\0é", "", "tail"]
+  assert other.console.output().is_empty()
+  assert caps.env.get("PATH").is_none()
+  assert caps.env.get("MODE").is_none()
+  caps.env.set("MODE", "test")
+  assert caps.env.get("MODE") == Some("test")
+  caps.env.set("MODE", "changed")
+  assert caps.env.get("MODE") == Some("changed")
+  assert other.env.get("MODE").is_none()
+  caps.args.set_for_test(["a", "b"])
+  assert caps.args.list() == ["a", "b"]
+  assert other.args.list().is_empty()
+  caps.fs.seed("/base/sub/input", b"data")
+  assert caps.fs.read_dir("base").unwrap().read("sub/input").unwrap() == b"data"
+  assert caps.fs.read_dir("").unwrap().read("base/sub/input").unwrap() == b"data"
+  assert caps.fs.read_dir(".").unwrap().read("base/sub/input").unwrap() == b"data"
+  assert other.fs.read_dir("/base").err() == Some(FsError.NotFound)
+  let root = caps.fs.write_dir("/base").unwrap()
+  let sub = root.sub("sub").unwrap()
+  assert sub.read("../sub/input") == Err(FsError.Escapes)
+  assert root.read("sub/../../escape") == Err(FsError.Escapes)
+  assert root.read("/base/sub/input") == Err(FsError.Escapes)
+  assert root.read_only().write("new", b"x") == Err(FsError.Denied)
+  assert root.list().unwrap() == ["sub"]
+  assert root.create("new").is_ok()
+  assert root.create("new") == Err(FsError.Exists)
+  assert root.list().unwrap() == ["new", "sub"]
+  assert root.write("new", b"changed").is_ok()
+  assert root.read("new").unwrap() == b"changed"
+  assert root.remove("new").is_ok()
+  assert root.read("new") == Err(FsError.NotFound)
+  assert root.read("missing/child") == Err(FsError.NotFound)
+  assert root.read("sub/input/child") == Err(FsError.NotADirectory)
+  assert root.remove("sub") == Err(FsError.Denied)
+  assert root.remove("sub/input").is_ok()
+  assert root.remove("sub").is_ok()
+  assert sub.list().unwrap().is_empty()
+  assert caps.fs.write_dir("/").unwrap().remove("base").is_ok()
+  assert sub.list().err() == Some(FsError.NotFound)
+  let detached = {
+    let temporary = Caps.fake()
+    temporary.fs.seed("/kept", b"alive")
+    temporary.fs.read_dir("/").unwrap()
+  }
+  assert detached.read("kept").unwrap() == b"alive"
+}

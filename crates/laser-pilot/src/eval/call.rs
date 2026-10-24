@@ -473,7 +473,7 @@ impl Evaluator<'_> {
                 return self.newtype_call(owner, method, &values);
             }
             let mut values = values;
-            if builtin == "int.try_from" {
+            if matches!(builtin.as_str(), "int.try_from" | "int.parse") {
                 let kind = name
                     .split('.')
                     .next()

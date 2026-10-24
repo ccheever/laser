@@ -505,7 +505,7 @@ impl Builder<'_> {
             .get(&parent)
             .cloned()
             .unwrap_or_default();
-        if owner == "Handle<Scope>" || intrinsic == "instance.spawn" {
+        if owner == "Handle<Scope>" || owner == "List<u8>" || intrinsic == "instance.spawn" {
             generics.clear();
         }
         generics.extend(self.generics(d, gs));
@@ -515,7 +515,10 @@ impl Builder<'_> {
             .collect();
         let st = if owner.is_empty() {
             Ty::Error
-        } else if owner == "Handle<Scope>" || owner == "Frozen<List<T>>" || owner.starts_with("[]")
+        } else if owner == "Handle<Scope>"
+            || owner == "List<u8>"
+            || owner == "Frozen<List<T>>"
+            || owner.starts_with("[]")
         {
             self.ty(owner, &vars, &Ty::SelfTy)
         } else {

@@ -1726,3 +1726,54 @@ including argv in host-main mode. Both rung-5 native binaries match all
 Lean proof runner's ten-second module budget; the final whole-workspace
 run passes that regression without modifying the proof runner or semantics.
 The final compiler reproduces both measured generated-C sources exactly.
+
+
+## Build 9 author frictions — 2026-10-24
+
+[confirmed] ccheever, 2026-10-24: assigned LLP 0008 Build 9 from the
+second rung-5 re-run author's [diary](../ladder/05-btree/rerun/laser/DIARY.md),
+covering relative filesystem roots, List native gaps, byte-list conversion,
+strict integer parsing/formatting, and native test fakes. Inout argument
+reservation semantics are explicitly excluded. Build 8 reserves P67.
+[inferred] P68–P72 are Codex's implemented choices, pending human ratification.
+
+| Decision | Policy |
+|---|---|
+| P68 | [inferred] Capture the process working directory when host Caps are created. Resolve a relative fs.read_dir root against that snapshot (`.` and empty text select it); absolute roots retain acquisition behavior. This grants no new authority: Fs already opens explicit absolute roots, and the resolved root still narrows to a Dir. P45's native descriptor walk, lexical upward-traversal refusal and symlink containment govern subsequent reads. Fake Caps retain an isolated `/` root, never the host cwd. |
+| P69 | [inferred] Lower the remaining List operation names: insert, remove, get, first, contains, index_of, sort, take, skip, zip, enumerate, map, filter, any, all, fold, each, find and sort_by. Insert allows len; remove requires an existing element, transfers it and shifts survivors; out-of-bounds operations retain Pilot's E_INDEX_OUT_OF_RANGE. Reads clone and derived lists copy their elements. Callback methods dispatch through P63's closed synchronous scalar function-item ABI, extended to an Ordering return for sort_by; unsupported callback forms and object-reserved callback receivers receive precise refusals. Stable sort_by keeps Pilot's comparison order. Existing native shape/callback boundaries and join's string-element limit remain. Receiver evaluation, reservations and later argument conflicts are unchanged. |
+| P70 | [inferred] Add List<u8>.to_bytes alongside bytes.from_list, with alloc effect and independent immutable result. Pilot copies the elements. Native shares BytesFromList lowering, including P54/P64's last-access transfer for a dead whole owned local; live sources and retained loans still copy. Other List element types do not gain to_bytes. |
+| P71 | [inferred] Every integer kind exposes T.parse(string) -> Option<T>. Accept only ASCII decimal with optional minus for signed kinds; reject plus, whitespace, leading zeros, -0, separators, non-ASCII digits and range overflow, matching rung 5's canonical integer grammar. Native parsing scans without scratch allocation; formatting uses the existing every-kind to_string and allocates only its result. string.parse_i53 retains its prior permissive behavior. |
+| P72 | [inferred] Caps, Console, Env, Fs and Args share explicit per-Caps owned state in native code (reference counted in C and Rust), including the cwd snapshot. Native tests create isolated fake roots and lower console print/output, env set/get, args setters/readers, fs seed/root acquisition, and fake directory read/write/create/remove/sub/read_only/list. Fakes never fall through to host operations. Unsupported fake metadata/frozen inspection, lexical uses/provide, async authority and other constructs retain construct-specific E_UNSUPPORTED. Host console output continues streaming without retaining a capture; native console.output supports fakes only. Host mutation and extra host directory operations remain refused. Returned output, lists and bytes are independent snapshots. |
+
+[observed] The prelude/native-lowering audit found the P69 method names
+missing; existing length, empty, push/pop, clear/extend/reverse, last, slice
+and string join paths were already lowered. Integer method generation already
+supplied every kind's to_string; only parse and List<u8>.to_bytes were missing.
+The conformance fixtures `numeric/integer_parse`, `collections/build9_lists`,
+and `capabilities/native_fakes` join the Pilot/C/Rust lockstep runner.
+`tests/native/build9_list_traps.lsr` retains bounds and reservation traps;
+`build9_fake_metadata_unsupported.lsr` pins the specific frozen-result refusal.
+Native Build 9 regressions cover cwd snapshot use after a process cwd change,
+relative `fixtures/public`, symlink and `..` escapes, C allocation counts,
+and ASan/UBSan for all new supported C fixtures.
+
+[observed] The new parse methods and byte-list conversion register 21 builtin
+definitions, including integer method instantiations and their parameters.
+Two retention goldens expose the subsequent Node DefId: 898→919 and 899→920.
+Only those identifiers are corrected; object identities, counts, cycles,
+statuses and outputs remain identical.
+
+[observed] Final validation passes: `cargo build --workspace`,
+`cargo test --workspace --no-fail-fast` with two test threads (733 passed,
+one existing ignored performance test), and `python3 ref-check`. The new
+supported C fixtures pass ASan and UBSan, including cwd changes, containment,
+fake-state lifetimes, missing ancestors, bounds and reservation traps.
+The unchanged re-run `kvstore` package passes all eight of its own tests on
+Pilot, native C and native Rust. The lexer and parser now also run their
+fake-capability entry tests natively (27 and 44 non-trace tests respectively);
+their benchmark tracing remains explicitly unsupported. Maintained source
+files changed here stay below 1,500 lines (largest: native `lower.rs`, 1,427).
+
+[observed] Node 24.18.0 `npm run check` (`node scripts/check.mjs`) passes
+in 57.30 seconds. Its temporary Git index and object directory include every
+new path without modifying the shared Git index. No commit is made by this lane.

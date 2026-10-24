@@ -117,6 +117,9 @@ pub fn invoke(
     if name.starts_with("view.") {
         return views::invoke(name, args);
     }
+    if name == "list.to_bytes" {
+        return text::invoke("bytes.from_list", args);
+    }
     if name.starts_with("list.")
         || name.starts_with("map.")
         || name.starts_with("set.")

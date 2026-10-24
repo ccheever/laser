@@ -66,6 +66,30 @@ pub fn intrinsic(name: &str, args: &[Value]) -> RuntimeResult<Value> {
         return Err(Trap::type_error("integer receiver"));
     };
     let (kind, a) = (*kind, *a);
+    // @ref LLP 0007#build-9-author-frictions--2026-10-24 — P71: strict decimal without scratch allocation
+    if name == "parse" {
+        let text = args
+            .get(1)
+            .ok_or_else(|| Trap::type_error("parse string"))?
+            .as_str()?;
+        let digits = text
+            .strip_prefix('-')
+            .filter(|_| kind.is_signed())
+            .unwrap_or(text);
+        let canonical = text != "-0"
+            && !digits.is_empty()
+            && (digits.len() == 1 || !digits.starts_with('0'))
+            && digits.bytes().all(|b| b.is_ascii_digit());
+        return Ok(if canonical {
+            text.parse::<i128>()
+                .ok()
+                .and_then(|n| checked(kind, n).ok())
+                .map(Value::some)
+                .unwrap_or_else(Value::none)
+        } else {
+            Value::none()
+        });
+    }
     if name == "try_from" {
         let value = match args.get(1).unwrap_or(&args[0]) {
             // @ref LLP 0007#exact-float-to-integer-conversion--2026-10-23 — P62

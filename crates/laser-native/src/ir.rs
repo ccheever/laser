@@ -29,8 +29,8 @@ pub enum Ty {
     Object(usize),
     /// The prelude's `Utf8Error.InvalidAt { offset }`.
     Utf8Error,
-    /// The capability record `main` receives, and its console; both carry no
-    /// data natively because the host supplies the authority.
+    /// Opaque handles sharing per-Caps state: host authority from main, or
+    /// an isolated fake root created by a test.
     Caps,
     Console,
     Env,
@@ -45,18 +45,7 @@ impl Ty {
     pub fn is_scalar(&self) -> bool {
         matches!(
             self,
-            Ty::Unit
-                | Ty::Bool
-                | Ty::Int(_)
-                | Ty::F64
-                | Ty::View(_)
-                | Ty::Utf8Error
-                | Ty::Never
-                | Ty::Caps
-                | Ty::Console
-                | Ty::Env
-                | Ty::Args
-                | Ty::Fs
+            Ty::Unit | Ty::Bool | Ty::Int(_) | Ty::F64 | Ty::View(_) | Ty::Utf8Error | Ty::Never
         )
     }
 }
@@ -405,6 +394,18 @@ pub enum Builtin {
     ListJoin,
     ListLast,
     ListPop,
+    ListInsert,
+    ListRemove,
+    ListGet,
+    ListFirst,
+    ListContains,
+    ListIndexOf,
+    ListSort,
+    ListTake,
+    ListSkip,
+    ListZip,
+    ListEnumerate,
+    ListCallback(ListCallback, usize),
     /// (list: ref, start: size, end: size) -> owned copy of start..end
     ListSlice,
     /// (list or view: ref) -> size
@@ -428,12 +429,25 @@ pub enum Builtin {
     Clone,
     /// (console, text: ref)
     Print,
+    CapsFake,
+    ConsoleOutput,
+    EnvSet,
+    ArgsSet,
+    FsSeed,
+    FsWriteDir,
+    DirWrite,
+    DirCreate,
+    DirRemove,
+    DirSub,
+    DirReadOnly,
+    DirList,
     EnvGet,
     ArgsList,
     FsReadDir,
     DirRead,
     /// (integer) -> decimal string
     IntToString,
+    IntParse(IntKind),
     FloatToString,
     FloatIsNan,
     NumberFromInt,
@@ -546,4 +560,16 @@ impl IntOp {
             IntOp::CheckedAdd | IntOp::CheckedSub | IntOp::CheckedMul | IntOp::CheckedDiv
         )
     }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ListCallback {
+    Map,
+    Filter,
+    Any,
+    All,
+    Fold,
+    Each,
+    Find,
+    SortBy,
 }

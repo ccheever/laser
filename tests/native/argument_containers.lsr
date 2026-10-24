@@ -1,4 +1,3 @@
-// Native: E_UNSUPPORTED host capabilities in a native test binary
 // Pilot: passed
 // Main exercises argv authority through every value container.
 value type App = { caps: Caps, args: Args }

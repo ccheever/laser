@@ -613,7 +613,9 @@ impl Cursor {
 // @ref LLP 0001.002#6-numeric-semantics
 
 impl i53 {
-  /// Floats truncate toward zero; non-finite inputs or out-of-range results return None.
+  /// Strict ASCII decimal; no plus, leading zeros, negative zero, or overflow.
+  #[intrinsic("int.parse")] fn parse(s: string) -> Option<i53>
+  /// Finite integral floats in range succeed; other floats return None.
   #[intrinsic("int.try_from")] fn try_from<T>(value: T) -> Option<i53>
   #[intrinsic("int.wrapping_add")] fn wrapping_add(self, other: i53) -> i53
   #[intrinsic("int.wrapping_sub")] fn wrapping_sub(self, other: i53) -> i53
@@ -747,3 +749,7 @@ impl json {
 /// Records an explicit value observation (a `value` trace record) without
 /// advancing the scheduler.
 #[intrinsic("trace.value")] pub fn trace_value<T>(value: T) ! {io}
+
+impl List<u8> {
+  #[intrinsic("list.to_bytes")] fn to_bytes(self) -> bytes ! {alloc}
+}

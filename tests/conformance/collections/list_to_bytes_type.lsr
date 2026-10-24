@@ -1,0 +1,4 @@
+//! mode: check
+//! expect: error E_NO_METHOD
+//! note: to_bytes belongs only to List<u8>; other integer lists cannot silently narrow.
+fn wrong(xs: List<i53>) { let _ = xs.to_bytes() }

@@ -1,0 +1,7 @@
+// Native: E_UNSUPPORTED the frozen type Metadata
+// Pilot: passed
+test "metadata is a precise native refusal" {
+  let caps = Caps.fake()
+  caps.fs.seed("/file", b"a")
+  assert caps.fs.read_dir("/").unwrap().metadata("file").unwrap().size == 1
+}

@@ -13,6 +13,7 @@ const RUNTIME: &str = include_str!("runtime.rs");
 pub fn emit(p: &Program, main: bool) -> String {
     let mut out = String::from(RUNTIME);
     out.push_str(include_str!("runtime_host.rs"));
+    out.push_str(include_str!("runtime_caps.rs"));
     out.push_str(include_str!("runtime_json.rs"));
     // Records are tuple structs: the IR addresses fields by position.
     for r in &p.records {
@@ -127,7 +128,11 @@ pub fn emit(p: &Program, main: bool) -> String {
     out.push_str("];\n");
     match p.main.filter(|_| main) {
         Some(f) => {
-            let _ = writeln!(out, "fn main() {{ f_{}(()); }}", p.functions[f].name);
+            let _ = writeln!(
+                out,
+                "fn main() {{ f_{}(&caps::new(true)); }}",
+                p.functions[f].name
+            );
         }
         None => out.push_str("fn main() { rt::main(TESTS) }\n"),
     }
@@ -136,12 +141,13 @@ pub fn emit(p: &Program, main: bool) -> String {
 
 fn ty(p: &Program, t: &Ty) -> String {
     match t {
-        Ty::Unit | Ty::Never | Ty::Caps | Ty::Args | Ty::Console | Ty::Env | Ty::Fs => "()".into(),
+        Ty::Unit | Ty::Never => "()".into(),
+        Ty::Caps | Ty::Args | Ty::Console | Ty::Env | Ty::Fs => "caps::Caps".into(),
         Ty::Bool => "bool".into(),
         Ty::Int(k) => int(*k).into(),
         Ty::F64 => "f64".into(),
         Ty::Str => "String".into(),
-        Ty::Dir => "host::Dir".into(),
+        Ty::Dir => "caps::Dir".into(),
         Ty::Bytes => "Vec<u8>".into(),
         Ty::List(t) => format!("Vec<{}>", ty(p, t)),
         Ty::View(t) => format!("&[{}]", ty(p, t)),
@@ -213,8 +219,13 @@ impl Emitter<'_> {
     fn stmt(&mut self, stmt: &Stmt) -> String {
         match stmt {
             Stmt::Let(Pat::Bind(l), init) => format!(
-                "let mut {}: {} = {};",
+                "let mut {}: {}{} = {};",
                 name(self.locals, *l),
+                match self.locals[*l].hold {
+                    Hold::Owned => "",
+                    Hold::Ref => "&",
+                    Hold::MutRef => "&mut ",
+                },
                 ty(self.p, &self.locals[*l].ty),
                 self.expr(init)
             ),
@@ -646,6 +657,71 @@ impl Emitter<'_> {
             Builtin::ListReverse => format!("({}).reverse()", a[0]),
             Builtin::ListEmpty => format!("<{}>::new()", ty(self.p, result)),
             Builtin::ListLast => format!("({}).last().cloned()", a[0]),
+            Builtin::ListCallback(method, index) => {
+                use ListCallback::*;
+                let f = &self.p.functions[index].name;
+                let xs = &a[0];
+                match method {
+                    Map => format!(
+                        "({xs}).iter().copied().map(f_{f}).collect::<{}>()",
+                        ty(self.p, result)
+                    ),
+                    Filter => format!(
+                        "({xs}).iter().copied().filter(|x| f_{f}(*x)).collect::<{}>()",
+                        ty(self.p, result)
+                    ),
+                    Any => format!("({xs}).iter().copied().any(f_{f})"),
+                    All => format!("({xs}).iter().copied().all(f_{f})"),
+                    Fold => format!("({xs}).iter().copied().fold({}, f_{f})", a[1]),
+                    Each => format!("{{ for x in ({xs}).iter() {{ f_{f}(*x); }} }}"),
+                    Find => format!("({xs}).iter().copied().find(|x| f_{f}(*x))"),
+                    SortBy => format!(
+                        "{{ let xs = {xs}; for i in 1..xs.len() {{ let mut j=i; while j>0 {{ if !matches!(f_{f}(xs[j-1], xs[j]), E_prelude_Ordering::Greater) {{ break; }} xs.swap(j-1,j); j-=1; }} }} }}"
+                    ),
+                }
+            }
+            Builtin::ListInsert => format!(
+                "{{ let xs = {}; let i = {} as usize; let x = {}; if i > xs.len() {{ rt::trap(\"E_INDEX_OUT_OF_RANGE\", \"collection index outside bounds\"); }} xs.insert(i, x); }}",
+                a[0], a[1], a[2]
+            ),
+            Builtin::ListRemove => format!(
+                "{{ let xs = {}; let i = {} as usize; if i >= xs.len() {{ rt::trap(\"E_INDEX_OUT_OF_RANGE\", \"collection index outside bounds\"); }} xs.remove(i) }}",
+                a[0], a[1]
+            ),
+            Builtin::ListGet => format!("({}).get({} as usize).cloned()", a[0], a[1]),
+            Builtin::ListFirst => format!("({}).first().cloned()", a[0]),
+            Builtin::ListContains => format!("({}).contains({})", a[0], a[1]),
+            Builtin::ListIndexOf => format!(
+                "({}).iter().position(|x| x == {}).map(|i| i as u64)",
+                a[0], a[1]
+            ),
+            Builtin::ListSort => format!(
+                "({}).sort_by(|x, y| x.partial_cmp(y).unwrap_or_else(|| rt::trap(\"E_TYPE_MISMATCH\", \"unordered values\")))",
+                a[0]
+            ),
+            Builtin::ListTake => format!(
+                "({}).iter().take({} as usize).cloned().collect::<{}>()",
+                a[0],
+                a[1],
+                ty(self.p, result)
+            ),
+            Builtin::ListSkip => format!(
+                "({}).iter().skip({} as usize).cloned().collect::<{}>()",
+                a[0],
+                a[1],
+                ty(self.p, result)
+            ),
+            Builtin::ListZip => format!(
+                "({}).iter().cloned().zip(({}).iter().cloned()).collect::<{}>()",
+                a[0],
+                a[1],
+                ty(self.p, result)
+            ),
+            Builtin::ListEnumerate => format!(
+                "({}).iter().cloned().enumerate().map(|(i, x)| (i as u64, x)).collect::<{}>()",
+                a[0],
+                ty(self.p, result)
+            ),
             Builtin::ListPop => format!("({}).pop()", a[0]),
             Builtin::ListPush => format!("({}).push({})", a[0], a[1]),
             Builtin::ByteExtend => format!("({}).extend_from_slice({})", a[0], a[1]),
@@ -671,14 +747,31 @@ impl Emitter<'_> {
             Builtin::IsNone => format!("({}).is_none()", a[0]),
             Builtin::IsSome => format!("({}).is_some()", a[0]),
             Builtin::Clone => format!("({}).clone()", a[0]),
-            Builtin::ArgsList => format!(
-                "{{ let _ = {}; std::env::args_os().skip(1).map(|s| s.into_string().unwrap_or_else(|_| rt::trap(\"E_CONVERSION_FAILED\", \"argument is not UTF-8\"))).collect::<Vec<String>>() }}",
-                a[0]
+            Builtin::CapsFake => "caps::new(false)".into(),
+            Builtin::ArgsList => format!("caps::args({})", a[0]),
+            Builtin::ArgsSet => format!("caps::args_set({}, {})", a[0], a[1]),
+            Builtin::ConsoleOutput => format!("caps::output({})", a[0]),
+            Builtin::EnvGet => format!("caps::env_get({}, {})", a[0], a[1]),
+            Builtin::EnvSet => format!("caps::env_set({}, {}, {})", a[0], a[1], a[2]),
+            Builtin::FsSeed => format!("caps::seed({}, {}, {})", a[0], a[1], a[2]),
+            Builtin::FsReadDir | Builtin::FsWriteDir => format!(
+                "caps::read_dir({}, {}, {})",
+                a[0],
+                a[1],
+                op == Builtin::FsWriteDir
             ),
-            Builtin::EnvGet => format!("{{ let _ = {}; std::env::var({}).ok() }}", a[0], a[1]),
-            Builtin::FsReadDir => format!("{{ let _ = {}; host::read_dir({}) }}", a[0], a[1]),
-            Builtin::DirRead => format!("host::read({}, {})", a[0], a[1]),
-            Builtin::Print => format!("{{ let _ = {}; rt::print({}) }}", a[0], a[1]),
+            Builtin::DirRead => format!("caps::read({}, {})", a[0], a[1]),
+            Builtin::DirWrite => format!("caps::change({}, {}, Some({}), 0)", a[0], a[1], a[2]),
+            Builtin::DirCreate | Builtin::DirRemove => format!(
+                "caps::change({}, {}, None, {})",
+                a[0],
+                a[1],
+                if op == Builtin::DirCreate { 1 } else { 2 }
+            ),
+            Builtin::DirSub => format!("caps::sub({}, {})", a[0], a[1]),
+            Builtin::DirList => format!("caps::list({})", a[0]),
+            Builtin::DirReadOnly => format!("caps::read_only({})", a[0]),
+            Builtin::Print => format!("caps::print({}, {})", a[0], a[1]),
             Builtin::NumberFromInt => format!("R_prelude_Number(({}).to_string())", a[0]),
             Builtin::NumberToFloat => format!("json::number_float(&({}).0)", a[0]),
             Builtin::JsonPrint => format!("json::print({}, {})", a[0], a[1]),
@@ -697,6 +790,10 @@ impl Emitter<'_> {
                 "{{ let mut text = {}; text.push_str({}); text }}",
                 a[0], a[1]
             ),
+            Builtin::IntParse(k) => {
+                let (lo, hi) = k.range();
+                format!("parse_int({}, {lo}, {hi}).map(|n| n as {})", a[0], int(k))
+            }
             Builtin::IntTryFrom(k) => {
                 if args[0].ty == Ty::F64 {
                     format!("rt::k_{}::try_from_float({})", k.name(), a[0])

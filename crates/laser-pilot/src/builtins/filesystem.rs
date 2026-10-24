@@ -94,18 +94,24 @@ pub(super) fn invoke(
             return Ok(Value::Unit);
         }
         let result = if host {
-            // A root must be explicit; never silently resolve it against process cwd.
-            if !Path::new(path).is_absolute() {
-                Err(error(3))
+            // @ref LLP 0007#build-9-author-frictions--2026-10-24 — P68: root acquisition uses the Caps snapshot
+            let path = if Path::new(path).is_absolute() {
+                Some(PathBuf::from(path))
             } else {
-                std::fs::canonicalize(path).map_err(io_error).and_then(|p| {
+                world.caps[cap.set]
+                    .cwd
+                    .as_ref()
+                    .map(|cwd| cwd.join(if path.is_empty() { "." } else { path }))
+            };
+            path.ok_or_else(|| io_error(std::io::Error::other("working directory unavailable")))
+                .and_then(|path| std::fs::canonicalize(path).map_err(io_error))
+                .and_then(|p| {
                     if p.is_dir() {
                         Ok(p.to_string_lossy().into_owned())
                     } else {
                         Err(error(4))
                     }
                 })
-            }
         } else {
             absolute_fake(path).and_then(|p| match world.caps[cap.set].files.get(&p) {
                 Some(None) => Ok(p),
@@ -362,10 +368,41 @@ mod tests {
         let _cleanup = Cleanup(root.clone());
         let mut world = World::default();
         world.fresh_caps(true);
+        assert_eq!(world.caps[0].cwd, std::env::current_dir().ok());
         let cap = Value::Cap(CapRef {
             set: 0,
             kind: CapKind::Fs,
         });
+        for path in [".", "", "src"] {
+            let root = invoke(
+                &mut world,
+                0,
+                "fs.read_dir",
+                &[cap.clone(), Value::string(path)],
+            )
+            .unwrap();
+            let Value::Enum {
+                variant: 0,
+                payload,
+                ..
+            } = root
+            else {
+                panic!("relative root {path}: {root:?}")
+            };
+            let leaf = if path == "src" {
+                "lib.rs"
+            } else {
+                "Cargo.toml"
+            };
+            let read = invoke(
+                &mut world,
+                0,
+                "dir.read",
+                &[payload[0].clone(), Value::string(leaf)],
+            )
+            .unwrap();
+            assert!(!read.is_err(), "relative root {path}: {read:?}");
+        }
         let result = invoke(
             &mut world,
             0,

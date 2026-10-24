@@ -1,0 +1,22 @@
+object type Rows = { xs: List<string> }
+test "remove rejects the end" { let mut xs = ["a"]
+  xs.remove(1)
+}
+test "insert rejects past end" { let mut xs: List<u8> = []
+  xs.insert(1, 2)
+}
+test "remove rejects empty" { let mut xs: List<string> = []
+  xs.remove(0)
+}
+test "remove retains the receiver reservation" {
+  let r = Rows { xs: ["a"] }
+  r.xs.remove(r.xs.len())
+}
+test "insert retains the receiver reservation" {
+  let r = Rows { xs: ["a"] }
+  r.xs.insert(r.xs.len(), "b")
+}
+test "remove during iteration traps" {
+  let r = Rows { xs: ["a", "b"] }
+  for x in r.xs { r.xs.remove(0) }
+}

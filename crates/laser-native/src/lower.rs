@@ -24,6 +24,7 @@ mod callbacks;
 mod calls;
 mod constants;
 mod control;
+mod list_callbacks;
 mod prelude;
 pub(super) mod reachable;
 mod specification;
@@ -77,7 +78,7 @@ pub(super) fn lower_with_host(
         }
     }
     // Names first, so record fields and enum payloads can refer to each other.
-    let mut shapes = cx.prelude_shapes(&["FsError", "Number", "Value"]);
+    let mut shapes = cx.prelude_shapes(&["FsError", "Number", "Value", "Ordering"]);
     for item in &items {
         let declared = match &item.kind {
             ast::ItemKind::Type(decl) => cx.declare_record(item, decl),
@@ -320,7 +321,7 @@ impl<'t> Lower<'t> {
             STy::Bytes => Ty::Bytes,
             STy::Unit => Ty::Unit,
             STy::Never => Ty::Never,
-            STy::Fn { .. } if callbacks::scalar_callback(t) => Ty::Int(IntKind::Size),
+            STy::Fn { .. } if callbacks::scalar_callback(t, self.tables) => Ty::Int(IntKind::Size),
             STy::Tuple(ts) if ts.is_empty() => Ty::Unit,
             STy::Tuple(ts) => {
                 Ty::Tuple(ts.iter().map(|t| self.ty(t, span)).collect::<R<Vec<_>>>()?)
@@ -409,6 +410,12 @@ impl<'t> Lower<'t> {
                 span: item.span,
                 what: "function without a checked signature".into(),
             })?;
+        if !sig.uses.is_empty() {
+            return refuse(
+                item.span,
+                "lexical capability uses (provide is not lowered natively)",
+            );
+        }
         if let Some(measure) = &decl.decreases {
             return refuse(measure.span, "function decreases clause");
         }
@@ -780,6 +787,7 @@ impl<'t> Lower<'t> {
                     };
                     stmts.push(ir::Stmt::Assign(place, value, old));
                 }
+                StmtKind::Provide { .. } => return refuse(stmt.span, "lexical capability provide"),
                 StmtKind::Assert { cond, .. } => stmts.push(ir::Stmt::Assert(self.expr(b, cond)?)),
                 _ => return refuse(stmt.span, "this statement"),
             }
@@ -1066,26 +1074,20 @@ impl<'t> Lower<'t> {
                     return refuse(e.span, "a function used as a value");
                 }
             }
+            E::Closure { .. } => {
+                return refuse(
+                    e.span,
+                    "a native closure (use a noncapturing scalar function item)",
+                );
+            }
             E::Field { base, name }
-                if name.name == "args" && self.node_ty(base.id, base.span)? == Ty::Caps =>
+                if matches!(name.name.as_str(), "args" | "console" | "env" | "fs")
+                    && self.node_ty(base.id, base.span)? == Ty::Caps =>
             {
                 let caps = self.expr(b, base)?;
                 ExprKind::Block(ir::Block {
                     stmts: vec![],
                     tail: Some(Box::new(caps)),
-                })
-            }
-            E::Field { base, name }
-                if matches!(name.name.as_str(), "console" | "env" | "fs")
-                    && self.node_ty(base.id, base.span)? == Ty::Caps =>
-            {
-                let caps = self.expr(b, base)?;
-                ExprKind::Block(ir::Block {
-                    stmts: vec![ir::Stmt::Expr(caps)],
-                    tail: Some(Box::new(Expr {
-                        ty: ty.clone(),
-                        kind: ExprKind::Unit,
-                    })),
                 })
             }
             E::Field { base, name } => {

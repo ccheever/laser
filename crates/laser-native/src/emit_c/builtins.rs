@@ -4,6 +4,9 @@ use super::*;
 impl Fx<'_> {
     pub(super) fn builtin(&mut self, op: Builtin, result: &Ty, args: &[Expr]) -> Op {
         let plain = |code: String| Op { code, temp: false };
+        if let Some(value) = self.list_builtin(op, result, args) {
+            return value;
+        }
         match op {
             Builtin::BytesGet => {
                 let bytes = self.expr(&args[0]).code;
@@ -244,57 +247,136 @@ impl Fx<'_> {
                 let init = self.types.clone_of(result, &x);
                 self.temp(result, &init)
             }
-            Builtin::ArgsList => {
-                let args = self.expr(&args[0]).code;
-                let r = self.temp(result, "{0}");
-                let push = format!("push_{}", self.types.fn_name(result));
-                let i = self.fresh("arg");
+            Builtin::CapsFake => self.temp(result, "lsr_caps_new(false, 0, NULL)"),
+            Builtin::ArgsSet => {
+                let cap = self.expr(&args[0]).code;
+                let xs = self.expr(&args[1]).code;
                 let _ = writeln!(
                     self.out,
-                    "for (int {i} = 0; {i} < ({args}).count; {i}++) {{ char *s = ({args}).values[{i}]; uint64_t n = strlen(s), bad; if (!lsr_utf8((uint8_t*)s, n, &bad)) lsr_trap(\"E_CONVERSION_FAILED\", \"argument is not UTF-8\"); lsr_buf b = {{ .ptr = (uint8_t*)s, .len = n }}; {push}(&{}, copy_buf(&b)); }}",
+                    "lsr_require_fake({cap}); lsr_entries_drop(({cap})->args); ({cap})->args=NULL; {{ lsr_entry **tail=&({cap})->args; for (uint64_t i=0; i<({xs})->len; i++) {{ lsr_entry *e=lsr_alloc(sizeof(*e)); *e=(lsr_entry){{.value=copy_buf(&({xs})->ptr[i])}}; *tail=e; tail=&e->next; }} }}"
+                );
+                plain("0".into())
+            }
+            Builtin::ArgsList | Builtin::ConsoleOutput => {
+                let cap = self.expr(&args[0]).code;
+                let r = self.temp(result, "{0}");
+                let push = format!("push_{}", self.types.fn_name(result));
+                let field = if op == Builtin::ArgsList {
+                    "args"
+                } else {
+                    "output"
+                };
+                let _ = writeln!(
+                    self.out,
+                    "for (lsr_entry *e=({cap})->{field}; e; e=e->next) {push}(&{}, copy_buf(&e->value));",
                     r.code
                 );
+                if op == Builtin::ArgsList {
+                    let _ = writeln!(
+                        self.out,
+                        "if (({cap})->host) for (int i=0; i<({cap})->count; i++) {{ char *s=({cap})->values[i]; uint64_t n=strlen(s), bad; if (!lsr_utf8((uint8_t*)s,n,&bad)) lsr_trap(\"E_CONVERSION_FAILED\",\"argument is not UTF-8\"); lsr_buf b={{.ptr=(uint8_t*)s,.len=n}}; {push}(&{},copy_buf(&b)); }}",
+                        r.code
+                    );
+                }
                 r
             }
+            Builtin::EnvSet | Builtin::FsSeed => {
+                let cap = self.expr(&args[0]).code;
+                let key = self.expr(&args[1]).code;
+                let value = self.expr(&args[2]).code;
+                let f = if op == Builtin::EnvSet {
+                    "lsr_caps_env_set"
+                } else {
+                    "lsr_seed"
+                };
+                let _ = writeln!(self.out, "{f}({cap}, {key}, {value});");
+                plain("0".into())
+            }
+            Builtin::DirList => {
+                let dir = self.expr(&args[0]).code;
+                let out = self.temp(result, "{0}");
+                let push = self.types.fn_name(&Ty::List(Box::new(Ty::Str)));
+                let _ = writeln!(
+                    self.out,
+                    "{{ lsr_host_result r = lsr_fake_list(*({dir})); if (r.error >= 0) {{ {out}.tag = 1; {out}.u.v1.f0.tag = (uint32_t)r.error; {out}.u.v1.f0.u.v5.f0 = r.message; }} else {{ for (lsr_entry *e=r.entries; e; e=e->next) push_{push}(&{out}.u.v0.f0, copy_buf(&e->value)); }} lsr_entries_drop(r.entries); }}",
+                    out = out.code
+                );
+                out
+            }
+            Builtin::DirReadOnly => {
+                let dir = self.expr(&args[0]).code;
+                self.temp(result, &format!("lsr_read_only(*({dir}))"))
+            }
             Builtin::EnvGet => {
-                self.expr(&args[0]);
+                let cap = self.expr(&args[0]).code;
                 let key = self.expr(&args[1]).code;
                 let r = self.temp(result, "{0}");
                 let _ = writeln!(
                     self.out,
-                    "{r}.tag = lsr_env_get({key}, &{r}.u.v1.f0);",
+                    "{r}.tag = lsr_caps_env_get({cap}, {key}, &{r}.u.v1.f0);",
                     r = r.code
                 );
                 r
             }
-            Builtin::FsReadDir | Builtin::DirRead => {
+            Builtin::FsReadDir
+            | Builtin::FsWriteDir
+            | Builtin::DirRead
+            | Builtin::DirWrite
+            | Builtin::DirCreate
+            | Builtin::DirRemove
+            | Builtin::DirSub => {
                 let a: Vec<_> = args.iter().map(|x| self.expr(x).code).collect();
-                let call = if op == Builtin::FsReadDir {
-                    format!("lsr_read_dir({})", a[1])
+                let call = if matches!(op, Builtin::FsReadDir | Builtin::FsWriteDir) {
+                    format!(
+                        "lsr_caps_dir({}, {}, {})",
+                        a[0],
+                        a[1],
+                        op == Builtin::FsWriteDir
+                    )
                 } else {
-                    format!("lsr_dir_read({}, {})", a[0], a[1])
+                    let n = match op {
+                        Builtin::DirRead => 0,
+                        Builtin::DirWrite => 1,
+                        Builtin::DirCreate => 2,
+                        Builtin::DirRemove => 3,
+                        _ => 4,
+                    };
+                    format!(
+                        "lsr_fake_op(*({}), {}, {}, {n})",
+                        a[0],
+                        a[1],
+                        a.get(2).map(String::as_str).unwrap_or("NULL")
+                    )
                 };
-                let field = if op == Builtin::FsReadDir {
+                let field = if matches!(
+                    op,
+                    Builtin::FsReadDir | Builtin::FsWriteDir | Builtin::DirSub
+                ) {
                     "dir"
                 } else {
                     "value"
                 };
                 let h = self.fresh("host");
                 let r = self.temp(result, "{0}");
+                let success = if matches!(
+                    op,
+                    Builtin::DirWrite | Builtin::DirCreate | Builtin::DirRemove
+                ) {
+                    String::new()
+                } else {
+                    format!("{r}.u.v0.f0 = {h}.{field};", r = r.code)
+                };
                 let _ = writeln!(
                     self.out,
-                    "{{ lsr_host_result {h} = {call}; if ({h}.error < 0) {r}.u.v0.f0 = {h}.{field}; else {{ {r}.tag = 1; {r}.u.v1.f0.tag = (uint32_t){h}.error; {r}.u.v1.f0.u.v5.f0 = {h}.message; }} }}",
+                    "{{ lsr_host_result {h} = {call}; if ({h}.error < 0) {{ {success} }} else {{ {r}.tag = 1; {r}.u.v1.f0.tag = (uint32_t){h}.error; {r}.u.v1.f0.u.v5.f0 = {h}.message; }} }}",
                     r = r.code
                 );
                 r
             }
             Builtin::Print => {
-                self.expr(&args[0]);
+                let cap = self.expr(&args[0]).code;
                 let text = self.expr(&args[1]).code;
-                let _ = writeln!(
-                    self.out,
-                    "fwrite(buf_data({text}), 1, (size_t)({text})->len, stdout);"
-                );
+                let _ = writeln!(self.out, "lsr_caps_print({cap}, {text});");
                 plain("0".into())
             }
             Builtin::NumberFromInt => {
@@ -371,6 +453,24 @@ impl Fx<'_> {
                 let b = self.expr(&args[1]).code;
                 self.temp(result, &format!("lsr_concat_owned({a}, {b})"))
             }
+            Builtin::IntParse(k) => {
+                let text = self.expr(&args[0]).code;
+                let r = self.temp(result, "{0}");
+                let (lo, hi) = k.range();
+                let lo = if lo < 0 {
+                    format!("-(__int128){}ULL", -lo)
+                } else {
+                    "0".into()
+                };
+                let n = self.fresh("parsed");
+                let cty = self.types.name(&Ty::Int(k));
+                let _ = writeln!(
+                    self.out,
+                    "{{ __int128 {n}; {r}.tag = lsr_parse_int({text}, {lo}, (__int128){hi}ULL, &{n}); if ({r}.tag) {r}.u.v1.f0 = ({cty}){n}; }}",
+                    r = r.code
+                );
+                r
+            }
             Builtin::IntTryFrom(k) => {
                 let x = self.expr(&args[0]).code;
                 let r = self.temp(result, "{0}");
@@ -383,6 +483,18 @@ impl Fx<'_> {
                 );
                 r
             }
+            Builtin::ListCallback(..) => unreachable!(),
+            Builtin::ListInsert
+            | Builtin::ListRemove
+            | Builtin::ListGet
+            | Builtin::ListFirst
+            | Builtin::ListContains
+            | Builtin::ListIndexOf
+            | Builtin::ListSort
+            | Builtin::ListTake
+            | Builtin::ListSkip
+            | Builtin::ListZip
+            | Builtin::ListEnumerate => unreachable!(),
             Builtin::Int(op) => {
                 let Ty::Int(k) = &args[0].ty else {
                     unreachable!("integer method on {:?}", args[0].ty)

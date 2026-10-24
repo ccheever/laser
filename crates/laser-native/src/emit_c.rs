@@ -5,6 +5,7 @@
 //! @ref LLP 0001.004#2-native — C lowering, the standalone native route
 
 mod builtins;
+mod lists;
 
 use crate::{
     c_types::{Types, primitive, variants},
@@ -35,6 +36,7 @@ pub fn emit(p: &Program, main: bool) -> String {
     let mut out = String::from(RUNTIME);
     out.push_str(include_str!("runtime_float.h"));
     out.push_str(include_str!("runtime_host.h"));
+    out.push_str(include_str!("runtime_caps.h"));
     out.push_str(include_str!("runtime_json.h"));
     out.push_str(&defs);
     out.push_str(&emit_json(p, &mut types));
@@ -43,7 +45,7 @@ pub fn emit(p: &Program, main: bool) -> String {
     if let Some(f) = p.main.filter(|_| main) {
         let _ = writeln!(
             out,
-            "int main(int argc, char **argv) {{\n    f_{}((lsr_args){{argc - 1, argv + 1}});\n    fflush(stdout);\n    return 0;\n}}",
+            "int main(int argc, char **argv) {{\n    lsr_caps *caps = lsr_caps_new(true, argc - 1, argv + 1);\n    f_{}(&caps);\n    drop_lsr_caps(&caps);\n    fflush(stdout);\n    return 0;\n}}",
             p.functions[f].name
         );
         return out;
@@ -318,6 +320,12 @@ impl<'a> Fx<'a> {
 
     fn stmt(&mut self, stmt: &Stmt) {
         match stmt {
+            Stmt::Let(Pat::Bind(local), init) if self.locals[*local].hold != Hold::Owned => {
+                let value = self.expr(init).code;
+                let t = self.types.name(&init.ty);
+                let local = self.local(*local);
+                let _ = writeln!(self.out, "{t} *{local} = {value};");
+            }
             Stmt::Let(pat, init) => {
                 let mut bound = vec![];
                 self.statement(|s| {

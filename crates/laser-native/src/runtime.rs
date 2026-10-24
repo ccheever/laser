@@ -334,3 +334,10 @@ mod rt {
     }
 }
 
+
+fn parse_int(text: &str, lo: i128, hi: i128) -> Option<i128> {
+    let digits = text.strip_prefix('-').filter(|_| lo < 0).unwrap_or(text);
+    if text == "-0" || digits.is_empty() || (digits.len() > 1 && digits.starts_with('0'))
+        || !digits.bytes().all(|b| b.is_ascii_digit()) { return None; }
+    text.parse::<i128>().ok().filter(|n| (lo..=hi).contains(n))
+}

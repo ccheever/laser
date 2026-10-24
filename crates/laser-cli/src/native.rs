@@ -306,6 +306,9 @@ mod tests {
         programs.sort();
         inputs.extend(programs);
         for fixture in [
+            "collections/build9_lists",
+            "capabilities/native_fakes",
+            "numeric/integer_parse",
             "collections/list_slice",
             "collections/list_slice_bounds",
             "collections/list_slice_order",
@@ -417,28 +420,16 @@ mod tests {
             ) {
                 Err(BuildError::Unsupported(items)) => {
                     assert!(
-                        items.iter().any(|u| u.what.contains("caps.fake")),
-                        "{items:?}"
-                    );
-                    assert!(
-                        items.iter().any(|u| u.what.contains("host capabilities")),
-                        "{items:?}"
-                    );
-                    assert!(
                         items.iter().any(|u| u.what.contains("trace.value")),
                         "{items:?}"
                     );
                 }
-                _ => panic!("lexer test fakes must remain refused"),
+                _ => panic!("lexer tracing must remain refused"),
             }
             let mut selected = c.files.clone();
             for file in &mut selected {
                 file.items.retain(|item| match &item.kind {
-                    laser_syntax::ast::ItemKind::Fn(f) => f.name.name != "main",
-                    laser_syntax::ast::ItemKind::Test(t) => {
-                        t.name != "benchmark"
-                            && t.name != "native entry point through fake capabilities"
-                    }
+                    laser_syntax::ast::ItemKind::Test(t) => t.name != "benchmark",
                     _ => true,
                 });
             }
@@ -454,7 +445,7 @@ mod tests {
                 Err(BuildError::Unsupported(items)) => panic!("{items:?}"),
                 Err(BuildError::Toolchain(message)) => panic!("{message}"),
             };
-            assert_eq!(tests.tests.len(), 26);
+            assert_eq!(tests.tests.len(), 27);
             for i in 0..tests.tests.len() {
                 let result = laser_native::run_test(&tests.binary, i);
                 assert_eq!(
@@ -507,11 +498,8 @@ mod tests {
         let mut selected = c.files.clone();
         for file in &mut selected {
             file.items.retain(|item| match &item.kind {
-                laser_syntax::ast::ItemKind::Fn(f) => f.name.name != "main",
                 laser_syntax::ast::ItemKind::Test(t) => {
-                    t.name != "benchmark"
-                        && t.name != "parser benchmark"
-                        && t.name != "native entry point through fake capabilities"
+                    t.name != "benchmark" && t.name != "parser benchmark"
                 }
                 _ => true,
             });
@@ -530,7 +518,7 @@ mod tests {
                 .filter(|r| selected_names.contains(&r.name.as_str()))
                 .map(|r| (r.name.clone(), r.status.clone(), None)),
         );
-        assert_eq!(expected.len(), 43);
+        assert_eq!(expected.len(), 44);
         let mut fixtures = vec![];
         for group in ["public", "withheld"] {
             fixtures.extend(
@@ -572,11 +560,11 @@ mod tests {
                 &format!("parser-refusal-{}", emitter.name()),
             ) {
                 Err(BuildError::Unsupported(items)) => {
-                    for refusal in ["caps.fake", "host capabilities", "trace.value"] {
+                    for refusal in ["trace.value"] {
                         assert!(items.iter().any(|u| u.what.contains(refusal)), "{items:?}");
                     }
                 }
-                _ => panic!("parser test fakes and tracing must remain refused"),
+                _ => panic!("parser tracing must remain refused"),
             }
             let dir = package(&format!("parser-pure-{}", emitter.name()), &[]);
             let tests = match laser_native::build(

@@ -21,6 +21,7 @@ pub struct FakeCaps {
     pub responses: VecDeque<Value>,
     pub output: Vec<String>,
     pub host_epoch: Option<Instant>,
+    pub cwd: Option<std::path::PathBuf>,
     pub random: u64,
     pub env: BTreeMap<String, String>,
     pub args: Vec<std::ffi::OsString>,
@@ -194,6 +195,11 @@ impl World {
             responses: VecDeque::new(),
             output: vec![],
             host_epoch: host.then(Instant::now),
+            cwd: if host {
+                std::env::current_dir().ok()
+            } else {
+                Some("/".into())
+            },
             random: 0,
             env: BTreeMap::new(),
             args: vec![],

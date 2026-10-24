@@ -934,3 +934,5 @@ fn decreases_checks_only_iterations_that_run() {
 
 #[path = "tests/build7.rs"]
 mod build7;
+
+mod build9;

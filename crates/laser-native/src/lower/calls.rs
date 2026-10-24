@@ -389,11 +389,34 @@ impl Lower<'_> {
         receiver: Option<&ast::Expr>,
         args: &[ast::Expr],
     ) -> R<Expr> {
-        // @ref LLP 0001.002#91-capabilities-as-values — tests cannot acquire host authority
-        if matches!(name, "args.list" | "env.get" | "fs.read_dir" | "dir.read") && !self.host {
+        if matches!(
+            name,
+            "list.map"
+                | "list.filter"
+                | "list.any"
+                | "list.all"
+                | "list.fold"
+                | "list.each"
+                | "list.find"
+                | "list.sort_by"
+        ) {
+            return self.list_callback(b, e, ty, name, receiver.unwrap(), args);
+        }
+        if self.host && name == "console.output" {
             return refuse(
                 e.span,
-                "host capabilities in a native test binary (fakes remain unsupported)",
+                "console.output on host Console (only fake capture is lowered)",
+            );
+        }
+        if self.host
+            && matches!(
+                name,
+                "fs.write_dir" | "dir.write" | "dir.create" | "dir.remove" | "dir.sub" | "dir.list"
+            )
+        {
+            return refuse(
+                e.span,
+                format!("{name}: native host mutation/narrowing is not lowered"),
             );
         }
         let operands: Vec<&ast::Expr> = receiver.into_iter().chain(args).collect();
@@ -444,20 +467,38 @@ impl Lower<'_> {
             "list.reverse" => (Builtin::ListReverse, &[Hold::MutRef]),
             "list.empty" => (Builtin::ListEmpty, &[]),
             "list.last" => (Builtin::ListLast, &[Hold::Ref]),
+            "list.insert" => (
+                Builtin::ListInsert,
+                &[Hold::MutRef, Hold::Owned, Hold::Owned],
+            ),
+            "list.remove" => (Builtin::ListRemove, &[Hold::MutRef, Hold::Owned]),
+            "list.get" => (Builtin::ListGet, &[Hold::Ref, Hold::Owned]),
+            "list.first" => (Builtin::ListFirst, &[Hold::Ref]),
+            "list.contains" => (Builtin::ListContains, &[Hold::Ref, Hold::Ref]),
+            "list.index_of" => (Builtin::ListIndexOf, &[Hold::Ref, Hold::Ref]),
+            "list.sort" => (Builtin::ListSort, &[Hold::MutRef]),
+            "list.take" => (Builtin::ListTake, &[Hold::Ref, Hold::Owned]),
+            "list.skip" => (Builtin::ListSkip, &[Hold::Ref, Hold::Owned]),
+            "list.zip" => (Builtin::ListZip, &[Hold::Ref, Hold::Ref]),
+            "list.enumerate" => (Builtin::ListEnumerate, &[Hold::Ref]),
             "list.pop" => (Builtin::ListPop, &[Hold::MutRef]),
             "list.push" => (Builtin::ListPush, &[Hold::MutRef, Hold::Owned]),
             "list.extend" => (Builtin::ListExtend, &[Hold::MutRef, Hold::Owned]),
             "list.join" => (Builtin::ListJoin, &[Hold::Ref, Hold::Ref]),
             // @ref LLP 0007#first-native-path--2026-10-22 — P32: borrow the source; own the copy
             "list.slice" => (Builtin::ListSlice, &[Hold::Ref, Hold::Owned, Hold::Owned]),
-            "int.try_from" => {
+            "int.parse" | "int.try_from" => {
                 let Ty::Option(target) = &ty else {
                     return refuse(e.span, "an integer conversion without an Option result");
                 };
                 let Ty::Int(kind) = **target else {
                     return refuse(e.span, "a conversion to a non-integer type");
                 };
-                (Builtin::IntTryFrom(kind), &[Hold::Owned])
+                if name == "int.parse" {
+                    (Builtin::IntParse(kind), &[Hold::Ref])
+                } else {
+                    (Builtin::IntTryFrom(kind), &[Hold::Owned])
+                }
             }
             "list.len" | "view.len" | "bytes.len" | "string.byte_len" => {
                 (Builtin::Len, &[Hold::Ref])
@@ -467,11 +508,29 @@ impl Lower<'_> {
             "string.slice" => (Builtin::StrSlice, &[Hold::Ref, Hold::Owned, Hold::Owned]),
             "string.bytes" => (Builtin::StrBytes, &[Hold::Ref]),
             "bytes.to_list" => (Builtin::BytesToList, &[Hold::Ref]),
-            "bytes.from_list" => (Builtin::BytesFromList, &[Hold::Owned]),
+            "list.to_bytes" | "bytes.from_list" => (Builtin::BytesFromList, &[Hold::Owned]),
             "string.from_utf8" => (Builtin::StrFromUtf8, &[Hold::Owned]),
             "option.is_none" => (Builtin::IsNone, &[Hold::Ref]),
             "option.is_some" => (Builtin::IsSome, &[Hold::Ref]),
             "derive.clone" => (Builtin::Clone, &[Hold::Ref]),
+            "caps.fake" => (Builtin::CapsFake, &[]),
+            "console.output" => (Builtin::ConsoleOutput, &[Hold::Owned]),
+            "env.set" => (Builtin::EnvSet, &[Hold::Owned, Hold::Ref, Hold::Ref]),
+            "args.set_for_test" => (Builtin::ArgsSet, &[Hold::Owned, Hold::Ref]),
+            "fs.seed" => (Builtin::FsSeed, &[Hold::Owned, Hold::Ref, Hold::Ref]),
+            "fs.write_dir" => (Builtin::FsWriteDir, &[Hold::Owned, Hold::Ref]),
+            "dir.write" => (Builtin::DirWrite, &[Hold::Ref, Hold::Ref, Hold::Ref]),
+            "dir.create" => (Builtin::DirCreate, &[Hold::Ref, Hold::Ref]),
+            "dir.remove" => (Builtin::DirRemove, &[Hold::Ref, Hold::Ref]),
+            "dir.sub" => (Builtin::DirSub, &[Hold::Ref, Hold::Ref]),
+            "dir.read_only" => (Builtin::DirReadOnly, &[Hold::Ref]),
+            "dir.list" => (Builtin::DirList, &[Hold::Ref]),
+            "dir.metadata" => {
+                return refuse(
+                    e.span,
+                    format!("{name}: native fake directory inspection is not lowered"),
+                );
+            }
             "args.list" => (Builtin::ArgsList, &[Hold::Owned]),
             "env.get" => (Builtin::EnvGet, &[Hold::Owned, Hold::Ref]),
             "fs.read_dir" => (Builtin::FsReadDir, &[Hold::Owned, Hold::Ref]),

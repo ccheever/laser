@@ -1,4 +1,3 @@
-// Native: E_UNSUPPORTED host capabilities in a native test binary
 // Pilot: passed
 fn read_input(caps: Caps, root: string) -> string {
   assert caps.env.get("").is_none()
@@ -33,7 +32,10 @@ fn main(caps: Caps) {
   authority(caps, seen).console.print("")
   assert seen == 3
   assert caps.env.get("PATH").is_some()
-  assert caps.fs.read_dir("relative").err() == Some(FsError.Escapes)
+  assert caps.fs.read_dir(".").unwrap().read("Cargo.toml").is_ok()
+  assert caps.fs.read_dir("").unwrap().read("Cargo.toml").is_ok()
+  assert caps.fs.read_dir("src").unwrap().read("../Cargo.toml").err() == Some(FsError.Escapes)
+  assert caps.fs.read_dir("relative").err() == Some(FsError.NotFound)
   assert caps.fs.read_dir("/bad\0path").err() == Some(FsError.Io {message: "file name contained an unexpected NUL byte"})
   // Pilot's checker rejects Dir ordering with E_MISSING_BOUND; the host harness
   // also probes these lines uncommented before checking the native runtimes.
@@ -47,7 +49,7 @@ fn main(caps: Caps) {
   // HOST_LINK_CHECKS
   caps.console.print(read_input(caps, "/__native_fixture_root__"))
 }
-test "fake authority stays refused natively" {
+test "fake authority stays isolated natively" {
   let caps = Caps.fake()
   caps.fs.seed("/input/source", "é\0bytes\n".bytes())
   assert read_input(caps, "/input") == "é\0bytes\n"

@@ -1,4 +1,4 @@
-// Native: E_UNSUPPORTED host capabilities in a native test binary
+// Native: E_UNSUPPORTED lexical capability
 // Pilot: passed
 #[profile(systems)]
 fn main(caps: Caps) ! {alloc, io, trap} {

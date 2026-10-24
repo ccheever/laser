@@ -201,7 +201,6 @@ LSR_INT(size, uint64_t, 0, (1ULL << 53) - 1, 53)
  * first: the view must survive the struct moving. Mutating primitives materialize
  * an owned copy before writing, so static or inline storage is never grown.
  * @ref LLP 0007#q3-parser-native-performance--2026-10-23 — P51 */
-typedef struct { int count; char **values; } lsr_args;
 typedef struct {
     union { uint8_t *ptr; uint8_t small[8]; };
     uint64_t len;
@@ -458,3 +457,23 @@ static lsr_buf lsr_str_repeat(lsr_buf *text, uint64_t count) {
     }
     return out;
 }
+
+/* @ref LLP 0007#build-9-author-frictions--2026-10-24 — P71: no scratch allocation */
+static bool lsr_parse_int(lsr_buf *text, __int128 lo, __int128 hi, __int128 *out) {
+    const uint8_t *p = buf_data(text);
+    uint64_t i = 0;
+    bool negative = text->len && p[0] == '-' && lo < 0;
+    if (negative) { i++; if (text->len == 2 && p[1] == '0') return false; }
+    if (i == text->len || (text->len - i > 1 && p[i] == '0')) return false;
+    __int128 n = 0, limit = negative ? -lo : hi;
+    for (; i < text->len; i++) {
+        if (p[i] < '0' || p[i] > '9') return false;
+        unsigned digit = p[i] - '0';
+        if (n > (limit - digit) / 10 || digit > limit) return false;
+        n = n * 10 + digit;
+    }
+    *out = negative ? -n : n;
+    return true;
+}
+
+static uint64_t lsr_min(uint64_t a, uint64_t b) { return a < b ? a : b; }
