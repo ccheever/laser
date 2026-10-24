@@ -34,6 +34,7 @@ inductive Pattern where
   deriving Repr, Inhabited
 
 inductive Expr where
+  | at (site : Nat × Nat × Nat) (value : Expr)
   | lit (value : Literal)
   | var (id : Nat)
   | tuple (items : List Expr)
@@ -76,7 +77,13 @@ inductive Expr where
   | tryE (value : Expr)
   deriving Repr, Inhabited
 
+def Expr.site : Expr → Option (Nat × Nat × Nat)
+  | .at site _ => some site | _ => none
+def Expr.unlocated : Expr → Expr
+  | .at _ e => e.unlocated | e => e
+
 def Expr.rooted : Expr → Bool
+  | .at _ e => e.rooted
   | .var _ => true
   | .index base _ | .field base _ => base.rooted
   | _ => false

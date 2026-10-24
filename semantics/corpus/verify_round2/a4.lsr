@@ -1,0 +1,21 @@
+value type P = { b: i53, a: string }
+enum E { X, Y(i53, string), Z(P) }
+test "rec assert" { assert P { a: "x", b: 2 } == P { a: "x", b: 3 } }
+test "enum assert" { assert E.Y(3, "q") == E.Z(P { a: "y", b: 1 }) }
+test "range assert" { assert (3..=9) == (3..9) }
+test "bytes assert" { assert b"ab" == b"ac" }
+test "nested opt assert" {
+  let a: Option<Option<f64>> = Some(Some(-0.0))
+  let b: Option<Option<f64>> = Some(Some(0.0))
+  assert a != b
+}
+test "invariant fails" {
+  let mut i: size = 0
+  while i < 5 invariant i < 3 { i += 1 }
+}
+test "decreases fails" {
+  let mut i: i53 = 0
+  while i < 5 decreases 3 - i { i += 1 }
+}
+test "number" { let n = Number.from_i53(-5)
+  n }

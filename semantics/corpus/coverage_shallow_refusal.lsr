@@ -1,0 +1,24 @@
+#[profile(systems)]
+
+// Deep Lean and Pilot negate f64; Shallow.unary has no f64 case and
+// returns invalid. No test runs this function.
+#[id("5d0000000901")]
+pub fn flip(x: f64) -> f64 ! {trap} {
+  -x
+}
+
+#[id("5d0000000902")]
+pub fn f(n: size) -> size ! {trap} {
+  let mut i: size = 0
+  let mut r: size = 0
+  while i < n decreases n - i {
+    r = n - i - 1
+    i += 1
+  }
+  r
+}
+
+#[id("5d0000000903")]
+test "unrelated" {
+  assert 1 + 1 == 2
+}

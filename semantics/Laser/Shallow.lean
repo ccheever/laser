@@ -192,14 +192,15 @@ def measured (id : Nat) (clause : Observation) (body : Action) : Action := do
   modify fun s => { s with measures := old }
   liftResult result
 structure Contract where
-  requires : List Action := []
+  requires : List Observation := []
   olds : List (Nat × Action) := []
   resultId : Nat := 0
-  ensures : List Action := []
+  ensures : List Observation := []
 
 def contracted (id : Nat) (c : Contract) (measure : Option Observation) (body : Action) : Action := do
   for clause in c.requires do
-    if !(← liftResult (← clause).asBool) then throw (.trap .contract)
+    let (v, vs) ← clause
+    if !(← liftResult v.asBool) then throw (.checkedFailure .contract vs)
   let inner : Action := do
     let mut snapshots := []
     for (id, e) in c.olds do snapshots := (id, ← e) :: snapshots
@@ -209,7 +210,8 @@ def contracted (id : Nat) (c : Contract) (measure : Option Observation) (body : 
       | e => throw e
     if !c.ensures.isEmpty then bindValue c.resultId v
     for clause in c.ensures do
-      if !(← liftResult (← clause).asBool) then throw (.trap .contract)
+      let (v, vs) ← clause
+      if !(← liftResult v.asBool) then throw (.checkedFailure .contract vs)
     return v
   match measure with
   | .none => inner
@@ -291,8 +293,8 @@ def prepare (owner : Nat) : List (Nat × Bool × Bool) → List Arg → EvalM (L
       let p ← match a.place with
         | .some p => p
         | .none => throw (.invalid "not a place")
-      checkWrite p true
       let _ ← readPlace p
+      checkWrite p true
       modify fun s => { s with loans := ⟨p, owner, false, true⟩ :: s.loans.map (fun l =>
         if l.owner == s.owner && overlaps l.place p then { l with owner := owner } else l) }
       pure p

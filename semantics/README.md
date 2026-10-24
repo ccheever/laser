@@ -103,16 +103,17 @@ Files:
 - `DIVERGENCES.md`: unresolved specification/implementation differences.
 
 Portable test records have `kind`, `revision`, `name`, `status`, `code`, and
-`values`. Passed records have no code or values. A failed assertion or specification check has
+`values`, `result`, `span`, and `assertion`. Passed records have a typed final
+`result`, with null code/span/assertion and an empty operand list. A failed assertion or specification check has
 `E_ASSERT_FAILED`, `E_INVARIANT_FAILED`, or `E_DECREASES_FAILED` and its predicate value, or its two top-level strict binary
 operand values, evaluated once. Pilot records dedicated positional operand
 snapshots, selected by checked AST node identity at the predicate's evaluation
 depth; recursive occurrences cannot replace an outer operand. These slots are
-independent of its bounded diagnostic subexpression trace. Messages, source spans, physical resource
+independent of its bounded diagnostic subexpression trace. Messages and physical resource
 ids, timing, and retirement traces are outside this projection. Logical resource
 open/close events are compared in order, renumbered by opening order within each
 test (excluding the test runner’s root task resource). Capture
-truncation that prevents comparison is an error, never equality. A test
+truncation that prevents comparison is `unknown`, never equality. A test
 returning Err fails without assertion values. Unknown fuel exhaustion and
 invalid embeddings cannot count equal. The default limits are 10 million
 expression steps, one million recursive fuel, and 128 function frames; these
@@ -229,9 +230,10 @@ rejected programs. Assertions remain fatal traps with no Laser cleanup, under
 LLP 0001.002 §10; the new corpus case agrees with Pilot's open-only trace.
 
 [observed] Float assertion operands project recursively to JSON strings using
-Pilot's `f64::to_string()` and the model's `Binary64.format`. Comparison preserves
-signed zero and exact shortest Display digits without host float equality.
-`corpus/float_evidence.lsr` pins failed tuple assertions for both properties.
+Pilot's `f64::to_bits()` and the model's exact bit representation. Comparison
+preserves signed zero and NaN sign/payload. Human messages retain Display.
+`corpus/float_evidence.lsr` pins tuple operands; `corpus/verify_round2` includes
+the NaN propagation divergence recorded in DIVERGENCES.md.
 
 
 ## Draft stage 1a — shallow functions and proof attempts
@@ -395,3 +397,34 @@ exits, condition-generated jumps, nested labels and direct/indirect recursion.
 Deep/Pilot observation comparison and shallow/deep decision validation are
 separate checks. General construct adequacy and source correspondence remain
 open. See the dated walkthrough in LLP 0002.001 for per-obligation evidence.
+
+## Observation and promotion hardening — 2026-10-24
+
+[observed] Differential observations now include each test's exact typed final
+value, the byte span `[file_index, start, end]` of a trap, and the failed
+assertion/clause's span. Final values retain integer kinds, binary64 bits,
+nominal families and constructor identities. Missing, unsupported or bounded
+Pilot snapshots produce `unknown`; they cannot agree even with identical
+unknown model output. Range equality compares kind, both endpoints and the
+inclusive flag. Unsupported structural ordering returns `invalid`.
+
+[observed] Every proof obligation carries `coverage`. Trap/access sites require
+performed operations, separately recorded from span entry; parent operations
+skipped by operand control flow do not count. Loop preservation, strict decrease
+and termination require a completed body/back edge, including a matching continue.
+Entry establishment remains covered on zero-trip loops. Properties use the
+kernel-replayed goal's `fnN` dependency identities and their static callee closure,
+with no file-span ownership. Every required source function must run under Pilot.
+Uncovered obligations are unsupported and cannot promote. Failing source tests
+replayed exactly are `covered-by-replay`; uncalled static branches do not weaken
+a replayed counterexample. Boolean assertion evidence includes the zero-based
+left-to-right index of the last false evaluated leaf, plus all false-leaf indices; skipped leaves retain their
+indices. Strict contract and refinement predicate failures carry operand pairs.
+This conservative dynamic fence still establishes no general input/path coverage
+or extraction adequacy. A refused shallow translation remains the reported
+reason, with comparison status `refused`; it is never presented as a divergence.
+
+[observed] Lean-dependent Rust proof tests build their prelude targets once
+before importing them. A prior `lake build` is no longer a prerequisite for
+`cargo test --workspace`. The dated stage-plan section records a run starting
+from `lake clean` and the key encoder's new proof profile.

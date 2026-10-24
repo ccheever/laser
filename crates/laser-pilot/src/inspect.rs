@@ -37,20 +37,45 @@ impl World {
     }
     // @ref LLP 0001.003#31-the-session-protocol — inspection is bounded and invokes no user code
     pub fn snapshot(&self, value: &Value, depth: usize) -> Json {
-        self.bounded(value, depth, &mut 1024)
+        self.snapshot_with_completeness(value, depth).0
     }
-    fn bounded(&self, value: &Value, depth: usize, budget: &mut usize) -> Json {
+    // @ref LLP 0002.001#delivered-cases — completeness is provenance, not a guess from user field names
+    pub(crate) fn snapshot_with_completeness(&self, value: &Value, depth: usize) -> (Json, bool) {
+        let mut complete = true;
+        let json = self.bounded(value, depth, &mut 1024, &mut complete, false);
+        (json, complete)
+    }
+    pub(crate) fn operand_snapshot(&self, value: &Value) -> (Json, bool) {
+        let mut complete = true;
+        let json = self.bounded(value, 0, &mut 1024, &mut complete, true);
+        (json, complete)
+    }
+    fn bounded(
+        &self,
+        value: &Value,
+        depth: usize,
+        budget: &mut usize,
+        complete: &mut bool,
+        exact: bool,
+    ) -> Json {
         if depth >= 16 || *budget == 0 {
+            *complete = false;
             return truncated();
         }
         *budget -= 1;
         match value.unjson() {
+            Value::Float(v) if exact => Json::from(v.to_bits().to_string()),
             Value::Object(r) | Value::Frozen(r) => {
                 let mut j = Json::object();
                 j.set("id", r.index as i64);
                 j.set("generation", r.generation as i64);
                 if let Ok(v) = self.heap.read(&Place::root(*r)) {
-                    j.set("fields", self.bounded(&v, depth + 1, budget));
+                    j.set(
+                        "fields",
+                        self.bounded(&v, depth + 1, budget, complete, exact),
+                    );
+                } else {
+                    *complete = false;
                 }
                 j
             }
@@ -65,10 +90,11 @@ impl World {
                 let array = Json::Array(
                     xs.iter()
                         .take(take)
-                        .map(|v| self.bounded(v, depth + 1, budget))
+                        .map(|v| self.bounded(v, depth + 1, budget, complete, exact))
                         .collect(),
                 );
                 if take < xs.len() {
+                    *complete = false;
                     let mut j = truncated();
                     j.set("items", array);
                     j.set("total", xs.len() as i64);
@@ -82,10 +108,11 @@ impl World {
                 let array = Json::Array(
                     xs.iter()
                         .take(take)
-                        .map(|v| self.bounded(v, depth + 1, budget))
+                        .map(|v| self.bounded(v, depth + 1, budget, complete, exact))
                         .collect(),
                 );
                 if take < xs.len() {
+                    *complete = false;
                     let mut j = truncated();
                     j.set("items", array);
                     j.set("total", xs.len() as i64);
@@ -100,10 +127,16 @@ impl World {
                     fields
                         .iter()
                         .take(take)
-                        .map(|(k, v)| (k.clone(), self.bounded(v, depth + 1, budget)))
+                        .map(|(k, v)| {
+                            (
+                                k.clone(),
+                                self.bounded(v, depth + 1, budget, complete, exact),
+                            )
+                        })
                         .collect(),
                 );
                 if take < fields.len() {
+                    *complete = false;
                     let mut j = truncated();
                     j.set("fields", object);
                     j
@@ -118,13 +151,14 @@ impl World {
                         .take(take)
                         .map(|(k, v)| {
                             Json::Array(vec![
-                                self.bounded(k, depth + 1, budget),
-                                self.bounded(v, depth + 1, budget),
+                                self.bounded(k, depth + 1, budget, complete, exact),
+                                self.bounded(v, depth + 1, budget, complete, exact),
                             ])
                         })
                         .collect(),
                 );
                 if take < xs.len() {
+                    *complete = false;
                     let mut j = truncated();
                     j.set("entries", entries);
                     j.set("total", xs.len() as i64);
@@ -143,7 +177,13 @@ impl World {
                 j.set("variant", *variant as i64);
                 j.set(
                     "payload",
-                    self.bounded(&Value::Tuple(payload.clone()), depth + 1, budget),
+                    self.bounded(
+                        &Value::Tuple(payload.clone()),
+                        depth + 1,
+                        budget,
+                        complete,
+                        exact,
+                    ),
                 );
                 j
             }
@@ -152,12 +192,14 @@ impl World {
                 while !s.is_char_boundary(end) {
                     end -= 1;
                 }
+                *complete = false;
                 let mut j = truncated();
                 j.set("text", &s[..end]);
                 j.set("bytes", s.len() as i64);
                 j
             }
             Value::Bytes(b) if b.len() > 256 => {
+                *complete = false;
                 let mut j = truncated();
                 j.set(
                     "bytes",
@@ -179,6 +221,22 @@ fn truncated() -> Json {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn truncation_provenance_cannot_collide_with_user_record_fields() {
+        let world = World::default();
+        let value = Value::Record {
+            def: laser_sema::DefId(0),
+            fields: vec![("truncated".into(), Value::Bool(true))],
+        };
+        let (full, complete) = world.snapshot_with_completeness(&value, 0);
+        assert!(complete);
+        let (partial, complete) = world.snapshot_with_completeness(&value, 16);
+        assert_eq!(full, partial);
+        assert!(!complete);
+        let (_, complete) =
+            world.snapshot_with_completeness(&Value::List((0..300).map(Value::int).collect()), 0);
+        assert!(!complete);
+    }
     #[test]
     fn inspection_limits_are_explicit_and_do_not_create_roots() {
         let mut world = World::default();

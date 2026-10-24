@@ -515,7 +515,7 @@ test "nested Number" { assert Wrapped {value: Some(Number {lexeme: "1"})} == Wra
 }
 
 #[test]
-fn float_evidence_preserves_signed_zero_and_exact_display_digits() {
+fn float_evidence_preserves_signed_zero_and_exact_bits() {
     let c = compilation(include_str!(
         "../../../../semantics/corpus/float_evidence.lsr"
     ));
@@ -523,8 +523,8 @@ fn float_evidence_preserves_signed_zero_and_exact_display_digits() {
     let mut reports = crate::test_support::reports(&c, None, None);
     assert_eq!(reports.len(), 2);
     for (report, expected) in reports.iter().zip([
-        r#"[["-0",1],["0",2]]"#,
-        r#"[["618970019642690200000000000","0.00000005960464477539063","0.30000000000000004",1],["0","0","0",2]]"#,
+        r#"[["9223372036854775808",1],["0",2]]"#,
+        r#"[["5008002785635991552","4499096027743125504","4599075939470750516",1],["0","0","0",2]]"#,
     ]) {
         assert_eq!(report.status, "failed");
         assert_eq!(
@@ -539,7 +539,7 @@ fn float_evidence_preserves_signed_zero_and_exact_display_digits() {
     let Json::Array(tuple) = &mut values[0] else {
         panic!()
     };
-    tuple[0] = Json::Number(0.0);
+    tuple[0] = Json::from("0");
     // The actual comparator must reject a model that loses the sign of zero.
     assert_ne!(
         crate::conformance::normalize(&signed),
@@ -1023,7 +1023,7 @@ fn reviewer_round3_programs_keep_their_pilot_traps() {
 
 #[test]
 fn proof_promotion_requires_nonempty_equal_differential_observations() {
-    let passed = Json::parse(r#"{"name":"test","status":"passed","code":null}"#).unwrap();
+    let passed = Json::parse(r#"{"name":"test","status":"passed","code":null,"result":{"kind":"unit","value":null},"span":null,"assertion":null,"conjunct":null,"conjuncts":[],"values":[],"resources":[]}"#).unwrap();
     for (observations, equal) in [
         (vec![passed.clone()], true),
         (vec![], false),
@@ -1134,4 +1134,122 @@ fn nested_parent_is_checked_before_an_outer_index_can_repair_it() {
     let t = c.tables.as_ref().unwrap();
     lean_emit::emit(&c.files, t, "round4").unwrap();
     lean_emit::emit_shallow(&c.files, t, "round4").unwrap();
+}
+
+#[test]
+fn observations_distinguish_final_results_trap_sites_and_assertion_sites() {
+    let passed = Json::parse(r#"{"kind":"test","name":"same","status":"passed","code":null,"values":[],"resources":[],"result":{"kind":"int","type":"i53","value":"0"},"span":null,"assertion":null,"conjunct":null,"conjuncts":[]}"#).unwrap();
+    let check = |a: &Json, b: &Json| {
+        compare_observations(
+            "fixture",
+            &[a.clone()],
+            &[b.clone()],
+            Path::new("Model.lean"),
+        )
+    };
+    let mut other = passed.clone();
+    other.set(
+        "result",
+        Json::parse(r#"{"kind":"int","type":"i53","value":"1"}"#).unwrap(),
+    );
+    assert_eq!(
+        check(&passed, &other).get("status").and_then(Json::as_str),
+        Some("divergent")
+    );
+    let mut trap = passed.clone();
+    trap.set("status", "trap");
+    trap.set("result", Json::Null);
+    trap.set("code", "E_OVERFLOW");
+    trap.set("span", Json::parse("[0,10,20]").unwrap());
+    other = trap.clone();
+    other.set("span", Json::parse("[0,30,40]").unwrap());
+    assert!(!agreed(&check(&trap, &other)));
+    trap.set("status", "failed");
+    trap.set("code", "E_ASSERT_FAILED");
+    trap.set("assertion", Json::parse("[0,10,20]").unwrap());
+    other = trap.clone();
+    other.set("assertion", Json::parse("[0,30,40]").unwrap());
+    assert!(!agreed(&check(&trap, &other)));
+    for status in ["unknown", "invalid", "incomplete"] {
+        other = passed.clone();
+        other.set("status", status);
+        assert!(!agreed(&check(&other, &other)));
+    }
+    let incomplete = Json::parse(r#"{"name":"same","status":"passed"}"#).unwrap();
+    assert!(!agreed(&check(&incomplete, &incomplete)));
+}
+
+#[test]
+fn typed_final_values_preserve_results_and_truncation_is_unknown() {
+    let c = compilation(
+        "test \"integer\" { 17 }\ntest \"tuple\" { (17, true) }\ntest \"large\" { let mut xs = [0]\n for i in 0..300 { xs.push(i) }\n xs }",
+    );
+    assert_eq!(c.errors(), 0);
+    let reports = crate::test_support::reports(&c, None, None);
+    let assertion = compilation(
+        "test \"large assertion\" { let mut xs = [0]\n for i in 0..300 { xs.push(i) }\n assert xs == [9] }",
+    );
+    let report = crate::test_support::reports(&assertion, None, None).remove(0);
+    assert!(report.assertion_values.is_none());
+    assert!(
+        portable(&assertion, &report)
+            .unwrap_err()
+            .contains("no positional operand evidence")
+    );
+    let mut incomplete = reports[0].clone();
+    incomplete.trace.clear();
+    assert!(
+        portable(&c, &incomplete)
+            .unwrap_err()
+            .contains("resource trace incomplete")
+    );
+    let first = portable(&c, &reports[0]).unwrap();
+    assert_eq!(
+        first
+            .get("result")
+            .unwrap()
+            .get("value")
+            .and_then(Json::as_str),
+        Some("17")
+    );
+    assert_eq!(
+        portable(&c, &reports[1])
+            .unwrap()
+            .get("result")
+            .unwrap()
+            .get("kind")
+            .and_then(Json::as_str),
+        Some("tuple")
+    );
+    assert!(portable(&c, &reports[2]).unwrap_err().contains("truncated"));
+}
+
+#[test]
+fn projection_probe_exposes_old_range_branch_and_agrees_after_fix() {
+    test_prelude();
+    let c = load(
+        project()
+            .join("corpus/projection_ranges.lsr")
+            .to_str()
+            .unwrap(),
+    )
+    .unwrap();
+    let reports = crate::test_support::reports(&c, None, None);
+    let text = lean_emit::emit(&c.files, c.tables.as_ref().unwrap(), &c.inputs.revision).unwrap();
+    let dir = project()
+        .join(".generated")
+        .join(format!("projection-test-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let correct = compare(&c, &text, &reports, &dir.join("Correct.lean")).unwrap();
+    assert!(agreed(&correct), "{correct:?}");
+    // Retain real sites but force the range-equality branches of the old model.
+    let old = text.replace("(.binary .eq (.at", "(.binary .le (.at");
+    // For this probe, 0..3 <= 0..5 forces the old model's true branch.
+    let changed = compare(&c, &old, &reports, &dir.join("OldBranch.lean")).unwrap();
+    assert_eq!(
+        changed.get("status").and_then(Json::as_str),
+        Some("divergent"),
+        "{changed:?}"
+    );
+    assert_eq!(changed.get("equal").and_then(Json::as_i64), Some(1));
 }

@@ -131,25 +131,24 @@ theorem operands_nonnegative (op : BinOp) (a b : Action) (s : Store)
   rw [h]
   rfl
 
-theorem equalValue_int (k k' : IntKind) (a b : Int) :
-    equalValue (.int k a) (.int k' b) = decide (a = b) := by
-  change ((compare a b) == .eq) = decide (a = b)
-  by_cases h : a < b <;> by_cases e : a = b <;>
-    simp [compare, compareOfLessAndEq, h, e] <;> omega
+theorem equalValue_int (k : IntKind) (a b : Int) :
+    equalValue (.int k a) (.int k b) = decide (a = b) := by
+  cases k <;> rfl
 
-theorem binary_eq (k k' : IntKind) (a b : Int) :
-    binary .eq (.int k a) (.int k' b) = .ok (.bool (a = b)) := by
+theorem binary_eq (k : IntKind) (a b : Int) :
+    binary .eq (.int k a) (.int k b) = .ok (.bool (a = b)) := by
   simp [binary, BEq.beq, instBEqBinOp.beq, equalValue_int]
   rfl
 
-theorem binary_lt (k k' : IntKind) (a b : Int) :
-    binary .lt (.int k a) (.int k' b) = .ok (.bool (a < b)) := by
-  change Except.ok (Value.bool ((compare a b) == .lt)) = _
-  by_cases h : a < b <;> by_cases e : a = b <;>
+theorem binary_lt (k : IntKind) (a b : Int) :
+    binary .lt (.int k a) (.int k b) = .ok (.bool (a < b)) := by
+  cases k <;> change Except.ok (Value.bool ((compare a b) == .lt)) = _ <;>
+    by_cases h : a < b <;> by_cases e : a = b <;>
     simp [compare, compareOfLessAndEq, h, e] <;> omega
-theorem binary_le (k k' : IntKind) (a b : Int) :
-    binary .le (.int k a) (.int k' b) = .ok (.bool (a ≤ b)) := by
-  change Except.ok (Value.bool ((compare a b) != .gt)) = _
-  by_cases h : a < b <;> by_cases e : a = b <;> by_cases l : a ≤ b <;>
+
+theorem binary_le (k : IntKind) (a b : Int) :
+    binary .le (.int k a) (.int k b) = .ok (.bool (a ≤ b)) := by
+  cases k <;> change Except.ok (Value.bool ((compare a b) != .gt)) = _ <;>
+    by_cases h : a < b <;> by_cases e : a = b <;> by_cases l : a ≤ b <;>
     simp [compare, compareOfLessAndEq, h, e, l] <;> omega
 end Laser.Shallow

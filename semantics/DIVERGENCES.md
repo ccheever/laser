@@ -184,3 +184,90 @@ CLI regressions pin malformed tuple/record evidence and missing List arguments
 as comparison unknown, and mixed outside/core packages as refused with both
 inventory counts intact. These are evidence/extraction defects, not language
 policy changes. D2 remains the only local numeric divergence pending lane-d2.
+
+## Observation audit — 2026-10-24
+
+[observed] The lane-semantics-5 baseline at `e7f30c44e12888f1a05e1ec85770da8f09eaecf4`
+had 90 equal packages (267 test verdicts), three expected frame-budget unknowns,
+and no reported divergences. The original `r01_projection` probe also reported
+both tests equal even though the old model selected the wrong range-equality
+branch. Its control `r01c_branch_witness` and `probe3` already diverged.
+The unchanged supplied sources are retained as `corpus/projection_ranges.lsr`,
+`projection_ranges_control.lsr` and `projection_primitives.lsr`.
+
+[observed] Lean's old comparison fallback treated unequal ranges, mismatched
+constructors, and some mismatched families as equal. The model now compares
+all twelve constructors explicitly, including integer kinds, range endpoints
+and inclusivity, field names, variant families, and IEEE float equality.
+Unsupported ordering is `invalid`. The regression forces the old range branch
+in an otherwise source-located embedding: `projection_ranges` becomes divergent
+because its two overflow sites differ. The corrected embedding agrees on both
+tests. Under LLP 0001.002 §§4.2, 6 and 15 and the requested exact-value relation,
+Pilot's unequal-range branch is right; the original Lean equality was wrong.
+
+[observed] Adding spans initially turned these seven previously equal packages
+into divergent packages. All are model observation adapters repaired in this
+lane, with no Pilot execution-policy changes:
+
+| Witness | Initial model location | Correct Pilot location |
+|---|---|---|
+| `tests/conformance/evaluation/compound_divide_by_zero.lsr` | Assignment target | Whole compound arithmetic statement |
+| `tests/conformance/evaluation/inout_before_value.lsr` | Whole call | Faulting inout argument |
+| `tests/conformance/evaluation/nested_assignment_bounds.lsr` | Inner projection | Complete assignment target |
+| `tests/conformance/semantics/bounds.lsr` | Whole call | Unused inout indexed argument |
+| `corpus/evaluation_order.lsr` | Whole call | Unused inout indexed argument |
+| `corpus/prove_round4_p08_alias_inout.lsr` | Whole call | Second, conflicting inout argument |
+| `corpus/refinements.lsr` | Constructor call | Failing refinement predicate declaration |
+
+[inferred] Pilot is right for these diagnostic observations: LLP 0001.003 §2.1
+requires a source diagnostic span, LLP 0001.018 §3.13 fixes argument evaluation
+order, and LLP 0007 P59 requires checked place formation before the RHS. The
+byte-span granularity follows the implemented Pilot diagnostic convention;
+these are adapter defects, not a new language-policy decision. Refinement
+failure identifies the predicate that failed rather than its caller. A second audit run
+also exposed `corpus/iteration_assignment.lsr` and `corpus/prove_review.lsr`: read
+failures correctly name the argument, but establishing an invalidating call
+reservation must name the whole call. Both deep and shallow prepare now read
+the argument before establishing that reservation, matching Pilot. The model
+was wrong in those two adapters as well. The
+intermediate corpus logs preserve all nine location differences; final evidence is
+recorded in the dated stage-plan section.
+
+## D3: Pilot rejects equality of identical ranges — open, 2026-10-24
+
+[observed] `laser verify semantics/corpus/range_equality.lsr` reports a real
+remaining divergence on `assert (0..3) == (0..3)`: Pilot fails the assertion,
+while Lean passes. Both evaluators agree on the other three tests, which vary
+the start, end or inclusive flag. Pilot's `Value::partial_cmp` has no Range
+case, and its fallback equality therefore returns false even for identical
+ranges. The new model's exact structural equality exposes that defect rather
+than inheriting it. This fixture is outside conformance goldens.
+
+[inferred] Lean is right under the requested exact range-value comparison and
+LLP 0001.002 §4.2's structural value equality. Pilot's range equality still
+needs implementation ([issue](../issues/20261024-pilot-range-equality-rejects-identical-range.md)); this lane changes the differential oracle and reports
+the finding. The corpus exits 1 for D3, and `laser prove` refuses promotion for
+that package. This divergence must not be reclassified as equal to obtain a
+green corpus run.
+
+
+## D4: NaN propagation sign/payload — open, 2026-10-24
+
+[observed] `corpus/verify_round2/f1_nan_sign.lsr` computes
+`-(z / z) + 1.0` for `z = 0.0`, then fails `assert n == 0.0`.
+Pilot on this host preserves the negative NaN operand through addition
+(bits `18444492273895866368`, hexadecimal `FFF8000000000000`).
+`Binary64.arithmetic` canonicalizes any NaN operand to positive canonical NaN
+(bits `9221120237041090560`, hexadecimal `7FF8000000000000`).
+The final-result control `f1_control.lsr` and combined `a1.lsr` expose the same
+difference. Both assertion and final-result evidence now compare bits, so all
+three packages are divergent. The old assertion Display projection collapsed
+both to `NaN`, falsely reporting the failed-assertion probe equal.
+
+[observed] LLP 0001.002 §6 specifies IEEE rounding, gradual underflow, no
+reassociation, and NaN comparisons. It does not pin NaN sign or payload
+propagation. The executable model's canonicalization and Pilot's host arithmetic
+therefore differ under the requested exact observation relation, without a
+specification rule choosing either representation. This round records the
+difference and makes no decision about the intended NaN propagation policy.
+Payloads are also retained by the repaired evidence; this probe exercises sign.

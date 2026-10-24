@@ -1,0 +1,18 @@
+fn e1(n: size, m: bool) -> size {
+  let mut i: size = 0
+  while i < n decreases n - (if m { return 7 } else { i }) {
+    i += 1
+  }
+  i
+}
+fn e2(n: size, m: bool) -> size {
+  let mut i: size = 0
+  while i < n decreases (if m { return 7 } else { n - i }) {
+    i += 1
+  }
+  i
+}
+test "measure exits before computing" {
+  assert e1(1, true) == 7
+  assert e2(1, true) == 7
+}

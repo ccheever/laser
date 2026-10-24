@@ -15,13 +15,15 @@ use std::{
 };
 #[path = "prove_clauses.rs"]
 mod clauses;
+#[path = "prove_coverage.rs"]
+mod coverage;
 #[path = "prove_goals.rs"]
 mod goals;
 #[path = "prove_witness.rs"]
 mod witness;
 use goals::Goal;
 
-const AGREEMENT_SCOPE: &str = "Promotion rests on Lean-vs-Pilot agreement for the package tests and their coverage; code no test runs is not compared.";
+const AGREEMENT_SCOPE: &str = "Promotion requires Lean-vs-Pilot agreement and obligation-specific Pilot operation/back-edge/dependency coverage; failing tests may be covered-by-replay. Tested inputs and paths do not establish general adequacy.";
 
 struct Attempt {
     ok: bool,
@@ -380,12 +382,9 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
             }
         };
     let build_start = Instant::now();
-    lean::process(
-        Command::new(lean::lake())
-            .arg("build")
-            .current_dir(lean::project()),
-        "building proof prelude",
-    )?;
+    if shallow.is_some() {
+        lean::build_prelude()?;
+    }
     let build_ms = build_start.elapsed().as_millis() as usize;
     let pilot = if shallow.is_some() {
         crate::test_support::reports(&c, None, None)
@@ -393,11 +392,18 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
         vec![]
     };
     let comparison_start = Instant::now();
-    let differential = (|| {
-        let text = lean_emit::emit(&c.files, c.tables.as_ref().unwrap(), &c.inputs.revision)
-            .map_err(|r| r.message)?;
-        lean::compare(&c, &text, &pilot, &root.join("PilotComparison.lean"))
-    })();
+    let differential = if let Some(error) = &embedding_error {
+        let mut r = record("verify", &c.inputs.revision);
+        r.set("status", "refused");
+        r.set("reason", error.as_str());
+        Ok(r)
+    } else {
+        (|| {
+            let text = lean_emit::emit(&c.files, c.tables.as_ref().unwrap(), &c.inputs.revision)
+                .map_err(|r| r.message)?;
+            lean::compare(&c, &text, &pilot, &root.join("PilotComparison.lean"))
+        })()
+    };
     let differential = differential.unwrap_or_else(|error| {
         let mut r = record("verify", &c.inputs.revision);
         r.set("status", "invalid");
@@ -430,7 +436,7 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
     }
     let import = if validated { "ShallowProgram" } else { "Laser" };
     let promotion_ready = validated && agreement;
-    if !agreement {
+    if !agreement && embedding_error.is_none() {
         embedding_error = Some(format!(
             "Lean-vs-Pilot comparison blocks promotion: {}",
             differential.to_string_compact()
@@ -475,7 +481,63 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
             "statement",
             g.statement.as_deref().map(Json::from).unwrap_or(Json::Null),
         );
-        let mut status = if !promotion_ready || g.reason.starts_with("E_UNSUPPORTED") {
+        let mut property_dependencies = None;
+        if validated && g.kind == "property" {
+            let prelude = g.prelude.as_ref().ok_or("property missing specification")?;
+            goals::validate_sidecar(prelude, &root)?;
+            let spec_file = root.join(format!("Specification{i:03}.lean"));
+            write(&spec_file, prelude)?;
+            let a = run(
+                &root,
+                &spec_file,
+                &[
+                    OsStr::new("-o"),
+                    spec_file.with_extension("olean").as_os_str(),
+                ],
+                &root.join(format!("Specification{i:03}.log")),
+            )?;
+            if a.ok {
+                let log = lean::process(
+                    Command::new(lean::lake())
+                        .args([
+                            "env",
+                            "lean",
+                            "--run",
+                            "InspectProof.lean",
+                            &format!("Specification{i:03}"),
+                            "--goal",
+                        ])
+                        .current_dir(lean::project())
+                        .env("LEAN_PATH", &root),
+                    "property dependency inspection",
+                )?;
+                let audit = Json::parse(log.trim()).map_err(|e| format!("property audit: {e}"))?;
+                r.set(
+                    "statement",
+                    audit.get("proposition").cloned().unwrap_or(Json::Null),
+                );
+                let ids = audit
+                    .get("source_functions")
+                    .and_then(Json::as_array)
+                    .ok_or("missing property dependencies")?;
+                let mut defs = Vec::new();
+                for id in ids {
+                    let n = id
+                        .as_i64()
+                        .and_then(|n| u32::try_from(n).ok())
+                        .ok_or("invalid property function identity")?;
+                    if n as usize >= c.tables.as_ref().unwrap().defs.len() {
+                        return Err("unknown property function identity".into());
+                    }
+                    defs.push(laser_sema::DefId(n));
+                }
+                property_dependencies = Some(defs);
+            }
+        }
+        let (covered, coverage) =
+            coverage::coverage(&c, g, &pilot, property_dependencies.as_deref());
+        r.set("coverage", coverage);
+        let mut status = if !promotion_ready || !covered || g.reason.starts_with("E_UNSUPPORTED") {
             "unsupported"
         } else {
             "unknown"
@@ -485,6 +547,9 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
         let mut deps = Vec::new();
         let mut assumptions = g.assumptions.clone();
         let mut reason = embedding_error.as_deref().unwrap_or(&g.reason).to_string();
+        if promotion_ready && !covered {
+            reason = "Pilot coverage blocks promotion: the required site, performed operation, loop back edge, or goal dependency/static callee was not executed; see coverage".into();
+        }
         let failure = pilot.iter().find(|p| {
             promotion_ready
                 && g.kind == "test-case"
@@ -500,6 +565,10 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
                 .transpose()?;
             if replayed.as_ref() == Some(&original) {
                 status = "counterexample";
+                let mut replay_coverage = r.get("coverage").cloned().unwrap();
+                replay_coverage.set("status", "covered-by-replay");
+                replay_coverage.set("scope", "The failing source test was replayed exactly; static callees on unexecuted paths are not required for this counterexample.");
+                r.set("coverage", replay_coverage);
                 step = "Pilot-replay".into();
                 r.set("counterexample", original);
                 r.set("replay_argv", replay_argv(path, &g.item));
@@ -858,7 +927,39 @@ mod tests {
         }
     }
     #[test]
+    fn shallow_refusal_is_the_promotion_reason() {
+        let path = lean::project().join("corpus/coverage_shallow_refusal.lsr");
+        let mut bytes = Vec::new();
+        assert_eq!(
+            execute(path.to_str().unwrap(), &mut Output::new(&mut bytes, false)).unwrap(),
+            2
+        );
+        let records = String::from_utf8(bytes)
+            .unwrap()
+            .lines()
+            .map(|line| Json::parse(line).unwrap())
+            .collect::<Vec<_>>();
+        let profile = records.last().unwrap();
+        assert!(
+            profile
+                .get("reason")
+                .and_then(Json::as_str)
+                .unwrap()
+                .contains("shallow floating-point")
+        );
+        assert_eq!(
+            profile
+                .get("pilot_comparison")
+                .unwrap()
+                .get("status")
+                .and_then(Json::as_str),
+            Some("refused")
+        );
+        assert_eq!(profile.get("proved-under").and_then(Json::as_i64), Some(0));
+    }
+    #[test]
     fn justified_key_encoder_subtraction_has_a_kernel_checked_proof_and_witness() {
+        lean::test_prelude();
         let c = lean::load(
             lean::project()
                 .join("../examples/key_encoder")
@@ -891,13 +992,7 @@ mod tests {
     // must still fail kernel replay, and proof auxiliaries cannot hide specs.
     #[test]
     fn kernel_replay_and_dependency_boundary_regressions() {
-        lean::process(
-            Command::new(lean::lake())
-                .arg("build")
-                .current_dir(lean::project()),
-            "test proof prelude",
-        )
-        .unwrap();
+        lean::test_prelude();
         let c = lean::load(
             lean::project()
                 .join("proof-fixtures/Uncalled.lsr")

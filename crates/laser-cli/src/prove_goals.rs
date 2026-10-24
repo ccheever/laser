@@ -806,6 +806,7 @@ mod tests {
     }
     #[test]
     fn sidecars_cannot_supply_elaborators_native_cheats_or_registered_lemmas() {
+        crate::lean::test_prelude();
         let root = super::super::fresh().unwrap();
         let path = root.join("ShallowProgram.lean");
         super::super::write(

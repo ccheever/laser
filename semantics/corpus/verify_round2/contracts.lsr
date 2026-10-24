@@ -1,0 +1,4 @@
+fn pre(n: i53) -> i53 requires n > 0 { n }
+fn post(n: i53) -> i53 ensures result > 0 { n }
+test "requires operands" { let n = pre(0) }
+test "ensures operands" { let n = post(-1) }

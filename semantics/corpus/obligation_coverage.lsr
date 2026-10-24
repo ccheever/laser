@@ -1,0 +1,21 @@
+fn never_called(n: size) -> size {
+  let mut i: size = 0
+  while i < n decreases n - i { i += 1 }
+  i
+}
+fn branch(n: size) -> size {
+  if n == 0 { 1 } else { 7 - n }
+}
+fn has_uncalled_callee(n: size) -> size {
+  if n == 0 { 1 } else { never_called(n) }
+}
+test "only one path" {
+  assert branch(0) == 1
+  assert has_uncalled_callee(0) == 1
+}
+
+enum Signal { Ready(size) }
+test "scalar" {
+  let _ = Signal.Ready(1)
+  assert 1 + 1 == 2
+}

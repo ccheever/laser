@@ -1,0 +1,18 @@
+fn h(a: u8, o: Option<u8>) -> Option<size> {
+  let s = (a as size) + (o? as size)
+  Some(s)
+}
+fn loop0(n: size) -> size {
+  let mut i: size = 0
+  while i < n invariant i <= n decreases n - i {
+    i += 1
+  }
+  i
+}
+test "none path" {
+  let r = h(1, None)
+  assert r.is_none()
+}
+test "zero trips" {
+  assert loop0(0) == 0
+}

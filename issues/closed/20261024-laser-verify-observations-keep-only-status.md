@@ -1,6 +1,7 @@
 # laser verify: observations keep only status, trap code, failed-assertion operands and resources, dropping return values, trap sites and which assertion failed
 
-**Status:** Open
+**Status:** Closed
+**Resolution:** Pilot and Lean compare typed final results, trap spans and assertion identities; missing, invalid or truncated evidence cannot count equal.
 **Systems:** Compiler
 **Author:** Charlie Cheever
 **Date:** 2026-10-24

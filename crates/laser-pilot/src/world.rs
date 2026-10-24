@@ -44,6 +44,11 @@ pub struct Operation {
 
 pub struct World {
     pub ghost_enabled: bool,
+    pub(crate) coverage_enabled: bool,
+    pub performed_sites: std::collections::BTreeSet<laser_core::Span>,
+    pub loop_back_edges: std::collections::BTreeSet<laser_core::Span>,
+    pub executed_sites: std::collections::BTreeSet<laser_core::Span>,
+    pub executed_functions: std::collections::BTreeSet<DefId>,
     pub heap: Heap,
     pub(crate) instance_state: Option<Place>,
     pub(crate) instances: BTreeMap<ResRef, crate::instances::Instance>,
@@ -88,6 +93,11 @@ impl World {
     pub fn new(domain: impl Into<String>, test_mode: bool) -> Self {
         let mut world = Self {
             ghost_enabled: false,
+            coverage_enabled: false,
+            executed_sites: Default::default(),
+            performed_sites: Default::default(),
+            loop_back_edges: Default::default(),
+            executed_functions: Default::default(),
             heap: Heap::default(),
             instances: Default::default(),
             instance_state: None,

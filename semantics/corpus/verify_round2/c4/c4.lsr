@@ -1,0 +1,38 @@
+fn d2(n: size, o: Option<size>) -> Option<size> {
+  let mut i: size = 0
+  let mut r: size = 0
+  while i < n decreases n - i {
+    r = n - {
+      let _ = o?
+      i
+    }
+    i += 1
+  }
+  Some(r)
+}
+fn d3(n: size, o: Option<size>) -> Option<size> {
+  let mut i: size = 0
+  let mut r: size = 0
+  while i < n decreases n - i {
+    r = n - (o? * 0 + i)
+    i += 1
+  }
+  Some(r)
+}
+fn d4(n: size, m: bool) -> size {
+  let mut i: size = 0
+  let mut r: size = 0
+  while i < n decreases n - i {
+    r = n - {
+      if m { return 7 }
+      i
+    }
+    i += 1
+  }
+  r
+}
+test "early exits" {
+  assert d2(1, None).is_none()
+  assert d3(1, None).is_none()
+  assert d4(1, true) == 7
+}

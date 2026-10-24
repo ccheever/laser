@@ -46,16 +46,19 @@ def main (args : List String) : IO Unit := do
     if ci.isUnsafe || ci.isPartial then
       throw (IO.userError s!"cannot kernel-replay unsafe or partial declaration {n}")
   let checked ← baseline.toKernelEnv.replay additions
-  let .some (.thmInfo thm) := checked.find? `obligation
-    | throw (IO.userError "missing theorem obligation")
+  let goalOnly := sidecar == ["--goal"]
+  if !goalOnly then
+    let .some (.thmInfo thm) := checked.find? `obligation
+      | throw (IO.userError "missing theorem obligation")
+    unless thm.type == mkConst `goal do
+      throw (IO.userError "obligation does not state the designated declaration goal")
   let .some (.defnInfo goal) := checked.find? `goal
     | throw (IO.userError "missing definition goal")
   unless goal.type == .sort .zero do throw (IO.userError "goal is not a proposition")
-  unless thm.type == mkConst `goal do
-    throw (IO.userError "obligation does not state the designated declaration goal")
-  let (_, (seen, axs)) ← (dependencies checked `obligation).run (∅, ∅)
+  let (_, (seen, axs)) ← (dependencies checked (if goalOnly then `goal else `obligation)).run (∅, ∅)
   let spec ← match sidecar with
     | [] => pure baseline
+    | ["--goal"] => pure env
     | [name] => importModules #[{ module := Name.mkSimple name }] {} (loadExts := false)
     | _ => throw (IO.userError "too many specification modules")
   let declarations := spec.constants.fold (init := #[]) fun names name _ =>
@@ -65,6 +68,10 @@ def main (args : List String) : IO Unit := do
   let .some (.defnInfo ids) := checked.find? `deepFunctionIds
     | throw (IO.userError "missing deep function inventory")
   let ids ← natList ids.value
+  let sourceFunctions := seen.toArray.filterMap fun n =>
+    match n.toString.drop 2 |>.toString.toNat? with
+    | some id => if n == Name.mkSimple s!"fn{id}" then some id else none
+    | none => none
   let unvalidated := seen.toArray.filter fun n =>
     match n.toString.drop 2 |>.toString.toNat? with
     | some id => n == Name.mkSimple s!"fn{id}" && !ids.contains id
@@ -74,4 +81,5 @@ def main (args : List String) : IO Unit := do
     ("proposition", toJson (toString proposition)),
     ("axioms", toJson (axs.toArray.map Name.toString)),
     ("declarations", toJson declarations),
+    ("source_functions", toJson sourceFunctions),
     ("unvalidated_functions", toJson (unvalidated.map Name.toString))]

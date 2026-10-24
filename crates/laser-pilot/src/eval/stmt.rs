@@ -4,6 +4,9 @@ use laser_syntax::ast::*;
 
 impl Evaluator<'_> {
     pub(crate) fn block(&mut self, block: &Block) -> EvalResult {
+        if self.cx.world().coverage_enabled {
+            self.cx.world_mut().executed_sites.insert(block.span);
+        }
         self.push_layout(block.id);
         self.view_bindings.push(Default::default());
         self.temporary_views.push(Default::default());
@@ -133,8 +136,13 @@ impl Evaluator<'_> {
         result
     }
     fn stmt(&mut self, stmt: &Stmt, cleanups: &mut Vec<Place>) -> EvalResult {
+        if self.cx.world().coverage_enabled {
+            self.cx.world_mut().executed_sites.insert(stmt.span);
+        }
         // Keep every `?` and early return inside the span fallback.
-        self.stmt_inner(stmt, cleanups).map_err(|flow| match flow {
+        let result = self.stmt_inner(stmt, cleanups);
+        self.record_performed(stmt.span, &result);
+        result.map_err(|flow| match flow {
             Flow::Trap(mut t) => {
                 if t.span.is_empty() {
                     t.span = stmt.span;
@@ -239,6 +247,9 @@ impl Evaluator<'_> {
                 let old = self.temp_pop().unwrap_or(Value::Unit);
                 let value = value?;
                 let place = place.expect("assignment target in world");
+                if self.cx.world().coverage_enabled {
+                    self.cx.world_mut().performed_sites.insert(stmt.span);
+                }
                 let value = if let Some(op) = op {
                     self.binary(*op, old, value)?
                 } else {
@@ -261,9 +272,14 @@ impl Evaluator<'_> {
                 Ok(Value::Unit)
             }
             StmtKind::Assert { cond, message } => {
-                if let Err(mut failure) =
-                    self.predicate(cond, "E_ASSERT_FAILED", "assertion failed".into())
+                let result = self.predicate(cond, "E_ASSERT_FAILED", "assertion failed".into());
+                if self.cx.world().coverage_enabled
+                    && (result.is_ok()
+                        || matches!(&result, Err(Flow::Trap(t)) if t.code == "E_ASSERT_FAILED" && t.span == cond.span))
                 {
+                    self.cx.world_mut().performed_sites.insert(stmt.span);
+                }
+                if let Err(mut failure) = result {
                     if let Some(message) = message {
                         let value = self.expr(message)?;
                         if let Flow::Trap(trap) = &mut failure {

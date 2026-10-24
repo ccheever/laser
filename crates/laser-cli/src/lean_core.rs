@@ -34,12 +34,24 @@ impl Emitter<'_> {
         let requires = f
             .requires
             .iter()
-            .map(|e| self.expr(e))
+            .map(|e| {
+                if self.shallow {
+                    self.shallow_observation(e)
+                } else {
+                    self.expr(e)
+                }
+            })
             .collect::<Result<Vec<_>>>()?;
         let ensures = f
             .ensures
             .iter()
-            .map(|e| self.expr(e))
+            .map(|e| {
+                if self.shallow {
+                    self.shallow_observation(e)
+                } else {
+                    self.expr(e)
+                }
+            })
             .collect::<Result<Vec<_>>>()?;
         let mut exprs = Vec::new();
         for e in &f.ensures {

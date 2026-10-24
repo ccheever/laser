@@ -20,10 +20,9 @@ def binary (op : BinOp) (a b : Value) : Except Outcome Value := do
       if op == .gt then return .bool (Binary64.lt y x)
       if op == .ge then return .bool (Binary64.lt y x || Binary64.eq x y)
       return .f64 (Binary64.arithmetic op x y)
-  if op == .lt then return .bool (compareValue a b == .lt)
-  if op == .le then return .bool (compareValue a b != .gt)
-  if op == .gt then return .bool (compareValue a b == .gt)
-  if op == .ge then return .bool (compareValue a b != .lt)
+  if op == .lt || op == .le || op == .gt || op == .ge then
+    let order ← compareValue a b
+    return .bool (if op == .lt then order == .lt else if op == .le then order != .gt else if op == .gt then order == .gt else order != .lt)
   match op, a, b with
   | .add, .str x, .str y => return .str (x ++ y)
   | _, .int k x, .int _ y =>

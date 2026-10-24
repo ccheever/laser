@@ -1,6 +1,7 @@
-# laser prove: when the shallow translation is refused, prove reports a Lean-vs-Pilot divergence with no Pilot result instead of the refusal
+# cargo test --workspace fails the laser prove tests on a fresh checkout unless semantics/ has been built with lake build first
 
-**Status:** Open
+**Status:** Closed
+**Resolution:** All direct Lean proof, witness, sidecar and comparison tests build the shared prelude once per process; cargo build/test --workspace passed after lake clean (724 passed, 1 existing ignored).
 **Systems:** Compiler
 **Author:** Charlie Cheever
 **Date:** 2026-10-24

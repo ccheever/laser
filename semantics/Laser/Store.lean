@@ -24,6 +24,9 @@ structure Resource where
   deriving Repr
 
 structure Store where
+  falseConjuncts : List Nat := []
+  failingConjunct : Option Nat := .none
+  errorSite : Option (Nat × Nat × Nat) := .none
   resources : Array Resource := #[]
   resourceTrace : List (String × Nat) := []
   /-- Assertion evidence describes the instant of failure, before cleanup. -/
@@ -44,6 +47,15 @@ abbrev EvalM := ExceptT Outcome (StateM Store)
 
 def liftResult (r : Except Outcome α) : EvalM α :=
   match r with | .ok v => pure v | .error e => throw e
+
+/-- Keep the innermost source failure; return/break/continue are not traps. -/
+def withSite (site : Option (Nat × Nat × Nat)) (action : EvalM α) : EvalM α := do
+  try action catch e =>
+    match e with
+    | .trap _ | .checkedFailure _ _ | .failed _ =>
+      modify fun s => { s with errorSite := s.errorSite.or site }
+      throw e
+    | _ => throw e
 
 def tick : EvalM Unit := do
   let s ← get

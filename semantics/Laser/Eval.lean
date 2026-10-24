@@ -5,12 +5,18 @@ namespace Laser
 -- @ref LLP 0001.002#10-errors-assertions-and-traps — failures abort the test instance
 -- The Nat argument makes the interpreter total. Budget exhaustion is unknown,
 -- never a language trap or a successful differential result.
+private def booleanLeaves : Expr → Nat
+  | .at _ e => booleanLeaves e
+  | .binary .and a b | .binary .or a b => booleanLeaves a + booleanLeaves b
+  | _ => 1
+
 mutual
  def eval : Nat → Program → Expr → EvalM Value
   | 0, _, _ => throw (.unknown "evaluation depth exhausted")
   | fuel + 1, p, e => do
     tick
     match e with
+    | .at site e => withSite (.some site) (eval fuel p e)
     | .old id => liftResult (((← get).olds.find? (·.1 == id)).map (·.2) |>.toExcept (.invalid "missing old snapshot"))
     | .nominal family selfId pred attempt arg => do
       let v ← eval fuel p arg
@@ -18,9 +24,13 @@ mutual
         bindValue selfId v
         match pred with
         | .none => pure true
-        | .some e => liftResult (← eval fuel p e).asBool
+        | .some e =>
+          let (v, vs) ← observation fuel p e
+          let accepted ← liftResult v.asBool
+          if !accepted && !attempt then withSite e.site (throw (.checkedFailure .refinement vs))
+          pure accepted
       if !accepted then
-        if attempt then return Laser.none else throw (.trap .refinement)
+        if attempt then return Laser.none else withSite (pred.bind Expr.site) (throw (.trap .refinement))
       let wrapped := Value.record family [("inner", v)]
       return if attempt then Laser.some wrapped else wrapped
     | .resource family closeId layout fs =>
@@ -106,27 +116,16 @@ mutual
       install bs
       return .unit
     | .assign target op e =>
-      let place ← evalPlace fuel p target
-      checkWrite place false
-      let before ← readPlace place
+      let place ← withSite target.site (evalPlace fuel p target)
+      withSite target.site (checkWrite place false)
+      let before ← withSite target.site (readPlace place)
       let v ← eval fuel p e
       let v ← match op with | .none => pure v | .some o => liftResult (binary o before v)
-      writePlace place v false
+      withSite target.site (writePlace place v false)
       return .unit
-    | .assert cond message =>
-      let (v, values) ← match cond with
-        | .binary op a b => do
-          if op == .and || op == .or then
-            let v ← eval fuel p cond
-            pure (v, [v])
-          else
-            let x ← eval fuel p a
-            let y ← eval fuel p b
-            let v ← liftResult (binary op x y)
-            pure (v, [x, y])
-        | _ => do let v ← eval fuel p cond; pure (v, [v])
+    | .assert cond message => withSite cond.site do
+      let (v, values) ← observation fuel p cond
       if ← liftResult v.asBool then return .unit
-      -- An assertion's message is evaluated only on failure.
       if let .some m := message then let _ ← eval fuel p m; pure ()
       modify fun s => { s with assertionResources := .some s.resources }
       throw (.failed values)
@@ -237,7 +236,8 @@ mutual
    | 0, _, _ => throw (.unknown "contract depth exhausted")
    | fuel + 1, p, f => do
      for clause in f.requires do
-       if !(← liftResult (← eval fuel p clause).asBool) then throw (.trap .contract)
+       let (v, vs) ← observation fuel p clause
+       if !(← liftResult v.asBool) then withSite clause.site (throw (.checkedFailure .contract vs))
      let oldMeasures := (← get).measures
      if let Option.some e := f.decreases then
        let previous := (oldMeasures.find? (·.1 == f.id)).map (·.2)
@@ -253,7 +253,8 @@ mutual
          | e => throw e
        if !f.ensures.isEmpty then bindValue f.resultId v
        for clause in f.ensures do
-         if !(← liftResult (← eval fuel p clause).asBool) then throw (.trap .contract)
+         let (v, vs) ← observation fuel p clause
+         if !(← liftResult v.asBool) then withSite clause.site (throw (.checkedFailure .contract vs))
        pure (Except.ok v)
        catch e => pure (.error e)
      modify fun s => { s with measures := oldMeasures }
@@ -291,22 +292,49 @@ mutual
   | 0, _, _ => throw (.unknown "clause depth exhausted")
   | fuel + 1, p, e => do
     match e with
+    | .at site e => withSite (.some site) (observation fuel p e)
     | .binary op a b =>
       if op == .and || op == .or then
-        let v ← eval fuel p e
+        let (v, indices) ← booleanObservation fuel p e 0
+        modify fun s => { s with failingConjunct := indices.getLast?, falseConjuncts := indices }
         return (v, [v])
       else
         let x ← eval fuel p a
         let y ← eval fuel p b
-        return (← liftResult (binary op x y), [x, y])
-    | _ => let v ← eval fuel p e; return (v, [v])
+        let v ← liftResult (binary op x y)
+        modify fun s => { s with failingConjunct := .none, falseConjuncts := [] }
+        return (v, [x, y])
+    | _ =>
+      let v ← eval fuel p e
+      modify fun s => { s with failingConjunct := .none, falseConjuncts := [] }
+      return (v, [v])
+
+ -- Evidence follows short circuit evaluation, but indices include skipped leaves.
+ def booleanObservation : Nat → Program → Expr → Nat → EvalM (Value × List Nat)
+  | 0, _, _, _ => throw (.unknown "boolean observation depth exhausted")
+  | fuel + 1, p, e, index => do
+    match e with
+    | .at site e => withSite (.some site) (booleanObservation fuel p e index)
+    | .binary .and a b =>
+      let (v, failure) ← booleanObservation fuel p a index
+      if !(← liftResult v.asBool) then return (v, failure)
+      let (v, failures) ← booleanObservation fuel p b (index + booleanLeaves a)
+      return (v, failure ++ failures)
+    | .binary .or a b =>
+      let (v, failure) ← booleanObservation fuel p a index
+      if ← liftResult v.asBool then return (v, failure)
+      let (v, failures) ← booleanObservation fuel p b (index + booleanLeaves a)
+      return (v, failure ++ failures)
+    | _ =>
+      let v ← eval fuel p e
+      return (v, if ← liftResult v.asBool then [] else [index])
 
  def invariants : Nat → Program → List Expr → EvalM Unit
   | 0, _, _ => throw (.unknown "invariant depth exhausted")
   | fuel + 1, p, es => do
     for e in es do
       let (v, vs) ← observation fuel p e
-      if !(← liftResult v.asBool) then throw (.checkedFailure .invariant vs)
+      if !(← liftResult v.asBool) then withSite e.site (throw (.checkedFailure .invariant vs))
 
  def measureValue : Nat → Program → Expr → Option Int → EvalM Int
   | 0, _, _, _ => throw (.unknown "measure depth exhausted")
@@ -314,7 +342,7 @@ mutual
     let (v, vs) ← observation fuel p e
     match v with
     | .int _ n =>
-      if n < 0 || previous.any (n ≥ ·) then throw (.checkedFailure .decreases vs)
+      if n < 0 || previous.any (n ≥ ·) then withSite e.site (throw (.checkedFailure .decreases vs))
       return n
     | _ => throw (.invalid "integer measure")
 
@@ -394,6 +422,7 @@ mutual
 
  def evalPlace : Nat → Program → Expr → EvalM Place
   | 0, _, _ => throw (.unknown "place depth exhausted")
+  | fuel + 1, p, .at _ e => evalPlace fuel p e
   | _ + 1, _, .var id => lookup id
   | fuel + 1, p, .index base index => do
     let place ← evalPlace fuel p base
@@ -410,20 +439,24 @@ mutual
   | _ + 1, _, _, [], [] => pure []
   | fuel + 1, p, owner, (id, inout, borrowed) :: ps, arg :: args => do
     let place ← if inout then do
-      let place ← evalPlace fuel p arg
+      let (place, v) ← withSite arg.site do
+        let place ← evalPlace fuel p arg
+        let v ← readPlace place
+        pure (place, v)
       checkWrite place true
-      let v ← readPlace place
       let loan := reservation place v
       checkWrite loan true
-      -- Forwarding an exclusive parameter transfers its reservation to the
-      -- callee until return; caller argument evaluation remains outside it.
+      -- Argument reads precede establishing the callee's reservation. A read
+      -- failure names the argument; reservation failure names the call.
       modify fun s => { s with loans := ⟨loan, owner, false, true⟩ :: s.loans.map (fun l =>
         if l.owner == s.owner && overlaps l.place loan then { l with owner := owner } else l) }
       pure place
     else if borrowed then
       if arg.rooted then do
-        let place ← evalPlace fuel p arg
-        let v ← readPlace place
+        let (place, v) ← withSite arg.site do
+          let place ← evalPlace fuel p arg
+          let v ← readPlace place
+          pure (place, v)
         modify fun s => { s with loans := ⟨reservation place v, owner, false, false⟩ :: s.loans }
         allocate v
       else allocate (← eval fuel p arg)

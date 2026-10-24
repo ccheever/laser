@@ -1,6 +1,7 @@
-# cargo test --workspace fails the laser prove tests on a fresh checkout unless semantics/ has been built with lake build first
+# laser prove: when the shallow translation is refused, prove reports a Lean-vs-Pilot divergence with no Pilot result instead of the refusal
 
-**Status:** Open
+**Status:** Closed
+**Resolution:** Shallow refusals retain their original E_UNSUPPORTED reason and comparison status refused; no empty Pilot run is presented as divergence.
 **Systems:** Compiler
 **Author:** Charlie Cheever
 **Date:** 2026-10-24

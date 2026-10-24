@@ -1,0 +1,6 @@
+// Pilot: n has bits 0xFFF8000000000000 (sign propagated through +); Lean: 0x7FF8000000000000.
+test "nan sign hidden by Display evidence" {
+  let z = 0.0
+  let n = -(z / z) + 1.0
+  assert n == 0.0
+}

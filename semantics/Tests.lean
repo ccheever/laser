@@ -27,8 +27,26 @@ private def guardClose : Function := {
     .variant "Result" 0 "Ok" [.lit .unit]] }
 
 private def resourceChecks : IO Unit := do
+  let constructors : List Value := [.int .i53 3, .f64 0, .bool true, .str [97], .bytes [97],
+    .unit, .tuple [.int .i53 3], .list [.int .i53 3], .variant "E" 0 "A" [],
+    .record 1 [("x", .int .i53 3)], .resource 0, .range .i53 0 3 false]
+  expect "every constructor has reflexive equality" (constructors.all fun v => equalValue v v)
+  expect "different constructors never equal" ((constructors.zipIdx).all fun (v, i) =>
+    (constructors.zipIdx).all fun (w, j) => i == j || !equalValue v w)
+  expect "range endpoints and flag are exact" (
+    !equalValue (.range .i53 0 3 false) (.range .i53 0 5 false) &&
+    !equalValue (.range .i53 0 3 false) (.range .i53 1 3 false) &&
+    !equalValue (.range .i53 0 3 false) (.range .i53 0 3 true) &&
+    !equalValue (.range .i53 0 3 false) (.range .size 0 3 false))
+  expect "integer kinds and field names are exact" (
+    !equalValue (.int .i53 0) (.int .size 0) &&
+    !equalValue (.record 1 [("x", .unit)]) (.record 1 [("y", .unit)]))
+  expect "incomparable constructors are invalid" (match compareValue .unit (.bool false) with
+    | .error (.invalid _) => true | _ => false)
+  expect "NaN structural order is invalid" (match compareValue (.list [.f64 Binary64.nan]) (.list [.f64 Binary64.nan]) with
+    | .error (.invalid _) => true | _ => false)
   expect "resource identity" (equalValue (.resource 1) (.resource 1) &&
-    !equalValue (.resource 1) (.resource 2) && compareValue (.resource 1) (.resource 2) == .lt)
+    !equalValue (.resource 1) (.resource 2) && (match compareValue (.resource 1) (.resource 2) with | .ok .lt => true | _ => false))
   let p : Program := ⟨[guardClose], []⟩
   let body := Expr.block [.bind (.bind 1 .wild) guardExpr,
     .bind (.bind 2 .wild) (.close (.var 1)), .tuple [.var 2, .close (.var 1)]]
@@ -110,8 +128,13 @@ def main : IO Unit := do
   for text in ["-0", "0", "618970019642690200000000000", "0.00000005960464477539063",
       "0.30000000000000004"] do
     let bits := (Binary64.parse text).getD 0
-    expect s!"float assertion evidence preserves Display text: {text}"
-      ((Value.f64 bits).json (fun _ => false) == Lean.toJson text)
+    expect s!"float Display remains text: {text}" (Binary64.format bits == text)
+  -- Operand evidence now preserves bits; Display is only a human-facing surface.
+  let operand := fun bits => (Value.f64 bits).json (fun _ => false)
+  expect "negative zero operand bits" (operand Binary64.signBit == Lean.toJson "9223372036854775808")
+  expect "signed zero operand evidence is distinct" (operand 0 != operand Binary64.signBit)
+  expect "NaN sign operand evidence is distinct" (operand Binary64.nan != operand (Binary64.nan + Binary64.signBit))
+  expect "NaN payload operand evidence is distinct" (operand Binary64.nan != operand (Binary64.nan + 1))
   expect "i53 overflow" (isTrap .overflow (checked .i53 (2^53)))
   expect "size underflow" (isTrap .overflow (checked .size (-1)))
   expect "i64 minimum" (isInt (-(2^63)) (checked .i64 (-(2^63))))

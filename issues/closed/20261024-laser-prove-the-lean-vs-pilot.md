@@ -1,6 +1,7 @@
 # laser prove: the Lean-vs-Pilot agreement gate is package-wide; obligations whose code no test runs are promoted with the same scope note
 
-**Status:** Open
+**Status:** Closed
+**Resolution:** Every obligation records dynamic Pilot site and source-callee coverage; uncovered obligations are unsupported and cannot promote.
 **Systems:** Compiler
 **Author:** Charlie Cheever
 **Date:** 2026-10-24
