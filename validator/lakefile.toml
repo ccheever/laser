@@ -32,3 +32,7 @@ root = "Validator.Lower.Variant.StepCheck"
 [[lean_exe]]
 name = "utf8-fragment-check"
 root = "Validator.Showcase.Utf8FragmentCheck"
+
+[[lean_exe]]
+name = "utf8-check"
+root = "Validator.Utf8.Check"
