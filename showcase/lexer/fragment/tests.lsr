@@ -1,0 +1,81 @@
+// @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — test setup stays outside lex_spans
+#[id("9ad6d7730a35")]
+fn sample(src: string) -> (LexOut, List<Token>, List<Refusal>) {
+  let n = src.view().len()
+  let padded = src.concat("\n".repeat(64))
+  let mut toks: List<Token> = []
+  for j in 0..n * 2 + 1 {
+    toks.push(Token {start: 0, end: 0, line: 0, col_kind: 0})
+  }
+  let mut refs: List<Refusal> = []
+  for j in 0..20 {
+    refs.push(Refusal {id: 0, line: 0, col: 0})
+  }
+  let mut levels: List<Level> = []
+  let mut saved: List<Level> = []
+  for j in 0..5793 {
+    levels.push(Level {indent: 0, attributes: true})
+    saved.push(Level {indent: 0, attributes: true})
+  }
+  let out = lex_spans(padded.view(), n, toks, n * 2 + 1, refs, levels, saved)
+  (out, toks, refs)
+}
+
+#[id("48f002adef0d")]
+test "UTF-8 spans and JSON escaping" {
+  let (out, toks, refs) = sample("s = \"é\"  // tail\n")
+  assert out.nref == 0 && out.ntok == 5
+  assert toks[2] == Token {start: 4, end: 8, line: 1, col_kind: 1283}
+  assert toks[3] == Token {start: 17, end: 17, line: 1, col_kind: 4614}
+  let (other, ts, rs) = sample("+€")
+  assert other.nref == 1
+  assert rs[0] == Refusal {id: 7, line: 1, col: 2}
+  let (escaped, ets, ers) = sample("\"\\\"\\\\\\n\\t\"")
+  assert escaped.nref == 0
+  assert ets[0] == Token {start: 0, end: 10, line: 1, col_kind: 259}
+}
+
+#[id("e25d20215670")]
+test "refusals stop at twenty and recover bracket depth" {
+  let (out, toks, refs) = sample("x = [ @\n".repeat(25))
+  assert out.nref == 20 && out.ntok == 0 && out.consumed == 160
+  assert refs[19] == Refusal {id: 7, line: 20, col: 7}
+  let (other, ts, rs) = sample("x = [ @\n\ty = 1\n")
+  assert other.nref == 2
+  assert rs[1] == Refusal {id: 1, line: 2, col: 1}
+}
+
+#[id("ea50d1b62e7f")]
+test "trailing slash escape and invalid color boundary" {
+  let (out, toks, refs) = sample("s = \"x\\")
+  assert out.nref == 1
+  assert refs[0] == Refusal {id: 4, line: 1, col: 5}
+  let (bad, bs, br) = sample("#fff-x")
+  assert bad.nref == 1
+  assert br[0] == Refusal {id: 7, line: 1, col: 1}
+  let (ok, ts, rs) = sample("#fff==1")
+  assert ok.nref == 0 && ok.ntok == 5
+  assert ts[0] == Token {start: 0, end: 4, line: 1, col_kind: 261}
+  assert ts[1] == Token {start: 4, end: 6, line: 1, col_kind: 1296}
+}
+
+#[id("6f357165bc8f")]
+test "native entry point through fake capabilities" {
+  let (out, toks, refs) = sample("x\n")
+  assert out == LexOut {ntok: 3, nref: 0, consumed: 2}
+  assert toks[0] == Token {start: 0, end: 1, line: 1, col_kind: 257}
+  assert toks[1] == Token {start: 1, end: 1, line: 1, col_kind: 518}
+  assert toks[2] == Token {start: 2, end: 2, line: 2, col_kind: 265}
+}
+
+#[id("a5fe168e1613")]
+test "benchmark" {
+  let text = "component A\n  child\n      aria-label = \"hello\"\n      font-size = 2.5e2\n    grand\n      color = #1f9d62\n"
+  let mut count: size = 0
+  for i in 0..40 {
+    let (out, toks, refs) = sample(text)
+    assert out.nref == 0
+    count += out.ntok
+  }
+  assert count == 1040
+}
