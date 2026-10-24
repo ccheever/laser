@@ -1,0 +1,32 @@
+{
+  "baseline_revision": "0549868ebd3c898d0ff3fed278ab49c1899cdd94",
+  "compilers": {
+    "before": {
+      "path": "target/build7/before/laser",
+      "sha256": "7e85c25ad9bd6e4e1e4e592cb35cbed77c35485b1e3f9e783bdef4f28135a5dd"
+    },
+    "after": {
+      "path": "target/build7/after/laser",
+      "sha256": "3f8bad7e6479836ab15ffc747710ae241bbc34b237761aed64371a17aaf8e431"
+    }
+  },
+  "toolchains": {
+    "rustc": "rustc 1.97.1 (8bab26f4f 2026-07-14)",
+    "cc": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+    "python3": "Python 3.9.6"
+  },
+  "sources": {
+    "ladder/05-btree/laser/kvstore/btree.lsr": "82dbd5622247258704469abf97ebd0694e849e28871c1edbfa77f0f6dc71d544",
+    "ladder/05-btree/laser/kvstore/format.lsr": "d4bf73407ac8ce043cd2c39ec867a1a09c4275813979bbbe30cd4dc3c31da283",
+    "ladder/05-btree/laser/kvstore/image.lsr": "bd608ea9c3195b6ca498dc5397ec2d58ee3c21b4bbdfa0fe033db227b6211d67",
+    "ladder/05-btree/laser/kvstore/main.lsr": "bfd95fd4c27e3f52fa2af044486629e90b86a32a50f0976b19257406cffebe9d",
+    "ladder/05-btree/laser/kvstore/tests.lsr": "321799e9bfe978defed8536c530aba69bd4ed9ef587426fa2da32a331780cf17"
+  },
+  "field_source_sha256": "f6866819502dd879433805a66f44c7f1458b3449a30dfab57ee32ca88c09c17c",
+  "baseline_counted_c_sha256": "2e5cffe20d4fbc509f528a84dc9a9d9b5faf4ace79b714e3749540e36b25fb96",
+  "final_compiler": {
+    "path": "target/debug/laser",
+    "sha256": "d3cb2ef0916d3fa946648218536a51fb1a47f3b09fe033115bb790bf87b4c2ce",
+    "measured_generated_c_identical": true
+  }
+}

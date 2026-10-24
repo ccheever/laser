@@ -220,10 +220,10 @@ pub(crate) fn execute(
         }
         Command::Prove(path) => crate::prove::execute(&path, out),
         Command::Verify(path) => crate::lean::verify(&path, out),
-        Command::Run(path, target, _) => run_program(&path, &target, false, out),
+        Command::Run(path, target, _, args) => run_program(&path, &target, false, &args, out),
         Command::Test(path, filter, None) => test_program(&path, filter.as_deref(), false, out),
         Command::Ghost(command) => match *command {
-            Command::Run(path, target, _) => run_program(&path, &target, true, out),
+            Command::Run(path, target, _, args) => run_program(&path, &target, true, &args, out),
             Command::Test(path, filter, None) => test_program(&path, filter.as_deref(), true, out),
             Command::Test(path, _, Some(_)) => crate::native::refuse_ghost(&path, out),
             _ => Err("--ghost is supported by Pilot run/test only".into()),
@@ -265,7 +265,13 @@ pub(crate) fn execute(
     }
 }
 
-fn run_program(path: &str, target: &str, ghost: bool, out: &mut Output<'_>) -> Result<i32, String> {
+fn run_program(
+    path: &str,
+    target: &str,
+    ghost: bool,
+    args: &[String],
+    out: &mut Output<'_>,
+) -> Result<i32, String> {
     let c = Compilation::load(&[path.into()], true)?;
     c.diagnostics(out);
     c.enforcement(out);
@@ -295,7 +301,7 @@ fn run_program(path: &str, target: &str, ghost: bool, out: &mut Output<'_>) -> R
     if c.errors() == 0 && target == "pilot" {
         if let Some(tables) = &c.tables {
             let mut diags = Diagnostics::new();
-            let report = laser_pilot::run_main_with_ghost(&c.files, tables, &mut diags, ghost);
+            let report = laser_pilot::run_main_with_args(&c.files, tables, &mut diags, ghost, args);
             {
                 status = report.status;
                 if status == "error" {

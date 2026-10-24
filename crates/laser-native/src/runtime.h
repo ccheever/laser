@@ -201,6 +201,7 @@ LSR_INT(size, uint64_t, 0, (1ULL << 53) - 1, 53)
  * first: the view must survive the struct moving. Mutating primitives materialize
  * an owned copy before writing, so static or inline storage is never grown.
  * @ref LLP 0007#q3-parser-native-performance--2026-10-23 — P51 */
+typedef struct { int count; char **values; } lsr_args;
 typedef struct {
     union { uint8_t *ptr; uint8_t small[8]; };
     uint64_t len;
@@ -263,6 +264,12 @@ static void lsr_compact_string(lsr_buf *b) {
         drop_buf(b);
         *b = small;
     }
+}
+__attribute__((unused)) static lsr_buf lsr_bytes_slice(lsr_buf *s, uint64_t start, uint64_t end) {
+    lsr_slice_bounds(start, end, s->len);
+    if (start == end) return (lsr_buf){0};
+    lsr_buf range = { .ptr = buf_data(s) + start, .len = end - start };
+    return copy_buf(&range);
 }
 /* Offsets in a valid string must lie between UTF-8 scalars. */
 __attribute__((unused)) static bool lsr_str_boundary(lsr_buf *s, uint64_t i) {

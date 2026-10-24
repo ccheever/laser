@@ -167,8 +167,37 @@ fn main(caps: Caps) ! {alloc, io, trap} {
 ```
 
 Capabilities are passed in, never ambient: `caps.console`, `caps.net`,
-`caps.clock`, `caps.fs`, `caps.env`, `caps.random`. A function that uses one
+`caps.clock`, `caps.fs`, `caps.env`, `caps.random`, `caps.args`. A function that uses one
 takes it as a parameter and lists `io` in its effect row.
+
+`caps.args.list() -> List<string>` returns arguments after the program name,
+in order, including empty strings. It requires `{io, alloc}`. Pilot receives
+only the arguments after `--`: `laser run app.lsr -- input.ops --verbose`.
+A native executable receives them directly: `./main-c input.ops --verbose`.
+Both native emitters support this capability. Native arguments must be UTF-8;
+an invalid argument traps with `E_CONVERSION_FAILED` when the list is read.
+
+```laser
+fn main(caps: Caps) ! {alloc, io, trap} {
+  let args = caps.args.list()
+  for arg in args { caps.console.print(`${arg}\n`) }
+}
+test "arguments" {
+  let caps = Caps.fake()
+  caps.args.set_for_test(["input.ops", "--verbose"])
+  assert caps.args.list() == ["input.ops", "--verbose"]
+}
+```
+
+Each `Caps.fake()` starts with empty arguments; `set_for_test` is fake-only.
+Returned lists are independent snapshots. Flags after `--`, including
+`--ghost`, `--json` and `--help`, belong to the program.
+
+Native string templates support string, integer, float, bool and unit holes,
+evaluating and formatting each hole once from left to right. Other Display
+types still receive `E_UNSUPPORTED`. `bytes.slice(start, end)` returns an
+owned copy of the half-open byte range on Pilot, C and Rust; empty ranges are
+valid, while reversed or out-of-range bounds trap with `E_INDEX_OUT_OF_RANGE`.
 
 ## When something is rejected
 

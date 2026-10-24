@@ -38,6 +38,18 @@ pub fn run_main_with_ghost(
     diags: &mut Diagnostics,
     ghost: bool,
 ) -> RunReport {
+    run_main_with_args(files, tables, diags, ghost, &[])
+}
+
+/// Arguments are injected by the caller; Pilot never observes its own CLI.
+// @ref LLP 0007#build-7-author-frictions--2026-10-24 — P66 explicit argv authority
+pub fn run_main_with_args(
+    files: &[File],
+    tables: &Tables,
+    diags: &mut Diagnostics,
+    ghost: bool,
+    args: &[String],
+) -> RunReport {
     if diags.has_errors() {
         return RunReport {
             trace: vec![],
@@ -75,6 +87,7 @@ pub fn run_main_with_ghost(
     world.ghost_enabled = ghost;
     program.configure_world(&mut world);
     let caps = world.fresh_caps(true);
+    world.caps[0].args = args.to_vec();
     let params = program
         .functions
         .get(&main)

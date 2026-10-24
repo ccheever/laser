@@ -43,7 +43,7 @@ pub fn emit(p: &Program, main: bool) -> String {
     if let Some(f) = p.main.filter(|_| main) {
         let _ = writeln!(
             out,
-            "int main(void) {{\n    f_{}(0);\n    fflush(stdout);\n    return 0;\n}}",
+            "int main(int argc, char **argv) {{\n    f_{}((lsr_args){{argc - 1, argv + 1}});\n    fflush(stdout);\n    return 0;\n}}",
             p.functions[f].name
         );
         return out;

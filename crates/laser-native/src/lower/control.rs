@@ -97,8 +97,38 @@ impl Lower<'_> {
             .as_ref()
             .map(|p| self.read(b, p.clone(), scrutinee))
             .transpose()?;
-        let borrow = place.as_ref().is_some_and(|p| {
-            !p.ty.is_scalar()
+        let consumes_binding = arms.iter().any(|arm| {
+            let mut bindings = BTreeSet::new();
+            pattern_defs(&arm.pat, self.tables, &mut bindings);
+            let mut consumes = false;
+            walk_arm(arm, &mut |e| {
+                let (def, operands): (Option<DefId>, Vec<&ast::Expr>) = match &e.kind {
+                    E::Call { callee, args } => {
+                        let res = match &callee.kind { E::Path(p) => self.tables.res(p.id), _ => None };
+                        (match res { Some(Res::Def(d)) => Some(d), _ => None }, args.iter().collect())
+                    }
+                    E::MethodCall { args, .. } => (self.tables.methods.get(&e.id).map(|m| m.fn_def), args.iter().collect()),
+                    _ => (None, vec![]),
+                };
+                if let Some(sig) = def.and_then(|d| self.tables.fn_sigs.get(&d)) {
+                    for (arg, (_, mode, _)) in operands.iter().zip(&sig.params) {
+                        if *mode == ParamMode::Own {
+                            consumes |= self.mentions(|f| walk(arg, f)).iter().any(|d| bindings.contains(d));
+                        }
+                    }
+                }
+                if self.tables.moves.contains(&e.id) {
+                    if let E::Path(path) = &e.kind {
+                        consumes |= matches!(self.tables.res(path.id).or_else(|| self.tables.res(e.id)),
+                            Some(Res::Def(d)) if bindings.contains(&d));
+                    }
+                }
+            });
+            consumes
+        });
+        let borrow = !consumes_binding
+            && place.as_ref().is_some_and(|p| {
+                !p.ty.is_scalar()
                 && !self.crosses(b, p)
                 && !matches!(value.as_ref().unwrap().kind, ExprKind::Read(_, Use::Move))
                 // @ref LLP 0007#q3-parser-native-performance--2026-10-23 — P50: an immutable value parameter stays put
@@ -109,7 +139,7 @@ impl Lower<'_> {
                             .mentions(|f| arms.iter().for_each(|a| walk_arm(a, f)))
                             .contains(&root)
                     }))
-        });
+            });
         let (scrutinee, hold) = match place {
             Some(place) if borrow => (
                 Expr {
@@ -124,12 +154,25 @@ impl Lower<'_> {
         let mut lowered = vec![];
         for arm in arms {
             b.depth += 1;
+            let first_binding = b.locals.len();
             let pat = self.pattern(b, &arm.pat, &scrutinee.ty.clone(), hold)?;
+            let bindings = first_binding..b.locals.len();
             let guard = match &arm.guard {
                 Some(g) => Some(self.expr(b, g)?),
                 None => None,
             };
             let mut body = self.expr(b, &arm.body)?;
+            if hold == Hold::Owned {
+                // @ref LLP 0007#build-7-author-frictions--2026-10-24 — P64: these bindings are fresh on every match, even inside a loop
+                let mut block = ir::Block {
+                    stmts: vec![],
+                    tail: Some(Box::new(body)),
+                };
+                access::consume_dead_buffers(&b.locals, &mut block, |root| {
+                    bindings.contains(&root)
+                });
+                body = *block.tail.unwrap();
+            }
             if ty == Ty::Unit && !matches!(body.ty, Ty::Unit | Ty::Never) {
                 body = Expr {
                     ty: Ty::Unit,
@@ -446,5 +489,37 @@ impl Lower<'_> {
             }
         }
         Ok(())
+    }
+}
+
+// @ref LLP 0007#build-7-author-frictions--2026-10-24 — P64 preserves owned pattern bindings
+fn pattern_defs(pat: &ast::Pattern, tables: &Tables, out: &mut BTreeSet<DefId>) {
+    if let Some(Res::Def(d)) = tables.res(pat.id) {
+        out.insert(d);
+    }
+    match &pat.kind {
+        PatternKind::Binding { name, sub } => {
+            if let Some(Res::Def(d)) = tables.res(name.id) {
+                out.insert(d);
+            }
+            if let Some(p) = sub {
+                pattern_defs(p, tables, out);
+            }
+        }
+        PatternKind::Tuple(ps) | PatternKind::TupleStruct { fields: ps, .. } => {
+            for p in ps {
+                pattern_defs(p, tables, out);
+            }
+        }
+        PatternKind::Record { fields, .. } => {
+            for field in fields {
+                if let Some(p) = &field.pat {
+                    pattern_defs(p, tables, out);
+                } else if let Some(Res::Def(d)) = tables.res(field.id) {
+                    out.insert(d);
+                }
+            }
+        }
+        _ => {}
     }
 }

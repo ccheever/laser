@@ -327,7 +327,12 @@ fn c_view_fixtures_agree_under_address_and_undefined_sanitizers() {
                     matches!(
                         s.to_str(),
                         Some(
-                            "append_places"
+                            "borrow_fields"
+                                | "match_temporary"
+                                | "utf8_transfer"
+                                | "match_own"
+                                | "templates"
+                                | "append_places"
                                 | "byte_collections"
                                 | "constant_values"
                                 | "handle_rebind"
@@ -922,3 +927,6 @@ fn decreases_checks_only_iterations_that_run() {
         }
     }
 }
+
+#[path = "tests/build7.rs"]
+mod build7;

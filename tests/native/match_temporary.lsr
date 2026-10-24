@@ -1,0 +1,24 @@
+#[profile(systems)]
+fn payload() -> string {
+  match Some("x".repeat(1024)) { Some(d) => d, None => "" }
+}
+fn guarded() -> string {
+  match Some("x".repeat(1024)) {
+    Some(d) if d.byte_len() == 0 => d,
+    Some(d) => d,
+    None => "",
+  }
+}
+test "owned temporary match transfers its payload" { assert payload().byte_len() == 1024 as size }
+test "failed guard retains the owned temporary payload" { assert guarded().byte_len() == 1024 as size }
+fn payload_loop() -> size {
+  let mut total: size = 0
+  for i in 0..3 {
+    let text = match Some("x".repeat(1024)) { Some(d) => d, None => "" }
+    total += text.byte_len()
+  }
+  total
+}
+test "temporary match payload transfers on every loop iteration" {
+  assert payload_loop() == 3072 as size
+}

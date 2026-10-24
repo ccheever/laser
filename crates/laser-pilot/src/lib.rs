@@ -30,5 +30,6 @@ pub mod eval;
 mod runner;
 
 pub use runner::{
-    RunReport, TestReport, run_main, run_main_with_ghost, run_tests, run_tests_with_ghost,
+    RunReport, TestReport, run_main, run_main_with_args, run_main_with_ghost, run_tests,
+    run_tests_with_ghost,
 };

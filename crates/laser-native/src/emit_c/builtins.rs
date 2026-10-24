@@ -122,6 +122,12 @@ impl Fx<'_> {
                     &format!("lsr_join(({xs})->ptr, ({xs})->len, {sep})"),
                 )
             }
+            Builtin::BytesSlice => {
+                let xs = self.expr(&args[0]).code;
+                let start = self.expr(&args[1]).code;
+                let end = self.expr(&args[2]).code;
+                self.temp(result, &format!("lsr_bytes_slice({xs}, {start}, {end})"))
+            }
             Builtin::ListSlice => {
                 let xs = self.expr(&args[0]).code;
                 let start = self.expr(&args[1]).code;
@@ -237,6 +243,18 @@ impl Fx<'_> {
                 let x = self.expr(&args[0]).code;
                 let init = self.types.clone_of(result, &x);
                 self.temp(result, &init)
+            }
+            Builtin::ArgsList => {
+                let args = self.expr(&args[0]).code;
+                let r = self.temp(result, "{0}");
+                let push = format!("push_{}", self.types.fn_name(result));
+                let i = self.fresh("arg");
+                let _ = writeln!(
+                    self.out,
+                    "for (int {i} = 0; {i} < ({args}).count; {i}++) {{ char *s = ({args}).values[{i}]; uint64_t n = strlen(s), bad; if (!lsr_utf8((uint8_t*)s, n, &bad)) lsr_trap(\"E_CONVERSION_FAILED\", \"argument is not UTF-8\"); lsr_buf b = {{ .ptr = (uint8_t*)s, .len = n }}; {push}(&{}, copy_buf(&b)); }}",
+                    r.code
+                );
+                r
             }
             Builtin::EnvGet => {
                 self.expr(&args[0]);

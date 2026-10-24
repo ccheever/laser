@@ -1,0 +1,22 @@
+#[profile(systems)]
+fn end(inout n: size) -> size { n += 1
+  n
+}
+test "bytes slice copies arbitrary bytes and permits empty ranges" {
+  let raw = b"a\x00\xffz"
+  let part = raw.slice(1, 3)
+  assert part == b"\x00\xff"
+  let v = part.view()
+  assert v[1] == 255 as u8
+  assert raw == b"a\x00\xffz"
+  assert raw.slice(0, 0) == b""
+  assert raw.slice(4, 4) == b""
+  assert b"".slice(0, 0) == b""
+}
+test "bytes slice evaluates bounds in order" {
+  let mut n: size = 0
+  assert b"abcd".slice(end(n), end(n)) == b"b"
+  assert n == 2 as size
+}
+test "bytes slice reversed bounds trap" { let _ = b"abc".slice(2, 1) }
+test "bytes slice out of range traps" { let _ = b"abc".slice(0, 4) }

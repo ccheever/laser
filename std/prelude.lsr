@@ -316,6 +316,7 @@ impl Task<T> {
   clock: Clock,
   random: Random,
   env: Env,
+  args: Args,
   fs: Fs,
   net: Net,
   console: Console,
@@ -325,6 +326,14 @@ impl Caps {
   /// Test-only: deterministic fakes, fresh per call. `E_FORGED_CAPABILITY`
   /// outside a `test` block.
   #[intrinsic("caps.fake")] fn fake() -> Caps
+}
+
+/// Program arguments after the executable name, in their original order.
+#[builtin("args")] pub value type Args
+impl Args {
+  #[intrinsic("args.list")] fn list(self) -> List<string> ! {io, alloc}
+  /// Fake only; each Caps.fake() starts with an empty argument list.
+  #[intrinsic("args.set_for_test")] fn set_for_test(self, values: List<string>) ! {io}
 }
 
 #[builtin("clock")] pub value type Clock

@@ -1,0 +1,178 @@
+# Build 7 — author frictions, 2026-10-24
+
+[observed] This lane resumes the interrupted Build 7 work in `lane-build7`.
+The baseline compiler and generated C were preserved before the changes at
+entering revision `0549868ebd3c898d0ff3fed278ab49c1899cdd94`.
+`provenance.json` records compiler hashes, toolchains and unchanged application
+source hashes; `timings.json` records generated-C/binary hashes and every sample.
+The rung-5 author program and application-output goldens are unchanged.
+
+## Copy regressions
+
+[observed] The entering compiler **already borrowed the inout record field**
+under P50. Build 7 pins that behavior rather than claiming a new improvement
+there. `tests/native/borrow_fields.lsr` also checks the necessary snapshot when
+a later argument mutates the root. The shared-IR assertion checks a projected
+borrow; an explicit copying IR control allocates on every iteration.
+
+[observed] The other three cases transfer dead owned storage in the shared IR,
+so both emitters receive the same ownership decision. Owned match bindings
+transfer even when the match repeats inside a loop. Matching a surviving
+source still preserves its snapshot. Guards, stored views, simultaneous loans,
+inout/default parameters and loop-carried values retain their safety fences.
+
+| Fixture/case | Baseline allocations | Build 7 | Copy control |
+|---|---:|---:|---:|
+| `borrow_fields.lsr`, 1,000 field calls | 1 | 1 | 1,001 |
+| `match_temporary.lsr`, owned temporary payload | 2 | 1 | — |
+| `utf8_transfer.lsr`, dead UTF-8 argument | 3 | 2 | — |
+| `match_own.lsr`, lend then pass binding as own | 2 | 1 | — |
+| `match_own.lsr`, simultaneous read/own arguments | 3 | 2 | — |
+
+[observed] The last row retains one necessary snapshot for the simultaneous
+arguments. All counts include creation of the 1,024-byte payload; the UTF-8
+case also includes the independent string-to-bytes copy. The C runtime's
+`LSR_COUNT_ALLOC` instrumentation counts allocation/reallocation calls, not
+bytes. `allocations.json` preserves the results. Native unit tests in
+`crates/laser-native/src/tests/build7.rs` assert both the IR and these bounds;
+the preserved baseline emitter produces the old counts and fails those bounds.
+
+## Newly available operations
+
+[observed] `templates.lsr` checks integer boundaries, floats, bool, unit,
+UTF-8/NUL, evaluation order and a trap in an earlier hole. Native templates
+support these primitive Display types; other Display types still receive an
+explicit `E_UNSUPPORTED`. `bytes_slice.lsr` checks independent half-open byte
+slices, arbitrary bytes, empty/end ranges, operand order and bounds traps.
+The CLI's native fixture loop compares Pilot, C and Rust verdicts, including
+intentional failures/traps. The C sanitizer loop includes all six new pure
+fixtures under both ASan and UBSan.
+
+[observed] `caps.args.list()` provides ordered arguments after the executable
+name as independent `List<string>` snapshots. The checker registers opaque
+`Args` authority and its effects; Pilot gets injected argv, including through
+`laser run path -- args`, and fake roots support `set_for_test`. C carries
+argc/argv through Caps/Args values; Rust accesses process argv behind Args.
+Native invalid UTF-8 traps on list access. `arguments.lsr` and
+`crates/laser-cli/src/argument_tests.rs` check empty/Unicode/space arguments,
+option-looking application arguments, `--ghost`, fake isolation/snapshots,
+lexical provision, retained-session Args, capability queries, forged authority,
+missing effects, host-setter refusal,
+both native mains, and argument handling under both C sanitizers. Native
+test-mode capability fakes retain their existing explicit refusal.
+
+## Remeasurement
+
+[observed] `bench/input.ops` was absent. The authorized fallback repeats
+`fixtures/public/09-mixed-large.ops` 200 times (10,272,600 bytes), passed as
+`KV_INPUT=target/build7/mixed-large-200.ops`. Each pair has one warm-up per
+side, then five samples per side in alternating before/after order. CPU is
+`wait4` user+system time, wall is a monotonic timer, and peak RSS is Darwin
+`wait4.ru_maxrss` in bytes. Every output hash matches within its pair.
+
+| Native C program | Before median CPU ms | After median CPU ms | Before/after peak RSS bytes |
+|---|---:|---:|---:|
+| Unchanged rung-5 kvstore | 388.547 | 390.965 | 14,876,672 / 14,761,984 |
+| `field_loop.lsr`, entering P50 / Build 7 | 9.762 | 9.094 | 1,441,792 / 1,441,792 |
+| Historical field-copy control / Build 7 | 324.024 | 6.422 | 1,671,168 / 1,441,792 |
+
+[observed] The final rung-5 author program already worked around the hidden
+copies. Its 0.6% CPU increase is within the run spread; these samples establish
+no throughput improvement. The entering field lowering already borrows, so
+its small launch-dominated timings establish no new improvement either. The
+historical control restores exactly one `clone_buf`/drop around `f_code_at`'s
+field argument in baseline generated C. It copies a 64 KiB field 100,000 times
+and is **50.5×** slower in this pair. It is a reconstructed control, not the
+entering compiler. Wall times are recorded but sensitive to shared-host load.
+
+[observed] Reproduce using the preserved binaries with
+`python3 ladder/05-btree/bench/build7/measure.py`. The script explicitly
+constructs and compiles the historical copying control; its replacement is
+asserted to occur exactly once. To recreate the binaries, preserve a compiler
+built at the entering revision as `target/build7/before/laser`, and use it and
+the changed compiler to build `ladder/05-btree/laser/kvstore` and
+`ladder/05-btree/bench/build7/field_loop.lsr` with
+`--target native --emitter c --out target/build7/{before,after}/{kvstore,field}`.
+Toolchains: Apple clang 21.0.0, rustc 1.97.1, arm64 Darwin; C uses the normal
+native flags `-std=c11 -O2 -ffp-contract=off -g -w -lm`.
+
+## Decisions and verification
+
+[observed] LLP 0007's dated Build 7 section records P64 (copies), P65
+(templates/slices), and P66 (argument capability). The guide and prelude
+document the new surface. Verification results are recorded in that section.
+Git staging cannot write this linked worktree's shared index under the sandbox.
+The tracked-file gate uses a disposable `target/build7/check-index` containing
+all new paths, so budgets and reference checks include them without changing
+the shared index. Node 24.18.0 is selected explicitly for `npm run check`.
+
+[observed] Adding Args registers five new builtin definitions, shifting the
+Node DefId exposed by two orphan-cycle retention goldens. Only their nominal
+type numbers were corrected (893→898 and 894→899); cycle counts, object IDs,
+statuses and all other expected records were retained.
+
+[observed] Final validation passes: `cargo build --workspace`,
+`cargo test --workspace --no-fail-fast` (707 passed, one existing ignored),
+`python3 ref-check`, and Node 24.18.0 `npm run check` (8.76 seconds).
+All new C fixtures pass both ASan and UBSan, including the argv main.
+Both rung-5 binaries match all 16 public goldens. The final compiler
+reproduces the measured generated-C sources exactly; its hash is also
+recorded in `provenance.json`. Earlier shared-host runs exceeded the
+unchanged Lean proof test's ten-second module limit; the final complete
+workspace run passes it without changes to the proof runner or semantics.
+Rustfmt checks pass for all changed Rust files.
+
+## Changed files
+
+```text
+crates/laser-cli/src/args.rs
+crates/laser-cli/src/argument_tests.rs
+crates/laser-cli/src/commands.rs
+crates/laser-cli/src/lib.rs
+crates/laser-cli/src/query.rs
+crates/laser-native/src/c_types.rs
+crates/laser-native/src/emit_c.rs
+crates/laser-native/src/emit_c/builtins.rs
+crates/laser-native/src/emit_rust.rs
+crates/laser-native/src/ir.rs
+crates/laser-native/src/lower.rs
+crates/laser-native/src/lower/access.rs
+crates/laser-native/src/lower/calls.rs
+crates/laser-native/src/lower/control.rs
+crates/laser-native/src/lower/templates.rs
+crates/laser-native/src/runtime.h
+crates/laser-native/src/tests.rs
+crates/laser-native/src/tests/build7.rs
+crates/laser-pilot/src/builtins/capabilities.rs
+crates/laser-pilot/src/builtins/mod.rs
+crates/laser-pilot/src/eval/call.rs
+crates/laser-pilot/src/lib.rs
+crates/laser-pilot/src/runner.rs
+crates/laser-pilot/src/session.rs
+crates/laser-pilot/src/value.rs
+crates/laser-pilot/src/world.rs
+crates/laser-sema/src/builtins.rs
+crates/laser-sema/src/builtins_data.rs
+crates/laser-sema/src/check/authority.rs
+crates/laser-sema/src/copyable.rs
+crates/laser-sema/src/ownership.rs
+crates/laser-sema/src/resolve.rs
+docs/laser-guide.md
+examples/subscription/negative/orphan_cycle.expected.jsonl
+ladder/05-btree/bench/build7/README.md
+ladder/05-btree/bench/build7/allocations.json
+ladder/05-btree/bench/build7/field_loop.lsr
+ladder/05-btree/bench/build7/measure.py
+ladder/05-btree/bench/build7/provenance.json
+ladder/05-btree/bench/build7/timings.json
+llp/0007-v0-implementation.plan.md
+std/prelude.lsr
+tests/conformance/retention/orphan_cycle.expected.jsonl
+tests/native/arguments.lsr
+tests/native/borrow_fields.lsr
+tests/native/bytes_slice.lsr
+tests/native/match_own.lsr
+tests/native/match_temporary.lsr
+tests/native/templates.lsr
+tests/native/utf8_transfer.lsr
+```

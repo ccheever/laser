@@ -55,8 +55,9 @@ fn run_with_terminal_io(
     stderr: &mut dyn Write,
     terminal: bool,
 ) -> i32 {
+    let flags = &args[..args.iter().position(|a| a == "--").unwrap_or(args.len())];
     let human =
-        !args.iter().any(|a| a == "--json") && (terminal || args.iter().any(|a| a == "--human"));
+        !flags.iter().any(|a| a == "--json") && (terminal || flags.iter().any(|a| a == "--human"));
     let is_run = args
         .iter()
         .find(|a| !matches!(a.as_str(), "--human" | "--json"))
@@ -65,11 +66,11 @@ fn run_with_terminal_io(
     let is_run = is_run && !matches!(&parsed, Ok(args::Command::Help(_)));
     let base = parsed.as_ref().map(|command| command.base());
     let mut records = match &base {
-        Ok(args::Command::Run(source, _, Some(path))) if path != "/dev/stderr" => {
+        Ok(args::Command::Run(source, _, Some(path), _)) if path != "/dev/stderr" => {
             match open_records(source, path) {
                 Ok(file) => Some(file),
                 Err(message) => {
-                    let mut out = output::Output::new(stderr, !args.iter().any(|a| a == "--json"));
+                    let mut out = output::Output::new(stderr, !flags.iter().any(|a| a == "--json"));
                     emit_error(&mut out, &message);
                     return 2;
                 }
@@ -84,8 +85,8 @@ fn run_with_terminal_io(
             stderr,
             records.as_mut().map(|f| f as &mut dyn Write),
             human,
-            matches!(&base, Ok(args::Command::Run(_, _, Some(path))) if path == "/dev/stderr"),
-            args.iter().any(|a| a == "--json"),
+            matches!(&base, Ok(args::Command::Run(_, _, Some(path), _)) if path == "/dev/stderr"),
+            flags.iter().any(|a| a == "--json"),
         )
     } else {
         output::Output::with_summary(stdout, stderr, human)
@@ -172,3 +173,6 @@ mod review_tests;
 
 #[cfg(test)]
 mod specification_tests;
+
+#[cfg(test)]
+mod argument_tests;

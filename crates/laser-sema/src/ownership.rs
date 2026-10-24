@@ -21,6 +21,7 @@ impl Checker<'_> {
                     | "Console"
                     | "Random"
                     | "Env"
+                    | "Args"
                     | "Fs"
                     | "Dir"
                     | "HttpClient"
