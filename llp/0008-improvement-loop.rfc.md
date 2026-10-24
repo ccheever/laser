@@ -2147,6 +2147,40 @@ invariants as hypotheses (Build 5b's surface), the codec induction. The
 review pattern repeated: the first report's six proofs were artifacts of
 the statements, and a blind reviewer, not the ladder, said so.
 
+### Specification surface follow-up — 2026-10-24 (P63)
+
+[observed] **Scope.** A bounded lane (`lane-spec-followup`, Sol at high then
+xhigh; three rounds) took the four issues Grok's review left on the
+specification surface: ghost bindings now have frame slots under `--ghost`
+(mode-specific layouts; native refuses `--ghost` explicitly); each property
+runs in an isolated test world, and a failing property exits 1 rather than
+as an entry error; a clause or ghost expression that re-enters its owning
+function is rejected by the checker with `E_SPEC_RECURSION`; and P63 records
+the two design questions, pending ratification: a loop's decreases measure is
+checked only for iterations that run (a loop that runs zero times checks
+nothing, as Dafny does), and a while condition that moves a clause operand
+stays conservatively rejected.
+
+[observed] **Review**, three families. Round 1's recursion rule was too
+blunt: a fresh Fable reviewer, running probe programs against the lane's
+binary and main's, showed it rejected programs main accepts (any property
+calling a higher-order helper, even without `--ghost`; every known harmless
+callback; unrelated call sites anywhere in the package), and Sol found the
+same callback-edge imprecision. Round 2 rewrote the rule to resolve callback
+targets per call edge, skip properties and tests, and error only on
+unconditional re-entry for ghost and loop clauses; it also lowered scalar
+function-item callbacks natively. Grok, answering this time, found two more
+(an unresolved call written directly in a clause could overflow the host
+stack; a cycle through another function's clauses went undetected), fixed in
+round 3. 701 tests; every example and ladder program unchanged on Pilot, C
+and Rust; corpus 0 divergent.
+
+[inferred] **What this is.** A rule that started as "reject recursion in
+clauses" and became precise only because a reviewer ran programs instead of
+reading code: the first version would have quietly broken properties that
+call ordinary helpers. The rule now matches what Pilot can actually re-enter,
+which is what stage 1a needs when it turns these clauses into obligations.
+
 ## 11. Panel review and disposition — 2026-10-23
 
 [observed] The first draft went to the panel the day it was written. Astra
