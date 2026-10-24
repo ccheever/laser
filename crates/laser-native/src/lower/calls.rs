@@ -435,6 +435,9 @@ impl Lower<'_> {
                 let op = int_op.unwrap();
                 (Builtin::Int(op), &[Hold::Owned, Hold::Owned][..op.arity()])
             }
+            "bytes.get" => (Builtin::BytesGet, &[Hold::Ref, Hold::Owned]),
+            "list.clear" => (Builtin::ListClear, &[Hold::MutRef]),
+            "list.reverse" => (Builtin::ListReverse, &[Hold::MutRef]),
             "list.empty" => (Builtin::ListEmpty, &[]),
             "list.last" => (Builtin::ListLast, &[Hold::Ref]),
             "list.pop" => (Builtin::ListPop, &[Hold::MutRef]),
@@ -525,6 +528,40 @@ impl Lower<'_> {
                 }
             }
         }
+        // @ref LLP 0007#build-6-append-and-lowering--2026-10-23 — P61: the leaf byte copy needs no owned source, but keeps its access checks
+        let mut op = op;
+        if op == Builtin::ListExtend && lowered[0].ty == Ty::List(Box::new(Ty::Int(IntKind::U8))) {
+            let source = match &lowered[1].kind {
+                ExprKind::Builtin(Builtin::BytesToList | Builtin::Clone, args) => {
+                    Some(args[0].clone())
+                }
+                ExprKind::Read(p, Use::Clone) => Some(Expr {
+                    ty: p.ty.clone(),
+                    kind: ExprKind::Borrow(p.clone()),
+                }),
+                ExprKind::List(xs) if xs.iter().all(|e| matches!(e.kind, ExprKind::Int(_))) => {
+                    let bytes = xs
+                        .iter()
+                        .map(|e| match e.kind {
+                            ExprKind::Int(n) => n as u8,
+                            _ => unreachable!(),
+                        })
+                        .collect();
+                    Some(Expr {
+                        ty: Ty::Bytes,
+                        kind: ExprKind::BorrowTemp(Box::new(Expr {
+                            ty: Ty::Bytes,
+                            kind: ExprKind::Bytes(bytes),
+                        })),
+                    })
+                }
+                _ => None,
+            };
+            if let Some(source) = source {
+                lowered[1] = source;
+                op = Builtin::ByteExtend;
+            }
+        }
         let op = if op == Builtin::StrConcat && matches!(lowered[0].kind, ExprKind::BorrowTemp(_)) {
             let ExprKind::BorrowTemp(value) = lowered.remove(0).kind else {
                 unreachable!()
@@ -538,25 +575,6 @@ impl Lower<'_> {
             ty,
             kind: ExprKind::Builtin(op, lowered),
         })
-    }
-
-    /// P50 proved a borrowed concat receiver survives its later operand. An
-    /// assignment replacing that owned local may consume it instead.
-    pub(super) fn reuse_concat(&self, b: &Body, target: &Place, value: &mut Expr) {
-        if target.ty != Ty::Str
-            || !target.proj.is_empty()
-            || b.locals[target.root].hold != Hold::Owned
-        {
-            return;
-        }
-        if let ExprKind::Builtin(op @ Builtin::StrConcat, args) = &mut value.kind {
-            if let ExprKind::Borrow(source) = &args[0].kind {
-                if source.root == target.root && source.proj.is_empty() {
-                    args[0].kind = ExprKind::Read(source.clone(), Use::Move);
-                    *op = Builtin::StrAppend;
-                }
-            }
-        }
     }
 
     /// `Option` and `Result` helpers, lowered to the `match` each one is, so
@@ -661,7 +679,7 @@ enum Missing {
 }
 
 /// The expression sema checks for a shorthand `{ name }` initializer.
-fn shorthand(f: &ast::FieldInit) -> ast::Expr {
+pub(super) fn shorthand(f: &ast::FieldInit) -> ast::Expr {
     ast::Expr {
         id: f.id,
         span: f.span,

@@ -1,0 +1,22 @@
+fn push_bytes(n: size) -> size {
+    let mut xs: List<u8> = []
+    for i in 0..n { xs.push(97) }
+    xs.len()
+}
+fn extend_bytes(n: size) -> size {
+    let mut xs: List<u8> = []
+    for i in 0..n { xs.extend(b"abcdefghijklmnopqrst".to_list()) }
+    xs.len()
+}
+fn append(inout s: string, n: size) {
+    for i in 0..n { s = s.concat("abcdefghijklmnopqrst") }
+}
+fn main(caps: Caps) ! {alloc, io, trap} {
+    let mode = caps.env.get("MODE").unwrap_or("push")
+    let result = if mode == "push" { push_bytes(20000000) } else if mode == "extend" { extend_bytes(1000000) } else {
+        let mut s = ""
+        append(s, 30000)
+        s.byte_len()
+    }
+    caps.console.print(result.to_string().concat("\n"))
+}

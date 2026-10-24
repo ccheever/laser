@@ -1,0 +1,60 @@
+// Lockstep and sanitizers: [] lists always own their byte storage.
+object type BytesBox = { xs: List<u8> }
+fn extend_literal(inout xs: List<u8>) { xs.extend([97, 98]) }
+fn extend_clone(inout xs: List<u8>, source: List<u8>) { xs.extend(source.clone()) }
+fn extend_bytes(inout xs: List<u8>) { xs.extend(b"ef".to_list()) }
+fn push_byte(inout xs: List<u8>, byte: u8) { xs.push(byte) }
+fn peek(inout b: bytes) -> size { b = b"new"
+ 0 }
+test "bytes get returns an optional byte without a bounds trap" {
+  let b = b"\0\xc3\xa9"
+  assert b.get(0) == Some(0 as u8)
+  assert b.get(1) == Some(195 as u8)
+  assert b.get(3).is_none()
+  assert b.get(9007199254740991 as size).is_none()
+  assert b"".get(0).is_none()
+  let mut source = b"old"
+  assert source.get(peek(source)) == Some(111 as u8)
+  assert source == b"new"
+}
+test "byte push and extend preserve independent copies" {
+  let mut xs: List<u8> = []
+  let mut source: List<u8> = [99, 100]
+  extend_literal(xs)
+  extend_clone(xs, source)
+  extend_bytes(xs)
+  xs.extend(source.clone())
+  source[0] = 120
+  for i in 0..100 { push_byte(xs, 33) }
+  assert bytes.from_list(xs.slice(0, 8)) == b"abcdefcd"
+  assert xs.len() == 108 as size
+  assert source == [120 as u8, 100 as u8]
+}
+test "clear and reverse keep snapshots and can be reused" {
+  let mut xs: List<string> = ["a".repeat(40), "b", "c"]
+  let before = xs.clone()
+  xs.reverse()
+  assert xs[0] == "c" && xs[2] == "a".repeat(40)
+  assert before[0] == "a".repeat(40)
+  xs.clear()
+  xs.clear()
+  xs.reverse()
+  xs.push("new")
+  assert xs == ["new"]
+  let mut bs: List<u8> = []
+  bs.reverse()
+  bs.push(1)
+  bs.reverse()
+  bs.clear()
+  bs.extend([3, 2, 1])
+  bs.reverse()
+  assert bs == [1 as u8, 2 as u8, 3 as u8]
+}
+test "clear and reverse reach object fields" {
+  let b = BytesBox { xs: [1, 2] }
+  b.xs.reverse()
+  assert b.xs == [2 as u8, 1 as u8]
+  b.xs.clear()
+  b.xs.push(3)
+  assert b.xs == [3 as u8]
+}

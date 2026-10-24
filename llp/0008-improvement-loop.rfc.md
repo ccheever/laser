@@ -2007,6 +2007,41 @@ between it and the whole arm; object identity stands between the tester and
 the parser arm, by decision. D2 came out of this slice and was decided the
 same night.
 
+### Build 6 — 2026-10-23, append without generated literals
+
+[observed] The bounded native lane extends P53 to replacement concat chains
+on mutable/inout/field places, specializes byte push and bulk extend, lowers
+five of T4's native gaps, and isolates the sixth (iteration's reported alloc)
+to the helper's empty-list reset. LLP 0007's
+[P61](0007-v0-implementation.plan.md#build-6-append-and-lowering--2026-10-23)
+records the proof boundary, fixtures, and measurements. The direct T4 variant
+removes its 820 KB literal table and restores growing-string concat without
+changing the lexer, parser, or resolver: five interleaved runs measure
+770→110 ms CPU, 27.55→27.72 MiB peak RSS, identical golden output. The original
+T4 program is 110→100 ms within coarse-timer/load noise; the original parser
+arm is 480→450 ms. `/usr/bin/time -l` supplies CPU but its RSS reporting is
+sandbox-blocked, so the same-run RSS uses Darwin `wait4`. Raw evidence and
+reproduction live under `ladder/04-parser/bench/build6/`. This is native
+execution evidence, not a fresh authoring-cost trial.
+
+[observed] Build 6's third fix round makes the native walk account for
+record-field shorthand moves, preserving earlier suffix snapshots and stores
+through retained object handles. The fixtures retain both review programs.
+IR tests now cover every append receiver kind and all three byte-extend source
+shapes; an automated C allocation bound uses 18 calls for 30,000 appends and
+rejects a copying control at 60,001. A growth-call counter also rejects the
+old unconditional byte-push growth helper. Inline-string growth and constant
+reachability from C/Rust `Mode::Main` are exercised. The
+[Build 6 report](../ladder/04-parser/bench/build6/README.md) records the controls
+and reconstruction of the table-free T4 variant for the final remeasurement.
+
+[observed] After that round's 645 passing workspace tests (one existing
+ignored), five interleaved before/after runs per pair retain the direct
+variant's **7.00×** result (**770→110 ms** CPU); the parser arm measures
+**470→460 ms**, within the 10 ms timer resolution. Both remain byte-identical
+to the golden and essentially flat in RSS. The report preserves raw timing
+stderr, `wait4` RSS, and reconstruction/source/binary hashes.
+
 ## 11. Panel review and disposition — 2026-10-23
 
 [observed] The first draft went to the panel the day it was written. Astra

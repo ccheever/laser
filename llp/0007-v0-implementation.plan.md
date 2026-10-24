@@ -1315,3 +1315,186 @@ unchanged HEAD files: `ladder/04-parser/changes/laser-T4/exact_lexer/parser.lsr`
 `ladder/04-parser/changes/rust-T4/exact_lexer/src/parser.rs` (1,542).
 New files are included through a disposable index/object directory under
 `target/d2-check/`; the shared Git index is unchanged. No commit was made.
+
+### Build 6 append and lowering — 2026-10-23
+
+[observed] LLP 0008's Build 4 and the T4 author's
+[diary](../ladder/04-parser/changes/laser-T4/DIARY.md) identify the append
+cost and six native gaps. The implementation and measurements are confined to
+the native path; sema and Pilot semantics are unchanged. The existing eight
+issues have 2026-10-24 filenames in this checkout, despite the Build 4 record's
+date. This lane was assigned decision row P61.
+
+[inferred] P61 is an implemented native representation decision, pending human
+ratification, extending P53's proof rather than changing string value semantics.
+
+| P | Decision |
+|---|---|
+| P61 | Replacing a string local, `inout` parameter, or field/index place with its own concat chain uses `StrAppendPlace` when every suffix avoids the destination root, every earlier suffix borrow stays stable across later suffixes, and the source and destination have equal field paths and effect-free identical indices. Evaluate every suffix once, in order, before taking storage; `?` or another early exit therefore leaves the original place intact. Object aliases require a stronger proof: only closed literal suffixes reuse an object field, including through a default-mode shared handle and a normalized `StrAppend(Read(place, Use::Clone), suffix)` receiver; other object suffixes keep snapshots. Earlier suffixes already held in owned temporaries keep their snapshots; a borrowed suffix whose root is mentioned later, crosses an object, or lacks a stability proof retains the original concat chain. Buffer-view backing remains refused by P58. C grows geometrically, and Rust uses `mem::take` and `push_str` after operand preparation. Mutable byte lists always own separate storage, so C byte push needs one capacity branch rather than string-storage discrimination and an unconditional generic grow call. Byte extend borrows a literal, immutable bytes conversion, or clone source only for its leaf bulk copy, retaining source access checks and earlier receiver reservations. Ordinary owned sources retain P52's transfer. Assignment through an object with a root-mentioned RHS clones and retains the receiver handle before the RHS, caches index operands, checks bounds and writes before it, and rechecks reservations before the store; rebinding the source root cannot redirect that store. P42–P49's complex/nested receiver refusals remain. `bytes.get`, `list.clear`, and `list.reverse` use the existing Option, drop, and reservation behavior. Constants inline sema's immutable literal/tuple/record/variant constructors and dependencies, using static C literal storage; values requiring cached runtime initialization or object identity receive a reason naming the constant. |
+
+[observed] The three controlled pairs below use native C built from baseline
+`6223e35` and this working-tree change, the same 900 KB `bench/input.exact`,
+median of five alternating before/after runs per pair. Every binary's complete
+output is byte-identical to `bench/golden.json`. No parser/lexer algorithm is
+changed in the direct variant: its [patch](../ladder/04-parser/bench/build6/direct.patch)
+removes `tables.lsr`, replaces the two fragment lists with growing strings,
+restores direct concat and numeric fragments, and flushes at 8192 bytes. The
+unmodified T4 and direct variant retain all 46 Pilot tests.
+
+| T4 with its generated literal tables | Before | After |
+|---|---:|---:|
+| CPU ms (`time`) | 110 | 100 |
+| peak RSS MiB (`wait4`) | 26.39 | 26.34 |
+
+| T4 without tables, direct concat | Before | After |
+|---|---:|---:|
+| CPU ms (`time`) | 770 | 110 |
+| peak RSS MiB (`wait4`) | 27.55 | 27.72 |
+
+| Original `ladder/04-parser/laser` | Before | After |
+|---|---:|---:|
+| CPU ms (`time`) | 480 | 450 |
+| peak RSS MiB (`wait4`) | 209.19 | 208.14 |
+
+[observed] `/usr/bin/time -l` is invoked for all thirty runs, but the sandbox
+rejects its `sysctl kern.clockrate`, after it prints CPU and before RSS. Raw
+stderr is retained. Peak RSS therefore comes from Darwin `wait4` rusage for the
+same process tree, not a successful `time -l` RSS report. CPU is quantized to
+10 ms; `wait4` CPU is also recorded, including the time utility's overhead.
+Load averages are retained with the raw [measurements](../ladder/04-parser/bench/build6/README.md).
+The small T4 change is within coarse-timer/load noise; the direct variant's
+7× CPU improvement is the useful controlled result.
+
+[observed] A separate matched microbenchmark (five interleaved runs, direct
+`wait4` CPU, process startup included) measures byte push at **6.23→1.64
+ns/byte** (plain C 2.17), 20-byte extend at **3.21→1.61 ns/byte** (plain C
+0.83), and 30,000 twenty-byte inout concats at **1013.11→14.84 ns/byte**.
+Generated-C allocator counters, separate from timing, show those concats
+changing from 30,002 mallocs/1 realloc to 2 mallocs/17 reallocs, and one million
+byte extends from 1,000,002 mallocs to 2 (22 reallocs on both). The two remaining
+mallocs are host/result-formatting work. There is no allocation per literal append.
+
+[observed] The iteration report was misattributed: Pilot reads `List` elements
+one at a time (`eval/expr.rs`), `Value::Str` clones its `Arc<str>` (`value.rs`),
+and a print-only `List<string>` loop checks with `! {io}`. Interpreter binding
+bookkeeping still creates cells, as for scalar bindings. T4's `print_chunks`
+also assigns `e.chunks = []`, and the empty list expression contributes
+`alloc` (`laser-sema/src/check/expr.rs`). Replacing that reset with the newly
+lowered `clear` accepts `! {io}`. The lockstep fixture
+`tests/native/string_iteration_effects.lsr` pins this distinction. No sema
+change or duplicate issue is needed; the existing iteration issue records the
+reproduction and cause. The untyped `if` integer issue stays open and out of
+this native lane's scope.
+
+[observed] Generated-C process-clock diagnostics on T4, median of five
+interleaved runs: lexer 25.124→24.164 ms; inclusive parse (with lexer)
+46.152→44.853 ms; `print_dump - parse_fn` 56.459→54.002 ms. The last figure
+includes emission, setup, output I/O, and cleanup. T4 already has no dynamic
+reservations under P56. Geometric growth policy and bounds checks are
+retained; eliminating the byte push string-storage path and unconditional
+grow call accounts for the microbenchmark's larger change.
+
+[observed] Validation: `cargo build --workspace` passes; `cargo test
+--workspace` passes (640 passed, one existing ignored test). Pilot/C/Rust
+lockstep passes. The C fixture harness passes AddressSanitizer and UBSan,
+including all seven supported Build 6 fixture files (21 test cases); the
+cached-object constant fixture instead pins its precise native refusal and
+Pilot success. Both T4 source variants pass all 46 Pilot tests. Standalone
+`python3 ref-check` reports zero errors. The repository gate, using a
+disposable index because this worktree's real index is sandbox read-only,
+passes its 22 cap regressions, issue format, and LLP validation, but fails the
+two pre-existing line caps in archived T4 evidence:
+`changes/laser-T4/exact_lexer/parser.lsr` (1865 counted lines) and
+`changes/rust-T4/exact_lexer/src/parser.rs` (1542). Both files already exceed
+the cap at baseline `6223e35`; they are not changed by this lane. Issue closure
+used `issue.mjs close`; its sandbox-blocked `git mv` fell back to filesystem
+moves with Closed metadata and resolutions. No commit or real-index write was
+made.
+
+[observed] The complete gate run above used the default Node 22 and finished
+in 52.79 s. With installed Node 24.18.0, `npm run check` additionally exhausts
+the 60-second aggregate budget under load (last run 60.08 s). Its cap
+regressions pass 22/22 when run independently with Node 24; issue formatting
+and standalone Python LLP validation also pass individually. This lane leaves
+the pre-existing line-cap failures and the aggregate-budget failure visible;
+it changes no gate, baseline exemption, or budget to make them pass.
+
+[observed] P61 round 2 reproduces the reviewer's suffix-value divergence:
+Pilot returns `baseold!`, C fails that assertion, and Rust reports `E0502`
+before the fix. The lowering now retains the original concat chain when an
+earlier borrowed suffix is not proven stable across all later suffixes;
+owned temporary suffixes preserve snapshots across object calls. The object
+splitter recognizes normalized `StrAppend(Read(place, Use::Clone), suffix)`
+bases under the literal-suffix and same-place proofs, and permits reuse
+through default-mode shared object handles while keeping ordinary shared
+value storage excluded. The assignment/access ordering of P59 is unchanged.
+
+[observed] The extended `append_places` fixture passes all eight cases under
+Pilot, C, Rust, ASan C, and UBSan C, including the exact review program, a
+write after an intervening suffix, an object suffix mutated through an alias,
+and the 30,000-append growing object field. A native unit test asserts the
+growing helper lowers to `StrAppendPlace(BorrowMut(field), literal)`; it fails
+on round 1's cloning IR. Separate generated-C counters report two mallocs
+and 16 reallocations for the growing-field test, with no allocation per append.
+
+[observed] After round 2, five interleaved before/after runs against preserved
+pre-P61 binaries measure the table-free direct T4 variant at **750→110 ms**
+CPU (**6.82×**, consistent with the previous roughly 7× at 10 ms resolution)
+and the original parser arm at **500→460 ms** (**1.09×**). Both outputs are
+byte-identical to the golden. Peak RSS is 27.84→28.14 MiB and
+209.14→208.19 MiB respectively. The same timing/RSS limitation described above
+applies. The [benchmark report](../ladder/04-parser/bench/build6/README.md)
+links the new raw samples and reproduction commands.
+
+[observed] Round 2's workspace build and tests pass (641 passed, zero failed,
+one existing ignored), including the complete native lockstep and C
+ASan/UBSan corpora. Standalone Python references pass. The Node 24 repository
+gate retains the two pre-existing archived T4 line-cap failures and exceeds
+its aggregate budget at 60.02 s, timing out its final reference check.
+Individual cap regressions (22/22), issue formatting, and reference validation
+pass; individual budgets report only the same two archived caps. The final
+report and logs are recorded with the benchmark evidence above. No commit
+was made by this lane.
+
+[observed] P61 round 3 repairs the common native expression walk: record and
+record-update shorthand fields now visit the same synthesized path, node IDs,
+and move use that sema checks. The earlier-suffix, destination-root, P50
+snapshot, and retained-assignment-handle proofs therefore see shorthand moves.
+`append_places.lsr` retains the review's `Named`/`Wrap` suffix program, and
+`handle_assignment.lsr` retains the moved `Holder`/`Boxed` store program.
+The former keeps the earlier `NAME` value; the latter stores through the
+retained handle into the aliased original object.
+
+[observed] Round 3's IR regression pins `StrAppendPlace` for owned locals,
+inout strings, value-record fields, constant and variable list indices, and
+shared object fields. The byte regression pins `ListPush` and `ByteExtend`
+for literal lists, cloned lists, and byte conversions. Runtime counters behind
+`LSR_COUNT_ALLOC` bound the 30,000-append fixture to fewer than 64 allocation
+calls (malloc plus realloc) and require byte pushes within capacity to skip
+`lsr_grow` entirely. The fixture uses 18 allocations; a generated-C copying
+control uses 60,001 and fails the bound, and an unconditional-growth push
+control fails the capacity assertion. These controls change only disposable
+generated C under `target/build6/round3/`. Inline `5.to_string()` growth is
+retained in the lockstep fixture, and `constant_values.lsr` is now built in
+`Mode::Main` by both emitters with its exact UTF-8/NUL stdout asserted.
+
+[observed] Round 3's workspace build and tests pass: 645 passed, zero failed,
+one existing ignored test, including the full Pilot/C/Rust and C ASan/UBSan
+corpora. The ten append cases, four byte cases, and constant case pass on all
+three executors. The handle fixture agrees on four passes and its two
+intentional traps. The merged P62 conversion sanitizer test also passes.
+The final table-free T4 reconstruction copies the archived package without
+`tables.lsr` and applies the unchanged `direct.patch` with `patch -p1`.
+Five interleaved before/after runs per pair measure **770→110 ms (7.00×)**
+for direct T4 and **470→460 ms (1.02×)** for the parser arm, with complete
+golden-identical output. Peak RSS is 27.94→28.16 MiB and 209.25→209.28 MiB.
+The same coarse CPU timer and `wait4` RSS fallback apply; the parser result
+is within timer resolution. Raw samples, source/binary hashes and
+reproduction are in the [Build 6 report](../ladder/04-parser/bench/build6/README.md).
+
+[observed] Final standalone Python reference validation passes, as does the
+Node 24 repository gate (22/22 cap regressions, budgets, issues, LLP metadata
+and references; 40.37 s for `npm run check`). Main's archived ladder cap
+exemption and exact float conversion are retained. Conflict markers are
+resolved in the files; staging the three unmerged index entries and the two
+new timing JSON files remains with the orchestrator. No Git write was made.

@@ -9,6 +9,11 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef LSR_COUNT_ALLOC
+/* Test instrumentation also counts unnecessary calls to the growth helper. */
+static uint64_t lsr_alloc_count, lsr_grow_calls;
+#endif
+
 /* A trap ends the process: the native trap boundary is the process. */
 /* Reports go to stderr so a program's stdout carries only its output. */
 __attribute__((noreturn, unused)) static void lsr_trap(const char *code, const char *message) {
@@ -22,14 +27,23 @@ __attribute__((noreturn, unused)) static void lsr_assert_failed(void) {
     exit(1);
 }
 __attribute__((unused)) static void *lsr_alloc(size_t n) {
+#ifdef LSR_COUNT_ALLOC
+    lsr_alloc_count++;
+#endif
     void *p = malloc(n ? n : 1);
     if (!p) lsr_trap("E_OUT_OF_MEMORY", "allocation failed");
     return p;
 }
 __attribute__((unused)) static void *lsr_grow(void *p, uint64_t *cap, uint64_t need, size_t elem) {
+#ifdef LSR_COUNT_ALLOC
+    lsr_grow_calls++;
+#endif
     if (need <= *cap) return p;
     uint64_t next = *cap ? *cap * 2 : 4;
     if (next < need) next = need;
+#ifdef LSR_COUNT_ALLOC
+    lsr_alloc_count++;
+#endif
     p = realloc(p, (size_t)next * elem);
     if (!p) lsr_trap("E_OUT_OF_MEMORY", "allocation failed");
     *cap = next;
@@ -209,14 +223,14 @@ __attribute__((unused)) static lsr_buf clone_buf(lsr_buf *b) {
 static void own_buf(lsr_buf *b) {
     if (b->cap == UINT64_MAX || (!b->cap && b->ptr)) *b = copy_buf(b);
 }
-__attribute__((unused)) static void push_buf(lsr_buf *b, uint8_t v) {
-    own_buf(b);
-    b->ptr = lsr_grow(b->ptr, &b->cap, b->len + 1, 1);
+/* @ref LLP 0007#build-6-append-and-lowering--2026-10-23 — P61: mutable byte lists always own storage; keep growth off the hot path */
+__attribute__((unused)) static inline void push_buf(lsr_buf *b, uint8_t v) {
+    if (b->len == b->cap) b->ptr = lsr_grow(b->ptr, &b->cap, b->len + 1, 1);
     b->ptr[b->len++] = v;
 }
 __attribute__((unused)) static void append_buf(lsr_buf *b, const uint8_t *src, uint64_t n) {
     own_buf(b);
-    b->ptr = lsr_grow(b->ptr, &b->cap, b->len + n, 1);
+    if (n > b->cap - b->len) b->ptr = lsr_grow(b->ptr, &b->cap, b->len + n, 1);
     if (n) memcpy(b->ptr + b->len, src, (size_t)n);
     b->len += n;
 }

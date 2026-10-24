@@ -1,0 +1,8 @@
+before
+push malloc=2 realloc=25
+extend malloc=1000002 realloc=22
+concat malloc=30002 realloc=1
+after
+push malloc=2 realloc=25
+extend malloc=2 realloc=22
+concat malloc=2 realloc=17
