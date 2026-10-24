@@ -1855,6 +1855,90 @@ native refusal surface that is now explicit. The review pattern (Sol finds
 the first layer, Fable the second, three rounds to converge) is the
 argument for keeping two families on native diffs regardless of size.
 
+### Build 4 — 2026-10-23, the residual measured two ways
+
+[observed] **Two-phase measurement** (retrospective 2, Grok's proposal),
+orchestrator, same minute, toolchain main 7f0848a, C emitter, three runs
+each, `ladder/04-parser/bench/phases/` holds the patches and table:
+
+| Phase | Incumbent (`exprdump`, retains an AST) | Laser arm, native C |
+|---|---|---|
+| parse to retained AST | 145 ms, 44 MB | 185 ms, 50 MB |
+| + intermediate `Value` tree | (none; it streams from the AST) | 355 ms, 191 MB |
+| full dump | 430 ms, 99 MB | 500 ms, 208 MB |
+
+The retained-value phase is within **1.3× on CPU and 1.13× on memory** of
+the incumbent's retained AST. The intermediate value tree costs about 170 ms
+and 140 MB; serializing it costs about 150 ms more. Under the rule Grok
+proposed (retained-value phase within about 1.5×), the runtime residual is a
+serialization library and program-shape question, not value representation,
+and §9.6's third line reads CONTINUE on it for this rung. The fresh Rust
+arm (170 ms, 65 MB) streams and retains nothing comparable, which is why
+the matched change task below asks both authors for the stream.
+
+[observed] **T4, the matched performance change task** (retrospective 2,
+Fable's proposal). One request to both arms, fresh `claude-opus-5-5` authors
+at high effort in sandboxes holding only the program, the benchmark and
+golden, and (Laser) the toolchain, guide, prelude and examples: bring CPU to
+at most 120 ms and peak RSS to at most 50 MB on the 900 KB input with output
+byte-identical, keep every test, keep a friction-tagged diary, report
+resident bytes per node. Request and both results archived under
+`ladder/04-parser/changes/{laser,rust}-T4/` with code this time.
+
+| T4 | Laser arm (native C) | Rust arm | Ratio |
+|---|---|---|---|
+| author wall | 139 min | 28 min | 5.0× |
+| author cost / output tokens | $17.87 / 261 K | $3.14 / 3.4 K as the CLI reports | 5.7× |
+| CPU (orchestrator, median of 5, load about 300) | 120 ms (was 500) | 70 ms (was 170) | 1.7× |
+| peak RSS | 25 MB (was 208) | 17.6 MB (was 65) | 1.4× |
+| resident bytes per AST node | 147 | 102 | 1.4× |
+| output identical / tests | yes / 46 | yes / 72 | |
+| frictions: language / prior clash / tooling | 7 / 2 / 7 | 4 / 0 / 3 | |
+
+Both authors reached the stream. The Rust author moved to an arena AST with
+`u32` child ids and source ranges, a compact token, and a hand-written
+writer into a 64 KB buffered `Vec<u8>`, in seven turns. The Laser author
+rewrote the lexer to scan bytes in place into struct-of-arrays tokens with
+an intern table, the parser to parallel lists at 25 bytes per node, and the
+output to string fragments joined and printed in chunks; it then spent most
+of its session on allocation: `List<u8>.push` at 6 ns per byte against 1.2
+in plain C, `extend` of a literal at 80 ns, a cached heap string's clone at
+37 ns, so it generated an 820 KB `tables.lsr` of static literals with the
+column numbers baked in to make most fragments free to copy. Its language
+tags were six native-lowering gaps (`bytes.get`, `list.clear`,
+`list.reverse`, `const` items, assignment through an object handle whose
+right-hand side mentions it, a print-only helper needing `! {alloc}` because
+iterating strings allocates) and one typing rule (an untyped literal in one
+branch of an `if` defaulting to `i53`); its prior-clash tag that matters is
+that `out = out.concat(x)` on an `inout` string copies the whole receiver
+(P53's append path does not fire for parameters), which is where the table
+generation came from. All eight are filed as issues; six are bounded build
+candidates.
+
+[inferred] **Reading the third line of §9.6.** After one matched performance
+task the runtime residual is 1.7× CPU and 1.4× memory against the fresh
+Rust arm, from 2.8× and 3.2× before it, with construction and maintenance
+at parity and the authoring cost of the performance task itself at 5×.
+Under Fable's three outcomes: the Laser author found the stream without a
+language tag on the shape itself (bounded), but tagged the allocation and
+append path as the obstacle and worked around it with generated literals
+(directional in Fable's sense: the missing feature is named, an in-place
+growable byte buffer whose append is a few nanoseconds natively, and the
+compiler gaps that made the author avoid the direct forms). Under Grok's
+rule, the retained-value phase was already within 1.5×. Under Astra's
+budget, the stream variant reached the CPU budget on a quiet machine and
+missed memory by 2×. The verdict this reading supports is CONTINUE with one
+named build: the append path (StrAppend for parameters and fields, a byte
+builder, `List<u8>.push` at C speed) and the six native lowering gaps, then
+re-measure T4's program without its generated tables. The 5× authoring cost
+of a performance task is the number to watch: it is familiarity and tooling
+in the diary's own tags (7 of 16 tooling), but a 139-minute session against
+28 is the first authoring ratio outside the band since rung 2.
+
+[inferred] **What this is.** The first reading of §9.6's third line, and
+the first time the loop measured what a residual *is* rather than how big it
+is. Astra's controlled variant (replace only the serialization, parser and resolver fixed) was not run separately: the T4 authors changed the whole program, which answers the expressibility question Fable asked and leaves Astra's narrower attribution to the append-path build, whose re-measurement of T4's program without generated tables is the controlled comparison.
+
 ## 11. Panel review and disposition — 2026-10-23
 
 [observed] The first draft went to the panel the day it was written. Astra
