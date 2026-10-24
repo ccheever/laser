@@ -333,6 +333,69 @@ fn recursive_record_cases_and_portable_record_assertions_use_pilot_evidence() {
 }
 
 #[test]
+fn shallow_functions_preserve_control_and_use_eval_only_as_a_witness() {
+    let (files, tables) = checked(
+        r#"
+fn add(inout x: i53) { x += 1 }
+test "control" {
+  let mut x = 0
+  for i in 0..2 { if i == 0 { continue }
+    add(x) }
+  assert x == 1
+  assert false || true
+}
+"#,
+    );
+    let emitted = lean_emit::emit_shallow(&files, &tables, "test").unwrap();
+    let functions = emitted
+        .split("-- Draft [inferred]: shallow functions")
+        .nth(1)
+        .unwrap()
+        .split("def validation")
+        .next()
+        .unwrap();
+    assert!(!functions.contains("eval "));
+    for term in [
+        "Shallow.forLoop",
+        "Shallow.branch",
+        "Shallow.call",
+        "Shallow.assign",
+        "Shallow.operands",
+        "throw .continueE",
+    ] {
+        assert!(functions.contains(term), "{term}");
+    }
+    assert!(emitted.contains("example : validation = true := by native_decide"));
+    assert!(emitted.contains("def source_add"));
+    assert!(emitted.contains("def params_add"));
+}
+
+#[test]
+fn shallow_refuses_unexecuted_and_uncalled_unsupported_code() {
+    for source in [
+        "test \"dead branch\" { if false { let x = 1.0 } }",
+        "fn uncalled() { let x = 1.0 }\ntest \"empty\" {}",
+        "fn f(x: i53) -> i53 ensures result > 0 { x }\ntest \"contract\" { f(1) }",
+    ] {
+        let (files, tables) = checked(source);
+        assert!(lean_emit::emit_shallow(&files, &tables, "test").is_err());
+    }
+}
+
+#[test]
+fn shallow_emission_retains_absolute_indices_and_modified_guards() {
+    for limit in [8, 9] {
+        let source = format!(
+            "fn decode(input: []u8, offset: size) -> Option<u8> {{ if input.len() - offset < {limit} {{ return None }}\n Some(input[offset]) }}\ntest \"guard\" {{ let _ = decode([1], 0) }}"
+        );
+        let (files, tables) = checked(&source);
+        let emitted = lean_emit::emit_shallow(&files, &tables, "test").unwrap();
+        assert!(emitted.contains(&format!("Shallow.lit (.int .size {limit})")));
+        assert!(emitted.contains("Shallow.index (Shallow.read"));
+    }
+}
+
+#[test]
 fn core_inventory_separates_outside_from_missing_core_and_supported_tests() {
     let (files, tables) = checked(
         r#"
@@ -458,6 +521,51 @@ fn free_close_calls_preserve_the_body_result_and_all_arguments() {
             assert!(text.contains("(.close "), "{text}");
         }
     }
+}
+
+#[test]
+fn open_validation_and_missing_shallow_tables_are_explicit() {
+    let (files, tables) = checked(include_str!(
+        "../../../../semantics/corpus/prove_review.lsr"
+    ));
+    let emitted = lean_emit::emit_shallow(&files, &tables, "test").unwrap();
+    assert!(emitted.contains("Shallow.agrees (evalBlock 1000000 program es) (shallowOpenTest"));
+    assert!(
+        emitted
+            .contains("def shallowOpenTest9 (fuel : Nat) : Shallow.Action := (Shallow.openBlock")
+    );
+    let (files, mut tables) = checked("test \"clone\" { let xs = [1]\n let ys = xs.clone() }");
+    let mut exprs = Vec::new();
+    crate::query_support::body(
+        &files[0].items[0],
+        &mut |e| exprs.push(e.clone()),
+        &mut |_| {},
+    );
+    let clone = exprs
+        .iter()
+        .find(|e| matches!(e.kind, laser_syntax::ast::ExprKind::MethodCall { .. }))
+        .unwrap();
+    tables.methods.remove(&clone.id);
+    assert!(
+        lean_emit::shallow_expression(clone, &tables)
+            .unwrap_err()
+            .message
+            .contains("method resolution")
+    );
+    let (files, tables) = checked(include_str!(
+        "../../../../semantics/corpus/record_enum_refusal.lsr"
+    ));
+    let mut exprs = Vec::new();
+    crate::query_support::body(
+        &files[0].items[1],
+        &mut |e| exprs.push(e.clone()),
+        &mut |_| {},
+    );
+    let record = exprs
+        .iter()
+        .find(|e| matches!(e.kind, laser_syntax::ast::ExprKind::Record { .. }))
+        .unwrap();
+    assert!(lean_emit::shallow_expression(record, &tables).is_err());
 }
 
 #[test]
@@ -705,4 +813,52 @@ fn reviewer_resource_programs_keep_the_actual_checker_verdicts() {
             "incomplete"
         );
     }
+}
+
+#[test]
+fn shallow_refuses_slice_four_constructs_and_missing_function_signatures() {
+    for source in [
+        include_str!("../../../../semantics/corpus/contracts.lsr"),
+        include_str!("../../../../semantics/corpus/resources.lsr"),
+        include_str!("../../../../semantics/corpus/refinements.lsr"),
+        include_str!("../../../../semantics/corpus/numeric_surface.lsr"),
+    ] {
+        let c = compilation(source);
+        assert_eq!(c.errors(), 0);
+        assert!(lean_emit::emit_shallow(&c.files, c.tables.as_ref().unwrap(), "fixture").is_err());
+    }
+    let (files, mut tables) = checked("fn f() {}\ntest \"t\" { f() }");
+    let laser_sema::Res::Def(d) = tables.res(files[0].items[0].id).unwrap() else {
+        panic!()
+    };
+    tables.fn_sigs.remove(&d);
+    assert!(
+        lean_emit::emit(&files, &tables, "fixture")
+            .unwrap_err()
+            .message
+            .contains("signature")
+    );
+    assert!(
+        lean_emit::emit_shallow(&files, &tables, "fixture")
+            .unwrap_err()
+            .message
+            .contains("signature")
+    );
+}
+
+#[test]
+fn inline_byte_views_retain_snapshots_and_stored_views_are_refused() {
+    let (files, tables) = checked(
+        "test \"views\" { let s = \"aé\"\n for b in s.view() { assert b > 0 }\n let bytes = b\"ab\"\n for b in bytes.view() { assert b > 0 } }",
+    );
+    let deep = lean_emit::emit(&files, &tables, "fixture").unwrap();
+    let shallow = lean_emit::emit_shallow(&files, &tables, "fixture").unwrap();
+    assert!(deep.contains(".builtin \"string.view\""));
+    assert!(deep.contains(".builtin \"bytes.view\""));
+    assert!(shallow.contains("Shallow.builtin \"string.view\""));
+    assert!(shallow.contains("Shallow.builtin \"bytes.view\""));
+    let (files, tables) =
+        checked("test \"stored\" { let s = \"a\"\n let v = s.view()\n assert v.len() == 1 }");
+    assert!(lean_emit::emit(&files, &tables, "fixture").is_err());
+    assert!(lean_emit::emit_shallow(&files, &tables, "fixture").is_err());
 }

@@ -1,0 +1,3 @@
+test "impossible cast interval" {
+ for i in 0..10 { let y = ((i + 300) as u8) + 1 }
+}

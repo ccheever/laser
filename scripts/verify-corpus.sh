@@ -21,7 +21,15 @@ paths = [pathlib.Path(p) for p in sys.argv[1:]] if len(sys.argv) > 1 else [
     pathlib.Path('examples/key_encoder'), pathlib.Path('ladder/00-baseline/laser'),
     *sorted(pathlib.Path('tests/conformance').rglob('*.lsr')),
     *sorted(pathlib.Path('semantics/corpus').glob('*.lsr'))]
-counts = dict(embedded=0, refused=0, outside=0, equal=0, divergent=0, unknown=0, errors=0, tests=0)
+counts = dict(embedded=0, refused=0, outside=0, equal=0, divergent=0, unknown=0, expected_unknown=0, errors=0, tests=0)
+# These are negative controls for the fixed model frame bound, not equal
+# programs. Pin both evaluators and the remaining comparisons; a changed
+# budget, hidden divergence, or newly unknown test must fail this expectation.
+frame_controls = {
+    'semantics/corpus/divergence_with_unknown.lsr': (2, 1, 'passed', None),
+    'semantics/corpus/finite_frame_budget.lsr': (1, 0, 'passed', None),
+    'semantics/corpus/frame_budget.lsr': (1, 0, 'trap', 'E_STACK_OVERFLOW'),
+}
 model = hashlib.sha256()
 for p in sorted([*pathlib.Path('semantics/Laser').glob('*.lean'), pathlib.Path('semantics/Laser.lean'), pathlib.Path('semantics/lean-toolchain'), pathlib.Path('semantics/lakefile.toml')]):
     model.update(str(p).encode() + b'\0' + p.read_bytes())
@@ -34,6 +42,11 @@ for path in paths:
         print(json.dumps(dict(kind='case', path=str(path), status='error', error=str(error))), flush=True)
         continue
     if emit.returncode:
+        if str(path) in frame_controls:
+            counts['errors'] += 1
+            print(json.dumps(dict(kind='case', path=str(path), status='error', expected='frame-budget-unknown',
+                reason='negative control must embed', stdout=emit.stdout, stderr=emit.stderr)), flush=True)
+            continue
         inventory = {}
         status = 'refused'
         for line in emit.stdout.splitlines():
@@ -60,10 +73,25 @@ for path in paths:
         records = [json.loads(line) for line in run.stdout.splitlines()]
         verdict = next(r for r in records if r.get('kind') == 'verify')
         status = 'divergent' if verdict['divergent'] > 0 else verdict['status']
-        counts[status] += 1
-        if status == 'equal':
-            counts['tests'] += verdict['count']
-        print(json.dumps(dict(kind='case', path=str(path), **{k:v for k,v in verdict.items() if k != 'kind'})), flush=True)
+        expected = frame_controls.get(str(path))
+        if expected is not None:
+            size, equal, pilot_status, pilot_code = expected
+            control_passed = (
+                status == 'unknown' and verdict['count'] == size and
+                verdict['equal'] == equal and verdict['unknown'] == 1 and
+                verdict['divergent'] == 0 and verdict['index'] == 0 and
+                verdict['lean']['status'] == 'unknown' and
+                verdict['lean']['code'] == 'function frame budget exhausted' and
+                verdict['pilot']['status'] == pilot_status and verdict['pilot']['code'] == pilot_code
+            )
+            counts['expected_unknown' if control_passed else 'errors'] += 1
+            print(json.dumps(dict(kind='case', path=str(path), expected='frame-budget-unknown', control_passed=control_passed,
+                **{k:v for k,v in verdict.items() if k != 'kind'})), flush=True)
+        else:
+            counts[status] += 1
+            if status == 'equal':
+                counts['tests'] += verdict['count']
+            print(json.dumps(dict(kind='case', path=str(path), **{k:v for k,v in verdict.items() if k != 'kind'})), flush=True)
     except (ValueError, StopIteration, KeyError):
         counts['errors'] += 1
         print(json.dumps(dict(kind='case', path=str(path), status='error', stdout=run.stdout, stderr=run.stderr)), flush=True)

@@ -14,6 +14,7 @@ mod native;
 mod nodes;
 mod obligations;
 mod output;
+mod prove;
 mod query;
 mod query_support;
 pub mod session;

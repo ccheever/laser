@@ -1,0 +1,20 @@
+test "string bytes" {
+  let s = "aé"
+  let mut xs: List<u8> = []
+  for b in s.view() { xs.push(b) }
+  assert xs == [97 as u8, 195, 169]
+}
+test "byte backing replacement" {
+  let mut bs = b"ab"
+  let mut xs: List<u8> = []
+  for b in bs.view() { bs = b"z"
+    xs.push(b) }
+  assert xs == [97 as u8, 98]
+}
+test "string backing replacement" {
+  let mut s = "ab"
+  let mut xs: List<u8> = []
+  for b in s.view() { s = "z"
+    xs.push(b) }
+  assert xs == [97 as u8, 98]
+}

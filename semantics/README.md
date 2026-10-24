@@ -231,3 +231,119 @@ LLP 0001.002 §10; the new corpus case agrees with Pilot's open-only trace.
 Pilot's `f64::to_string()` and the model's `Binary64.format`. Comparison preserves
 signed zero and exact shortest Display digits without host float equality.
 `corpus/float_evidence.lsr` pins failed tuple assertions for both properties.
+
+
+## Draft stage 1a — shallow functions and proof attempts
+
+[observed] `laser lean --shallow <pkg> [-o <new-file.lean>]` emits named
+fuelled Lean functions over `Value` and explicit `Store` state, with `Outcome`
+carrying Pilot trap codes. Bodies use `Laser.Shallow` and the shared
+value/store primitives; they do not call `Eval` or interpret `Expr` values.
+Direct calls, argument loans and mutation are explicit. The deep program is
+retained solely as a validation witness. Admission checks every function,
+including uncalled bodies, and refuses constructs outside the deep slice.
+
+[observed] Every emitted test has a native-decision-checked equality between
+its shallow and deep open-block outcomes, top-level cells, environments and
+loans. The scoped test wraps that same open-body definition. Integer kinds, enum names,
+returned values, failed-assertion operands and traps are compared without JSON
+normalization. Invalid states and budget exhaustion fail validation. This is
+corpus evidence, with Lean's code generator trusted; general construct
+adequacy theorems and the Rust source bridge remain unproved.
+
+```sh
+./target/debug/laser lean --shallow examples/key_encoder -o semantics/.generated/ShallowKey.lean
+(cd semantics && lake env lean .generated/ShallowKey.lean)
+./target/debug/laser prove examples/key_encoder
+```
+
+[observed] `laser prove` creates a fresh `semantics/.generated/prove-*/`
+directory. It keeps the validated `ShallowProgram.lean` and `.olean`, one
+editable `ObligationNNN.lean` with a `sorry` per obligation, each tactic attempt
+and its log, a separate sorry-free `*-proved.lean` for successful attempts,
+and `evidence.jsonl`. No prior report or compiled artifact is reused. Each
+record keys the source revision, executable, Lean sources/toolchain and
+external specifications. Old directories are historical evidence, not a cache.
+
+[observed] The ladder tries `grind`, `omega`, `bv_decide?`, then `simp` over
+the prelude, with 20,000 heartbeats and a ten-second process limit per attempt.
+Validation gets 180 seconds. A successful SAT rung must save exactly one candidate-specific LRAT file; the
+runner constructs `bv_check` from that path. It never reads tactics from logs.
+With no certificate it tries the fixed `bv_normalize` tactic, which is replayed
+before retaining a proof artifact. `InspectProof.lean`, in a separate process
+with imported elaborator extensions disabled, replays every declaration added
+since `ShallowProgram` through Lean's kernel before traversing dependencies.
+Unsafe and partial additions are refused. It checks that the theorem type is
+exactly the designated `goal`; missing dependencies and any inspector stderr
+are tool failures.
+Sidecar printing and notation cannot supply audit results. Lean 4.34.1 replay introduces
+a fresh `obligation._native.bv_decide.ax_*` for `Reflect.verifyBVExpr`;
+this is accepted only after certificate replay, with a named code-generator
+assumption. Sidecars cannot declare axioms or executable elaboration commands.
+`Lean.ofReduceBool` and `Lean.trustCompiler` are accepted only for replayed
+SAT certificates, with the same named native-checker assumption. `sorryAx` and other unknown axioms cannot become proof evidence. Automation uses zero agent tokens. The
+`agent-with-proof-corpus` hook is named in the evidence and is not implemented.
+
+[observed] Trap-site and `no_trap_from` obligations are templates
+(`statement: null`, `template: true`) until the actual source operands/term
+are related to a typed reachable entry store. Numeric intervals are metadata,
+not source-site propositions: primitive side conditions alone cannot establish
+source safety. Contradictory intervals are marked `unreachable-by-bounds` and
+skip the ladder. For future populated numeric statements the generated module
+checks interval consistency with Lean's `decide` before proof search.
+Function/profile status composes every obligation and retains all open
+assumptions. Conditional successes are `proved-under`, never unqualified
+`proved`. Model-only countermodels are not defects: `counterexample` requires
+an existing source test to fail and replay under Pilot.
+
+[observed] Every loop gets open establishment, preservation and termination
+templates. No invariant is invented and no fuelled proof is called total.
+Contracts/`old`, schema-generated codecs, footprints and bounds without a
+validated translation are explicitly unsupported. Parser/checker/Pilot
+behavior is unchanged. The source's existing finite tests also get obligations;
+they are distinct from universal contracts or properties.
+
+[observed] A package may supply `proofs/*.lean` files. Each starts with
+`import ShallowProgram`, defines `goal : Prop`, and contains declarative specification definitions only.
+A trusted Lean parser accepts only `def`, `abbrev`, `structure`, `inductive`,
+and `open` commands after the single import. Proof terms, deriving handlers,
+attributes/modifiers, declarations under `obligation`, and all other commands
+(including `run_cmd`, `run_meta`, macros, notation and simprocs) are refused.
+Lean's parser handles comments, strings and Char literals; no token scanner is used. The runner
+adds the proof hole using a qualified constant, runs the same ladder and
+audits the resulting compiled theorem. Accepted sidecar declarations are
+listed as assumptions by comparing the separately compiled specification module
+with `ShallowProgram`; theorem auxiliary declarations are excluded by that
+module boundary. Proofs depending on a shallow `fnN` absent from the emitted
+`program.functions` inventory are unsupported. Validation evidence is per-test,
+with no general function adequacy claim. Non-UTF-8 filenames return a descriptive error.
+Unique source function names get `source_<name>` and `params_<name>` aliases;
+unique source enum names get `family_<name>`. The key encoder's
+`proofs/RoundTrip.lean` is an explicit partial round-trip specification over
+typed lists, every `i64`, and UTF-8 strings, with an explicit portable-size
+bound on the completed encoding. Statement review and its
+induction are still human work. These files are proof inputs, not new Laser
+syntax. Exit 0 means fully proved, 1 means open/conditional/refuted claims,
+and 2 means an unsupported profile or a tool failure; read the evidence for
+the distinction.
+
+[observed] Trap-site collection includes assertions and numeric operations in
+source tests, trapping integer builtins, index sites, plain/compound assignments,
+and access obligations for user calls with inout arguments. Test indices follow
+the emitter's source order. Reproducible failures record `replay_argv` to preserve
+argument boundaries. Attempt outcomes distinguish `proof-search-failed`,
+`timeout`, and `tool-failure`; elaboration/import errors mark the obligation
+unsupported and produce exit 2.
+
+## Stage 1a final fix round — 2026-10-24
+
+[observed] The merged deep model retains slice 4 contracts/old snapshots,
+resources, refinements, f64/Number and overlapping outside/core inventory.
+Shallow extraction explicitly refuses contracts/old, resource and nominal values,
+refinements, floats/Number and user impls. Inline string/bytes `.view()` iteration
+is supported in both embeddings, with retained immutable byte snapshots; stored views and view results remain refused.
+
+[observed] The corpus runner checks the three named frame-budget negative
+controls against exact model unknown reasons, Pilot outcomes and counts. It
+reports them as `expected_unknown`, never as equal packages. Any changed
+control, other unknown, divergence or harness failure still exits nonzero.

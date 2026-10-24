@@ -1,0 +1,4 @@
+enum Link { Ended { reason: i53 } }
+fn f(inout xs: List<Link>) { xs.push(Link.Ended { reason: 1 }) }
+test "t" { let mut xs: List<Link> = List.empty()
+ f(xs) }

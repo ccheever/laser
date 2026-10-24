@@ -51,6 +51,7 @@ pub(crate) fn inventory(files: &[File], tables: &Tables) -> Inventory {
             files,
             tables,
             pending: BTreeSet::new(),
+            shallow: false,
         };
         let mut reasons = BTreeSet::new();
         let mut items = vec![*test];
