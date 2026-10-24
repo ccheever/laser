@@ -67,13 +67,19 @@ pub fn emit(p: &Program, main: bool) -> String {
         let params: Vec<_> = f
             .params
             .iter()
-            .map(|l| {
+            .enumerate()
+            .map(|(i, l)| {
                 let local = &f.locals[*l];
-                let t = ty(p, &local.ty);
+                let origin = f.view_origin == Some(i);
+                let lifetime = if origin { "'a " } else { "" };
+                let t = match &local.ty {
+                    Ty::View(t) if origin => format!("&'a [{}]", ty(p, t)),
+                    t => ty(p, t),
+                };
                 match local.hold {
                     Hold::Owned => format!("mut {}: {t}", name(f.locals.as_slice(), *l)),
-                    Hold::Ref => format!("{}: &{t}", name(&f.locals, *l)),
-                    Hold::MutRef => format!("{}: &mut {t}", name(&f.locals, *l)),
+                    Hold::Ref => format!("{}: &{lifetime}{t}", name(&f.locals, *l)),
+                    Hold::MutRef => format!("{}: &{lifetime}mut {t}", name(&f.locals, *l)),
                 }
             })
             .collect();
@@ -83,13 +89,18 @@ pub fn emit(p: &Program, main: bool) -> String {
         } else {
             "let _rs = rt::Release(rt::mark()); let rs = rt::mark(); "
         };
+        // @ref LLP 0001.019#1-zero-copy-apis-a-view-result-with-exactly-one-origin — only the declared origin lends the result
+        let generic = if f.view_origin.is_some() { "<'a>" } else { "" };
+        let ret = match &f.ret {
+            Ty::View(t) if f.view_origin.is_some() => format!("&'a [{}]", ty(p, t)),
+            t => ty(p, t),
+        };
         // Object accesses dereference raw cell pointers.
         let _ = writeln!(
             out,
-            "#[allow(unused_unsafe)]\nfn f_{}({}) -> {} {{ {scope}unsafe {} }}\n",
+            "#[allow(unused_unsafe)]\nfn f_{}{generic}({}) -> {ret} {{ {scope}unsafe {} }}\n",
             f.name,
             params.join(", "),
-            ty(p, &f.ret),
             e.block(&f.body)
         );
     }
@@ -365,13 +376,19 @@ impl Emitter<'_> {
             }
             ExprKind::Borrow(place) => self.access(place, false, Check::Read, |p| format!("&{p}")),
             // @ref LLP 0007#q3-parser-native-performance--2026-10-23 — P51: shared literal arguments need no per-call allocation
-            ExprKind::BorrowTemp(value) if matches!(value.kind, ExprKind::Str(_)) => {
+            ExprKind::BorrowTemp(value)
+                if matches!(value.kind, ExprKind::Str(_) | ExprKind::Bytes(_)) =>
+            {
                 let literal = self.expr(value);
+                let t = ty(self.p, &value.ty);
                 format!(
-                    "{{ static S: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {literal}); &*S }}"
+                    "{{ static S: std::sync::LazyLock<{t}> = std::sync::LazyLock::new(|| {literal}); &*S }}"
                 )
             }
             ExprKind::BorrowTemp(value) => format!("&({})", self.expr(value)),
+            ExprKind::ViewOf(inner) if inner.ty == Ty::Str => {
+                format!("({}).as_bytes()", self.expr(inner))
+            }
             ExprKind::ViewOf(inner) => format!("rt::view({})", self.expr(inner)),
             ExprKind::BorrowMut(place) => {
                 let check = Check::Write { structural: true };
@@ -568,6 +585,7 @@ impl Emitter<'_> {
             ExprKind::ForEach(label, pat, source, owned, body) => {
                 let elem = match &source.ty {
                     Ty::List(t) | Ty::View(t) => (**t).clone(),
+                    Ty::Bytes => Ty::Int(laser_sema::types::IntKind::U8),
                     _ => Ty::Unit,
                 };
                 format!(
@@ -614,6 +632,15 @@ impl Emitter<'_> {
             Builtin::ListJoin => format!("({}).join(({}).as_str())", a[0], a[1]),
             Builtin::ListSlice => format!("rt::list_slice({}, {}, {})", a[0], a[1], a[2]),
             Builtin::Len => format!("(({}).len() as u64)", a[0]),
+            Builtin::StrStripPrefix => format!(
+                "({}).strip_prefix(({}).as_str()).map(str::to_string)",
+                a[0], a[1]
+            ),
+            Builtin::StrStripSuffix => format!(
+                "({}).strip_suffix(({}).as_str()).map(str::to_string)",
+                a[0], a[1]
+            ),
+            Builtin::StrSlice => format!("rt::str_slice({}, {}, {})", a[0], a[1], a[2]),
             Builtin::StrBytes => format!("({}).as_bytes().to_vec()", a[0]),
             Builtin::BytesToList => format!("({}).clone()", a[0]),
             Builtin::ViewToList => format!("({}).to_vec()", a[0]),
@@ -644,7 +671,13 @@ impl Emitter<'_> {
                 "{{ let mut text = {}; text.push_str({}); text }}",
                 a[0], a[1]
             ),
-            Builtin::IntTryFrom(k) => format!("rt::k_{}::try_from(({}) as i128)", k.name(), a[0]),
+            Builtin::IntTryFrom(k) => {
+                if args[0].ty == Ty::F64 {
+                    format!("rt::k_{}::try_from_float({})", k.name(), a[0])
+                } else {
+                    format!("rt::k_{}::try_from(({}) as i128)", k.name(), a[0])
+                }
+            }
             Builtin::Int(op) => {
                 let Ty::Int(k) = &args[0].ty else {
                     unreachable!("integer method on {:?}", args[0].ty)

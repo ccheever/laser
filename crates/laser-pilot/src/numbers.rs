@@ -68,10 +68,11 @@ pub fn intrinsic(name: &str, args: &[Value]) -> RuntimeResult<Value> {
     let (kind, a) = (*kind, *a);
     if name == "try_from" {
         let value = match args.get(1).unwrap_or(&args[0]) {
-            Value::Float(n) if n.is_finite() => {
+            // @ref LLP 0007#exact-float-to-integer-conversion--2026-10-23 — P62
+            Value::Float(n) if n.is_finite() && n.fract() == 0.0 => {
                 // All supported integer ranges fit strictly inside i128, so this
                 // conversion cannot saturate into an otherwise valid destination.
-                n.trunc() as i128
+                *n as i128
             }
             Value::Float(_) => return Ok(Value::none()),
             value => value.as_int()?,

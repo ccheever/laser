@@ -1178,3 +1178,140 @@ whether the thread-baton evaluator should be replaced by bytecode once Pilot
 speed is measured; whether the test-block `Caps.fake()` root is the right
 shape or tests should declare their fakes in the manifest; and which of the
 v0 query kinds to delete after seeing which ones the example's repairs used.
+
+
+### String byte views and substrings — 2026-10-23
+
+[observed] The rung 1 recount, `ladder/01-subscription/CLASSIFICATION.md`
+§3.1, identifies K:39 and B:34's byte/list iteration copies and S:327–330's
+prefix-removal round trip. This lane implements the bounded library additions
+requested on 2026-10-23 across sema, Pilot, C, and Rust.
+
+[inferred] P58 is the lane's implemented choice, pending human ratification.
+
+| P | Decision |
+|---|---|
+| P58 | `bytes` and `[]u8` iterate in order with `u8` elements and the existing backing-place iteration reservation. `string.view() -> []u8 @self` follows `bytes.view()`'s stored/escape rules. C materializes string storage through its place before exposing a view, so P51 inline bytes cannot dangle when the struct moves; Rust borrows `String`'s bytes. Native explicitly refuses computed temporary or object-aliased string/bytes backing, replacement/inout mutation, owner moves, and list push/extend after lending (conservatively for the remainder of the function), because its view does not retain Pilot's immutable payload and Rust cannot borrow list elements across growth. Loop backedges seed outer backing loans before checking writes. Lexical depths reject binding a view outside its backing scope, including owned iteration and match bindings and copied view aliases. The Rust header ties the result lifetime to the declared `@origin` input, including methods and contract wrappers. A call or method returning a view refuses an origin argument that must be copied into a statement temporary for later operands, except immortal string literals. Prefix/suffix stripping returns an owned `Option<string>`, including empty matches. `string.slice(start: size, end: size) -> Result<string, Utf8Error>` copies a valid byte range; failures reuse `Utf8Error.InvalidAt { offset }` from `string.from_utf8`, checking invalid/reversed start before invalid end. There is no pre-existing `StringError`; this uses the existing error shape and `E_UNWRAP_ERR` on unwrap rather than adding an error type or trap code. |
+
+[observed] `tests/native/string_views.lsr` and `string_substrings.lsr` are
+lockstep fixtures; matching conformance fixtures cover UTF-8, NUL, empty
+inputs, misses, ownership, and invalid byte ranges. The
+`bytes_view_literal_growth_unsupported.lsr` regression requires a native refusal
+for byte-list growth; `bytes_views.lsr` retains literal-storage and list-copy
+checks. The C emitter
+regression `c_emitter_pins_inline_string_views_across_reallocation` uses actual
+inline string producers (`from_utf8`, `strip_prefix`, `to_string`), both direct
+views and views returned through a shared parameter, then injects growth at the
+IR boundary. Public lowering refuses that growth for both emitters. All supported
+native view fixtures and the owned-substring regressions run under AddressSanitizer
+and UndefinedBehaviorSanitizer as well as ordinary C builds. The corpus case
+`semantics/corpus/string_views_substrings.lsr` records Pilot's verdicts;
+string-library extraction remains outside the current Lean model.
+
+[observed] K:39 and B:34 now iterate `s.view()`; the subscription's sequence
+and row prefix sites use `strip_prefix(...).unwrap()` after their unchanged
+prefix checks, and the round-trip helper is removed. The three programs'
+tests and other behavior are unchanged. The two pre-existing orphan-cycle
+trace fixtures expose parse-local definition numbers: four new methods and
+their receiver definitions advance the user type numbers by eight (885→893,
+886→894). Only those incidental numbers change in their expected records.
+
+
+[observed] The unchanged tests pass under Pilot for key encoder (4), baseline
+(8), and subscription (15). C and Rust each pass key encoder's 4 and baseline's
+8 tests. Both native subscription commands still report `E_UNSUPPORTED` for
+existing unlowered types including `Map` and `Handle`; this library addition
+does not claim native support for the subscription runtime. The corpus's
+three Pilot tests pass and `laser lean` names `string.view` as unsupported.
+
+
+[observed] Round 2 regression fixtures (2026-10-23) retain both reviewers' programs:
+`string_substring_owned.lsr` checks long heap-backed results from all three
+substring APIs after dropping or replacing the source. `lsr_substring` explicitly
+copies the range before optional inline compaction; the committed `lsr_buf_lit`
+already copied long strings, so that review concern is pinned without relying on
+its literal-named helper. `string_view_loop_unsupported.lsr` (plus `while` and
+unbounded-loop variants), `string_view_growth_unsupported.lsr` (plus `extend`),
+`string_view_move_unsupported.lsr` (plus push and scoped-wrapper moves), and
+`string_view_copied_argument_unsupported.lsr` (plus byte and method-receiver
+origins) pass in Pilot and require a named native refusal before either system
+compiler. `string_view_inline_growth_unsupported.lsr` preserves the three inline
+producers verbatim; its shared-parameter variant has the same refusal.
+`string_view_inline.lsr` checks those producers in Pilot/C/Rust and supplies the
+C emitter regression's typed IR before growth is inserted. These refusals bound
+P58's native support; they change no Pilot semantics.
+
+[observed] Round 3 regressions (2026-10-23) extend P58's native boundary to bytes
+backing as well as strings. `string_view_block_scope_unsupported.lsr` and
+`string_view_iteration_scope_unsupported.lsr` retain the reported heap-backed
+programs (using newlines in place of semicolons, which Laser rejects); inline,
+bytes, initializer, foreach, match, and copied-alias scope fixtures cover the
+same cleanup boundary. `bytes_view_replace_unsupported.lsr`,
+`bytes_view_move_unsupported.lsr`, `bytes_view_growth_unsupported.lsr`, and
+`bytes_view_inout_unsupported.lsr` retain immutable-payload cases that Pilot can
+keep alive but the native view cannot. `view_result_origins.lsr` exercises the
+explicit Rust lifetime for first/second inputs, bytes, view inputs, inout,
+methods, and contract wrappers. `string_views.lsr` includes `lend("abc")`.
+These fixtures use the existing Pilot/native lockstep and C sanitizer harnesses;
+no checker or Pilot lifetime policy changes.
+
+
+### Exact float to integer conversion — 2026-10-23
+
+[inferred] **P62**, decided by the orchestrator under
+[LLP 0008's operating rule](0008-improvement-loop.rfc.md#10-status-log),
+**pending ccheever's ratification**: `int.try_from(f)` returns `Some` only
+when the float is finite, integral, and in the destination's range, for every
+integer kind. Fractional inputs return `None`, as do NaN, infinities, and
+out-of-range inputs. Negative zero converts to zero. Choose rounding explicitly
+with `f64.floor` or `f64.ceil` followed by `try_from`.
+
+[inferred] The orchestrator's reasoning is LLP 0001.002
+[§6](0001.002-fire-language.spec.md#6-numeric-semantics)'s own words:
+"no implicit widening or narrowing"; `x as i64` and `i32.try_from(x)` are the
+conversions, and `as` is permitted only where it cannot fail. An exact fallible
+conversion preserves the source's value when it succeeds and exposes loss as
+`None`. The alternative was Pilot's previous truncation toward zero
+(`i53.try_from(7.5) == Some(7)`). It was not chosen because it silently discards
+the fractional part within the conversion; explicit floor/ceil makes the
+rounding choice visible. This resolves D2 in favor of the Draft model's
+`None` for the witness, rather than treating either implementation as authority.
+The spec's general wording that float conversions "trap" is interpreted for
+the fallible `try_from` API as `None`; an explicit unwrap can still trap.
+
+[observed] Pilot's shared integer intrinsic and both native emitters now
+require integrality before converting. C additionally guards a safe wide
+integer range before its float cast, then checks the exact destination bounds;
+this avoids undefined casts and rounded floating upper bounds for i64/u64.
+The numeric conformance fixture covers all ten integer destinations, the D2
+witness and its negative, integral seven, negative zero, NaN, both infinities,
+i53's ±(2^53−1) endpoints and ±2^53, 2^53+1, u8 boundaries, huge finite inputs,
+i64/u64 boundaries, and single source evaluation. Binary64 rounds the literal
+2^53+1 to 2^53; neither is in i53's range. The corpus case records Pilot's
+verdicts without requiring a change to the Lean model in this lane.
+
+
+[observed] The new conformance fixture passes all 23 tests under Pilot, C,
+and Rust. Its Pilot structured records are checked in. The corpus uses only
+i53/u8 destinations so it can enter stage 0 once float extraction lands:
+all 11 Pilot tests pass; the current `laser verify` explicitly refuses all
+11 for `Float(F64)` rather than producing an agreement claim.
+
+[observed] A grep of every `.lsr` under `examples/` and `ladder/*/laser/`
+finds no example conversion calls and nine ladder calls, all converting
+`size` indexes/offsets to i53 in the lexer and parser. No program depends on
+fractional-float truncation. All five example packages (34 tests) and four
+ladder packages (97 tests) pass under Pilot; ladder files are unchanged.
+
+
+[observed] `cargo build --workspace` and `cargo test --workspace` pass,
+including native Pilot/C/Rust verdict comparison, the new C conversion case
+under address/undefined sanitizers, and the Pilot regression that now checks
+explicit floor/ceil before conversion. `python3 ref-check` passes. Both
+`node scripts/check.mjs` and `npm run check` pass all 22 caps regressions,
+issue formatting, and reference/metadata validation, but budgets fail on two
+unchanged HEAD files: `ladder/04-parser/changes/laser-T4/exact_lexer/parser.lsr`
+(1,865 lines as counted by caps) and
+`ladder/04-parser/changes/rust-T4/exact_lexer/src/parser.rs` (1,542).
+New files are included through a disposable index/object directory under
+`target/d2-check/`; the shared Git index is unchanged. No commit was made.

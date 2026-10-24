@@ -93,10 +93,14 @@ impl Lower<'_> {
         // same as Pilot's read-then-match when no arm can touch that place.
         // Pilot reads the scrutinee; through an object handle another alias
         // could change it during an arm, so that read is a copy here too.
+        let value = place
+            .as_ref()
+            .map(|p| self.read(b, p.clone(), scrutinee))
+            .transpose()?;
         let borrow = place.as_ref().is_some_and(|p| {
             !p.ty.is_scalar()
                 && !self.crosses(b, p)
-                && !matches!(self.read(b, p.clone(), scrutinee.id).kind, ExprKind::Read(_, Use::Move))
+                && !matches!(value.as_ref().unwrap().kind, ExprKind::Read(_, Use::Move))
                 // @ref LLP 0007#q3-parser-native-performance--2026-10-23 — P50: an immutable value parameter stays put
                 && ((b.locals[p.root].hold == Hold::Ref
                     && !self.holds_object(&b.locals[p.root].ty))
@@ -114,11 +118,12 @@ impl Lower<'_> {
                 },
                 Hold::Ref,
             ),
-            Some(place) => (self.read(b, place, scrutinee.id), Hold::Owned),
+            Some(_) => (value.unwrap(), Hold::Owned),
             None => (self.expr(b, scrutinee)?, Hold::Owned),
         };
         let mut lowered = vec![];
         for arm in arms {
+            b.depth += 1;
             let pat = self.pattern(b, &arm.pat, &scrutinee.ty.clone(), hold)?;
             let guard = match &arm.guard {
                 Some(g) => Some(self.expr(b, g)?),
@@ -135,6 +140,7 @@ impl Lower<'_> {
                 };
             }
             lowered.push(ir::Arm { pat, guard, body });
+            b.depth -= 1;
         }
         let _ = e;
         Ok(Expr {
@@ -163,8 +169,10 @@ impl Lower<'_> {
             else {
                 return refuse(pat.span, "an unresolved loop binding");
             };
+            b.depth += 1;
             let local = bind(b, def, &name.name, lo.ty.clone(), Hold::Owned);
             let body = discard(self.block(b, body)?);
+            b.depth -= 1;
             return Ok(Expr {
                 ty: Ty::Unit,
                 kind: ExprKind::ForRange(
@@ -205,7 +213,7 @@ impl Lower<'_> {
                     ty: steps[at].clone(),
                 };
                 guard = Some((handle, place.proj[at..].to_vec()));
-                (self.read(b, place, iter.id), true)
+                (self.read(b, place, iter)?, true)
             }
             Some(place) => {
                 let root = self.root_def(b, &place);
@@ -224,13 +232,17 @@ impl Lower<'_> {
             None => (self.expr(b, iter)?, true),
         };
         let (view, owned) = source;
+        let owned = owned && !matches!(view.ty, Ty::View(_));
         let elem = match &view.ty {
             Ty::List(t) | Ty::View(t) => (**t).clone(),
+            Ty::Bytes => Ty::Int(laser_sema::types::IntKind::U8),
             _ => return refuse(iter.span, "iterating this type"),
         };
         let hold = if owned { Hold::Owned } else { Hold::Ref };
+        b.depth += 1;
         let pat = self.pattern(b, pat, &elem, hold)?;
         let body = discard(self.block(b, body)?);
+        b.depth -= 1;
         let _ = e;
         let each = Expr {
             ty: Ty::Unit,
@@ -253,6 +265,10 @@ impl Lower<'_> {
                     kind: ExprKind::Read(place, Use::Copy),
                 },
                 _ => inner,
+            },
+            Ty::Bytes => Expr {
+                ty: Ty::View(Box::new(Ty::Int(laser_sema::types::IntKind::U8))),
+                kind: ExprKind::ViewOf(Box::new(inner)),
             },
             Ty::List(elem) => Expr {
                 ty: Ty::View(elem),

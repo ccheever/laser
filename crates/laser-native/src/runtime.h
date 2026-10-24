@@ -4,6 +4,7 @@
 #define _DARWIN_C_SOURCE 1
 #include <stdbool.h>
 #include <stdint.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -98,6 +99,7 @@ static inline lsr_wide lsr_rem_euclid(lsr_wide a, lsr_wide b) {
     return r < 0 ? (b < 0 ? r - b : r + b) : r;
 }
 // @ref LLP 0001.002#6-numeric-semantics — try_from tests the destination range before narrowing
+// @ref LLP 0007#exact-float-to-integer-conversion--2026-10-23 — P62
 #define LSR_INT_LIBRARY(K, T, LO, HI)                                                       \
     __attribute__((unused)) static inline bool k_##K##_put(lsr_wide v, T *out) {           \
         if (v < (lsr_wide)(LO) || v > (lsr_wide)(HI)) return false;                         \
@@ -105,6 +107,11 @@ static inline lsr_wide lsr_rem_euclid(lsr_wide a, lsr_wide b) {
         return true;                                                                        \
     }                                                                                       \
     __attribute__((unused)) static inline bool k_##K##_try_from(lsr_wide v, T *out) { return k_##K##_put(v, out); } \
+    __attribute__((unused)) static inline bool k_##K##_try_from_float(double v, T *out) { \
+        /* All destination ranges are inside [-2^63, 2^64); guard before the C cast. */ \
+        if (!isfinite(v) || trunc(v) != v || v < -0x1p63 || v >= 0x1p64) return false; \
+        return k_##K##_put((lsr_wide)v, out);                                               \
+    }                                                                                       \
     __attribute__((unused)) static inline bool k_##K##_checked_add(T a, T b, T *out) { return k_##K##_put((lsr_wide)a + (lsr_wide)b, out); } \
     __attribute__((unused)) static inline bool k_##K##_checked_sub(T a, T b, T *out) { return k_##K##_put((lsr_wide)a - (lsr_wide)b, out); } \
     __attribute__((unused)) static inline bool k_##K##_checked_mul(T a, T b, T *out) {     \
@@ -176,8 +183,8 @@ LSR_INT(size, uint64_t, 0, (1ULL << 53) - 1, 53)
 /* `string`, `bytes`, and `List<u8>` share one byte buffer. Positive capacity
  * owns the allocation; zero capacity with a non-null pointer is an immortal
  * string literal; UINT64_MAX stores up to eight bytes inline. Only strings,
- * which have no view, take inline storage: a view points at the buffer's
- * bytes and must survive the struct moving. Mutating primitives materialize
+ * take inline storage. Taking a string view materializes through its place
+ * first: the view must survive the struct moving. Mutating primitives materialize
  * an owned copy before writing, so static or inline storage is never grown.
  * @ref LLP 0007#q3-parser-native-performance--2026-10-23 — P51 */
 typedef struct {
@@ -242,6 +249,18 @@ static void lsr_compact_string(lsr_buf *b) {
         drop_buf(b);
         *b = small;
     }
+}
+/* Offsets in a valid string must lie between UTF-8 scalars. */
+__attribute__((unused)) static bool lsr_str_boundary(lsr_buf *s, uint64_t i) {
+    return i <= s->len && (i == s->len || (buf_data(s)[i] & 0xc0) != 0x80);
+}
+__attribute__((unused)) static lsr_buf lsr_substring(lsr_buf *s, uint64_t start, uint64_t end) {
+    if (start == end) return (lsr_buf){0};
+    /* Substrings own their bytes even when the source is heap-backed. */
+    lsr_buf range = { .ptr = buf_data(s) + start, .len = end - start, .cap = 0 };
+    lsr_buf result = copy_buf(&range);
+    lsr_compact_string(&result);
+    return result;
 }
 /* UTF-8 validation with the first bad offset, as Pilot's `string.from_utf8`. */
 __attribute__((unused)) static bool lsr_utf8(const uint8_t *s, uint64_t n, uint64_t *bad) {

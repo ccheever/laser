@@ -300,7 +300,7 @@ fn decode(body: bytes, scratch: Region) -> Result<Message @scratch, DecodeError>
   if lines.len() < 2 || !lines[0].starts_with("seq=") {
     return Err(DecodeError.Header)
   }
-  let seq_text = after_prefix(lines[0], 4)
+  let seq_text = lines[0].strip_prefix("seq=").unwrap()
   let seq = match seq_text.parse_i53() {
     Some(seq) => seq,
     None => return Err(DecodeError.Sequence),
@@ -314,19 +314,13 @@ fn decode(body: bytes, scratch: Region) -> Result<Message @scratch, DecodeError>
     if !line.starts_with("row=") {
       return Err(DecodeError.Row)
     }
-    let key = after_prefix(line, 4)
+    let key = line.strip_prefix("row=").unwrap()
     if key.is_empty() {
       return Err(DecodeError.Row)
     }
     rows.push(Row {key})
   }
   Ok(scratch.new(Message {seq, rows}))
-}
-
-#[id("c10f76191fa9")]
-fn after_prefix(text: string, count: size) -> string {
-  let bytes = text.bytes()
-  string.from_utf8(bytes.slice(count, bytes.len())).unwrap()
 }
 
 #[id("345832b9d2bd")]

@@ -1,0 +1,9 @@
+// Native: E_UNSUPPORTED a view outliving its block or iteration backing
+// Pilot: passed
+test "a copied view cannot hide a shorter-lived owner" {
+  let mut v = b"".view()
+  { let s = "abcdefgh".concat("ijklmnop")
+    let w = s.view()
+    v = w }
+  assert v[0] == 97 as u8
+}

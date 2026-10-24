@@ -499,6 +499,7 @@ impl Checker<'_> {
                     {
                         Ty::Tuple(args.clone())
                     }
+                    Ty::Bytes => Ty::Int(IntKind::U8),
                     Ty::View { elem, .. } => *elem.clone(),
                     _ => {
                         self.error(

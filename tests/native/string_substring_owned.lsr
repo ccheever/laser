@@ -1,0 +1,32 @@
+// Pilot: passed
+fn remainder() -> string {
+  let s = "prefix:".concat("0123456789abcdef")
+  s.strip_prefix("prefix:").unwrap()
+}
+fn before_suffix() -> string {
+  let s = "0123456789abcdef".concat(":suffix")
+  s.strip_suffix(":suffix").unwrap()
+}
+fn middle() -> string {
+  let s = "prefix:".concat("0123456789abcdef:suffix")
+  s.slice(7, 23).unwrap()
+}
+test "owned remainder" {
+  assert remainder() == "0123456789abcdef"
+}
+test "owned suffix remainder" {
+  assert before_suffix() == "0123456789abcdef"
+}
+test "owned slice" {
+  assert middle() == "0123456789abcdef"
+}
+test "long substrings survive replacing their source" {
+  let mut s = "prefix:".concat("0123456789abcdef:suffix")
+  let a = s.strip_prefix("prefix:").unwrap()
+  let b = s.strip_suffix(":suffix").unwrap()
+  let c = s.slice(7, 23).unwrap()
+  s = "replacement"
+  assert a == "0123456789abcdef:suffix"
+  assert b == "prefix:0123456789abcdef"
+  assert c == "0123456789abcdef"
+}

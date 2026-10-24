@@ -31,7 +31,7 @@ pub fn encode(values: []Value, inout out: List<u8>) ! {alloc, trap} {
       },
       Value.String(s) => {
         out.push(3)
-        for b in s.bytes().to_list() {
+        for b in s.view() {
           out.push(b)
           if b == 0 as u8 {
             out.push(255)

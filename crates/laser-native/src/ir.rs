@@ -99,6 +99,8 @@ pub struct Function {
     pub params: Vec<LocalId>,
     pub locals: Vec<Local>,
     pub ret: Ty,
+    /// Index in `params` of the input named by a view result's `@origin`.
+    pub view_origin: Option<usize>,
     pub body: Block,
     /// `read`-mode bindings that hold objects: each object first reached
     /// through one is reserved for reading until the function returns
@@ -401,6 +403,9 @@ pub enum Builtin {
     Len,
     /// (string: ref) -> bytes
     StrBytes,
+    StrStripPrefix,
+    StrStripSuffix,
+    StrSlice,
     /// (bytes: ref) -> List<u8>
     BytesToList,
     /// (list: owned) -> bytes

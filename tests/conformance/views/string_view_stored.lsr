@@ -1,0 +1,8 @@
+//! mode: check
+//! expect: error E_VIEW_STORED
+//! expect: error E_VIEW_STORED
+//! expect: error E_VIEW_STORED
+//! note: A string view cannot be stored in an ordinary record.
+
+value type Saved = { header: []u8 }
+fn save(text: string) -> Saved { Saved { header: text.view() } }

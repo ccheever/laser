@@ -216,6 +216,24 @@ cure came from the Q2/parser-native work's receiver materialization rules,
 not from a change aimed at it; the recount, not the change record, is what
 catches that.
 
+### 3.2 Recount after P58 (string views and substrings) — 2026-10-23, late
+
+[observed] The bounded lane landed `string.view`, iterable `bytes`/`[]u8`,
+`strip_prefix`/`strip_suffix` and `string.slice` (LLP 0007 P58) and
+rewrote the three sites to the direct form: K:39 and B:34 iterate
+`s.view()` (no copy), S:327-330 uses `strip_prefix` (no round trip, no
+`unwrap` on re-validation). Their tests pass unchanged on Pilot and both
+native emitters. The probe package of §3.1 now passes the K:39 and S:327
+direct forms on main.
+
+Totals after this recount: S 4 (was 5), K 0 (was 1), B 0 (was 1), D 2.
+Remaining: S:303 copy, S:112-119 index plumbing, S:143 and S:150-166
+workarounds (identity-based removal), D:106 copy, D:94-99 workaround. None
+of these has a landed change aimed at it; S:112-119 and S:150-166 are the
+same gap (no way to hold or remove by identity) and are the next
+expressiveness candidate for a panel when a target-shaped program (the
+subscription rung's successor) exercises it.
+
 ## 4. Not decided by reading, and what would decide it
 
 1. Whether default-mode `string`/`bytes` parameters and duplications copy physically (S:92 `origin`,

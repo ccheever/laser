@@ -70,6 +70,10 @@ trap with a code.
 - `x as T` is allowed only when it cannot fail. `i53` to `u8` is refused
   with E_TYPE_MISMATCH; write `u8.try_from(x)`, which returns an `Option`,
   and `.unwrap()` it where the range is known.
+- `int.try_from(f)` returns `Some` only for finite, integral floats in the
+  destination's range, including `-0.0` as zero. Fractional values, NaN,
+  infinities, and out-of-range values return `None`. Choose rounding explicitly
+  with `f.floor()` or `f.ceil()` before `try_from`.
 - Operands of `+ - * / % & | ^ << >>` must have the same type. An untyped
   literal beside an `i64` is being made to take the `i64` type
   (LLP 0008 rung 0, change B1); until that lands, write `n >> 56 as i64`
@@ -83,18 +87,37 @@ trap with a code.
   slice parameter type; a `List<T>` argument converts to it.
 - `bytes` is an immutable byte string; `b"..."` is a literal.
   `s.bytes()` gives a string's bytes; `.to_list()` turns bytes into a
-  `List<u8>`; `bytes.from_list(xs)` goes back.
-- `string.from_utf8(b)` returns `Result<string, _>`; it is the only way to
-  build a string from bytes, and it validates.
+  `List<u8>`; `bytes.from_list(xs)` goes back. `bytes` and `[]u8` iterate
+  directly in byte order, yielding `u8`: `for b in s.bytes() { ... }`.
+  `s.view() -> []u8 @self` reads the string's UTF-8 bytes without a byte/list
+  copy: `for b in s.view() { ... }`. It follows `bytes.view()`'s second-class
+  rules: no storing in records, escaping captures, or use across `await`.
+  Iteration reserves the backing place as it does for lists.
+- `string.from_utf8(b)` returns `Result<string, Utf8Error>` and validates bytes.
+  `s.strip_prefix(p)` and `s.strip_suffix(p)` return `Option<string>` with an
+  owned, valid UTF-8 remainder; an empty pattern succeeds and a miss is `None`.
+  `s.slice(start, end) -> Result<string, Utf8Error>` copies a byte-offset range.
+  Both offsets must be UTF-8 boundaries, with `start <= end <= s.byte_len()`.
+  Failure uses the existing `Utf8Error.InvalidAt { offset: size }` shape:
+  invalid/reversed start first, otherwise invalid end. Empty ranges at valid
+  boundaries succeed. Unwrapping an error traps with the existing
+  `E_UNWRAP_ERR`, just as `string.from_utf8(...).unwrap()` does.
 - `Map<K, V>` with `Map.empty()`, `.get(k)` (an `Option`), `.insert(k, v)`,
   `.remove(k)`, `.values()`; `HashMap` and `HashSet` also exist.
 - `` `seq=${seq}\nrow=a\n` `` is an interpolated string; `.to_string()`
   formats a number.
 
-Natively (`--target native`), only part of this library lowers today.
-Known gaps the first author hit: `bytes.view`, `view.to_list`, `bytes.len`,
-`string.byte_len`, `list.slice`, `int.try_from`. `s.bytes().to_list()` and
-`bytes.from_list` do lower. Pilot runs everything.
+Both native emitters support these byte views, iteration, and substring APIs.
+C materializes inline string storage through its place when taking a view,
+so the pointer survives movement of the string's struct; this may allocate
+once. Rust borrows `String`'s bytes. Native retains its existing restrictions
+on borrowing across mutation (including Rust's refusal to grow a list while
+one of its elements is borrowed). Both native emitters explicitly refuse
+string views of computed temporaries or through object aliases, and replacing
+or passing backing by `inout` after lending a string view. List `push` and
+`extend` preserve viewed string storage. Pilot retains the immutable payload
+and supports replacement; native currently applies the conservative restriction
+through the remainder of the function.
 
 ## Frozen lists
 
