@@ -16,18 +16,20 @@ pub fn implementation() -> &'static str {
     }
 }
 
-pub fn validate(src: &[u8], n: usize) -> Outcome {
-    assert!(src.len() >= n && src.len() - n >= 64);
+/// # Safety
+/// [inferred] The caller must satisfy `crate::Validator`'s readable-buffer contract.
+pub unsafe fn validate(src: *const u8, n: usize) -> Outcome {
     Outcome {
-        valid: unsafe { utf8_simdutf(src.as_ptr(), n) },
+        valid: unsafe { utf8_simdutf(src, n) },
         bytes_consumed: n,
     }
 }
 
-pub fn validate_errors(src: &[u8], n: usize) -> Outcome {
-    assert!(src.len() >= n && src.len() - n >= 64);
+/// # Safety
+/// [inferred] The caller must satisfy `crate::Validator`'s readable-buffer contract.
+pub unsafe fn validate_errors(src: *const u8, n: usize) -> Outcome {
     let mut bytes_consumed = 0;
-    let valid = unsafe { utf8_simdutf_errors(src.as_ptr(), n, &mut bytes_consumed) };
+    let valid = unsafe { utf8_simdutf_errors(src, n, &mut bytes_consumed) };
     Outcome {
         valid,
         bytes_consumed,

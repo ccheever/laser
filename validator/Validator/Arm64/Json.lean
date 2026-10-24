@@ -12,7 +12,7 @@ def hex {n : Nat} (v : BitVec n) : String := Id.run do
     out := out.push digits[((v >>> (4*i)).toNat % 16)]!
   return out
 
-private def parseHex (n : Nat) (j : Json) : Except String (BitVec n) := do
+def parseHex (n : Nat) (j : Json) : Except String (BitVec n) := do
   let s ← j.getStr?
   if !s.startsWith "0x" then throw "expected 0x-prefixed hex string"
   let chars := s.toList.drop 2

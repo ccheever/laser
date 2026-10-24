@@ -161,7 +161,8 @@ arm does not expose a consumed count.
 
 [confirmed] ccheever's brief, 2026-10-24: inside `lex` (both proved and timed): all scanning and state,
 span records, every refusal and recovery, the cap, and number finiteness.
-A number **with an exponent** is refused iff its exact decimal value is
+A number **with an exponent** is refused iff its decimal value, with the
+exponent read as Rust's `f64` parser reads it (below), is
 `>= T = 2^1024 - 2^970`; this decision MUST use integers/bytes, no floats.
 A number without an exponent is not refused for overflow. Outside `lex`,
 one function named `project` performs string unescaping, template delimiter
@@ -205,13 +206,19 @@ exact and at most 33,554,429 records.
 
 [inferred] Ignore leading mantissa zeros and the decimal point. Let `a` be
 the number of digits before the point, `z` the leading-zero count, and `e`
-the signed exponent (zero if absent). A nonzero literal has decimal order
+the signed exponent (zero if absent) **as the incumbent reads it**: Rust's
+`dec2flt` accumulates exponent digits only while the accumulator is below
+65,536 and ignores the remaining digits. [observed] This differs from the
+exact value only for mantissas of more than about 65,000 digits: `0.` +
+65,227 zeros + `1e655360` parses to `1e308` (finite) although its exact value
+is 10^590132, and `1` + 66,000 zeros + `e-655360` parses to `inf` (Grok's
+review, 2026-10-24, reproduced with rustc 1.99.1). The refusal follows the
+incumbent. A nonzero literal has decimal order
 `a - z + e`. Compare that order with 309; on equality compare all significant
 digits lexicographically with T's 309 decimal digits, zero-extending both.
 Thus even a nonzero digit arbitrarily far beyond the 17th changes the answer
-when it must. An all-zero mantissa never overflows. Saturating exponent
-magnitude at `text.len() + 1024` is sufficient: `|a-z| <= text.len()`, so
-saturation cannot change which side of order 309 is reached. The helper uses
+when it must. An all-zero mantissa never overflows. The read exponent is
+below 655,360, so the order fits any 64-bit integer. The helper uses
 constant memory and linear byte work. Tests independently rebuild T as
 `(2^54 - 1) * 2^970` with decimal digit arithmetic and compare to Rust parsing.
 
