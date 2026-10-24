@@ -9,7 +9,10 @@ impl Lower<'_> {
         syntax: &ast::Expr,
         value: &mut Expr,
     ) {
-        if target.ty != Ty::Str || b.locals[target.root].hold == Hold::Ref {
+        // A shared object handle still permits writes to its cell's fields.
+        if target.ty != Ty::Str
+            || (b.locals[target.root].hold == Hold::Ref && !self.crosses(b, target))
+        {
             return;
         }
         let Some(root) = self.root_def(b, target) else {
@@ -27,6 +30,7 @@ impl Lower<'_> {
             suffixes.push(&args[0]);
             base = receiver;
         }
+        suffixes.reverse();
         if suffixes.is_empty()
             || self
                 .mentions(|f| suffixes.iter().for_each(|e| walk(e, f)))
@@ -36,20 +40,22 @@ impl Lower<'_> {
         }
         // Other roots can alias objects. Closed literal suffixes cannot call
         // back into the program or observe the temporarily taken field.
-        if self.crosses(b, target)
-            && suffixes
-                .iter()
-                .any(|e| !matches!(e.kind, E::Lit(ast::Lit::Str(_))))
-        {
+        let literals = suffixes
+            .iter()
+            .all(|e| matches!(e.kind, E::Lit(ast::Lit::Str(_))));
+        if self.crosses(b, target) && !literals {
             return;
         }
-        fn split(e: &Expr, out: &mut Vec<Expr>) -> Option<Place> {
+        fn split(e: &Expr, out: &mut Vec<Expr>, literals: bool) -> Option<Place> {
             match &e.kind {
                 ExprKind::Builtin(Builtin::StrAppend, args) => {
-                    let p = split(&args[0], out)?;
+                    let p = split(&args[0], out, literals)?;
                     out.push(args[1].clone());
                     Some(p)
                 }
+                // Call lowering normalizes a snapshotted receiver to an
+                // owned StrAppend base. Only the literal proof can erase it.
+                ExprKind::Read(p, Use::Clone) if literals => Some(p.clone()),
                 ExprKind::Builtin(Builtin::StrConcat, args) => {
                     let source = match &args[0].kind {
                         ExprKind::Borrow(p) => p,
@@ -68,9 +74,33 @@ impl Lower<'_> {
             }
         }
         let mut args = vec![];
-        let Some(source) = split(value, &mut args) else {
+        let Some(source) = split(value, &mut args, literals) else {
             return;
         };
+        if args.len() != suffixes.len() {
+            return;
+        }
+        // Each original concat reads its suffix before the next concat runs.
+        // P50's call-local proof does not cover those later suffixes. Keep
+        // the original chain unless every extended borrow is still stable;
+        // owned temporaries already preserve snapshots across object calls.
+        for (i, arg) in args[..args.len() - 1].iter().enumerate() {
+            let stable = match &arg.kind {
+                ExprKind::BorrowTemp(_) => true,
+                ExprKind::Borrow(p) => {
+                    !self.crosses(b, p)
+                        && self.root_def(b, p).is_some_and(|root| {
+                            !self
+                                .mentions(|f| suffixes[i + 1..].iter().for_each(|e| walk(e, f)))
+                                .contains(&root)
+                        })
+                }
+                _ => false,
+            };
+            if !stable {
+                return;
+            }
+        }
         fn same_index(a: &Expr, b: &Expr) -> bool {
             match (&a.kind, &b.kind) {
                 (ExprKind::Int(a), ExprKind::Int(b)) => a == b,

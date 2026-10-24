@@ -12,6 +12,42 @@ fn early(inout s: string) -> Option<i53> {
 fn read_writer(w: Writer) -> string { w.out }
 fn edit(inout t: Text) -> string { t.out = "changed"
  "tail" }
+fn change(inout x: string) -> string {
+  x = "new"
+  "!"
+}
+fn change_writer(w: Writer) -> string {
+  w.out = "new"
+  "!"
+}
+fn grow_writer(w: Writer) {
+  w.out = w.out.concat("abcdefghijklmnopqrst")
+}
+test "suffix snapshot" {
+  let mut s = "base"
+  let mut x = "old"
+  s = s.concat(x).concat(change(x))
+  assert s == "baseold!"
+}
+test "earlier suffix survives a write after another suffix" {
+  let mut s = "base"
+  let mut x = "old"
+  s = s.concat(x).concat("/").concat(change(x))
+  assert s == "baseold/!"
+}
+test "object suffix snapshot survives a call through an alias" {
+  let mut s = "base"
+  let w = Writer { out: "old" }
+  let alias = w
+  s = s.concat(w.out).concat(change_writer(alias))
+  assert s == "baseold!"
+  assert w.out == "new"
+}
+test "growing object field" {
+  let w = Writer { out: "" }
+  for i in 0..30000 { grow_writer(w) }
+  assert w.out.byte_len() == 600000 as size
+}
 test "append to inout and owned places keeps earlier snapshots" {
   let mut s = "a"
   let before = s

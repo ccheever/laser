@@ -1269,7 +1269,7 @@ ratification, extending P53's proof rather than changing string value semantics.
 
 | P | Decision |
 |---|---|
-| P61 | Replacing a string local, `inout` parameter, or field/index place with its own concat chain uses `StrAppendPlace` when every later suffix avoids the root and the source and destination have equal field paths and effect-free identical indices. Evaluate every suffix once, in order, before taking storage; `?` or another early exit therefore leaves the original place intact. Object aliases require a stronger proof: only closed literal suffixes reuse an object field; other object suffixes keep snapshots. Buffer-view backing remains refused by P58. C grows geometrically, and Rust uses `mem::take` and `push_str` after operand preparation. Mutable byte lists always own separate storage, so C byte push needs one capacity branch rather than string-storage discrimination and an unconditional generic grow call. Byte extend borrows a literal, immutable bytes conversion, or clone source only for its leaf bulk copy, retaining source access checks and earlier receiver reservations. Ordinary owned sources retain P52's transfer. Assignment through an object with a root-mentioned RHS clones and retains the receiver handle before the RHS, caches index operands, checks bounds and writes before it, and rechecks reservations before the store; rebinding the source root cannot redirect that store. P42–P49's complex/nested receiver refusals remain. `bytes.get`, `list.clear`, and `list.reverse` use the existing Option, drop, and reservation behavior. Constants inline sema's immutable literal/tuple/record/variant constructors and dependencies, using static C literal storage; values requiring cached runtime initialization or object identity receive a reason naming the constant. |
+| P61 | Replacing a string local, `inout` parameter, or field/index place with its own concat chain uses `StrAppendPlace` when every suffix avoids the destination root, every earlier suffix borrow stays stable across later suffixes, and the source and destination have equal field paths and effect-free identical indices. Evaluate every suffix once, in order, before taking storage; `?` or another early exit therefore leaves the original place intact. Object aliases require a stronger proof: only closed literal suffixes reuse an object field, including through a default-mode shared handle and a normalized `StrAppend(Read(place, Use::Clone), suffix)` receiver; other object suffixes keep snapshots. Earlier suffixes already held in owned temporaries keep their snapshots; a borrowed suffix whose root is mentioned later, crosses an object, or lacks a stability proof retains the original concat chain. Buffer-view backing remains refused by P58. C grows geometrically, and Rust uses `mem::take` and `push_str` after operand preparation. Mutable byte lists always own separate storage, so C byte push needs one capacity branch rather than string-storage discrimination and an unconditional generic grow call. Byte extend borrows a literal, immutable bytes conversion, or clone source only for its leaf bulk copy, retaining source access checks and earlier receiver reservations. Ordinary owned sources retain P52's transfer. Assignment through an object with a root-mentioned RHS clones and retains the receiver handle before the RHS, caches index operands, checks bounds and writes before it, and rechecks reservations before the store; rebinding the source root cannot redirect that store. P42–P49's complex/nested receiver refusals remain. `bytes.get`, `list.clear`, and `list.reverse` use the existing Option, drop, and reservation behavior. Constants inline sema's immutable literal/tuple/record/variant constructors and dependencies, using static C literal storage; values requiring cached runtime initialization or object identity receive a reason naming the constant. |
 
 [observed] The three controlled pairs below use native C built from baseline
 `6223e35` and this working-tree change, the same 900 KB `bench/input.exact`,
@@ -1357,3 +1357,40 @@ regressions pass 22/22 when run independently with Node 24; issue formatting
 and standalone Python LLP validation also pass individually. This lane leaves
 the pre-existing line-cap failures and the aggregate-budget failure visible;
 it changes no gate, baseline exemption, or budget to make them pass.
+
+[observed] P61 round 2 reproduces the reviewer's suffix-value divergence:
+Pilot returns `baseold!`, C fails that assertion, and Rust reports `E0502`
+before the fix. The lowering now retains the original concat chain when an
+earlier borrowed suffix is not proven stable across all later suffixes;
+owned temporary suffixes preserve snapshots across object calls. The object
+splitter recognizes normalized `StrAppend(Read(place, Use::Clone), suffix)`
+bases under the literal-suffix and same-place proofs, and permits reuse
+through default-mode shared object handles while keeping ordinary shared
+value storage excluded. The assignment/access ordering of P59 is unchanged.
+
+[observed] The extended `append_places` fixture passes all eight cases under
+Pilot, C, Rust, ASan C, and UBSan C, including the exact review program, a
+write after an intervening suffix, an object suffix mutated through an alias,
+and the 30,000-append growing object field. A native unit test asserts the
+growing helper lowers to `StrAppendPlace(BorrowMut(field), literal)`; it fails
+on round 1's cloning IR. Separate generated-C counters report two mallocs
+and 16 reallocations for the growing-field test, with no allocation per append.
+
+[observed] After round 2, five interleaved before/after runs against preserved
+pre-P61 binaries measure the table-free direct T4 variant at **750→110 ms**
+CPU (**6.82×**, consistent with the previous roughly 7× at 10 ms resolution)
+and the original parser arm at **500→460 ms** (**1.09×**). Both outputs are
+byte-identical to the golden. Peak RSS is 27.84→28.14 MiB and
+209.14→208.19 MiB respectively. The same timing/RSS limitation described above
+applies. The [benchmark report](../ladder/04-parser/bench/build6/README.md)
+links the new raw samples and reproduction commands.
+
+[observed] Round 2's workspace build and tests pass (641 passed, zero failed,
+one existing ignored), including the complete native lockstep and C
+ASan/UBSan corpora. Standalone Python references pass. The Node 24 repository
+gate retains the two pre-existing archived T4 line-cap failures and exceeds
+its aggregate budget at 60.02 s, timing out its final reference check.
+Individual cap regressions (22/22), issue formatting, and reference validation
+pass; individual budgets report only the same two archived caps. The final
+report and logs are recorded with the benchmark evidence above. No commit
+was made by this lane.

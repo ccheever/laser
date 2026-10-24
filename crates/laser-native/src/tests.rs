@@ -15,6 +15,35 @@ fn checked(sources: &[String]) -> (Vec<File>, Tables) {
     (files, tables)
 }
 
+#[test]
+fn growing_object_field_reuses_storage_without_cloning_the_receiver() {
+    let source = include_str!("../../../tests/native/append_places.lsr");
+    let (files, tables) = checked(&[source.to_string()]);
+    let program = lower(&files, &tables).unwrap();
+    let grow = program
+        .functions
+        .iter()
+        .find(|f| f.name == "grow_writer")
+        .unwrap();
+    let value = grow
+        .body
+        .stmts
+        .iter()
+        .find_map(|stmt| match stmt {
+            ir::Stmt::Assign(_, value, _) => Some(value),
+            _ => None,
+        })
+        .unwrap();
+    let ir::ExprKind::Builtin(ir::Builtin::StrAppendPlace, args) = &value.kind else {
+        panic!("growing object field must reuse its storage, got {value:?}");
+    };
+    assert!(matches!(&args[0].kind, ir::ExprKind::BorrowMut(place)
+        if matches!(place.proj.as_slice(), [ir::Proj::TupleField(0)])));
+    assert_eq!(args.len(), 2);
+    assert!(matches!(&args[1].kind, ir::ExprKind::BorrowTemp(value)
+        if matches!(&value.kind, ir::ExprKind::Str(s) if s == "abcdefghijklmnopqrst")));
+}
+
 fn example(name: &str) -> Vec<String> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../examples")

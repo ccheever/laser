@@ -144,3 +144,62 @@ standalone Python LLP validation also passes. The earlier complete gate run
 finished in 52.79 s with exactly the two baseline cap violations. The gate is
 therefore not clean; neither the baseline exceptions nor the time budget were
 changed to hide these failures.
+
+Round 2 review fixes (2026-10-23): the exact suffix-snapshot program passes
+Pilot but fails C and produces Rust `E0502` before the fix. Flattening now
+keeps the original chain unless each earlier borrowed suffix is stable across
+all later suffixes. Owned suffix temporaries retain their snapshots, including
+strings read through object aliases. The normalized
+`StrAppend(Read(place, Use::Clone), suffix)` receiver now reaches storage reuse
+under the literal-suffix and same-place proofs. Shared default-mode object
+parameters may reuse their cell fields; the shared-reference guard still
+excludes ordinary value storage. Reservations and the literal-only object
+proof remain in force.
+
+`tests/native/append_places.lsr` adds the reviewer's exact program, a write
+after an intervening literal, an object suffix changed through an alias, and
+30,000 twenty-byte appends to an object field. All eight fixture cases pass
+Pilot, C, Rust, ASan C, and UBSan C. The new Rust unit test inspects the growing
+helper's lowered assignment for `StrAppendPlace(BorrowMut(field), literal)`;
+it fails against round 1's `StrAppend(Read(Clone), literal)`, so an output-only
+quadratic implementation cannot pass. Separate generated-C counters on the
+growing-field case report **2 mallocs, 16 reallocations**, rather than one
+allocation per append. Counter instrumentation is outside the timing runs.
+
+The post-fix remeasurement uses the preserved pre-P61 binaries (compiler
+`6223e35`) and newly built C binaries in `target/build6/round2/`, with the
+same input, complete golden-byte check, five alternating AB/BA pairs, and the
+same `measure.py` timing/RSS method. Raw samples, order, load, input hash, and
+both CPU measures are in `direct-round2.json` and `original-round2.json`.
+
+| Round 2, median of five | Before P61 | After round 2 |
+|---|---:|---:|
+| Table-free T4 direct concat CPU ms (`time`) | 750 | 110 |
+| Table-free T4 peak RSS MiB (`wait4`) | 27.84 | 28.14 |
+| Original parser CPU ms (`time`) | 500 | 460 |
+| Original parser peak RSS MiB (`wait4`) | 209.14 | 208.19 |
+
+The prior roughly **7×** direct-variant result survives: this run is **6.82×**
+with the 10 ms timer resolution (previously 7.00×). The original parser improves
+1.09×. Both pairs remain byte-identical to `golden.json`. `wait4` CPU, which
+includes the timing utility's overhead, is respectively 772.662→130.074 ms
+and 511.742→475.055 ms. The sandbox still denies time's RSS sysctl, so RSS
+continues to come from `wait4`; the raw denial is retained.
+
+```sh
+python3 ladder/04-parser/bench/build6/measure.py target/build6/before/direct/main-c target/build6/round2/direct/main-c direct-round2
+python3 ladder/04-parser/bench/build6/measure.py target/build6/before/original/main-c target/build6/round2/original/main-c original-round2
+```
+
+Round 2 final validation: `cargo build --workspace` passes; `cargo test
+--workspace` passes **641 tests, zero failures, one existing ignored test**,
+including the full Pilot/C/Rust lockstep corpus and the C ASan/UBSan corpus.
+Standalone `python3 ref-check` passes. With Node 24.18.0,
+`node scripts/check.mjs` reports the same two pre-existing archived T4 line
+caps and exceeds its 60-second aggregate budget (60.02 s), timing out its
+final reference check. Individual checks complete: cap regressions 22/22,
+issue formatting and Python reference validation pass; budgets report only
+those same two line caps. No gate budget or exemption was changed. The two
+new measurement JSON files are included in the worktree-local disposable
+index for tracked-file checks; the real index and commits remain for the
+orchestrator. Final logs are `target/build6/round2-*.log`.
