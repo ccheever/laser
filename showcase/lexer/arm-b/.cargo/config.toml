@@ -1,0 +1,4 @@
+# [inferred] Run Cargo from arm-b (or set RUSTFLAGS explicitly from elsewhere).
+# @ref LLP 0002.003#36-benchmark-discipline — both Rust arms use the native CPU
+[build]
+rustflags = ["-C", "target-cpu=native"]
