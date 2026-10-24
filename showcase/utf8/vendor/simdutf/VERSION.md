@@ -14,9 +14,9 @@ by this lane. Sources supplied by the orchestrator:
 
 [observed] The supplied license texts offer MIT or Apache-2.0 licensing.
 The bridge is separate in `../../harness/simdutf_bridge.cpp`.
-`../../harness/build.rs` invokes `clang++ -O3 -std=c++17 -DNDEBUG -fPIC -c`
+`../../harness/build.rs` invokes `clang++ -O3 -mcpu=native -std=c++17 -DNDEBUG -fPIC -c`
 for each translation unit, includes this directory, archives with `ar crs`,
-and links `libc++` (`cargo:rustc-link-lib=c++`). There is no forced ISA/kernel
-flag; simdutf dispatches at runtime. `arm-b --check FILE` and
+and links `libc++` (`cargo:rustc-link-lib=c++`). The translation units target the host CPU;
+simdutf still selects its implementation at runtime. `arm-b --check FILE` and
 `arm-b-errors --check FILE` print the selected implementation once to stderr
 while stdout remains `valid` or `invalid`.

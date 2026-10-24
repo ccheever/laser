@@ -8,10 +8,14 @@ pub struct Outcome {
     pub bytes_consumed: usize,
 }
 
-pub type Validator = fn(&[u8], usize) -> Outcome;
+/// [inferred] Safety: the input pointer must address n+64 immutable readable
+/// bytes for the entire call; padding contents are arbitrary and are not input.
+pub type Validator = unsafe fn(*const u8, usize) -> Outcome;
 
-pub fn std_validate(src: &[u8], n: usize) -> Outcome {
-    let result = std::str::from_utf8(&src[..n]);
+/// # Safety
+/// [inferred] The caller must satisfy `Validator`'s readable-buffer contract.
+pub unsafe fn std_validate(src: *const u8, n: usize) -> Outcome {
+    let result = std::str::from_utf8(unsafe { std::slice::from_raw_parts(src, n) });
     Outcome {
         valid: result.is_ok(),
         bytes_consumed: result.map_or_else(|error| error.valid_up_to(), |_| n),
@@ -89,7 +93,9 @@ fn cli(arm: &str, validate: Validator, implementation: Option<&str>) -> Result<(
     let input = fs::read(&args[1]).map_err(|e| format!("{}: {e}", args[1]))?;
     let n = input.len();
     let src = padded(&input, 0x81f0_9876_2345_abcd);
-    let expected = validate(&src, n);
+    assert!(src.len() >= n && src.len() - n >= 64);
+    let call = || unsafe { black_box(validate(black_box(src.as_ptr()), black_box(n))) };
+    let expected = call();
     if check {
         if let Some(name) = implementation {
             eprintln!("simdutf implementation: {name}");
@@ -98,26 +104,39 @@ fn cli(arm: &str, validate: Validator, implementation: Option<&str>) -> Result<(
         return Ok(());
     }
     for _ in 0..warmup {
-        black_box(validate(black_box(&src), black_box(n)));
+        call();
+    }
+    // @ref LLP 0002.003#36-benchmark-discipline — amortize clock resolution without hoisting validation
+    let mut batch = 1usize;
+    loop {
+        let started = Instant::now();
+        for _ in 0..batch {
+            call();
+        }
+        if started.elapsed().as_nanos() >= 200_000 || batch == 1 << 20 {
+            break;
+        }
+        batch *= 2;
     }
     let iters = iters.unwrap();
     let mut times = Vec::with_capacity(iters);
     for _ in 0..iters {
-        let bytes = black_box(src.as_slice());
-        let length = black_box(n);
+        let mut outcome = expected;
         let started = Instant::now();
-        let outcome = black_box(validate(bytes, length));
+        for _ in 0..batch {
+            outcome = call();
+        }
         let elapsed = started.elapsed().as_nanos();
         if outcome != expected {
             return Err("validation result changed between iterations".into());
         }
-        times.push(elapsed);
+        times.push(elapsed as f64 / batch as f64);
     }
-    times.sort_unstable();
-    // [inferred] Nearest-rank quantiles keep the single-call samples auditable.
+    times.sort_unstable_by(f64::total_cmp);
+    // [inferred] Nearest-rank quantiles keep the per-call batch samples auditable.
     let quantile = |percent: usize| times[(iters * percent).div_ceil(100).saturating_sub(1)];
     println!(
-        "{{\"arm\":{},\"file\":{},\"bytes\":{},\"bytes_consumed\":{},\"ns_median\":{},\"ns_min\":{},\"ns_p90\":{},\"iters\":{},\"valid\":{}}}",
+        "{{\"arm\":{},\"file\":{},\"bytes\":{},\"bytes_consumed\":{},\"ns_median\":{},\"ns_min\":{},\"ns_p90\":{},\"iters\":{},\"batch\":{},\"valid\":{}}}",
         json_string(arm),
         json_string(&args[1]),
         n,
@@ -126,6 +145,7 @@ fn cli(arm: &str, validate: Validator, implementation: Option<&str>) -> Result<(
         times[0],
         quantile(90),
         iters,
+        batch,
         expected.valid
     );
     Ok(())

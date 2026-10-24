@@ -1,1 +1,1 @@
-{"inputs":240,"offset_cases":301701,"random_cases":250000,"dataset_window_mutations":20000,"dataset_full_mutations":135,"cases":572076,"validation_calls":8581140,"disagreements":0,"input_errors":0,"elapsed_seconds":3.590}
+{"inputs":240,"offset_cases":8221101,"boundary_cases":130880,"random_cases":250000,"dataset_window_mutations":20000,"dataset_full_mutations":135,"cases":8622356,"validation_calls":129335340,"disagreements":0,"input_errors":0,"elapsed_seconds":26.454}

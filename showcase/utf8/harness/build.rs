@@ -39,7 +39,14 @@ fn main() {
             println!("cargo:rerun-if-changed={}", source.display());
             let object = out.join(source.file_name().unwrap()).with_extension("o");
             run(Command::new("clang++")
-                .args(["-O3", "-std=c++17", "-DNDEBUG", "-fPIC", "-c"])
+                .args([
+                    "-O3",
+                    "-mcpu=native",
+                    "-std=c++17",
+                    "-DNDEBUG",
+                    "-fPIC",
+                    "-c",
+                ])
                 .arg(&source)
                 .arg("-I")
                 .arg(&vendor)
@@ -98,6 +105,7 @@ fn build_laser(here: &Path, out: &Path) {
                 "-std=c11",
                 &format!("-O{level}"),
                 "-ffp-contract=off",
+                "-mcpu=native",
                 "-fPIC",
                 "-w",
                 "-c",

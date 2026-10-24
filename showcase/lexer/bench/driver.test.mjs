@@ -27,7 +27,7 @@ if (process.env.FAIL_ARM === arm) process.exit(2);
 if (mode === '--spans') console.log(process.env.DIVERGE_ARM === arm ? 'different' : 'same');
 else {
   const ns = ({ a: 100, b: 50, c: 200 })[arm] * count;
-  console.log(JSON.stringify({ arm, file, bytes: statSync(file).size, bytes_consumed: 2, ns_median: ns, ns_min: ns - 1, ns_p90: ns + 1, iters: Number(process.argv[process.argv.indexOf('--iters') + 1]), tokens: 2, refusals: 0 }));
+  console.log(JSON.stringify({ arm, file, bytes: statSync(file).size, bytes_consumed: 2, ns_median: ns, ns_min: ns - 1, ns_p90: ns + 1, iters: Number(process.argv[process.argv.indexOf('--iters') + 1]), batch: 4, tokens: 2, refusals: 0 }));
 }
 `, { mode: 0o755 });
       return path;
@@ -51,7 +51,7 @@ test('rounds rotate all arms on every input; summary uses round medians and cons
   assert.equal(result.stdout, readFileSync(out, 'utf8'));
   assert.deepEqual(rows.map((r) => r.arm), [...'abcabc', ...'bcabca', ...'cabcab']);
   assert.deepEqual(rows.map((r) => r.round), [...Array(6).fill(1), ...Array(6).fill(2), ...Array(6).fill(3)]);
-  assert(rows.every((r) => r.bytes_consumed === 2 && r.iters === 7 && r.load_avg.length === 3 && r.uptime && r.timestamp_utc));
+  assert(rows.every((r) => r.bytes_consumed === 2 && r.iters === 7 && r.batch === 4 && r.load_avg.length === 3 && r.uptime && r.timestamp_utc));
   assert.match(result.stderr, /3\/3\t2\t200\.0\t10\.00\t1\.000/);
   assert.match(result.stderr, /3\/3\t2\t100\.0\t20\.00\t0\.500/);
   assert.equal(readFileSync(log, 'utf8').trim().split('\n').length, 18);

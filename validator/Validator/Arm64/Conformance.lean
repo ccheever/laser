@@ -1,8 +1,8 @@
-import Validator.Arm64.Exec
+import Validator.Arm64.ConformanceCoverage
 import Validator.Arm64.Json
 import Lean.Data.Json
 
-open Lean Validator Validator.Arm64
+open Lean Validator Validator.Arm64 Validator.Arm64.Conformance
 
 -- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — [inferred] compare the entire observed state, count every failure, and require every decoder form.
 private structure Case where
@@ -69,6 +69,9 @@ private def parseCase (j : Json) : Except String Case := do
 private def differences (c : Case) : List String := Id.run do
   let some got := step c.before | return ["step refused instruction"]
   let mut diffs := []
+  let some instr := decode c.word | return ["decoder refused instruction"]
+  if !writesInScratch instr c.before c.scratch then
+    diffs := ["memory frame: model store footprint escapes scratch (all outside addresses must be unchanged)"]
   for i in List.finRange 31 do
     if got.x i != c.after.x i then
       diffs := diffs ++ [s!"X{i.val}: model={hex (got.x i)} hardware={hex (c.after.x i)}"]
@@ -90,17 +93,12 @@ private structure Counts where
   passes : Nat := 0
   failures : Nat := 0
   shown : Nat := 0
+  coverage : Coverage := {}
   deriving Inhabited
-
-private def fieldRanges (mask : BitVec 32) : String := Id.run do
-  let mut ranges := []
-  for i in [:32] do
-    if !mask.getLsbD i then ranges := ranges ++ [s!"b{i}=0..1"]
-  return String.intercalate "," ranges
 
 private def templates : IO UInt32 := do
   for f in forms do
-    IO.println s!"{f.name}\t{f.family}\t{hex f.mask}\t{hex f.bits}\t{fieldRanges f.mask}"
+    IO.println s!"{f.name}\t{f.family}\t{hex f.mask}\t{hex f.bits}\t{String.intercalate ";" ((fields f).map Field.template)}"
   return 0
 
 private def checkFile (path : System.FilePath) (allowReplay := false) : IO UInt32 := do
@@ -135,19 +133,25 @@ private def checkFile (path : System.FilePath) (allowReplay := false) : IO UInt3
         for diff in diffs.take 12 do IO.eprintln s!"  {diff}"
         if diffs.length > 12 then IO.eprintln s!"  ... {diffs.length-12} additional differences"
       counts := counts.set! idx ⟨old.cases+1, old.passes+(if failed then 0 else 1),
-        old.failures+(if failed then 1 else 0), old.shown+(if failed then 1 else 0)⟩
+        old.failures+(if failed then 1 else 0), old.shown+(if failed then 1 else 0),
+        old.coverage.add inventory[idx]! c.word c.before c.after⟩
   let mut cases := 0
   let mut passes := 0
   let mut failures := 0
   let mut missing := 0
+  let mut coverageFailures := 0
   for i in [:inventory.size] do
     let n := counts[i]!
     cases := cases+n.cases; passes := passes+n.passes; failures := failures+n.failures
     if n.cases == 0 then missing := missing+1
-    IO.println s!"{inventory[i]!.name}: cases={n.cases} passes={n.passes} failures={n.failures}"
-  IO.println s!"TOTAL forms={inventory.size} covered={inventory.size-missing} cases={cases} passes={passes} failures={failures} invalid={errors} missing={missing} replay={replay}"
+    let gaps := n.coverage.missing inventory[i]! n.cases
+    if !gaps.isEmpty then
+      coverageFailures := coverageFailures+1
+      IO.eprintln s!"COVERAGE {inventory[i]!.name}: missing {String.intercalate "," gaps}"
+    IO.println s!"{inventory[i]!.name}: cases={n.cases} passes={n.passes} failures={n.failures} coverage={if gaps.isEmpty then "pass" else "FAIL"} {n.coverage.report inventory[i]!}"
+  IO.println s!"TOTAL forms={inventory.size} covered={inventory.size-missing} cases={cases} passes={passes} failures={failures} invalid={errors} missing={missing} coverage_failures={coverageFailures} replay={replay}"
   if replay > 0 then IO.println "REPLAY: synthetic records are checker tests, not hardware conformance."
-  return if failures+errors+missing == 0 then 0 else 1
+  return if failures+errors+missing+coverageFailures == 0 then 0 else 1
 
 /-- [inferred] Explicit replay mode supplies a test oracle for the JSON/checker plumbing only. -/
 private def makeReplay (path : System.FilePath) : IO UInt32 := do

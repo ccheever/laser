@@ -30,6 +30,7 @@
 [observed] Run these commands from the repository root. The standalone crate has an empty `[workspace]` and no external crates. `build.rs` uses `target/debug/laser`, or the path in `LASER_CLI`; it does not recursively build the CLI. The CLI first emits and sanity-compiles its usual unused O2 executable. The linked benchmark objects are separately compiled by clang at O0 and O3. Their compiler flags are identical except optimization; their generated bridge files differ only in exported symbol names. Exact expanded commands, including absolute paths, are preserved in [`build-commands.txt`](build-commands.txt).
 
 ```sh
+export RUSTFLAGS="-C target-cpu=native"
 cargo build -p laser-cli
 ./target/debug/laser test showcase/lexer/arm-c/laser
 ./target/debug/laser test showcase/lexer/arm-c/laser --target native --emitter c
@@ -86,3 +87,11 @@ Studio A runs on `dev-accepted.cat` in LLP 0002.003 §11.
 | [observed] End | 2026-10-24T18:22:51Z |
 
 [inferred] Remaining integration work is to take the shared harness/arm (a) from sc-contract, stage the new arm-c files and rerun the tracked-file gate. Quiet-machine measurements and a permitted sampling profiler remain outside this lane's delivered evidence. There is no compiler patch, held-out result or formal verification claim.
+
+[observed] The review-fix build adds `-mcpu=native` to both measured C
+objects: `clang -std=c11 -O0|-O3 -ffp-contract=off -mcpu=native -g -w
+-fno-strict-aliasing -DLSR_COUNT_ALLOC -c`. The Rust drivers and their common
+path dependency use `RUSTFLAGS="-C target-cpu=native"`, with Cargo release's
+`-C opt-level=3` and this crate's `-C debuginfo=1`. Source: `build.rs` and the build commands above. Earlier
+timing/profile tables in this file predate these flags and batched timing;
+they are historical evidence, not measurements of the revised harness.

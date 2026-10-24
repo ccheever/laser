@@ -100,6 +100,7 @@ fn main() {
                     "-std=c11",
                     &format!("-{opt}"),
                     "-ffp-contract=off",
+                    "-mcpu=native",
                     "-g",
                     "-w",
                     "-fno-strict-aliasing",
