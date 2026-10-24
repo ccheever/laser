@@ -627,8 +627,10 @@ progress faster."
    orchestrator's recommendation go to ccheever together.
    Third line, added by retrospective 2 (2026-10-23) because neither
    condition could read a runtime gap while four of the six targets are
-   runtime products: CPU and peak RSS against the fresh Rust arm on the
-   rung's benchmark, after at most one compiler build per rung, each with
+   runtime products, and sharpened by retrospective 3 (2026-10-24): CPU and
+   peak RSS against the best incumbent arm on the rung's benchmark, each
+   against a budget written before the run (one does not compensate for the
+   other), after at most one compiler build per rung, each with
    its own budget and falling-trend requirement across rungs, memory on the
    tighter budget. A residual that one matched performance change task
    (fresh author per arm, output unchanged, friction tags kept) closes
@@ -2333,6 +2335,52 @@ problems (guards cloning, template self-append quadratic), fixed in round 3.
 cost was spent discovering compiler behavior a user should never see; this
 build removes the instances found. The measure of it is the next fresh
 author's diary, not a benchmark.
+
+### Retrospective 3 — 2026-10-24, after rung 5 and Builds 4 to 7
+
+[observed] Packet: [`0008-retro-03.panel-input.md`](reviews/0008-retro-03.panel-input.md).
+Seats: [GPT](reviews/0008-retro-03.astra.md), [Claude](reviews/0008-retro-03.fable.md),
+[Grok](reviews/0008-retro-03.grok.md); all three answered (Muse quota-exhausted).
+
+**Q1, stop verdict: CONTINUE**, unanimous (Astra 80, Fable 80, Grok 64). The
+first condition did not fire (index arenas are the idiomatic B-tree shape in
+both languages); the language line is at or below the incumbents'. Agreed by
+all three and adopted: (1) the runtime line was misread: "design-bound"
+explains CPU, not memory; the Laser arm used a compact design and still took
+28 MB against Zig's 10 MB with the same strategy, so rung 5's runtime line is
+DEFER until the orchestrator measures resident bytes per record per arm, and
+§9.6's third line now compares against the best incumbent arm on the rung,
+with a written memory budget; (2) the construction reading is a hypothesis,
+not a finding: the tooling set-aside carries a falling-trend requirement the
+packet omitted (Laser tooling tags 7/16 at T4, 5/11 at rung 5: flat), so
+every packet now reports the familiarity, tooling and language shares as a
+series, and a post-build construction cost above 2× Rust's enters the verdict
+as a product result (Grok's pre-registered threshold); (3) the maintenance win
+is one unreplicated total on wall time, which tool latency confounds (Fable):
+cost and turns become the primary maintenance measure, wall secondary.
+Single-seat, adopted: seed at least one bug per rung in the thesis's domain
+(a cursor used after invalidation, an omitted effect, a retention leak) and
+record whether each arm's toolchain rejects it before a fixture fails
+(Fable, Astra); T3 did not test C13, which stays open for a many-site record
+change in rung 6's spec (Grok).
+
+**Q2, next rung.** Unanimous: re-run rung 5's construction first, with fresh
+authors on the post-Build-7 toolchain (Laser, and a fresh Rust control, as
+Astra and Fable ask), pre-registered: the attribution to compiler gaps is
+falsified if Laser's cost stays above 2× Rust's with tooling tags near half,
+or the session is again spent around native copies or missing lowerings. Then
+rung 6 (page store, write-ahead log, crash recovery) with Fable's pre-flight:
+an in-house lane implements the frozen spec on the native path and fixes the
+lowering gaps it hits before the fresh author runs, so the author's tooling
+tags measure residual tooling. Ports wait.
+
+**Q3, proof work.** Unanimous: make the agreement gate exact first (Astra 99,
+Grok 86, Fable 80), which the semantics follow-up (exact comparison, full
+observations, per-obligation coverage) has done and is under review; then,
+Fable's extension adopted, a four-way differential (Pilot, C under the
+sanitizers, Rust, Lean model) as the promotion gate and as CI for every
+build, treating a rustc rejection of emitted Rust as a soundness failure of
+the copy-elision proofs; then the exact2 lexer arm; tactics last.
 
 ## 11. Panel review and disposition — 2026-10-23
 
