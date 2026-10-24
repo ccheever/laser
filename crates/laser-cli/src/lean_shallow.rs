@@ -340,6 +340,8 @@ impl Emitter<'_> {
                 pat,
                 iter,
                 body,
+                // Non-empty clauses are refused in Emitter::expr before dispatch.
+                spec: _,
             } => {
                 let iter = match self.byte_view_receiver(iter) {
                     Some((base, kind)) => format!(
@@ -360,6 +362,7 @@ impl Emitter<'_> {
                 label: None,
                 cond,
                 body,
+                spec: _,
             } => format!(
                 "(Shallow.whileLoop fuel {} {})",
                 self.expr(cond)?,
