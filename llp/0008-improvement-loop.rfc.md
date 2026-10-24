@@ -1776,6 +1776,45 @@ and ordering around loans, the places where a hand-written interpreter and
 a small-step model most easily disagree, which is the argument for the
 tester in the first place.
 
+### D1 implemented — 2026-10-23, assignment validates its target first (P59)
+
+[observed] **Scope.** The lane (`lane-d1`, Sol at xhigh; three rounds, the
+first 40 minutes and 7.7 M input tokens of which 7.5 M cached, 33 K output)
+implemented the retrospective 2 decision in Pilot and both native emitters:
+base and index evaluated once in written order, the indexed place validated
+and reserved, then the right-hand side, then the store; `inout` places
+validated at their argument position as before; compound assignment reads
+the place first. Six conformance fixtures from the panel's list, a native
+lockstep fixture (fourteen tests after round 2), LLP 0007 P59 with Fable's
+dissent, `semantics/DIVERGENCES.md` D1 marked decided. The corpus's one
+divergence became equal: 27 embedded, 151 refused, 25 equal packages, 0
+divergent, 2 frame-budget unknowns.
+
+[observed] **Review**, three families on round 1 (Grok answered this Pilot
+diff within its cap), then Fable on rounds 2 and 3. Agreed by all three: the
+new validation trap carried no source span (the `?` operator returned from
+the statement evaluator before its span fallback). Grok claimed three native
+divergences (a moved leaf, a moved base, effects spilled from a call on the
+right-hand side before the probe); the lane ran each on Pilot, C and Rust
+and all three already agreed, so they became lockstep fixtures rather than
+fixes. Fable's round 2 found the same `?` bypass live at four more sites
+(the write-reservation check in the same arm, compound arithmetic traps,
+view bindings, place arguments to calls); round 3 made the fallback
+structural, so every statement trap passes through it, and seven existing
+goldens narrowed their span from the statement or call to the faulting
+expression (`forms/record_update`, `read/alias_write`,
+`read/listener_write`, `semantics/bounds`, `views/result_alias_write`,
+`views/result_return_delivery`, `evaluation/inout_before_value`), which is
+the convention the other goldens already followed. All example records are
+unchanged.
+
+[inferred] **What this is.** The first language decision the loop took
+through the panel and landed the same evening, with the dissent on record
+and the fixtures making the other order a one-line change if ccheever
+reverses it. The span defect it surfaced was pre-existing and general; the
+differential tester did not find it (spans are not compared), the reviewers
+did.
+
 ## 11. Panel review and disposition — 2026-10-23
 
 [observed] The first draft went to the panel the day it was written. Astra
