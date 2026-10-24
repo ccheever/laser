@@ -26,6 +26,11 @@ commit, file counts, original byte totals, concatenated byte totals, and each
 path's content SHA-256, split, byte length and generated filename. It contains
 no timestamp or machine path; repeating the run produces identical bytes.
 
+[observed] `dev-accepted.cat` and `heldout-accepted.cat` omit the one file per
+split the reference lexer refuses (listed in `corpus.mjs` and the manifest).
+Benchmarks use them: any refusal makes the whole result the refusal list, so
+`dev.cat` (with one refused file early on) times mostly the refusal path.
+
 [observed] The helper crate has opt-in validation commands (not CI gates):
 
 ```sh
@@ -97,7 +102,7 @@ this repository. Copy the script, compiled binaries and desired inputs to
 the benchmark machine, then run for example:
 
 ```sh
-node run.mjs /path/arm-a /path/arm-b --input /path/dev.cat --rounds 9 --iters 100 --warmup 5 --out results.jsonl
+node run.mjs /path/arm-a /path/arm-b --input /path/dev-accepted.cat --rounds 9 --iters 100 --warmup 5 --out results.jsonl
 ```
 
 [observed] Repeat `--input FILE` for more inputs; `--arm BIN` is also accepted.
