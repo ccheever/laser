@@ -1,13 +1,14 @@
 // @ref LLP 0002.003#36-benchmark-discipline — compare all arms before timing; padding is never input
 use std::{env, fs, path::Path, time::Instant};
-use utf8_harness::{Validator, laser, simdutf, std_validate};
+use utf8_harness::{Validator, laser, proto, simdutf, std_validate};
 
-const ARMS: [(&str, Validator); 5] = [
+const ARMS: [(&str, Validator); 6] = [
     ("a-std", std_validate),
     ("b-simdutf", simdutf::validate),
     ("b-simdutf-errors", simdutf::validate_errors),
     ("c-laser-o3", laser::validate_o3),
     ("c-laser-o0", laser::validate_o0),
+    ("d-proto", proto::validate),
 ];
 
 struct Random(u64);

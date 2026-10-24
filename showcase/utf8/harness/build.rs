@@ -64,6 +64,22 @@ fn main() {
     if env::var_os("CARGO_FEATURE_LASER").is_some() {
         build_laser(&here, &out);
     }
+    if env::var_os("CARGO_FEATURE_PROTO").is_some() {
+        // @ref LLP 0002.003#34-producers — independently assembled prototype, not yet proved.
+        assert_eq!(env::var("TARGET").unwrap(), "aarch64-apple-darwin");
+        println!("cargo:rerun-if-env-changed=UTF8_PROTO_ASM");
+        let source = env::var_os("UTF8_PROTO_ASM")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| here.join("../arm-d/validate.s"));
+        println!("cargo:rerun-if-changed={}", source.display());
+        let object = out.join("utf8_proto.o");
+        run(Command::new("clang")
+            .arg("-c")
+            .arg(&source)
+            .arg("-o")
+            .arg(&object));
+        archive(&out, "utf8_proto", &[object]);
+    }
 }
 
 fn build_laser(here: &Path, out: &Path) {
