@@ -2091,6 +2091,24 @@ The runtime clauses remain assertions, and the added signed-bit bound does not
 promote `trap_free` to proved evidence. LLP 0007 records the implementation and
 validation results.
 
+[observed] **Review**, two families on rounds 1 and 2 (Grok produced only a preamble then), Fable on round 3's input, and Grok again after ccheever logged it back in. Sol:
+labeled jumps from a `while` condition bypassing its invariant; same-named
+tests and properties sharing evidence. Fable: the checker typing clauses
+only at the loop head while the executors evaluate them after the body (a
+body move makes three executors disagree); tautological key-encoder
+clauses; erased ghost code still steering native lowering, reachability
+and Pilot capture; missing fixtures (a clause that itself traps, `continue`
+paths, invalid attributes, ghost and runtime slots); four new reserved
+words breaking ordinary identifiers. All fixed in round 2. Fable's re-review found six more (clauses able to move or mutate runtime data, which the checker forgot; a move in a while condition not checked against that loop's clauses; unlabeled jumps from a while condition misrouted natively; the decode loop missing the bound on `n` its trap-free argument needs; ghost-only calls appearing in claims; error recovery skipping a `property` item); round 3 fixed all six with a clause purity fence (658 tests). Grok's review of the checker and interpreter after round 3 found five: a ghost binding without a frame slot under `--ghost`, a `decreases` clause that calls its own function recursing to stack overflow, properties sharing `main`'s world, and two design questions about when `decreases` is checked; its native half produced nothing in 20 minutes (an unfilled seat). The lane had used its three rounds, so it landed with the five filed as issues for a follow-up lane; none affects a program run without `--ghost` or without a self-referential measure.
+
+[inferred] **What this is.** The surface stage 1a's walkthrough needs, built
+as checks first so it is priced by the loop before it is proved by the
+ladder. The checker/executor disagreement Fable found is the kind that only
+shows up when a construct is evaluated at a different point from where it
+is typed, which is every specification construct; the fix (validate clause
+reads against each exit, as `ensures` already does) is the rule to carry
+into `modifies`/`reads` and the proof profile.
+
 ## 11. Panel review and disposition — 2026-10-23
 
 [observed] The first draft went to the panel the day it was written. Astra

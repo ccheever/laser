@@ -50,6 +50,7 @@ impl Emitter<'_> {
                 attrs: vec![],
                 is_pub: false,
                 kind: ItemKind::Test(TestDecl {
+                    is_property: false,
                     name: String::new(),
                     name_span: e.span,
                     body: Block {
