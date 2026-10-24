@@ -1,0 +1,16 @@
+You are one reviewer on a panel. Do not spawn agents, clone anything, run remote commands, or edit files. Read only. You have no tools in this session; review from the text below only.
+
+# Decision: when does an `inout` argument's exclusive reservation begin?
+
+Laser (a systems language meant to be better than Rust for a SQLite-class database, a TigerBeetle-class transaction store, a game engine, an AOT TypeScript runtime, and two application codebases; its authors are AI agents with no Laser in their training data) passes arguments by mode: default (a copyable value is copied, a non-copyable one is lent read-only), `read`, `inout` (exclusive mutable access to a place), `own`. Exclusivity is enforced by reservations on places: the checker rules out aliasing between distinct local names, and the interpreter Pilot enforces the rest dynamically (object handles, indexed places), trapping `E_ACCESS_CONFLICT`.
+
+The implemented rule (LLP 0007 P43): Pilot reserves each argument as it evaluates it, receiver first, left to right. A later argument that reads a place an earlier `inout` argument holds traps, even for a local: `ys.push(ys.len())` traps `E_ACCESS_CONFLICT`; so do `op_put(st, st.fs[2])` with `inout st`, and `node_alloc(t, t.leaf[y])`. For locals the overlap is statically decidable, and the native lowering already decides it statically, emitting the trap at the same point in evaluation order (and refusing the call when overlap depends on run-time indices). The checker accepts these programs.
+
+Evidence: the second fresh Laser author of a B-tree store (rung 5 of the improvement loop) hit this repeatedly: "passing inout st while another argument reads st.field traps E_ACCESS_CONFLICT at run time, not at check; hoisted reads into locals"; and "the access conflict only showed as a bare trap with no location in the native binary". Each discovery cost a run. Rust's borrow checker rejects the analogous `f(&mut s, s.x)` at compile time with an explanation, except that Rust's two-phase borrows accept `v.push(v.len())` (the mutable borrow is reserved, then activated at the call, and shared reads in later arguments are allowed in between).
+
+Options:
+A. Static refusal: the checker reports a decidable conflict (an `inout` argument and a read of an overlapping place in another argument of the same call, where the places are local paths) as a compile error with a fix-it (hoist the read into a `let`), keeping the dynamic trap only where the checker cannot decide (object handles, run-time indices). Semantics unchanged; detection moves earlier.
+B. Two-phase reservations: an `inout` argument's place is reserved when evaluated but its exclusive access activates when the call begins; reads of copyable values from overlapping places in later arguments are allowed (and snapshot), writes and non-copyable lends still conflict. `ys.push(ys.len())` and `op_put(st, st.fs[2])` become valid. A semantics change; the Lean model, Pilot and both emitters change together; the checker still refuses what remains a conflict.
+C. Keep P43 as is (runtime trap; improve the native trap's location report).
+
+Report only fundamental issues with the options. Choose one (or a combination, e.g. B with A for what B still forbids), with your confidence as a number, and the strongest argument against your choice. At most five points. No nitpicks.

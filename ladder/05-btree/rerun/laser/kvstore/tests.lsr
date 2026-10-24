@@ -1,0 +1,89 @@
+// Runs a script against a fresh store; returns everything it printed so far
+// on this console.
+fn run_text(console: Console, script: string) -> string ! {alloc, io, trap} {
+  let mut st = store_new()
+  run_script(st, script.bytes(), console)
+  console.output().join("")
+}
+
+test "basic operations" {
+  let caps = Caps.fake()
+  let out = run_text(caps.console, "count\nput 5 a 1 -\nput 5 b -2 x,y\nget 5\nget 6\ndel 5\ndel 5\ncount\n")
+  assert out == "count 0\ninserted\nupdated\n5 b -2 x,y\nmissing\ndeleted\nmissing\ncount 0\n"
+}
+
+test "comments, blank lines and the final line without a newline" {
+  let caps = Caps.fake()
+  let out = run_text(caps.console, "# hello\n\nput 1 a 1 -\n #x\nget 1")
+  assert out == "inserted\nerror line 4\n1 a 1 -\n"
+}
+
+test "malformed fields" {
+  let caps = Caps.fake()
+  let out = run_text(caps.console, "put 01 a 1 -\nput 1 a -0 -\nput 1 a 1 a,,b\nput 1 a 1 -\r\nget 18446744073709551616\nget 18446744073709551615\nput 1 a-b 1 -\nopen 9a 1\nscan 1  2\n")
+  assert out == "error line 1\nerror line 2\nerror line 3\nerror line 4\nerror line 5\nmissing\nerror line 7\nerror line 8\nerror line 9\n"
+}
+
+test "qty range" {
+  let caps = Caps.fake()
+  let out = run_text(caps.console, "put 1 a 9223372036854775807 -\nput 2 a -9223372036854775808 -\nput 3 a 9223372036854775808 -\nput 4 a -9223372036854775809 -\nscan 0 10\n")
+  assert out == "inserted\ninserted\nerror line 3\nerror line 4\n1 a 9223372036854775807 -\n2 a -9223372036854775808 -\nscan 2\n"
+}
+
+test "cursors invalidate and end" {
+  let caps = Caps.fake()
+  let out = run_text(caps.console, "put 1 a 1 -\nput 18446744073709551615 b 2 -\nopen c 0\nnext c\nnext c\nnext c\nnext c\ndel 7\nnext c\nput 3 c 3 -\nnext c\nopen c 2\nnext c\nclose c\nnext c\nclose c\n")
+  assert out == "inserted\ninserted\nopened c\n1 a 1 -\n18446744073709551615 b 2 -\nend\nend\nmissing\nend\ninserted\ninvalidated\nopened c\n3 c 3 -\nclosed c\nno cursor c\nno cursor c\n"
+}
+
+test "image roundtrip and rejection" {
+  let caps = Caps.fake()
+  let out = run_text(caps.console, "put 2 nm -1 a,bc\nput 1 x 5 -\nsave\nload 4c4b56310100000000\ncount\nload 4c4b5631010100000000\nload zz\n")
+  assert out == "inserted\ninserted\nimage 4c4b56310102000000010000000000000001007805000000000000000000020000000000000002006e6dffffffffffffffff020001006102006263\nloaded 0\ncount 0\nbad image\nbad image\n"
+  let caps2 = Caps.fake()
+  let back = run_text(caps2.console, "load 4c4b56310102000000010000000000000001007805000000000000000000020000000000000002006e6dffffffffffffffff020001006102006263\nscan 0 9\n")
+  assert back == "loaded 2\n1 x 5 -\n2 nm -1 a,bc\nscan 2\n"
+}
+
+test "tree stays valid through inserts and deletes" {
+  let mut t = tree_new()
+  let mut k: u64 = 0
+  while k < 2000 {
+    let key = (k * 7919) % 2003
+    let idx = rec_alloc(t, "r 0 -")
+    tree_insert(t, key, idx)
+    k += 1
+  }
+  assert tree_check(t)
+  assert t.count == 2000
+  k = 0
+  while k < 2000 {
+    let key = (k * 7919) % 2003
+    if k % 3 != 0 {
+      assert tree_find(t, key).is_some()
+      tree_delete(t, key)
+      assert tree_find(t, key).is_none()
+    }
+    k += 1
+  }
+  assert tree_check(t)
+  assert t.count == 667
+  k = 0
+  while k < 2000 {
+    let key = (k * 7919) % 2003
+    if k % 3 == 0 {
+      tree_delete(t, key)
+    }
+    k += 1
+  }
+  assert tree_check(t)
+  assert t.count == 0
+  assert t.nodes == 1
+  assert tree_height(t) == 1
+}
+
+test "stats follow CLRS splits" {
+  let caps = Caps.fake()
+  let out = run_text(caps.console, "put 1 a 1 -\nput 2 a 1 -\nput 3 a 1 -\nput 4 a 1 -\nput 5 a 1 -\nput 6 a 1 -\nput 7 a 1 -\nstats\nput 8 a 1 -\nstats\ncheck\n")
+  assert out == "inserted\ninserted\ninserted\ninserted\ninserted\ninserted\ninserted\nstats height 1 nodes 1 keys 7\ninserted\nstats height 2 nodes 3 keys 8\ncheck ok\n"
+}

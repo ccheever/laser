@@ -1,0 +1,501 @@
+// A B-tree of minimum degree 4 (CLRS chapter 18). Node n is the 16-word
+// block nd[n*16 .. n*16+15]: word 0 is the key count plus LEAF when the node
+// is a leaf, words 1..7 are its keys and words 8..15 its children, so a
+// search touches one or two cache lines per level. vals[n*7 + i] is the
+// record index of key i; records live in the arena `recs`, each stored as
+// its printed value text `NAME QTY TAGS`.
+
+value type Tree = {
+  nd: List<u64>,
+  vals: List<size>,
+  free_nodes: List<size>,
+  root: size,
+  nodes: size,
+  count: size,
+  recs: List<string>,
+  free_recs: List<size>,
+}
+
+// Flag in a node's meta word.
+fn leaf_flag() -> u64 {
+  256
+}
+
+fn tree_new() -> Tree ! {alloc, trap} {
+  let mut t = Tree {
+    nd: [],
+    vals: [],
+    free_nodes: [],
+    root: 0,
+    nodes: 0,
+    count: 0,
+    recs: [],
+    free_recs: [],
+  }
+  let r = node_alloc(t, true)
+  t.root = r
+  t
+}
+
+fn tree_reset(inout t: Tree) ! {alloc, trap} {
+  t.nd.clear()
+  t.vals.clear()
+  t.free_nodes.clear()
+  t.recs.clear()
+  t.free_recs.clear()
+  t.nodes = 0
+  t.count = 0
+  let r = node_alloc(t, true)
+  t.root = r
+}
+
+fn node_alloc(inout t: Tree, is_leaf: bool) -> size ! {alloc, trap} {
+  t.nodes += 1
+  let meta: u64 = if is_leaf { leaf_flag() } else { 0 }
+  match t.free_nodes.pop() {
+    Some(n) => {
+      t.nd[n * 16] = meta
+      return n
+    },
+    None => {},
+  }
+  let n = t.nd.len() / 16
+  t.nd.push(meta)
+  let mut i: size = 0
+  while i < 15 {
+    t.nd.push(0)
+    i += 1
+  }
+  i = 0
+  while i < 7 {
+    t.vals.push(0)
+    i += 1
+  }
+  n
+}
+
+fn node_free(inout t: Tree, n: size) ! {alloc, trap} {
+  t.nodes -= 1
+  t.free_nodes.push(n)
+}
+
+fn nkeys(t: Tree, x: size) -> size ! {trap} {
+  (t.nd[x * 16] & 255) as size
+}
+
+fn is_leaf(t: Tree, x: size) -> bool ! {trap} {
+  t.nd[x * 16] >= leaf_flag()
+}
+
+fn set_nkeys(inout t: Tree, x: size, n: size) ! {trap} {
+  let b = x * 16
+  t.nd[b] = (t.nd[b] & leaf_flag()) | (n as u64)
+}
+
+fn kid(t: Tree, x: size, i: size) -> size ! {trap} {
+  (t.nd[x * 16 + 8 + i] & 4294967295) as size
+}
+
+fn rec_alloc(inout t: Tree, own r: string) -> size ! {alloc, trap} {
+  match t.free_recs.pop() {
+    Some(i) => {
+      t.recs[i] = r
+      i
+    },
+    None => {
+      t.recs.push(r)
+      t.recs.len() - 1
+    },
+  }
+}
+
+// Index of the record holding key k, if present.
+fn tree_find(t: Tree, k: u64) -> Option<size> ! {trap} {
+  let mut x = t.root
+  while true {
+    let b = x * 16
+    let meta = t.nd[b]
+    let n = (meta & 255) as size
+    let mut i: size = 0
+    while i < n && k > t.nd[b + 1 + i] {
+      i += 1
+    }
+    if i < n && t.nd[b + 1 + i] == k {
+      return Some(t.vals[x * 7 + i])
+    }
+    if meta >= leaf_flag() {
+      return None
+    }
+    x = (t.nd[b + 8 + i] & 4294967295) as size
+  }
+  None
+}
+
+fn tree_height(t: Tree) -> size ! {trap} {
+  let mut h: size = 1
+  let mut x = t.root
+  while !is_leaf(t, x) {
+    x = kid(t, x, 0)
+    h += 1
+  }
+  h
+}
+
+// B-TREE-SPLIT-CHILD: child i of x is full; its median moves up into x.
+fn split_child(inout t: Tree, x: size, i: size) ! {alloc, trap} {
+  let y = kid(t, x, i)
+  let y_leaf = is_leaf(t, y)
+  let z = node_alloc(t, y_leaf)
+  let yb = y * 16
+  let zb = z * 16
+  let mut j: size = 0
+  while j < 3 {
+    t.nd[zb + 1 + j] = t.nd[yb + 5 + j]
+    t.vals[z * 7 + j] = t.vals[y * 7 + 4 + j]
+    j += 1
+  }
+  if !y_leaf {
+    j = 0
+    while j < 4 {
+      t.nd[zb + 8 + j] = t.nd[yb + 12 + j]
+      j += 1
+    }
+  }
+  set_nkeys(t, y, 3)
+  set_nkeys(t, z, 3)
+  let xb = x * 16
+  let xv = x * 7
+  let xn = nkeys(t, x)
+  let mut m = xn
+  while m > i {
+    t.nd[xb + 9 + m] = t.nd[xb + 8 + m]
+    t.nd[xb + 1 + m] = t.nd[xb + m]
+    t.vals[xv + m] = t.vals[xv + m - 1]
+    m -= 1
+  }
+  t.nd[xb + 9 + i] = z as u64
+  t.nd[xb + 1 + i] = t.nd[yb + 4]
+  t.vals[xv + i] = t.vals[y * 7 + 3]
+  set_nkeys(t, x, xn + 1)
+}
+
+// B-TREE-INSERT of a key known to be absent.
+fn tree_insert(inout t: Tree, k: u64, v: size) ! {alloc, trap} {
+  if nkeys(t, t.root) == 7 {
+    let s = node_alloc(t, false)
+    t.nd[s * 16 + 8] = t.root as u64
+    t.root = s
+    split_child(t, s, 0)
+  }
+  let mut x = t.root
+  while true {
+    let b = x * 16
+    let meta = t.nd[b]
+    let n = (meta & 255) as size
+    if meta >= leaf_flag() {
+      let xv = x * 7
+      let mut m = n
+      while m > 0 && t.nd[b + m] > k {
+        t.nd[b + 1 + m] = t.nd[b + m]
+        t.vals[xv + m] = t.vals[xv + m - 1]
+        m -= 1
+      }
+      t.nd[b + 1 + m] = k
+      t.vals[xv + m] = v
+      t.nd[b] = meta + 1
+      t.count += 1
+      return
+    }
+    let mut i: size = 0
+    while i < n && k > t.nd[b + 1 + i] {
+      i += 1
+    }
+    let c = (t.nd[b + 8 + i] & 4294967295) as size
+    if (t.nd[c * 16] & 255) == 7 {
+      split_child(t, x, i)
+      if k > t.nd[b + 1 + i] {
+        i += 1
+      }
+    }
+    x = (t.nd[b + 8 + i] & 4294967295) as size
+  }
+}
+
+// Merge child i+1 of x and the separator i into child i.
+fn merge_children(inout t: Tree, x: size, i: size) ! {alloc, trap} {
+  let y = kid(t, x, i)
+  let z = kid(t, x, i + 1)
+  let xb = x * 16
+  let yb = y * 16
+  let zb = z * 16
+  let xv = x * 7
+  let yv = y * 7
+  let zv = z * 7
+  let yn = nkeys(t, y)
+  let zn = nkeys(t, z)
+  t.nd[yb + 1 + yn] = t.nd[xb + 1 + i]
+  t.vals[yv + yn] = t.vals[xv + i]
+  let mut j: size = 0
+  while j < zn {
+    t.nd[yb + 2 + yn + j] = t.nd[zb + 1 + j]
+    t.vals[yv + yn + 1 + j] = t.vals[zv + j]
+    j += 1
+  }
+  if !is_leaf(t, y) {
+    j = 0
+    while j <= zn {
+      t.nd[yb + 9 + yn + j] = t.nd[zb + 8 + j]
+      j += 1
+    }
+  }
+  set_nkeys(t, y, yn + zn + 1)
+  let xn = nkeys(t, x)
+  j = i
+  while j + 1 < xn {
+    t.nd[xb + 1 + j] = t.nd[xb + 2 + j]
+    t.vals[xv + j] = t.vals[xv + j + 1]
+    t.nd[xb + 9 + j] = t.nd[xb + 10 + j]
+    j += 1
+  }
+  set_nkeys(t, x, xn - 1)
+  node_free(t, z)
+}
+
+// Move the separator i-1 of x down to the front of child i and the left
+// sibling's last key up.
+fn rotate_from_left(inout t: Tree, x: size, i: size) ! {trap} {
+  let c = kid(t, x, i)
+  let s = kid(t, x, i - 1)
+  let cb = c * 16
+  let sb = s * 16
+  let cv = c * 7
+  let sv = s * 7
+  let cn = nkeys(t, c)
+  let sn = nkeys(t, s)
+  let mut m = cn
+  while m > 0 {
+    t.nd[cb + 1 + m] = t.nd[cb + m]
+    t.vals[cv + m] = t.vals[cv + m - 1]
+    m -= 1
+  }
+  if !is_leaf(t, c) {
+    m = cn + 1
+    while m > 0 {
+      t.nd[cb + 8 + m] = t.nd[cb + 7 + m]
+      m -= 1
+    }
+    t.nd[cb + 8] = t.nd[sb + 8 + sn]
+  }
+  let xb = x * 16
+  let xv = x * 7
+  t.nd[cb + 1] = t.nd[xb + i]
+  t.vals[cv] = t.vals[xv + i - 1]
+  t.nd[xb + i] = t.nd[sb + sn]
+  t.vals[xv + i - 1] = t.vals[sv + sn - 1]
+  set_nkeys(t, s, sn - 1)
+  set_nkeys(t, c, cn + 1)
+}
+
+// Move the separator i of x down to the end of child i and the right
+// sibling's first key up.
+fn rotate_from_right(inout t: Tree, x: size, i: size) ! {trap} {
+  let c = kid(t, x, i)
+  let s = kid(t, x, i + 1)
+  let cb = c * 16
+  let sb = s * 16
+  let cv = c * 7
+  let sv = s * 7
+  let cn = nkeys(t, c)
+  let sn = nkeys(t, s)
+  let xb = x * 16
+  let xv = x * 7
+  t.nd[cb + 1 + cn] = t.nd[xb + 1 + i]
+  t.vals[cv + cn] = t.vals[xv + i]
+  t.nd[xb + 1 + i] = t.nd[sb + 1]
+  t.vals[xv + i] = t.vals[sv]
+  let leaf = is_leaf(t, c)
+  if !leaf {
+    t.nd[cb + 9 + cn] = t.nd[sb + 8]
+  }
+  let mut j: size = 0
+  while j + 1 < sn {
+    t.nd[sb + 1 + j] = t.nd[sb + 2 + j]
+    t.vals[sv + j] = t.vals[sv + j + 1]
+    j += 1
+  }
+  if !leaf {
+    j = 0
+    while j < sn {
+      t.nd[sb + 8 + j] = t.nd[sb + 9 + j]
+      j += 1
+    }
+  }
+  set_nkeys(t, s, sn - 1)
+  set_nkeys(t, c, cn + 1)
+}
+
+// B-TREE-DELETE of a key known to be present. Record slots are not freed
+// here; the caller frees the deleted key's record.
+fn tree_delete(inout t: Tree, key: u64) ! {alloc, trap} {
+  let mut x = t.root
+  let mut k = key
+  while true {
+    let xb = x * 16
+    let xv = x * 7
+    let n = nkeys(t, x)
+    let mut i: size = 0
+    while i < n && k > t.nd[xb + 1 + i] {
+      i += 1
+    }
+    if i < n && t.nd[xb + 1 + i] == k {
+      if is_leaf(t, x) {
+        let mut j = i
+        while j + 1 < n {
+          t.nd[xb + 1 + j] = t.nd[xb + 2 + j]
+          t.vals[xv + j] = t.vals[xv + j + 1]
+          j += 1
+        }
+        t.nd[xb] = t.nd[xb] - 1
+        break
+      }
+      let y = kid(t, x, i)
+      let z = kid(t, x, i + 1)
+      if nkeys(t, y) >= 4 {
+        let mut p = y
+        while !is_leaf(t, p) {
+          p = kid(t, p, nkeys(t, p))
+        }
+        let pn = nkeys(t, p) - 1
+        k = t.nd[p * 16 + 1 + pn]
+        t.nd[xb + 1 + i] = k
+        t.vals[xv + i] = t.vals[p * 7 + pn]
+        x = y
+      } else if nkeys(t, z) >= 4 {
+        let mut p = z
+        while !is_leaf(t, p) {
+          p = kid(t, p, 0)
+        }
+        k = t.nd[p * 16 + 1]
+        t.nd[xb + 1 + i] = k
+        t.vals[xv + i] = t.vals[p * 7]
+        x = z
+      } else {
+        merge_children(t, x, i)
+        x = y
+      }
+      continue
+    }
+    if is_leaf(t, x) {
+      break
+    }
+    let mut c = kid(t, x, i)
+    if nkeys(t, c) == 3 {
+      if i > 0 && nkeys(t, kid(t, x, i - 1)) >= 4 {
+        rotate_from_left(t, x, i)
+      } else if i < n && nkeys(t, kid(t, x, i + 1)) >= 4 {
+        rotate_from_right(t, x, i)
+      } else if i > 0 {
+        merge_children(t, x, i - 1)
+        c = kid(t, x, i - 1)
+      } else {
+        merge_children(t, x, i)
+      }
+    }
+    x = c
+  }
+  t.count -= 1
+  let r = t.root
+  if nkeys(t, r) == 0 && !is_leaf(t, r) {
+    let c = kid(t, r, 0)
+    t.root = c
+    node_free(t, r)
+  }
+}
+
+// First (key, record) with key >= lo, if any.
+fn tree_lower_bound(t: Tree, lo: u64) -> Option<(u64, size)> ! {trap} {
+  let mut x = t.root
+  let mut best: Option<(u64, size)> = None
+  while true {
+    let b = x * 16
+    let n = nkeys(t, x)
+    let mut i: size = 0
+    while i < n && lo > t.nd[b + 1 + i] {
+      i += 1
+    }
+    if i < n {
+      let k = t.nd[b + 1 + i]
+      let v = t.vals[x * 7 + i]
+      if k == lo {
+        return Some((lo, v))
+      }
+      best = Some((k, v))
+    }
+    if is_leaf(t, x) {
+      return best
+    }
+    x = kid(t, x, i)
+  }
+  best
+}
+
+// Verifies every structural invariant; returns false on any violation.
+fn tree_check(t: Tree) -> bool ! {trap} {
+  let leaf_depth = tree_height(t)
+  let mut seen: size = 0
+  let mut nodes: size = 0
+  if !check_node(t, t.root, true, 1, leaf_depth, false, 0, false, 0, seen, nodes) {
+    return false
+  }
+  seen == t.count && nodes == t.nodes
+}
+
+fn check_node(t: Tree, x: size, is_root: bool, depth: size, leaf_depth: size, has_lo: bool, lo: u64, has_hi: bool, hi: u64, inout seen: size, inout nodes: size) -> bool ! {trap} {
+  nodes += 1
+  let n = nkeys(t, x)
+  let leaf = is_leaf(t, x)
+  if n > 7 {
+    return false
+  }
+  if is_root {
+    if n == 0 && !leaf {
+      return false
+    }
+  } else if n < 3 {
+    return false
+  }
+  let b = x * 16
+  let mut i: size = 0
+  while i < n {
+    let k = t.nd[b + 1 + i]
+    if i > 0 && t.nd[b + i] >= k {
+      return false
+    }
+    if has_lo && k <= lo {
+      return false
+    }
+    if has_hi && k >= hi {
+      return false
+    }
+    i += 1
+  }
+  seen += n
+  if leaf {
+    return depth == leaf_depth
+  }
+  if depth >= leaf_depth {
+    return false
+  }
+  i = 0
+  while i <= n {
+    let c_has_lo = if i == 0 { has_lo } else { true }
+    let c_lo = if i == 0 { lo } else { t.nd[b + i] }
+    let c_has_hi = if i == n { has_hi } else { true }
+    let c_hi = if i == n { hi } else { t.nd[b + 1 + i] }
+    if !check_node(t, kid(t, x, i), false, depth + 1, leaf_depth, c_has_lo, c_lo, c_has_hi, c_hi, seen, nodes) {
+      return false
+    }
+    i += 1
+  }
+  true
+}

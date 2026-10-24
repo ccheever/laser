@@ -627,8 +627,10 @@ progress faster."
    orchestrator's recommendation go to ccheever together.
    Third line, added by retrospective 2 (2026-10-23) because neither
    condition could read a runtime gap while four of the six targets are
-   runtime products: CPU and peak RSS against the fresh Rust arm on the
-   rung's benchmark, after at most one compiler build per rung, each with
+   runtime products, and sharpened by retrospective 3 (2026-10-24): CPU and
+   peak RSS against the best incumbent arm on the rung's benchmark, each
+   against a budget written before the run (one does not compensate for the
+   other), after at most one compiler build per rung, each with
    its own budget and falling-trend requirement across rungs, memory on the
    tighter budget. A residual that one matched performance change task
    (fresh author per arm, output unchanged, friction tags kept) closes
@@ -2333,6 +2335,125 @@ problems (guards cloning, template self-append quadratic), fixed in round 3.
 cost was spent discovering compiler behavior a user should never see; this
 build removes the instances found. The measure of it is the next fresh
 author's diary, not a benchmark.
+
+### Retrospective 3 — 2026-10-24, after rung 5 and Builds 4 to 7
+
+[observed] Packet: [`0008-retro-03.panel-input.md`](reviews/0008-retro-03.panel-input.md).
+Seats: [GPT](reviews/0008-retro-03.astra.md), [Claude](reviews/0008-retro-03.fable.md),
+[Grok](reviews/0008-retro-03.grok.md); all three answered (Muse quota-exhausted).
+
+**Q1, stop verdict: CONTINUE**, unanimous (Astra 80, Fable 80, Grok 64). The
+first condition did not fire (index arenas are the idiomatic B-tree shape in
+both languages); the language line is at or below the incumbents'. Agreed by
+all three and adopted: (1) the runtime line was misread: "design-bound"
+explains CPU, not memory; the Laser arm used a compact design and still took
+28 MB against Zig's 10 MB with the same strategy, so rung 5's runtime line is
+DEFER until the orchestrator measures resident bytes per record per arm, and
+§9.6's third line now compares against the best incumbent arm on the rung,
+with a written memory budget; (2) the construction reading is a hypothesis,
+not a finding: the tooling set-aside carries a falling-trend requirement the
+packet omitted (Laser tooling tags 7/16 at T4, 5/11 at rung 5: flat), so
+every packet now reports the familiarity, tooling and language shares as a
+series, and a post-build construction cost above 2× Rust's enters the verdict
+as a product result (Grok's pre-registered threshold); (3) the maintenance win
+is one unreplicated total on wall time, which tool latency confounds (Fable):
+cost and turns become the primary maintenance measure, wall secondary.
+Single-seat, adopted: seed at least one bug per rung in the thesis's domain
+(a cursor used after invalidation, an omitted effect, a retention leak) and
+record whether each arm's toolchain rejects it before a fixture fails
+(Fable, Astra); T3 did not test C13, which stays open for a many-site record
+change in rung 6's spec (Grok).
+
+**Q2, next rung.** Unanimous: re-run rung 5's construction first, with fresh
+authors on the post-Build-7 toolchain (Laser, and a fresh Rust control, as
+Astra and Fable ask), pre-registered: the attribution to compiler gaps is
+falsified if Laser's cost stays above 2× Rust's with tooling tags near half,
+or the session is again spent around native copies or missing lowerings. Then
+rung 6 (page store, write-ahead log, crash recovery) with Fable's pre-flight:
+an in-house lane implements the frozen spec on the native path and fixes the
+lowering gaps it hits before the fresh author runs, so the author's tooling
+tags measure residual tooling. Ports wait.
+
+**Q3, proof work.** Unanimous: make the agreement gate exact first (Astra 99,
+Grok 86, Fable 80), which the semantics follow-up (exact comparison, full
+observations, per-obligation coverage) has done and is under review; then,
+Fable's extension adopted, a four-way differential (Pilot, C under the
+sanitizers, Rust, Lean model) as the promotion gate and as CI for every
+build, treating a rustc rejection of emitted Rust as a soundness failure of
+the copy-elision proofs; then the exact2 lexer arm; tactics last.
+
+### Rung 5 construction re-run — 2026-10-24, retrospective 3's pre-registered test
+
+[observed] Fresh `claude-opus-5-5` authors on the frozen rung 5 spec, Laser on
+the post-Build-7 toolchain (with `caps.args`), and a fresh Rust control. Both
+pass all 16 public and 16 withheld fixtures and reproduce the benchmark.
+
+| Construction | Laser trial 1 | Laser trial 2 | Rust trial 1 | Rust trial 2 |
+|---|---|---|---|---|
+| wall / cost / output tokens | 19 min / $4.74 / 83 K | 13 min / $3.51 / 63 K | 7 min / $1.36 / 32 K | 7 min / $1.44 / 33 K |
+| CPU / peak RSS | 130 ms / 28 MB | 710 ms / 27 MB | 390 ms / 12 MB | 390 ms / 27 MB |
+| frictions: language / tooling / lookup / prior clash | 2 / 5 / 1 / 3 | 5 / 2 / 3 / 1 | 1 / 2 / 1 / 0 | 1 / 2 / 2 / 0 |
+
+[observed] **Against the pre-registration.** Laser's construction cost is
+2.4× the Rust control's ($3.51 against $1.44; trial 1 was 3.5×). That is
+above the 2× threshold, so construction cost enters the stop verdict as a
+product result. The attribution to compiler gaps is partly confirmed and
+partly falsified: the tooling share fell (5 of 11 to 2 of 11) and the
+session was not spent on native copies, but the gap did not close, and the
+second author's frictions are language-tagged: an `inout` argument beside a
+read of the same root in another argument traps `E_ACCESS_CONFLICT` at run
+time instead of being refused by the checker (the author hoisted reads into
+locals, one runtime trap per discovery); `read_dir` refuses relative paths;
+`List.remove` does not lower natively; `List<u8>` has no `to_bytes`; there
+is no `u64` parse or format; `Caps.fake` and console output keep native tests
+from running. Runtime: both Laser authors and the second Rust author land
+near 27 MB while the first Rust author used 12 MB, so memory varies with the
+author's design about as much as with the language; the second Laser author's
+710 ms CPU (against the first's 130) is the same kind of spread. Resident
+bytes per record were measured on the trial-1 arms: Laser 259, Rust 111,
+Zig 83; part of Laser's is the whole-file read (Build 8).
+
+[inferred] **Reading.** Two trials make the construction gap real at about
+2.4 to 3.5× cost, and its cause now reads as a mix: native gaps (closing)
+and a small set of language-surface frictions, of which one is a design
+question (a statically detectable access conflict reported only at run
+time). Build 9 takes the bounded ones; the access-conflict question is
+whether the checker should refuse what Pilot would trap, which is the kind of
+earlier detection the thesis claims.
+
+### P43 revisited — 2026-10-24, two-phase argument reservations (decided, to implement)
+
+[observed] The second rung 5 Laser author hit P43 repeatedly (`op_put(st,
+st.fs[2])` with `inout st` traps at run time; the native trap carried no
+location). Decision packet and seats:
+[packet](reviews/0007-p43-argument-reservations.panel-input.md),
+[GPT](reviews/0007-p43-argument-reservations.astra.md),
+[Claude](reviews/0007-p43-argument-reservations.fable.md),
+[Grok](reviews/0007-p43-argument-reservations.grok.md).
+
+[observed] Astra B with A (86), Fable B with A (80), Grok A (74, conceding
+B with A is the better long-term language if copies cannot carry aliases).
+[inferred] **Disposition**, orchestrator under the operating rule, two seats
+to one with the third's agreement on A: adopt **B with A**. An `inout`
+argument's place is reserved when evaluated and its exclusive access
+activates when the call begins; between reservation and activation, reads
+(including transient read lends such as `ys.len()`) are allowed and copyable
+results snapshot, while writes, moves and competing mutable reservations to
+an overlapping place conflict at once; at activation, any read lend still
+live on an overlapping place conflicts (Astra and Fable both rejected the
+packet's "non-copyable lends still conflict" wording, which would refuse the
+headline example). The checker refuses the decidable residue (overlapping
+`inout`/`inout`, a lend live at the call, a write in a later argument) with a
+fix-it, treating every projection of a reserved local as overlapping (Grok:
+`inout t` overlaps `t.leaf[y]` for every `y`); Pilot traps the rest with a
+location; the native emitters emit the same dynamic checks instead of refusing
+calls whose overlap depends on run-time indices, so one program means one
+thing on every target (Fable). B is a strict relaxation: no program that ran
+under P43 changes behavior, only traps become successes. Grok's dissent,
+recorded: the rule "exclusivity starts when the argument is evaluated" is one
+sentence, B opens a window agents will probe, and Rust's two-phase borrows
+are a standing source of mistakes. To be recorded as LLP 0007 P69 by the
+implementing lane, pending ccheever's ratification.
 
 ## 11. Panel review and disposition — 2026-10-23
 
