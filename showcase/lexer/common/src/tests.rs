@@ -121,6 +121,26 @@ fn threshold_directed() {
     println!("threshold directed: {count} literals, zero disagreements");
 }
 
+#[test]
+fn threshold_exponent_accumulator_cap() {
+    // [observed] Grok's counterexamples (2026-10-24) and neighbours: mantissas
+    // long enough that Rust's capped exponent (>= 0x10000 stops accumulating)
+    // and the exact exponent fall on different sides of the threshold.
+    let mut count = 0;
+    for zeros in [65_227, 65_535, 65_536, 66_000] {
+        for exp in ["65535", "65536", "65537", "655360", "6553600", "99999999999999999999"] {
+            for sign in ["", "+", "-"] {
+                check_number(&format!("0.{}1e{sign}{exp}", "0".repeat(zeros)), &mut count);
+                check_number(&format!("1{}e{sign}{exp}", "0".repeat(zeros)), &mut count);
+                check_number(&format!("9{}.5e{sign}{exp}", "0".repeat(zeros)), &mut count);
+            }
+        }
+    }
+    assert!(!number_overflows(format!("0.{}1e655360", "0".repeat(65_227)).as_bytes()));
+    assert!(number_overflows(format!("1{}e-655360", "0".repeat(66_000)).as_bytes()));
+    println!("threshold exponent cap: {count} literals, zero disagreements");
+}
+
 struct Rng(u64);
 impl Rng {
     fn next(&mut self) -> u64 {

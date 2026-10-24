@@ -82,7 +82,8 @@ impl Padded {
 // @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — exact number refusals stay inside lex
 const THRESHOLD: &[u8; 309] = b"179769313486231580793728971405303415079934132710037826936173778980444968292764750946649017977587207096330286416692887910946555547851940402630657488671505820681908902000708383676273854845817711531764475730270069855571366959622842914819860834936475292719074168444365510704342711559699508093042880177904174497792";
 
-/// [inferred] Whether the exact nonnegative decimal value is >= 2^1024 - 2^970.
+/// [inferred] Whether the literal's decimal value, with its exponent read as Rust's
+/// `f64` parser reads it (see below), is >= 2^1024 - 2^970.
 /// Input must match `[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?`.
 /// Uses O(text.len()) time, constant memory, and no floating-point operations.
 /// The caller applies the lexer's exponent-present rule separately.
@@ -114,10 +115,13 @@ pub fn number_overflows(text: &[u8]) -> bool {
     if significant_digits == 0 {
         return false;
     }
-    // [inferred] The mantissa's order adjustment has magnitude <= text.len().
-    // Saturation here therefore cannot change which side of order 309 we reach.
-    // i128 accommodates every usize count and 10 * cap on supported 32/64-bit hosts.
-    let cap = text.len() as i128 + 1024;
+    // [observed] The incumbent parses with Rust's `str::parse::<f64>`, whose
+    // decimal parser (core `dec2flt`) stops accumulating exponent digits once
+    // the value reaches 0x10000 and ignores the rest: `0.` + 65,227 zeros +
+    // `1e655360` parses to 1e308 although its exact value is 10^590132 (review:
+    // Grok, 2026-10-24). The refusal follows the incumbent, so the exponent is
+    // read the same way; the value compared with the threshold is the mantissa
+    // times ten to that exponent. The accumulator stays below 655,360.
     let mut exponent = 0i128;
     if pos < text.len() {
         pos += 1;
@@ -126,7 +130,9 @@ pub fn number_overflows(text: &[u8]) -> bool {
             pos += 1;
         }
         while pos < text.len() {
-            exponent = (exponent * 10 + i128::from(text[pos] - b'0')).min(cap);
+            if exponent < 0x10000 {
+                exponent = exponent * 10 + i128::from(text[pos] - b'0');
+            }
             pos += 1;
         }
         if negative {
