@@ -288,6 +288,7 @@ mod tests {
             "collections/list_slice_bounds",
             "collections/list_slice_order",
             "numeric/try_from",
+            "numeric/try_from_float",
             "frozen/iteration",
             "frozen/get",
         ] {

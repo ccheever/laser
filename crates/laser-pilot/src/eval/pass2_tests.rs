@@ -88,16 +88,19 @@ test "byte view" {
 }
 
 #[test]
-fn float_try_from_truncates_and_rejects_nonfinite_and_out_of_range() {
+fn float_try_from_requires_integral_finite_in_range_values() {
     passes(
         r#"
 test "float conversion" {
-    assert i8.try_from(42.9) == Some(42)
-    assert i8.try_from(-42.9) == Some(-42)
-    assert i8.try_from(127.9) == Some(127)
-    assert i8.try_from(-128.9) == Some(-128)
+    assert i8.try_from(42.9) == None
+    assert i8.try_from(-42.9) == None
+    assert i8.try_from(127.9) == None
+    assert i8.try_from(-128.9) == None
+    assert i8.try_from(42.0) == Some(42)
+    assert i8.try_from((-42.9).ceil()) == Some(-42)
+    assert i8.try_from(42.9.floor()) == Some(42)
     assert i8.try_from(128.0) == None
-    assert u8.try_from(-0.9) == Some(0)
+    assert u8.try_from(-0.9) == None
     assert u8.try_from(-1.0) == None
     assert i64.try_from(9223372036854775808.0) == None
     assert u64.try_from(18446744073709551616.0) == None
