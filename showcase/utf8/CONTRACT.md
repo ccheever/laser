@@ -1,6 +1,6 @@
 # UTF-8 validation contract
 
-[confirmed] ccheever's lane brief, 2026-10-24: `validate(src, n) -> bool`
+[inferred] The orchestrating agent's lane brief, 2026-10-24: `validate(src, n) -> bool`
 returns true exactly when `src[0..n]` is well-formed UTF-8 under Unicode
 Table 3-7: no overlong encodings, surrogates, values above U+10FFFF, or
 truncated sequences. Empty input is valid. The caller supplies `n + 64`

@@ -170,8 +170,8 @@ words, and model stores into code or beyond both 64 KiB margins.
 
 ## Review-fix evidence and limits
 
-[confirmed] ccheever, 2026-10-24, assigned this development run to Studio B
-and instructed this lane to leave [RECORD.md](RECORD.md) for the orchestrator's
+[confirmed] ccheever, 2026-10-24, assigned all lanes to Studio B. [inferred] The
+orchestrating agent's brief told this lane to leave [RECORD.md](RECORD.md) for the orchestrator's
 Studio A re-recording.
 
 [observed] Studio B (`machine.txt`: Darwin 27, ARM64_T6050) executed seed
