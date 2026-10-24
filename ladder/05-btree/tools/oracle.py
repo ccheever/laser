@@ -5,6 +5,7 @@ import sys, re
 T = 4
 MAXK = 2 * T - 1
 NAME = re.compile(r'\A[A-Za-z0-9_]{1,64}\Z')
+NOTE = re.compile(r'\A[\x21-\x7e]{1,200}\Z')
 CUR = re.compile(r'\A[a-z][a-z0-9]{0,7}\Z')
 U64 = (1 << 64) - 1
 I64LO, I64HI = -(1 << 63), (1 << 63) - 1
@@ -204,8 +205,10 @@ class Tree:
 
 
 def rec(k, v):
-    name, qty, tags = v
-    return f"{k} {name} {qty} {','.join(tags) if tags else '-'}"
+    name, qty, tags = v[:3]
+    note = v[3] if len(v) > 3 else None
+    base = f"{k} {name} {qty} {','.join(tags) if tags else '-'}"
+    return base + (f" note={note}" if note is not None else '')
 
 
 def u64(s):
@@ -231,11 +234,12 @@ def tagsof(s):
     return parts
 
 
-def image(t):
-    b = bytearray(b'LKV1\x01')
+def image(t, v2=False):
+    b = bytearray(b'LKV1\x02' if v2 else b'LKV1\x01')
     items = t.items()
     b += len(items).to_bytes(4, 'little')
-    for k, (name, qty, tags) in items:
+    for k, v in items:
+        name, qty, tags = v[:3]
         b += k.to_bytes(8, 'little')
         nb = name.encode()
         b += len(nb).to_bytes(2, 'little') + nb
@@ -244,10 +248,17 @@ def image(t):
         for tg in tags:
             tb = tg.encode()
             b += len(tb).to_bytes(2, 'little') + tb
+        if v2:
+            note = v[3] if len(v) > 3 else None
+            if note is None:
+                b += b'\x00'
+            else:
+                nb = note.encode()
+                b += b'\x01' + len(nb).to_bytes(2, 'little') + nb
     return b.hex()
 
 
-def parse_image(h):
+def parse_image(h, v2ok=False):
     if len(h) % 2 or not re.fullmatch(r'[0-9a-f]*', h):
         return None
     b = bytes.fromhex(h)
@@ -259,7 +270,9 @@ def parse_image(h):
         p[0] += n
         return r
     try:
-        if take(5) != b'LKV1\x01':
+        head = take(5)
+        version = 2 if (v2ok and head == b'LKV1\x02') else 1 if head == b'LKV1\x01' else 0
+        if not version:
             return None
         n = int.from_bytes(take(4), 'little')
         out, prev = [], None
@@ -283,7 +296,16 @@ def parse_image(h):
                 if not NAME.match(tg):
                     return None
                 tags.append(tg)
-            out.append((k, (name, q, tags)))
+            note = None
+            if version == 2:
+                flag = take(1)[0]
+                if flag == 1:
+                    note = take(int.from_bytes(take(2), 'little')).decode('ascii')
+                    if not NOTE.match(note):
+                        return None
+                elif flag != 0:
+                    return None
+            out.append((k, (name, q, tags, note) if v2ok else (name, q, tags)))
         if p[0] != len(b):
             return None
         return out
@@ -291,8 +313,9 @@ def parse_image(h):
         return None
 
 
-def run(lines, write):
+def run(lines, write, features=()):
     t = Tree()
+    T1, T3 = 'T1' in features, 'T3' in features
     cursors = {}  # name -> [generation, list-of-remaining or None]
     gen = [0]
     def mutate():
@@ -305,11 +328,17 @@ def run(lines, write):
         bad = lambda: write(f'error line {no}')
         if '' in f:
             bad(); continue
-        if op == 'put' and len(a) == 4:
+        if op == 'put' and (len(a) == 4 or (T3 and len(a) == 5)):
             k, q, tg = u64(a[0]), i64(a[2]), tagsof(a[3])
+            note = None
+            if len(a) == 5:
+                if not a[4].startswith('note=') or not NOTE.match(a[4][5:]):
+                    bad(); continue
+                note = a[4][5:]
             if k is None or q is None or tg is None or not NAME.match(a[1]):
                 bad(); continue
-            write(t.put(k, (a[1], q, tg))); mutate()
+            v = (a[1], q, tg, note) if T3 else (a[1], q, tg)
+            write(t.put(k, v)); mutate()
         elif op == 'get' and len(a) == 1:
             k = u64(a[0])
             if k is None:
@@ -346,6 +375,12 @@ def run(lines, write):
                 bad(); continue
             cursors[a[0]] = [gen[0], t.items(lo)]
             write(f'opened {a[0]}')
+        elif T1 and op == 'ropen' and len(a) == 2:
+            hi = u64(a[1])
+            if hi is None or not CUR.match(a[0]):
+                bad(); continue
+            cursors[a[0]] = [gen[0], list(reversed(t.items(0, hi)))]
+            write(f'opened {a[0]}')
         elif op == 'next' and len(a) == 1:
             if not CUR.match(a[0]):
                 bad(); continue
@@ -364,9 +399,9 @@ def run(lines, write):
                 bad(); continue
             write(f'closed {a[0]}' if cursors.pop(a[0], None) is not None else f'no cursor {a[0]}')
         elif op == 'save' and not a:
-            write('image ' + image(t))
+            write('image ' + image(t, T3))
         elif op == 'load' and len(a) == 1:
-            recs = parse_image(a[0])
+            recs = parse_image(a[0], T3)
             if recs is None:
                 write('bad image'); continue
             t = Tree()
@@ -386,5 +421,5 @@ if __name__ == '__main__':
     if lines and lines[-1] == '':
         lines.pop()
     out = []
-    run(lines, out.append)
+    run(lines, out.append, tuple(os.environ.get('KV_FEATURES', '').split(',')))
     sys.stdout.write(''.join(l + '\n' for l in out))
