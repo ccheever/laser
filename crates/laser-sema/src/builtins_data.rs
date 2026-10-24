@@ -197,6 +197,11 @@ pub(crate) fn register_functions(b: &mut Builder<'_>) {
     b.function("string", "byte_len", "", Some(Default), &[], "size", &[], "string.byte_len");
     b.function("string", "is_empty", "", Some(Default), &[], "bool", &[], "string.is_empty");
     b.function("string", "scalars", "", Some(Default), &[], "List<u32>", &[Alloc], "string.scalars");
+    // @ref LLP 0007#string-byte-views-and-substrings--2026-10-23 — P58 uses the existing view origin and UTF-8 error shape
+    b.function("string", "view", "", Some(Default), &[], "[]u8 @self", &[], "string.view");
+    b.function("string", "strip_prefix", "", Some(Default), &[("prefix", Default, "string")], "Option<string>", &[Alloc], "string.strip_prefix");
+    b.function("string", "strip_suffix", "", Some(Default), &[("suffix", Default, "string")], "Option<string>", &[Alloc], "string.strip_suffix");
+    b.function("string", "slice", "", Some(Default), &[("start", Default, "size"), ("end", Default, "size")], "Result<string, Utf8Error>", &[Alloc], "string.slice");
     b.function("string", "bytes", "", Some(Default), &[], "bytes", &[], "string.bytes");
     b.function("string", "concat", "", Some(Default), &[("other", Default, "string")], "string", &[Alloc], "string.concat");
     b.function("string", "contains", "", Some(Default), &[("needle", Default, "string")], "bool", &[], "string.contains");

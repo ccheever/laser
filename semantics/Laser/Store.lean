@@ -7,6 +7,7 @@ namespace Laser
 structure Place where
   root : Nat
   indices : List Nat := []
+  resource : Bool := false
   deriving Repr, Inhabited
 
 structure Loan where
@@ -16,7 +17,18 @@ structure Loan where
   exclusive : Bool := true
   deriving Repr
 
+structure Resource where
+  fields : Value
+  closeId : Nat
+  closed : Bool := false
+  deriving Repr
+
 structure Store where
+  resources : Array Resource := #[]
+  resourceTrace : List (String × Nat) := []
+  /-- Assertion evidence describes the instant of failure, before cleanup. -/
+  assertionResources : Option (Array Resource) := .none
+  olds : List (Nat × Value) := []
   cells : Array Value := #[]
   env : List (Nat × Place) := []
   loans : List Loan := []
@@ -40,7 +52,7 @@ def tick : EvalM Unit := do
 def allocate (v : Value) : EvalM Place := do
   let s ← get
   set { s with cells := s.cells.push v }
-  return ⟨s.cells.size, []⟩
+  return ⟨s.cells.size, [], false⟩
 
 def bindPlace (id : Nat) (p : Place) : EvalM Unit :=
   modify fun s => { s with env := (id, p) :: s.env }
@@ -53,7 +65,7 @@ def lookup (id : Nat) : EvalM Place := do
   | .none => throw (.invalid s!"unbound declaration {id}")
 
 def overlaps (a b : Place) : Bool :=
-  a.root == b.root && (a.indices.isPrefixOf b.indices || b.indices.isPrefixOf a.indices)
+  a.resource == b.resource && a.root == b.root && (a.indices.isPrefixOf b.indices || b.indices.isPrefixOf a.indices)
 
 def checkRead (p : Place) : EvalM Unit := do
   let s ← get
@@ -92,12 +104,20 @@ def replaceIndices : Value → List Nat → Value → Except Outcome Value
   | _, _, _ => .error (.invalid "write to noncollection")
 
 private def contents (p : Place) : EvalM Value := do
-  let v ← liftResult (((← get).cells[p.root]?).toExcept (.invalid "missing cell"))
+  let s ← get
+  let cell := if p.resource then (s.resources[p.root]?).map (·.fields) else s.cells[p.root]?
+  let v ← liftResult (cell.toExcept (.invalid "missing cell"))
   liftResult (atIndices v p.indices)
 
 def readPlace (p : Place) : EvalM Value := do
   checkRead p
-  contents p
+  let v ← contents p
+  if let .resource id := v then checkRead ⟨id, [], true⟩
+  return v
+
+def reservation (place : Place) : Value → Place
+  | .resource id => ⟨id, [], true⟩
+  | _ => place
 
 -- Resolving a field only inspects fixed layout; reading its parent would
 -- spuriously conflict with a reservation of a disjoint sibling field.
@@ -106,21 +126,33 @@ def fieldPlace (p : Place) (name : String) : EvalM Place := do
   | .record _ fs =>
     let i ← liftResult ((fs.findIdx? (·.1 == name)).toExcept (.invalid "missing field place"))
     return { p with indices := p.indices ++ [i] }
+  | .resource id =>
+    let r ← liftResult (((← get).resources[id]?).toExcept (.invalid "missing resource"))
+    match r.fields with
+    | .record _ fs =>
+      let i ← liftResult ((fs.findIdx? (·.1 == name)).toExcept (.invalid "missing resource field"))
+      return ⟨id, [i], true⟩
+    | _ => throw (.invalid "resource payload")
   | _ => throw (.invalid "field place of nonrecord")
 
 def writePlace (p : Place) (v : Value) (structural : Bool) : EvalM Unit := do
   checkWrite p structural
   let s ← get
-  let old ← liftResult ((s.cells[p.root]?).toExcept (.invalid "missing cell"))
-  let new ← liftResult (replaceIndices old p.indices v)
-  set { s with cells := s.cells.set! p.root new }
+  if p.resource then
+    let r ← liftResult ((s.resources[p.root]?).toExcept (.invalid "missing resource"))
+    let fields ← liftResult (replaceIndices r.fields p.indices v)
+    set { s with resources := s.resources.set! p.root { r with fields := fields } }
+  else
+    let old ← liftResult ((s.cells[p.root]?).toExcept (.invalid "missing cell"))
+    let new ← liftResult (replaceIndices old p.indices v)
+    set { s with cells := s.cells.set! p.root new }
 
 mutual
  def bindings : Pattern → Value → Option (List (Nat × Value))
   | .wild, _ => .some []
   | .bind id sub, v => ((id, v) :: ·) <$> bindings sub v
   | .lit l, v => match literal l with
-    | .ok w => if compareValue v w == .eq then .some [] else .none
+    | .ok w => if equalValue v w then .some [] else .none
     | .error _ => .none
   | .range a b inc, .int _ n => if a ≤ n && (if inc then n ≤ b else n < b) then .some [] else .none
   | .tuple [], .unit => .some []

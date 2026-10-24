@@ -6,6 +6,7 @@ use crate::{
 };
 use laser_core::Json;
 use std::{
+    ffi::OsStr,
     fs,
     path::{Path, PathBuf},
     process::{Command, Stdio},
@@ -21,7 +22,7 @@ struct Attempt {
     ms: usize,
     log: String,
 }
-fn run(root: &Path, file: &Path, args: &[&str], log: &Path) -> Result<Attempt, String> {
+fn run(root: &Path, file: &Path, args: &[&OsStr], log: &Path) -> Result<Attempt, String> {
     let output = fs::File::create(log).map_err(|e| e.to_string())?;
     let start = Instant::now();
     let mut child = Command::new(lean::lake())
@@ -84,6 +85,7 @@ fn input_key(revision: &str, goals: &[Goal]) -> Result<String, String> {
         lean::project().join("Laser.lean"),
         lean::project().join("lakefile.toml"),
         lean::project().join("InspectProof.lean"),
+        lean::project().join("ParseSidecar.lean"),
     ]);
     paths.sort();
     for path in paths {
@@ -125,12 +127,14 @@ fn template(g: &Goal, import: &str, source: &str) -> String {
     )
 }
 fn proof_module(g: &Goal, import: &str, tactic: &str) -> String {
-    let prelude = g.prelude.clone().unwrap_or_else(|| {
+    let prelude = if g.prelude.is_some() {
+        format!("import {import}\nopen Laser\n")
+    } else {
         format!(
             "import {import}\nopen Laser\ndef goal : Prop := {}\n",
             g.statement.as_deref().unwrap()
         )
-    });
+    };
     let check = g
         .bounds_check
         .as_ref()
@@ -140,12 +144,23 @@ fn proof_module(g: &Goal, import: &str, tactic: &str) -> String {
         "{prelude}\nset_option maxHeartbeats 20000\nset_option maxRecDepth 10000\n{check}theorem obligation : _root_.«goal» := by\n  {tactic}\n"
     )
 }
-fn inspect(root: &Path, module: &str) -> Result<(Vec<String>, Vec<String>), String> {
+#[derive(Debug)]
+struct Audit {
+    axioms: Vec<String>,
+    declarations: Vec<String>,
+    unvalidated_functions: Vec<String>,
+}
+fn inspect(root: &Path, module: &str, specification: Option<&str>) -> Result<Audit, String> {
+    let mut command = Command::new(lean::lake());
+    command.args(["env", "lean", "--run", "InspectProof.lean", module]);
+    if let Some(specification) = specification {
+        command.arg(specification);
+    }
     let log = lean::process(
-        Command::new(lean::lake())
-            .args(["env", "lean", "--run", "InspectProof.lean", module])
+        command
             .current_dir(lean::project())
-            .env("LEAN_PATH", root),
+            .env("LEAN_PATH", root)
+            .env("LEAN_ABORT_ON_PANIC", "1"),
         "trusted proof inspection",
     )?;
     let json = Json::parse(log.trim()).map_err(|e| format!("inspector output: {e}"))?;
@@ -161,7 +176,11 @@ fn inspect(root: &Path, module: &str) -> Result<(Vec<String>, Vec<String>), Stri
             })
             .collect()
     };
-    Ok((strings("axioms")?, strings("declarations")?))
+    Ok(Audit {
+        axioms: strings("axioms")?,
+        declarations: strings("declarations")?,
+        unvalidated_functions: strings("unvalidated_functions")?,
+    })
 }
 // Elaboration/import failures must not look like honest exhausted proof search.
 fn tool_failure(a: &Attempt) -> bool {
@@ -226,6 +245,27 @@ fn attempt_record(label: &str, a: &Attempt) -> Json {
         },
     );
     r
+}
+fn certificate_files(root: &Path, candidate: &Path) -> Result<Vec<PathBuf>, String> {
+    let prefix = candidate
+        .file_name()
+        .ok_or("missing proof filename")?
+        .to_str()
+        .ok_or("non-UTF-8 proof filename")?;
+    let prefix = format!("{prefix}-obligation-");
+    let mut files = Vec::new();
+    for entry in fs::read_dir(root).map_err(|e| e.to_string())? {
+        let path = entry.map_err(|e| e.to_string())?.path();
+        if path.extension() == Some(OsStr::new("lrat"))
+            && path
+                .file_name()
+                .and_then(OsStr::to_str)
+                .is_some_and(|n| n.starts_with(&prefix))
+        {
+            files.push(path);
+        }
+    }
+    Ok(files)
 }
 fn native_certificate_axiom(name: &str) -> bool {
     name.strip_prefix("obligation._native.bv_decide.ax_")
@@ -307,7 +347,7 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
         let a = run(
             &root,
             &file,
-            &["-o", olean.to_str().unwrap()],
+            &[OsStr::new("-o"), olean.as_os_str()],
             &root.join("validation.log"),
         )?;
         validation_ms = a.ms;
@@ -393,6 +433,28 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
             }
         }
         if validated && g.statement.is_some() && status == "unknown" {
+            let specification = format!("Specification{i:03}");
+            let proof_import = if let Some(prelude) = &g.prelude {
+                let spec_file = root.join(format!("{specification}.lean"));
+                write(&spec_file, prelude)?;
+                let a = run(
+                    &root,
+                    &spec_file,
+                    &[
+                        OsStr::new("-o"),
+                        spec_file.with_extension("olean").as_os_str(),
+                    ],
+                    &root.join(format!("{specification}.log")),
+                )?;
+                attempts.push(attempt_record("specification", &a));
+                if !a.ok {
+                    status = "unsupported";
+                    reason = "tool-failure compiling sidecar specification".into();
+                }
+                specification.as_str()
+            } else {
+                import
+            };
             let tactics = [
                 (
                     "grind",
@@ -409,12 +471,18 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
                 ),
             ];
             for (label, tactic) in tactics {
+                if status == "unsupported" {
+                    break;
+                }
                 let candidate = root.join(format!("{name}-{label}.lean"));
-                write(&candidate, &proof_module(g, import, tactic))?;
+                write(&candidate, &proof_module(g, proof_import, tactic))?;
                 let a = run(
                     &root,
                     &candidate,
-                    &["-o", candidate.with_extension("olean").to_str().unwrap()],
+                    &[
+                        OsStr::new("-o"),
+                        candidate.with_extension("olean").as_os_str(),
+                    ],
                     &root.join(format!("{name}-{label}.log")),
                 )?;
                 let failed_tool = tool_failure(&a);
@@ -430,77 +498,78 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
                 if !a.ok {
                     continue;
                 }
-                // bv_decide? persists an LRAT certificate when SAT was needed.
-                // Replay its suggested bv_check; success without SAT needs no file.
+                // A fresh root and candidate-specific certificate identity replace
+                // all suggestions from untrusted stdout/warnings.
                 let mut final_tactic = tactic.to_string();
                 let mut certificate_replayed = false;
                 if label == "bv_decide" {
-                    if let Some(line) = a
-                        .log
-                        .lines()
-                        .find_map(|line| line.find("bv_check ").map(|at| &line[at..]))
-                    {
-                        final_tactic = format!("unfold _root_.«goal»; intros; {}", line.trim());
-                        write(&candidate, &proof_module(g, import, &final_tactic))?;
-                        let replay = run(
-                            &root,
-                            &candidate,
-                            &["-o", candidate.with_extension("olean").to_str().unwrap()],
-                            &root.join(format!("{name}-certificate.log")),
-                        )?;
-                        attempts.push(attempt_record("bv_check-replay", &replay));
-                        if !replay.ok {
-                            if tool_failure(&replay) {
-                                status = "unsupported";
-                                reason = "tool-failure in certificate replay".into();
-                                break;
-                            }
-                            continue;
-                        }
-                        certificate_replayed = true;
-                        r.set("certificate_replayed", true);
-                    } else if let Some(line) = a
-                        .log
-                        .lines()
-                        .find_map(|line| line.find("bv_normalize").map(|at| &line[at..]))
-                    {
-                        final_tactic = format!("unfold _root_.«goal»; intros; {}", line.trim());
-                        write(&candidate, &proof_module(g, import, &final_tactic))?;
-                        let replay = run(
-                            &root,
-                            &candidate,
-                            &["-o", candidate.with_extension("olean").to_str().unwrap()],
-                            &root.join(format!("{name}-normalization.log")),
-                        )?;
-                        attempts.push(attempt_record("bv_normalize-replay", &replay));
-                        if !replay.ok {
-                            if tool_failure(&replay) {
-                                status = "unsupported";
-                                reason = "tool-failure in normalization replay".into();
-                                break;
-                            }
-                            continue;
-                        }
-                        r.set("normalization_replayed", true);
-                        r.set(
-                            "certificate",
-                            "normalization only; no SAT certificate needed",
-                        );
-                    } else {
-                        // Never accept a SAT proof whose replay command was lost.
-                        continue;
+                    let certificates = certificate_files(&root, &candidate)?;
+                    if certificates.len() > 1 {
+                        status = "unsupported";
+                        reason = "ambiguous SAT certificates".into();
+                        break;
                     }
-                }
-                let (xs, declarations) =
-                    match inspect(&root, candidate.file_stem().unwrap().to_str().unwrap()) {
-                        Ok(audit) => audit,
-                        Err(error) => {
-                            attempts.last_mut().unwrap().set("outcome", "tool-failure");
+                    let replay_tactic = match certificates.first() {
+                        Some(path) => format!(
+                            "bv_check {}",
+                            lean_emit::string(path.to_str().ok_or("non-UTF-8 certificate path")?)
+                        ),
+                        None => "bv_normalize".into(),
+                    };
+                    final_tactic = format!("unfold _root_.«goal»; intros; {replay_tactic}");
+                    write(&candidate, &proof_module(g, proof_import, &final_tactic))?;
+                    let replay = run(
+                        &root,
+                        &candidate,
+                        &[
+                            OsStr::new("-o"),
+                            candidate.with_extension("olean").as_os_str(),
+                        ],
+                        &root.join(format!("{name}-certificate.log")),
+                    )?;
+                    attempts.push(attempt_record("certificate-replay", &replay));
+                    if !replay.ok {
+                        if tool_failure(&replay) {
                             status = "unsupported";
-                            reason = format!("tool-failure: {error}");
+                            reason = "tool-failure in certificate replay".into();
                             break;
                         }
-                    };
+                        continue;
+                    }
+                    certificate_replayed = !certificates.is_empty();
+                    r.set("certificate_replayed", certificate_replayed);
+                    r.set("normalization_replayed", !certificate_replayed);
+                }
+                let module = candidate
+                    .file_stem()
+                    .and_then(OsStr::to_str)
+                    .ok_or("non-UTF-8 proof module name")?;
+                let audit = match inspect(
+                    &root,
+                    module,
+                    g.prelude.as_ref().map(|_| specification.as_str()),
+                ) {
+                    Ok(audit) => audit,
+                    Err(error) => {
+                        attempts.last_mut().unwrap().set("outcome", "tool-failure");
+                        status = "unsupported";
+                        reason = format!("tool-failure: {error}");
+                        break;
+                    }
+                };
+                if !audit.unvalidated_functions.is_empty() {
+                    status = "unsupported";
+                    reason = format!(
+                        "unvalidated-shallow-function: {}",
+                        audit.unvalidated_functions.join(", ")
+                    );
+                    break;
+                }
+                let Audit {
+                    axioms: xs,
+                    declarations,
+                    ..
+                } = audit;
                 deps = xs;
                 if !accepted_axioms(&deps, certificate_replayed) {
                     reason = "Proof rejected: unapproved axiom dependency from trusted compiled-module inspection".into();
@@ -524,13 +593,13 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
                     "operand-bounds({}:{}); unproved source-range premises, including host lengths",
                     g.span.file.0, g.span.start
                 ));
-                assumptions.push("shallow-adequacy(nonliteral constructs); per-item native_decide corpus validation only".into());
+                assumptions.push("shallow-adequacy(nonliteral constructs); per-test native_decide corpus validation only".into());
                 status = "proved-under";
                 step = label.into();
                 // Keep a sorry-free corpus artifact; the editable template survives.
                 write(
                     &root.join(format!("{name}-proved.lean")),
-                    &proof_module(g, import, &final_tactic),
+                    &proof_module(g, proof_import, &final_tactic),
                 )?;
                 reason = "Lean checked the sufficient condition; source correspondence assumptions remain open.".into();
                 break;
@@ -649,6 +718,148 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    // Exercise the inspector independently of the parser: a missed command
+    // must still fail kernel replay, and proof auxiliaries cannot hide specs.
+    #[test]
+    fn kernel_replay_and_dependency_boundary_regressions() {
+        lean::process(
+            Command::new(lean::lake())
+                .arg("build")
+                .current_dir(lean::project()),
+            "test proof prelude",
+        )
+        .unwrap();
+        let c = lean::load(
+            lean::project()
+                .join("proof-fixtures/Uncalled.lsr")
+                .to_str()
+                .unwrap(),
+        )
+        .unwrap();
+        let root = fresh().unwrap();
+        let compile = |name: &str, source: &str| {
+            let file = root.join(format!("{name}.lean"));
+            write(&file, source).unwrap();
+            let a = run(
+                &root,
+                &file,
+                &[OsStr::new("-o"), file.with_extension("olean").as_os_str()],
+                &root.join(format!("{name}.log")),
+            )
+            .unwrap();
+            assert!(a.ok, "{name}: {}", a.log);
+        };
+        // Supply the reviewer's elaborator APIs in the trusted baseline so
+        // the exact forgery can elaborate before independent kernel replay.
+        compile(
+            "ShallowProgram",
+            &lean_emit::emit_shallow(&c.files, c.tables.as_ref().unwrap(), "fixture")
+                .unwrap()
+                .replacen("import Laser", "import Laser\nimport Lean", 1),
+        );
+        compile(
+            "Specification",
+            include_str!("../../../semantics/proof-fixtures/ReservedDeclaration.lean"),
+        );
+        compile(
+            "Honest",
+            "import Specification\ntheorem obligation : goal := True.intro\n",
+        );
+        let audit = inspect(&root, "Honest", Some("Specification")).unwrap();
+        assert!(audit.declarations.iter().any(|n| n == "obligation.spec"));
+        assert!(audit.unvalidated_functions.is_empty());
+        let forged = format!(
+            "{}\ntheorem obligation : _root_.«goal» := by grind\n",
+            include_str!("../../../semantics/proof-fixtures/Forge.lean")
+        );
+        compile("Forge", &forged);
+        assert!(
+            inspect(&root, "Forge", None)
+                .unwrap_err()
+                .contains("replaying declaration")
+        );
+        // Force an explicit dependency on an uncalled function (g).
+        compile(
+            "Unvalidated",
+            "import ShallowProgram\ndef goal : Prop := source_g = source_g\ntheorem obligation : goal := rfl\n",
+        );
+        assert!(
+            !inspect(&root, "Unvalidated", None)
+                .unwrap()
+                .unvalidated_functions
+                .is_empty()
+        );
+        compile(
+            "InspectProof",
+            &fs::read_to_string(lean::project().join("InspectProof.lean")).unwrap(),
+        );
+        let missing = root.join("MissingDependency.lean");
+        write(
+            &missing,
+            include_str!("../../../semantics/proof-fixtures/MissingDependency.lean"),
+        )
+        .unwrap();
+        let error = lean::process(
+            Command::new(lean::lake())
+                .args(["env", "lean"])
+                .arg(&missing)
+                .current_dir(lean::project())
+                .env("LEAN_PATH", &root),
+            "missing dependency control",
+        )
+        .unwrap_err();
+        assert!(error.contains("missing proof dependency"), "{error}");
+        // Warnings resembling suggestions cannot supply the replay tactic.
+        compile(
+            "WarningSpecification",
+            include_str!("../../../semantics/proof-fixtures/WarningReplay.lean"),
+        );
+        let candidate = root.join("Certificate.lean");
+        write(&candidate, "import WarningSpecification\ntheorem obligation : goal := by\n  unfold goal; intros; bv_decide?\n").unwrap();
+        let a = run(
+            &root,
+            &candidate,
+            &[
+                OsStr::new("-o"),
+                candidate.with_extension("olean").as_os_str(),
+            ],
+            &root.join("sat.log"),
+        )
+        .unwrap();
+        assert!(a.ok, "{}", a.log);
+        let certificates = certificate_files(&root, &candidate).unwrap();
+        assert_eq!(certificates.len(), 1, "{}", a.log);
+        let tactic = format!(
+            "unfold goal; intros; bv_check {}",
+            lean_emit::string(certificates[0].to_str().unwrap())
+        );
+        compile(
+            "Certificate",
+            &format!("import WarningSpecification\ntheorem obligation : goal := by\n  {tactic}\n"),
+        );
+        let audit = inspect(&root, "Certificate", Some("WarningSpecification")).unwrap();
+        assert!(accepted_axioms(&audit.axioms, true), "{:?}", audit.axioms);
+    }
+    #[test]
+    #[cfg(unix)]
+    fn non_utf8_compiler_output_path_does_not_panic() {
+        use std::os::unix::ffi::OsStringExt;
+        let root = fresh().unwrap();
+        let file = root.join("PathControl.lean");
+        write(&file, "def pathControl : Nat := 1\n").unwrap();
+        let olean = root.join(std::ffi::OsString::from_vec(
+            b"non-utf8-\xff.olean".to_vec(),
+        ));
+        // Lean may refuse this host path; Rust must preserve OsStr and report
+        // the tool outcome instead of panicking before the compiler starts.
+        let _ = run(
+            &root,
+            &file,
+            &[OsStr::new("-o"), olean.as_os_str()],
+            &root.join("path.log"),
+        )
+        .unwrap();
+    }
     #[test]
     fn open_or_refuted_dependencies_never_compose_to_proved() {
         assert_eq!(

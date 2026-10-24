@@ -340,12 +340,22 @@ impl Emitter<'_> {
                 pat,
                 iter,
                 body,
-            } => format!(
-                "(Shallow.forLoop fuel {} {} {})",
-                self.pattern(pat)?,
-                self.shallow_arg(iter)?,
-                self.block(body)?
-            ),
+            } => {
+                let iter = match self.byte_view_receiver(iter) {
+                    Some((base, kind)) => format!(
+                        "⟨(Shallow.builtin {} [{}]), none⟩",
+                        string(kind),
+                        self.expr(base)?
+                    ),
+                    None => self.shallow_arg(iter)?,
+                };
+                format!(
+                    "(Shallow.forLoop fuel {} {} {})",
+                    self.pattern(pat)?,
+                    iter,
+                    self.block(body)?
+                )
+            }
             ExprKind::While {
                 label: None,
                 cond,
@@ -383,9 +393,10 @@ pub(crate) fn emit(files: &[File], tables: &Tables, revision: &str) -> Result<St
     // and unsupported payloads must be refused before emitting any claim.
     let deep = super::emit(files, tables, revision)?;
     let mut admission = Emitter {
+        files,
         tables,
         pending: BTreeSet::new(),
-        shallow: false,
+        shallow: true,
     };
     for file in files {
         for item in &file.items {
@@ -400,6 +411,7 @@ pub(crate) fn emit(files: &[File], tables: &Tables, revision: &str) -> Result<St
     }
     let deep = deep.split("\ndef main :").next().unwrap();
     let mut e = Emitter {
+        files,
         tables,
         pending: BTreeSet::new(),
         shallow: true,
@@ -439,7 +451,7 @@ pub(crate) fn emit(files: &[File], tables: &Tables, revision: &str) -> Result<St
     let mut text = format!(
         "{deep}\n-- Draft [inferred]: shallow functions; Expr terms above are validation only.\n{definitions}"
     );
-    for (d, (_, f)) in &functions {
+    for (d, (item, f)) in &functions {
         if functions
             .values()
             .filter(|(_, other)| other.name.name == f.name.name)
@@ -453,7 +465,13 @@ pub(crate) fn emit(files: &[File], tables: &Tables, revision: &str) -> Result<St
             "\ndef source_{name} := fn{}\ndef params_{name} : List Nat := {}\n",
             d.0,
             list(
-                tables.fn_sigs[d]
+                tables
+                    .fn_sigs
+                    .get(d)
+                    .ok_or_else(|| Refusal {
+                        span: item.span,
+                        message: "missing shallow function signature".into(),
+                    })?
                     .params
                     .iter()
                     .map(|(id, _, _)| id.0.to_string())

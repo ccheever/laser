@@ -58,6 +58,20 @@ mod rt {
     pub struct Utf8Error {
         pub offset: u64,
     }
+    pub fn str_slice(text: &String, start: u64, end: u64) -> Result<String, Utf8Error> {
+        let boundary = |i: u64| {
+            usize::try_from(i)
+                .ok()
+                .is_some_and(|i| text.is_char_boundary(i))
+        };
+        if !boundary(start) || start > end {
+            return Err(Utf8Error { offset: start });
+        }
+        if !boundary(end) {
+            return Err(Utf8Error { offset: end });
+        }
+        Ok(text[start as usize..end as usize].to_string())
+    }
     pub fn from_utf8(bytes: Vec<u8>) -> Result<String, Utf8Error> {
         String::from_utf8(bytes).map_err(|e| Utf8Error {
             offset: e.utf8_error().valid_up_to() as u64,
@@ -121,6 +135,10 @@ mod rt {
                 }
                 // @ref LLP 0001.002#6-numeric-semantics — test the destination range before narrowing
                 #[inline] pub fn try_from(v: i128) -> Option<$t> { opt(Some(v)) }
+                // @ref LLP 0007#exact-float-to-integer-conversion--2026-10-23 — P62
+                #[inline] pub fn try_from_float(v: f64) -> Option<$t> {
+                    if v.is_finite() && v.fract() == 0.0 { try_from(v as i128) } else { None }
+                }
                 #[inline] pub fn checked_add(a: $t, b: $t) -> Option<$t> { opt((a as i128).checked_add(b as i128)) }
                 #[inline] pub fn checked_sub(a: $t, b: $t) -> Option<$t> { opt((a as i128).checked_sub(b as i128)) }
                 #[inline] pub fn checked_mul(a: $t, b: $t) -> Option<$t> { opt((a as i128).checked_mul(b as i128)) }

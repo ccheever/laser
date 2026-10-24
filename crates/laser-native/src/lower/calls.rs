@@ -124,7 +124,7 @@ impl Lower<'_> {
     ) -> R<Expr> {
         let Ty::Object(r) = ty else { unreachable!() };
         let base = match self.place(b, base)? {
-            Some(place) => self.read(b, place, base.id),
+            Some(place) => self.read(b, place, base)?,
             None => self.expr(b, base)?,
         };
         let handle = self.temp_local(b, "base", ty.clone());
@@ -207,7 +207,7 @@ impl Lower<'_> {
             return refuse(e.span, "updating this type");
         }
         let base = match self.place(b, base)? {
-            Some(place) => self.read(b, place, base.id),
+            Some(place) => self.read(b, place, base)?,
             None => self.expr(b, base)?,
         };
         let holder = self.temp_local(b, "upd", ty.clone());
@@ -273,7 +273,7 @@ impl Lower<'_> {
                 proj: vec![],
                 ty: ty.clone(),
             };
-            return Ok(self.read(b, place, e.id));
+            return self.read(b, place, e);
         }
         let E::Path(path) = &callee.kind else {
             return refuse(callee.span, "calling a computed function");
@@ -309,9 +309,12 @@ impl Lower<'_> {
         let held = self.held.len();
         for (i, (arg, (_, mode, pty))) in args.iter().zip(&sig.params).enumerate() {
             self.refuse_read_scoped(b, arg)?;
+            if *mode == ParamMode::Inout {
+                self.refuse_buffer_view_write(b, arg)?;
+            }
             let pty = self.ty(pty, arg.span)?;
             let later: Vec<_> = args[i + 1..].iter().collect();
-            let value = self.argument(b, arg, &pty, hold_for(*mode, &pty), &later)?;
+            let value = self.argument(b, e, arg, &pty, hold_for(*mode, &pty), &later)?;
             self.hold(&value, arg);
             lowered.push(value);
         }
@@ -348,16 +351,22 @@ impl Lower<'_> {
         }
         let held = self.held.len();
         if let (Some(receiver), Some(mode)) = (receiver, sig.self_mode) {
+            if mode == ParamMode::Inout {
+                self.refuse_buffer_view_write(b, receiver)?;
+            }
             let rty = self.node_ty(receiver.id, receiver.span)?;
             let later: Vec<_> = args.iter().collect();
-            let value = self.argument(b, receiver, &rty, hold_for(mode, &rty), &later)?;
+            let value = self.argument(b, e, receiver, &rty, hold_for(mode, &rty), &later)?;
             self.hold(&value, receiver);
             lowered.push(value);
         }
         for (i, (arg, (_, mode, pty))) in args.iter().zip(&sig.params).enumerate() {
+            if *mode == ParamMode::Inout {
+                self.refuse_buffer_view_write(b, arg)?;
+            }
             let pty = self.ty(pty, arg.span)?;
             let later: Vec<_> = args[i + 1..].iter().collect();
-            let value = self.argument(b, arg, &pty, hold_for(*mode, &pty), &later)?;
+            let value = self.argument(b, e, arg, &pty, hold_for(*mode, &pty), &later)?;
             self.hold(&value, arg);
             lowered.push(value);
         }
@@ -413,7 +422,7 @@ impl Lower<'_> {
                 });
             }
         }
-        if name == "bytes.view" && operands.len() == 1 {
+        if matches!(name, "bytes.view" | "string.view") && operands.len() == 1 {
             let inner = self.reference(b, operands[0])?;
             return Ok(Expr {
                 ty,
@@ -446,6 +455,9 @@ impl Lower<'_> {
             "list.len" | "view.len" | "bytes.len" | "string.byte_len" => {
                 (Builtin::Len, &[Hold::Ref])
             }
+            "string.strip_prefix" => (Builtin::StrStripPrefix, &[Hold::Ref, Hold::Ref]),
+            "string.strip_suffix" => (Builtin::StrStripSuffix, &[Hold::Ref, Hold::Ref]),
+            "string.slice" => (Builtin::StrSlice, &[Hold::Ref, Hold::Owned, Hold::Owned]),
             "string.bytes" => (Builtin::StrBytes, &[Hold::Ref]),
             "bytes.to_list" => (Builtin::BytesToList, &[Hold::Ref]),
             "bytes.from_list" => (Builtin::BytesFromList, &[Hold::Owned]),
@@ -477,11 +489,24 @@ impl Lower<'_> {
         let mut lowered = vec![];
         let held = self.held.len();
         for (i, (operand, hold)) in operands.iter().copied().zip(holds).enumerate() {
+            if *hold == Hold::MutRef {
+                if matches!(op, Builtin::ListPush | Builtin::ListExtend)
+                    && self.has_buffer_view(b, operand)
+                {
+                    return refuse(
+                        operand.span,
+                        format!(
+                            "{name} with buffer view backing: native cannot borrow across list growth"
+                        ),
+                    );
+                }
+                self.refuse_buffer_view_write(b, operand)?;
+            }
             let operand_ty = self.node_ty(operand.id, operand.span)?;
             let value = match hold {
                 // A view receiver is already a reference value.
                 Hold::Ref if matches!(operand_ty, Ty::View(_)) => self.expr(b, operand)?,
-                _ => self.argument(b, operand, &operand_ty, *hold, &operands[i + 1..])?,
+                _ => self.argument(b, e, operand, &operand_ty, *hold, &operands[i + 1..])?,
             };
             self.hold(&value, operand);
             lowered.push(value);

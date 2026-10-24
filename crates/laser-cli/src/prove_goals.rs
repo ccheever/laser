@@ -378,6 +378,11 @@ pub(super) fn sidecars(c: &Compilation, package: &std::path::Path) -> Result<Vec
     if !package.is_dir() || !dir.is_dir() {
         return Ok(vec![]);
     }
+    let span = c
+        .files
+        .first()
+        .map(|f| f.span)
+        .ok_or("proof package has no source files")?;
     let mut paths = std::fs::read_dir(&dir)
         .map_err(|e| e.to_string())?
         .map(|p| p.map(|p| p.path()))
@@ -395,7 +400,7 @@ pub(super) fn sidecars(c: &Compilation, package: &std::path::Path) -> Result<Vec
         let mut g = goal(
             &item_name,
             "property",
-            c.files[0].span,
+            span,
             Some("goal".into()),
             "External Lean specification; independent statement review and any induction remain human work.",
         );
@@ -416,106 +421,17 @@ fn validate_sidecar(prelude: &str) -> Result<(), String> {
     if !prelude.starts_with("import ShallowProgram\n") || !prelude.contains("def goal : Prop :=") {
         return Err("expected import ShallowProgram and a def goal : Prop".into());
     }
-    let code = without_comments(prelude);
-    // Declarative statements only. The compiled theorem is still inspected in
-    // a separate process; this fence also excludes native execution cheats and
-    // silently registered proof lemmas.
-    let forbidden = [
-        "sorry",
-        "axiom",
-        "implemented_by",
-        "extern",
-        "native_decide",
-        "decide",
-        "attribute",
-        "theorem",
-        "lemma",
-        "macro",
-        "macro_rules",
-        "syntax",
-        "elab",
-        "elab_rules",
-        "run_elab",
-        "notation",
-        "initialize",
-        "builtin_initialize",
-        "unsafe",
-        "opaque",
-        "set_option",
-        "namespace",
-        "section",
-        "local",
-        "scoped",
-        "export",
-    ];
-    for token in code.split(|c: char| !(c.is_alphanumeric() || c == '_')) {
-        if forbidden.contains(&token) {
-            return Err(format!(
-                "unsupported sidecar command/token `{token}`; declarative specifications only"
-            ));
-        }
-    }
-    if code.contains('@')
-        || code.contains('#')
-        || code
-            .lines()
-            .skip(1)
-            .any(|line| line.trim_start().starts_with("import "))
-    {
-        return Err("unsupported sidecar attribute, command, or additional import".into());
-    }
+    let root = super::fresh()?;
+    let path = root.join("Specification.lean");
+    super::write(&path, prelude)?;
+    crate::lean::process(
+        std::process::Command::new(crate::lean::lake())
+            .args(["env", "lean", "--run", "ParseSidecar.lean"])
+            .arg(&path)
+            .current_dir(crate::lean::project()),
+        "trusted sidecar parser",
+    )?;
     Ok(())
-}
-
-fn without_comments(source: &str) -> String {
-    let mut chars = source.chars().peekable();
-    let mut code = String::new();
-    let mut block = 0;
-    let mut line = false;
-    let mut quoted = false;
-    let mut escaped = false;
-    while let Some(c) = chars.next() {
-        let next = chars.peek().copied();
-        if line {
-            if c == '\n' {
-                line = false;
-                code.push(c);
-            }
-            continue;
-        }
-        if block > 0 {
-            if c == '/' && next == Some('-') {
-                chars.next();
-                block += 1;
-            }
-            if c == '-' && next == Some('/') {
-                chars.next();
-                block -= 1;
-            }
-            continue;
-        }
-        if !quoted && c == '-' && next == Some('-') {
-            chars.next();
-            line = true;
-            code.push(' ');
-            continue;
-        }
-        if !quoted && c == '/' && next == Some('-') {
-            chars.next();
-            block = 1;
-            code.push(' ');
-            continue;
-        }
-        code.push(c);
-        if quoted && escaped {
-            escaped = false;
-        } else if quoted && c == '\\' {
-            escaped = true;
-        } else if c == '"' {
-            quoted = !quoted;
-        }
-    }
-    code
 }
 
 #[cfg(test)]
@@ -663,10 +579,29 @@ macro_rules
         ] {
             assert!(validate_sidecar(source).is_err(), "{source}");
         }
+        for source in [
+            include_str!("../../../semantics/proof-fixtures/Forge.lean"),
+            include_str!("../../../semantics/proof-fixtures/CharComment.lean"),
+            include_str!("../../../semantics/proof-fixtures/ReservedDeclaration.lean"),
+            "import ShallowProgram\ndef goal : Prop := True\nrun_meta pure ()\n",
+            "import ShallowProgram\ndef goal : Prop := True\nexit\nrun_cmd pure ()\n",
+            "import ShallowProgram\ndef goal : Prop := True\nsimproc_decl bad (_) := fun _ => pure .continue\n",
+        ] {
+            assert!(validate_sidecar(source).is_err(), "{source}");
+        }
+        validate_sidecar("import ShallowProgram\ndef q : Char := '\"'\ndef s : String := \"--\"\ndef goal : Prop := True\n").unwrap();
         validate_sidecar(include_str!(
             "../../../examples/key_encoder/proofs/RoundTrip.lean"
         ))
         .unwrap();
+    }
+    #[test]
+    fn empty_proof_package_is_a_descriptive_error() {
+        let mut c = compilation("prove_review.lsr");
+        c.files.clear();
+        let root = super::super::fresh().unwrap();
+        std::fs::create_dir(root.join("proofs")).unwrap();
+        assert!(matches!(sidecars(&c, &root), Err(e) if e.contains("no source files")));
     }
     #[test]
     #[cfg(unix)]

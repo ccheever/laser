@@ -1,0 +1,11 @@
+// Native: E_UNSUPPORTED moving buffer view backing
+// Pilot: passed
+value type Rec = { text: string, xs: List<u8> }
+test "view outlives owner moved into a list" {
+  let r = Rec { text: "a".concat("b"), xs: [] }
+  let v = r.text.view()
+  let mut bag: List<Rec> = []
+  bag.push(r)
+  bag = []
+  assert v[0] == 97 as u8
+}

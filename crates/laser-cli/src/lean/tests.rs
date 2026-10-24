@@ -9,6 +9,22 @@ fn checked(source: &str) -> (Vec<File>, laser_sema::Tables) {
     assert!(!diagnostics.has_errors(), "{:?}", diagnostics.items);
     (vec![file], tables)
 }
+
+fn compilation(source: &str) -> Compilation {
+    let mut sources = laser_core::SourceMap::new();
+    sources.add("evidence.lsr", source);
+    Compilation::from_inputs(
+        crate::input::Inputs {
+            sources,
+            in_memory: true,
+            paths: vec!["evidence.lsr".into()],
+            canonical_paths: vec!["evidence.lsr".into()],
+            revision: "fixture".into(),
+        },
+        true,
+    )
+    .unwrap()
+}
 #[test]
 fn embedding_keeps_calls_and_inout_and_refuses_unreached_branches() {
     let (files, tables) = checked(
@@ -17,7 +33,7 @@ fn embedding_keeps_calls_and_inout_and_refuses_unreached_branches() {
     let text = lean_emit::emit(&files, &tables, "fixture").unwrap();
     assert!(text.contains(".call"));
     assert!(text.contains(", true, false)"));
-    let (files, tables) = checked("test \"float\" { if false { let x = 1.0 } }");
+    let (files, tables) = checked("test \"float\" { if false { let x: f32 = 1.0 } }");
     assert!(
         lean_emit::emit(&files, &tables, "fixture")
             .unwrap_err()
@@ -26,7 +42,7 @@ fn embedding_keeps_calls_and_inout_and_refuses_unreached_branches() {
     );
 }
 #[test]
-fn no_tests_and_contracts_are_explicit_refusals() {
+fn no_tests_are_refused_and_contracts_are_embedded() {
     let (files, tables) = checked("fn f() -> i53 { 1 }");
     assert!(
         lean_emit::emit(&files, &tables, "fixture")
@@ -38,9 +54,8 @@ fn no_tests_and_contracts_are_explicit_refusals() {
         checked("fn f(x: i53) -> i53 requires x > 0 { x }\ntest \"contract\" { assert f(1) == 1 }");
     assert!(
         lean_emit::emit(&files, &tables, "fixture")
-            .unwrap_err()
-            .message
-            .contains("contracted")
+            .unwrap()
+            .contains("requires := [")
     );
 }
 #[test]
@@ -165,10 +180,10 @@ fn inferred_and_nested_views_are_explicit_refusals() {
 fn refusal_inventory_follows_calls_and_unexecuted_branches_without_callee_values() {
     let (files, tables) = checked(
         r#"
-fn hidden() { if false { let x: f64 = 1.0 } }
+fn hidden() { if false { let x: f32 = 1.0 } }
 fn middle() { hidden() }
 fn ordinary(x: i53) -> i53 { x + 1 }
-fn uncalled() { let x: f64 = 2.0 }
+fn uncalled() { let x: f32 = 2.0 }
 const LIMIT: i53 = 3
 test "first closure" { middle() }
 test "second closure" { hidden() }
@@ -181,8 +196,10 @@ test "constant" { assert LIMIT == 3 }
 // Pilot passed; a bare function path is a value even outside a let binding.
 test "function value" { ordinary }
 // Earlier tuple payload failures must not hide later constant/function paths.
-test "hidden constant path" { (1.0, LIMIT) }
-test "hidden function path" { (1.0, ordinary) }
+test "hidden constant path" { { let n: f32 = 1.0
+ (n, LIMIT) } }
+test "hidden function path" { { let n: f32 = 1.0
+ (n, ordinary) } }
 "#,
     );
     assert!(
@@ -193,7 +210,7 @@ test "hidden function path" { (1.0, ordinary) }
     let (tests, reasons) = lean_emit::refusal_counts(&files, &tables);
     assert_eq!(tests, 7);
     assert_eq!(reasons.len(), 3, "{reasons:?}");
-    assert_eq!(reasons.get("type outside stage 0: Float(F64)"), Some(&4));
+    assert_eq!(reasons.get("type outside stage 0: Float(F32)"), Some(&4));
     assert_eq!(
         reasons.get("constant or first-class function value"),
         Some(&2)
@@ -211,7 +228,7 @@ fn shorthand_record_payloads_are_checked_even_in_unexecuted_branches() {
     for source in [
         // Reviewer A's program: Pilot passed; the float payload is unexecuted.
         r#"
-value type R = { number: f64 }
+value type R = { number: f32 }
 test "unsupported shorthand payload" {
   let r: Option<R> = None
   match r {
@@ -223,8 +240,8 @@ test "unsupported shorthand payload" {
         // Pilot passed. A constant outside the closure isolates construction:
         // no float literal or explicit binding can refuse before the shorthand.
         r#"
-value type R = { number: f64 }
-const number: f64 = 1.0
+value type R = { number: f32 }
+const number: f32 = 1.0
 test "unsupported shorthand construction" {
   if false { let r = R {number} }
 }
@@ -237,7 +254,7 @@ test "unsupported shorthand construction" {
                 .all(|r| r.status == "passed")
         );
         let refusal = lean_emit::emit(&files, &tables, "fixture").unwrap_err();
-        assert_eq!(refusal.message, "type outside stage 0: Float(F64)");
+        assert_eq!(refusal.message, "type outside stage 0: Float(F32)");
         let (_, reasons) = lean_emit::refusal_counts(&files, &tables);
         assert_eq!(reasons.get(&refusal.message), Some(&1));
     }
@@ -379,6 +396,134 @@ fn shallow_emission_retains_absolute_indices_and_modified_guards() {
 }
 
 #[test]
+fn core_inventory_separates_outside_from_missing_core_and_supported_tests() {
+    let (files, tables) = checked(
+        r#"
+object type Counter = { n: i53 }
+fn requires_positive(n: i53) -> i53 requires n > 0 { n }
+test "outside" { let c = Counter { n: 1 }; assert c.n == 1 }
+test "float core" { assert Number {lexeme: "2.5"}.to_f64() == 2.5 }
+test "contract core" { assert requires_positive(1) == 1 }
+test "missing core" { trace_value("x") }
+"#
+        .replace("; ", "\n")
+        .as_str(),
+    );
+    let scan = lean_emit::inventory(&files, &tables);
+    assert_eq!(
+        (scan.tests, scan.embedded, scan.refused, scan.outside),
+        (4, 2, 1, 1),
+        "{:?}",
+        scan.reasons
+    );
+    assert_eq!(
+        scan.reasons.get("outside semantics: object identity"),
+        Some(&1)
+    );
+}
+
+#[test]
+fn portable_ids_are_projected_by_checked_type_and_preserve_record_fields() {
+    let source = r#"
+value type Data = { id: i53, generation: i53, fields: i53 }
+value type Wrapped = { value: Option<Number> }
+test "data fields" { assert Data {id: 1, generation: 0, fields: 7} == Data {id: 2, generation: 0, fields: 7} }
+test "nested Number" { assert Wrapped {value: Some(Number {lexeme: "1"})} == Wrapped {value: Some(Number {lexeme: "2"})} }
+"#;
+    let mut sources = laser_core::SourceMap::new();
+    sources.add("evidence.lsr", source);
+    let inputs = crate::input::Inputs {
+        sources,
+        in_memory: true,
+        paths: vec!["evidence.lsr".into()],
+        canonical_paths: vec!["evidence.lsr".into()],
+        revision: "fixture".into(),
+    };
+    let c = Compilation::from_inputs(inputs, true).unwrap();
+    assert_eq!(c.errors(), 0);
+    let reports = crate::test_support::reports(&c, None, None);
+    let a = portable(&c, &reports[0]).unwrap();
+    assert_eq!(
+        a.get("values").unwrap().as_array().unwrap()[0]
+            .get("id")
+            .and_then(Json::as_i64),
+        Some(1)
+    );
+    let b = portable(&c, &reports[1]).unwrap();
+    let text = b.get("values").unwrap().to_string_compact();
+    assert!(text.contains("lexeme"));
+    assert!(!text.contains("generation"));
+}
+
+#[test]
+fn float_evidence_preserves_signed_zero_and_exact_display_digits() {
+    let c = compilation(include_str!(
+        "../../../../semantics/corpus/float_evidence.lsr"
+    ));
+    assert_eq!(c.errors(), 0);
+    let mut reports = crate::test_support::reports(&c, None, None);
+    assert_eq!(reports.len(), 2);
+    for (report, expected) in reports.iter().zip([
+        r#"[["-0",1],["0",2]]"#,
+        r#"[["618970019642690200000000000","0.00000005960464477539063","0.30000000000000004",1],["0","0","0",2]]"#,
+    ]) {
+        assert_eq!(report.status, "failed");
+        assert_eq!(
+            portable(&c, report).unwrap().get("values"),
+            Some(&Json::parse(expected).unwrap())
+        );
+    }
+    let signed = portable(&c, &reports[0]).unwrap();
+    let Some(values) = &mut reports[0].assertion_values else {
+        panic!()
+    };
+    let Json::Array(tuple) = &mut values[0] else {
+        panic!()
+    };
+    tuple[0] = Json::Number(0.0);
+    // The actual comparator must reject a model that loses the sign of zero.
+    assert_ne!(
+        crate::conformance::normalize(&signed),
+        crate::conformance::normalize(&portable(&c, &reports[0]).unwrap())
+    );
+}
+
+#[test]
+fn free_close_calls_preserve_the_body_result_and_all_arguments() {
+    for (source, status) in [
+        (
+            include_str!("../../../../semantics/corpus/free_close_failure.lsr"),
+            "failed",
+        ),
+        (
+            include_str!("../../../../semantics/corpus/free_close_return.lsr"),
+            "passed",
+        ),
+        (
+            "resource G { fn close(own self) }\nimpl G { fn close(own self) {} }\nfn close(own g: G, n: i53) -> i53 { g.close()\n n }\ntest \"args\" { assert close(G {}, 7) == 7 }",
+            "passed",
+        ),
+    ] {
+        let (files, tables) = checked(source);
+        assert_eq!(
+            laser_pilot::run_tests(&files, &tables, None)[0].status,
+            status
+        );
+        let free = files[0].items.iter().find(|item|
+            matches!(&item.kind, laser_syntax::ast::ItemKind::Fn(f) if f.name.name == "close")
+        ).and_then(|item| tables.res(item.id)).unwrap();
+        let laser_sema::Res::Def(free) = free else {
+            panic!()
+        };
+        let text = lean_emit::emit(&files, &tables, "fixture").unwrap();
+        assert!(text.contains(&format!("(.call {} [", free.0)), "{text}");
+        if source.contains("g.close()") {
+            assert!(text.contains("(.close "), "{text}");
+        }
+    }
+}
+
+#[test]
 fn open_validation_and_missing_shallow_tables_are_explicit() {
     let (files, tables) = checked(include_str!(
         "../../../../semantics/corpus/prove_review.lsr"
@@ -421,4 +566,299 @@ fn open_validation_and_missing_shallow_tables_are_explicit() {
         .find(|e| matches!(e.kind, laser_syntax::ast::ExprKind::Record { .. }))
         .unwrap();
     assert!(lean_emit::shallow_expression(record, &tables).is_err());
+}
+
+#[test]
+fn old_is_only_a_snapshot_for_checked_contract_nodes() {
+    // Actual Pilot/checker verdicts for the reviewer's ordinary function programs:
+    // rejected (E_TYPE_MISMATCH), including old() rather than an extractor panic.
+    for source in [
+        "fn old(n: i53) -> i53 { n + 1 }\ntest \"t\" { assert old(1) == 2 }",
+        "fn old() -> i53 { 2 }\ntest \"t\" { assert old() == 2 }",
+    ] {
+        let c = compilation(source);
+        assert!(c.errors() > 0);
+        assert!(
+            c.check_diags
+                .items
+                .iter()
+                .any(|d| d.code == "E_TYPE_MISMATCH")
+        );
+        assert_eq!(
+            crate::test_support::reports(&c, None, None)[0].status,
+            "incomplete"
+        );
+        let mut bytes = Vec::new();
+        assert!(embedding(&c, &mut Output::new(&mut bytes, false)).is_none());
+    }
+    // Keep resolution authoritative if the checker later permits ordinary old.
+    let (mut files, mut tables) =
+        checked("fn ordinary(n: i53) -> i53 { n + 1 }\ntest \"t\" { assert ordinary(1) == 2 }");
+    let laser_syntax::ast::ItemKind::Test(t) = &mut files[0].items[1].kind else {
+        panic!()
+    };
+    let laser_syntax::ast::StmtKind::Assert { cond, .. } = &mut t.body.stmts[0].kind else {
+        panic!()
+    };
+    let laser_syntax::ast::ExprKind::Binary { lhs: left, .. } = &mut cond.kind else {
+        panic!()
+    };
+    let laser_syntax::ast::ExprKind::Call { callee, .. } = &mut left.kind else {
+        panic!()
+    };
+    let laser_syntax::ast::ExprKind::Path(p) = &mut callee.kind else {
+        panic!()
+    };
+    p.segments[0].name.name = "old".into();
+    let text = lean_emit::emit(&files, &tables, "fixture").unwrap();
+    assert!(text.contains("(.call ") && !text.contains("(.old "));
+
+    let (files2, tables2) = checked(
+        "fn zero() -> i53 { 0 }\nfn f() -> i53 ensures zero() == result { 0 }\ntest \"t\" { f() }",
+    );
+    files = files2;
+    tables = tables2;
+    let laser_sema::Res::Def(f) = tables.res(files[0].items[1].id).unwrap() else {
+        panic!()
+    };
+    let laser_syntax::ast::ItemKind::Fn(decl) = &files[0].items[1].kind else {
+        panic!()
+    };
+    let laser_syntax::ast::ExprKind::Binary { lhs: left, .. } = &decl.ensures[0].kind else {
+        panic!()
+    };
+    tables.contracts.get_mut(&f).unwrap().olds.push(left.id);
+    assert_eq!(
+        lean_emit::emit(&files, &tables, "fixture")
+            .unwrap_err()
+            .message,
+        "invalid checked old operand"
+    );
+}
+
+#[test]
+fn truncated_tuple_record_and_missing_list_type_are_unknown() {
+    use laser_sema::Ty;
+    let (_, tables) = checked("value type R = { n: i53 }\ntest \"t\" { assert true }");
+    let r = laser_sema::DefId(tables.defs.iter().position(|d| d.name == "R").unwrap() as u32);
+    let list = laser_sema::DefId(
+        tables
+            .defs
+            .iter()
+            .position(|d| d.name == "List" && d.span.is_none())
+            .unwrap() as u32,
+    );
+    let int = Ty::Int(laser_sema::types::IntKind::I53);
+    for (ty, value, reason) in [
+        (
+            Ty::Tuple(vec![int.clone(), int]),
+            Json::Null,
+            "tuple evidence truncated",
+        ),
+        (Ty::adt(r, vec![]), Json::Null, "record evidence truncated"),
+        (
+            Ty::adt(r, vec![]),
+            Json::Array(vec![]),
+            "record evidence truncated",
+        ),
+        (
+            Ty::adt(list, vec![]),
+            Json::Array(vec![]),
+            "list element type missing",
+        ),
+    ] {
+        let err = portable_value(
+            value,
+            &ty,
+            &tables,
+            &Default::default(),
+            &Default::default(),
+        )
+        .unwrap_err();
+        assert!(
+            err.contains(reason) && err.contains("comparison unknown"),
+            "{err}"
+        );
+    }
+    let c = compilation("test \"tuple\" { assert (1, 0) == (1, 1) }");
+    let mut report = crate::test_support::reports(&c, None, None).remove(0);
+    assert_eq!(report.status, "failed");
+    report.assertion_values = Some(vec![Json::Null, Json::Null]);
+    assert!(
+        portable(&c, &report)
+            .unwrap_err()
+            .contains("comparison unknown")
+    );
+}
+
+#[test]
+fn mixed_package_reports_core_refusal_and_retains_outside_inventory() {
+    let c = compilation(
+        "object type Counter = { n: i53 }\ntest \"outside\" { let c = Counter { n: 1 }\n assert c.n == 1 }\ntest \"core gap\" { trace_value(\"x\") }",
+    );
+    assert_eq!(c.errors(), 0);
+    assert!(
+        crate::test_support::reports(&c, None, None)
+            .iter()
+            .all(|r| r.status == "passed")
+    );
+    let mut bytes = Vec::new();
+    assert!(embedding(&c, &mut Output::new(&mut bytes, false)).is_none());
+    let records: Vec<_> = String::from_utf8(bytes)
+        .unwrap()
+        .lines()
+        .map(|s| Json::parse(s).unwrap())
+        .collect();
+    assert!(records.iter().any(|r| {
+        r.get("code").and_then(Json::as_str) == Some("E_UNSUPPORTED")
+            && r.get("message")
+                .and_then(Json::as_str)
+                .unwrap()
+                .contains("trace.value")
+    }));
+    let summary = records
+        .iter()
+        .find(|r| r.get("kind").and_then(Json::as_str) == Some("lean-refusals"))
+        .unwrap();
+    assert_eq!(
+        summary.get("status").and_then(Json::as_str),
+        Some("refused")
+    );
+    assert_eq!(summary.get("outside").and_then(Json::as_i64), Some(1));
+    assert_eq!(summary.get("refused").and_then(Json::as_i64), Some(1));
+}
+
+#[test]
+fn one_closure_counts_both_core_refusal_and_outside_reasons() {
+    let c = compilation(
+        "object type Counter = { n: i53 }\ntest \"both\" { let c = Counter { n: 1 }\n trace_value(\"x\") }",
+    );
+    assert_eq!(c.errors(), 0);
+    let reports = crate::test_support::reports(&c, None, None);
+    assert_eq!(reports.len(), 1);
+    assert_eq!(reports[0].status, "passed");
+    let scan = lean_emit::inventory(&c.files, c.tables.as_ref().unwrap());
+    assert_eq!(
+        (scan.tests, scan.embedded, scan.refused, scan.outside),
+        (1, 0, 1, 1)
+    );
+    for human in [false, true] {
+        let mut bytes = Vec::new();
+        assert!(embedding(&c, &mut Output::new(&mut bytes, human)).is_none());
+        let output = String::from_utf8(bytes).unwrap();
+        let summary = output
+            .lines()
+            .filter_map(|s| Json::parse(s).ok())
+            .find(|r| r.get("kind").and_then(Json::as_str) == Some("lean-refusals"))
+            .unwrap();
+        assert_eq!(
+            summary.get("status").and_then(Json::as_str),
+            Some("refused")
+        );
+        assert_eq!(summary.get("refused").and_then(Json::as_i64), Some(1));
+        assert_eq!(summary.get("outside").and_then(Json::as_i64), Some(1));
+        assert!(output.contains("E_UNSUPPORTED") && output.contains("trace.value"));
+    }
+}
+
+#[test]
+fn checked_cleanup_order_is_authoritative() {
+    let (files, mut tables) = checked(
+        "resource G { fn close(own self) }\nimpl G { fn close(own self) {} }\ntest \"order\" { using a = G {}\n using mid = G {}\n using b = G {} }",
+    );
+    let laser_syntax::ast::ItemKind::Test(t) = &files[0].items[2].kind else {
+        panic!()
+    };
+    let ids: Vec<_> = ["a", "mid", "b"]
+        .iter()
+        .map(|n| laser_sema::DefId(tables.defs.iter().position(|d| &d.name == n).unwrap() as u32))
+        .collect();
+    let order = vec![ids[2], ids[1], ids[0]];
+    tables.cleanups.insert(t.body.id, order.clone());
+    let text = lean_emit::emit(&files, &tables, "fixture").unwrap();
+    assert!(
+        text.contains(&format!(
+            "(.cleanup [{}, {}, {}]",
+            order[0].0, order[1].0, order[2].0
+        )),
+        "{text}"
+    );
+}
+
+#[test]
+fn reviewer_resource_programs_keep_the_actual_checker_verdicts() {
+    for (source, code) in [
+        (
+            include_str!("../../../../semantics/corpus/resource_identity.lsr"),
+            "E_MISSING_BOUND",
+        ),
+        (
+            include_str!("../../../../semantics/corpus/resource_closed_evidence.lsr"),
+            "E_USE_AFTER_MOVE",
+        ),
+        (
+            include_str!("../../../../semantics/corpus/resource_double_close.lsr"),
+            "E_USE_AFTER_MOVE",
+        ),
+        (
+            include_str!("../../../../semantics/corpus/resource_cleanup_order.lsr"),
+            "E_RESOURCE_UNCLOSED",
+        ),
+    ] {
+        let c = compilation(source);
+        assert!(c.errors() > 0);
+        assert!(c.check_diags.items.iter().any(|d| d.code == code));
+        assert_eq!(
+            crate::test_support::reports(&c, None, None)[0].status,
+            "incomplete"
+        );
+    }
+}
+
+#[test]
+fn shallow_refuses_slice_four_constructs_and_missing_function_signatures() {
+    for source in [
+        include_str!("../../../../semantics/corpus/contracts.lsr"),
+        include_str!("../../../../semantics/corpus/resources.lsr"),
+        include_str!("../../../../semantics/corpus/refinements.lsr"),
+        include_str!("../../../../semantics/corpus/numeric_surface.lsr"),
+    ] {
+        let c = compilation(source);
+        assert_eq!(c.errors(), 0);
+        assert!(lean_emit::emit_shallow(&c.files, c.tables.as_ref().unwrap(), "fixture").is_err());
+    }
+    let (files, mut tables) = checked("fn f() {}\ntest \"t\" { f() }");
+    let laser_sema::Res::Def(d) = tables.res(files[0].items[0].id).unwrap() else {
+        panic!()
+    };
+    tables.fn_sigs.remove(&d);
+    assert!(
+        lean_emit::emit(&files, &tables, "fixture")
+            .unwrap_err()
+            .message
+            .contains("signature")
+    );
+    assert!(
+        lean_emit::emit_shallow(&files, &tables, "fixture")
+            .unwrap_err()
+            .message
+            .contains("signature")
+    );
+}
+
+#[test]
+fn inline_byte_views_retain_snapshots_and_stored_views_are_refused() {
+    let (files, tables) = checked(
+        "test \"views\" { let s = \"aé\"\n for b in s.view() { assert b > 0 }\n let bytes = b\"ab\"\n for b in bytes.view() { assert b > 0 } }",
+    );
+    let deep = lean_emit::emit(&files, &tables, "fixture").unwrap();
+    let shallow = lean_emit::emit_shallow(&files, &tables, "fixture").unwrap();
+    assert!(deep.contains(".builtin \"string.view\""));
+    assert!(deep.contains(".builtin \"bytes.view\""));
+    assert!(shallow.contains("Shallow.builtin \"string.view\""));
+    assert!(shallow.contains("Shallow.builtin \"bytes.view\""));
+    let (files, tables) =
+        checked("test \"stored\" { let s = \"a\"\n let v = s.view()\n assert v.len() == 1 }");
+    assert!(lean_emit::emit(&files, &tables, "fixture").is_err());
+    assert!(lean_emit::emit_shallow(&files, &tables, "fixture").is_err());
 }

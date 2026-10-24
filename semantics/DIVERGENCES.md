@@ -127,3 +127,60 @@ for its float, object, contract, template/effect and non-string Display uses.
 The global stored-view/result and frame-budget fences remain. String repeat
 output above the model's one-million-byte allocation budget is unknown,
 separate from language traps; empty output avoids allocating by repeat count.
+
+## D2: fractional float-to-integer conversion — decided 2026-10-23, pending ratification
+
+[observed] `laser test semantics/corpus/numeric_surface.lsr` reports failed for
+`fractional integer conversion`: `i53.try_from(7.5)` is Some(7), so `is_none()`
+is false. The Draft model returns None, so the same assertion passes. Reproduce
+the differential verdict with `laser verify semantics/corpus/numeric_surface.lsr`.
+The witness is outside conformance goldens. This describes the slice 4 baseline.
+
+[observed] D2 was **decided 2026-10-23 by the orchestrator under LLP 0008's operating rule, pending ratification; Pilot changed on lane-d2**
+(LLP 0007 P62). The model retains its exact-integer interpretation. This
+worktree does not contain the other lane's Pilot change; its local differential
+run still records the pre-integration difference honestly.
+
+[inferred] LLP 0001.002 §6 requires explicit float/integer conversion and names
+nonfinite and out-of-range failures, but does not specify the fractional-input
+policy of `try_from`. The orchestrator selected the model’s exact-integer interpretation under
+LLP 0008; that operating decision remains pending human ratification.
+
+[observed] D1 remains decided and implemented under LLP 0007 P59. References
+above saying it is undecided describe historical slice 3 evidence, before P59.
+
+
+## Slice 4 round 2 reviewer witnesses — 2026-10-23
+
+[observed] `numeric_round2.lsr` pins Pilot's shortest strings at 2^89 and
+2^-24, invalid exponent signs in both Number APIs, leading-zero Number lexemes,
+and accepted leading-zero float literals. Pilot passes five tests and traps
+E_TYPE_MISMATCH on the two invalid `to_f64` tests. Invalid `to_i53` returns Err,
+so the review's proposed identical outcomes for both APIs would disagree with
+Pilot. The strict grammar is shared; the public error outcome is API-specific.
+
+[observed] `free_close_failure.lsr` fails its assertion in Pilot;
+`free_close_return.lsr` passes. They pin ordinary free-function dispatch rather
+than designated-method cleanup. CLI regressions pin ordinary `old(1)` and
+`old()` as checker E_TYPE_MISMATCH / Pilot incomplete on this branch, contrary
+to the review's claimed pass. The extractor now uses checked snapshot identities
+and refuses malformed checked operands without indexing absent arguments.
+
+[observed] `resource_identity.lsr`, `resource_closed_evidence.lsr`,
+`resource_double_close.lsr` and `resource_cleanup_order.lsr` are checker refusals
+and Pilot incomplete, not executed passing programs: respectively missing Eq;
+missing Eq plus moved/discarded handles; use after move; and unclosed plain
+binding. Direct Lean regressions independently cover id comparison, recursive
+closed-state JSON, cached typed close success and frame accounting, and reverse
+cleanup. A CLI regression verifies the extractor obeys supplied checked cleanup
+order. These model-only checks do not establish Pilot agreement for programs the
+checker rejects; Pilot's closed fast path still returns unit in `close_value`.
+
+[observed] `resource_assertion_cleanup.lsr` fails with an open-only resource
+trace in both evaluators. LLP 0001.002 §10 says assertions trap and forbids
+arbitrary Laser cleanup after a trap. The review's claim that assertion failure
+should unwind using was not adopted; neither evaluator changed that policy.
+CLI regressions pin malformed tuple/record evidence and missing List arguments
+as comparison unknown, and mixed outside/core packages as refused with both
+inventory counts intact. These are evidence/extraction defects, not language
+policy changes. D2 remains the only local numeric divergence pending lane-d2.

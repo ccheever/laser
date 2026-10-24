@@ -528,6 +528,10 @@ impl string {
   #[intrinsic("string.byte_len")] fn byte_len(self) -> size
   #[intrinsic("string.is_empty")] fn is_empty(self) -> bool
   #[intrinsic("string.scalars")] fn scalars(self) -> List<u32> ! {alloc}
+  #[intrinsic("string.view")] fn view(self) -> []u8 @self
+  #[intrinsic("string.strip_prefix")] fn strip_prefix(self, prefix: string) -> Option<string> ! {alloc}
+  #[intrinsic("string.strip_suffix")] fn strip_suffix(self, suffix: string) -> Option<string> ! {alloc}
+  #[intrinsic("string.slice")] fn slice(self, start: size, end: size) -> Result<string, Utf8Error> ! {alloc}
   #[intrinsic("string.bytes")] fn bytes(self) -> bytes
   #[intrinsic("string.concat")] fn concat(self, other: string) -> string ! {alloc}
   #[intrinsic("string.contains")] fn contains(self, needle: string) -> bool

@@ -1,0 +1,1864 @@
+// The parser reads the compact token stream (`Toks`) and builds the tree as
+// parallel lists (`Ast`); `dump` then writes JSON straight from those lists.
+// Names, string values and integral numbers are interned ids (`Names`).
+#[id("ea0b5a63553c")]
+#[derive(Eq, Clone, Debug)]
+pub enum Type {
+  Named(size),
+  Opt(Type),
+  ListOf(Type),
+  Enum(List<size>),
+}
+
+#[id("15a02bc35cc1")]
+#[derive(Eq, Clone, Debug)]
+pub value type Param = {
+  name: size,
+  ty: Type,
+  line: i53,
+  col: i53,
+  end_col: i53,
+}
+
+#[id("2ffd36a09c98")]
+#[derive(Eq, Clone, Debug)]
+pub value type FnDecl = {
+  name: size,
+  params: List<Param>,
+  ret: Type,
+  body: size,
+}
+
+#[id("a3516cc612f6")]
+#[derive(Eq, Clone, Debug)]
+pub value type SyntaxError = {
+  id: string,
+  message: string,
+  line: i53,
+  col: i53,
+}
+
+// Node kinds. A node's children are the chain first[n], next[...], each stored
+// as index + 1 (0 ends the chain). `val` depends on the kind:
+//   n_number                          interned printed form
+//   n_float                           index into Names.nums
+//   n_str, n_ident, n_param, n_text   interned name or value
+//   n_bool                            1 for true
+//   n_member, n_call, n_named         the field or function name
+//   n_unary, n_binary                 the operator's punctuation code
+//   n_match                           the bound name
+// Children: some/member/named/unary e; binary l r; ternary c a b; match
+// subject some none; list items; call args; arrow its n_params then the body;
+// template its parts, an n_text or a hole's expression.
+#[id("b1e2d3c4f501")]
+fn n_number() -> u8 {
+  0
+}
+
+#[id("b1e2d3c4f502")]
+fn n_str() -> u8 {
+  1
+}
+
+#[id("b1e2d3c4f503")]
+fn n_bool() -> u8 {
+  2
+}
+
+#[id("b1e2d3c4f504")]
+fn n_none() -> u8 {
+  3
+}
+
+#[id("b1e2d3c4f505")]
+fn n_some() -> u8 {
+  4
+}
+
+#[id("b1e2d3c4f506")]
+fn n_list() -> u8 {
+  5
+}
+
+#[id("b1e2d3c4f507")]
+fn n_ident() -> u8 {
+  6
+}
+
+#[id("b1e2d3c4f508")]
+fn n_member() -> u8 {
+  7
+}
+
+#[id("b1e2d3c4f509")]
+fn n_call() -> u8 {
+  8
+}
+
+#[id("b1e2d3c4f50a")]
+fn n_named() -> u8 {
+  9
+}
+
+#[id("b1e2d3c4f50b")]
+fn n_unary() -> u8 {
+  10
+}
+
+#[id("b1e2d3c4f50c")]
+fn n_binary() -> u8 {
+  11
+}
+
+#[id("b1e2d3c4f50d")]
+fn n_ternary() -> u8 {
+  12
+}
+
+#[id("b1e2d3c4f50e")]
+fn n_match() -> u8 {
+  13
+}
+
+#[id("b1e2d3c4f50f")]
+fn n_arrow() -> u8 {
+  14
+}
+
+#[id("b1e2d3c4f510")]
+fn n_template() -> u8 {
+  15
+}
+
+#[id("b1e2d3c4f511")]
+fn n_float() -> u8 {
+  16
+}
+
+#[id("b1e2d3c4f512")]
+fn n_param() -> u8 {
+  17
+}
+
+#[id("b1e2d3c4f513")]
+fn n_text() -> u8 {
+  18
+}
+
+#[id("d10f566690fe")]
+value type Ast = {
+  kind: List<u8>,
+  line: List<i32>,
+  col: List<i32>,
+  end_col: List<i32>,
+  first: List<u32>,
+  next: List<u32>,
+  val: List<u32>,
+  names: Names,
+}
+
+// Parse functions return a node index; on a refusal they record it in `err`,
+// set `failed`, and return 0, and every caller returns as soon as it sees
+// `failed` (cheaper than a `Result` with the error inside at every level).
+#[id("45153b5a1f8c")]
+value type Parser = {
+  toks: Toks,
+  pos: size,
+  depth: i53,
+  failed: bool,
+  err: SyntaxError,
+}
+
+#[id("45153b5a1f8d")]
+fn parser_new(own toks: Toks, depth: i53) -> Parser {
+  Parser {toks, pos: 0, depth, failed: false, err: SyntaxError {id: "", message: "", line: 0, col: 0}}
+}
+
+#[id("45153b5a1f8e")]
+fn raise(inout p: Parser, own e: SyntaxError) -> size {
+  p.err = e
+  p.failed = true
+  0
+}
+
+#[id("45153b5a1f8f")]
+fn no_decl() -> FnDecl {
+  FnDecl {name: 0, params: [], ret: Type.Named(0), body: 0}
+}
+
+#[id("d10f566690ff")]
+fn ast_new() -> Ast {
+  Ast {kind: [], line: [], col: [], end_col: [], first: [], next: [], val: [], names: names_new()}
+}
+
+// A new childless node with token `t`'s span.
+#[id("69187c005745")]
+fn node(inout a: Ast, kind: u8, p: Parser, t: size, val: size) -> size {
+  let i = a.kind.len()
+  a.kind.push(kind)
+  a.line.push(p.toks.line[t])
+  a.col.push(p.toks.col[t])
+  a.end_col.push(p.toks.end_col[t])
+  a.first.push(0)
+  a.next.push(0)
+  a.val.push(u32.try_from(val).unwrap())
+  i
+}
+
+// A new childless node with node `n`'s span.
+#[id("69187c005746")]
+fn node_at(inout a: Ast, kind: u8, n: size, val: size) -> size {
+  let i = a.kind.len()
+  a.kind.push(kind)
+  let line = a.line[n]
+  let col = a.col[n]
+  let end_col = a.end_col[n]
+  a.line.push(line)
+  a.col.push(col)
+  a.end_col.push(end_col)
+  a.first.push(0)
+  a.next.push(0)
+  a.val.push(u32.try_from(val).unwrap())
+  i
+}
+
+#[id("69187c005747")]
+fn link(n: size) -> u32 {
+  u32.try_from(n + 1).unwrap()
+}
+
+#[id("69187c005748")]
+fn set_first(inout a: Ast, parent: size, child: size) {
+  a.first[parent] = link(child)
+}
+
+#[id("69187c005749")]
+fn set_next(inout a: Ast, n: size, sibling: size) {
+  a.next[n] = link(sibling)
+}
+
+#[id("a0c7713a6811")]
+fn fail(id: string, message: string, p: Parser, t: size) -> SyntaxError {
+  SyntaxError {id, message, line: p.toks.line[t] as i53, col: p.toks.col[t] as i53}
+}
+
+#[id("c894f05e5f28")]
+fn punct(p: Parser, t: size, code: u32) -> bool {
+  p.toks.kind[t] == k_punct() && p.toks.aux[t] == code
+}
+
+#[id("c894f05e5f29")]
+fn kind(p: Parser, t: size) -> u8 {
+  p.toks.kind[t]
+}
+
+#[id("c894f05e5f2a")]
+fn is_word(p: Parser, t: size, w: size) -> bool {
+  p.toks.kind[t] == k_ident() && p.toks.aux[t] as size == w
+}
+
+#[id("c894f05e5f2b")]
+fn is_ident(p: Parser, t: size) -> bool {
+  p.toks.kind[t] == k_ident()
+}
+
+// The identifier's name id; only for an identifier.
+#[id("59bcd3beca36")]
+fn name_of(p: Parser, t: size) -> size {
+  p.toks.aux[t] as size
+}
+
+#[id("d1df1c8c0c77")]
+fn describe(p: Parser, t: size, a: Ast) -> string {
+  let k = p.toks.kind[t]
+  let aux = p.toks.aux[t] as size
+  if k == k_ident() {
+    "`".concat(a.names.text[aux]).concat("`")
+  } else if k == k_punct() {
+    "`".concat(punct_text(p.toks.aux[t])).concat("`")
+  } else if k == k_number() {
+    "`".concat(a.names.text[aux]).concat("`")
+  } else if k == k_float() {
+    "`".concat(a.names.nums[aux].to_string()).concat("`")
+  } else if k == k_str() {
+    "a string"
+  } else if k == k_template() {
+    "a template string"
+  } else if k == k_newline() {
+    "the end of the line"
+  } else if k == k_indent() {
+    "an indented line"
+  } else if k == k_dedent() {
+    "a dedented line"
+  } else {
+    "the end of the input"
+  }
+}
+
+#[id("86045dd7798a")]
+fn keyword_error(word: size, p: Parser, t: size, a: Ast) -> SyntaxError {
+  let kind = if literal_word(word) {
+    "a literal"
+  } else {
+    "a keyword"
+  }
+  fail("syntax-keyword-as-value", "`".concat(a.names.text[word]).concat("` is reserved in Contract (it is ").concat(kind).concat("), so it names no shape or function"), p, t)
+}
+
+#[id("5bcf965810fb")]
+fn expected(what: string, p: Parser, t: size, a: Ast) -> SyntaxError {
+  fail("syntax-expected", "expected ".concat(what).concat(", found ").concat(describe(p, t, a)), p, t)
+}
+
+#[id("9bc9ebef77ef")]
+fn peek_at(p: Parser, k: size) -> size {
+  let i = p.pos + k
+  if i < p.toks.kind.len() {
+    i
+  } else {
+    p.toks.kind.len() - 1
+  }
+}
+
+#[id("26054c8ab303")]
+fn advance(inout p: Parser) -> size {
+  let t = p.pos
+  if p.pos + 1 < p.toks.kind.len() {
+    p.pos += 1
+  }
+  t
+}
+
+#[id("d7b6d29e53bc")]
+fn expect(inout p: Parser, code: u32, a: Ast) -> size {
+  let t = p.pos
+  if !punct(p, t, code) {
+    let err = expected("`".concat(punct_text(code)).concat("`"), p, t, a)
+    return raise(p, err)
+  }
+  let _ = advance(p)
+  t
+}
+
+#[id("37aaaa114157")]
+fn expect_word(inout p: Parser, w: size, a: Ast) -> size {
+  let t = p.pos
+  if !is_word(p, t, w) {
+    let err = expected("`".concat(a.names.text[w]).concat("`"), p, t, a)
+    return raise(p, err)
+  }
+  let _ = advance(p)
+  t
+}
+
+// A name being declared: an identifier that is not a reserved word.
+#[id("2e3d4efece42")]
+fn binder(inout p: Parser, what: string, a: Ast) -> size {
+  let t = p.pos
+  if !is_ident(p, t) {
+    let err = expected(what, p, t, a)
+    return raise(p, err)
+  }
+  let name = name_of(p, t)
+  if literal_word(name) || keyword_word(name) {
+    let err = keyword_error(name, p, t, a)
+    return raise(p, err)
+  }
+  let _ = advance(p)
+  t
+}
+
+#[id("af5697cfaf0a")]
+fn parse_type(inout p: Parser, a: Ast) -> Type {
+  let t = binder(p, "a type", a)
+  if p.failed {
+    return Type.Named(0)
+  }
+  let name = name_of(p, t)
+  let mut ty = Type.Named(name)
+  if punct(p, p.pos, 60) {
+    if name == w_list() {
+      let err = fail("syntax-list-type", "write `T[]`: a list type is `T[]`, as in TypeScript", p, t)
+      p.err = err
+      p.failed = true
+      return Type.Named(0)
+    }
+    if name == w_option() {
+      let _ = advance(p)
+      let inner = parse_type(p, a)
+      if p.failed {
+        return Type.Named(0)
+      }
+      let _ = expect(p, 62, a)
+      if p.failed {
+        return Type.Named(0)
+      }
+      ty = Type.Opt(inner)
+    } else if name == w_enum() {
+      let _ = advance(p)
+      let mut cases: List<size> = []
+      while true {
+        let c = p.pos
+        if kind(p, c) != k_str() {
+          let err = expected("a quoted enum case", p, c, a)
+          p.err = err
+          p.failed = true
+          return Type.Named(0)
+        }
+        cases.push(p.toks.aux[c] as size)
+        let _ = advance(p)
+        if punct(p, p.pos, 44) {
+          let _ = advance(p)
+        } else {
+          break
+        }
+      }
+      let _ = expect(p, 62, a)
+      if p.failed {
+        return Type.Named(0)
+      }
+      ty = Type.Enum(cases)
+    }
+  }
+  while punct(p, p.pos, 91) && punct(p, peek_at(p, 1), 93) {
+    let _ = advance(p)
+    let _ = advance(p)
+    ty = Type.ListOf(ty)
+  }
+  ty
+}
+
+#[id("18862667f883")]
+fn parse_decl(inout p: Parser, inout a: Ast, b: []u8) -> FnDecl {
+  let _ = expect_word(p, w_fn(), a)
+  if p.failed {
+    return no_decl()
+  }
+  let name_token = binder(p, "a function name", a)
+  if p.failed {
+    return no_decl()
+  }
+  let name = name_of(p, name_token)
+  let _ = expect(p, 40, a)
+  if p.failed {
+    return no_decl()
+  }
+  let mut params: List<Param> = []
+  while !punct(p, p.pos, 41) {
+    let t = binder(p, "a parameter name", a)
+    if p.failed {
+      return no_decl()
+    }
+    let pname = name_of(p, t)
+    for prior in params {
+      if prior.name == pname {
+        let at = prior.line.to_string().concat(":").concat(prior.col.to_string())
+        let err = fail("syntax-duplicate-declaration", "function parameter `".concat(a.names.text[pname]).concat("` is declared twice; first declared at ").concat(at), p, t)
+        p.err = err
+        p.failed = true
+        return no_decl()
+      }
+    }
+    let _ = expect(p, 58, a)
+    if p.failed {
+      return no_decl()
+    }
+    let ty = parse_type(p, a)
+    if p.failed {
+      return no_decl()
+    }
+    params.push(Param {name: pname, ty, line: p.toks.line[t] as i53, col: p.toks.col[t] as i53, end_col: p.toks.end_col[t] as i53})
+    if punct(p, p.pos, 44) {
+      let _ = advance(p)
+    } else if !punct(p, p.pos, 41) {
+      let err = expected("`,` or `)`", p, p.pos, a)
+      p.err = err
+      p.failed = true
+      return no_decl()
+    }
+  }
+  let _ = advance(p)
+  let _ = expect(p, 58, a)
+  if p.failed {
+    return no_decl()
+  }
+  let ret = parse_type(p, a)
+  if p.failed {
+    return no_decl()
+  }
+  let _ = expect(p, 61, a)
+  if p.failed {
+    return no_decl()
+  }
+  let body = parse_expr(p, a, b)
+  if p.failed {
+    return no_decl()
+  }
+  let end = p.pos
+  if kind(p, end) != k_newline() {
+    let err = expected("the end of the line after the function body", p, end, a)
+    p.err = err
+    p.failed = true
+    return no_decl()
+  }
+  FnDecl {name, params, ret, body}
+}
+
+#[id("e93046c37426")]
+fn parse_expr(inout p: Parser, inout a: Ast, b: []u8) -> size {
+  let c = parse_binary(p, a, b, 1)
+  if p.failed {
+    return 0
+  }
+  if !punct(p, p.pos, 63) {
+    return c
+  }
+  let _ = advance(p)
+  let next = p.pos
+  if punct(p, next, 63) || punct(p, next, 46) {
+    let idiom = if punct(p, next, 63) {
+      "??"
+    } else {
+      "?."
+    }
+    let err = fail("syntax-refused-idiom", "Contract has no `".concat(idiom).concat("`: absence is an option, so `x ?? d` is `match x { case some(v) => v, case none => d }` and `x?.f` is `match x { case some(v) => some(v.f), case none => none }`"), p, next)
+    return raise(p, err)
+  }
+  let then = parse_expr(p, a, b)
+  if p.failed {
+    return 0
+  }
+  let colon = p.pos
+  if !punct(p, colon, 58) {
+    if kind(p, colon) == k_newline() {
+      let mut k: size = 1
+      while kind(p, peek_at(p, k)) == k_indent() || kind(p, peek_at(p, k)) == k_dedent() {
+        k += 1
+      }
+      if punct(p, peek_at(p, k), 58) {
+        let err = fail("syntax-expected", "the ternary's `:` is on the next line, and a line ends an expression outside brackets: wrap the whole ternary in parentheses, as in `let label = (done\n      ? \"Done\"\n      : \"Open\")`", p, colon)
+        return raise(p, err)
+      }
+    }
+    let err = expected("`:`", p, colon, a)
+    return raise(p, err)
+  }
+  let _ = advance(p)
+  let otherwise = parse_expr(p, a, b)
+  if p.failed {
+    return 0
+  }
+  let n = node_at(a, n_ternary(), c, 0)
+  set_first(a, n, c)
+  set_next(a, c, then)
+  set_next(a, then, otherwise)
+  n
+}
+
+// Binding power of a binary operator token and its operator code; 0 if none.
+#[id("c32d472636b0")]
+fn binary_op(p: Parser, t: size) -> (i53, u32) {
+  let k = p.toks.kind[t]
+  let code = p.toks.aux[t]
+  if k == k_punct() {
+    match code {
+      133 => (1, code),
+      132 => (2, code),
+      128 => (3, code),
+      129 => (3, code),
+      60 => (4, code),
+      130 => (4, code),
+      62 => (4, code),
+      131 => (4, code),
+      43 => (5, code),
+      45 => (5, code),
+      42 => (6, code),
+      47 => (6, code),
+      37 => (6, code),
+      _ => (0, code),
+    }
+  } else if k == k_ident() {
+    if code as size == w_or() {
+      (1, p_or())
+    } else if code as size == w_and() {
+      (2, p_and())
+    } else {
+      (0, 0)
+    }
+  } else {
+    (0, 0)
+  }
+}
+
+#[id("59e16815cdb1")]
+fn parse_binary(inout p: Parser, inout a: Ast, b: []u8, min: i53) -> size {
+  let mut left = parse_unary(p, a, b)
+  if p.failed {
+    return 0
+  }
+  while true {
+    let (prec, op) = binary_op(p, p.pos)
+    if prec == 0 || prec < min {
+      break
+    }
+    let _ = advance(p)
+    let next = p.pos
+    if (op == p_eq_eq() || op == p_not_eq()) && punct(p, next, 61) {
+      let message = if op == p_eq_eq() {
+        "Contract has no `===`: write `==`, which compares lists and records by value"
+      } else {
+        "Contract has no `!==`: write `!=`, which compares lists and records by value"
+      }
+      let err = fail("syntax-refused-idiom", message, p, next)
+      return raise(p, err)
+    }
+    let right = parse_binary(p, a, b, prec + 1)
+    if p.failed {
+      return 0
+    }
+    let n = node_at(a, n_binary(), left, op as size)
+    set_first(a, n, left)
+    set_next(a, left, right)
+    left = n
+  }
+  left
+}
+
+#[id("8fc5e6caddb0")]
+fn parse_unary(inout p: Parser, inout a: Ast, b: []u8) -> size {
+  let t = p.pos
+  p.depth += 1
+  if p.depth > 100 {
+    let err = fail("syntax-expression-depth", "this expression is more than 100 operations deep; name a part of it with a separate function", p, t)
+    return raise(p, err)
+  }
+  let minus = punct(p, t, 45)
+  let result = if minus || punct(p, t, 33) || is_word(p, t, w_not()) {
+    let _ = advance(p)
+    let op: size = if minus {
+      45
+    } else {
+      33
+    }
+    let inner = parse_unary(p, a, b)
+    if p.failed {
+      inner
+    } else {
+      let n = node(a, n_unary(), p, t, op)
+      set_first(a, n, inner)
+      n
+    }
+  } else {
+    parse_postfix(p, a, b)
+  }
+  p.depth -= 1
+  result
+}
+
+#[id("53f038c6cb59")]
+fn parse_postfix(inout p: Parser, inout a: Ast, b: []u8) -> size {
+  let mut e = parse_primary(p, a, b)
+  if p.failed {
+    return 0
+  }
+  while true {
+    let t = p.pos
+    if punct(p, t, 46) {
+      let _ = advance(p)
+      let f = p.pos
+      if !is_ident(p, f) {
+        let err = expected("a field name after `.`", p, f, a)
+        return raise(p, err)
+      }
+      let field = name_of(p, f)
+      let _ = advance(p)
+      let paren = p.pos
+      if punct(p, paren, 40) && p.toks.line[paren] == p.toks.line[f] {
+        if !method_name(field) {
+          let text = a.names.text[field]
+          let err = fail("syntax-method-call", "`.".concat(text).concat("(…)` is a method call: `.` reads a record's field, and `").concat(text).concat("` is not one of the methods Contract has (`contract vocab ").concat(text).concat("` says what is)"), p, f)
+          return raise(p, err)
+        }
+        let _ = advance(p)
+        let args = parse_args(p, a, b)
+        if p.failed {
+          return 0
+        }
+        let n = node(a, n_call(), p, f, field)
+        set_first(a, n, e)
+        if args > 0 {
+          set_next(a, e, args - 1)
+        }
+        e = n
+      } else if field == w_length() {
+        let n = node(a, n_call(), p, f, field)
+        set_first(a, n, e)
+        e = n
+      } else {
+        let n = node(a, n_member(), p, f, field)
+        set_first(a, n, e)
+        e = n
+      }
+    } else if punct(p, t, 91) && p.toks.line[t] == p.toks.line[t - 1] && p.toks.col[t] == p.toks.end_col[t - 1] {
+      let err = fail("syntax-refused-idiom", "Contract has no `xs[i]`: write `xs.at(i)`, an option (`none` past the end; a negative index counts from the end, unlike `xs[i]`); for text, `s.slice(i, i + 1)`", p, t)
+      return raise(p, err)
+    } else {
+      break
+    }
+  }
+  e
+}
+
+// Arguments after the opening `(`, through the closing `)`: the first
+// argument's index + 1, chained through `next`, or 0 for none.
+#[id("42894b2cdd62")]
+fn parse_args(inout p: Parser, inout a: Ast, b: []u8) -> size {
+  let mut head: size = 0
+  let mut tail: size = 0
+  while !punct(p, p.pos, 41) {
+    let t = p.pos
+    let mut arg: size = 0
+    if is_ident(p, t) && !literal_word(name_of(p, t)) && !keyword_word(name_of(p, t)) && punct(p, peek_at(p, 1), 61) {
+      let _ = advance(p)
+      let _ = advance(p)
+      let value = parse_expr(p, a, b)
+      if p.failed {
+        return 0
+      }
+      arg = node(a, n_named(), p, t, name_of(p, t))
+      set_first(a, arg, value)
+    } else {
+      arg = parse_expr(p, a, b)
+      if p.failed {
+        return 0
+      }
+    }
+    if head == 0 {
+      head = arg + 1
+    } else {
+      set_next(a, tail, arg)
+    }
+    tail = arg
+    if punct(p, p.pos, 44) {
+      let _ = advance(p)
+    } else if !punct(p, p.pos, 41) {
+      let err = expected("`,` or `)`", p, p.pos, a)
+      return raise(p, err)
+    }
+  }
+  let _ = advance(p)
+  head
+}
+
+#[id("284fa631d303")]
+fn opens_call(p: Parser, name: size) -> bool {
+  let next = peek_at(p, 1)
+  punct(p, next, 40) && p.toks.line[next] == p.toks.line[name]
+}
+
+// `(a, b) =>`: the parameter list of an arrow, found by looking ahead.
+#[id("5319aa238417")]
+fn arrow_ahead(p: Parser) -> bool {
+  let mut k: size = 1
+  if !punct(p, peek_at(p, k), 41) {
+    while true {
+      if !is_ident(p, peek_at(p, k)) {
+        return false
+      }
+      k += 1
+      if punct(p, peek_at(p, k), 44) {
+        k += 1
+      } else {
+        break
+      }
+    }
+    if !punct(p, peek_at(p, k), 41) {
+      return false
+    }
+  }
+  punct(p, peek_at(p, k + 1), p_arrow())
+}
+
+#[id("85e6d552946b")]
+fn parse_arrow(inout p: Parser, inout a: Ast, b: []u8, first: size, own params: List<size>) -> size {
+  let body = parse_expr(p, a, b)
+  if p.failed {
+    return 0
+  }
+  let after = p.pos
+  if a.kind[body] == n_ident() && !punct(p, after, 44) && !punct(p, after, 41) {
+    let err = fail("syntax-callback-view", "a callback whose body is a bare name must end at `,` or `)`; found ".concat(describe(p, after, a)), p, after)
+    return raise(p, err)
+  }
+  let n = node(a, n_arrow(), p, first, 0)
+  let mut prev: size = 0
+  for name in params {
+    let param = node(a, n_param(), p, first, name)
+    if prev == 0 {
+      set_first(a, n, param)
+    } else {
+      set_next(a, prev - 1, param)
+    }
+    prev = param + 1
+  }
+  if prev == 0 {
+    set_first(a, n, body)
+  } else {
+    set_next(a, prev - 1, body)
+  }
+  n
+}
+
+#[id("54ebf2ae8887")]
+fn parse_primary(inout p: Parser, inout a: Ast, b: []u8) -> size {
+  let t = p.pos
+  let k = kind(p, t)
+  let aux = p.toks.aux[t] as size
+  if k == k_number() {
+    let _ = advance(p)
+    node(a, n_number(), p, t, aux)
+  } else if k == k_float() {
+    let _ = advance(p)
+    node(a, n_float(), p, t, aux)
+  } else if k == k_str() {
+    let _ = advance(p)
+    node(a, n_str(), p, t, aux)
+  } else if k == k_template() {
+    let _ = advance(p)
+    parse_template(p, a, b, t)
+  } else if k == k_ident() {
+    parse_word(p, a, b, t, aux)
+  } else if k == k_punct() {
+    let code = p.toks.aux[t]
+    parse_bracket(p, a, b, t, code)
+  } else {
+    let err = fail("syntax-expected-expression", "expected an expression, found ".concat(describe(p, t, a)), p, t)
+    raise(p, err)
+  }
+}
+
+#[id("d3416b93543b")]
+fn parse_word(inout p: Parser, inout a: Ast, b: []u8, t: size, name: size) -> size {
+  if name == w_true() || name == w_false() || name == w_none() {
+    if opens_call(p, t) {
+      let err = keyword_error(name, p, t, a)
+      return raise(p, err)
+    }
+    let _ = advance(p)
+    if name == w_none() {
+      return node(a, n_none(), p, t, 0)
+    }
+    let truth: size = if name == w_true() {
+      1
+    } else {
+      0
+    }
+    return node(a, n_bool(), p, t, truth)
+  }
+  if name == w_some() {
+    if !opens_call(p, t) {
+      let err = keyword_error(name, p, t, a)
+      return raise(p, err)
+    }
+    let _ = advance(p)
+    let _ = advance(p)
+    let inner = parse_expr(p, a, b)
+    if p.failed {
+      return 0
+    }
+    let close = p.pos
+    if punct(p, close, 44) {
+      let err = fail("syntax-refused-idiom", "`some(x)` makes an option; `some` is refused (LLP 1017.003: lists have `map`, `filter`, `join`, `concat`, `slice`, `includes` and `indexOf`): write `xs.map(x => …).includes(true)`, or compute it in the data source and hand the view the result", p, close)
+      return raise(p, err)
+    }
+    let _ = expect(p, 41, a)
+    if p.failed {
+      return 0
+    }
+    let n = node(a, n_some(), p, t, 0)
+    set_first(a, n, inner)
+    return n
+  }
+  if name == w_match() {
+    return parse_match(p, a, b, t)
+  }
+  if keyword_word(name) {
+    let err = keyword_error(name, p, t, a)
+    return raise(p, err)
+  }
+  if punct(p, peek_at(p, 1), p_arrow()) {
+    let _ = advance(p)
+    let _ = advance(p)
+    return parse_arrow(p, a, b, t, [name])
+  }
+  if opens_call(p, t) {
+    let _ = advance(p)
+    let _ = advance(p)
+    let args = parse_args(p, a, b)
+    if p.failed {
+      return 0
+    }
+    if (method_name(name) || name == w_length()) && args > 0 {
+      let arg = args - 1
+      let receiver = if a.kind[arg] == n_ident() {
+        a.names.text[a.val[arg] as size]
+      } else {
+        "x"
+      }
+      let call = if a.next[arg] == 0 {
+        "()"
+      } else {
+        "(…)"
+      }
+      let text = a.names.text[name]
+      let err = fail("syntax-method-form", "write `".concat(receiver).concat(".").concat(text).concat(call).concat("`: `").concat(text).concat("` is called on its value, as the web's method is"), p, t)
+      return raise(p, err)
+    }
+    let n = node(a, n_call(), p, t, name)
+    if args > 0 {
+      set_first(a, n, args - 1)
+    }
+    return n
+  }
+  let _ = advance(p)
+  node(a, n_ident(), p, t, name)
+}
+
+#[id("d38bd0fbff49")]
+fn parse_bracket(inout p: Parser, inout a: Ast, b: []u8, t: size, s: u32) -> size {
+  if s == 40 {
+    if arrow_ahead(p) {
+      let _ = advance(p)
+      let mut params: List<size> = []
+      while !punct(p, p.pos, 41) {
+        let param = advance(p)
+        params.push(name_of(p, param))
+        if punct(p, p.pos, 44) {
+          let _ = advance(p)
+        }
+      }
+      let _ = advance(p)
+      let _ = advance(p)
+      return parse_arrow(p, a, b, t, params)
+    }
+    let _ = advance(p)
+    let inner = parse_expr(p, a, b)
+    if p.failed {
+      return 0
+    }
+    let _ = expect(p, 41, a)
+    if p.failed {
+      return 0
+    }
+    return inner
+  }
+  if s == 91 {
+    let _ = advance(p)
+    let n = node(a, n_list(), p, t, 0)
+    let mut tail: size = 0
+    while !punct(p, p.pos, 93) {
+      let item = parse_expr(p, a, b)
+      if p.failed {
+        return 0
+      }
+      if tail == 0 {
+        set_first(a, n, item)
+      } else {
+        set_next(a, tail - 1, item)
+      }
+      tail = item + 1
+      if punct(p, p.pos, 44) {
+        let _ = advance(p)
+      } else if !punct(p, p.pos, 93) {
+        let err = expected("`,` or `]` in the list", p, p.pos, a)
+        return raise(p, err)
+      }
+    }
+    let _ = advance(p)
+    return n
+  }
+  if s == 46 && punct(p, peek_at(p, 1), 46) {
+    let err = fail("syntax-refused-idiom", "Contract has no spread: write `xs.concat([x])` for `[...xs, x]`", p, t)
+    return raise(p, err)
+  }
+  if s == 123 {
+    let err = fail("syntax-expected-expression", "expected an expression, found `{`; Contract has no `{…}`: a handler names an action (`press=add`, `press=add(item)`) and a value is written directly (`width=10`)", p, t)
+    return raise(p, err)
+  }
+  let err = fail("syntax-expected-expression", "expected an expression, found ".concat(describe(p, t, a)), p, t)
+  raise(p, err)
+}
+
+#[id("b5ca017a745f")]
+fn parse_match(inout p: Parser, inout a: Ast, b: []u8, t: size) -> size {
+  let _ = advance(p)
+  let subject = parse_expr(p, a, b)
+  if p.failed {
+    return 0
+  }
+  let _ = expect(p, 123, a)
+  if p.failed {
+    return 0
+  }
+  let _ = expect_word(p, w_case(), a)
+  if p.failed {
+    return 0
+  }
+  let _ = expect_word(p, w_some(), a)
+  if p.failed {
+    return 0
+  }
+  let _ = expect(p, 40, a)
+  if p.failed {
+    return 0
+  }
+  let var_token = binder(p, "a name for the option's value", a)
+  if p.failed {
+    return 0
+  }
+  let var = name_of(p, var_token)
+  let _ = expect(p, 41, a)
+  if p.failed {
+    return 0
+  }
+  let _ = expect(p, p_arrow(), a)
+  if p.failed {
+    return 0
+  }
+  let some = parse_expr(p, a, b)
+  if p.failed {
+    return 0
+  }
+  let _ = expect(p, 44, a)
+  if p.failed {
+    return 0
+  }
+  let _ = expect_word(p, w_case(), a)
+  if p.failed {
+    return 0
+  }
+  let _ = expect_word(p, w_none(), a)
+  if p.failed {
+    return 0
+  }
+  let _ = expect(p, p_arrow(), a)
+  if p.failed {
+    return 0
+  }
+  let none = parse_expr(p, a, b)
+  if p.failed {
+    return 0
+  }
+  if punct(p, p.pos, 44) {
+    let _ = advance(p)
+  }
+  let _ = expect(p, 125, a)
+  if p.failed {
+    return 0
+  }
+  let n = node(a, n_match(), p, t, var)
+  set_first(a, n, subject)
+  set_next(a, subject, some)
+  set_next(a, some, none)
+  n
+}
+
+// The index of the `}` closing a `${` hole that starts at `start`, skipping
+// strings and nested templates the way the lexer's `template_end` does.
+#[id("12fbe4ba770e")]
+fn hole_end(b: []u8, lim: size, start: size) -> Option<size> {
+  let mut i = start
+  let mut braces = 1
+  while i < lim {
+    let c = b[i]
+    if c == 92 {
+      i += 2
+      continue
+    }
+    if c == 34 {
+      i += 1
+      while i < lim && b[i] != 34 {
+        if b[i] == 92 {
+          i += 1
+        }
+        i += 1
+      }
+      i += 1
+      continue
+    }
+    if c == 96 {
+      let nested: Option<size> = template_end(b, lim, i)
+      if nested.is_none() {
+        return None
+      }
+      i = nested.unwrap()
+      continue
+    }
+    if c == 123 {
+      braces += 1
+    }
+    if c == 125 {
+      braces -= 1
+      if braces == 0 {
+        return Some(i)
+      }
+    }
+    i += 1
+  }
+  None
+}
+
+// The template token `t`'s raw text is b[q + 1..lim], where `q` is its
+// backtick; its columns are those of the source line, which starts at `ls`.
+#[id("c9af84539cb7")]
+fn parse_template(inout p: Parser, inout a: Ast, b: []u8, t: size) -> size {
+  let q = p.toks.aux[t] as size
+  let col = p.toks.col[t] as i53
+  let width = size.try_from(p.toks.end_col[t] as i53 - col).unwrap()
+  let ls = q + 1 - size.try_from(col).unwrap()
+  let lim = q + width - 1
+  let line = p.toks.line[t] as i53
+  let n = node(a, n_template(), p, t, 0)
+  let mut tail: size = 0
+  let mut pending: List<u8> = []
+  let mut i: size = q + 1
+  while i < lim {
+    let c = b[i]
+    if c == 92 {
+      let escaped = at(b, lim, i + 1)
+      if escaped == 110 {
+        pending.push(10)
+      } else if escaped == 116 {
+        pending.push(9)
+      } else if escaped == 34 || escaped == 92 || escaped == 96 || escaped == 36 {
+        pending.push(escaped)
+      } else {
+        let mut end = i + 2
+        while end < lim && b[end] >= 128 && b[end] < 192 {
+          end += 1
+        }
+        let message = "unknown escape `\\".concat(text(b, i + 1, end)).concat("`; a string accepts \\n \\t \\\" \\\\ \\` \\$")
+        let err = SyntaxError {id: "syntax-bad-escape", message, line, col: column(ls, i)}
+        return raise(p, err)
+      }
+      i += 2
+      continue
+    }
+    if c == 36 && at(b, lim, i + 1) == 123 {
+      let close: Option<size> = hole_end(b, lim, i + 2)
+      if close.is_none() {
+        let err = SyntaxError {id: "syntax-unterminated-template-expr", message: "template expression `${` never closes with `}`", line, col: column(ls, i)}
+        return raise(p, err)
+      }
+      let j = close.unwrap()
+      if !pending.is_empty() {
+        let id = intern(a.names, pending, 0, pending.len())
+        let part = node(a, n_text(), p, t, id)
+        if tail == 0 {
+          set_first(a, n, part)
+        } else {
+          set_next(a, tail - 1, part)
+        }
+        tail = part + 1
+        pending = []
+      }
+      let depth = p.depth
+      let hole = parse_hole(p, a, b, i + 2, j, line, ls, depth)
+      if p.failed {
+        return 0
+      }
+      if tail == 0 {
+        set_first(a, n, hole)
+      } else {
+        set_next(a, tail - 1, hole)
+      }
+      tail = hole + 1
+      i = j + 1
+      continue
+    }
+    pending.push(c)
+    i += 1
+  }
+  if !pending.is_empty() {
+    let id = intern(a.names, pending, 0, pending.len())
+    let part = node(a, n_text(), p, t, id)
+    if tail == 0 {
+      set_first(a, n, part)
+    } else {
+      set_next(a, tail - 1, part)
+    }
+  }
+  n
+}
+
+// Lexes and parses the hole b[start..end] on its own, in the columns of the
+// source line that starts at `ls`.
+#[id("60bd8e0c182f")]
+fn parse_hole(inout p: Parser, inout a: Ast, b: []u8, start: size, end: size, line: i53, ls: size, depth: i53) -> size {
+  let mut tokens = toks_new()
+  let mut brackets = 0
+  let failed: Option<LexError> = scan_line(b, ls, start, end, line, brackets, tokens, a.names)
+  if failed.is_some() {
+    let error = failed.unwrap()
+    let err = SyntaxError {id: error.id, message: error.message, line, col: error.col}
+    return raise(p, err)
+  }
+  let close = column(ls, end)
+  push_tok(tokens, k_eof(), 0, line, close, close)
+  let mut hole = parser_new(tokens, depth)
+  let e = parse_expr(hole, a, b)
+  if hole.failed {
+    let err = hole.err
+    return raise(p, err)
+  }
+  let rest = hole.pos
+  if kind(hole, rest) != k_eof() {
+    let err = fail("syntax-template-expr", "a template's `${…}` holds one expression; found ".concat(describe(hole, rest, a)).concat(" after it"), hole, rest)
+    return raise(p, err)
+  }
+  e
+}
+
+#[id("d366b6b5ef6f")]
+fn parse_fn(b: []u8, inout a: Ast) -> Result<FnDecl, List<SyntaxError>> ! {alloc, trap} {
+  let mut toks = toks_new()
+  let mut errors: List<LexError> = []
+  lex(b, toks, a.names, errors)
+  if !errors.is_empty() {
+    let mut out: List<SyntaxError> = []
+    for e in errors {
+      out.push(SyntaxError {id: e.id, message: e.message, line: e.line, col: e.col})
+    }
+    return Err(out)
+  }
+  let mut p = parser_new(toks, 0)
+  let decl = parse_decl(p, a, b)
+  if p.failed {
+    let err = p.err
+    return Err([err])
+  }
+  Ok(decl)
+}
+
+// ---------------------------------------------------------------------------
+// JSON output. The text is gathered as string fragments (literals and short
+// strings, which cost no allocation to copy) and joined a few thousand at a
+// time into chunks; the chunks are joined once at the end. Name resolution
+// runs in the same walk and writes the `resolve` array as a second chunk list.
+// A node is written without its end column and closing `}`: whoever writes
+// what follows the node writes `E}` as part of that (`put_after`), which for
+// small columns is one literal from tables.lsr.
+#[id("e5f6a7b8c901")]
+value type Emit = {
+  frags: List<string>,
+  chunks: List<string>,
+  ref_frags: List<string>,
+  ref_chunks: List<string>,
+  ref_count: size,
+  // decimal spellings of 0, 1, 2, … as far as needed
+  digits: List<string>,
+  // the binders in scope, innermost last
+  scope_name: List<size>,
+  scope_line: List<i32>,
+  scope_col: List<i32>,
+  scope_end: List<i32>,
+}
+
+#[id("e5f6a7b8c90b")]
+fn emit_new() -> Emit {
+  Emit {frags: [], chunks: [], ref_frags: [], ref_chunks: [], ref_count: 0, digits: [], scope_name: [], scope_line: [], scope_col: [], scope_end: []}
+}
+
+#[id("e5f6a7b8c902")]
+fn flush(inout frags: List<string>, inout chunks: List<string>) {
+  if !frags.is_empty() {
+    chunks.push(frags.join(""))
+    frags = []
+  }
+}
+
+#[id("e5f6a7b8c903")]
+fn put(inout e: Emit, s: string) {
+  e.frags.push(s)
+  if e.frags.len() >= 8192 {
+    flush(e.frags, e.chunks)
+  }
+}
+
+#[id("e5f6a7b8c904")]
+fn put_ref(inout e: Emit, s: string) {
+  e.ref_frags.push(s)
+  if e.ref_frags.len() >= 8192 {
+    flush(e.ref_frags, e.ref_chunks)
+  }
+}
+
+#[id("e5f6a7b8c905")]
+fn digits_of(inout e: Emit, n: i32) -> string {
+  let k = size.try_from(n as i53).unwrap()
+  while e.digits.len() <= k {
+    let next = e.digits.len()
+    e.digits.push(next.to_string())
+  }
+  e.digits[k]
+}
+
+#[id("e5f6a7b8c90c")]
+fn put_num(inout e: Emit, n: i32) {
+  let s = digits_of(e, n)
+  put(e, s)
+}
+
+#[id("e5f6a7b8c90d")]
+fn put_ref_num(inout e: Emit, n: i32) {
+  let s = digits_of(e, n)
+  put_ref(e, s)
+}
+
+// After a lead ending in `"line":`, a node's line (its columns are left to
+// `put_after`).
+#[id("d1ee5827fbbb")]
+fn put_tail(inout e: Emit, a: Ast, i: size) {
+  put_num(e, a.line[i])
+}
+
+// The key of a column pair in the tables.lsr pair tables, or -1 outside them.
+#[id("d1ee5827fbc1")]
+fn col_key(col: i32, end_col: i32) -> i32 {
+  if col >= 0 && col < 256 && end_col >= col && end_col - col < 8 {
+    col * 8 + end_col - col
+  } else {
+    -1
+  }
+}
+
+// Node `i`'s ,"col":C,"end_col":E, the `}` closing it, and what follows it
+// (see `put_end`).
+#[id("d1ee5827fbc2")]
+fn put_after(inout e: Emit, a: Ast, i: size, follow: i32) {
+  let key = col_key(a.col[i], a.end_col[i])
+  if key >= 0 && follow < 4 {
+    put(e, node_end_frag(key * 4 + follow))
+    return
+  }
+  put_col(e, a.col[i])
+  put_end(e, a.end_col[i], follow)
+}
+
+// End column `n`, the `}` closing its node, and what follows the node:
+//   0 `},"line":`   1 `},"r":`   2 `},`   3 `}],"line":`   4 `},"a":`
+//   5 `},"b":`   6 `},"var":"`   7 `},"none":`   8 `},"field":"`   9 `}}`
+//   10 `},"resolve":[`
+#[id("d1ee5827fbbe")]
+fn put_end(inout e: Emit, n: i32, follow: i32) {
+  let s = match follow {
+    0 => end_line_frag(n),
+    1 => end_r_frag(n),
+    2 => end_sep_frag(n),
+    3 => end_items_frag(n),
+    4 => end_a_frag(n),
+    5 => end_b_frag(n),
+    6 => end_var_frag(n),
+    7 => end_none_frag(n),
+    8 => end_field_frag(n),
+    9 => end_part_frag(n),
+    _ => "",
+  }
+  if !s.is_empty() {
+    put(e, s)
+    return
+  }
+  put_num(e, n)
+  put(e, match follow {
+    0 => "},\"line\":",
+    1 => "},\"r\":",
+    2 => "},",
+    3 => "}],\"line\":",
+    4 => "},\"a\":",
+    5 => "},\"b\":",
+    6 => "},\"var\":\"",
+    7 => "},\"none\":",
+    8 => "},\"field\":\"",
+    9 => "}}",
+    _ => "},\"resolve\":[",
+  })
+}
+
+// Node `i`, then what follows it (see `put_after`).
+#[id("d1ee5827fbbf")]
+fn put_child(inout e: Emit, a: Ast, i: size, follow: i32) {
+  put_node(e, a, i)
+  put_after(e, a, i, follow)
+}
+
+// The literal for a one-letter name's ident lead (`ident`) or reference lead,
+// or "" for a longer name.
+#[id("d1ee5827fbc0")]
+fn one_letter(a: Ast, name: size, ident: bool) -> string {
+  let start = a.names.start[name]
+  if a.names.start[name + 1] != start + 1 {
+    return ""
+  }
+  let c = a.names.pool[start]
+  if ident {
+    ident_lead_frag(c)
+  } else {
+    ref_lead_frag(c)
+  }
+}
+
+// `,"col":N,"end_col":`
+#[id("d1ee5827fbbc")]
+fn put_col(inout e: Emit, n: i32) {
+  let s = col_frag(n)
+  if s.is_empty() {
+    put(e, ",\"col\":")
+    put_num(e, n)
+    put(e, ",\"end_col\":")
+  } else {
+    put(e, s)
+  }
+}
+
+#[id("d1ee5827fbbd")]
+fn put_ref_col(inout e: Emit, n: i32) {
+  let s = col_frag(n)
+  if s.is_empty() {
+    put_ref(e, ",\"col\":")
+    put_ref_num(e, n)
+    put_ref(e, ",\"end_col\":")
+  } else {
+    put_ref(e, s)
+  }
+}
+
+#[id("e5f6a7b8c906")]
+fn put_name(inout e: Emit, a: Ast, id: size) {
+  put(e, a.names.json[id])
+}
+
+// A number printed as `json.print` prints `Number {lexeme: n.to_string()}`.
+#[id("e5f6a7b8c907")]
+fn float_text(n: f64) -> string {
+  let mut out: List<u8> = []
+  json.print(Value.Number(Number {lexeme: n.to_string()}), out)
+  string.from_utf8(bytes.from_list(out)).unwrap()
+}
+
+#[id("e5f6a7b8c908")]
+fn binary_lead(op: size) -> string {
+  match op {
+    133 => "{\"k\":\"binary\",\"op\":\"||\",\"l\":",
+    132 => "{\"k\":\"binary\",\"op\":\"&&\",\"l\":",
+    128 => "{\"k\":\"binary\",\"op\":\"==\",\"l\":",
+    129 => "{\"k\":\"binary\",\"op\":\"!=\",\"l\":",
+    60 => "{\"k\":\"binary\",\"op\":\"<\",\"l\":",
+    130 => "{\"k\":\"binary\",\"op\":\"<=\",\"l\":",
+    62 => "{\"k\":\"binary\",\"op\":\">\",\"l\":",
+    131 => "{\"k\":\"binary\",\"op\":\">=\",\"l\":",
+    43 => "{\"k\":\"binary\",\"op\":\"+\",\"l\":",
+    45 => "{\"k\":\"binary\",\"op\":\"-\",\"l\":",
+    42 => "{\"k\":\"binary\",\"op\":\"*\",\"l\":",
+    47 => "{\"k\":\"binary\",\"op\":\"/\",\"l\":",
+    _ => "{\"k\":\"binary\",\"op\":\"%\",\"l\":",
+  }
+}
+
+#[id("e5f6a7b8c909")]
+fn child(a: Ast, i: size) -> size {
+  a.first[i] as size - 1
+}
+
+#[id("e5f6a7b8c90a")]
+fn sibling(a: Ast, i: size) -> size {
+  a.next[i] as size - 1
+}
+
+// The items of the chain starting at link `head`, then `],"line":`.
+#[id("4faa9d00e6c4")]
+fn put_items(inout e: Emit, a: Ast, head: u32) {
+  if head == 0 {
+    put(e, "],\"line\":")
+    return
+  }
+  let mut i = head as size - 1
+  while a.next[i] != 0 {
+    put_child(e, a, i, 2)
+    i = a.next[i] as size - 1
+  }
+  put_child(e, a, i, 3)
+}
+
+#[id("0986f299ad69")]
+fn put_reference(inout e: Emit, a: Ast, i: size) {
+  let name = a.val[i] as size
+  let lead = if e.ref_count > 0 {
+    one_letter(a, name, false)
+  } else {
+    ""
+  }
+  if lead.is_empty() {
+    if e.ref_count > 0 {
+      put_ref(e, ",{\"name\":\"")
+    } else {
+      put_ref(e, "{\"name\":\"")
+    }
+    put_ref(e, a.names.json[name])
+    put_ref(e, "\",\"line\":")
+  } else {
+    put_ref(e, lead)
+  }
+  e.ref_count += 1
+  put_ref_num(e, a.line[i])
+  let key = col_key(a.col[i], a.end_col[i])
+  let end_col = a.end_col[i]
+  let mut s = e.scope_name.len()
+  while s > 0 {
+    s -= 1
+    if e.scope_name[s] == name {
+      let to_line = e.scope_line[s]
+      let to_col = e.scope_col[s]
+      let to_end = e.scope_end[s]
+      if key >= 0 {
+        put_ref(e, ref_to_frag(key))
+      } else {
+        put_ref_col(e, a.col[i])
+        let lead = end_to_frag(end_col)
+        if lead.is_empty() {
+          put_ref_num(e, end_col)
+          put_ref(e, ",\"to\":{\"line\":")
+        } else {
+          put_ref(e, lead)
+        }
+      }
+      put_ref_num(e, to_line)
+      let to_key = col_key(to_col, to_end)
+      if to_key >= 0 {
+        put_ref(e, ref_close_frag(to_key))
+      } else {
+        put_ref_col(e, to_col)
+        let close = end_close_frag(to_end)
+        if close.is_empty() {
+          put_ref_num(e, to_end)
+          put_ref(e, "}}")
+        } else {
+          put_ref(e, close)
+        }
+      }
+      return
+    }
+  }
+  if key >= 0 {
+    put_ref(e, ref_free_frag(key))
+    return
+  }
+  put_ref_col(e, a.col[i])
+  let free = end_free_frag(end_col)
+  if free.is_empty() {
+    put_ref_num(e, end_col)
+    put_ref(e, ",\"to\":\"free\"}")
+  } else {
+    put_ref(e, free)
+  }
+}
+
+#[id("0986f299ad6a")]
+fn push_scope(inout e: Emit, name: size, line: i32, col: i32, end_col: i32) {
+  e.scope_name.push(name)
+  e.scope_line.push(line)
+  e.scope_col.push(col)
+  e.scope_end.push(end_col)
+}
+
+#[id("0986f299ad6b")]
+fn pop_scope(inout e: Emit) {
+  let _ = e.scope_name.pop()
+  let _ = e.scope_line.pop()
+  let _ = e.scope_col.pop()
+  let _ = e.scope_end.pop()
+}
+
+#[id("4942aab33ed3")]
+fn put_node(inout e: Emit, a: Ast, i: size) {
+  let k = a.kind[i]
+  if k == n_ident() {
+    let name = a.val[i] as size
+    let lead = one_letter(a, name, true)
+    if lead.is_empty() {
+      put(e, "{\"k\":\"ident\",\"name\":\"")
+      put_name(e, a, name)
+      put(e, "\",\"line\":")
+    } else {
+      put(e, lead)
+    }
+    put_tail(e, a, i)
+    put_reference(e, a, i)
+  } else if k == n_binary() {
+    put(e, binary_lead(a.val[i] as size))
+    let l = child(a, i)
+    put_child(e, a, l, 1)
+    put_child(e, a, sibling(a, l), 0)
+    put_tail(e, a, i)
+  } else if k == n_number() {
+    put(e, "{\"k\":\"number\",\"v\":")
+    put_name(e, a, a.val[i] as size)
+    put(e, ",\"line\":")
+    put_tail(e, a, i)
+  } else if k == n_float() {
+    put(e, "{\"k\":\"number\",\"v\":")
+    put(e, float_text(a.names.nums[a.val[i] as size]))
+    put(e, ",\"line\":")
+    put_tail(e, a, i)
+  } else if k == n_str() {
+    put(e, "{\"k\":\"str\",\"v\":\"")
+    put_name(e, a, a.val[i] as size)
+    put(e, "\",\"line\":")
+    put_tail(e, a, i)
+  } else if k == n_call() {
+    put(e, "{\"k\":\"call\",\"name\":\"")
+    put_name(e, a, a.val[i] as size)
+    put(e, "\",\"args\":[")
+    put_items(e, a, a.first[i])
+    put_tail(e, a, i)
+  } else if k == n_bool() {
+    if a.val[i] == 1 {
+      put(e, "{\"k\":\"bool\",\"v\":true,\"line\":")
+    } else {
+      put(e, "{\"k\":\"bool\",\"v\":false,\"line\":")
+    }
+    put_tail(e, a, i)
+  } else if k == n_none() {
+    put(e, "{\"k\":\"none\",\"line\":")
+    put_tail(e, a, i)
+  } else if k == n_some() {
+    put(e, "{\"k\":\"some\",\"e\":")
+    put_child(e, a, child(a, i), 0)
+    put_tail(e, a, i)
+  } else if k == n_list() {
+    put(e, "{\"k\":\"list\",\"items\":[")
+    put_items(e, a, a.first[i])
+    put_tail(e, a, i)
+  } else if k == n_member() {
+    put(e, "{\"k\":\"member\",\"obj\":")
+    put_child(e, a, child(a, i), 8)
+    put_name(e, a, a.val[i] as size)
+    put(e, "\",\"line\":")
+    put_tail(e, a, i)
+  } else if k == n_named() {
+    put(e, "{\"k\":\"named\",\"name\":\"")
+    put_name(e, a, a.val[i] as size)
+    put(e, "\",\"e\":")
+    put_child(e, a, child(a, i), 0)
+    put_tail(e, a, i)
+  } else if k == n_unary() {
+    if a.val[i] == 45 {
+      put(e, "{\"k\":\"unary\",\"op\":\"-\",\"e\":")
+    } else {
+      put(e, "{\"k\":\"unary\",\"op\":\"!\",\"e\":")
+    }
+    put_child(e, a, child(a, i), 0)
+    put_tail(e, a, i)
+  } else if k == n_ternary() {
+    let c = child(a, i)
+    let then = sibling(a, c)
+    put(e, "{\"k\":\"ternary\",\"c\":")
+    put_child(e, a, c, 4)
+    put_child(e, a, then, 5)
+    put_child(e, a, sibling(a, then), 0)
+    put_tail(e, a, i)
+  } else if k == n_match() {
+    let subject = child(a, i)
+    let some = sibling(a, subject)
+    let var = a.val[i] as size
+    put(e, "{\"k\":\"match\",\"subject\":")
+    put_child(e, a, subject, 6)
+    put_name(e, a, var)
+    put(e, "\",\"some\":")
+    push_scope(e, var, a.line[i], a.col[i], a.end_col[i])
+    put_child(e, a, some, 7)
+    pop_scope(e)
+    put_child(e, a, sibling(a, some), 0)
+    put_tail(e, a, i)
+  } else if k == n_arrow() {
+    put(e, "{\"k\":\"arrow\",\"params\":[")
+    let mut part = child(a, i)
+    let mut count: size = 0
+    while a.kind[part] == n_param() {
+      if count > 0 {
+        put(e, "\",\"")
+      } else {
+        put(e, "\"")
+      }
+      put_name(e, a, a.val[part] as size)
+      push_scope(e, a.val[part] as size, a.line[i], a.col[i], a.end_col[i])
+      count += 1
+      part = sibling(a, part)
+    }
+    if count > 0 {
+      put(e, "\"],\"body\":")
+    } else {
+      put(e, "],\"body\":")
+    }
+    put_node(e, a, part)
+    for c in 0..count {
+      pop_scope(e)
+    }
+    put_after(e, a, part, 0)
+    put_tail(e, a, i)
+  } else {
+    put(e, "{\"k\":\"template\",\"parts\":[")
+    let head = a.first[i]
+    let mut link = head
+    while link != 0 {
+      let part = link as size - 1
+      if a.kind[part] == n_text() {
+        if link == head {
+          put(e, "{\"text\":\"")
+        } else {
+          put(e, ",{\"text\":\"")
+        }
+        put_name(e, a, a.val[part] as size)
+        put(e, "\"}")
+      } else {
+        if link == head {
+          put(e, "{\"expr\":")
+        } else {
+          put(e, ",{\"expr\":")
+        }
+        put_child(e, a, part, 9)
+      }
+      link = a.next[part]
+    }
+    put(e, "],\"line\":")
+    put_tail(e, a, i)
+  }
+}
+
+#[id("5229b9e8977f")]
+fn put_type(inout e: Emit, a: Ast, ty: Type) {
+  match ty {
+    Type.Named(name) => {
+      put(e, "\"")
+      put_name(e, a, name)
+      put(e, "\"")
+    },
+    Type.Opt(inner) => {
+      put(e, "{\"option\":")
+      put_type(e, a, inner)
+      put(e, "}")
+    },
+    Type.ListOf(inner) => {
+      put(e, "{\"list\":")
+      put_type(e, a, inner)
+      put(e, "}")
+    },
+    Type.Enum(cases) => {
+      put(e, "{\"enum\":[")
+      let mut first = true
+      for c in cases {
+        if !first {
+          put(e, ",")
+        }
+        first = false
+        put(e, "\"")
+        put_name(e, a, c)
+        put(e, "\"")
+      }
+      put(e, "]}")
+    },
+  }
+}
+
+// The dump of a declaration up to its body: `{"fn":…,"body":`.
+#[id("3294a3348391")]
+fn decl_open(inout e: Emit, a: Ast, decl: FnDecl) {
+  put(e, "{\"fn\":\"")
+  put_name(e, a, decl.name)
+  put(e, "\",\"params\":[")
+  let mut first = true
+  for param in decl.params {
+    if !first {
+      put(e, ",")
+    }
+    first = false
+    put(e, "{\"name\":\"")
+    put_name(e, a, param.name)
+    put(e, "\",\"type\":")
+    put_type(e, a, param.ty)
+    put(e, ",\"line\":")
+    put(e, param.line.to_string())
+    put(e, ",\"col\":")
+    put(e, param.col.to_string())
+    put(e, ",\"end_col\":")
+    put(e, param.end_col.to_string())
+    put(e, "}")
+    push_scope(e, param.name, i32.try_from(param.line).unwrap(), i32.try_from(param.col).unwrap(), i32.try_from(param.end_col).unwrap())
+  }
+  put(e, "],\"ret\":")
+  put_type(e, a, decl.ret)
+  put(e, ",\"body\":")
+}
+
+// The rest of the dump after the body: the `resolve` array. Everything is
+// then in `e.chunks`.
+#[id("3294a3348392")]
+fn decl_close(inout e: Emit, a: Ast, body: size) {
+  put_after(e, a, body, 10)
+  if !e.ref_chunks.is_empty() {
+    flush(e.frags, e.chunks)
+    // Moved, not copied: popped into `reversed`, then popped back in order.
+    let mut reversed: List<string> = []
+    while !e.ref_chunks.is_empty() {
+      reversed.push(e.ref_chunks.pop().unwrap())
+    }
+    while !reversed.is_empty() {
+      e.chunks.push(reversed.pop().unwrap())
+    }
+  }
+  let mut i: size = 0
+  while i < e.ref_frags.len() {
+    let f = e.ref_frags[i]
+    put(e, f)
+    i += 1
+  }
+  put(e, "]}")
+  flush(e.frags, e.chunks)
+}
+
+#[id("784595926387")]
+fn syntax_error_value(error: SyntaxError) -> Value {
+  Value.Object([("error", Value.String(error.id)), ("message", Value.String(error.message)), ("line", json_int(error.line)), ("col", json_int(error.col))])
+}
+
+// The dump of `src`, as chunks to concatenate.
+#[id("c1c4cbf5cf32")]
+pub fn dump_chunks(src: string) -> List<string> ! {alloc, trap} {
+  let b = src.bytes().to_list()
+  let mut a = ast_new()
+  let parsed: Result<FnDecl, List<SyntaxError>> = parse_fn(b, a)
+  match parsed {
+    Ok(decl) => {
+      let mut e = emit_new()
+      decl_open(e, a, decl)
+      put_node(e, a, decl.body)
+      decl_close(e, a, decl.body)
+      let chunks = e.chunks
+      chunks
+    },
+    Err(errors) => [errors_text(errors)],
+  }
+}
+
+#[id("c1c4cbf5cf33")]
+fn errors_text(errors: List<SyntaxError>) -> string {
+  let mut lines: List<string> = []
+  for error in errors {
+    lines.push(json_text(syntax_error_value(error)))
+  }
+  lines.join("\n")
+}
+
+#[id("c1c4cbf5cf31")]
+pub fn dump(src: string) -> string ! {alloc, trap} {
+  dump_chunks(src).join("")
+}

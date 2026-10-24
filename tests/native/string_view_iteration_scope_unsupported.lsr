@@ -1,0 +1,8 @@
+// Native: E_UNSUPPORTED a view outliving its block or iteration backing
+// Pilot: passed
+test "view outlives its loop-local owner" {
+  let mut v = b"".view()
+  for i in 0..2 { let s = "abcdefgh".concat("ijklmnop")
+    v = s.view() }
+  assert v[0] == 97 as u8
+}

@@ -11,8 +11,15 @@ def bitwise (k : IntKind) (op : Nat → Nat → Nat) (x y : Int) : Int :=
 -- @ref LLP 0001.002#6-numeric-semantics — exact math followed by range checking
 -- Int.tdiv/tmod give truncation toward zero and the dividend's remainder sign.
 def binary (op : BinOp) (a b : Value) : Except Outcome Value := do
-  if op == .eq then return .bool (compareValue a b == .eq)
-  if op == .ne then return .bool (compareValue a b != .eq)
+  if op == .eq then return .bool (equalValue a b)
+  if op == .ne then return .bool (!equalValue a b)
+  if let .f64 x := a then
+    if let .f64 y := b then
+      if op == .lt then return .bool (Binary64.lt x y)
+      if op == .le then return .bool (Binary64.lt x y || Binary64.eq x y)
+      if op == .gt then return .bool (Binary64.lt y x)
+      if op == .ge then return .bool (Binary64.lt y x || Binary64.eq x y)
+      return .f64 (Binary64.arithmetic op x y)
   if op == .lt then return .bool (compareValue a b == .lt)
   if op == .le then return .bool (compareValue a b != .gt)
   if op == .gt then return .bool (compareValue a b == .gt)
@@ -54,6 +61,37 @@ def splitText (bs sep : List Nat) : List Value :=
 
 def primitive (name : String) (vs : List Value) : Except Outcome Value := do
   match name, vs with
+  | "int.try_from", [.int k _, .f64 b] =>
+    if Binary64.isNaN b || Binary64.isInfinite b then return none
+    let (n, d) := Binary64.ratio b
+    if n % d != 0 then return none
+    let v : Int := if Binary64.negative b then -(n / d : Nat) else n / d
+    match checked k v with
+    | .ok v => return some v
+    | .error _ => return none
+  | "float.is_nan", [.f64 b] => return .bool (Binary64.isNaN b)
+  | "float.to_string", [.f64 b] => return .str (utf8 (Binary64.format b))
+  | "number.from_i53", [.int _ n, .int _ family] => return .record family.toNat [("lexeme", .str (utf8 (toString n)))]
+  | "number.to_f64", [.record _ [("lexeme", .str text)]] =>
+    if text.length > 10000 then throw (.unknown "decimal input budget exhausted")
+    match Binary64.parse (String.fromUTF8! (byteArray text)) with
+    | .some b => return .f64 b
+    | .none => throw (.trap .typeMismatch)
+  | "number.to_i53", [.record _ [("lexeme", .str text)]] =>
+    -- Pilot's fallible integer API returns Err for invalid grammar; to_f64 traps.
+    if text.length > 10000 then throw (.unknown "decimal input budget exhausted")
+    let error := err (.variant "JsonError" 3 "JsonError.NumberOutOfRange" [])
+    match Binary64.decimal (String.fromUTF8! (byteArray text)) with
+    | .none => return error
+    | .some (minus, n, e) =>
+      if n == 0 then return ok (.int .i53 0)
+      if e > 16 || e < -10000 then return error
+      let (n, d) := if e ≥ 0 then (n * 10^e.toNat, 1) else (n, 10^(-e).toNat)
+      if n % d != 0 then return error
+      let v : Int := if minus then -(n / d : Nat) else n / d
+      match checked .i53 v with
+      | .ok v => return ok v
+      | .error _ => return error
   | "list.empty", [] => return .list []
   | "clone", [v] => return v
   | "list.len", [.list xs] => return .int .size xs.length
@@ -67,6 +105,9 @@ def primitive (name : String) (vs : List Value) : Except Outcome Value := do
       | .str bs => pure bs
       | _ => throw (.invalid "join requires modeled Display")
     return .str (List.flatten (pieces.intersperse sep))
+  -- @ref LLP 0007#string-byte-views-and-substrings--2026-10-23 — Pilot retains immutable payloads across binding replacement.
+  | "string.view", [.str bs] | "bytes.view", [.bytes bs] =>
+    return .list (bs.map (fun b => .int .u8 (Int.ofNat b)))
   | "string.bytes", [.str bs] => return .bytes bs
   | "string.is_empty", [.str bs] => return .bool bs.isEmpty
   | "string.concat", [.str a, .str b] => return .str (a ++ b)

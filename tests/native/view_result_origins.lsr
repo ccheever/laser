@@ -1,0 +1,59 @@
+// Pilot: passed
+fn head(s: string, sep: string) -> []u8 @s { s.view() }
+fn second(sep: string, s: string) -> []u8 @s { s.view() }
+fn with_view(s: string, sep: []u8) -> []u8 @s { s.view() }
+fn with_list(s: string, sep: List<u8>) -> []u8 @s { s.view() }
+value type Text = { text: string }
+fn with_record(s: string, sep: Text) -> []u8 @s { s.view() }
+fn bytes_head(s: bytes, sep: string) -> []u8 @s { s.view() }
+fn from_view(s: []u8, sep: string) -> []u8 @s { s }
+fn from_inout(inout s: string, sep: string) -> []u8 @s { s.view() }
+fn other_inout(s: string, inout xs: List<u8>) -> []u8 @s { xs.push(44 as u8)
+  s.view() }
+fn contracted(s: string, sep: string) -> []u8 @s
+  requires s.byte_len() > 0
+  ensures result.len() == s.byte_len() { s.view() }
+impl Text {
+  fn head(self, sep: string) -> []u8 @self { self.text.view() }
+  fn other(self, s: string) -> []u8 @s { s.view() }
+}
+test "two reference parameters" {
+  let s = "abc"
+  let v = head(s, ",")
+  assert v[0] == 97 as u8
+}
+test "only the declared origin limits a returned view" {
+  let s = "abc"
+  let mut v = b"".view()
+  { let sep = "x".concat("y")
+    v = second(sep, s) }
+  assert v[0] == 97 as u8
+}
+test "view list and record inputs do not confuse return lifetime" {
+  let s = "abc"
+  let sep = b",".view()
+  let v1 = with_view(s, sep)
+  assert v1[0] == 97 as u8
+  let v2 = with_list(s, [44 as u8])
+  assert v2[1] == 98 as u8
+  let text = Text { text: "," }
+  let v3 = with_record(s, text)
+  assert v3[2] == 99 as u8
+  let v4 = text.head(s)
+  assert v4[0] == 44 as u8
+  let v5 = text.other(s)
+  assert v5[0] == 97 as u8
+  let v6 = contracted(s, ",")
+  assert v6[0] == 97 as u8
+}
+test "bytes view and inout origins carry explicit lifetimes" {
+  let b = "abc".bytes()
+  let v = bytes_head(b, ",")
+  let v7 = from_view(v, ",")
+  assert v7[0] == 97 as u8
+  let s = "abc"
+  let mut xs: List<u8> = []
+  let v8 = other_inout(s, xs)
+  assert v8[1] == 98 as u8
+  assert xs == [44 as u8]
+}

@@ -11,6 +11,7 @@ inductive IntKind where
 
 inductive Literal where
   | int (kind : IntKind) (value : Int)
+  | f64 (text : String)
   | bool (value : Bool)
   | str (utf8 : List Nat)
   | bytes (value : List Nat)
@@ -41,12 +42,18 @@ inductive Expr where
   -- @ref LLP 0001.002#42-composite-types — evaluate fields in source order, store in declared order
   | record (family : Nat) (layout : List String) (fields : List (String × Expr))
   | field (base : Expr) (name : String)
+  | old (id : Nat)
+  | nominal (family selfId : Nat) (predicate : Option Expr) (attempt : Bool) (value : Expr)
+  | resource (family closeId : Nat) (layout : List String) (fields : List (String × Expr))
+  | close (value : Expr)
+  | cleanup (ids : List Nat) (items : List Expr)
   | call (id : Nat) (args : List Expr)
   | builtin (name : String) (args : List Expr)
   | index (base index : Expr)
   | neg (value : Expr)
   | not (value : Expr)
   | binary (op : BinOp) (left right : Expr)
+  | toFloat (value : Expr)
   | cast (kind : IntKind) (value : Expr)
   | range (lo hi : Expr) (inclusive : Bool)
   | block (items : List Expr)
@@ -74,6 +81,10 @@ structure Function where
   /-- Parameter identity, inout mode, and whether a default argument is borrowed. -/
   params : List (Nat × Bool × Bool)
   body : Expr
+  requires : List Expr := []
+  olds : List (Nat × Expr) := []
+  resultId : Nat := 0
+  ensures : List Expr := []
   deriving Repr, Inhabited
 
 structure Test where

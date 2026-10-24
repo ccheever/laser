@@ -2,10 +2,23 @@
 use super::*;
 
 /// Count test closures affected by each observed extraction refusal. Reasons may
-/// overlap, and a declaration shared by many tests counts once in each closure.
+/// overlap, including refused/outside counts for a closure with both reasons;
+/// a declaration shared by many tests counts once in each closure.
 /// Probe every expression/statement so an early unsupported sibling cannot hide
 /// a later one. The normal fail-closed emitter remains the authority to execute.
+pub(crate) struct Inventory {
+    pub tests: usize,
+    pub embedded: usize,
+    pub refused: usize,
+    pub outside: usize,
+    pub reasons: BTreeMap<String, usize>,
+}
+#[cfg(test)]
 pub(crate) fn refusal_counts(files: &[File], tables: &Tables) -> (usize, BTreeMap<String, usize>) {
+    let scan = inventory(files, tables);
+    (scan.tests, scan.reasons)
+}
+pub(crate) fn inventory(files: &[File], tables: &Tables) -> Inventory {
     let mut functions = BTreeMap::new();
     let mut tests = Vec::new();
     for file in files {
@@ -21,9 +34,21 @@ pub(crate) fn refusal_counts(files: &[File], tables: &Tables) -> (usize, BTreeMa
             }
         }
     }
+    for item in core::functions(files) {
+        if let Some(Res::Def(d)) = tables.res(item.id) {
+            functions.insert(d, item);
+        }
+    }
     let mut counts = BTreeMap::new();
-    for test in &tests {
+    let (mut embedded, mut refused, mut outside) = (0, 0, 0);
+    let roots = if tests.is_empty() {
+        core::functions(files)
+    } else {
+        tests.clone()
+    };
+    for test in &roots {
         let mut e = Emitter {
+            files,
             tables,
             pending: BTreeSet::new(),
             shallow: false,
@@ -87,10 +112,37 @@ pub(crate) fn refusal_counts(files: &[File], tables: &Tables) -> (usize, BTreeMa
                     reasons.insert(r.message);
                 }
             }
+            while let Some(d) = e.pending.pop_first() {
+                if !seen.insert(d) {
+                    continue;
+                }
+                if let Some(item) = functions.get(&d) {
+                    items.push(*item);
+                } else {
+                    reasons.insert("reachable user method or generated body".into());
+                }
+            }
+        }
+        if reasons.iter().any(|r| r.starts_with("outside semantics:")) {
+            outside += 1;
+        }
+        if reasons.iter().any(|r| !r.starts_with("outside semantics:")) {
+            refused += 1;
+        }
+        if reasons.is_empty() {
+            if !tests.is_empty() {
+                embedded += 1;
+            }
         }
         for reason in reasons {
             *counts.entry(reason).or_insert(0) += 1;
         }
     }
-    (tests.len(), counts)
+    Inventory {
+        tests: tests.len(),
+        embedded,
+        refused,
+        outside,
+        reasons: counts,
+    }
 }
