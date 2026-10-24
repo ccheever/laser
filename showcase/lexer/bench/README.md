@@ -36,10 +36,86 @@ cargo test --manifest-path showcase/lexer/common/Cargo.toml --release corpus_agg
 
 [inferred] `corpus_aggregate` is a one-time phase-1 validation, not a tuning
 loop. Do not use it to guide arm (b) or S1/S4 changes; the split exists to
-reserve independent evaluation inputs. No benchmark driver or projection is
-implemented in this phase.
+reserve independent evaluation inputs. Phase 2 adds the shared projection, arm (a), and the drivers below.
 
 [observed] Laser's `ref-check` walks ignored files rather than only tracked
 files, and skips directories named `raw/` (frozen copies of inputs). The
 corpus is written there because exact2's embedded LLP references belong to
 exact2, not Laser.
+
+
+## Phase 2 drivers
+
+[observed] Build arm (a) and check all 32 goldens through the shared projection:
+
+```sh
+cargo build --release --manifest-path showcase/lexer/arm-a/Cargo.toml
+cargo test --release --manifest-path showcase/lexer/arm-a/Cargo.toml -- --nocapture
+cargo test --release --manifest-path showcase/lexer/common/Cargo.toml -- --nocapture
+node --test showcase/lexer/bench/driver.test.mjs
+```
+
+[observed] Every arm's binary supports `--project FILE`, `--spans FILE`, and
+`--bench FILE --iters N [--warmup W]`. Warmup defaults to 5; N must be
+positive and W may be zero. The benchmark JSON has exactly the fields in the
+phase-2 harness API, with no extra fields. `ns_median` averages the two middle
+samples for even N; `ns_p90` is nearest-rank (ceil(0.9*N)). All buffer setup,
+input validation, warmup, sample storage, sorting and output are outside the
+measured call. Per-call clock/black-box overhead remains in the measurement.
+
+[observed] `--spans` begins `ntok N nref R consumed B`, followed by numeric
+`kind start end line col` or `ref id line col` records. On refusal it prints
+`ntok 0` and only refusals: token-buffer contents are unspecified under the
+contract. This avoids treating discarded tokens as arm differences.
+
+```sh
+node showcase/lexer/bench/same-spans.mjs /path/arm-a /path/arm-b /path/arm-c
+node showcase/lexer/bench/same-spans.mjs /path/arm-a /path/arm-b --split heldout
+node showcase/lexer/bench/compare-ladder.mjs /path/arm-a /path/ladder-rust
+```
+
+[observed] `same-spans.mjs` defaults to `raw/dev` beside the script; `--corpus
+RAW_DIR` selects a copied corpus. Only `--split heldout` visits held-out
+files. It compares each arm's stdout byte for byte and reports every differing
+file and every failed arm. `compare-ladder.mjs` is dev-only (optional third
+argument: copied raw directory). It derives span codes and offsets from the
+ladder binary's own JSONL and source bytes, compares all records/positions and
+consumed counts, then compares `--project` with that JSONL byte for byte.
+
+[observed] The existing ladder manifest does not declare a standalone
+workspace. Its unchanged source can be compiled for this comparison without
+modifying it:
+
+```sh
+mkdir -p /tmp/lexer-ladder
+rustc --edition=2021 -O --crate-name exact_lexer --crate-type rlib ladder/02-lexer/rust/src/lib.rs --out-dir /tmp/lexer-ladder
+rustc --edition=2021 -O ladder/02-lexer/rust/src/main.rs --extern exact_lexer=/tmp/lexer-ladder/libexact_lexer.rlib -o /tmp/lexer-ladder/exact_lexer
+```
+
+[observed] The timing driver accepts binary and input paths independently of
+this repository. Copy the script, compiled binaries and desired inputs to
+the benchmark machine, then run for example:
+
+```sh
+node run.mjs /path/arm-a /path/arm-b --input /path/dev.cat --rounds 9 --iters 100 --warmup 5 --out results.jsonl
+```
+
+[observed] Repeat `--input FILE` for more inputs; `--arm BIN` is also accepted.
+Every round visits every input and every arm, rotating arm order by the round
+index. Before each invocation it records UTC time, `uptime` and OS load
+averages (falling back to OS uptime if the command is absent). Harness rows
+are written immediately both to stdout and `--out` (default:
+`./bench-results.jsonl`); the summary table and progress go to stderr.
+Driver-added JSON fields are `round` (1-based), `binary`, `input`,
+`timestamp_utc`, `uptime`, and `load_avg`. Failed runs have those context
+fields plus `error`; later runs still execute, and the driver exits nonzero.
+
+[observed] Summary rows group by binary and input. Time is the median of the
+per-round `ns_median`; MB/s uses decimal megabytes of `bytes_consumed` per
+second (`bytes_consumed * 1000 / ns`). `time/a` is time divided by arm (a)'s
+time, so smaller is faster; it is `n/a` without a unique arm named `a` for
+that input. Inconsistent consumed/token/refusal counts across rounds are
+reported as failures. The driver reads only the explicitly named inputs.
+
+[inferred] Smoke timings from the lane machine are unofficial. The
+orchestrator's quiet benchmark machine supplies the performance evidence.
