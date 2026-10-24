@@ -13,6 +13,7 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 DEV = HERE.parent / 'bench/raw/dev-accepted.cat'
+LADDER = HERE.parents[2] / 'ladder/02-lexer/bench/input.exact'
 RUSTFLAGS = '-C target-cpu=native'
 ABLATIONS = ('no-output', 'no-state', 'classify-only', 'no-ident-output', 'ablate-')
 
@@ -23,7 +24,7 @@ def bench(binary, variant, iters, log, file=DEV, warmup=30):
     result = json.loads(subprocess.check_output([str(binary), '--bench', str(file), '--iters', str(iters), '--warmup', str(warmup)]))
     if file == DEV and (result['refusals'] or result['bytes_consumed'] != result['bytes']):
         raise RuntimeError(f'accepted corpus must finish without refusal: {result}')
-    row = dict(utc=stamp(), load=list(os.getloadavg()), variant=variant,
+    row = dict(utc=stamp(), load=list(os.getloadavg()), variant=variant, input=str(file),
                rustflags=RUSTFLAGS, input_sha256=hashlib.sha256(file.read_bytes()).hexdigest(),
                binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(), **result)
     with log.open('a') as out:
@@ -107,10 +108,12 @@ classify-only = []
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('mode', choices=['tune', 'profile', 'compare', 'per-file'])
+    p.add_argument('mode', choices=['tune', 'profile', 'compare', 'per-file', 'matrix'])
     p.add_argument('--arm-a', type=Path, default=HERE.parent / 'arm-a')
     p.add_argument('--iters', type=int, default=301)
     p.add_argument('--rounds', type=int, default=3)
+    p.add_argument('--file-iters', type=int, default=51)
+    p.add_argument('--binaries', help='use preserved name=path binaries instead of building')
     p.add_argument('--variants', default='base=,scalar=scalar,wide=wide-lines,short=short-scalar')
     p.add_argument('--log', type=Path, default=HERE / 'raw/measurements.jsonl')
     args = p.parse_args()
@@ -125,12 +128,14 @@ def main():
     with tempfile.TemporaryDirectory(prefix='sc-armb-') as tmp:
         tmp = Path(tmp)
         bins = []
-        if args.mode in ('tune', 'per-file'):
+        if args.mode in ('tune', 'per-file', 'matrix'):
             expected = None
-            for spec in args.variants.split(','):
+            for spec in (args.binaries or args.variants).split(','):
                 name, features = spec.split('=', 1)
-                binary = tmp / name
-                build_b(features.replace('+', ','), binary, defaults=False)
+                preserved = args.binaries or features.startswith('@')
+                binary = Path(features.lstrip('@')).resolve() if preserved else tmp / name
+                if not preserved:
+                    build_b(features.replace('+', ','), binary, defaults=False)
                 bins.append((name, binary))
                 if not any(a in features for a in ABLATIONS):
                     spans = subprocess.check_output([str(binary), '--spans', str(DEV)])
@@ -163,8 +168,12 @@ def main():
                 raise SystemExit(1)
         for r in range(args.rounds):
             for name, binary in bins if r % 2 == 0 else reversed(bins):
-                if args.mode == 'per-file':
-                    rows = [bench(binary, name, args.iters, args.log, file, 5)
+                if args.mode in ('per-file', 'matrix'):
+                    if args.mode == 'matrix':
+                        bench(binary, name, args.iters, args.log)
+                        row = bench(binary, name, args.iters, args.log, LADDER)
+                        print(json.dumps(dict(shape='ladder', **row)), flush=True)
+                    rows = [bench(binary, name, args.file_iters if args.mode == "matrix" else args.iters, args.log, file, 5)
                             for file in sorted((HERE.parent / 'bench/raw/dev').iterdir()) if file.is_file()]
                     print(json.dumps(dict(utc=stamp(), variant=name, round=r, files=len(rows),
                                           refused_files=sum(x['refusals'] > 0 for x in rows),
