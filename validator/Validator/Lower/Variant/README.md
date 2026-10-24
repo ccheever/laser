@@ -15,9 +15,11 @@ that placement; there are no extra constant-value input assumptions. Sources:
 `StepContract.lean`, `StepPool.lean`, `LayerLiteral.lean`.
 
 [observed] The bound is `112*(a.n+2)+43` machine instructions. `LegalRun` proves
-alignment, SP preservation, and a PC inside the **604-byte executable region** or
-at the return address at every prefix through return. It excludes the literal
-pool from executable PCs. `MemorySafeRunWith` records every actual data access
+SP preservation at every prefix through return, an aligned PC inside the
+**604-byte executable region** and unequal to `ret` before the final step,
+and an aligned PC equal to `ret` at the final step. `Entry.returnOutside`
+discharges first arrival. Both headline theorems explicitly preserve x30.
+`LegalRun` excludes the literal pool from executable PCs. `MemorySafeRunWith` records every actual data access
 and allows reads only in source/padding or the **32 literal bytes**, and writes
 only in the output record. Whole-state `view` equality includes all fragment
 registers and the entire memory function. Sources: `StepTheorem.lean`,
@@ -186,3 +188,30 @@ external dependency, tracker, or LLP was added. The repository gate only inspect
 tracked files; the orchestrator must rerun it after adding the new files.
 
 [observed] End: **2026-10-24T19:50:48Z**, read using `date -u`; whole lane elapsed **19m06s**. Final forbidden-construct, new-file whitespace, changed-path, and result-log assertions passed. The full repository gate passed in 3.55 s; staging remains for the orchestrator.
+
+[observed] Review fix round 1 removes the unused `Entry.codeSource` assumption
+from both paths; image/output separation remains. The variant's private ABI may
+write **x1, x5–x12; v0–v15, v24; NZCV; and the 16-byte output record**. v8–v15
+are constant vectors. x1/x9 return cursor/flag; x0, x2–x4, SP and x30 are
+preserved. This image does not write x24. The shared adapter declares v7 only
+for this image and x24 only for the first image; its `BLR` separately clobbers
+x30. See [the shared ABI and trusted-base notes](../README.md) and sources
+`../../../lower/ident_step2.s`, `../../../lower/run_image.c`, `StepMachine.lean`,
+and `StepTheorem.lean`.
+
+[observed] The exact strengthened headline statements in namespace
+`Validator.Lower.Variant` are (`StepTheorem.lean`):
+
+```lean
+theorem encoded_refines_fragment (a : Showcase.Spec.Args) (base ret : Addr) (s : Arm64.State)
+    (h : Entry a base ret s) :
+    ∃ k u t, k ≤ stepBound a ∧ Arm64.run k s = some u ∧ u.pc = ret ∧
+      Showcase.exec (a.n+2) Showcase.IdentStep2.program (view s) = some t ∧
+      view u = t ∧ u.sp = s.sp ∧ u.x 30 = s.x 30 ∧ LegalRun base ret s k ∧ MemorySafeRunWith a (literalRegion base) s k u
+
+theorem encoded_refines_spec (a : Showcase.Spec.Args) (base ret : Addr) (s : Arm64.State)
+    (h : Entry a base ret s) :
+    ∃ k u, k ≤ stepBound a ∧ Arm64.run k s = some u ∧ u.pc = ret ∧
+      observe u = Showcase.Spec.step s.mem a ∧
+      Showcase.IdentStep2.run2 s.mem a = some (observe u) ∧ u.sp = s.sp ∧ u.x 30 = s.x 30 ∧ LegalRun base ret s k ∧ MemorySafeRunWith a (literalRegion base) s k u
+```

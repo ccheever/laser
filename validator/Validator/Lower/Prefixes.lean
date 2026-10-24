@@ -61,23 +61,26 @@ theorem at_location (base : Addr) (i : Arm64.Instr) (s : Arm64.State)
 
 def LegalRun (base ret : Addr) (s : Arm64.State) (n : Nat) : Prop :=
   ∀ k, k ≤ n → ∀ t, Arm64.run k s = some t →
-    t.pc.toNat % 4 = 0 ∧ ((imageRegion base).Contains t.pc ∨ t.pc = ret) ∧ t.sp = s.sp
+    (k < n → t.pc.toNat % 4 = 0 ∧ (imageRegion base).Contains t.pc ∧ t.pc ≠ ret) ∧
+    (k = n → t.pc = ret ∧ t.pc.toNat % 4 = 0) ∧ t.sp = s.sp
 
 theorem legal_of_path (base ret : Addr) (out : Region) (xs : List Arm64.Instr) (s : Arm64.State)
     (ha : base.toNat % 4 = 0) (hr : ret.toNat % 4 = 0) (hn : (imageRegion base).NoWrap)
+    (hout : ¬ (imageRegion base).Contains ret)
     (hf : Fetches xs s) (hp : FramedPath base out xs s) (he : (execList xs s).pc = ret) :
     LegalRun base ret s xs.length := by
   intro k hk t ht
   have hs := prefix_sp base out xs s hf hp k hk t ht
-  by_cases hlt : k < xs.length
-  · obtain ⟨i,hi⟩ := prefix_at base out xs s hf hp k hlt t ht
+  refine ⟨?_,?_,hs⟩
+  · intro hlt
+    obtain ⟨i,hi⟩ := prefix_at base out xs s hf hp k hlt t ht
     have hl := at_location base i t ha hn hi
-    exact ⟨hl.1,Or.inl hl.2,hs⟩
-  · have hk' : k = xs.length := by omega
+    exact ⟨hl.1,hl.2,fun heq => hout (heq ▸ hl.2)⟩
+  · intro hlast
     subst k
     have ht' : t = execList xs s := Option.some.inj (ht.symm.trans (run_of_fetches xs s hf))
     have htpc : t.pc = ret := by rw [ht',he]
-    exact ⟨by rw [htpc]; exact hr,Or.inr htpc,hs⟩
+    exact ⟨htpc,by rw [htpc]; exact hr⟩
 
 #print axioms prefix_at
 #print axioms prefix_sp

@@ -18,7 +18,7 @@ theorem encoded_refines_fragment (a : Showcase.Spec.Args) (base ret : Addr) (s :
     (h : Entry a base ret s) :
     ∃ k u t, k ≤ stepBound a ∧ Arm64.run k s = some u ∧ u.pc = ret ∧
       Showcase.exec (a.n+2) Showcase.IdentStep.program (view s) = some t ∧
-      view u = t ∧ u.sp = s.sp ∧ LegalRun base ret s k ∧ MemorySafeRun a s k u := by
+      view u = t ∧ u.sp = s.sp ∧ u.x 30 = s.x 30 ∧ LegalRun base ret s k ∧ MemorySafeRun a s k u := by
   have ha := fragment_arbitrary s.mem a (view s) h.data rfl h.src h.cursor h.out h.line h.lineStart
   cases he : Showcase.exec (a.n+2) Showcase.IdentStep.program (view s) with
   | none => simp [he] at ha
@@ -41,14 +41,19 @@ theorem encoded_refines_fragment (a : Showcase.Spec.Args) (base ret : Addr) (s :
       exact ⟨hframe,hreturn⟩
     have hfetch := framed_fetches a base h.codeNoWrap h.codeOutput _ s h.placed hf
     refine ⟨(xs++[Arm64.Instr.branchReg 30 true]).length,execList (xs++[Arm64.Instr.branchReg 30 true]) s,t,?_,
-      run_of_fetches _ _ hfetch,?_,rfl,?_,?_,?_,?_⟩
+      run_of_fetches _ _ hfetch,?_,rfl,?_,?_,?_,?_,?_⟩
     · simp only [List.length_append,List.length_cons,List.length_nil,stepBound]
       omega
     · simp only [execList_append,execList_cons,execList_nil,exec_ret]
       exact hret
     · simpa only [execList_append,execList_cons,execList_nil,exec_ret,view_pc] using hv
     · exact (path_keeps base (outputRegion a) _ s hf).1
-    · apply legal_of_path base ret (outputRegion a) _ s h.codeAligned h.returnAligned h.codeNoWrap hfetch hf
+    · exact (path_keeps base (outputRegion a) _ s hf).2
+    · have hout := h.returnOutside
+      have hnot : ¬ (imageRegion base).Contains ret := by
+        change ¬ (base.toNat ≤ ret.toNat ∧ ret.toNat < base.toNat + 4*IdentImage.words.length)
+        omega
+      apply legal_of_path base ret (outputRegion a) _ s h.codeAligned h.returnAligned h.codeNoWrap hnot hfetch hf
       simp only [execList_append,execList_cons,execList_nil,exec_ret]
       exact hret
     · apply safe_runTrace a _ s hfetch
@@ -59,15 +64,15 @@ theorem encoded_refines_spec (a : Showcase.Spec.Args) (base ret : Addr) (s : Arm
     (h : Entry a base ret s) :
     ∃ k u, k ≤ stepBound a ∧ Arm64.run k s = some u ∧ u.pc = ret ∧
       observe u = Showcase.Spec.step s.mem a ∧
-      Showcase.IdentStep.run s.mem a = some (observe u) ∧ u.sp = s.sp ∧ LegalRun base ret s k ∧ MemorySafeRun a s k u := by
-  obtain ⟨k,u,t,hk,hr,hpc,he,hv,hsp,hlegal,hsafe⟩ := encoded_refines_fragment a base ret s h
+      Showcase.IdentStep.run s.mem a = some (observe u) ∧ u.sp = s.sp ∧ u.x 30 = s.x 30 ∧ LegalRun base ret s k ∧ MemorySafeRun a s k u := by
+  obtain ⟨k,u,t,hk,hr,hpc,he,hv,hsp,hlr,hlegal,hsafe⟩ := encoded_refines_fragment a base ret s h
   have ha := fragment_arbitrary s.mem a (view s) h.data rfl h.src h.cursor h.out h.line h.lineStart
   rw [he] at ha
   have ho : observe u = Showcase.Spec.step s.mem a := by
     change Showcase.IdentStep.observe (view u) = _
     rw [hv]
     exact Option.some.inj ha
-  refine ⟨k,u,hk,hr,hpc,ho,?_,hsp,hlegal,hsafe⟩
+  refine ⟨k,u,hk,hr,hpc,ho,?_,hsp,hlr,hlegal,hsafe⟩
   rw [ho]
   exact Showcase.IdentStep.correct s.mem a h.data
 
