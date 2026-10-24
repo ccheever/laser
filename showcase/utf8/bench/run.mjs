@@ -6,8 +6,8 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const names = ['a-std', 'b-simdutf', 'b-simdutf-errors', 'c-laser-o3', 'c-laser-o0'];
-const binaries = ['arm-a', 'arm-b', 'arm-b-errors', 'arm-c-o3', 'arm-c-o0'];
+const names = ['a-std', 'b-simdutf', 'b-simdutf-errors', 'c-laser-o3', 'c-laser-o0', 'd-proto'];
+const binaries = ['arm-a', 'arm-b', 'arm-b-errors', 'arm-c-o3', 'arm-c-o0', 'arm-d'];
 const median = values => [...values].sort((a, b) => a - b)[Math.ceil(values.length / 2) - 1];
 
 function options(args) {

@@ -8,6 +8,37 @@ pub use lexer_common::{
     check_goldens, harness_main, project, LexFn, LexOut, Padded, Refusal, Token,
 };
 mod scan;
+
+/// One S1 step, using the ordinary lexer's dispatch, scans and record store.
+///
+/// # Safety
+/// `src` has 64 LF padding bytes, `p` is inside the input, `line_start <= p`,
+/// and `out` is a disjoint writable Token. The input meets the size contract.
+// @ref LLP 0002.003#112-registered-bars — expose identical work for step timing
+#[inline(always)]
+pub unsafe fn ident_step(
+    src: *const u8,
+    mut p: usize,
+    out: *mut Token,
+    line: u32,
+    line_start: usize,
+) -> (usize, u64) {
+    if matches!(*src.add(p), b' ' | b'\t') {
+        p = scan::spaces(src, std::ptr::null(), std::ptr::null(), p);
+    }
+    if START[*src.add(p) as usize] != 1 {
+        return (p, 0);
+    }
+    let q = scan::ident(src, std::ptr::null(), std::ptr::null(), p + 1);
+    let mut output = Output {
+        toks: out,
+        ntok: 0,
+        enabled: true,
+        last: Token::default(),
+    };
+    output.emit(1, p, q, line, p - line_start + 1);
+    (q, 1)
+}
 #[cfg(all(
     test,
     not(any(

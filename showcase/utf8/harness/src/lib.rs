@@ -153,5 +153,7 @@ fn cli(arm: &str, validate: Validator, implementation: Option<&str>) -> Result<(
 
 #[cfg(feature = "laser")]
 pub mod laser;
+#[cfg(feature = "proto")]
+pub mod proto;
 #[cfg(feature = "simdutf")]
 pub mod simdutf;

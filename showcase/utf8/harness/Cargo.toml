@@ -9,9 +9,10 @@ name = "utf8_harness"
 [workspace]
 
 [features]
-default = ["simdutf", "laser"]
+default = ["simdutf", "laser", "proto"]
 simdutf = []
 laser = []
+proto = []
 
 [[bin]]
 name = "arm-a"
@@ -38,6 +39,11 @@ path = "src/bin/arm_c_o0.rs"
 required-features = ["laser"]
 
 [[bin]]
+name = "arm-d"
+path = "src/bin/arm_d.rs"
+required-features = ["proto"]
+
+[[bin]]
 name = "differential"
 path = "src/bin/differential.rs"
-required-features = ["simdutf", "laser"]
+required-features = ["simdutf", "laser", "proto"]
