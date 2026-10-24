@@ -190,3 +190,9 @@ test "float conversion evaluates its source once" {
   assert i53.try_from(next(c)) == Some(7)
   assert c.n == 1
 }
+
+test "wide intermediate and subnormal" {
+  assert u64.try_from(9223372036854775808.0) == Some(9223372036854775808)
+  assert i53.try_from(5e-324).is_none()
+  assert u8.try_from(5e-324).is_none()
+}
