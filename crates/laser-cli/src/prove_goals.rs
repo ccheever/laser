@@ -154,7 +154,13 @@ fn sufficient(
         feasible,
     ))
 }
-fn goal(item: &str, kind: &str, span: Span, statement: Option<String>, reason: &str) -> Goal {
+pub(super) fn goal(
+    item: &str,
+    kind: &str,
+    span: Span,
+    statement: Option<String>,
+    reason: &str,
+) -> Goal {
     Goal {
         item: item.into(),
         kind: kind.into(),
@@ -345,6 +351,7 @@ pub(super) fn collect(c: &Compilation) -> Vec<Goal> {
                 _ => (),
             }
         }
+        super::clauses::enrich(c, item, &name, &exprs, &mut goals);
         let Some(f) = f else { continue };
         for (i, e) in f.requires.iter().enumerate() {
             goals.push(goal(&name,&format!("requires-{i}"),e.span,None,"E_UNSUPPORTED: runtime contract translation/old snapshots are outside the deep validated slice."));
@@ -396,7 +403,7 @@ pub(super) fn sidecars(c: &Compilation, package: &std::path::Path) -> Result<Vec
         }
         let item_name = sidecar_name(&path)?;
         let prelude = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
-        validate_sidecar(&prelude).map_err(|e| format!("{}: {e}", path.display()))?;
+
         let mut g = goal(
             &item_name,
             "property",
@@ -417,18 +424,18 @@ fn sidecar_name(path: &std::path::Path) -> Result<String, String> {
         .map(str::to_string)
         .ok_or_else(|| format!("{}: non-UTF-8 proof filename", path.display()))
 }
-fn validate_sidecar(prelude: &str) -> Result<(), String> {
+pub(super) fn validate_sidecar(prelude: &str, root: &std::path::Path) -> Result<(), String> {
     if !prelude.starts_with("import ShallowProgram\n") || !prelude.contains("def goal : Prop :=") {
         return Err("expected import ShallowProgram and a def goal : Prop".into());
     }
-    let root = super::fresh()?;
     let path = root.join("Specification.lean");
     super::write(&path, prelude)?;
     crate::lean::process(
         std::process::Command::new(crate::lean::lake())
             .args(["env", "lean", "--run", "ParseSidecar.lean"])
             .arg(&path)
-            .current_dir(crate::lean::project()),
+            .current_dir(crate::lean::project())
+            .env("LEAN_PATH", root),
         "trusted sidecar parser",
     )?;
     Ok(())
@@ -562,7 +569,81 @@ mod tests {
         );
     }
     #[test]
+    fn clause_goals_use_source_terms_and_named_entry_hypotheses() {
+        let c = compilation("specification_clauses.lsr");
+        let goals = collect(&c);
+        for kind in [
+            "invariant-establishment",
+            "invariant-preservation",
+            "decreases-nonnegative",
+            "decreases-strict",
+            "no_trap_from",
+        ] {
+            assert!(
+                goals
+                    .iter()
+                    .any(|g| g.kind == kind && g.statement.is_some()),
+                "{kind}"
+            );
+        }
+        let key = crate::lean::load(
+            crate::lean::project()
+                .join("../examples/key_encoder")
+                .to_str()
+                .unwrap(),
+        )
+        .unwrap();
+        let key_goals = collect(&key);
+        let site = key_goals
+            .iter()
+            .find(|g| g.item == "encode" && g.kind == "trap-site" && g.statement.is_some())
+            .unwrap();
+        let statement = site.statement.as_ref().unwrap();
+        assert!(statement.contains("Shallow.bin"));
+        assert!(
+            statement.contains("h_entry_")
+                && statement.contains("h_invariant_")
+                && statement.contains("h_condition_")
+        );
+        for g in goals.iter().filter(|g| g.kind == "invariant-establishment") {
+            assert!(
+                !g.statement
+                    .as_ref()
+                    .is_some_and(|s| s.contains("h_invariant_"))
+            );
+        }
+        assert!(goals.iter().any(|g| g.kind == "decreases-strict"
+            && g.reason.contains("nearest active same-function")
+            && g.statement.is_none()));
+        for statement in goals
+            .iter()
+            .filter(|g| g.kind == "decreases-strict")
+            .filter_map(|g| g.statement.as_ref())
+        {
+            assert!(statement.contains("∃ value, result = .ok value"));
+            assert!(statement.contains("(.ok (.bool true), next)"));
+            assert!(statement.ends_with("s next"));
+        }
+    }
+    #[test]
     fn sidecars_cannot_supply_elaborators_native_cheats_or_registered_lemmas() {
+        let root = super::super::fresh().unwrap();
+        let path = root.join("ShallowProgram.lean");
+        super::super::write(
+            &path,
+            "import Laser\nmacro \"injectedGoal\" : term => `(by exact False)\n",
+        )
+        .unwrap();
+        crate::lean::process(
+            std::process::Command::new(crate::lean::lake())
+                .args(["env", "lean", "-o"])
+                .arg(path.with_extension("olean"))
+                .arg(&path)
+                .current_dir(crate::lean::project()),
+            "parser baseline",
+        )
+        .unwrap();
+        let validate_sidecar = |source: &str| super::validate_sidecar(source, &root);
         for source in [
             r#"import ShallowProgram
 opaque x : Nat := 1
@@ -576,6 +657,11 @@ macro_rules
             "import ShallowProgram\ndef cheat : Bool := true\n@[implemented_by cheat] def decideGoal : Bool := false\ndef goal : Prop := decideGoal = true\n@[grind] theorem helper : goal := by native_decide\n",
             "import ShallowProgram\ndef goal : Prop := True\n@[simp] theorem helper : goal := by trivial\n",
             "import ShallowProgram\ndef goal : Prop := by decide\n",
+            "import ShallowProgram\ndef goal : Prop := show Prop by exact True\n",
+            "import ShallowProgram\ndef goal : Prop := suffices h : True by exact True; True.intro\n",
+            "import ShallowProgram\ndef goal (h : True := by trivial) : Prop := True\n",
+            "import ShallowProgram\ndef goal : Prop := True termination_by 0\n",
+            "import ShallowProgram\ndef goal : Prop := True decreasing_by decreasing_trivial\n",
         ] {
             assert!(validate_sidecar(source).is_err(), "{source}");
         }
@@ -594,6 +680,12 @@ macro_rules
             "../../../examples/key_encoder/proofs/RoundTrip.lean"
         ))
         .unwrap();
+        let error = validate_sidecar("import ShallowProgram\ndef goal : Prop := injectedGoal\n")
+            .unwrap_err();
+        assert!(
+            error.contains("unsupported sidecar executable syntax"),
+            "{error}"
+        );
     }
     #[test]
     fn empty_proof_package_is_a_descriptive_error() {

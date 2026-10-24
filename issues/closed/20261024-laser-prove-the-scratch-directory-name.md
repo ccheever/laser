@@ -1,6 +1,7 @@
 # laser prove: the scratch directory name is predictable and created non-atomically in a shared directory
 
-**Status:** Open
+**Status:** Closed
+**Resolution:** Scratch roots use 128 random bits and atomic DirBuilder.create with Unix mode 0700, refusing collisions; regression checks distinct private directories.
 **Systems:** Compiler
 **Author:** Charlie Cheever
 **Date:** 2026-10-24

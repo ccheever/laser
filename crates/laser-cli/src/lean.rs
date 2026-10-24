@@ -305,7 +305,10 @@ pub(crate) fn portable(c: &Compilation, report: &laser_pilot::TestReport) -> Res
     };
     let code = trap.get("code").cloned().unwrap_or(Json::Null);
     r.set("code", code.clone());
-    if code.as_str() != Some("E_ASSERT_FAILED") {
+    if !matches!(
+        code.as_str(),
+        Some("E_ASSERT_FAILED" | "E_INVARIANT_FAILED" | "E_DECREASES_FAILED")
+    ) {
         return Ok(r);
     }
     let values = report
@@ -314,25 +317,24 @@ pub(crate) fn portable(c: &Compilation, report: &laser_pilot::TestReport) -> Res
         .ok_or("Pilot failed assertion has no positional operand evidence; comparison unknown")?;
     let tables = c.tables.as_ref().ok_or("missing checked tables")?;
     let mut types = None;
-    for (_, item) in crate::query_support::items(c) {
-        crate::query_support::body(item, &mut |_| {}, &mut |stmt| {
-            use laser_syntax::ast::{BinOp, ExprKind, StmtKind};
-            if let StmtKind::Assert { cond, .. } = &stmt.kind {
-                if Some(cond.span) != report.span {
-                    return;
-                }
-                let operands = match &cond.kind {
-                    ExprKind::Binary { op, lhs, rhs } if !matches!(op, BinOp::And | BinOp::Or) => {
-                        vec![lhs.as_ref(), rhs.as_ref()]
-                    }
-                    _ => vec![cond],
-                };
-                types = operands
-                    .iter()
-                    .map(|e| tables.ty(e.id).cloned())
-                    .collect::<Option<Vec<_>>>();
+    let mut observe = |cond: &laser_syntax::ast::Expr| {
+        use laser_syntax::ast::{BinOp, ExprKind};
+        if Some(cond.span) != report.span {
+            return;
+        }
+        let operands = match &cond.kind {
+            ExprKind::Binary { op, lhs, rhs } if !matches!(op, BinOp::And | BinOp::Or) => {
+                vec![lhs.as_ref(), rhs.as_ref()]
             }
-        });
+            _ => vec![cond],
+        };
+        types = operands
+            .iter()
+            .map(|e| tables.ty(e.id).cloned())
+            .collect::<Option<Vec<_>>>();
+    };
+    for (_, item) in crate::query_support::items(c) {
+        crate::query_support::body(item, &mut |e| observe(e), &mut |_| {});
     }
     let types = types.ok_or("assertion has no checked operand types; comparison unknown")?;
     if values.len() != types.len() {

@@ -97,6 +97,66 @@ fn assertion_evidence_is_positional_even_with_repeated_names() {
 }
 
 #[test]
+fn specification_clauses_retain_checks_labels_and_operand_types() {
+    let c = load(
+        project()
+            .join("corpus/specification_clauses.lsr")
+            .to_str()
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(c.errors(), 0);
+    let t = c.tables.as_ref().unwrap();
+    let deep = lean_emit::emit(&c.files, t, "fixture").unwrap();
+    for term in [
+        ".whileSpec",
+        ".forSpec",
+        ".loopAt",
+        ".breakTo",
+        ".continueTo",
+        "decreases := (some",
+    ] {
+        assert!(deep.contains(term), "{term}");
+    }
+    let shallow = lean_emit::emit_shallow(&c.files, t, "fixture").unwrap();
+    for term in [
+        "Shallow.whileChecked",
+        "Shallow.forChecked",
+        "Shallow.measured",
+        "Shallow.operands",
+        ".continueTo",
+        ".breakTo",
+    ] {
+        assert!(shallow.contains(term), "{term}");
+    }
+    let reports = crate::test_support::reports(&c, None, None);
+    assert_eq!(reports.len(), 19);
+    for report in &reports {
+        let observation = portable(&c, report).unwrap();
+        if report.name == "normal exit checks preservation" {
+            assert_eq!(
+                observation.get("code").and_then(Json::as_str),
+                Some("E_INVARIANT_FAILED")
+            );
+            assert_eq!(
+                observation.get("values"),
+                Some(&Json::parse("[1,0]").unwrap())
+            );
+        }
+        if report.name == "negative measure" {
+            assert_eq!(
+                observation.get("code").and_then(Json::as_str),
+                Some("E_DECREASES_FAILED")
+            );
+            assert_eq!(
+                observation.get("values"),
+                Some(&Json::parse("[-1]").unwrap())
+            );
+        }
+    }
+}
+
+#[test]
 fn assertion_operand_slots_survive_recursion_and_trace_exhaustion() {
     let (files, tables) = checked(
         r#"
@@ -356,7 +416,7 @@ test "control" {
         .unwrap();
     assert!(!functions.contains("eval "));
     for term in [
-        "Shallow.forLoop",
+        "Shallow.forChecked",
         "Shallow.branch",
         "Shallow.call",
         "Shallow.assign",

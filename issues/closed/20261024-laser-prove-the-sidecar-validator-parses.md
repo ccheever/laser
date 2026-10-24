@@ -1,6 +1,7 @@
-# laser prove: the sidecar parser bans only one tactic-block syntax kind; show/suffices/binder tactics and termination_by still elaborate tactics
+# laser prove: the sidecar validator parses with different imports than the compile, so macros present only at compile time escape the allowlist
 
-**Status:** Open
+**Status:** Closed
+**Resolution:** Validation imports the same compiled ShallowProgram with syntax extensions as specification compilation and uses the same LEAN_PATH; an imported application-macro regression verifies rejection.
 **Systems:** Compiler
 **Author:** Charlie Cheever
 **Date:** 2026-10-24

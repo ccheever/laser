@@ -1,6 +1,7 @@
 # laser prove: a validated program with zero obligations is summarized proved
 
-**Status:** Open
+**Status:** Closed
+**Resolution:** compose returns unknown for an empty obligation inventory, covered by the profile-composition regression.
 **Systems:** Compiler
 **Author:** Charlie Cheever
 **Date:** 2026-10-24

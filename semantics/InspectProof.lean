@@ -69,7 +69,9 @@ def main (args : List String) : IO Unit := do
     match n.toString.drop 2 |>.toString.toNat? with
     | some id => n == Name.mkSimple s!"fn{id}" && !ids.contains id
     | none => false
+  let (proposition, _) ← ((Meta.ppExpr goal.value).run').toIO { fileName := "<audit>", fileMap := default } { env := env }
   IO.println <| Json.compress <| Json.mkObj [
+    ("proposition", toJson (toString proposition)),
     ("axioms", toJson (axs.toArray.map Name.toString)),
     ("declarations", toJson declarations),
     ("unvalidated_functions", toJson (unvalidated.map Name.toString))]

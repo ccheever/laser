@@ -1,6 +1,7 @@
-# laser prove: the sidecar validator parses with different imports than the compile, so macros present only at compile time escape the allowlist
+# laser prove: the sidecar parser bans only one tactic-block syntax kind; show/suffices/binder tactics and termination_by still elaborate tactics
 
-**Status:** Open
+**Status:** Closed
+**Resolution:** ParseSidecar recursively rejects tactic, termination, decreasing and executable syntax families, including alternate show/suffices/binder forms; declarative and adversarial parser controls cover the boundary.
 **Systems:** Compiler
 **Author:** Charlie Cheever
 **Date:** 2026-10-24

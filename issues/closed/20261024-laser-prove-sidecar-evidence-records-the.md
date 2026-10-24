@@ -1,6 +1,7 @@
 # laser prove: sidecar evidence records the word goal instead of the elaborated proposition
 
-**Status:** Open
+**Status:** Closed
+**Resolution:** InspectGoal records the elaborated goal definition value before proof search, and InspectProof independently records it after kernel replay; alias and open-sidecar controls retain the real proposition.
 **Systems:** Compiler
 **Author:** Charlie Cheever
 **Date:** 2026-10-24
