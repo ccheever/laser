@@ -27,7 +27,6 @@ structure Entry (args : Showcase.Spec.Args) (code ret : Addr)
   placed : Placed s.mem code
   codeAligned : code.toNat % 4 = 0
   codeNoWrap : (imageRegion code).NoWrap
-  codeSource : (imageRegion code).Disjoint (sourceRegion args)
   codeOutput : (imageRegion code).Disjoint (outputRegion args)
   pc : s.pc = code
   returnAligned : ret.toNat % 4 = 0

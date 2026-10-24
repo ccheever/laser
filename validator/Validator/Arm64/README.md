@@ -32,6 +32,19 @@ memory, weak-memory/concurrent behavior, alignment faults, system registers,
 other endianness, and all unlisted instructions. It models floating-register
 bit transfers only, with no floating-point arithmetic or status registers.
 
+[inferred] The Lower images' hardware trusted base includes **unaligned
+Normal-memory data accesses do not fault at EL0 (macOS, Linux)**. In particular,
+16-byte loads at `src+p+1` have no alignment premise in this total-memory model.
+[observed] The [conformance record](../../conformance/RECORD.md#per-form-results-and-coverage)
+includes `ldr.q.literal`, `ldr.q.register`, `ldr.q.unsigned`, and `ld1.base`
+(256/256 passes each), with unaligned ordinary data and literal cases described
+in the [placement notes](../../conformance/README.md#placement-capture-and-memory)
+and [ranges](../../conformance/README.md#ranges-and-mandatory-classes).
+That record supplies finite macOS evidence; Linux remains a deployment
+assumption. Misaligned SP used as a base is excluded and faults in the recorded
+probe; neither Lower image uses SP as a base (`../Lower/MachineFacts.lean`,
+`../Lower/Variant/StepMachine.lean`).
+
 [observed] [`Decode.lean`](Decode.lean) rejects reserved fields and
 constrained-unpredictable scalar/pair writeback overlaps and duplicate pair
 load destinations. Unsupported neighboring instructions also return `none`.

@@ -33,8 +33,9 @@ static void spec(const uint8_t *src, size_t n, uint64_t *p, uint64_t *flag,
     uint64_t hi = ((start - line_start + 1) << 40) | line | (UINT64_C(1) << 32);
     memcpy(out, &lo, 8); memcpy(out+8, &hi, 8);
 }
-// [inferred] This wrapper adapts the private fragment ABI to the C ABI.
-// Clobbers cause clang to preserve x24 and the callee-saved halves of v8..v15.
+// [observed] Image writes: x1, x5..x12, v0..v6, v8..v15, v24, NZCV, output.
+// First image additionally writes x24; variant additionally writes v7 (assembly twins).
+// BLR writes x30; clang preserves the host ABI from these exact clobbers.
 static void invoke(void *image, const uint8_t *src, uint64_t *p, uint64_t *flag,
                    uint8_t out[16], uint32_t line, uint64_t line_start) {
     register uint64_t r0 __asm("x0") = (uintptr_t)src;
@@ -44,10 +45,17 @@ static void invoke(void *image, const uint8_t *src, uint64_t *p, uint64_t *flag,
     register uint64_t r4 __asm("x4") = line_start;
     register uint64_t r9 __asm("x9");
     register void *target __asm("x16") = image;
-    __asm volatile("blr x16" : "+r"(r0), "+r"(r1), "+r"(r2), "+r"(r3), "+r"(r4), "=r"(r9)
-                   : "r"(target)
-                   : "x5", "x6", "x7", "x8", "x10", "x11", "x12", "x24", "x30",
-                     "v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10",
+    __asm volatile("blr x16" : "+r"(r1), "=r"(r9)
+                   : "r"(r0), "r"(r2), "r"(r3), "r"(r4), "r"(target)
+                   : "x5", "x6", "x7", "x8", "x10", "x11", "x12", "x30",
+#if !SC_LOWER_VARIANT
+                     "x24",
+#endif
+                     "v0", "v1", "v2", "v3", "v4", "v5", "v6",
+#if SC_LOWER_VARIANT
+                     "v7",
+#endif
+                     "v8", "v9", "v10",
                      "v11", "v12", "v13", "v14", "v15", "v24", "cc", "memory");
     *p = r1; *flag = r9;
 }

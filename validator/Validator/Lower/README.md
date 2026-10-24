@@ -14,13 +14,13 @@ theorem encoded_refines_fragment (a : Showcase.Spec.Args) (base ret : Addr) (s :
     (h : Entry a base ret s) :
     ∃ k u t, k ≤ stepBound a ∧ Arm64.run k s = some u ∧ u.pc = ret ∧
       Showcase.exec (a.n+2) Showcase.IdentStep.program (view s) = some t ∧
-      view u = t ∧ u.sp = s.sp ∧ LegalRun base ret s k ∧ MemorySafeRun a s k u
+      view u = t ∧ u.sp = s.sp ∧ u.x 30 = s.x 30 ∧ LegalRun base ret s k ∧ MemorySafeRun a s k u
 
 theorem encoded_refines_spec (a : Showcase.Spec.Args) (base ret : Addr) (s : Arm64.State)
     (h : Entry a base ret s) :
     ∃ k u, k ≤ stepBound a ∧ Arm64.run k s = some u ∧ u.pc = ret ∧
       observe u = Showcase.Spec.step s.mem a ∧
-      Showcase.IdentStep.run s.mem a = some (observe u) ∧ u.sp = s.sp ∧ LegalRun base ret s k ∧ MemorySafeRun a s k u
+      Showcase.IdentStep.run s.mem a = some (observe u) ∧ u.sp = s.sp ∧ u.x 30 = s.x 30 ∧ LegalRun base ret s k ∧ MemorySafeRun a s k u
 ```
 
 [observed] Their auxiliary definitions, from `Theorem.lean`, `Prefixes.lean`,
@@ -31,8 +31,8 @@ def stepBound (a : Showcase.Spec.Args) : Nat := 46*(a.n+2)+42
 
 def LegalRun (base ret : Addr) (s : Arm64.State) (n : Nat) : Prop :=
   ∀ k, k ≤ n → ∀ t, Arm64.run k s = some t →
-    t.pc.toNat % 4 = 0 ∧
-    ((imageRegion base).Contains t.pc ∨ t.pc = ret) ∧ t.sp = s.sp
+    (k < n → t.pc.toNat % 4 = 0 ∧ (imageRegion base).Contains t.pc ∧ t.pc ≠ ret) ∧
+    (k = n → t.pc = ret ∧ t.pc.toNat % 4 = 0) ∧ t.sp = s.sp
 
 def MemorySafeRun (a : Showcase.Spec.Args) (s : Arm64.State)
     (n : Nat) (u : Arm64.State) : Prop :=
@@ -51,12 +51,15 @@ and memory; `IdentStep.run` uses its canonical initial state. The second theorem
 uses the existing `IdentStep.correct` in its final composition.
 
 [observed] `Entry` in [Contract.lean](Contract.lean) requires `Spec.Contract`,
-word placement, a nonwrapping image, image/source+padding and image/output
-disjointness, aligned entry and return addresses, LR equal to the return address
-outside the image, and the five argument registers. It imposes no scratch or SP
+word placement, a nonwrapping image, image/output disjointness, aligned entry
+and return addresses, LR equal to the return address outside the image, and the five argument registers. It imposes no scratch or SP
 initialization. Source/output disjointness and their nonwrapping bounds come from
 `Spec.Contract`. `image_no_sp` checks that every decoded image instruction avoids
-SP; `LegalRun` additionally proves that every reached state's SP is unchanged.
+SP; `LegalRun` additionally proves that every reached state's SP is unchanged,
+that every pre-final PC is aligned and inside the image, and that `ret` is
+first reached at the final step (using `Entry.returnOutside`). Both headline
+theorems explicitly preserve x30. Neither entry contract requires image/source
+disjointness: loads may read code bytes; output/code separation preserves fetches.
 `Stack.lean` and all reserved-stack assumptions were removed.
 
 [observed] `runTrace` fetches and decodes exactly as `Arm64.run`; the trace records
@@ -287,3 +290,44 @@ was still being simplified; these timestamps preserve their actual order.
 Foundation remains empty and LLP 0002.003 remains Draft/current. The explicit
 lane assignment authorizes this implementation; no new gate, dependency, LLP,
 or issue tracker was added. No files were staged or committed.
+
+[observed] Review fix round 1: the first image's private ABI may write **x1,
+x5–x12, x24; v0–v6, v8–v15, v24; NZCV; and the 16-byte output record**.
+v8–v15 are the constant vector registers. x1 and x9 are the cursor and flag
+results. x0, x2–x4, SP and x30 are preserved by the image. The adapter's `BLR`
+additionally writes x30, so its inline assembly declares that clobber; x1 is a
+read/write operand, x9 an output operand, and all remaining image writes are
+clobbers (`cc` for NZCV and `memory` for the output). The variant additionally
+writes v7 and does not write x24; `SC_LOWER_VARIANT` in the generated header
+selects exactly those differences. Sources: `../../lower/ident_step.s`,
+`../../lower/ident_step2.s`, `../../lower/run_image.c`, `MachineFacts.lean`,
+`Variant/StepMachine.lean`, and both theorem modules.
+
+[inferred] The hardware trusted base includes **unaligned Normal-memory data
+accesses do not fault at EL0 (macOS, Linux)**. The first image loads 16 bytes at
+`src+p` and `src+p+1`; the variant loads at `src+p` and `src+p+16` and reads
+4-byte-aligned literal tables, so neither image requires 16-byte data alignment.
+The model has no alignment faults (`../Arm64/Memory.lean`). [observed] The
+[conformance record](../../conformance/RECORD.md#per-form-results-and-coverage)
+reports 256/256 passes each for `ldr.q.literal`, `ldr.q.register`,
+`ldr.q.unsigned`, and `ld1.base`; its
+[placement and memory description](../../conformance/README.md#placement-capture-and-memory)
+and [sampling ranges](../../conformance/README.md#ranges-and-mandatory-classes)
+include unaligned ordinary data and literal accesses. This is finite macOS
+hardware evidence; Linux is an explicit deployment assumption, not a recorded
+Linux conformance run.
+
+[observed] Review-fix verification (2026-10-24): after `lake clean` (no compiled
+Lean modules remained), `/usr/bin/time -p lake build` passed all 265 jobs in
+**30.70 s real / 74.74 s user / 15.88 s sys**. Direct `#print axioms` on both
+headline theorems in both namespaces reports only
+`[propext, Classical.choice, Quot.sound]`. Both image checks matched all 84/159
+words with no relocations, both `clang -O2 -Wall -Wextra -Werror` harness builds
+passed, and each native run passed 30,000 cases. `lake exe lower-check` and
+`lake exe lower-check2` passed 374 shared samples each, with 290,520/402,720
+byte comparisons respectively. `lake exe arm64-tests` passed 887 positive /
+57 negative decode cases, 425 execution cases and 16,448 mask cases, zero
+failures. Source assertions covered all 53 Lower Lean files (under 1,500 lines,
+no `sorry`, `axiom`, or `native_decide`); Arm64/Showcase definitions and both
+encoded images remain unchanged. The four headline statements above and in
+`Variant/README.md` were checked verbatim against the theorem sources.

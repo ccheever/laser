@@ -34,7 +34,8 @@ def main():
         assert 'relocation entries' not in reloc, reloc
         assert actual == expected, (actual, expected)
     if args.header:
-        args.header.write_text('static const unsigned image_words[] = {\n' +
+        args.header.write_text(f'#define SC_LOWER_VARIANT {int(args.variant)}\n' +
+                              'static const unsigned image_words[] = {\n' +
                               ',\n'.join(f'0x{w:08x}u' for w in expected) + '\n};\n')
     print(f'PASS: clang __text equals all {len(expected)} Lean words; no relocations')
 
