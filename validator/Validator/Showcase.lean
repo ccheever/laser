@@ -1,5 +1,7 @@
 import Validator.Showcase.StepProof
 import Validator.Showcase.Variant.StepProof
+import Validator.Showcase.FragmentV1Lemmas
+import Validator.Showcase.FragmentV1Tests
 
 /-!
 [observed] `IdentStep.correct` is the fragment-to-byte-spec theorem.

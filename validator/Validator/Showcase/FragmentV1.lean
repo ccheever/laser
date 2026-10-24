@@ -59,6 +59,7 @@ inductive UnOp where
 
 inductive LaneOp where
   | splat | eq | gt | ge | and | or | bic | not | tbl | shrn4
+  | fromHalves | low64 | high64
   | extract (index : Fin 16)
   | shr (amount : Fin 8)
   | ext (offset : Fin 16)
@@ -149,6 +150,9 @@ inductive Stmt where
   | seq (first second : Stmt)
   | guard (condition : Expr) (site : Site) (code : String)
   | fact (fact : Fact)
+  | checkAccess (buffer : Name) (index : Expr) (fields : List Name) (write : Bool) (check : Check)
+  | loadLane (dst buffer : Name) (byteOffset : Expr) (check : Check)
+  | storeLane (buffer : Name) (byteOffset value : Expr) (check : Check)
   | load (dst buffer : Name) (index : Expr) (field : Name) (check : Check)
   | store (buffer : Name) (index : Expr) (field : Name) (value : Expr) (check : Check)
   | ite (prep : Stmt) (condition : Expr) (yes no : Stmt)

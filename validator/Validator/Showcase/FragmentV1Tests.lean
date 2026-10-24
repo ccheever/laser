@@ -1,0 +1,313 @@
+import Validator.Showcase.FragmentV1Lemmas
+import Validator.Showcase.FragmentV1Example
+
+/-!
+[observed] Directed executable semantics checks; these are not S3 discharges.
+-- @ref LLP 0002.003#32-the-fragment-a-designed-systems-sub-dialect — closed scalar/loop/call semantics.
+-/
+namespace Validator.Showcase.FragmentV1.Tests
+
+instance : BEq (EvalM Value) where
+  beq
+    | .ok a, .ok b => decide (a = b)
+    | .error a, .error b => a == b
+    | _, _ => false
+
+def u (w : Width) (n : Nat) : Expr := .lit (.bits w (BitVec.ofNat w.bits n))
+def signed (w : Width) (n : Int) : Expr := .lit (.bits w (BitVec.ofInt w.bits n))
+def site : Site := ⟨"directed.lsr", 17, 3, []⟩
+def u64 := u .w64
+
+def entry : EntryBinding := {
+  function := "main", source := "b", logicalLength := "n", tokens := "toks"
+  tokenCapacity := "cap", refusals := "refs", levels := "levels", saved := "saved"
+  frameArea := "frames", frameBytes := 0 }
+
+def byteLayout : Layout := ⟨"u8", 1, 1, [⟨"value", 0, .int .w8 .unsigned⟩]⟩
+def program (functions : List Function) : Program := {
+  provenance := ⟨"fragment-v1", "directed", "unfrozen", "unfrozen", [], []⟩
+  layouts := [byteLayout], constants := [], functions, entry }
+
+def fn (body : Stmt) (locals : List Local := []) (results : List Ty := []) : Function :=
+  ⟨"main", "directed", locals, [], results, body⟩
+
+def local64 (n : String) : Local := ⟨n, .int .w64 .unsigned .size, n⟩
+def emptyMem : Mem := fun _ => 0
+
+def execute (p : Program) (name : Name := "main") (fuel : Nat := 200)
+    (inputs : List (Name × Value) := []) (buffers : List Buffer := [])
+    (mem : Mem := emptyMem) (init : Addr → Bool := fun _ => false) : EvalM Result := do
+  pure (run p fuel (← start p name inputs buffers mem init))
+
+def outcome (result : EvalM Result) : Outcome :=
+  match result with | .ok r => r.outcome | .error e => .malformed e
+
+def ret64 (n : Nat) : Outcome := .returned [.bits .w64 (BitVec.ofNat 64 n)]
+
+def expression (e : Expr) : EvalM Value := eval ⟨"", [], [], []⟩ { mem := emptyMem, initialized := fun _ => false } e
+
+def arithmeticCases : List (String × Bool) := (Width.w8 :: [.w16, .w32, .w64]).flatMap fun w =>
+  let max := 2^w.bits - 1
+  let min : Int := -(2^(w.bits - 1) : Nat)
+  [(s!"{repr w}: wrapping add", expression (.binary .add .unsigned (u w max) (u w 1)) == .ok (.bits w 0)),
+   (s!"{repr w}: wrapping sub", expression (.binary .sub .unsigned (u w 0) (u w 1)) == .ok (.bits w (BitVec.ofNat w.bits max))),
+   (s!"{repr w}: signed comparison", expression (.binary .lt .signed (signed w (-1)) (u w 0)) == .ok (.bool true)),
+   (s!"{repr w}: unsigned comparison", expression (.binary .lt .unsigned (signed w (-1)) (u w 0)) == .ok (.bool false)),
+   (s!"{repr w}: arithmetic shift", expression (.binary .shr .signed (signed w min) (u .w64 (w.bits - 1))) == .ok (.bits w (BitVec.ofInt w.bits (-1)))),
+   (s!"{repr w}: logical shift", expression (.binary .shr .unsigned (signed w min) (u .w64 (w.bits - 1))) == .ok (.bits w 1)),
+   (s!"{repr w}: zero ctz", expression (.unary .ctz .unsigned (u w 0)) == .ok (.bits .w32 64)),
+   (s!"{repr w}: zero clz", expression (.unary .clz .unsigned (u w 0)) == .ok (.bits .w32 64))]
+
+def ann : LoopAnn := ⟨"scan", [⟨.binary .le .unsigned (.local "i") (u64 3), site⟩],
+  .binary .sub .unsigned (u64 3) (.local "i"), site⟩
+def increment (n : Name) : Stmt := .assign n (.binary .add .unsigned (.local n) (u64 1))
+def loop (body : Stmt) : Stmt := .while .skip (.binary .lt .unsigned (.local "i") (u64 3)) ann body
+
+def loopProgram (body : Stmt) : Program := program [fn
+  (block [.assign "i" (u64 0), loop body, .ret [.local "i"]]) [local64 "i"] [.int .w64 .unsigned .size]]
+
+def mutator : Function := {
+  name := "mutator", declarationId := "mutator", locals := [local64 "x", local64 "snapshot"]
+  params := [.value "snapshot", .inout ["x"]], results := [.int .w64 .unsigned .size]
+  body := block [increment "x", .ret [.local "snapshot"]] }
+
+def callProgram (args : List CallArg) : Program := program [mutator, fn
+  (block [.assign "i" (u64 7), .call ["r"] "mutator" args site,
+    .ret [.binary .add .unsigned (.local "i") (.local "r")]])
+  [local64 "i", local64 "r"] [.int .w64 .unsigned .size]]
+
+def laterReader : Function := { mutator with params := [.inout ["x"], .value "snapshot"] }
+
+def duplicateMutator : Function := { mutator with
+  locals := [local64 "x", local64 "y"]
+  params := [.inout ["x"], .inout ["y"]], results := [], body := .ret [] }
+
+def runCases : List (String × Bool) := [
+  ("short-circuit and", expression (.andThen (.lit (.bool false)) (.local "missing")) == .ok (.bool false)),
+  ("short-circuit or", expression (.orElse (.lit (.bool true)) (.local "missing")) == .ok (.bool true)),
+  ("narrow unsigned clz uses 64 bits", expression (.unary .clz .unsigned (u .w8 255)) == .ok (.bits .w32 56)),
+  ("narrow signed clz sign-extends", expression (.unary .clz .signed (signed .w8 (-128))) == .ok (.bits .w32 0)),
+  ("signed division truncates toward zero", expression (.binary .div .signed (signed .w8 (-7)) (u .w8 3)) == .ok (.bits .w8 (BitVec.ofInt 8 (-2)))),
+  ("signed remainder follows dividend", expression (.binary .rem .signed (signed .w8 (-7)) (u .w8 3)) == .ok (.bits .w8 (BitVec.ofInt 8 (-1)))),
+  ("source size overflow fact", expression (.safe .add .unsigned (u64 (2^53-1)) (u64 1) 0 (2^53-1)) == .ok (.bool false)),
+  ("source i53 lower bound", expression (.inRange .signed (signed .w64 (-(2^53 : Nat))) (-(2^53-1 : Int)) (2^53-1)) == .ok (.bool false)),
+  ("width shift guard", expression (.safe .shl .unsigned (u .w8 1) (u .w8 8) 0 255) == .ok (.bool false)),
+  ("negative shift guard", expression (.safe .shr .signed (signed .w8 (-1)) (signed .w8 (-1)) (-128) 127) == .ok (.bool false)),
+  ("division zero guard", outcome (execute (program [fn (.guard (.safe .div .unsigned (u .w8 1) (u .w8 0) 0 255) site "E_DIVIDE_BY_ZERO")])) == .guardFailure site "E_DIVIDE_BY_ZERO"),
+  ("fact is not assumed", outcome (execute (program [fn (.fact ⟨"false", .lit (.bool false), .entry, site⟩)])) == .annotationFailure .fact site),
+  ("zero budget is exhaustion", outcome (execute (program [fn (.guard (.lit (.bool false)) site "assert")]) "main" 0) == .exhausted),
+  ("budget reaches failure", outcome (execute (program [fn (.guard (.lit (.bool false)) site "assert")]) "main" 1) == .guardFailure site "assert"),
+  ("annotated loop", outcome (execute (loopProgram (increment "i"))) == ret64 3),
+  ("continue checks rank", outcome (execute (loopProgram (.seq (increment "i") .continueLoop))) == ret64 3),
+  ("break exits nearest loop", outcome (execute (loopProgram .breakLoop)) == ret64 0),
+  ("nondecreasing rank fails", outcome (execute (loopProgram .skip)) == .annotationFailure .decrease site),
+  ("invariant failure distinct", outcome (execute (loopProgram (.assign "i" (u64 4)))) == .annotationFailure .invariant site),
+  ("loop exhaustion distinct", outcome (execute (loopProgram (increment "i")) "main" 4) == .exhausted),
+  ("value snapshot then true inout", outcome (execute (callProgram [.value (.local "i"), .inout ["i"]])) == ret64 15),
+  ("read after reservation rejected", outcome (execute
+    { callProgram [.inout ["i"], .value (.local "i")] with functions :=
+      [laterReader, (callProgram [.inout ["i"], .value (.local "i")]).functions[1]'(by decide)] }) ==
+      .malformed "read of reserved inout root"),
+  ("repeated inout rejected", outcome (execute (program [duplicateMutator, fn
+    (block [.assign "i" (u64 0), .call [] "mutator" [.inout ["i"], .inout ["i"]] site])
+    [local64 "i"]])) == .malformed "aliased inout root"),
+  ("loop exit outside loop", outcome (execute (program [fn .continueLoop])) == .malformed "loop exit outside loop"),
+  ("recursive call rejected", outcome (execute (program [fn (.call [] "main" [] site)])) == .malformed "recursive call")]
+
+def sourceBuffer : Buffer := ⟨"b", "source", .source, 100, 3, "u8", false⟩
+def sourceMem : Mem := fun a => if a = 100 then 65 else if a = 101 then 66 else 10
+
+def atResult (i : Nat) : EvalM Result := execute (program [Example.atFunction]) "at" 40
+  [("i", .bits .w64 (BitVec.ofNat 64 i))] [sourceBuffer] sourceMem (fun _ => true)
+
+def accessCases : List (String × Bool) := [
+  ("real at function load", outcome (atResult 1) == .returned [.bits .w8 66]),
+  ("real at out of bounds returns zero", outcome (atResult 3) == .returned [.bits .w8 0]),
+  ("load event", match atResult 1 with | .ok r => r.config.state.accesses.length == 1 && (r.config.state.accesses[0]?).map (·.addr) == some 101 | _ => false),
+  ("skipped load has no event", match atResult 3 with | .ok r => r.config.state.accesses.isEmpty | _ => false),
+  ("uninitialized load fails fact", outcome (execute (program [Example.atFunction]) "at" 40
+    [("i", .bits .w64 1)] [sourceBuffer]) == .annotationFailure .fact ⟨"scan.lsr", 32, 5, []⟩),
+  ("read-only store rejected", outcome (execute (program [fn
+    (.store "b" (u64 0) "value" (u .w8 9) (.guard site "write"))]) "main" 20 []
+    [sourceBuffer]) == .guardFailure site "write"),
+  ("source extent cannot wrap", outcome (execute (program [Example.atFunction]) "at" 40
+    [("i", .bits .w64 0)] [{ sourceBuffer with base := BitVec.ofNat 64 (2^64-2) }]
+    sourceMem (fun _ => true)) == .annotationFailure .fact ⟨"scan.lsr", 32, 5, []⟩)]
+
+def checked (p : Program) : Bool := match p.validate with | .ok () => true | _ => false
+
+def nestedProgram : Program := program [fn
+  (block [.assign "i" (u64 0), .assign "j" (u64 0),
+    loop (block [.assign "j" (u64 0),
+      .while .skip (.binary .lt .unsigned (.local "j") (u64 2))
+        ⟨"inner", [⟨.binary .le .unsigned (.local "j") (u64 2), site⟩],
+          .binary .sub .unsigned (u64 2) (.local "j"), site⟩
+        (.seq (increment "j") .breakLoop),
+      increment "i", .continueLoop, .assign "i" (u64 99)]),
+    .ret [.binary .add .unsigned (.local "i") (.local "j")]])
+  [local64 "i", local64 "j"] [.int .w64 .unsigned .size]]
+
+def prepProgram : Program := program [fn
+  (block [.assign "i" (u64 0), .assign "k" (u64 0),
+    .while (increment "k") (.binary .lt .unsigned (.local "i") (u64 3)) ann (increment "i"),
+    .ret [.local "k"]]) [local64 "i", local64 "k"] [.int .w64 .unsigned .size]]
+
+def mutateAgain : Function := { mutator with
+  name := "again", params := [.inout ["x"]], results := [], body := increment "x" }
+def forwarder : Function := { mutateAgain with name := "forward", body := .call [] "again" [.inout ["x"]] site }
+def forwardingProgram : Program := program [mutateAgain, forwarder, fn
+  (block [.assign "i" (u64 7), .call [] "forward" [.inout ["i"]] site, .ret [.local "i"]])
+    [local64 "i"] [.int .w64 .unsigned .size]]
+
+def twoBorrows : Function := {
+  name := "borrow", declarationId := "borrow", locals := []
+  params := [.buffer ⟨"write", "u8", true⟩, .buffer ⟨"read", "u8", false⟩]
+  results := [], body := .ret [] }
+def borrowProgram : Program := program [twoBorrows, fn
+  (.call [] "borrow" [.buffer "b", .buffer "b"] site)]
+def writableBuffer : Buffer := { sourceBuffer with role := .tokens, writable := true }
+
+def scratchProgram : Program := { program [fn
+  (block [.store "s" (u64 0) "indent" (u64 42) (.guard site "bounds"),
+    .store "s" (u64 0) "attributes" (.lit (.bool true)) (.guard site "bounds"),
+    .load "i" "s" (u64 0) "indent" (.fact "initialized" .source site), .ret [.local "i"]])
+    [local64 "i"] [.int .w64 .unsigned .size]] with layouts := [byteLayout, levelLayout] }
+def scratchBuffer : Buffer := ⟨"s", "scratch", .levels, 256, 1, "Level", true⟩
+def scratchResult : EvalM Result := execute scratchProgram "main" 80 [] [scratchBuffer]
+
+def laneBuffer (length : Nat) : Buffer := ⟨"b", "bytes", .tokens, 100, length, "u8", true⟩
+def laneProgram (body : Stmt) : Program := program [fn body [⟨"v", .lane128, "v"⟩]]
+def laneStore (offset : Nat) : Stmt := .storeLane "b" (u64 offset)
+  (.lane .fromHalves [u64 0x0807060504030201, u64 0x100f0e0d0c0b0a09]) (.guard site "lane-bounds")
+
+def observationInput : EntryInput := {
+  source := 0, tokens := 100, refusals := 200, scratch := 1024, frames := 200000,
+  n := 10, tokenCapacity := 21 }
+
+/-- Only the refusal prefix is visible despite arbitrary token/scratch writes. -/
+def refusalMem : Mem := emptyMem.writeLE 200 12 (1 : BitVec 96)
+def changedHiddenMem : Mem := (refusalMem.writeLE 100 16 (2 : V128)).writeLE 1024 8 99
+
+def extendedCases : List (String × Bool) := [
+  ("static positive loop", checked (loopProgram (increment "i"))),
+  ("static positive real at", checked { program [Example.atFunction] with entry := { entry with function := "at" } }),
+  ("static alias rejected", !checked (program [duplicateMutator, fn
+    (block [.assign "i" (u64 0), .call [] "mutator" [.inout ["i"], .inout ["i"]] site]) [local64 "i"]])),
+  ("static dead alias rejected", !checked (program [duplicateMutator, fn
+    (.ite .skip (.lit (.bool false)) (.call [] "mutator" [.inout ["i"], .inout ["i"]] site) .skip) [local64 "i"]])),
+  ("static dead recursion rejected", !checked (program [fn
+    (.ite .skip (.lit (.bool false)) (.call [] "main" [] site) .skip)])),
+  ("static type mismatch rejected", !checked (program [fn (.assign "i" (.lit (.bool true))) [local64 "i"]])),
+  ("static unannotated loop rejected", !checked (program [fn
+    (.while .skip (.lit (.bool false)) { ann with invariants := [] } .skip) [local64 "i"]])),
+  ("distinct record fields still overlap", outcome (execute (program [duplicateMutator, fn
+    (.call [] "mutator" [.inout ["s.a"], .inout ["s.b"]] site)
+    [⟨"s.a", .int .w64 .unsigned .size, "s"⟩, ⟨"s.b", .int .w64 .unsigned .size, "s"⟩]])) ==
+      .malformed "inout must borrow one complete root"),
+  ("mutable/shared same buffer rejected", outcome (execute borrowProgram "main" 40 [] [writableBuffer]) == .malformed "aliased buffer borrow"),
+  ("nested break and outer continue", outcome (execute nestedProgram "main" 300) == ret64 4),
+  ("nested program statically valid", checked nestedProgram),
+  ("test preparation reruns for final false test", outcome (execute prepProgram) == ret64 4),
+  ("return exits annotated loop", outcome (execute (loopProgram (.ret [u64 99])) ) == ret64 99),
+  ("negative rank distinguished", outcome (execute (program [fn
+    (.while .skip (.lit (.bool false)) { ann with invariants := [⟨.lit (.bool true), site⟩], rank := .cast .w64 .signed (signed .w64 (-1)) } .skip)])) == .annotationFailure .rank site),
+  ("large unsigned rank is nonnegative", outcome (execute (program [fn
+    (.while .skip (.lit (.bool false)) { ann with invariants := [⟨.lit (.bool true), site⟩], rank := u64 (2^63) } .skip)])) == .normal),
+  ("inout root identity survives forwarding", outcome (execute forwardingProgram) == ret64 8),
+  ("forwarding program statically valid", checked forwardingProgram),
+  ("scratch initialization/read", outcome scratchResult == ret64 42),
+  ("scratch field events", match scratchResult with | .ok r => r.config.state.accesses.length == 3 | _ => false),
+  ("scratch padding remains uninitialized", match scratchResult with
+    | .ok r => r.config.state.initialized 256 && r.config.state.initialized 264 && !r.config.state.initialized 265
+    | _ => false),
+  ("lane halves low first", expression (.lane .low64 [.lane .fromHalves [u64 17, u64 29]]) == .ok (.bits .w64 17)),
+  ("lane halves high", expression (.lane .high64 [.lane .fromHalves [u64 17, u64 29]]) == .ok (.bits .w64 29)),
+  ("whole-range lane store fails before writes", match execute (laneProgram (laneStore 1)) "main" 40 [] [laneBuffer 16] with
+    | .ok r => r.outcome == .guardFailure site "lane-bounds" && r.config.state.accesses.isEmpty && r.config.state.mem 101 == 0
+    | _ => false),
+  ("whole-range lane store byte order", match execute (laneProgram (laneStore 0)) "main" 40 [] [laneBuffer 16] with
+    | .ok r => r.outcome == .normal && r.config.state.mem 100 == 1 && r.config.state.mem 115 == 16 && r.config.state.accesses.length == 1
+    | _ => false),
+  ("lane load all bytes initialized", outcome (execute (laneProgram (.loadLane "v" "b" (u64 0) (.guard site "init"))) "main" 40 [] [laneBuffer 16]
+    emptyMem (fun a => a.toNat < 115)) == .guardFailure site "init"),
+  ("refusal observation hides tokens/scratch", decide (observe observationInput refusalMem 3 1 10 = observe observationInput changedHiddenMem 3 1 10)),
+  ("refusal counts remain visible", decide (observe observationInput refusalMem 3 1 10 ≠ observe observationInput changedHiddenMem 4 1 10)),
+  ("success observation sees tokens", decide (observe observationInput refusalMem 1 0 10 ≠ observe observationInput changedHiddenMem 1 0 10)),
+  ("UTF-8 valid boundary values", utf8 [0, 127, 194, 128, 223, 191, 224, 160, 128, 237, 159, 191, 244, 143, 191, 191]),
+  ("UTF-8 overlong rejected", !utf8 [192, 128]),
+  ("UTF-8 surrogate rejected", !utf8 [237, 160, 128]),
+  ("UTF-8 out of Unicode rejected", !utf8 [244, 144, 128, 128])]
+
+def poolReader : Function := {
+  name := "poolReader", declarationId := "poolReader", locals := [⟨"d", .int .w8 .unsigned, "d"⟩]
+  params := [], results := [.int .w8 .unsigned]
+  body := block [.load "d" "$digits" (u64 1) "value" (.fact "pool index" .entry site), .ret [.local "d"]] }
+def poolProgram : Program := { program [poolReader, fn
+  (block [.call ["d"] "poolReader" [] site, .ret [.local "d"]])
+  [⟨"d", .int .w8 .unsigned, "d"⟩] [.int .w8 .unsigned]] with
+    constants := [⟨"$digits", [1, 7, 9], 1⟩] }
+def poolBuffer : Buffer := ⟨"$digits", "$digits", .constant, 500, 3, "u8", false⟩
+
+def emptyLexer : Function := {
+  name := "main", declarationId := "emptyLexer", locals := [local64 "n", local64 "cap"]
+  params := [.buffer ⟨"b", "u8", false⟩, .value "n", .buffer ⟨"toks", "Token", true⟩,
+    .value "cap", .buffer ⟨"refs", "Refusal", true⟩,
+    .buffer ⟨"levels", "Level", true⟩, .buffer ⟨"saved", "Level", true⟩]
+  results := List.replicate 3 (.int .w64 .unsigned .size)
+  body := .ret [u64 0, u64 0, .local "n"] }
+def entryProgram : Program := { program [emptyLexer] with
+  layouts := [sourceLayout, tokenLayout, refusalLayout, levelLayout] }
+def emptyInput : EntryInput := { observationInput with
+  source := 1000, tokens := 2000, refusals := 3000, scratch := 4096, n := 0, tokenCapacity := 1 }
+
+def bundleMutator : Function := {
+  name := "bundle", declarationId := "bundle"
+  locals := [⟨"a", .int .w64 .unsigned, "pair"⟩, ⟨"b", .int .w64 .unsigned, "pair"⟩]
+  params := [.inout ["a", "b"]], results := [], body := .ret [] }
+def swappedBundle : Program := program [bundleMutator, fn
+  (.call [] "bundle" [.inout ["p.b", "p.a"]] site)
+  [⟨"p.a", .int .w64 .unsigned, "p"⟩, ⟨"p.b", .int .w64 .unsigned, "p"⟩]]
+
+def finalCases : List (String × Bool) := [
+  ("pool may lie inside read-only image", decide (Region.Compatible
+    ⟨"$image", .constant, 500, 512, 4, false⟩ ⟨"$digits", .constant, 700, 309, 1, false⟩)),
+  ("mutable region cannot overlap image", decide (¬ Region.Compatible
+    ⟨"$image", .constant, 500, 512, 4, false⟩ ⟨"scratch", .frames, 700, 64, 8, true⟩)),
+  ("constant pool exact placement", poolsMatch poolProgram { observationInput with pools := [⟨"$digits", 500⟩] }
+    (fun a => if a = 500 then 1 else if a = 501 then 7 else if a = 502 then 9 else 0)),
+  ("constant pool wrong bytes rejected", !poolsMatch poolProgram { observationInput with pools := [⟨"$digits", 500⟩] } emptyMem),
+  ("ambiguous pool placement rejected", !poolsMatch poolProgram { observationInput with pools := [⟨"$digits", 600⟩, ⟨"$digits", 500⟩] }
+    (fun a => if a = 500 then 1 else if a = 501 then 7 else if a = 502 then 9 else 0)),
+  ("permuted inout fields rejected", !checked swappedBundle),
+  ("source size shift count guard", expression (.andThen (.inRange .unsigned (u64 53) 0 52)
+    (.safe .shl .unsigned (u64 0) (u64 53) 0 (2^53-1))) == .ok (.bool false)),
+  ("source i53 shift count guard", expression (.andThen (.inRange .unsigned (u64 54) 0 53)
+    (.safe .shr .signed (u64 0) (u64 54) (-(2^53-1 : Int)) (2^53-1))) == .ok (.bool false)),
+  ("pool forwarded to direct callee", outcome (execute poolProgram "main" 60 [] [poolBuffer]
+    (fun a => if a = 501 then 7 else 0) (fun a => 500 ≤ a.toNat && a.toNat < 503)) == .returned [.bits .w8 7]),
+  ("pool load statically typed", checked poolProgram),
+  ("constant write statically rejected", !checked { poolProgram with functions := [fn
+    (.store "$digits" (u64 0) "value" (u .w8 9) (.guard site "constant-write"))] }),
+  ("size wrapping adjustment printed", expression (.binary .and .unsigned
+    (.binary .add .unsigned (u64 (2^53-1)) (u64 1)) (u64 (2^53-1))) == .ok (.bits .w64 0)),
+  ("i53 wrapping adjustment printed", expression (.binary .add .signed
+    (.binary .sub .signed (signed .w64 (-(2^53-1 : Int))) (u64 1)) (u64 (2^54-1))) == .ok (.bits .w64 (BitVec.ofNat 64 (2^53-1)))),
+  ("invalid source kind width rejected", !checked (program [fn .skip [⟨"bad", .int .w8 .unsigned .size, "bad"⟩]])),
+  ("canonical entry binding", match entryStart entryProgram emptyInput (fun _ => 10) with
+    | .ok c => decide (observeResult emptyInput (run entryProgram 20 c) = some (observe emptyInput (fun _ => 10) 0 0 0))
+    | _ => false),
+  ("source padding readable, scratch uninitialized", entryInitialized entryProgram emptyInput 1063 &&
+    !entryInitialized entryProgram emptyInput 1064 && !entryInitialized entryProgram emptyInput 4096)]
+
+def tests : IO Unit := do
+  let cases := arithmeticCases ++ runCases ++ accessCases ++ extendedCases ++ finalCases
+  let mut failures := 0
+  for (name, passed) in cases do
+    if !passed then
+      failures := failures + 1
+      IO.println s!"FAIL: {name}"
+  IO.println s!"FragmentV1: {cases.length - failures}/{cases.length} passed; {failures} failed"
+  if failures > 0 then throw (IO.userError "FragmentV1 semantic tests failed")
+
+#eval tests
+end Validator.Showcase.FragmentV1.Tests
