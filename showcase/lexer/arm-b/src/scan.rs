@@ -6,7 +6,7 @@ pub(crate) struct End {
     pub space: u32,
     pub line: u32,
 }
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default)]
 pub(crate) struct Block {
     ident: u64,
     digit: u64,
@@ -119,10 +119,10 @@ pub(crate) unsafe fn ident(
     ends: *const End,
     mut p: usize,
 ) -> usize {
-    if cfg!(feature = "ablate-ident") {
+    if cfg!(feature = "ablate-ident") && !ends.is_null() {
         return (*ends.add(p)).ident as usize;
     }
-    if cfg!(feature = "block-masks") {
+    if cfg!(feature = "block-masks") && !blocks.is_null() {
         return cached::<0>(blocks, p);
     }
     if cfg!(feature = "scalar") {
@@ -200,10 +200,10 @@ pub(crate) unsafe fn spaces(
     ends: *const End,
     mut p: usize,
 ) -> usize {
-    if cfg!(feature = "ablate-space") {
+    if cfg!(feature = "ablate-space") && !ends.is_null() {
         return (*ends.add(p)).space as usize;
     }
-    if cfg!(feature = "block-masks") {
+    if cfg!(feature = "block-masks") && !blocks.is_null() {
         return cached::<2>(blocks, p);
     }
     if cfg!(feature = "scalar")
@@ -232,7 +232,7 @@ pub(crate) unsafe fn spaces(
 }
 #[inline(always)]
 pub(crate) unsafe fn decimal(src: *const u8, blocks: *const Block, mut p: usize) -> usize {
-    if cfg!(feature = "block-masks") {
+    if cfg!(feature = "block-masks") && !blocks.is_null() {
         return cached::<1>(blocks, p);
     }
     if cfg!(feature = "scalar")
@@ -262,10 +262,10 @@ pub(crate) unsafe fn newline(
     ends: *const End,
     mut p: usize,
 ) -> usize {
-    if cfg!(feature = "ablate-line") {
+    if cfg!(feature = "ablate-line") && !ends.is_null() {
         return (*ends.add(p)).line as usize;
     }
-    if cfg!(feature = "block-masks") {
+    if cfg!(feature = "block-masks") && !blocks.is_null() {
         return cached::<4>(blocks, p);
     }
     if cfg!(feature = "scalar") {
@@ -314,7 +314,7 @@ pub(crate) unsafe fn quoted(
     end: usize,
 ) -> Result<usize, u32> {
     loop {
-        if cfg!(feature = "block-masks") {
+        if cfg!(feature = "block-masks") && !blocks.is_null() {
             p = cached::<3>(blocks, p);
         } else if !cfg!(feature = "scalar") {
             let v = vld1q_u8(src.add(p));
@@ -405,4 +405,87 @@ pub(crate) unsafe fn classify(src: *const u8, n: usize) -> usize {
         p += 1;
     }
     sum
+}
+
+// [inferred] Sliding register masks survive token and physical-line boundaries.
+// The slow line-end query copies this cursor so lookahead cannot evict the
+// current token's masks. LF terminates every run, including in padding.
+// @ref LLP 0002.003#36-benchmark-discipline — test reuse rather than a memory-backed whole-input prepass
+#[derive(Clone, Copy)]
+pub(crate) struct Window {
+    base: usize,
+    ident: u64,
+    spaces: u64,
+    lf: u64,
+}
+impl Window {
+    #[inline(always)]
+    pub(crate) fn new() -> Self {
+        Self {
+            base: usize::MAX,
+            ident: 0,
+            spaces: 0,
+            lf: 0,
+        }
+    }
+    #[inline(always)]
+    unsafe fn at(&mut self, src: *const u8, p: usize) {
+        let base = p & !15;
+        if self.base != base {
+            self.base = base;
+            let v = vld1q_u8(src.add(base));
+            let alpha = letters(v);
+            let ordinary = vorrq_u8(vorrq_u8(alpha, digits(v)), vceqq_u8(v, vdupq_n_u8(b'_')));
+            let alpha_mask = mask(alpha);
+            let following =
+                (alpha_mask >> 4) | (u64::from(letter(*src.add(base + 16))) * (15u64 << 60));
+            self.ident = !(mask(ordinary) | (mask(vceqq_u8(v, vdupq_n_u8(b'-'))) & following));
+            self.spaces = !mask(vorrq_u8(
+                vceqq_u8(v, vdupq_n_u8(b' ')),
+                vceqq_u8(v, vdupq_n_u8(b'\t')),
+            ));
+            self.lf = mask(vceqq_u8(v, vdupq_n_u8(b'\n')));
+        }
+    }
+    #[inline(always)]
+    unsafe fn run<const SPACE: bool>(&mut self, src: *const u8, mut p: usize) -> usize {
+        loop {
+            self.at(src, p);
+            let stops = (if SPACE { self.spaces } else { self.ident }) >> ((p & 15) * 4);
+            if stops != 0 {
+                return p + stops.trailing_zeros() as usize / 4;
+            }
+            p = self.base + 16;
+        }
+    }
+    #[inline(always)]
+    pub(crate) unsafe fn line_head(&mut self, src: *const u8, p: usize) -> usize {
+        self.at(src, p);
+        let hits = self.lf >> ((p & 15) * 4);
+        if hits != 0 {
+            p + hits.trailing_zeros() as usize / 4
+        } else {
+            newline(src, std::ptr::null(), std::ptr::null(), self.base + 16)
+        }
+    }
+    #[inline(always)]
+    pub(crate) unsafe fn ident(&mut self, src: *const u8, p: usize) -> usize {
+        self.run::<false>(src, p)
+    }
+    #[inline(always)]
+    pub(crate) unsafe fn spaces(&mut self, src: *const u8, p: usize) -> usize {
+        self.run::<true>(src, p)
+    }
+    #[inline(always)]
+    pub(crate) unsafe fn newline(self, src: *const u8, mut p: usize) -> usize {
+        let mut look = self;
+        loop {
+            look.at(src, p);
+            let hits = look.lf >> ((p & 15) * 4);
+            if hits != 0 {
+                return p + hits.trailing_zeros() as usize / 4;
+            }
+            p = look.base + 16;
+        }
+    }
 }

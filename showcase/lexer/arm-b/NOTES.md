@@ -14,28 +14,43 @@ Sources: the corrected brief and `../bench/README.md`.
 
 [observed] `src/lib.rs` implements the frozen span/refusal ABI using
 `lexer_common`'s records, padding, projection, and golden checker.
-`src/main.rs` prepares scratch, then calls
-`lexer_common::harness_main("b", lexer_arm_b::lex)`. The local stand-in and
+The ordinary `src/main.rs` calls
+`lexer_common::harness_main("b", lexer_arm_b::lex)` directly. Only profiling
+instruments prepare endpoint/block caches and select `profile_lex`. The local stand-in and
 its feature have been deleted. There are no external crates; `exact_lexer`
 is a test-only path dependency.
 
-[observed] The selected defaults are `prefix-1,paired-lines`: test one
+[observed] The round-3 defaults are `prefix-1,paired-lines,fused`: test one
 identifier continuation byte scalarly before a 16-byte NEON scan; find LF
-using two independent 16-byte loads per iteration. Spaces and short digit
+using two independent 16-byte loads per iteration; fuse an identifier and
+following `=`, `:`, `,` or `(`, including intervening spaces/tabs, without
+another generic dispatch. `==` and `=>` retain generic dispatch. Spaces and short digit
 runs use scalar scans. Quoted text uses NEON quote/backslash/LF masks.
 Identifier masks include the following-byte letter test for hyphens;
 `trailing_zeros()/4` finds the first stopping lane. Padding terminates every
 run without a per-byte bounds check. Sources: `src/scan.rs`, `Cargo.toml`.
 
-[inferred] Scratch uses an explicitly prepared, thread-local bump arena
-because the fixed `LexFn` ABI has no context argument. **Library callers
-must call `prepare(max_n)` on their calling thread before `lex`.** The CLI
-does this before the shared harness. Ordinary preparation reserves about
-`16*n + 160` bytes; no endpoint cache exists in an ordinary build.
-Each lex call resets the bump offset and initializes only used stack slots.
-The arena owns indentation levels and template frames. Its private typed
-allocations have alignment at most eight, matching the backing `u64` storage.
-Sources: `Arena`, `prepare`, `lex` in `src/lib.rs`.
+[inferred] The ordinary contract entry is `lex` alone, including on a fresh
+thread. A local uninitialized array holds at most 5,793 `Level` entries
+(46,344 bytes including the root). Active non-root levels obey
+`D*(D+1)/2 <= n`: every level needs a distinct physical line with at least
+its depth in indentation spaces. The input limit rules out depth 5,793.
+Only initialized entries are read. This uses CONTRACT.md's existing bound;
+it adds no entry precondition and requires no per-thread arena.
+
+[inferred] Each template scan borrows `toks[ntok..]` as aligned `u32` frames.
+Before byte `p`, writes use at most `2*p+1` records, leaving at least
+`2*(n-p)` records; at most `n-p` template frames are required. Each frame
+uses four bytes of a 16-byte record. No output record is emitted until the
+scan returns, and writes stay suppressed after a refusal. This is the same
+unused-capacity argument documented for arm (a) in CONTRACT.md.
+
+[observed] `prepare_input` and unsafe `profile_lex` are profiling-only
+interfaces; the latter explicitly requires matching input preparation.
+Ordinary `lex` passes null cache pointers and scanners use their real paths.
+Preparation builds valid block masks before quoted/number endpoint scans;
+`block-masks` combinations no longer dereference a null mask pointer.
+Sources: `src/lib.rs`, `src/scan.rs`, release feature-combination tests.
 
 [inferred] Deferred indentation commits plus epochs replace the ladder's
 per-line stack clone and attribute-flag clearing. Refused lines leave the
@@ -67,8 +82,8 @@ All corrected concatenation measurements assert zero refusals and full
 consumption. Sources: `raw/accepted-*.jsonl`, shared `--spans` output.
 No benchmark held-out file was read, lexed, or timed in this resumed lane.
 
-[observed] `measure.py` accepts only the fixed accepted-dev concatenation or
-per-file dev directory as timing inputs. It logs UTC, all three load averages,
+[observed] `measure.py` times only the fixed accepted-dev concatenation,
+per-file dev directory, and (in round 3's matrix mode) the ladder input. It logs UTC, all three load averages,
 the input and binary SHA-256, flags, and shared harness fields. Variants run
 forward/reverse on alternating rounds; binary snapshots stay in ignored
 `raw/*-bins/`. Ordinary tuning variants must match accepted-corpus spans
@@ -243,8 +258,7 @@ epoch-based indentation recovery; scalar-prefix length; paired LF scans;
 retaining Cargo switches for rejected variants; temporary copies for arm (a)
 instrumentation; symmetric two-order attribution for state/output; resolving
 near ties in favor of the simpler implementation and the primary workload.
-The scratch-preparation requirement must be preserved by future library
-callers. Allocation, guard-page and differential tests are evidence, not a
+The former scratch-preparation requirement was removed in round 3 below. Allocation, guard-page and differential tests are evidence, not a
 proof of safety on every input. Official machine runs and S1 proof work
 remain with the orchestrator.
 
@@ -283,3 +297,234 @@ caps-test, issue, and LLP validations are green. Source: `raw/npm-check-final.tx
 | Final milestone | UTC |
 |---|---|
 | End; final repository check passed | 2026-10-24T18:44:46Z |
+
+
+## Round 3: review fixes and tuning
+
+[inferred] The orchestrator's round-3 brief, 2026-10-24, from two blind
+reviews (Sol, Grok), requires the ordinary
+`lex` entry alone, safe feature combinations, all three input shapes for
+tuning, and narrower profile conclusions. Both local review files were read
+and deleted; neither is part of this handoff.
+
+[observed] The preparation requirement and mask-pointer defect are fixed as
+described above. Ordinary `lex` never consults thread-local storage.
+`profile_lex` is explicitly a different, unsafe profiling instrument with
+matching-preparation requirements. Both default and
+`block-masks,ablate-number,ablate-quoted` release suites passed seven tests
+at the fixes milestone (19:16:53 UTC), including the fresh-thread entry test.
+
+[inferred] Selection weights the accepted concatenation, per-file geometric
+mean, and ladder input equally using the geometric mean of their speed
+ratios. This rule was not specified by the brief; it keeps a large-file win
+from silently overriding losses on the other shapes. Near ties get a
+second alternating-order pass before selection.
+
+[observed] Round 3's matrix mode uses 301 timed samples for concatenation
+and ladder (30 warmups), and 51 for each of 310 dev files (5 warmups).
+The shared harness batches short-file calls to at least 200 microseconds per
+sample. Five forward/reverse rounds visit every shape for every variant.
+The per-file column is the geometric mean of each file's median time across
+rounds. All measurement rows retain consumed bytes, refusals, UTC, all three
+load averages, native flags, input hashes and executable hashes.
+Sources: `measure.py`, `raw/r3-matrix.jsonl`.
+
+[observed] The first streaming prototype and the first register-space
+prototype each failed the guard test: indentation scanning had not clamped
+the position to the trimmed line end on whitespace-only input. Both were
+corrected within their fix loop and passed the full seven-test suite before
+the serial matrix. Preliminary `r3-stream`/`r3-lf` runs overlapped for part of
+their duration and are superseded by the serial matrix; no selection uses
+them. The serial matrix runs one benchmark process at a time.
+
+[observed] PROFILE.md retains its historical raw measurements and ranges,
+but corrects the conclusions: scan ≫ state ≫ output; shares depend on
+layout; identifier continuation is the only isolated step above the
+noise/layout floor. Neither spaces nor identifier stores was shown hot.
+The 17.4 MB endpoint table and, for some ablations, 11.6 MB scan table change
+cache behaviour. These numbers do not set a ceiling or a verification budget.
+Source: `../PROFILE.md` and the reviewed ablation method.
+
+[observed] `xcrun llvm-objdump --disassemble --demangle
+raw/r3-matrix-bins/stream` confirms the streaming candidate actually keeps
+masks in registers on its common path: identifier stop mask in `x27`, space
+stop mask in `x22`, LF mask in `x19`, base in `x25`; one `ldr q0` loads a
+new 16-byte block, followed by a scalar byte for hyphen boundary lookahead.
+The cache-hit path shifts the retained mask rather than reloading bytes.
+Source: `raw/r3-stream.asm`, `lexer_arm_b::lex` at `0x10000cca4` onward.
+[inferred] The measured loss therefore rejects this implementation of
+register reuse, not merely the older memory-backed block prepass. It does
+not establish a general ceiling for register-mask designs.
+
+[observed] PGO was attempted without network access. `rustup component list
+--installed` contains no LLVM tools component; `xcrun --find llvm-profdata`
+finds Xcode's Apple LLVM 21 tool, while `rustc -vV` reports LLVM 23.1.1.
+The separate CommandLineTools copy is also Apple LLVM 21. Both reject the
+instrumented Rust profile: raw format version 11, expected version 10.
+Source: `raw/r3-pgo.json`, `raw/r3-pgo-probe-merge.txt`,
+`raw/r3-pgo-clt-merge.txt`, local tool-version commands.
+
+[observed] Exact PGO probe, run from the repository root: the ephemeral
+runner `raw/r3-pgo.py` sets `CARGO_TARGET_DIR` to the absolute
+`arm-b/raw/r3-pgo-gen-target` and `RUSTFLAGS` to
+`-C target-cpu=native -C profile-generate=ABS/arm-b/raw/r3-pgo-profraw`, then
+runs `cargo build --release --manifest-path showcase/lexer/arm-b/Cargo.toml
+--no-default-features --features prefix-1,fused,paired-lines`.
+It invokes that binary once with `--spans
+showcase/lexer/bench/raw/dev-accepted.cat`, discarding stdout and setting
+`LLVM_PROFILE_FILE=ABS/arm-b/raw/r3-pgo-profraw/%m-%p.profraw`.
+`xcrun llvm-profdata merge -o ABS/arm-b/raw/r3-pgo.profdata
+ABS/arm-b/raw/r3-pgo-profraw/*.profraw` fails with the format mismatch.
+The CLT merge retry fails identically. No profile-use build or PGO timing was
+possible; training stopped at this dev-only probe. No held-out input was
+read, and no tool was installed or downloaded.
+
+[observed] Documentation discrepancy for the orchestrator: LLP 0002.003
+§11.1–11.2 still repeats the older profile's exact-share/composite-hot-step
+interpretation and derives part of the registered bar from it. The corrected
+PROFILE.md does not support those specific claims. This lane does not change
+registered bars; their rationale needs reconciliation by the orchestrator.
+The stage record's bump-arena description is also historical after this fix.
+
+### Three-input tuning table
+
+[observed] Times below are microseconds per lex call; lower is better. The
+middle column is the geometric mean of the 310 per-file median times, not a
+sum of file times. Before/after values are from the same alternating-order
+experiment. “Kept” means selected in the ordinary default build; disabled
+experimental feature switches remain available for reproduction.
+Sources: `raw/r3-matrix.jsonl` (5 rounds), `raw/r3-confirm.jsonl` (7),
+`raw/r3-filter-final.jsonl` (9).
+
+| Idea | Accepted cat before → after, µs | Dev-file GM before → after, µs | Ladder before → after, µs | Kept? |
+|---|---:|---:|---:|---|
+| Mandatory scratch fixes | 1464.625 → 1457.583 | 1.038 → 1.040 | 422.042 → 420.917 | Yes (required) |
+| 3: streaming 16-byte masks | 1471.750 → 1841.875 | 1.028 → 1.239 | 426.333 → 570.959 | No |
+| 3: line-head id/space/LF masks | 1471.750 → 1741.292 | 1.028 → 1.039 | 426.333 → 478.750 | No |
+| 3: line-head id/LF masks | 1471.750 → 1666.042 | 1.028 → 1.059 | 426.333 → 455.416 | No |
+| 4: common sequence fusion | 1471.750 → 1443.791 | 1.028 → 0.978 | 426.333 → 394.833 | Yes |
+| 5: paired LF with fusion | 1451.500 → 1387.791 | 0.965 → 0.950 | 389.167 → 385.875 | Yes |
+| 6: two-byte vendor filter with fusion/paired LF | 1364.792 → 1357.208 | 0.938 → 0.941 | 383.458 → 383.333 | No (tie) |
+| 7: PGO | unavailable | unavailable | unavailable | No compatible local merger |
+
+[inferred] The filter's final equal-shape combined gain is only 0.09%, with
+a 0.32% per-file loss; that is a layout/noise tie. The simpler path remains
+the default. Fusion is the clear source-level win. Paired LF is retained
+because its confirmation **with fusion enabled** improves all three shapes,
+including the per-file mean; the earlier no-fusion per-file loss is not
+silently ignored. No claim is made that the rejected mask designs exhaust
+the possible designs or that this comparator is a ceiling.
+
+[observed] Valid serial tuning windows and one-minute load ranges:
+`r3-matrix`: 19:23:04–19:27:49 UTC, 3.12–4.52;
+`r3-confirm`: 19:28:05–19:31:07, 2.96–4.44;
+`r3-filter-final`: 19:32:41–19:35:06, 3.05–7.46.
+These are unofficial Studio B measurements; Studio A re-recording remains
+with the orchestrator. All complete-input measurements report full
+consumption, 259,741 accepted-cat tokens or 113,601 ladder tokens, zero
+refusals; each per-file round has exactly one refused dev file.
+
+### Default-build outcome and verification
+
+[observed] The actual default build (`prefix-1,paired-lines,fused`) was
+compared with the preserved pre-review default binary in a final matched
+five-round run, 401 aggregate/ladder samples and 71 per-file samples.
+The accepted-cat time is 1,425.417 → 1,388.167 µs (2.68% faster), per-file
+GM is 1.016050 → 0.936180 µs (8.53% faster), and ladder is
+413.000 → 376.916 µs (9.57% faster). Accepted-cat throughput is
+1,018.0 → 1,045.3 MB/s. Window: 19:35:31–19:36:53 UTC; one-minute load
+2.21–3.03. Sources: `raw/r3-final.jsonl`, executable snapshots in
+`raw/r3-final-bins/`. These are not substitutes for the Studio A recording.
+
+[observed] Reproduction commands from the repository root (all measurement
+commands exited 0):
+
+```sh
+python3 showcase/lexer/arm-b/measure.py matrix --iters 301 --file-iters 51 --rounds 5 --variants 'old=@showcase/lexer/arm-b/raw/round3-baseline-src/target/release/lexer_arm_b,paired=prefix-1+paired-lines,single=prefix-1,stream=prefix-1+stream-lines,register=prefix-1+register-masks,ident=prefix-1+register-ident,fused=prefix-1+fused,vendor=prefix-1+vendor-filter,both=prefix-1+fused+vendor-filter' --log showcase/lexer/arm-b/raw/r3-matrix.jsonl
+python3 showcase/lexer/arm-b/measure.py matrix --iters 401 --file-iters 51 --rounds 7 --variants 'fused=prefix-1+fused,paired=prefix-1+fused+paired-lines,filter=prefix-1+fused+vendor-filter,filterpaired=prefix-1+fused+vendor-filter+paired-lines' --log showcase/lexer/arm-b/raw/r3-confirm.jsonl
+python3 showcase/lexer/arm-b/measure.py matrix --iters 401 --file-iters 71 --rounds 9 --variants 'paired=prefix-1+fused+paired-lines,filterpaired=prefix-1+fused+paired-lines+vendor-filter' --log showcase/lexer/arm-b/raw/r3-filter-final.jsonl
+python3 showcase/lexer/arm-b/measure.py matrix --iters 401 --file-iters 71 --rounds 5 --binaries 'old=showcase/lexer/arm-b/raw/round3-baseline-src/target/release/lexer_arm_b,final=showcase/lexer/arm-b/target/release/lexer_arm_b' --log showcase/lexer/arm-b/raw/r3-final.jsonl
+```
+
+[observed] The preserved old binary was rebuilt from the pre-edit `lib.rs`
+and `scan.rs` snapshots with the original manifest settings and a main that
+prepares scratch before the shared harness. This is a timing baseline, not
+an endorsement of its former entry precondition. Preliminary LF/stream
+commands are recorded in the tool transcript and `raw/r3-lf.txt` /
+`raw/r3-stream.txt`; their overlapping timings do not enter the table.
+
+[observed] Final verification commands, all Rust commands with
+`RUSTFLAGS='-C target-cpu=native'`, all exits 0 unless explicitly stated:
+
+```sh
+cargo test --release --manifest-path showcase/lexer/arm-b/Cargo.toml --lib -- --nocapture
+# Repeat with --features block-masks,FEATURE for each of:
+# ablate-ident ablate-space ablate-line ablate-quoted ablate-number ablate-template ablate-punct
+# Combined test: all seven caches, block-masks and all conforming tuning switches:
+cargo test --release --manifest-path showcase/lexer/arm-b/Cargo.toml --lib --features block-masks,stream-lines,register-masks,register-ident,scalar,wide-lines,short-scalar,hyphen-stop,lookup-punct,wide-store,prefix-2,prefix-8,scalar-table,vector-spaces,vector-digits,dispatch-table,hot-ident,vendor-filter,ablate-ident,ablate-space,ablate-line,ablate-quoted,ablate-number,ablate-template,ablate-punct -- --nocapture
+cargo test --release --manifest-path showcase/lexer/common/Cargo.toml -- --nocapture
+cargo build --release --manifest-path showcase/lexer/arm-b/Cargo.toml --all-features
+cargo build --release --manifest-path showcase/lexer/arm-b/Cargo.toml
+cargo build --release --manifest-path showcase/lexer/arm-a/Cargo.toml
+cargo build -p laser-cli
+cargo build --release --manifest-path showcase/lexer/arm-c/Cargo.toml
+node showcase/lexer/bench/same-spans.mjs showcase/lexer/arm-a/target/release/lexer_arm_a showcase/lexer/arm-b/target/release/lexer_arm_b showcase/lexer/arm-c/target/release/arm-c-O3 showcase/lexer/arm-c/target/release/arm-c-O0
+cargo fmt --manifest-path showcase/lexer/arm-b/Cargo.toml -- --check
+# Python compile() of measure.py; no bytecode/artifact write.
+git diff --check
+npm run check
+```
+
+[observed] Default plus eight feature-safety suites: seven tests each,
+63 passing test executions, including 32/32 goldens, 310 dev files,
+87,615 generated/differential cases, 2,570 guard-page inputs, all-byte
+classifier checks over 1,025 lengths, fresh-thread unprepared entry, and
+zero allocations/reallocations on 343 inputs per suite. The previously
+unsafe block+quoted+number combination also passed directly at the fixes
+milestone. Common: 4 unit tests and 1 integration test pass, 2 opt-in tests
+remain ignored; 12,234 directed threshold literals plus 216 exponent-cap
+literals have zero disagreements; token bounds cover 112,217 accepted and
+187,548 refused inputs. The ignored aggregate test was not run because it
+would access benchmark held-out data. Four-arm span identity: 310 files,
+zero differences or execution failures. The all-feature build, restoration
+of the ordinary binary, formatting, Python syntax and diff checks pass.
+Sources: `raw/r3-gates.json`, `raw/r3-gate-*.txt`, command output.
+
+[observed] Source changes: `src/lib.rs`, `src/scan.rs`, `src/main.rs`,
+`src/tests.rs`, `Cargo.toml`, `measure.py`, `NOTES.md`, and `../PROFILE.md`.
+Created artifacts are ignored raw logs, source/executable snapshots,
+profiling data and temporary gate/PGO drivers under `raw/`; no new tracked
+file or process apparatus was introduced. No git index operation, commit,
+remote access, subagent, or benchmark held-out access occurred. The source
+file maximum is below 1,500 lines. The orchestrator owns committing and the
+Studio A recording.
+
+[inferred] Decisions beyond the brief: separate unsafe profiling entry from
+ordinary lex; use a 5,793-entry local level stack and token-tail u32 frames;
+validate UTF-8 in safe prepare_input; preserve disabled experiments for
+reproduction; weight the three shapes equally; resolve the filter tie in
+favour of the simpler path; retain paired LF only after testing its fusion
+interaction. Open: compatible local PGO tooling, the official re-recording,
+and reconciliation of LLP 0002.003's historical bar rationale. No ceiling or
+optimality claim is made. Items 1–6 and 8 are completed; item 7 is skipped
+with the locally reproduced tool incompatibility above.
+
+### Round-3 UTC milestones
+
+[observed] Wall-clock stamps from `date -u` (2026-10-24):
+
+| Milestone | UTC |
+|---|---|
+| Start; rules and reviews | 19:14:12 |
+| Fixes 1–2 pass | 19:16:53 |
+| Profile conclusions rewritten | 19:22:33 |
+| Ideas 3 and 4 measured on all three shapes | 19:27:59 |
+| Idea 5 confirmed with fusion on all three shapes | 19:31:24 |
+| Idea 7 local PGO incompatibility confirmed | 19:33:42 |
+| Idea 6 final focused comparison; defaults selected | 19:35:19 |
+| Final default-vs-original three-shape run reported | 19:38:14 |
+| Goldens, differential/allocation, feature and four-arm gates pass | 19:37:55 |
+| Formatting, Python syntax and diff checks pass | 19:38:39 |
+
+[observed] Repository-check outcome and end stamp are in the final report;
+its full stdout is retained as `raw/r3-npm-check.txt`.

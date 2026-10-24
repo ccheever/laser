@@ -14,6 +14,19 @@ fn paths(dir: PathBuf, extension: Option<&str>) -> Vec<PathBuf> {
     p.sort();
     p
 }
+unsafe fn test_entry(
+    src: *const u8,
+    n: usize,
+    toks: *mut Token,
+    cap: usize,
+    refs: *mut Refusal,
+) -> LexOut {
+    if SCAN_ABLATION || cfg!(feature = "block-masks") {
+        profile_lex(src, n, toks, cap, refs)
+    } else {
+        lex(src, n, toks, cap, refs)
+    }
+}
 fn run(src: &str) -> (LexOut, Vec<Token>, Vec<Refusal>) {
     prepare_input(src.as_bytes());
     let padded = Padded::new(src.as_bytes());
@@ -32,7 +45,7 @@ fn run(src: &str) -> (LexOut, Vec<Token>, Vec<Refusal>) {
     };
     let mut refs = vec![rguard; 22];
     let out = unsafe {
-        lex(
+        test_entry(
             padded.as_ptr(),
             src.len(),
             toks.as_mut_ptr().add(1),
@@ -182,7 +195,7 @@ fn goldens() {
         refs: *mut Refusal,
     ) -> LexOut {
         prepare_input(std::slice::from_raw_parts(src, n));
-        lex(src, n, toks, cap, refs)
+        test_entry(src, n, toks, cap, refs)
     }
     assert_eq!(
         check_goldens(prepared_lex, root().join("ladder/02-lexer/fixtures")).unwrap(),
@@ -424,7 +437,7 @@ fn no_allocation_inside_lex() {
         let mut refs = [Refusal::default(); 20];
         ALLOCS.with(|n| n.set(Some(0)));
         let result = unsafe {
-            lex(
+            test_entry(
                 padded.as_ptr(),
                 src.len(),
                 toks.as_mut_ptr(),
@@ -490,4 +503,33 @@ fn padding_ends_at_guard_page() {
         assert_eq!(munmap(base, page * 3), 0);
         println!("padding guard page: {checked} inputs without out-of-contract reads");
     }
+}
+
+// [inferred] A fresh worker has no profile cache; the contract entry alone
+// must handle empty input, indentation and nested templates without allocation.
+#[test]
+fn fresh_thread_entry_without_prepare() {
+    std::thread::spawn(|| {
+        for text in ["", "a\n b=1\n", "`x${`y${z}`}q`", "1 \"ok\"\n"] {
+            let src = Padded::new(text.as_bytes());
+            let mut toks = vec![Token::default(); token_bound(text.len())];
+            let mut refs = [Refusal::default(); 20];
+            ALLOCS.with(|n| n.set(Some(0)));
+            let out = unsafe {
+                lex(
+                    src.as_ptr(),
+                    text.len(),
+                    toks.as_mut_ptr(),
+                    toks.len(),
+                    refs.as_mut_ptr(),
+                )
+            };
+            let allocs = ALLOCS.with(|n| n.replace(None).unwrap());
+            assert_eq!(allocs, 0);
+            assert_eq!((out.nref, out.consumed), (0, text.len()));
+            assert_eq!(toks[out.ntok - 1].col_kind & 255, 9);
+        }
+    })
+    .join()
+    .unwrap();
 }
