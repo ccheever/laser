@@ -65,7 +65,8 @@ def execList (is : List Arm64.Instr) (s : Arm64.State) : Arm64.State := is.foldl
     execList (xs ++ ys) s = execList ys (execList xs s) := List.foldl_append
 
 /-- [inferred] The fetch obligation is checked on the evolving state, so stores
-cannot silently invalidate a later instruction. Phase 2 discharges it from placement. -/
+cannot silently invalidate a later instruction. Fetch.framed_fetches discharges
+it from placement and byte frames. -/
 def Fetches : List Arm64.Instr → Arm64.State → Prop
   | [], _ => True
   | i::is, s => Arm64.decode (s.mem.readLE s.pc 4) = some i ∧ Fetches is (Arm64.exec i s)

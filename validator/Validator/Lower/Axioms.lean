@@ -1,13 +1,13 @@
-import Validator.Lower.Blocks
-import Validator.Lower.Stack
+import Validator.Lower.Theorem
 
 /-!
-[observed] This audit prints every public theorem introduced by Lower. The private
-bit-position helper is printed in VectorBridge. Run with `lake env lean` to inspect.
--- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — explicit theorem axiom report.
+[observed] Audit of every public theorem in Lower, excluding the executable test
+harness. The private bit helper is printed in VectorBridge.
+-- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — kernel axiom report.
 -/
 
-#print axioms Validator.Lower.block_refinement
+#print axioms Validator.Lower.stepTrace_agrees
+#print axioms Validator.Lower.runTrace_agrees
 #print axioms Validator.Lower.slice_decodes
 #print axioms Validator.Lower.IdentBlocks.constants_image
 #print axioms Validator.Lower.IdentBlocks.spaceBody_image
@@ -24,6 +24,12 @@ bit-position helper is printed in VectorBridge. Run with `lake env lean` to insp
 #print axioms Validator.Lower.IdentBlocks.starts_simulates
 #print axioms Validator.Lower.IdentBlocks.identBody_simulates
 #print axioms Validator.Lower.IdentBlocks.emit_simulates
+#print axioms Validator.Lower.trace_framed
+#print axioms Validator.Lower.source_span
+#print axioms Validator.Lower.output_span
+#print axioms Validator.Lower.body_footprints
+#print axioms Validator.Lower.starts_footprints
+#print axioms Validator.Lower.emit_footprints
 #print axioms Validator.Lower.sub_zero
 #print axioms Validator.Lower.sub_carry
 #print axioms Validator.Lower.condition_sub
@@ -44,8 +50,40 @@ bit-position helper is printed in VectorBridge. Run with `lake env lean` to insp
 #print axioms Validator.Lower.exec_shrn
 #print axioms Validator.Lower.exec_toGP
 #print axioms Validator.Lower.exec_select
+#print axioms Validator.Lower.exec_literal
+#print axioms Validator.Lower.exec_vecShift
+#print axioms Validator.Lower.exec_vecExt
+#print axioms Validator.Lower.exec_branch
+#print axioms Validator.Lower.exec_branchCond
+#print axioms Validator.Lower.exec_ret
+#print axioms Validator.Lower.framed_fetches
+#print axioms Validator.Lower.framed_placed
+#print axioms Validator.Lower.outside_refl
+#print axioms Validator.Lower.framed_nil
+#print axioms Validator.Lower.framed_cons
+#print axioms Validator.Lower.framed_append
+#print axioms Validator.Lower.at_index
+#print axioms Validator.Lower.safe_append
+#print axioms Validator.Lower.lower_safe
+#print axioms Validator.Lower.safe_head
+#print axioms Validator.Lower.safe_jump
+#print axioms Validator.Lower.safe_nil
+#print axioms Validator.Lower.trace_safe
+#print axioms Validator.Lower.safe_runTrace
+#print axioms Validator.Lower.exec_seq_fun
+#print axioms Validator.Lower.exec_skip_fun
+#print axioms Validator.Lower.while_x2
+#print axioms Validator.Lower.scanning_x2
+#print axioms Validator.Lower.body_x2
+#print axioms Validator.Lower.function_path
 #print axioms Validator.Lower.IdentImage.decodes
 #print axioms Validator.Lower.IdentImage.all_decode
+#print axioms Validator.Lower.constants_framed
+#print axioms Validator.Lower.spaceBody_framed
+#print axioms Validator.Lower.identBody_framed
+#print axioms Validator.Lower.starts_framed
+#print axioms Validator.Lower.store_framed
+#print axioms Validator.Lower.emit_framed
 #print axioms Validator.Lower.readZR
 #print axioms Validator.Lower.scratch_readX
 #print axioms Validator.Lower.scratch_readV
@@ -69,12 +107,40 @@ bit-position helper is printed in VectorBridge. Run with `lake env lean` to insp
 #print axioms Validator.Lower.ctz_correct
 #print axioms Validator.Lower.shrn_correct
 #print axioms Validator.Lower.dup_correct
+#print axioms Validator.Lower.umov_correct
+#print axioms Validator.Lower.vconst_correct
+#print axioms Validator.Lower.vconst_correct_at
+#print axioms Validator.Lower.literal_encoding
+#print axioms Validator.Lower.vshr_correct
+#print axioms Validator.Lower.vext_value
+#print axioms Validator.Lower.vext_correct
+#print axioms Validator.Lower.loop_framed
+#print axioms Validator.Lower.loopHead_view
+#print axioms Validator.Lower.loopNext_view
+#print axioms Validator.Lower.loopNext_pc
+#print axioms Validator.Lower.loop_simulation
+#print axioms Validator.Lower.reg30_val
+#print axioms Validator.Lower.image_no_sp
+#print axioms Validator.Lower.stable_keeps
+#print axioms Validator.Lower.image_stable
+#print axioms Validator.Lower.image_keeps
+#print axioms Validator.Lower.path_keeps
+#print axioms Validator.Lower.add_toNat
+#print axioms Validator.Lower.readLE_congr
+#print axioms Validator.Lower.placed_frame
+#print axioms Validator.Lower.writeLE_outside
+#print axioms Validator.Lower.placed_decode
+#print axioms Validator.Lower.prefix_at
+#print axioms Validator.Lower.prefix_sp
+#print axioms Validator.Lower.at_location
+#print axioms Validator.Lower.legal_of_path
 #print axioms Validator.Lower.cmp_pc
 #print axioms Validator.Lower.condition_inverse
 #print axioms Validator.Lower.branch_pc
 #print axioms Validator.Lower.branchCond_pc
 #print axioms Validator.Lower.head_pc
 #print axioms Validator.Lower.trace_pc
+#print axioms Validator.Lower.block_refinement
 #print axioms Validator.Lower.add_value
 #print axioms Validator.Lower.sub_value
 #print axioms Validator.Lower.lsl_masks
@@ -83,6 +149,25 @@ bit-position helper is printed in VectorBridge. Run with `lake env lean` to insp
 #print axioms Validator.Lower.rotate_lsr
 #print axioms Validator.Lower.lsl_value
 #print axioms Validator.Lower.lsr_value
+#print axioms Validator.Lower.distance_bound
+#print axioms Validator.Lower.body_inv
+#print axioms Validator.Lower.loop_safe
+#print axioms Validator.Lower.scanning_with_safety
+#print axioms Validator.Lower.space_scanning_safe
+#print axioms Validator.Lower.ident_scanning_safe
+#print axioms Validator.Lower.writeX_mem
+#print axioms Validator.Lower.writeV_mem
+#print axioms Validator.Lower.write_mem
+#print axioms Validator.Lower.mem_ite
+#print axioms Validator.Lower.plain_effect
+#print axioms Validator.Lower.plainList_effect
+#print axioms Validator.Lower.segment_tail
+#print axioms Validator.Lower.segment_left
+#print axioms Validator.Lower.segment_right
+#print axioms Validator.Lower.segment_at
+#print axioms Validator.Lower.head_framed
+#print axioms Validator.Lower.jump_framed
+#print axioms Validator.Lower.segment_framed
 #print axioms Validator.Lower.xr_nat
 #print axioms Validator.Lower.vr_nat
 #print axioms Validator.Lower.readX
@@ -99,7 +184,7 @@ bit-position helper is printed in VectorBridge. Run with `lake env lean` to insp
 #print axioms Validator.Lower.execList_cons
 #print axioms Validator.Lower.execList_append
 #print axioms Validator.Lower.run_of_fetches
-#print axioms Validator.Lower.image_no_stack_address
+#print axioms Validator.Lower.fragment_arbitrary
 #print axioms Validator.Lower.tbl_correct
 #print axioms Validator.Lower.lower_correct
 #print axioms Validator.Lower.lower_pc
@@ -109,6 +194,9 @@ bit-position helper is printed in VectorBridge. Run with `lake env lean` to insp
 #print axioms Validator.Lower.trace_semantics
 #print axioms Validator.Lower.eval_correct
 #print axioms Validator.Lower.trace_correct
+#print axioms Validator.Lower.trace_length
+#print axioms Validator.Lower.encoded_refines_fragment
+#print axioms Validator.Lower.encoded_refines_spec
 #print axioms Validator.Lower.lanes_pack
 #print axioms Validator.Lower.movi_value
 #print axioms Validator.Lower.compare_value

@@ -46,6 +46,24 @@ namespace Validator.Lower
       { s.write .x64 d (if Arm64.condition s.flags cond then s.read .x64 a else s.read .x64 b)
         with pc := s.pc + 4 } := rfl
 
+@[simp] theorem exec_literal (s : Arm64.State) (vec : Bool) (d : Arm64.Reg) (off : Addr) :
+    Arm64.exec (.literal vec d off) s = { Arm64.execLiteral s vec d off with pc := s.pc + 4 } := rfl
+
+@[simp] theorem exec_vecShift (s : Arm64.State) (left : Bool) (bits : Nat) (d a : Arm64.Reg) (k : Nat) :
+    Arm64.exec (.vecShift left bits d a k) s = { Arm64.execVecShift s left bits d a k with pc := s.pc + 4 } := rfl
+
+@[simp] theorem exec_vecExt (s : Arm64.State) (d a b : Arm64.Reg) (k : Nat) :
+    Arm64.exec (.vecExt d a b k) s =
+      { s.writeV d (((s.readV b ++ s.readV a) >>> (8*k)).setWidth 128) with pc := s.pc + 4 } := rfl
+
+@[simp] theorem exec_branch (s : Arm64.State) (off : Addr) :
+    Arm64.exec (.branch false off) s = {s with pc := s.pc+off} := rfl
+@[simp] theorem exec_branchCond (s : Arm64.State) (c : BitVec 4) (off : Addr) :
+    Arm64.exec (.branchCond c off) s =
+      {s with pc := if Arm64.condition s.flags c then s.pc+off else s.pc+4} := rfl
+@[simp] theorem exec_ret (s : Arm64.State) (r : Arm64.Reg) (ret : Bool) :
+    Arm64.exec (.branchReg r ret) s = {s with pc := s.readX r} := rfl
+
 #print axioms exec_select
 #print axioms exec_add
 #print axioms exec_logical

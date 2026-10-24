@@ -4,8 +4,8 @@ import Validator.Lower.Contract
 /-!
 [inferred] This step's obligations: each static image slice is exactly its
 construct-by-construct lowering, and the generic simulation instantiates at its
-entry/exit program points. `Fetches` is an explicit local premise: whole-image
-placement preservation, loops and the universal entry-to-return theorem are phase 2.
+entry/exit program points. `Fetches` is a local premise discharged by
+ImagePaths/Fetch; Theorem composes the blocks and both loops from Entry.
 -- @ref LLP 0002.003#4-sequence-gates-and-cost — S1 block-level word refinement.
 -/
 namespace Validator.Lower

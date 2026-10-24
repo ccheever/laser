@@ -68,10 +68,18 @@ def lower : Showcase.Instr → List Arm64.Instr
   | .vbin .bic d a b => [.vecLogical .bic (vr d) (vr a) (vr b)]
   | .vnot d a => [.vecLogical .not (vr d) (vr a) 0]
   | .tbl d a b => [.vecTbl (vr d) (vr a) (vr b)]
+  | .umov d a j => [.vecToGP .w32 8 (xr d) (vr a) j.val]
+  | .vconst d _ => [.literal true (vr d) 4]
+  | .vshr d a k => if k.val = 0 then [.vecLogical .orr (vr d) (vr a) (vr a)]
+      else [.vecShift false 8 (vr d) (vr a) k.val]
+  | .vext d a b k => [.vecExt (vr d) (vr a) (vr b) k.val]
   | .shrn d a => [.vecShrn 24 (vr a) 4, .vecToGP .x64 64 (xr d) 24 0]
 
 def Correct (i : Showcase.Instr) : Prop :=
-  ∀ s, view (execList (lower i) s) = i.eval (view s)
+  match i with
+  | .vconst _ v => ∀ s, s.mem.readLE (s.pc + 4) 16 = v →
+      view (execList (lower i) s) = i.eval (view s)
+  | _ => ∀ s, view (execList (lower i) s) = i.eval (view s)
 
 @[simp] theorem operand_value (s : Arm64.State) (a : Showcase.Arg) :
     Arm64.operand s .x64 (operand a) = a.eval (view s) := by
@@ -179,5 +187,63 @@ theorem dup_correct (d : VReg) (r : XReg) : Correct (.dup d r) := by
   intro s
   simp [lower, Arm64.execVecDup, lanes_pack, Showcase.splat, Showcase.Instr.eval,
     BitVec.extractLsb']
+
+theorem umov_correct (d : XReg) (a : VReg) (j : Fin 16) : Correct (.umov d a j) := by
+  intro s
+  simp [lower, Showcase.Instr.eval, Arm64.State.write, Arm64.Width.bits,
+    Arm64.lane, Showcase.lane, BitVec.setWidth_setWidth_of_le]
+
+theorem vconst_correct (d : VReg) (v : BitVec 128) : Correct (.vconst d v) := by
+  intro s h
+  simp only [lower, execList_cons, execList_nil, exec_literal, view_pc, Arm64.execLiteral, readV, writeV]
+  rw [h]
+  simp [Showcase.Instr.eval]
+
+/-- [inferred] A relocated literal load; the producer supplies its in-image pool offset. -/
+def lowerLiteral (d : VReg) (off : Addr) : Arm64.Instr := .literal true (vr d) off
+
+theorem vconst_correct_at (d : VReg) (v : BitVec 128) (off : Addr) (s : Arm64.State)
+    (h : s.mem.readLE (s.pc+off) 16 = v) :
+    view (Arm64.exec (lowerLiteral d off) s) = Showcase.Instr.eval (view s) (.vconst d v) := by
+  simp only [lowerLiteral,exec_literal,view_pc,Arm64.execLiteral]
+  rw [h]
+  simp [Showcase.Instr.eval]
+
+/-- [observed] Each allocated vector register has a decoded LDR Q literal encoding. -/
+theorem literal_encoding : ∀ d : VReg,
+    Arm64.decode (0x9c000040#32 ||| (vr d).setWidth 32) = some (lowerLiteral d 8) := by decide
+
+theorem vshr_correct (d a : VReg) (k : Fin 8) : Correct (.vshr d a k) := by
+  intro s
+  by_cases hk : k.val = 0
+  · simp [lower, hk, Arm64.execVecLogical, Showcase.Instr.eval, Showcase.vshr,
+      Showcase.mapBytes, ← lanes_pack, Arm64.lane]
+    rw [lanes_pack]
+    congr 1
+    apply BitVec.eq_of_getLsbD_eq
+    intro j hj
+    rw [Showcase.pack_bits 8 16 (by decide) _ j hj]
+    simp [Showcase.lane, BitVec.getLsbD_extractLsb', Nat.div_add_mod, Nat.mod_lt j (by decide : 0 < 8)]
+  · simp [lower, hk, Arm64.execVecShift, lanes_pack, Arm64.lane,
+      Showcase.Instr.eval, Showcase.vshr, Showcase.mapBytes, Showcase.lane]
+
+theorem vext_value (a b : BitVec 128) (k : Fin 16) :
+    ((b ++ a) >>> (8*k.val)).setWidth 128 = Showcase.vext a b k.val := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro j hj
+  rw [Showcase.vext, Showcase.pack_bits 8 16 (by decide) _ j hj]
+  simp only [BitVec.getLsbD_setWidth, hj, decide_true, Bool.true_and,
+    BitVec.getLsbD_ushiftRight, BitVec.getLsbD_append, Nat.add_comm (8*k.val) j]
+  by_cases h : j/8+k.val < 16
+  · simp [h, Showcase.lane, BitVec.getLsbD_extractLsb', BitVec.getLsbD_append,
+      show j+8*k.val < 128 by omega, show j%8 < 8 by omega,
+      show 8*(j/8+k.val)+j%8 = j+8*k.val by omega]
+  · simp [h, Showcase.lane, BitVec.getLsbD_extractLsb', BitVec.getLsbD_append,
+      show ¬j+8*k.val < 128 by omega, show j%8 < 8 by omega,
+      show 8*(j/8+k.val-16)+j%8 = j+8*k.val-128 by omega]
+
+theorem vext_correct (d a b : VReg) (k : Fin 16) : Correct (.vext d a b k) := by
+  intro s
+  simp [lower, vext_value, Showcase.Instr.eval]
 
 end Validator.Lower
