@@ -8,11 +8,17 @@ use std::collections::{HashMap, HashSet};
 // @ref LLP 0007#first-native-path--2026-10-22 — build checks the package but lowers only main's closure
 pub(crate) fn from_main(files: &[ast::File], tables: &Tables) -> Vec<ast::File> {
     let mut functions = HashMap::new();
+    let mut constants = HashMap::new();
     for item in files.iter().flat_map(|f| &f.items) {
         match &item.kind {
             ItemKind::Fn(f) => {
                 if let Some(d) = definition(item, tables) {
                     functions.insert(d, f);
+                }
+            }
+            ItemKind::Const(c) => {
+                if let Some(d) = definition(item, tables) {
+                    constants.insert(d, &c.value);
                 }
             }
             ItemKind::Impl(im) => {
@@ -57,6 +63,16 @@ pub(crate) fn from_main(files: &[ast::File], tables: &Tables) -> Vec<ast::File> 
         }
         if tables.def(def).kind == DefKind::Variant {
             pending.extend(tables.def(def).parent);
+        }
+        if let Some(value) = constants.get(&def) {
+            walk(value, &mut |e| {
+                if let Some(ty) = tables.ty(e.id) {
+                    types(ty, &mut pending);
+                }
+                if let Some(Res::Def(d)) = tables.res(e.id) {
+                    pending.push(d);
+                }
+            });
         }
         if let Some(f) = functions.get(&def) {
             let mut expr = |e: &ast::Expr| {

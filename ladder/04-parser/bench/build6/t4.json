@@ -1,0 +1,121 @@
+{
+  "label": "t4",
+  "before": "target/build6/before/t4/main-c",
+  "after": "target/build6/after/t4/main-c",
+  "output": "byte-identical to golden.json",
+  "input_sha256": "d0d65b727a0d1fe88fc102c647e0d8149aa0a3490970a78f61da6fed5643476a",
+  "load": [
+    243.90966796875,
+    238.9677734375,
+    247.9521484375
+  ],
+  "records": [
+    {
+      "iteration": 0,
+      "arm": "before",
+      "time_cpu_ms": 99.99999999999999,
+      "rusage_cpu_ms": 120.16199999999999,
+      "rss_bytes": 27508736,
+      "rss_source": "wait4 (time sysctl denied)",
+      "raw_time": "        0.22 real         0.09 user         0.01 sys\ntime: sysctl kern.clockrate: Operation not permitted\n"
+    },
+    {
+      "iteration": 0,
+      "arm": "after",
+      "time_cpu_ms": 99.99999999999999,
+      "rusage_cpu_ms": 123.62799999999999,
+      "rss_bytes": 28246016,
+      "rss_source": "wait4 (time sysctl denied)",
+      "raw_time": "        0.22 real         0.09 user         0.01 sys\ntime: sysctl kern.clockrate: Operation not permitted\n"
+    },
+    {
+      "iteration": 1,
+      "arm": "after",
+      "time_cpu_ms": 99.99999999999999,
+      "rusage_cpu_ms": 118.88799999999999,
+      "rss_bytes": 26361856,
+      "rss_source": "wait4 (time sysctl denied)",
+      "raw_time": "        0.26 real         0.09 user         0.01 sys\ntime: sysctl kern.clockrate: Operation not permitted\n"
+    },
+    {
+      "iteration": 1,
+      "arm": "before",
+      "time_cpu_ms": 110.0,
+      "rusage_cpu_ms": 124.23499999999999,
+      "rss_bytes": 27672576,
+      "rss_source": "wait4 (time sysctl denied)",
+      "raw_time": "        0.30 real         0.10 user         0.01 sys\ntime: sysctl kern.clockrate: Operation not permitted\n"
+    },
+    {
+      "iteration": 2,
+      "arm": "before",
+      "time_cpu_ms": 110.0,
+      "rusage_cpu_ms": 124.53299999999999,
+      "rss_bytes": 27705344,
+      "rss_source": "wait4 (time sysctl denied)",
+      "raw_time": "        0.26 real         0.10 user         0.01 sys\ntime: sysctl kern.clockrate: Operation not permitted\n"
+    },
+    {
+      "iteration": 2,
+      "arm": "after",
+      "time_cpu_ms": 99.99999999999999,
+      "rusage_cpu_ms": 117.31400000000001,
+      "rss_bytes": 29605888,
+      "rss_source": "wait4 (time sysctl denied)",
+      "raw_time": "        0.15 real         0.09 user         0.01 sys\ntime: sysctl kern.clockrate: Operation not permitted\n"
+    },
+    {
+      "iteration": 3,
+      "arm": "after",
+      "time_cpu_ms": 99.99999999999999,
+      "rusage_cpu_ms": 119.374,
+      "rss_bytes": 27623424,
+      "rss_source": "wait4 (time sysctl denied)",
+      "raw_time": "        0.27 real         0.09 user         0.01 sys\ntime: sysctl kern.clockrate: Operation not permitted\n"
+    },
+    {
+      "iteration": 3,
+      "arm": "before",
+      "time_cpu_ms": 110.0,
+      "rusage_cpu_ms": 121.789,
+      "rss_bytes": 26771456,
+      "rss_source": "wait4 (time sysctl denied)",
+      "raw_time": "        0.26 real         0.10 user         0.01 sys\ntime: sysctl kern.clockrate: Operation not permitted\n"
+    },
+    {
+      "iteration": 4,
+      "arm": "before",
+      "time_cpu_ms": 99.99999999999999,
+      "rusage_cpu_ms": 119.083,
+      "rss_bytes": 28377088,
+      "rss_source": "wait4 (time sysctl denied)",
+      "raw_time": "        0.15 real         0.09 user         0.01 sys\ntime: sysctl kern.clockrate: Operation not permitted\n"
+    },
+    {
+      "iteration": 4,
+      "arm": "after",
+      "time_cpu_ms": 99.99999999999999,
+      "rusage_cpu_ms": 114.285,
+      "rss_bytes": 26624000,
+      "rss_source": "wait4 (time sysctl denied)",
+      "raw_time": "        0.13 real         0.09 user         0.01 sys\ntime: sysctl kern.clockrate: Operation not permitted\n"
+    }
+  ],
+  "medians": {
+    "before": {
+      "time_cpu_ms": 110.0,
+      "rusage_cpu_ms": 121.789,
+      "rss_bytes": 27672576
+    },
+    "after": {
+      "time_cpu_ms": 99.99999999999999,
+      "rusage_cpu_ms": 118.88799999999999,
+      "rss_bytes": 27623424
+    }
+  },
+  "baseline_revision": "6223e35",
+  "source_sha256": {
+    "before": "9873b3f45d460bae3948f2265f685bc72bdf5006b73434bdfccea4a4f83a358b",
+    "after": "c886d505028f087a00da8a79f8f71fe164b1f7fd7e2339850401f5217c1093ec"
+  }
+}

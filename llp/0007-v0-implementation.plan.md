@@ -1254,3 +1254,106 @@ explicit Rust lifetime for first/second inputs, bytes, view inputs, inout,
 methods, and contract wrappers. `string_views.lsr` includes `lend("abc")`.
 These fixtures use the existing Pilot/native lockstep and C sanitizer harnesses;
 no checker or Pilot lifetime policy changes.
+
+### Build 6 append and lowering — 2026-10-23
+
+[observed] LLP 0008's Build 4 and the T4 author's
+[diary](../ladder/04-parser/changes/laser-T4/DIARY.md) identify the append
+cost and six native gaps. The implementation and measurements are confined to
+the native path; sema and Pilot semantics are unchanged. The existing eight
+issues have 2026-10-24 filenames in this checkout, despite the Build 4 record's
+date. This lane was assigned decision row P61.
+
+[inferred] P61 is an implemented native representation decision, pending human
+ratification, extending P53's proof rather than changing string value semantics.
+
+| P | Decision |
+|---|---|
+| P61 | Replacing a string local, `inout` parameter, or field/index place with its own concat chain uses `StrAppendPlace` when every later suffix avoids the root and the source and destination have equal field paths and effect-free identical indices. Evaluate every suffix once, in order, before taking storage; `?` or another early exit therefore leaves the original place intact. Object aliases require a stronger proof: only closed literal suffixes reuse an object field; other object suffixes keep snapshots. Buffer-view backing remains refused by P58. C grows geometrically, and Rust uses `mem::take` and `push_str` after operand preparation. Mutable byte lists always own separate storage, so C byte push needs one capacity branch rather than string-storage discrimination and an unconditional generic grow call. Byte extend borrows a literal, immutable bytes conversion, or clone source only for its leaf bulk copy, retaining source access checks and earlier receiver reservations. Ordinary owned sources retain P52's transfer. Assignment through an object with a root-mentioned RHS clones and retains the receiver handle before the RHS, caches index operands, checks bounds and writes before it, and rechecks reservations before the store; rebinding the source root cannot redirect that store. P42–P49's complex/nested receiver refusals remain. `bytes.get`, `list.clear`, and `list.reverse` use the existing Option, drop, and reservation behavior. Constants inline sema's immutable literal/tuple/record/variant constructors and dependencies, using static C literal storage; values requiring cached runtime initialization or object identity receive a reason naming the constant. |
+
+[observed] The three controlled pairs below use native C built from baseline
+`6223e35` and this working-tree change, the same 900 KB `bench/input.exact`,
+median of five alternating before/after runs per pair. Every binary's complete
+output is byte-identical to `bench/golden.json`. No parser/lexer algorithm is
+changed in the direct variant: its [patch](../ladder/04-parser/bench/build6/direct.patch)
+removes `tables.lsr`, replaces the two fragment lists with growing strings,
+restores direct concat and numeric fragments, and flushes at 8192 bytes. The
+unmodified T4 and direct variant retain all 46 Pilot tests.
+
+| T4 with its generated literal tables | Before | After |
+|---|---:|---:|
+| CPU ms (`time`) | 110 | 100 |
+| peak RSS MiB (`wait4`) | 26.39 | 26.34 |
+
+| T4 without tables, direct concat | Before | After |
+|---|---:|---:|
+| CPU ms (`time`) | 770 | 110 |
+| peak RSS MiB (`wait4`) | 27.55 | 27.72 |
+
+| Original `ladder/04-parser/laser` | Before | After |
+|---|---:|---:|
+| CPU ms (`time`) | 480 | 450 |
+| peak RSS MiB (`wait4`) | 209.19 | 208.14 |
+
+[observed] `/usr/bin/time -l` is invoked for all thirty runs, but the sandbox
+rejects its `sysctl kern.clockrate`, after it prints CPU and before RSS. Raw
+stderr is retained. Peak RSS therefore comes from Darwin `wait4` rusage for the
+same process tree, not a successful `time -l` RSS report. CPU is quantized to
+10 ms; `wait4` CPU is also recorded, including the time utility's overhead.
+Load averages are retained with the raw [measurements](../ladder/04-parser/bench/build6/README.md).
+The small T4 change is within coarse-timer/load noise; the direct variant's
+7× CPU improvement is the useful controlled result.
+
+[observed] A separate matched microbenchmark (five interleaved runs, direct
+`wait4` CPU, process startup included) measures byte push at **6.23→1.64
+ns/byte** (plain C 2.17), 20-byte extend at **3.21→1.61 ns/byte** (plain C
+0.83), and 30,000 twenty-byte inout concats at **1013.11→14.84 ns/byte**.
+Generated-C allocator counters, separate from timing, show those concats
+changing from 30,002 mallocs/1 realloc to 2 mallocs/17 reallocs, and one million
+byte extends from 1,000,002 mallocs to 2 (22 reallocs on both). The two remaining
+mallocs are host/result-formatting work. There is no allocation per literal append.
+
+[observed] The iteration report was misattributed: Pilot reads `List` elements
+one at a time (`eval/expr.rs`), `Value::Str` clones its `Arc<str>` (`value.rs`),
+and a print-only `List<string>` loop checks with `! {io}`. Interpreter binding
+bookkeeping still creates cells, as for scalar bindings. T4's `print_chunks`
+also assigns `e.chunks = []`, and the empty list expression contributes
+`alloc` (`laser-sema/src/check/expr.rs`). Replacing that reset with the newly
+lowered `clear` accepts `! {io}`. The lockstep fixture
+`tests/native/string_iteration_effects.lsr` pins this distinction. No sema
+change or duplicate issue is needed; the existing iteration issue records the
+reproduction and cause. The untyped `if` integer issue stays open and out of
+this native lane's scope.
+
+[observed] Generated-C process-clock diagnostics on T4, median of five
+interleaved runs: lexer 25.124→24.164 ms; inclusive parse (with lexer)
+46.152→44.853 ms; `print_dump - parse_fn` 56.459→54.002 ms. The last figure
+includes emission, setup, output I/O, and cleanup. T4 already has no dynamic
+reservations under P56. Geometric growth policy and bounds checks are
+retained; eliminating the byte push string-storage path and unconditional
+grow call accounts for the microbenchmark's larger change.
+
+[observed] Validation: `cargo build --workspace` passes; `cargo test
+--workspace` passes (640 passed, one existing ignored test). Pilot/C/Rust
+lockstep passes. The C fixture harness passes AddressSanitizer and UBSan,
+including all seven supported Build 6 fixture files (21 test cases); the
+cached-object constant fixture instead pins its precise native refusal and
+Pilot success. Both T4 source variants pass all 46 Pilot tests. Standalone
+`python3 ref-check` reports zero errors. The repository gate, using a
+disposable index because this worktree's real index is sandbox read-only,
+passes its 22 cap regressions, issue format, and LLP validation, but fails the
+two pre-existing line caps in archived T4 evidence:
+`changes/laser-T4/exact_lexer/parser.lsr` (1865 counted lines) and
+`changes/rust-T4/exact_lexer/src/parser.rs` (1542). Both files already exceed
+the cap at baseline `6223e35`; they are not changed by this lane. Issue closure
+used `issue.mjs close`; its sandbox-blocked `git mv` fell back to filesystem
+moves with Closed metadata and resolutions. No commit or real-index write was
+made.
+
+[observed] The complete gate run above used the default Node 22 and finished
+in 52.79 s. With installed Node 24.18.0, `npm run check` additionally exhausts
+the 60-second aggregate budget under load (last run 60.08 s). Its cap
+regressions pass 22/22 when run independently with Node 24; issue formatting
+and standalone Python LLP validation also pass individually. This lane leaves
+the pre-existing line-cap failures and the aggregate-budget failure visible;
+it changes no gate, baseline exemption, or budget to make them pass.

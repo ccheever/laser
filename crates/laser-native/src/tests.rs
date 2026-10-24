@@ -139,7 +139,21 @@ fn c_view_fixtures_agree_under_address_and_undefined_sanitizers() {
                 || source.contains("[]")
                 || source.contains(".strip_prefix(")
                 || source.contains(".strip_suffix(")
-                || source.contains(".slice("))
+                || source.contains(".slice(")
+                || path.file_stem().is_some_and(|s| {
+                    matches!(
+                        s.to_str(),
+                        Some(
+                            "append_places"
+                                | "byte_collections"
+                                | "constant_values"
+                                | "handle_rebind"
+                                | "handle_assignment"
+                                | "collection_mutation_traps"
+                                | "string_iteration_effects"
+                        )
+                    )
+                }))
         {
             continue;
         }

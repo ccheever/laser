@@ -622,12 +622,33 @@ impl Emitter<'_> {
     }
 
     fn builtin(&mut self, op: Builtin, result: &Ty, args: &[Expr]) -> String {
+        if op == Builtin::StrAppendPlace {
+            let ExprKind::BorrowMut(place) = &args[0].kind else {
+                unreachable!()
+            };
+            let dst = self.access(place, true, Check::Read, |p| format!("&mut {p}"));
+            let mut s = format!("{{ let dst = {dst}; ");
+            for (i, arg) in args[1..].iter().enumerate() {
+                let _ = write!(s, "let suffix{i} = {}; ", self.expr(arg));
+            }
+            s.push_str("let mut text = std::mem::take(dst); ");
+            for i in 0..args.len() - 1 {
+                let _ = write!(s, "text.push_str(suffix{i}); ");
+            }
+            s.push_str("text }");
+            return s;
+        }
         let a: Vec<_> = args.iter().map(|x| self.expr(x)).collect();
         match op {
+            Builtin::StrAppendPlace => unreachable!(),
+            Builtin::BytesGet => format!("({}).get(({}) as usize).copied()", a[0], a[1]),
+            Builtin::ListClear => format!("({}).clear()", a[0]),
+            Builtin::ListReverse => format!("({}).reverse()", a[0]),
             Builtin::ListEmpty => format!("<{}>::new()", ty(self.p, result)),
             Builtin::ListLast => format!("({}).last().cloned()", a[0]),
             Builtin::ListPop => format!("({}).pop()", a[0]),
             Builtin::ListPush => format!("({}).push({})", a[0], a[1]),
+            Builtin::ByteExtend => format!("({}).extend_from_slice({})", a[0], a[1]),
             Builtin::ListExtend => format!("({}).extend({})", a[0], a[1]),
             Builtin::ListJoin => format!("({}).join(({}).as_str())", a[0], a[1]),
             Builtin::ListSlice => format!("rt::list_slice({}, {}, {})", a[0], a[1], a[2]),

@@ -1,0 +1,16 @@
+// Lockstep: [] the loop itself has no alloc effect; resetting with [] does.
+fn inspect(xs: List<string>) -> size ! {trap} {
+  let mut n: size = 0
+  for s in xs { n += s.byte_len() }
+  n
+}
+fn print_only(xs: List<string>, console: Console) ! {io} {
+  for s in xs { console.print(s) }
+}
+fn print_and_clear(inout xs: List<string>, console: Console) ! {io} {
+  for s in xs { console.print(s) }
+  xs.clear()
+}
+test "string iteration accepts a contract without alloc" {
+  assert inspect(["a", "hé"]) == 4 as size
+}

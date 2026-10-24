@@ -202,14 +202,14 @@ __attribute__((unused)) static lsr_buf clone_buf(lsr_buf *b) {
 static void own_buf(lsr_buf *b) {
     if (b->cap == UINT64_MAX || (!b->cap && b->ptr)) *b = copy_buf(b);
 }
-__attribute__((unused)) static void push_buf(lsr_buf *b, uint8_t v) {
-    own_buf(b);
-    b->ptr = lsr_grow(b->ptr, &b->cap, b->len + 1, 1);
+/* @ref LLP 0007#build-6-append-and-lowering--2026-10-23 — P61: mutable byte lists always own storage; keep growth off the hot path */
+__attribute__((unused)) static inline void push_buf(lsr_buf *b, uint8_t v) {
+    if (b->len == b->cap) b->ptr = lsr_grow(b->ptr, &b->cap, b->len + 1, 1);
     b->ptr[b->len++] = v;
 }
 __attribute__((unused)) static void append_buf(lsr_buf *b, const uint8_t *src, uint64_t n) {
     own_buf(b);
-    b->ptr = lsr_grow(b->ptr, &b->cap, b->len + n, 1);
+    if (n > b->cap - b->len) b->ptr = lsr_grow(b->ptr, &b->cap, b->len + n, 1);
     if (n) memcpy(b->ptr + b->len, src, (size_t)n);
     b->len += n;
 }

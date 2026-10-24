@@ -1939,6 +1939,23 @@ in the diary's own tags (7 of 16 tooling), but a 139-minute session against
 the first time the loop measured what a residual *is* rather than how big it
 is. Astra's controlled variant (replace only the serialization, parser and resolver fixed) was not run separately: the T4 authors changed the whole program, which answers the expressibility question Fable asked and leaves Astra's narrower attribution to the append-path build, whose re-measurement of T4's program without generated tables is the controlled comparison.
 
+### Build 6 — 2026-10-23, append without generated literals
+
+[observed] The bounded native lane extends P53 to replacement concat chains
+on mutable/inout/field places, specializes byte push and bulk extend, lowers
+five of T4's native gaps, and isolates the sixth (iteration's reported alloc)
+to the helper's empty-list reset. LLP 0007's
+[P61](0007-v0-implementation.plan.md#build-6-append-and-lowering--2026-10-23)
+records the proof boundary, fixtures, and measurements. The direct T4 variant
+removes its 820 KB literal table and restores growing-string concat without
+changing the lexer, parser, or resolver: five interleaved runs measure
+770→110 ms CPU, 27.55→27.72 MiB peak RSS, identical golden output. The original
+T4 program is 110→100 ms within coarse-timer/load noise; the original parser
+arm is 480→450 ms. `/usr/bin/time -l` supplies CPU but its RSS reporting is
+sandbox-blocked, so the same-run RSS uses Darwin `wait4`. Raw evidence and
+reproduction live under `ladder/04-parser/bench/build6/`. This is native
+execution evidence, not a fresh authoring-cost trial.
+
 ## 11. Panel review and disposition — 2026-10-23
 
 [observed] The first draft went to the panel the day it was written. Astra

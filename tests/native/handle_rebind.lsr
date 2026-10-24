@@ -1,5 +1,4 @@
-// Native: E_UNSUPPORTED an assignment through object handle
-// Pilot: passed
+// Lockstep: assignment retains the original receiver across RHS rebinding.
 object type Buffer = { xs: List<u8> }
 
 test "write stays on the cell resolved before the RHS in Pilot" {

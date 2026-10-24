@@ -15,6 +15,7 @@ impl Lower<'_> {
             })
             .map(|(_, l)| *l)
             .collect();
+        out.extend(&body.scoped_temps);
         out.sort_unstable();
         out
     }
@@ -432,7 +433,7 @@ fn byte_list_expr(
             let consume = *op == Builtin::BytesFromList && !repeat;
             let write = matches!(
                 op,
-                Builtin::ListPush | Builtin::ListExtend | Builtin::JsonPrint
+                Builtin::ListPush | Builtin::ListExtend | Builtin::ByteExtend | Builtin::JsonPrint
             );
             for arg in args {
                 byte_list_expr(arg, repeat, consume, write, f);

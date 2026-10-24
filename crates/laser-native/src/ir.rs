@@ -394,6 +394,11 @@ pub enum Builtin {
     /// (list: mut ref, item: owned)
     ListPush,
     ListExtend,
+    /// Byte source is borrowed; the leaf operation copies before returning.
+    ByteExtend,
+    ListClear,
+    ListReverse,
+    BytesGet,
     ListJoin,
     ListLast,
     ListPop,
@@ -433,6 +438,8 @@ pub enum Builtin {
     StrConcat,
     /// (a: owned, b: ref) -> string, reusing the consumed buffer's capacity.
     StrAppend,
+    /// Evaluate all suffix references before taking the replaced string.
+    StrAppendPlace,
     StrSplit,
     StrRepeat,
     StrStartsWith,

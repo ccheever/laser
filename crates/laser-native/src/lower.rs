@@ -19,7 +19,9 @@ pub struct Unsupported {
 }
 
 mod access;
+mod append;
 mod calls;
+mod constants;
 mod control;
 mod prelude;
 pub(super) mod reachable;
@@ -52,12 +54,20 @@ pub(super) fn lower_with_host(
         records: HashMap::new(),
         enums: HashMap::new(),
         fns: HashMap::new(),
+        constants: HashMap::new(),
         inner: vec![],
         held: vec![],
         olds: HashMap::new(),
         errors: vec![],
     };
     let items: Vec<&ast::Item> = files.iter().flat_map(|f| &f.items).collect();
+    for item in &items {
+        if let ast::ItemKind::Const(c) = &item.kind {
+            if let Some(def) = cx.item_def(item, Some(&c.name)) {
+                cx.constants.insert(def, c.value.clone());
+            }
+        }
+    }
     // Names first, so record fields and enum payloads can refer to each other.
     let mut shapes = cx.prelude_shapes(&["FsError", "Number", "Value"]);
     for item in &items {
@@ -125,7 +135,8 @@ pub(super) fn lower_with_host(
             | ast::ItemKind::Type(_)
             | ast::ItemKind::Enum(_)
             | ast::ItemKind::Trait(_)
-            | ast::ItemKind::Import(_) => Ok(()),
+            | ast::ItemKind::Import(_)
+            | ast::ItemKind::Const(_) => Ok(()),
             _ => refuse(item.span, "this kind of item"),
         };
         if let Err(e) = result {
@@ -155,6 +166,7 @@ struct Lower<'t> {
     records: HashMap<DefId, usize>,
     enums: HashMap<DefId, usize>,
     fns: HashMap<DefId, usize>,
+    constants: HashMap<DefId, ast::Expr>,
     /// Bodies split out of functions with `ensures`, indexed after `fns`.
     inner: Vec<ir::Function>,
     /// `old(e)` calls, by node, and the local holding their entry snapshot.
@@ -177,6 +189,7 @@ struct Body {
     ret: Option<Ty>,
     buffer_view_roots: BTreeSet<LocalId>,
     view_backings: HashMap<LocalId, BTreeSet<LocalId>>,
+    scoped_temps: BTreeSet<LocalId>,
 }
 
 impl<'t> Lower<'t> {
@@ -423,6 +436,7 @@ impl<'t> Lower<'t> {
                 local_depths: body.local_depths,
                 depth: body.depth,
                 view_backings: body.view_backings,
+                scoped_temps: body.scoped_temps,
                 ret: Some(function.ret.clone()),
             };
             let mut stmts = vec![];
@@ -670,23 +684,6 @@ impl<'t> Lower<'t> {
                     })?;
                     self.refuse_buffer_view_write(b, target)?;
                     self.stable_receiver(b, &place, target.span)?;
-                    // Pilot resolves the object cell before evaluating the
-                    // right-hand side; the emitters rebuild the place from the
-                    // local at the store. A right-hand side that can rebind the
-                    // handle would make them write different cells, so it is
-                    // refused rather than lowered wrongly.
-                    if self.crosses(b, &place) {
-                        let root = self.root_def(b, &place);
-                        if root.is_some_and(|r| self.mentions(|f| walk(value, f)).contains(&r)) {
-                            return refuse(
-                                target.span,
-                                format!(
-                                    "an assignment through object handle `{}` whose right-hand side mentions the handle",
-                                    self.receiver_name(b, &place)
-                                ),
-                            );
-                        }
-                    }
                     // @ref LLP 0007#objects--2026-10-23 — P43: check the write before its RHS, as Pilot does
                     if let Some((code, message)) = self.conflict(b, &place, true, target.span)? {
                         let access = Expr {
@@ -696,6 +693,10 @@ impl<'t> Lower<'t> {
                         stmts.push(ir::Stmt::Expr(conflicted(Some((code, message)), access)));
                         continue;
                     }
+                    let freeze_receiver = self.crosses(b, &place)
+                        && self
+                            .root_def(b, &place)
+                            .is_some_and(|root| self.mentions(|f| walk(value, f)).contains(&root));
                     let mut rhs = self.expr(b, value)?;
                     if matches!(place.ty, Ty::View(_)) {
                         let backings = self.view_backings(b, value, b.local_depths[place.root])?;
@@ -705,7 +706,7 @@ impl<'t> Lower<'t> {
                             .extend(backings);
                     }
                     if op.is_none() {
-                        self.reuse_concat(b, &place, &mut rhs);
+                        self.reuse_concat(b, &place, value, &mut rhs);
                     }
                     let (value, old) = match op {
                         None => (rhs, None),
@@ -735,6 +736,12 @@ impl<'t> Lower<'t> {
                             };
                             (value, Some(old))
                         }
+                    };
+                    // @ref LLP 0007#build-6-append-and-lowering--2026-10-23 — P61: keep the receiver cell alive across RHS rebinding
+                    let place = if freeze_receiver {
+                        self.materialize_assignment(b, place, &mut stmts)
+                    } else {
+                        place
                     };
                     stmts.push(ir::Stmt::Assign(place, value, old));
                 }
@@ -1013,10 +1020,13 @@ impl<'t> Lower<'t> {
                     Some(Res::Def(d)) => d,
                     _ => return refuse(e.span, "an unresolved path"),
                 };
+                if self.constants.contains_key(&def) {
+                    return self.constant(b, def, e.span);
+                }
                 if self.tables.def(def).kind == DefKind::Variant {
                     ExprKind::Variant(self.variant_index(def, e.span)?, vec![])
                 } else {
-                    return refuse(e.span, "a function or constant used as a value");
+                    return refuse(e.span, "a function used as a value");
                 }
             }
             E::Field { base, name }
