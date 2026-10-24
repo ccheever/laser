@@ -24,7 +24,12 @@ fn item(i: &Item, out: &mut Vec<(NodeId, Span)>) {
             if let Some(t) = &f.ret {
                 ty(t, out);
             }
-            for e in f.requires.iter().chain(&f.ensures) {
+            for e in f
+                .requires
+                .iter()
+                .chain(&f.ensures)
+                .chain(f.decreases.iter())
+            {
                 expr(e, out);
             }
             if let FnBody::Block(b) = &f.body {
@@ -279,14 +284,26 @@ fn expr(e: &Expr, out: &mut Vec<(NodeId, Span)>) {
             }
         }
         ExprKind::For {
-            pat, iter, body, ..
+            pat,
+            iter,
+            spec,
+            body,
+            ..
         } => {
             pattern(pat, out);
             expr(iter, out);
+            for e in spec.invariants.iter().chain(spec.decreases.as_deref()) {
+                expr(e, out);
+            }
             block(body, out);
         }
-        ExprKind::While { cond, body, .. } => {
+        ExprKind::While {
+            cond, spec, body, ..
+        } => {
             expr(cond, out);
+            for e in spec.invariants.iter().chain(spec.decreases.as_deref()) {
+                expr(e, out);
+            }
             block(body, out);
         }
         ExprKind::Closure { params, body } => {

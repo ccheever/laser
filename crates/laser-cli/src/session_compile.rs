@@ -167,6 +167,7 @@ pub(crate) fn expression(
         };
         let last = test.body.stmts.last_mut().unwrap();
         last.kind = StmtKind::Let {
+            ghost: false,
             mutable: false,
             pat,
             ty: None,

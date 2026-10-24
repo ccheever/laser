@@ -146,7 +146,16 @@ impl Evaluator<'_> {
     }
     fn stmt_inner(&mut self, stmt: &Stmt, cleanups: &mut Vec<Place>) -> EvalResult {
         match &stmt.kind {
-            StmtKind::Let { pat, init, ty, .. } => {
+            StmtKind::Let {
+                pat,
+                init,
+                ty,
+                ghost,
+                ..
+            } => {
+                if *ghost && !self.cx.world().ghost_enabled {
+                    return Ok(Value::Unit);
+                }
                 let inherited = self.read_binding_scopes(init);
                 let view_mode = ty
                     .as_ref()

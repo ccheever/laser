@@ -24,7 +24,11 @@ impl Checker<'_> {
             .name()
             .map(|i| i.name.clone())
             .unwrap_or_else(|| match &i.kind {
-                ItemKind::Test(t) => format!("test {}", t.name),
+                ItemKind::Test(t) => format!(
+                    "{} {}",
+                    if t.is_property { "property" } else { "test" },
+                    t.name
+                ),
                 _ => format!("impl#{}", i.id.0),
             });
         let d = self.decl(kind, &name, i.id, i.span, parent, i.is_pub);
@@ -96,6 +100,13 @@ impl Checker<'_> {
                         self.unsupported(bound.span, "user trait bound");
                     }
                 }
+            }
+        }
+        if let Some(a) = i.attr("trap_free") {
+            if matches!(i.kind, ItemKind::Fn(_)) && a.args.is_empty() {
+                self.tables.trap_free.insert(d);
+            } else {
+                self.unsupported(a.span, "trap_free requires a function and no arguments");
             }
         }
         for a in &i.attrs {
@@ -489,6 +500,8 @@ impl Checker<'_> {
         self.capture_stack.clear();
         self.self_ty = self.tables.method_receivers.get(&d).cloned();
         self.test = matches!(i.kind, ItemKind::Test(_));
+        let previous_ghost = self.ghost_context;
+        self.ghost_context = matches!(&i.kind, ItemKind::Test(t) if t.is_property);
         self.async_ok = self.test;
         self.ret = Ty::Unit;
         self.closing_self = None;
@@ -543,6 +556,9 @@ impl Checker<'_> {
                     self.provided = sig.uses;
                 }
                 self.check_contracts(d, f);
+                if let Some(measure) = &f.decreases {
+                    self.check_measure(measure);
+                }
                 if let FnBody::Block(b) = &f.body {
                     let want = self.ret.clone();
                     let got = if want == Ty::Unit {
@@ -575,7 +591,15 @@ impl Checker<'_> {
                 }
             }
             ItemKind::Test(t) => {
-                self.discard_block(&t.body);
+                if t.is_property {
+                    self.tables.properties.insert(d);
+                }
+                if t.is_property {
+                    let got = self.block(&t.body, Some(&Ty::Unit));
+                    self.expect(&got, &Ty::Unit, t.body.span);
+                } else {
+                    self.discard_block(&t.body);
+                }
                 self.check_live_resources(t.body.span);
             }
             ItemKind::Const(c) => {
@@ -687,6 +711,7 @@ impl Checker<'_> {
         self.current = None;
         self.scopes.clear();
         self.self_ty = None;
+        self.ghost_context = previous_ghost;
     }
 }
 fn constant_expr(e: &Expr, tables: &Tables) -> bool {

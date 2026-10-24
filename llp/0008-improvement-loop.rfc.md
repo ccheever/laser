@@ -2007,6 +2007,108 @@ between it and the whole arm; object identity stands between the tester and
 the parser arm, by decision. D2 came out of this slice and was decided the
 same night.
 
+### Build 6 — 2026-10-23, append without generated literals
+
+[observed] The bounded native lane extends P53 to replacement concat chains
+on mutable/inout/field places, specializes byte push and bulk extend, lowers
+five of T4's native gaps, and isolates the sixth (iteration's reported alloc)
+to the helper's empty-list reset. LLP 0007's
+[P61](0007-v0-implementation.plan.md#build-6-append-and-lowering--2026-10-23)
+records the proof boundary, fixtures, and measurements. The direct T4 variant
+removes its 820 KB literal table and restores growing-string concat without
+changing the lexer, parser, or resolver: five interleaved runs measure
+770→110 ms CPU, 27.55→27.72 MiB peak RSS, identical golden output. The original
+T4 program is 110→100 ms within coarse-timer/load noise; the original parser
+arm is 480→450 ms. `/usr/bin/time -l` supplies CPU but its RSS reporting is
+sandbox-blocked, so the same-run RSS uses Darwin `wait4`. Raw evidence and
+reproduction live under `ladder/04-parser/bench/build6/`. This is native
+execution evidence, not a fresh authoring-cost trial.
+
+[observed] Build 6's third fix round makes the native walk account for
+record-field shorthand moves, preserving earlier suffix snapshots and stores
+through retained object handles. The fixtures retain both review programs.
+IR tests now cover every append receiver kind and all three byte-extend source
+shapes; an automated C allocation bound uses 18 calls for 30,000 appends and
+rejects a copying control at 60,001. A growth-call counter also rejects the
+old unconditional byte-push growth helper. Inline-string growth and constant
+reachability from C/Rust `Mode::Main` are exercised. The
+[Build 6 report](../ladder/04-parser/bench/build6/README.md) records the controls
+and reconstruction of the table-free T4 variant for the final remeasurement.
+
+[observed] After that round's 645 passing workspace tests (one existing
+ignored), five interleaved before/after runs per pair retain the direct
+variant's **7.00×** result (**770→110 ms** CPU); the parser arm measures
+**470→460 ms**, within the 10 ms timer resolution. Both remain byte-identical
+to the golden and essentially flat in RSS. The report preserves raw timing
+stderr, `wait4` RSS, and reconstruction/source/binary hashes.
+
+[observed] **Acceptance**, orchestrator, interleaved, same minute, load
+about 300: the T4 program with the author's generated tables removed and the
+direct `concat` forms restored builds identically on both compilers and runs
+at **740 ms CPU on the pre-Build-6 compiler and 120 ms on Build 6's**, byte-
+identical output; the table version is unchanged at 120; the original parser
+arm is unchanged in output and goldens on both emitters (480 ms C); the
+lexer arm is identical. The lane's own paired medians: 770 → 110 ms, with
+the tables 110 → 100, parser arm 480 → 450.
+
+[observed] **Review**, two families, three rounds. Round 1: Fable probed the
+aliasing cases (suffix mentions, inout aliases of object fields, list growth
+under a held pointer, inline and static receivers) and found none; Sol found
+two: an earlier suffix read after a later suffix mutated it (a Pilot/native
+divergence and a rustc borrow error), and object-field appends never reaching
+reuse. Round 2 fixed both; Fable's re-review found the mention walker skipping
+record-field shorthand (`Wrap { r }`), so a later move of `r` defeated the
+suffix-stability proof (C read a zeroed value; Rust failed to compile) and the
+handle-assignment freeze, and that the fixtures did not pin the fast paths
+(the copying lowering would have passed them). Round 3 fixed the walker (which
+also repairs the P50 borrow and match-borrow proofs built on it) and pinned
+every receiver kind in IR tests plus an allocation bound on a 30,000-append
+program (18 allocations; the copying control makes 60,001 and fails). Final
+interleaved medians: table-free T4 770 → 110 ms (7.0×), parser arm 470 → 460,
+outputs golden-identical. 645 tests.
+
+[inferred] **What this is.** Astra's controlled variant from retrospective 2,
+answered: with the parser and resolver fixed and only the output path in
+question, the 7× was the compiler's, not the program's or the language's.
+The author's 820 KB of generated literals, the clearest "directional"
+symptom in the T4 diary, is now unnecessary; what remains against the Rust
+arm (70 ms, 17.6 MB) is 1.7× CPU and 1.4× memory on the author's program,
+and whether the gap closes further is a question for the next matched
+performance task, not for the language. The six lowering gaps were bounded
+and are gone; the untyped-literal typing rule stays open as an issue.
+
+### Build 5, specification surface round 3 — 2026-10-23
+
+[observed] The `lane-spec-surface` worktree incorporated main's exact-float
+D2/P62 implementation, ladder change-artifact cap exemption, and status records.
+LLP 0007 retains main's sections before the lane's P60 section; this log retains
+main's records. The final Fable review found clause ownership/mutation unsoundness,
+condition-exit ownership gaps, native unlabeled condition-jump misrouting,
+a missing key-encoder accumulator bound, ghost-only claim edges, and property
+recovery loss. Each has a regression fixture; native explicitly refuses
+unlabeled condition break/continue while Pilot retains its enclosing-loop target.
+The runtime clauses remain assertions, and the added signed-bit bound does not
+promote `trap_free` to proved evidence. LLP 0007 records the implementation and
+validation results.
+
+[observed] **Review**, two families on rounds 1 and 2 (Grok produced only a preamble then), Fable on round 3's input, and Grok again after ccheever logged it back in. Sol:
+labeled jumps from a `while` condition bypassing its invariant; same-named
+tests and properties sharing evidence. Fable: the checker typing clauses
+only at the loop head while the executors evaluate them after the body (a
+body move makes three executors disagree); tautological key-encoder
+clauses; erased ghost code still steering native lowering, reachability
+and Pilot capture; missing fixtures (a clause that itself traps, `continue`
+paths, invalid attributes, ghost and runtime slots); four new reserved
+words breaking ordinary identifiers. All fixed in round 2. Fable's re-review found six more (clauses able to move or mutate runtime data, which the checker forgot; a move in a while condition not checked against that loop's clauses; unlabeled jumps from a while condition misrouted natively; the decode loop missing the bound on `n` its trap-free argument needs; ghost-only calls appearing in claims; error recovery skipping a `property` item); round 3 fixed all six with a clause purity fence (658 tests). Grok's review of the checker and interpreter after round 3 found five: a ghost binding without a frame slot under `--ghost`, a `decreases` clause that calls its own function recursing to stack overflow, properties sharing `main`'s world, and two design questions about when `decreases` is checked; its native half produced nothing in 20 minutes (an unfilled seat). The lane had used its three rounds, so it landed with the five filed as issues for a follow-up lane; none affects a program run without `--ghost` or without a self-referential measure.
+
+[inferred] **What this is.** The surface stage 1a's walkthrough needs, built
+as checks first so it is priced by the loop before it is proved by the
+ladder. The checker/executor disagreement Fable found is the kind that only
+shows up when a construct is evaluated at a different point from where it
+is typed, which is every specification construct; the fix (validate clause
+reads against each exit, as `ensures` already does) is the rule to carry
+into `modifies`/`reads` and the proof profile.
+
 ## 11. Panel review and disposition — 2026-10-23
 
 [observed] The first draft went to the panel the day it was written. Astra

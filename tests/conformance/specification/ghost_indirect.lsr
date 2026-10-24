@@ -1,0 +1,9 @@
+//! mode: check
+//! expect: error E_UNSUPPORTED
+//! note: [observed] Draft. Ghost evaluation is opt-in and erased bindings cannot affect runtime code.
+
+#[id("61284e8d53b8")]
+fn invalid() {
+  let callback = || 2
+  ghost let bad = callback()
+}

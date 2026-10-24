@@ -191,3 +191,60 @@ pub async fn answer(source: string, args: []Value, store: Store) -> Result<Value
 fn section_17_3() {
     roundtrip(SECTION_17_3);
 }
+
+#[test]
+fn draft_specification_clauses_roundtrip() {
+    roundtrip(
+        r#"#[trap_free]
+fn down(n: i53) -> i53 requires n >= 0 ensures result == 0 decreases n {
+  if n == 0 { 0 } else { down(n - 1) }
+}
+test "loops" {
+  let mut n = 3
+  while n > 0
+    invariant n >= 0
+    decreases n {
+      n -= 1
+    }
+  for i in 0..3 invariant i < 3 decreases 3 - i { }
+}
+"#,
+    );
+}
+
+#[test]
+fn draft_ghost_and_property_roundtrip() {
+    roundtrip(
+        r#"fn sample(n: i53) -> i53 {
+  ghost let saved = n
+  ghost let check = { assert saved == n }
+  n
+}
+
+property "sample" {
+  ghost let x = 1
+  assert sample(x) == 1
+}
+"#,
+    );
+}
+
+#[test]
+fn recovery_keeps_contextual_properties_after_a_malformed_function() {
+    let source = include_str!("../../../../tests/conformance/specification/property_recovery.lsr");
+    let mut diags = Diagnostics::new();
+    let (file, _) = parse_file(FileId(0), source, 0, &mut diags);
+    assert_eq!(diags.error_count(), 2, "{diags:?}");
+    let tests = file
+        .items
+        .iter()
+        .filter_map(|item| {
+            if let ItemKind::Test(test) = &item.kind {
+                Some((test.name.as_str(), test.is_property))
+            } else {
+                None
+            }
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(tests, [("p", true), ("t", false)]);
+}

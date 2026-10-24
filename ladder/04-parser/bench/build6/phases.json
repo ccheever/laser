@@ -1,0 +1,101 @@
+{
+  "records": [
+    {
+      "arm": "before",
+      "iteration": 0,
+      "raw": "lex_ms=25.124 parse_ms=44.402 emit_residual_ms=57.772\n",
+      "lex_ms": 25.124,
+      "parse_ms": 44.402,
+      "emit_residual_ms": 57.772
+    },
+    {
+      "arm": "after",
+      "iteration": 0,
+      "raw": "lex_ms=26.042 parse_ms=47.067 emit_residual_ms=56.588\n",
+      "lex_ms": 26.042,
+      "parse_ms": 47.067,
+      "emit_residual_ms": 56.588
+    },
+    {
+      "arm": "after",
+      "iteration": 1,
+      "raw": "lex_ms=24.545 parse_ms=45.193 emit_residual_ms=53.910\n",
+      "lex_ms": 24.545,
+      "parse_ms": 45.193,
+      "emit_residual_ms": 53.91
+    },
+    {
+      "arm": "before",
+      "iteration": 1,
+      "raw": "lex_ms=26.751 parse_ms=46.593 emit_residual_ms=58.794\n",
+      "lex_ms": 26.751,
+      "parse_ms": 46.593,
+      "emit_residual_ms": 58.794
+    },
+    {
+      "arm": "before",
+      "iteration": 2,
+      "raw": "lex_ms=25.338 parse_ms=45.860 emit_residual_ms=55.874\n",
+      "lex_ms": 25.338,
+      "parse_ms": 45.86,
+      "emit_residual_ms": 55.874
+    },
+    {
+      "arm": "after",
+      "iteration": 2,
+      "raw": "lex_ms=24.146 parse_ms=43.673 emit_residual_ms=53.653\n",
+      "lex_ms": 24.146,
+      "parse_ms": 43.673,
+      "emit_residual_ms": 53.653
+    },
+    {
+      "arm": "after",
+      "iteration": 3,
+      "raw": "lex_ms=24.164 parse_ms=43.460 emit_residual_ms=54.621\n",
+      "lex_ms": 24.164,
+      "parse_ms": 43.46,
+      "emit_residual_ms": 54.621
+    },
+    {
+      "arm": "before",
+      "iteration": 3,
+      "raw": "lex_ms=24.946 parse_ms=46.152 emit_residual_ms=56.459\n",
+      "lex_ms": 24.946,
+      "parse_ms": 46.152,
+      "emit_residual_ms": 56.459
+    },
+    {
+      "arm": "before",
+      "iteration": 4,
+      "raw": "lex_ms=24.922 parse_ms=46.366 emit_residual_ms=56.322\n",
+      "lex_ms": 24.922,
+      "parse_ms": 46.366,
+      "emit_residual_ms": 56.322
+    },
+    {
+      "arm": "after",
+      "iteration": 4,
+      "raw": "lex_ms=24.024 parse_ms=44.853 emit_residual_ms=54.002\n",
+      "lex_ms": 24.024,
+      "parse_ms": 44.853,
+      "emit_residual_ms": 54.002
+    }
+  ],
+  "medians": {
+    "before": {
+      "lex_ms": 25.124,
+      "parse_ms": 46.152,
+      "emit_residual_ms": 56.459
+    },
+    "after": {
+      "lex_ms": 24.164,
+      "parse_ms": 44.853,
+      "emit_residual_ms": 54.002
+    }
+  },
+  "load": [
+    238.35791015625,
+    268.5224609375,
+    262.28076171875
+  ]
+}

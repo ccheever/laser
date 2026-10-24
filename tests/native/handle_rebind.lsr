@@ -1,0 +1,13 @@
+// Lockstep: assignment retains the original receiver across RHS rebinding.
+object type Buffer = { xs: List<u8> }
+
+test "write stays on the cell resolved before the RHS in Pilot" {
+  let mut b = Buffer {xs: [1, 2]}
+  let c = b
+  b.xs[1] = {
+    b = Buffer {xs: [7]}
+    9
+  }
+  assert c.xs == [1 as u8, 9]
+  assert b.xs == [7 as u8]
+}

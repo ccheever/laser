@@ -1,0 +1,26 @@
+// Pilot: trap E_INVARIANT_FAILED
+#[id("0f9f87017dc4")]
+test "condition jump" {
+  let mut n = 0
+  'outer: loop {
+    while {
+      n = 1
+      if n == 1 {
+        break 'outer
+      }
+      false
+    } invariant n == 0 {}
+  }
+}
+
+#[id("c1997ea67238")]
+test "condition continue" {
+  let mut n = 0
+  'outer: while n < 1 {
+    while {
+      n = 1
+      continue 'outer
+      false
+    } invariant n == 0 {}
+  }
+}

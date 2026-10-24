@@ -1,0 +1,116 @@
+{
+  "label": "original-round2",
+  "before": "target/build6/before/original/main-c",
+  "after": "target/build6/round2/original/main-c",
+  "output": "byte-identical to golden.json",
+  "input_sha256": "d0d65b727a0d1fe88fc102c647e0d8149aa0a3490970a78f61da6fed5643476a",
+  "load": [
+    307.13037109375,
+    335.50048828125,
+    340.69873046875
+  ],
+  "records": [
+    {
+      "iteration": 0,
+      "arm": "before",
+      "time_cpu_ms": 490.0,
+      "rusage_cpu_ms": 511.163,
+      "rss_bytes": 219889664,
+      "rss_source": "wait4 (time sysctl denied)",
+      "raw_time": "        0.98 real         0.41 user         0.08 sys\ntime: sysctl kern.clockrate: Operation not permitted\n"
+    },
+    {
+      "iteration": 0,
+      "arm": "after",
+      "time_cpu_ms": 460.0,
+      "rusage_cpu_ms": 470.892,
+      "rss_bytes": 218234880,
+      "rss_source": "wait4 (time sysctl denied)",
+      "raw_time": "        1.10 real         0.38 user         0.08 sys\ntime: sysctl kern.clockrate: Operation not permitted\n"
+    },
+    {
+      "iteration": 1,
+      "arm": "after",
+      "time_cpu_ms": 459.99999999999994,
+      "rusage_cpu_ms": 475.05499999999995,
+      "rss_bytes": 218103808,
+      "rss_source": "wait4 (time sysctl denied)",
+      "raw_time": "        1.48 real         0.37 user         0.09 sys\ntime: sysctl kern.clockrate: Operation not permitted\n"
+    },
+    {
+      "iteration": 1,
+      "arm": "before",
+      "time_cpu_ms": 500.0,
+      "rusage_cpu_ms": 527.42,
+      "rss_bytes": 218316800,
+      "rss_source": "wait4 (time sysctl denied)",
+      "raw_time": "        1.43 real         0.42 user         0.08 sys\ntime: sysctl kern.clockrate: Operation not permitted\n"
+    },
+    {
+      "iteration": 2,
+      "arm": "before",
+      "time_cpu_ms": 500.0,
+      "rusage_cpu_ms": 514.239,
+      "rss_bytes": 219758592,
+      "rss_source": "wait4 (time sysctl denied)",
+      "raw_time": "        1.04 real         0.41 user         0.09 sys\ntime: sysctl kern.clockrate: Operation not permitted\n"
+    },
+    {
+      "iteration": 2,
+      "arm": "after",
+      "time_cpu_ms": 459.99999999999994,
+      "rusage_cpu_ms": 481.68699999999995,
+      "rss_bytes": 218415104,
+      "rss_source": "wait4 (time sysctl denied)",
+      "raw_time": "        0.84 real         0.37 user         0.09 sys\ntime: sysctl kern.clockrate: Operation not permitted\n"
+    },
+    {
+      "iteration": 3,
+      "arm": "after",
+      "time_cpu_ms": 470.0,
+      "rusage_cpu_ms": 484.32599999999996,
+      "rss_bytes": 219447296,
+      "rss_source": "wait4 (time sysctl denied)",
+      "raw_time": "        0.99 real         0.38 user         0.09 sys\ntime: sysctl kern.clockrate: Operation not permitted\n"
+    },
+    {
+      "iteration": 3,
+      "arm": "before",
+      "time_cpu_ms": 500.0,
+      "rusage_cpu_ms": 511.7419999999999,
+      "rss_bytes": 218005504,
+      "rss_source": "wait4 (time sysctl denied)",
+      "raw_time": "        1.02 real         0.41 user         0.09 sys\ntime: sysctl kern.clockrate: Operation not permitted\n"
+    },
+    {
+      "iteration": 4,
+      "arm": "before",
+      "time_cpu_ms": 490.0,
+      "rusage_cpu_ms": 504.656,
+      "rss_bytes": 219299840,
+      "rss_source": "wait4 (time sysctl denied)",
+      "raw_time": "        1.09 real         0.40 user         0.09 sys\ntime: sysctl kern.clockrate: Operation not permitted\n"
+    },
+    {
+      "iteration": 4,
+      "arm": "after",
+      "time_cpu_ms": 440.0,
+      "rusage_cpu_ms": 466.11699999999996,
+      "rss_bytes": 218300416,
+      "rss_source": "wait4 (time sysctl denied)",
+      "raw_time": "        1.20 real         0.36 user         0.08 sys\ntime: sysctl kern.clockrate: Operation not permitted\n"
+    }
+  ],
+  "medians": {
+    "before": {
+      "time_cpu_ms": 500.0,
+      "rusage_cpu_ms": 511.7419999999999,
+      "rss_bytes": 219299840
+    },
+    "after": {
+      "time_cpu_ms": 459.99999999999994,
+      "rusage_cpu_ms": 475.05499999999995,
+      "rss_bytes": 218300416
+    }
+  }
+}

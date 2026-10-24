@@ -138,6 +138,7 @@ impl Ast {
     }
     pub fn let_(&self, name: &str, init: Expr) -> Stmt {
         self.stmt(StmtKind::Let {
+            ghost: false,
             mutable: true,
             pat: self.binding(name),
             ty: None,
@@ -195,6 +196,7 @@ impl Ast {
             uses: vec![],
             requires: vec![],
             ensures: vec![],
+            decreases: None,
             body: FnBody::Block(body),
         }))
     }
@@ -252,6 +254,7 @@ impl Ast {
     }
     pub fn test(&self, name: &str, stmts: Vec<Stmt>) -> Item {
         self.item(ItemKind::Test(TestDecl {
+            is_property: false,
             name_span: self.span(),
             name: name.into(),
             body: self.block(stmts),

@@ -187,6 +187,7 @@ impl B {
     }
     fn letmut(&self, n: &str, ty: Option<&str>, init: Expr, mutable: bool) -> Stmt {
         self.stmt(StmtKind::Let {
+            ghost: false,
             mutable,
             pat: self.bindpat(n),
             ty: ty.map(|s| self.ty(s)),
@@ -232,11 +233,13 @@ impl B {
             uses: vec![],
             requires: vec![],
             ensures: vec![],
+            decreases: None,
             body: FnBody::Block(self.block(stmts)),
         }))
     }
     fn test(&self, n: &str, stmts: Vec<Stmt>) -> Item {
         self.item(ItemKind::Test(TestDecl {
+            is_property: false,
             name_span: self.span(),
             name: n.into(),
             body: self.block(stmts),

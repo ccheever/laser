@@ -1,0 +1,15 @@
+// Pilot: passed
+#[id("3a85324c64bb")]
+fn total(xs: List<i53>) -> i53 {
+  let mut sum = 0
+  for x in xs {
+    ghost let seen = xs.len()
+    sum += x
+  }
+  sum
+}
+
+#[id("a9b357547dda")]
+test "ghost mention" {
+  assert total([1, 2]) == 3
+}

@@ -42,6 +42,7 @@ pub struct Operation {
 }
 
 pub struct World {
+    pub ghost_enabled: bool,
     pub heap: Heap,
     pub(crate) instance_state: Option<Place>,
     pub(crate) instances: BTreeMap<ResRef, crate::instances::Instance>,
@@ -85,6 +86,7 @@ impl Default for World {
 impl World {
     pub fn new(domain: impl Into<String>, test_mode: bool) -> Self {
         let mut world = Self {
+            ghost_enabled: false,
             heap: Heap::default(),
             instances: Default::default(),
             instance_state: None,

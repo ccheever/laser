@@ -131,6 +131,7 @@ pub struct FnDecl {
     /// Inside `ensures`, `result` names the return value and `old(e)` an
     /// entry snapshot. @ref LLP 0001.002#12-tests-contracts-and-examples
     pub ensures: Vec<Expr>,
+    pub decreases: Option<Expr>,
     pub body: FnBody,
 }
 
@@ -344,6 +345,8 @@ pub enum ImportKind {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TestDecl {
+    /// [inferred] Draft property blocks run only with --ghost.
+    pub is_property: bool,
     pub name_span: Span,
     pub name: String,
     pub body: Block,
@@ -414,6 +417,7 @@ pub struct Stmt {
 pub enum StmtKind {
     /// `let x = e`, `let mut x: T = e`, `let (a, b) = e`.
     Let {
+        ghost: bool,
         mutable: bool,
         pat: Pattern,
         ty: Option<Type>,
@@ -544,11 +548,13 @@ pub enum ExprKind {
         label: Option<Ident>,
         pat: Pattern,
         iter: Box<Expr>,
+        spec: LoopSpec,
         body: Block,
     },
     While {
         label: Option<Ident>,
         cond: Box<Expr>,
+        spec: LoopSpec,
         body: Block,
     },
     Loop {
@@ -571,6 +577,14 @@ pub enum ExprKind {
     Continue {
         label: Option<Ident>,
     },
+}
+
+/// [inferred] Draft runtime specification clauses; no proof is claimed.
+/// @ref LLP 0002.000#p3-the-specification-is-what-humans-already-review-it-is-short-and-it-can-say-what-a-proof-needs
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct LoopSpec {
+    pub invariants: Vec<Expr>,
+    pub decreases: Option<Box<Expr>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -751,6 +765,7 @@ pub struct FieldPattern {
 /// Every keyword, in one place, for the lexer and the printer.
 /// @ref LLP 0001.002#2-lexical-structure — keyword list, plus `assert`,
 /// `requires`, `ensures`, `const`, `todo` adopted by LLP 0007.
+/// `invariant`, `decreases`, `ghost`, and `property` are contextual identifiers.
 pub const KEYWORDS: &[&str] = &[
     "fn", "let", "mut", "pub", "type", "enum", "trait", "impl", "match", "if", "else", "for", "in",
     "while", "loop", "break", "continue", "return", "import", "module", "as", "async", "await",

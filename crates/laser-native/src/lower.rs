@@ -19,13 +19,19 @@ pub struct Unsupported {
 }
 
 mod access;
+mod append;
 mod calls;
+mod constants;
 mod control;
 mod prelude;
 pub(super) mod reachable;
+mod specification;
 mod string_views;
+mod walk;
 
 use access::conflicted;
+use string_views::contains_view;
+use walk::{walk, walk_arm, walk_block};
 
 type R<T> = Result<T, Unsupported>;
 
@@ -52,12 +58,22 @@ pub(super) fn lower_with_host(
         records: HashMap::new(),
         enums: HashMap::new(),
         fns: HashMap::new(),
+        constants: HashMap::new(),
         inner: vec![],
         held: vec![],
         olds: HashMap::new(),
         errors: vec![],
+        loop_exits: vec![],
+        while_conditions: vec![],
     };
     let items: Vec<&ast::Item> = files.iter().flat_map(|f| &f.items).collect();
+    for item in &items {
+        if let ast::ItemKind::Const(c) = &item.kind {
+            if let Some(def) = cx.item_def(item, Some(&c.name)) {
+                cx.constants.insert(def, c.value.clone());
+            }
+        }
+    }
     // Names first, so record fields and enum payloads can refer to each other.
     let mut shapes = cx.prelude_shapes(&["FsError", "Number", "Value"]);
     for item in &items {
@@ -113,7 +129,8 @@ pub(super) fn lower_with_host(
     }
     for item in &items {
         let result = match &item.kind {
-            ast::ItemKind::Test(test) => cx.test(test),
+            ast::ItemKind::Test(test) if !test.is_property => cx.test(item, test),
+            ast::ItemKind::Test(_) => Ok(()),
             ast::ItemKind::Impl(im) if !im.generics.is_empty() => {
                 refuse(item.span, "generic impls")
             }
@@ -125,7 +142,8 @@ pub(super) fn lower_with_host(
             | ast::ItemKind::Type(_)
             | ast::ItemKind::Enum(_)
             | ast::ItemKind::Trait(_)
-            | ast::ItemKind::Import(_) => Ok(()),
+            | ast::ItemKind::Import(_)
+            | ast::ItemKind::Const(_) => Ok(()),
             _ => refuse(item.span, "this kind of item"),
         };
         if let Err(e) = result {
@@ -155,6 +173,7 @@ struct Lower<'t> {
     records: HashMap<DefId, usize>,
     enums: HashMap<DefId, usize>,
     fns: HashMap<DefId, usize>,
+    constants: HashMap<DefId, ast::Expr>,
     /// Bodies split out of functions with `ensures`, indexed after `fns`.
     inner: Vec<ir::Function>,
     /// `old(e)` calls, by node, and the local holding their entry snapshot.
@@ -165,6 +184,8 @@ struct Lower<'t> {
     /// this is decided here rather than at run time.
     held: Vec<(Place, ir::Resv)>,
     errors: Vec<Unsupported>,
+    loop_exits: Vec<(Option<String>, Vec<ir::Stmt>)>,
+    while_conditions: Vec<usize>,
 }
 
 /// Per-body state: the locals table and the sema defs bound to them.
@@ -177,6 +198,7 @@ struct Body {
     ret: Option<Ty>,
     buffer_view_roots: BTreeSet<LocalId>,
     view_backings: HashMap<LocalId, BTreeSet<LocalId>>,
+    scoped_temps: BTreeSet<LocalId>,
 }
 
 impl<'t> Lower<'t> {
@@ -370,6 +392,9 @@ impl<'t> Lower<'t> {
                 span: item.span,
                 what: "function without a checked signature".into(),
             })?;
+        if let Some(measure) = &decl.decreases {
+            return refuse(measure.span, "function decreases clause");
+        }
         let mut body = Body::default();
         let params = self.params(&mut body, decl, &sig)?;
         let ret = self.ty(&sig.ret, item.span)?;
@@ -423,6 +448,7 @@ impl<'t> Lower<'t> {
                 local_depths: body.local_depths,
                 depth: body.depth,
                 view_backings: body.view_backings,
+                scoped_temps: body.scoped_temps,
                 ret: Some(function.ret.clone()),
             };
             let mut stmts = vec![];
@@ -629,11 +655,16 @@ impl<'t> Lower<'t> {
         })
     }
 
-    fn test(&mut self, test: &ast::TestDecl) -> R<()> {
+    fn test(&mut self, item: &ast::Item, test: &ast::TestDecl) -> R<()> {
         self.held.clear();
         let mut body = Body::default();
         let block = discard(self.block(&mut body, &test.body)?);
+        let def = self.item_def(item, None).ok_or_else(|| Unsupported {
+            span: item.span,
+            what: "an unresolved test declaration".into(),
+        })?;
         self.program.tests.push(ir::Test {
+            def,
             name: test.name.clone(),
             locals: body.locals,
             body: block,
@@ -650,6 +681,7 @@ impl<'t> Lower<'t> {
             match &stmt.kind {
                 StmtKind::Expr(e) if last => tail = Some(Box::new(self.expr(b, e)?)),
                 StmtKind::Expr(e) => stmts.push(ir::Stmt::Expr(self.expr(b, e)?)),
+                StmtKind::Let { ghost: true, .. } => continue,
                 StmtKind::Let { pat, init, .. } => {
                     let value = self.expr(b, init)?;
                     let backings = if matches!(value.ty, Ty::View(_)) {
@@ -670,23 +702,6 @@ impl<'t> Lower<'t> {
                     })?;
                     self.refuse_buffer_view_write(b, target)?;
                     self.stable_receiver(b, &place, target.span)?;
-                    // Pilot resolves the object cell before evaluating the
-                    // right-hand side; the emitters rebuild the place from the
-                    // local at the store. A right-hand side that can rebind the
-                    // handle would make them write different cells, so it is
-                    // refused rather than lowered wrongly.
-                    if self.crosses(b, &place) {
-                        let root = self.root_def(b, &place);
-                        if root.is_some_and(|r| self.mentions(|f| walk(value, f)).contains(&r)) {
-                            return refuse(
-                                target.span,
-                                format!(
-                                    "an assignment through object handle `{}` whose right-hand side mentions the handle",
-                                    self.receiver_name(b, &place)
-                                ),
-                            );
-                        }
-                    }
                     // @ref LLP 0007#objects--2026-10-23 — P43: check the write before its RHS, as Pilot does
                     if let Some((code, message)) = self.conflict(b, &place, true, target.span)? {
                         let access = Expr {
@@ -696,6 +711,10 @@ impl<'t> Lower<'t> {
                         stmts.push(ir::Stmt::Expr(conflicted(Some((code, message)), access)));
                         continue;
                     }
+                    let freeze_receiver = self.crosses(b, &place)
+                        && self
+                            .root_def(b, &place)
+                            .is_some_and(|root| self.mentions(|f| walk(value, f)).contains(&root));
                     let mut rhs = self.expr(b, value)?;
                     if matches!(place.ty, Ty::View(_)) {
                         let backings = self.view_backings(b, value, b.local_depths[place.root])?;
@@ -705,7 +724,7 @@ impl<'t> Lower<'t> {
                             .extend(backings);
                     }
                     if op.is_none() {
-                        self.reuse_concat(b, &place, &mut rhs);
+                        self.reuse_concat(b, &place, value, &mut rhs);
                     }
                     let (value, old) = match op {
                         None => (rhs, None),
@@ -735,6 +754,12 @@ impl<'t> Lower<'t> {
                             };
                             (value, Some(old))
                         }
+                    };
+                    // @ref LLP 0007#build-6-append-and-lowering--2026-10-23 — P61: keep the receiver cell alive across RHS rebinding
+                    let place = if freeze_receiver {
+                        self.materialize_assignment(b, place, &mut stmts)
+                    } else {
+                        place
                     };
                     stmts.push(ir::Stmt::Assign(place, value, old));
                 }
@@ -1013,10 +1038,13 @@ impl<'t> Lower<'t> {
                     Some(Res::Def(d)) => d,
                     _ => return refuse(e.span, "an unresolved path"),
                 };
+                if self.constants.contains_key(&def) {
+                    return self.constant(b, def, e.span);
+                }
                 if self.tables.def(def).kind == DefKind::Variant {
                     ExprKind::Variant(self.variant_index(def, e.span)?, vec![])
                 } else {
-                    return refuse(e.span, "a function or constant used as a value");
+                    return refuse(e.span, "a function used as a value");
                 }
             }
             E::Field { base, name }
@@ -1175,29 +1203,32 @@ impl<'t> Lower<'t> {
             }
             E::Match { scrutinee, arms } => return self.match_(b, e, ty, scrutinee, arms),
             E::Try(inner) => return self.try_(b, e, ty, inner),
-            E::While { label, cond, body } => ExprKind::While(
-                label.as_ref().map(|l| l.name.clone()),
-                Box::new(self.expr(b, cond)?),
-                discard(self.block(b, body)?),
-            ),
-            E::Loop { label, body } => ExprKind::Loop(
-                label.as_ref().map(|l| l.name.clone()),
-                discard(self.block(b, body)?),
-            ),
+            E::While {
+                label,
+                cond,
+                spec,
+                body,
+            } => return self.spec_while(b, label, cond, spec, body),
+            E::Loop { label, body } => {
+                self.loop_exits
+                    .push((label.as_ref().map(|l| l.name.clone()), vec![]));
+                let body = self.block(b, body);
+                self.loop_exits.pop();
+                ExprKind::Loop(label.as_ref().map(|l| l.name.clone()), discard(body?))
+            }
             E::For {
                 label,
                 pat,
                 iter,
+                spec,
                 body,
-            } => return self.for_(b, e, label, pat, iter, body),
+            } => return self.for_(b, e, label, pat, iter, spec, body),
             E::Return(value) => ExprKind::Return(match value {
                 Some(v) => Some(Box::new(self.expr(b, v)?)),
                 None => None,
             }),
-            E::Break { label, value: None } => {
-                ExprKind::Break(label.as_ref().map(|l| l.name.clone()))
-            }
-            E::Continue { label } => ExprKind::Continue(label.as_ref().map(|l| l.name.clone())),
+            E::Break { label, value: None } => return self.spec_jump(e.span, label, true),
+            E::Continue { label } => return self.spec_jump(e.span, label, false),
             _ => return refuse(e.span, "this expression"),
         };
         Ok(Expr { ty, kind })
@@ -1327,17 +1358,6 @@ fn bind(b: &mut Body, def: DefId, name: &str, ty: Ty, hold: Hold) -> LocalId {
     id
 }
 
-/// Views borrow; storing one would need a lifetime the slice does not model.
-fn contains_view(t: &Ty) -> bool {
-    match t {
-        Ty::View(_) => true,
-        Ty::List(t) | Ty::Option(t) => contains_view(t),
-        Ty::Result(a, b) => contains_view(a) || contains_view(b),
-        Ty::Tuple(ts) => ts.iter().any(contains_view),
-        _ => false,
-    }
-}
-
 // @ref LLP 0001.002#6-numeric-semantics — IEEE operations, without contraction
 fn float_arith(op: BinOp, a: Expr, b: Expr, span: Span) -> R<Expr> {
     let op = match op {
@@ -1373,104 +1393,4 @@ fn arith(op: BinOp, kind: IntKind, a: Expr, c: Expr, span: Span) -> R<Expr> {
         ty: Ty::Int(kind),
         kind: ExprKind::Arith(op, kind, Box::new(a), Box::new(c)),
     })
-}
-
-fn walk_arm(arm: &ast::Arm, f: &mut dyn FnMut(&ast::Expr)) {
-    if let Some(g) = &arm.guard {
-        walk(g, f);
-    }
-    walk(&arm.body, f);
-}
-
-fn walk_block(block: &ast::Block, f: &mut dyn FnMut(&ast::Expr)) {
-    for stmt in &block.stmts {
-        match &stmt.kind {
-            StmtKind::Let { init, .. } => walk(init, f),
-            StmtKind::Assign { target, value, .. } => {
-                walk(target, f);
-                walk(value, f);
-            }
-            StmtKind::Assert { cond, message } => {
-                walk(cond, f);
-                if let Some(m) = message {
-                    walk(m, f);
-                }
-            }
-            StmtKind::Expr(e) => walk(e, f),
-            StmtKind::Using { init, .. } => walk(init, f),
-            StmtKind::Provide { bindings, body } => {
-                bindings.iter().for_each(|b| walk(&b.value, f));
-                walk_block(body, f);
-            }
-            StmtKind::Region { body, .. } => walk_block(body, f),
-        }
-    }
-}
-
-/// Every subexpression; conservative for the borrow decisions it serves.
-fn walk(e: &ast::Expr, f: &mut dyn FnMut(&ast::Expr)) {
-    f(e);
-    match &e.kind {
-        E::Field { base, .. } => walk(base, f),
-        E::Index { base, index } => {
-            walk(base, f);
-            walk(index, f);
-        }
-        E::Call { callee, args } => {
-            walk(callee, f);
-            args.iter().for_each(|a| walk(a, f));
-        }
-        E::MethodCall { receiver, args, .. } => {
-            walk(receiver, f);
-            args.iter().for_each(|a| walk(a, f));
-        }
-        E::Record { fields, .. } | E::RecordUpdate { fields, .. } => {
-            if let E::RecordUpdate { base, .. } = &e.kind {
-                walk(base, f);
-            }
-            fields
-                .iter()
-                .filter_map(|x| x.value.as_ref())
-                .for_each(|v| walk(v, f));
-        }
-        E::Tuple(xs) | E::List(xs) => xs.iter().for_each(|x| walk(x, f)),
-        E::Template(parts) => parts.iter().for_each(|p| {
-            if let ast::TemplatePart::Expr(x) = p {
-                walk(x, f)
-            }
-        }),
-        E::Unary { expr, .. } | E::Try(expr) | E::Cast { expr, .. } | E::Await(expr) => {
-            walk(expr, f)
-        }
-        E::Binary { lhs, rhs, .. }
-        | E::Range {
-            lo: lhs, hi: rhs, ..
-        } => {
-            walk(lhs, f);
-            walk(rhs, f);
-        }
-        E::Block(b) | E::Async(b) | E::Unsafe(b) | E::Loop { body: b, .. } => walk_block(b, f),
-        E::If { cond, then, else_ } => {
-            walk(cond, f);
-            walk_block(then, f);
-            if let Some(x) = else_ {
-                walk(x, f);
-            }
-        }
-        E::Match { scrutinee, arms } => {
-            walk(scrutinee, f);
-            arms.iter().for_each(|a| walk_arm(a, f));
-        }
-        E::For { iter, body, .. } => {
-            walk(iter, f);
-            walk_block(body, f);
-        }
-        E::While { cond, body, .. } => {
-            walk(cond, f);
-            walk_block(body, f);
-        }
-        E::Closure { body, .. } => walk(body, f),
-        E::Return(Some(x)) | E::Break { value: Some(x), .. } => walk(x, f),
-        _ => {}
-    }
 }

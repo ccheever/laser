@@ -1,0 +1,18 @@
+//! mode: check
+//! expect: error E_USE_AFTER_MOVE
+//! note: [observed] Round 3 clause purity and condition-exit regression.
+
+fn keep(own xs: List<i53>) {}
+test "condition continue move" {
+  let xs = [1, 2]
+  'outer: loop {
+    while {
+      if xs.len() == 2 {
+        keep(xs)
+        continue 'outer
+      }
+      false
+    } invariant xs.len() == 2 {}
+    break
+  }
+}

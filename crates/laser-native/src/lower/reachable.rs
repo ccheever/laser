@@ -8,11 +8,17 @@ use std::collections::{HashMap, HashSet};
 // @ref LLP 0007#first-native-path--2026-10-22 — build checks the package but lowers only main's closure
 pub(crate) fn from_main(files: &[ast::File], tables: &Tables) -> Vec<ast::File> {
     let mut functions = HashMap::new();
+    let mut constants = HashMap::new();
     for item in files.iter().flat_map(|f| &f.items) {
         match &item.kind {
             ItemKind::Fn(f) => {
                 if let Some(d) = definition(item, tables) {
                     functions.insert(d, f);
+                }
+            }
+            ItemKind::Const(c) => {
+                if let Some(d) = definition(item, tables) {
+                    constants.insert(d, &c.value);
                 }
             }
             ItemKind::Impl(im) => {
@@ -33,7 +39,6 @@ pub(crate) fn from_main(files: &[ast::File], tables: &Tables) -> Vec<ast::File> 
         if !reached.insert(def) {
             continue;
         }
-        pending.extend(tables.calls.get(&def).into_iter().flatten().copied());
         if let Some(sig) = tables.fn_sigs.get(&def) {
             for (_, _, ty) in &sig.params {
                 types(ty, &mut pending);
@@ -58,11 +63,23 @@ pub(crate) fn from_main(files: &[ast::File], tables: &Tables) -> Vec<ast::File> 
         if tables.def(def).kind == DefKind::Variant {
             pending.extend(tables.def(def).parent);
         }
+        if let Some(value) = constants.get(&def) {
+            walk(value, &mut |e| {
+                if let Some(ty) = tables.ty(e.id) {
+                    types(ty, &mut pending);
+                }
+                if let Some(Res::Def(d)) = tables.res(e.id) {
+                    pending.push(d);
+                }
+            });
+        }
         if let Some(f) = functions.get(&def) {
             let mut expr = |e: &ast::Expr| {
                 if let Some(ty) = tables.ty(e.id) {
                     types(ty, &mut pending);
                 }
+                pending.extend(tables.methods.get(&e.id).map(|m| m.fn_def));
+                pending.extend(tables.try_conversions.get(&e.id).copied());
                 if let Some(Res::Def(d)) = tables.res(e.id) {
                     pending.push(d);
                 }

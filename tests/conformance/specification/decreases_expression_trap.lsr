@@ -1,0 +1,9 @@
+//! mode: run
+//! expect: trap E_DIVIDE_BY_ZERO
+//! note: [observed] Round 2 specification regression.
+
+#[id("ae4dc1db2fd2")]
+fn main(caps: Caps) {
+  let n = 0
+  while true decreases 1 / n {}
+}

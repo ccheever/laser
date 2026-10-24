@@ -153,3 +153,14 @@ impl Lower<'_> {
         Ok(())
     }
 }
+
+/// Views borrow; storing one would need a lifetime the slice does not model.
+pub(super) fn contains_view(t: &Ty) -> bool {
+    match t {
+        Ty::View(_) => true,
+        Ty::List(t) | Ty::Option(t) => contains_view(t),
+        Ty::Result(a, b) => contains_view(a) || contains_view(b),
+        Ty::Tuple(ts) => ts.iter().any(contains_view),
+        _ => false,
+    }
+}

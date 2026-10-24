@@ -244,7 +244,12 @@ pub(crate) fn callees(t: &Tables, e: &Expr) -> Vec<DefId> {
 pub(crate) fn body(item: &Item, expr: &mut impl FnMut(&Expr), stmt: &mut impl FnMut(&Stmt)) {
     match &item.kind {
         ItemKind::Fn(f) => {
-            for e in f.requires.iter().chain(&f.ensures) {
+            for e in f
+                .requires
+                .iter()
+                .chain(&f.ensures)
+                .chain(f.decreases.iter())
+            {
                 walk_expr(e, expr, stmt);
             }
             if let FnBody::Block(b) = &f.body {
@@ -361,12 +366,22 @@ fn walk_expr(e: &Expr, visit: &mut impl FnMut(&Expr), stmt: &mut impl FnMut(&Stm
                 walk_expr(&a.body, visit, stmt);
             }
         }
-        ExprKind::For { iter, body, .. } => {
+        ExprKind::For {
+            iter, spec, body, ..
+        } => {
             walk_expr(iter, visit, stmt);
+            for e in spec.invariants.iter().chain(spec.decreases.as_deref()) {
+                walk_expr(e, visit, stmt);
+            }
             block(body, visit, stmt);
         }
-        ExprKind::While { cond, body, .. } => {
+        ExprKind::While {
+            cond, spec, body, ..
+        } => {
             walk_expr(cond, visit, stmt);
+            for e in spec.invariants.iter().chain(spec.decreases.as_deref()) {
+                walk_expr(e, visit, stmt);
+            }
             block(body, visit, stmt);
         }
         ExprKind::Closure { body, .. }

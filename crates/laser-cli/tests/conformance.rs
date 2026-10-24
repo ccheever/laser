@@ -70,6 +70,68 @@ fn indexed_field_move_is_rejected_in_pilot_and_both_native_targets() {
     }
 }
 
+#[test]
+fn impure_clauses_and_condition_moves_are_refused_before_every_executor() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/conformance/specification");
+    for fixture in [
+        "clause_assignment",
+        "clause_decreases_assignment",
+        "clause_decreases_move",
+        "clause_decreases_own",
+        "clause_effectful_call",
+        "clause_indirect_call",
+        "clause_ghost_read",
+        "clause_inout_argument",
+        "clause_inout_receiver",
+        "clause_move_block",
+        "clause_own_argument",
+        "clause_own_receiver",
+        "condition_move",
+        "condition_continue_move",
+    ] {
+        for target in [
+            vec![],
+            vec!["--target", "native", "--emitter", "c"],
+            vec!["--target", "native", "--emitter", "rust"],
+        ] {
+            let output = std::process::Command::new(env!("CARGO_BIN_EXE_laser"))
+                .arg("test")
+                .arg(root.join(format!("{fixture}.lsr")))
+                .args(&target)
+                .output()
+                .unwrap();
+            assert_eq!(output.status.code(), Some(1), "{fixture} {target:?}");
+            let text = String::from_utf8(output.stdout).unwrap();
+            let records = text
+                .lines()
+                .map(|s| laser_core::Json::parse(s).unwrap())
+                .collect::<Vec<_>>();
+            let expected = if fixture.starts_with("condition_") {
+                "E_USE_AFTER_MOVE"
+            } else {
+                "E_UNSUPPORTED"
+            };
+            let diagnostics = records
+                .iter()
+                .filter(|r| r.get("kind").and_then(laser_core::Json::as_str) == Some("diagnostic"))
+                .collect::<Vec<_>>();
+            assert!(!diagnostics.is_empty(), "{fixture} {target:?}: {text}");
+            assert!(
+                diagnostics
+                    .iter()
+                    .all(|r| r.get("code").and_then(laser_core::Json::as_str) == Some(expected)),
+                "{fixture} {target:?}: {text}"
+            );
+            assert!(
+                !records
+                    .iter()
+                    .any(|r| r.get("kind").and_then(laser_core::Json::as_str) == Some("trap")),
+                "{fixture} {target:?}: {text}"
+            );
+        }
+    }
+}
+
 struct Temp(PathBuf);
 impl Temp {
     fn new() -> Self {

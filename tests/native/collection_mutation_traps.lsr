@@ -1,0 +1,24 @@
+// Lockstep: growth, clear and reverse retain Pilot reservations and traps.
+object type Boxed = { xs: List<u8> }
+fn clear_alias(inout xs: List<u8>, b: Boxed) { b.xs.clear() }
+fn reverse_alias(inout xs: List<u8>, b: Boxed) { b.xs.reverse() }
+test "clear during iteration traps" {
+  let b = Boxed { xs: [1, 2] }
+  for x in b.xs { b.xs.clear() }
+}
+test "reverse during iteration traps" {
+  let b = Boxed { xs: [1, 2] }
+  for x in b.xs { b.xs.reverse() }
+}
+test "clear through exclusive alias traps" {
+  let b = Boxed { xs: [1] }
+  clear_alias(b.xs, b)
+}
+test "reverse through exclusive alias traps" {
+  let b = Boxed { xs: [1] }
+  reverse_alias(b.xs, b)
+}
+test "byte bulk extension cannot bypass a source read conflict" {
+  let b = Boxed { xs: [1] }
+  b.xs.extend(b.xs.clone())
+}

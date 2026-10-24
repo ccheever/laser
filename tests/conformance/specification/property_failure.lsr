@@ -1,0 +1,12 @@
+//! mode: run
+//! expect: trap E_ASSERT_FAILED
+//! ghost: true
+//! note: [observed] Draft. Ghost evaluation is opt-in and erased bindings cannot affect runtime code.
+
+#[id("9c7168bcf298")]
+property "false claim" {
+  assert 1 > 2
+}
+
+#[id("3f64bbb61a0b")]
+fn main(caps: Caps) {}

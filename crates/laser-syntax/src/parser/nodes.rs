@@ -111,6 +111,9 @@ fn item(i: &mut Item, v: Visit<'_>) {
             for e in &mut f.requires {
                 expr(e, v);
             }
+            if let Some(e) = &mut f.decreases {
+                expr(e, v);
+            }
             for e in &mut f.ensures {
                 expr(e, v);
             }
@@ -390,6 +393,7 @@ fn expr(e: &mut Expr, v: Visit<'_>) {
             label,
             pat,
             iter,
+            spec,
             body,
         } => {
             if let Some(i) = label {
@@ -397,13 +401,20 @@ fn expr(e: &mut Expr, v: Visit<'_>) {
             }
             pattern(pat, v);
             expr(iter, v);
+            loop_spec(spec, v);
             block(body, v);
         }
-        ExprKind::While { label, cond, body } => {
+        ExprKind::While {
+            label,
+            cond,
+            spec,
+            body,
+        } => {
             if let Some(i) = label {
                 ident(i, v);
             }
             expr(cond, v);
+            loop_spec(spec, v);
             block(body, v);
         }
         ExprKind::Loop { label, body } => {
@@ -481,5 +492,14 @@ fn pattern(p: &mut Pattern, v: Visit<'_>) {
                 }
             }
         }
+    }
+}
+
+fn loop_spec(spec: &mut LoopSpec, v: Visit<'_>) {
+    for e in &mut spec.invariants {
+        expr(e, v);
+    }
+    if let Some(e) = &mut spec.decreases {
+        expr(e, v);
     }
 }

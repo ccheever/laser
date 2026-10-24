@@ -1,0 +1,25 @@
+//! mode: test
+//! expect: ok
+//! ghost: true
+//! note: [observed] Draft. Ghost evaluation is opt-in and erased bindings cannot affect runtime code.
+
+#[id("4a6303b2a3a1")]
+fn increment(n: i53) -> i53 {
+  ghost let saved = n
+  ghost let checked = {
+    assert saved >= 0
+    true
+  }
+  n + 1
+}
+
+#[id("a762db2d5637")]
+property "increment example" {
+  ghost let input = 2
+  assert increment(input) == 3
+}
+
+#[id("eb85e6a2fda2")]
+test "ordinary test" {
+  assert increment(1) == 2
+}

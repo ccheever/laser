@@ -25,6 +25,7 @@ pub(super) fn expression_text(expr: &Expr) -> String {
             attrs: vec![],
             is_pub: false,
             kind: ItemKind::Test(TestDecl {
+                is_property: false,
                 name_span: expr.span,
                 name: "".into(),
                 body: Block {
@@ -97,6 +98,16 @@ impl Evaluator<'_> {
         code: &'static str,
         message: String,
     ) -> EvalResult {
+        self.checked_observation(expr, code, message, |v| v.as_bool())
+            .map(|_| Value::Unit)
+    }
+    pub(super) fn checked_observation(
+        &mut self,
+        expr: &Expr,
+        code: &'static str,
+        message: String,
+        accepts: impl FnOnce(&Value) -> crate::fault::RuntimeResult<bool>,
+    ) -> EvalResult {
         let (ids, operand_depth) = match &expr.kind {
             ExprKind::Binary { op, lhs, rhs } if !matches!(op, BinOp::And | BinOp::Or) => {
                 (vec![lhs.id, rhs.id], 2)
@@ -111,8 +122,9 @@ impl Evaluator<'_> {
         });
         let value = self.expr(expr);
         let capture = self.captures.pop().unwrap();
-        if value?.as_bool()? {
-            return Ok(Value::Unit);
+        let value = value?;
+        if accepts(&value)? {
+            return Ok(value);
         }
         let subexpressions = capture.subexpressions;
         let mut trap =
@@ -139,7 +151,24 @@ impl Evaluator<'_> {
         Err(trap.into())
     }
     pub(super) fn contracted_body(&mut self, def: laser_sema::DefId, decl: &FnDecl) -> EvalResult {
-        self.contracted_body_inner(def, decl)
+        for clause in &decl.requires {
+            self.predicate(clause, "E_CONTRACT", "requires failed".into())?;
+        }
+        if let Some(measure) = &decl.decreases {
+            let previous = self
+                .measures
+                .iter()
+                .rev()
+                .find(|(d, _)| *d == def)
+                .map(|(_, n)| *n);
+            let value = self.measure(measure, previous)?;
+            self.measures.push((def, value));
+            let result = self.contracted_body_inner(def, decl);
+            self.measures.pop();
+            result
+        } else {
+            self.contracted_body_inner(def, decl)
+        }
     }
     fn contracted_body_inner(&mut self, def: laser_sema::DefId, decl: &FnDecl) -> EvalResult {
         let contract = self
@@ -149,10 +178,6 @@ impl Evaluator<'_> {
             .get(&def)
             .cloned()
             .unwrap_or_default();
-        for node in &contract.requires {
-            let clause = self.contract_expr(*node)?;
-            self.predicate(&clause, "E_CONTRACT", "requires failed".into())?;
-        }
         self.push_frame();
         let result = (|| {
             for node in &contract.olds {
@@ -452,11 +477,17 @@ pub(super) fn visit(e: &Expr, f: &mut impl FnMut(&Expr)) {
                 visit(&arm.body, f);
             }
         }
-        ExprKind::While { cond, body, .. } => {
+        ExprKind::While {
+            cond, spec, body, ..
+        } => {
+            visit_spec(spec, f);
             visit(cond, f);
             visit_block(body, f);
         }
-        ExprKind::For { iter, body, .. } => {
+        ExprKind::For {
+            iter, spec, body, ..
+        } => {
+            visit_spec(spec, f);
             visit(iter, f);
             visit_block(body, f);
         }
@@ -496,5 +527,14 @@ pub(super) fn visit_block(b: &Block, f: &mut impl FnMut(&Expr)) {
                 visit_block(body, f);
             }
         }
+    }
+}
+
+pub(super) fn visit_spec(spec: &LoopSpec, f: &mut impl FnMut(&Expr)) {
+    for e in &spec.invariants {
+        visit(e, f);
+    }
+    if let Some(e) = &spec.decreases {
+        visit(e, f);
     }
 }

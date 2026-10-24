@@ -220,8 +220,13 @@ pub(crate) fn execute(
         }
         Command::Prove(path) => crate::prove::execute(&path, out),
         Command::Verify(path) => crate::lean::verify(&path, out),
-        Command::Run(path, target, _) => run_program(&path, &target, out),
-        Command::Test(path, filter, None) => test_program(&path, filter.as_deref(), out),
+        Command::Run(path, target, _) => run_program(&path, &target, false, out),
+        Command::Test(path, filter, None) => test_program(&path, filter.as_deref(), false, out),
+        Command::Ghost(command) => match *command {
+            Command::Run(path, target, _) => run_program(&path, &target, true, out),
+            Command::Test(path, filter, None) => test_program(&path, filter.as_deref(), true, out),
+            _ => Err("--ghost is supported by Pilot run/test only".into()),
+        },
         Command::Test(path, filter, Some(emitter)) => crate::native::test(
             &path,
             filter.as_deref(),
@@ -259,7 +264,7 @@ pub(crate) fn execute(
     }
 }
 
-fn run_program(path: &str, target: &str, out: &mut Output<'_>) -> Result<i32, String> {
+fn run_program(path: &str, target: &str, ghost: bool, out: &mut Output<'_>) -> Result<i32, String> {
     let c = Compilation::load(&[path.into()], true)?;
     c.diagnostics(out);
     c.enforcement(out);
@@ -281,7 +286,7 @@ fn run_program(path: &str, target: &str, out: &mut Output<'_>) -> Result<i32, St
     if c.errors() == 0 && target == "pilot" {
         if let Some(tables) = &c.tables {
             let mut diags = Diagnostics::new();
-            let report = laser_pilot::run_main(&c.files, tables, &mut diags);
+            let report = laser_pilot::run_main_with_ghost(&c.files, tables, &mut diags, ghost);
             {
                 status = report.status;
                 if status == "error" {
@@ -324,7 +329,12 @@ fn run_program(path: &str, target: &str, out: &mut Output<'_>) -> Result<i32, St
     })
 }
 
-fn test_program(path: &str, filter: Option<&str>, out: &mut Output<'_>) -> Result<i32, String> {
+fn test_program(
+    path: &str,
+    filter: Option<&str>,
+    ghost: bool,
+    out: &mut Output<'_>,
+) -> Result<i32, String> {
     let started = Instant::now();
     // Query/stub checking already treats conventional negative fixtures and
     // nested packages as independent programs; package test discovery must agree.
@@ -340,7 +350,7 @@ fn test_program(path: &str, filter: Option<&str>, out: &mut Output<'_>) -> Resul
     let mut passed = 0usize;
     let mut failed = 0usize;
     if c.tables.is_some() {
-        for report in crate::test_support::reports(&c, filter, None) {
+        for report in crate::test_support::reports_with_ghost(&c, filter, None, ghost) {
             for mut event in report.trace {
                 event.set("revision", c.inputs.revision.as_str());
                 out.emit(event);
@@ -351,6 +361,16 @@ fn test_program(path: &str, filter: Option<&str>, out: &mut Output<'_>) -> Resul
                 failed += 1;
             }
             let mut r = record("test", &c.inputs.revision);
+            if report
+                .def
+                .is_some_and(|d| c.tables.as_ref().unwrap().properties.contains(&d))
+            {
+                r.set("property", true);
+                r.set("evidence", "asserted");
+            }
+            if let Some(claims) = crate::test_support::claims(&c, report.def, ghost) {
+                r.set("claims", claims);
+            }
             r.set("name", report.name);
             r.set("status", report.status);
             r.set(

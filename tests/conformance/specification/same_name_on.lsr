@@ -1,0 +1,16 @@
+//! mode: test
+//! expect: ok
+//! ghost: true
+//! note: [observed] Round 2 specification regression.
+
+#[id("882a1221bcd5")]
+#[trap_free]
+fn claimed() {}
+
+#[id("0b64a22406a8")]
+property "same" {
+  claimed()
+}
+
+#[id("d868caf25472")]
+test "same" {}

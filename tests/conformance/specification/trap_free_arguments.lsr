@@ -1,0 +1,7 @@
+//! mode: check
+//! expect: error E_UNSUPPORTED
+//! note: [observed] Round 2 specification regression.
+
+#[id("307fe44cd0b8")]
+#[trap_free(x)]
+fn claimed() {}

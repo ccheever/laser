@@ -1,0 +1,15 @@
+// Native: E_UNSUPPORTED unlabeled break/continue in a while condition
+// Pilot: passed
+test "unlabeled condition break" {
+  let mut n = 0
+  while n < 2 invariant n <= 2 {
+    n += 1
+    while {
+      if n == 1 {
+        break
+      }
+      false
+    } {}
+  }
+  assert n == 1
+}

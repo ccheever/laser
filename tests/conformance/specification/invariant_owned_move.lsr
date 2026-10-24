@@ -1,0 +1,14 @@
+//! mode: check
+//! expect: error E_USE_AFTER_MOVE
+//! note: [observed] A for clause cannot read an owned binding moved by its body.
+
+#[id("d9b278ec01dc")]
+fn consume(own xs: List<i53>) {}
+
+#[id("dd20e5332262")]
+test "invariant reads owned binding moved at normal exit" {
+  let xs = [1]
+  for i in 0..2 invariant xs.len() == 1 {
+    consume(xs)
+  }
+}

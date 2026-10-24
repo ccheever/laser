@@ -1,0 +1,9 @@
+//! mode: check
+//! expect: error E_UNSUPPORTED
+//! note: [observed] Round 3 clause purity and condition-exit regression.
+
+fn holds(inout xs: List<i53>) -> bool { xs.len() == 1 }
+test "clause inout" {
+  let mut xs = [1]
+  while false invariant holds(xs) {}
+}

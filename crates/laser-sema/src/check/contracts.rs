@@ -7,6 +7,9 @@ use std::collections::HashSet;
 
 impl Checker<'_> {
     pub fn postcondition_read(&mut self, root: DefId, path: Vec<String>, span: laser_core::Span) {
+        if let Some(reads) = &mut self.loop_clause_reads {
+            reads.push((root, path.clone(), span));
+        }
         if self.contract_context == Some(true)
             && !self.contract_old
             && self.predicate_owner == self.current
@@ -50,19 +53,24 @@ impl Checker<'_> {
     }
 
     // @ref LLP 0001.002#12-tests-contracts-and-examples — an assertion produces a Boolean, never a function exit
-    fn predicate(&mut self, pred: &Expr) {
-        let ret = std::mem::replace(&mut self.ret, Ty::Bool);
+    pub fn predicate(&mut self, pred: &Expr) {
+        self.spec_expression(pred, Some(&Ty::Bool));
+    }
+
+    pub fn spec_expression(&mut self, pred: &Expr, expected: Option<&Ty>) -> Ty {
+        let ret = std::mem::replace(&mut self.ret, expected.cloned().unwrap_or(Ty::Unit));
         let loops = std::mem::take(&mut self.loops);
         let flow = self.flow.clone();
         let owner = self.predicate_owner;
         self.predicate_owner = self.current;
         let async_ok = std::mem::replace(&mut self.async_ok, false);
-        self.expr(pred, Some(&Ty::Bool));
+        let ty = self.expr(pred, expected);
         self.async_ok = async_ok;
         self.predicate_owner = owner;
         self.flow = flow;
         self.loops = loops;
         self.ret = ret;
+        ty
     }
 
     // @ref LLP 0001.002#44-refinements — wrappers remain nominal; construction checks the predicate

@@ -1,0 +1,121 @@
+{
+  "label": "direct",
+  "before": "target/build6/before/direct/main-c",
+  "after": "target/build6/after/direct/main-c",
+  "output": "byte-identical to golden.json",
+  "input_sha256": "d0d65b727a0d1fe88fc102c647e0d8149aa0a3490970a78f61da6fed5643476a",
+  "load": [
+    245.029296875,
+    239.4453125,
+    247.9638671875
+  ],
+  "records": [
+    {
+      "iteration": 0,
+      "arm": "before",
+      "time_cpu_ms": 770.0,
+      "rusage_cpu_ms": 786.7610000000001,
+      "rss_bytes": 28917760,
+      "rss_source": "wait4 (time sysctl denied)",
+      "raw_time": "        1.80 real         0.74 user         0.03 sys\ntime: sysctl kern.clockrate: Operation not permitted\n"
+    },
+    {
+      "iteration": 0,
+      "arm": "after",
+      "time_cpu_ms": 110.0,
+      "rusage_cpu_ms": 129.73999999999998,
+      "rss_bytes": 30310400,
+      "rss_source": "wait4 (time sysctl denied)",
+      "raw_time": "        0.54 real         0.10 user         0.01 sys\ntime: sysctl kern.clockrate: Operation not permitted\n"
+    },
+    {
+      "iteration": 1,
+      "arm": "after",
+      "time_cpu_ms": 110.0,
+      "rusage_cpu_ms": 126.249,
+      "rss_bytes": 29065216,
+      "rss_source": "wait4 (time sysctl denied)",
+      "raw_time": "        0.79 real         0.10 user         0.01 sys\ntime: sysctl kern.clockrate: Operation not permitted\n"
+    },
+    {
+      "iteration": 1,
+      "arm": "before",
+      "time_cpu_ms": 740.0,
+      "rusage_cpu_ms": 753.842,
+      "rss_bytes": 27197440,
+      "rss_source": "wait4 (time sysctl denied)",
+      "raw_time": "        2.28 real         0.72 user         0.02 sys\ntime: sysctl kern.clockrate: Operation not permitted\n"
+    },
+    {
+      "iteration": 2,
+      "arm": "before",
+      "time_cpu_ms": 780.0,
+      "rusage_cpu_ms": 794.153,
+      "rss_bytes": 28884992,
+      "rss_source": "wait4 (time sysctl denied)",
+      "raw_time": "        1.37 real         0.76 user         0.02 sys\ntime: sysctl kern.clockrate: Operation not permitted\n"
+    },
+    {
+      "iteration": 2,
+      "arm": "after",
+      "time_cpu_ms": 120.00000000000001,
+      "rusage_cpu_ms": 142.21200000000002,
+      "rss_bytes": 28344320,
+      "rss_source": "wait4 (time sysctl denied)",
+      "raw_time": "        0.24 real         0.10 user         0.02 sys\ntime: sysctl kern.clockrate: Operation not permitted\n"
+    },
+    {
+      "iteration": 3,
+      "arm": "after",
+      "time_cpu_ms": 110.0,
+      "rusage_cpu_ms": 128.509,
+      "rss_bytes": 29081600,
+      "rss_source": "wait4 (time sysctl denied)",
+      "raw_time": "        0.20 real         0.10 user         0.01 sys\ntime: sysctl kern.clockrate: Operation not permitted\n"
+    },
+    {
+      "iteration": 3,
+      "arm": "before",
+      "time_cpu_ms": 760.0,
+      "rusage_cpu_ms": 778.277,
+      "rss_bytes": 31227904,
+      "rss_source": "wait4 (time sysctl denied)",
+      "raw_time": "        2.43 real         0.74 user         0.02 sys\ntime: sysctl kern.clockrate: Operation not permitted\n"
+    },
+    {
+      "iteration": 4,
+      "arm": "before",
+      "time_cpu_ms": 780.0,
+      "rusage_cpu_ms": 797.6969999999999,
+      "rss_bytes": 28442624,
+      "rss_source": "wait4 (time sysctl denied)",
+      "raw_time": "        1.25 real         0.76 user         0.02 sys\ntime: sysctl kern.clockrate: Operation not permitted\n"
+    },
+    {
+      "iteration": 4,
+      "arm": "after",
+      "time_cpu_ms": 110.0,
+      "rusage_cpu_ms": 124.01899999999999,
+      "rss_bytes": 27688960,
+      "rss_source": "wait4 (time sysctl denied)",
+      "raw_time": "        0.15 real         0.10 user         0.01 sys\ntime: sysctl kern.clockrate: Operation not permitted\n"
+    }
+  ],
+  "medians": {
+    "before": {
+      "time_cpu_ms": 770.0,
+      "rusage_cpu_ms": 786.7610000000001,
+      "rss_bytes": 28884992
+    },
+    "after": {
+      "time_cpu_ms": 110.0,
+      "rusage_cpu_ms": 128.509,
+      "rss_bytes": 29065216
+    }
+  },
+  "baseline_revision": "6223e35",
+  "source_sha256": {
+    "before": "d68e0c14caed00c5bae44cbb07fb3aea9f63ef334b62d8f68607eb9976f15d27",
+    "after": "da9ed9a650dc1d4fef0c038435d3dfc22c52ae6a092524d2add9b95a7f677a45"
+  }
+}

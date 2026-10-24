@@ -110,6 +110,7 @@ pub struct Function {
 
 #[derive(Clone, Debug)]
 pub struct Test {
+    pub def: laser_sema::DefId,
     pub name: String,
     pub locals: Vec<Local>,
     pub body: Block,
@@ -394,6 +395,11 @@ pub enum Builtin {
     /// (list: mut ref, item: owned)
     ListPush,
     ListExtend,
+    /// Byte source is borrowed; the leaf operation copies before returning.
+    ByteExtend,
+    ListClear,
+    ListReverse,
+    BytesGet,
     ListJoin,
     ListLast,
     ListPop,
@@ -433,6 +439,8 @@ pub enum Builtin {
     StrConcat,
     /// (a: owned, b: ref) -> string, reusing the consumed buffer's capacity.
     StrAppend,
+    /// Evaluate all suffix references before taking the replaced string.
+    StrAppendPlace,
     StrSplit,
     StrRepeat,
     StrStartsWith,
