@@ -341,13 +341,22 @@ definition; LLP 0001.018 and LLP 0007 are frozen as history; the root LLP
    does the core need a separate validated fast interpreter?
 4. What total budget for layer investment makes the tower worth it?
 
-## 11. Decisions asked of ccheever
+## 11. Decisions
 
-1. Accept the revised framing as a Draft: a verified core grown one layer at
-   a time under the current toolchain, re-founding as its limit.
-2. Ask LLP 0002.003 to record the first decision's evidence (§7).
-3. Set, or delegate to the first decision, the budget for layer investment
-   (open question 4).
+[confirmed] ccheever, 2026-10-24, on the revised draft: (1) "yesh" to
+accepting the framing as a Draft — a verified core grown one layer at a time
+under the current toolchain, re-founding as its limit; (2) "yeah" to asking
+LLP 0002.003 to record the first decision's evidence (§7); (3) on the budget
+for layer investment, "leave it unless you have a good idea of budget". The
+document stays Draft: its [inferred] rationale is not individually ratified,
+as with LLP 0002.000. None of the three assigns an implementer or a date.
+
+[inferred] The budget is left to the first decision, because no number set
+before S3 would rest on evidence. The proposed form, for that decision to
+fill in: each later layer's investment is budgeted as a multiple of L1's
+measured investment (S1 plus S3), with a cap on the tower's total, and the
+multiple is revised at each layer decision from what the previous layer
+actually cost.
 
 [observed] To add this document to `llp/current/` under the fifteen-link
 cap, the link to [LLP 0001.019](0001.019-six-composition-improvements.rfc.md)
