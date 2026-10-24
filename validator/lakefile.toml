@@ -12,3 +12,7 @@ root = "Validator.Arm64.Tests"
 [[lean_exe]]
 name = "showcase-check"
 root = "Validator.Showcase.Check"
+
+[[lean_exe]]
+name = "lower-check"
+root = "Validator.Lower.Check"
