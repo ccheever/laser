@@ -1,0 +1,6 @@
+name = "laser-validator"
+defaultTargets = ["Validator"]
+
+[[lean_lib]]
+name = "Validator"
+precompileModules = true
