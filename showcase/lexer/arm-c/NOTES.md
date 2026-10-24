@@ -95,3 +95,8 @@ path dependency use `RUSTFLAGS="-C target-cpu=native"`, with Cargo release's
 `-C opt-level=3` and this crate's `-C debuginfo=1`. Source: `build.rs` and the build commands above. Earlier
 timing/profile tables in this file predate these flags and batched timing;
 they are historical evidence, not measurements of the revised harness.
+
+[observed] `disassembly-counts.json` and the coverage counts come from a
+build before `-mcpu=native` was added (review: Grok, 2026-10-24); call
+counts and the qualitative `-O0`/`-O3` gap are unaffected, instruction
+counts may differ slightly in the final build.
