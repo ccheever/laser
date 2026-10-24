@@ -149,6 +149,120 @@ fn impure_clauses_and_condition_moves_are_refused_before_every_executor() {
 }
 
 #[test]
+fn reviewer_c_clause_invocations_have_explicit_pilot_c_and_rust_verdicts() {
+    use laser_core::Json;
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/conformance/specification");
+    for (fixture, pilot, native, count) in [
+        (
+            "reviewer_c1_invariant_unknown",
+            "E_UNSUPPORTED",
+            "E_UNSUPPORTED",
+            1,
+        ),
+        (
+            "reviewer_c1_decreases_unknown",
+            "E_UNSUPPORTED",
+            "E_UNSUPPORTED",
+            1,
+        ),
+        (
+            "reviewer_c1_guarded_unknown",
+            "E_UNSUPPORTED",
+            "E_UNSUPPORTED",
+            1,
+        ),
+        ("reviewer_c1_function_value", "passed", "passed", 0),
+        (
+            "reviewer_c1_function_value_owner",
+            "E_SPEC_RECURSION",
+            "E_SPEC_RECURSION",
+            1,
+        ),
+        ("reviewer_c2_callsite_measure", "passed", "E_UNSUPPORTED", 0),
+        ("reviewer_c3_known_measure", "passed", "E_UNSUPPORTED", 0),
+        (
+            "reviewer_c4_decreases_cycle",
+            "E_SPEC_RECURSION",
+            "E_SPEC_RECURSION",
+            2,
+        ),
+        (
+            "reviewer_c4_clause_ghost_cycle",
+            "E_SPEC_RECURSION",
+            "E_SPEC_RECURSION",
+            2,
+        ),
+    ] {
+        for (target, expected) in [
+            (vec![], pilot),
+            (vec!["--ghost"], pilot),
+            (vec!["--target", "native", "--emitter", "c"], native),
+            (vec!["--target", "native", "--emitter", "rust"], native),
+        ] {
+            let output = std::process::Command::new(env!("CARGO_BIN_EXE_laser"))
+                .arg("test")
+                .arg(root.join(format!("{fixture}.lsr")))
+                .args(&target)
+                .output()
+                .unwrap();
+            let text = String::from_utf8(output.stdout).unwrap();
+            let label = format!("{fixture} {target:?}: {text}");
+            assert_eq!(
+                output.status.code(),
+                Some(i32::from(expected != "passed")),
+                "{label}"
+            );
+            let records = text
+                .lines()
+                .map(|line| Json::parse(line).unwrap())
+                .collect::<Vec<_>>();
+            let diagnostics = records
+                .iter()
+                .filter(|r| {
+                    r.get("kind").and_then(Json::as_str) == Some("diagnostic")
+                        && r.get("severity").and_then(Json::as_str) == Some("error")
+                })
+                .collect::<Vec<_>>();
+            if expected == "passed" {
+                assert!(diagnostics.is_empty(), "{label}");
+                let tests = records
+                    .iter()
+                    .filter(|r| r.get("kind").and_then(Json::as_str) == Some("test"))
+                    .collect::<Vec<_>>();
+                assert!(!tests.is_empty(), "{label}");
+                assert!(
+                    tests
+                        .iter()
+                        .all(|r| r.get("status").and_then(Json::as_str) == Some("passed")),
+                    "{label}"
+                );
+            } else {
+                assert_eq!(
+                    diagnostics.len(),
+                    if count == 0 { 1 } else { count },
+                    "{label}"
+                );
+                assert!(
+                    diagnostics
+                        .iter()
+                        .all(|r| r.get("code").and_then(Json::as_str) == Some(expected)),
+                    "{label}"
+                );
+                if count == 0 {
+                    assert!(text.contains("function decreases clause"), "{label}");
+                }
+            }
+            assert!(
+                !records
+                    .iter()
+                    .any(|r| r.get("kind").and_then(Json::as_str) == Some("trap")),
+                "{label}"
+            );
+        }
+    }
+}
+
+#[test]
 fn native_ghost_execution_is_explicitly_unsupported() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/conformance/specification");
     for fixture in ["ghost_property_slots", "property_isolation"] {

@@ -247,6 +247,8 @@ impl Checker<'_> {
                         }
                     }
                 }
+                // This includes the callee's own function/loop clauses and ghost
+                // initializers, not just calls made by its runtime body.
                 for edge in self.calls.get(&callee).into_iter().flatten() {
                     if let Some(next) = &edge.specification
                         && (every_call || next.unconditional)
@@ -272,8 +274,21 @@ impl Checker<'_> {
         calls.sort_by_key(|(owner, edge, _)| (*owner, edge.span));
         for (owner, edge, (context, every_call)) in calls {
             let call = edge.specification.as_ref().unwrap();
+            // A direct parameter/value invocation has no incoming binding at its
+            // own clause root, even when guarded or inside a test/property.
+            let unresolved = !matches!(call.target, Target::Functions(_));
+            if unresolved {
+                self.current = Some(owner);
+                self.unsupported(edge.span, &format!(
+                    "unresolved indirect call inside {context}; cannot rule out re-entry into its owning function `{}`", self.tables.def(owner).name
+                ));
+                self.current = None;
+            }
             // Tests and properties have no callable entry; guarded body clauses may terminate.
-            if self.tables.def(owner).kind != DefKind::Test && (every_call || call.unconditional) {
+            if !unresolved
+                && self.tables.def(owner).kind != DefKind::Test
+                && (every_call || call.unconditional)
+            {
                 let (recursive, indirect) = self.specification_reentry(owner, call, every_call);
                 self.current = Some(owner);
                 if recursive {

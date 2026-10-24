@@ -1,0 +1,14 @@
+//! mode: check
+//! expect: error E_SPEC_RECURSION
+//! expect: error E_SPEC_RECURSION
+//! note: [observed] Reviewer C4: each callee clause is a transitive edge, so a decreases-only cycle is refused before every executor.
+
+#[id("e914e5041217")]
+fn helper(n: i53) -> i53 decreases owner(n) {
+  0
+}
+
+#[id("e35b4e086529")]
+fn owner(n: i53) -> i53 decreases helper(n) {
+  n
+}

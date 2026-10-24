@@ -358,3 +358,44 @@ fn specification_callbacks_follow_invocations_and_each_calls_arguments() {
         assert_eq!(c.errors(), 0, "{:?}", c.check_diags.items);
     }
 }
+
+#[test]
+fn direct_unknown_clause_calls_report_once_at_the_invocation() {
+    for (source, invocation) in [
+        (
+            include_str!(
+                "../../../tests/conformance/specification/reviewer_c1_invariant_unknown.lsr"
+            ),
+            "callback(n)",
+        ),
+        (
+            include_str!(
+                "../../../tests/conformance/specification/reviewer_c1_decreases_unknown.lsr"
+            ),
+            "decreases callback(n)",
+        ),
+        (
+            include_str!(
+                "../../../tests/conformance/specification/reviewer_c1_guarded_unknown.lsr"
+            ),
+            "callback(n)",
+        ),
+    ] {
+        let c = checked(source);
+        assert_eq!(c.check_diags.items.len(), 1, "{:?}", c.check_diags.items);
+        let diagnostic = &c.check_diags.items[0];
+        assert_eq!(diagnostic.code, "E_UNSUPPORTED");
+        assert!(
+            diagnostic
+                .message
+                .contains("unresolved indirect call inside")
+        );
+        assert_eq!(
+            c.inputs
+                .sources
+                .get(diagnostic.span.file)
+                .slice(diagnostic.span),
+            invocation
+        );
+    }
+}

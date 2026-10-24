@@ -1,0 +1,9 @@
+//! mode: check
+//! expect: error E_UNSUPPORTED
+//! note: [observed] Reviewer C1: a direct parameter call in an invariant is refused at that call on Pilot, C and Rust.
+
+#[id("2a4da9ad2d96")]
+fn owner(n: i53, read callback: fn(i53) -> i53 ! {trap}) -> i53 {
+  while false invariant callback(n) == n {}
+  n
+}
