@@ -40,10 +40,8 @@ pub(crate) fn parse(args: &[String]) -> Result<Command, String> {
             .collect::<Vec<_>>();
         let command = parse(&filtered)?;
         return match command {
-            Command::Run(_, ref target, _) if target == "pilot" => {
-                Ok(Command::Ghost(Box::new(command)))
-            }
-            Command::Test(_, _, None) => Ok(Command::Ghost(Box::new(command))),
+            Command::Run(_, _, _) => Ok(Command::Ghost(Box::new(command))),
+            Command::Test(_, _, _) => Ok(Command::Ghost(Box::new(command))),
             Command::Help(_) => Ok(command),
             _ => Err("--ghost is supported by Pilot run/test only".into()),
         };

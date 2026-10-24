@@ -1,0 +1,8 @@
+//! mode: check
+//! expect: error E_SPEC_RECURSION
+//! note: [observed] A specification or ghost call must not re-enter its owning function, even transitively.
+
+#[id("6fe66b9b4f11")]
+fn owner(n: i53) -> i53 decreases owner(n) {
+  n
+}

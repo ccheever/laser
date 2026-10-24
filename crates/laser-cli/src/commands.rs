@@ -222,6 +222,7 @@ pub(crate) fn execute(
         Command::Ghost(command) => match *command {
             Command::Run(path, target, _) => run_program(&path, &target, true, out),
             Command::Test(path, filter, None) => test_program(&path, filter.as_deref(), true, out),
+            Command::Test(path, _, Some(_)) => crate::native::refuse_ghost(&path, out),
             _ => Err("--ghost is supported by Pilot run/test only".into()),
         },
         Command::Test(path, filter, Some(emitter)) => crate::native::test(
@@ -269,9 +270,17 @@ fn run_program(path: &str, target: &str, ghost: bool, out: &mut Output<'_>) -> R
         let span = Span::new(c.inputs.sources.files()[0].id, 0, 0);
         out.diagnostic(
             &Diagnostic::error(
-                "E_UNSUPPORTED_TARGET",
+                if ghost {
+                    "E_UNSUPPORTED"
+                } else {
+                    "E_UNSUPPORTED_TARGET"
+                },
                 span,
-                format!("target `{target}` is unavailable; v0 supports pilot"),
+                if ghost {
+                    "native ghost execution is unsupported; use Pilot --ghost".into()
+                } else {
+                    format!("target `{target}` is unavailable; v0 supports pilot")
+                },
             ),
             &c.inputs.sources,
             &c.inputs.revision,

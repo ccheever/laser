@@ -238,3 +238,105 @@ fn claims_follow_ghost_edges_only_when_ghost_execution_is_enabled() {
     let def = crate::test_support::reports(&mixed, None, None)[0].def;
     assert!(crate::test_support::claims(&mixed, def, false).is_some());
 }
+
+#[test]
+fn property_failures_keep_separate_heaps_and_do_not_stop_main() {
+    let c = checked(include_str!(
+        "../../../tests/conformance/specification/property_isolation.lsr"
+    ));
+    assert_eq!(c.errors(), 0, "{:?}", c.check_diags.items);
+    let mut diags = laser_core::diag::Diagnostics::new();
+    let report =
+        laser_pilot::run_main_with_ghost(&c.files, c.tables.as_ref().unwrap(), &mut diags, true);
+    assert_eq!(report.status, "failed");
+    assert_eq!(report.stdout, "main ran");
+    assert_eq!(diags.items.len(), 2);
+    let traps = report
+        .trace
+        .iter()
+        .filter(|event| event.get("kind").and_then(Json::as_str) == Some("trap"))
+        .collect::<Vec<_>>();
+    assert_eq!(traps.len(), 2);
+    let mut object_ids = vec![];
+    for (event, name) in traps.iter().zip([
+        "first allocation and failure",
+        "second allocation and failure",
+    ]) {
+        assert_eq!(
+            event.get("domain").and_then(Json::as_str),
+            Some(format!("test:{name}").as_str())
+        );
+        assert_eq!(event.get("property").and_then(Json::as_str), Some(name));
+        let operand = &event.get("subexpressions").unwrap().as_array().unwrap()[0];
+        object_ids.push(operand.get("value").unwrap().get("id").unwrap().clone());
+    }
+    // A shared heap would allocate the second cell after the first property's cells.
+    assert_eq!(object_ids[0], object_ids[1]);
+    for (seq, event) in report.trace.iter().enumerate() {
+        assert_eq!(event.get("seq").and_then(Json::as_i64), Some(seq as i64));
+    }
+    let tests = crate::test_support::reports_with_ghost(&c, None, None, true);
+    assert_eq!(tests.len(), 2);
+    assert!(tests.iter().all(|report| report.status == "failed"));
+}
+
+#[test]
+fn ghost_property_locals_and_negative_zero_trip_measures_pass() {
+    for source in [
+        include_str!("../../../tests/conformance/specification/ghost_property_slots.lsr"),
+        include_str!("../../../tests/conformance/specification/decreases_zero_trip.lsr"),
+    ] {
+        let c = checked(source);
+        assert_eq!(c.errors(), 0, "{:?}", c.check_diags.items);
+        let reports = crate::test_support::reports_with_ghost(&c, None, None, true);
+        assert!(!reports.is_empty());
+        assert!(
+            reports.iter().all(|report| report.status == "passed"),
+            "{reports:?}"
+        );
+    }
+}
+
+#[test]
+fn specification_recursion_includes_callbacks_and_refuses_unknown_targets() {
+    let pure_closure = checked(include_str!(
+        "../../../tests/conformance/specification/ghost_reachability.lsr"
+    ));
+    assert_eq!(
+        pure_closure.errors(),
+        0,
+        "{:?}",
+        pure_closure.check_diags.items
+    );
+    let known = checked(include_str!(
+        "../../../tests/conformance/specification/decreases_owner_callback.lsr"
+    ));
+    assert_eq!(
+        known.check_diags.items.len(),
+        1,
+        "{:?}",
+        known.check_diags.items
+    );
+    assert_eq!(known.check_diags.items[0].code, "E_SPEC_RECURSION");
+    let unknown = checked(include_str!(
+        "../../../tests/conformance/specification/decreases_callback_unknown.lsr"
+    ));
+    assert_eq!(
+        unknown.check_diags.items.len(),
+        1,
+        "{:?}",
+        unknown.check_diags.items
+    );
+    let diagnostic = &unknown.check_diags.items[0];
+    assert_eq!(diagnostic.code, "E_UNSUPPORTED");
+    assert!(diagnostic.message.contains("unresolved indirect call"));
+    assert_eq!(
+        unknown
+            .inputs
+            .sources
+            .get(diagnostic.span.file)
+            .slice(diagnostic.span),
+        // The parser retains the decreases keyword in the measure's clause span.
+        "decreases invoke(callback)"
+    );
+}

@@ -90,6 +90,11 @@ impl Checker<'_> {
             .get(&callee)
             .cloned()
             .unwrap_or_default();
+        if self.specification_targets(callee).is_none()
+            && let Some(owner) = self.current
+        {
+            self.specification_indirect.insert(owner);
+        }
         let first = if let Some(first) = contracts.first() {
             first.clone()
         } else {

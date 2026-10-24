@@ -1,7 +1,7 @@
 //! mode: run
-//! expect: trap E_ASSERT_FAILED
+//! expect: failed
 //! ghost: true
-//! note: [observed] Draft. Ghost evaluation is opt-in and erased bindings cannot affect runtime code.
+//! note: [observed] P63: isolated property failure is aggregated after main runs. Draft. Ghost evaluation is opt-in and erased bindings cannot affect runtime code.
 
 #[id("9c7168bcf298")]
 property "false claim" {

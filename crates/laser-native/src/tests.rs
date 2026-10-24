@@ -906,3 +906,19 @@ test "default ghost erasure" { probe() }
         assert!(errors.iter().any(|e| e.what == "function decreases clause"));
     }
 }
+
+#[test]
+fn decreases_checks_only_iterations_that_run() {
+    let source = include_str!("../../../tests/conformance/specification/decreases_zero_trip.lsr");
+    for emitter in [Emitter::C, Emitter::Rust] {
+        let results = outcomes(
+            &[source.into()],
+            emitter,
+            &format!("zero-trip-{}", emitter.name()),
+        );
+        assert_eq!(results.len(), 5);
+        for (name, outcome) in results {
+            assert_eq!(outcome, "passed None", "{} {name}", emitter.name());
+        }
+    }
+}

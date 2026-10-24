@@ -658,6 +658,15 @@ impl Checker<'_> {
                 self.error("E_RESOURCE_UNCLOSED", a.span, "a rejected refinement constructor can discard this obligation; use an ownership-preserving result");
             }
             if let Ty::Fn { effects, .. } = &ty {
+                // @ref LLP 0007#specification-follow-up--2026-10-24 — P63 includes callbacks without changing effect inference's call graph
+                if let Some(targets) = self.specification_targets(a.id) {
+                    self.specification_callbacks
+                        .entry(sig.def)
+                        .or_default()
+                        .extend(targets);
+                } else {
+                    self.specification_indirect.insert(sig.def);
+                }
                 if !builtin.is_empty() {
                     callback_effects = callback_effects.union(effects);
                 }

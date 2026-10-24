@@ -88,6 +88,15 @@ fn impure_clauses_and_condition_moves_are_refused_before_every_executor() {
         "clause_own_receiver",
         "condition_move",
         "condition_continue_move",
+        "condition_operand_move",
+        "decreases_owner_direct",
+        "decreases_owner_indirect",
+        "decreases_owner_callback",
+        "decreases_callback_unknown",
+        "invariant_owner_direct",
+        "invariant_owner_indirect",
+        "ghost_owner_direct",
+        "ghost_owner_indirect",
     ] {
         for target in [
             vec![],
@@ -108,6 +117,8 @@ fn impure_clauses_and_condition_moves_are_refused_before_every_executor() {
                 .collect::<Vec<_>>();
             let expected = if fixture.starts_with("condition_") {
                 "E_USE_AFTER_MOVE"
+            } else if fixture.contains("_owner_") {
+                "E_SPEC_RECURSION"
             } else {
                 "E_UNSUPPORTED"
             };
@@ -128,6 +139,25 @@ fn impure_clauses_and_condition_moves_are_refused_before_every_executor() {
                     .any(|r| r.get("kind").and_then(laser_core::Json::as_str) == Some("trap")),
                 "{fixture} {target:?}: {text}"
             );
+        }
+    }
+}
+
+#[test]
+fn native_ghost_execution_is_explicitly_unsupported() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/conformance/specification");
+    for fixture in ["ghost_property_slots", "property_isolation"] {
+        for emitter in ["c", "rust"] {
+            let output = std::process::Command::new(env!("CARGO_BIN_EXE_laser"))
+                .arg("test")
+                .arg(root.join(format!("{fixture}.lsr")))
+                .args(["--ghost", "--target", "native", "--emitter", emitter])
+                .output()
+                .unwrap();
+            assert_eq!(output.status.code(), Some(1));
+            let text = String::from_utf8(output.stdout).unwrap();
+            assert!(text.contains("\"code\":\"E_UNSUPPORTED\""), "{text}");
+            assert!(!text.contains("\"kind\":\"build\""), "{text}");
         }
     }
 }

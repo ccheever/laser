@@ -11,15 +11,52 @@ pub(super) struct Slot {
     pub scope: NodeId,
     pub index: usize,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ghost_slots_are_distinct_when_enabled_and_absent_when_erased() {
+        let source =
+            include_str!("../../../../tests/conformance/specification/ghost_property_slots.lsr");
+        let mut diags = laser_core::diag::Diagnostics::new();
+        let (file, _) = laser_syntax::parse_file(laser_core::FileId(0), source, 0, &mut diags);
+        let files = [file];
+        let tables = laser_sema::check_package(&files, &mut diags);
+        assert!(!diags.has_errors(), "{:?}", diags.items);
+        let erased = Layouts::new(&files, &tables, false);
+        let enabled = Layouts::new(&files, &tables, true);
+        let mut slots = std::collections::HashSet::new();
+        for (index, def) in tables.defs.iter().enumerate() {
+            if def.kind != laser_sema::tables::DefKind::Local {
+                continue;
+            }
+            let slot = enabled.bindings[index].expect("each enabled local has a slot");
+            assert!(
+                slots.insert((slot.scope, slot.index)),
+                "locals must not collide"
+            );
+            if tables.ghost_bindings.contains(&DefId(index as u32)) {
+                assert!(erased.bindings[index].is_none(), "erased ghost has no slot");
+            } else {
+                assert!(erased.bindings[index].is_some());
+            }
+        }
+        assert_eq!(slots.len(), 3);
+    }
+}
 #[derive(Default)]
 pub(super) struct Layouts {
     pub frames: HashMap<NodeId, Arc<FrameLayout>>,
     pub bindings: Vec<Option<Slot>>,
+    ghost: bool,
 }
 impl Layouts {
-    pub fn new(files: &[File], tables: &Tables) -> Self {
+    pub fn new(files: &[File], tables: &Tables, ghost: bool) -> Self {
         let mut layouts = Self {
             bindings: vec![None; tables.defs.len()],
+            ghost,
             ..Self::default()
         };
         for file in files {
@@ -122,9 +159,10 @@ impl Layouts {
         let mut names = vec![];
         for s in &b.stmts {
             match &s.kind {
-                StmtKind::Let {
-                    pat, ghost: false, ..
-                } => Self::pattern(pat, tables, &mut names),
+                // @ref LLP 0007#specification-follow-up--2026-10-24 — P63 erasure must not reserve ghost slots
+                StmtKind::Let { pat, ghost, .. } if !ghost || self.ghost => {
+                    Self::pattern(pat, tables, &mut names)
+                }
                 StmtKind::Using { name, .. } => names.push(Self::ident(name, tables)),
                 StmtKind::Region { name, body } => {
                     self.add(s.id, vec![Self::ident(name, tables)]);

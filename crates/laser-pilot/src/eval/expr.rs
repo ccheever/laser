@@ -405,6 +405,7 @@ impl Evaluator<'_> {
                         return Ok(Value::Unit);
                     }
                     if let Some(measure) = &spec.decreases {
+                        // @ref LLP 0007#specification-follow-up--2026-10-24 — P63 checks only iterations admitted by the condition
                         previous = Some(self.measure(measure, previous)?);
                     }
                     let result = self.block(body);

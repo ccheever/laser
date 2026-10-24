@@ -3,7 +3,7 @@
 use super::Checker;
 use crate::DefId;
 use crate::types::{Effect, Ty};
-use laser_core::Span;
+use laser_core::{NodeId, Span};
 use laser_syntax::ast::{Expr, LoopSpec};
 
 impl Checker<'_> {
@@ -79,8 +79,21 @@ pub(super) fn ghost_scalar(ty: &Ty) -> bool {
     }
 }
 impl Checker<'_> {
+    pub(super) fn specification_targets(&self, node: NodeId) -> Option<Vec<DefId>> {
+        if let Some(callables) = self.tables.callables.get(&node).filter(|cs| !cs.is_empty()) {
+            return Some(callables.iter().map(|c| c.sig.def).collect());
+        }
+        if let Some(sources) = self.closure_sources.get(&node).filter(|cs| !cs.is_empty()) {
+            sources
+                .iter()
+                .map(|n| self.closure_functions.get(n).copied())
+                .collect()
+        } else {
+            self.closure_functions.get(&node).map(|def| vec![*def])
+        }
+    }
     pub fn finish_specification_effects(&mut self) {
-        let calls = self
+        let mut calls = self
             .ghost_calls
             .iter()
             .map(|call| (*call, "ghost code"))
@@ -90,7 +103,55 @@ impl Checker<'_> {
                     .map(|call| (*call, "specification clause")),
             )
             .collect::<Vec<_>>();
+        calls.sort_by_key(|(call, _)| *call);
+        calls.dedup_by_key(|(call, _)| *call);
         for ((owner, def, span), context) in calls {
+            // @ref LLP 0007#specification-follow-up--2026-10-24 — P63 rejects clause re-entry before execution
+            let mut pending = vec![def];
+            let mut visited = std::collections::HashSet::new();
+            let mut recursive = false;
+            let mut indirect = false;
+            while let Some(callee) = pending.pop() {
+                if callee == owner {
+                    recursive = true;
+                    self.current = Some(owner);
+                    self.error(
+                        "E_SPEC_RECURSION",
+                        span,
+                        format!(
+                            "{context} calls its owning function `{}` directly or transitively; evaluating it would recurse",
+                            self.tables.def(owner).name
+                        ),
+                    );
+                    self.current = None;
+                    break;
+                }
+                if visited.insert(callee) {
+                    indirect |= self.specification_indirect.contains(&callee);
+                    pending.extend(
+                        self.specification_callbacks
+                            .get(&callee)
+                            .into_iter()
+                            .flatten()
+                            .copied(),
+                    );
+                    pending.extend(
+                        self.calls
+                            .get(&callee)
+                            .into_iter()
+                            .flatten()
+                            .map(|e| e.callee),
+                    );
+                }
+            }
+            if indirect && !recursive {
+                self.current = Some(owner);
+                self.unsupported(span, &format!(
+                    "unresolved indirect call reachable from {context}; cannot rule out re-entry into its owning function `{}`",
+                    self.tables.def(owner).name
+                ));
+                self.current = None;
+            }
             if self.tables.fn_sigs.get(&def).is_none_or(|sig| {
                 !sig.uses.is_empty()
                     || !sig.effects.vars.is_empty()

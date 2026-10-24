@@ -203,7 +203,9 @@ an empty iterable has no binding and performs no clause evaluation. A return
 or an existing trap exits without another invariant check. Labeled jumps
 check the invariants of every loop they leave, including jumps from a while
 condition. Clause reads must remain available on normal, break and continue
-exits; moving a value they read is `E_USE_AFTER_MOVE`.
+exits; moving a value they read is `E_USE_AFTER_MOVE`. This includes a while
+condition consuming a clause operand, even if its helper returns false: the
+checker conservatively allows for an admitted next iteration (P63).
 
 [observed] Clauses cannot consume owned data, assign, or call through own/inout
 arguments or receivers, or use authority/effectful calls (`E_UNSUPPORTED`).
@@ -222,11 +224,18 @@ its current element during that check.
 each active iteration and at function entry after preconditions, and strict descent between
 successive active iterations or calls to the same function already on the
 stack (including mutual recursion). Separate calls and loop executions reset
-that history. A break, return, or false condition needs no further measure.
+that history. A break, return, or false condition needs no further measure. Following
+Dafny's rule (P63, pending ratification), a zero-trip loop checks no measure:
+`let n = -1; while n > 0 decreases n { }` passes. A continue checks the
+measure only when the next iteration runs.
 A failing clause traps with `E_INVARIANT_FAILED` or `E_DECREASES_FAILED`, its
 clause span, and contract-style captured operands and subexpressions. The
 previous measure also appears in the decrease failure message. Clause
-expression traps keep their original code. C and Rust emit loop checks;
+expression traps keep their original code. A clause or ghost expression calling
+its owning function directly or transitively is rejected before execution with
+`E_SPEC_RECURSION`, including through known callback arguments. A reachable
+unresolved indirect call receives `E_UNSUPPORTED` when the checker cannot rule
+out owner re-entry. C and Rust emit loop checks;
 function measures currently receive `E_UNSUPPORTED` on native targets.
 Deep Lean extraction refuses specification clauses until their semantics land.
 
@@ -261,11 +270,15 @@ property "increment example" {
 
 [observed] A `property "name" { ... }` is a checked named block of assertions.
 `laser test --ghost` includes properties as test records; `laser run --ghost`
-checks them before `main`. The test CLI refuses incomplete closures; run
+checks them before `main`, each in a fresh test world and root task. Property
+failures never prevent later properties or main from running; they retain their
+trace and report `E_PROPERTY_FAILED`, making an otherwise successful run fail.
+Ghost bindings have distinct frame slots only when enabled; erasure reserves
+none. The test CLI refuses incomplete closures; run
 reports a hole when execution reaches it. Properties use the same scalar, effect and ownership
 fence as ghost initializers. Without the flag, Pilot skips ghost initializers
 and property blocks, and native lowering erases them. Native `--ghost` is
-refused. Quantified properties, record invariants, footprints
+refused with `E_UNSUPPORTED`. Quantified properties, record invariants, footprints
 (`modifies`/`reads`), and `#[profile(proof)]` enforcement remain unimplemented;
 these runtime checks carry no shallow-adequacy or proof claim.
 
