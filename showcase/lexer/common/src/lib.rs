@@ -1,6 +1,82 @@
-//! [inferred] Integer helpers for the span contract in `../../CONTRACT.md`.
+//! [inferred] Shared span records, projection, harness, and integer helpers.
 
 use std::cmp::Ordering;
+
+mod goldens;
+mod harness;
+mod project;
+pub use goldens::check_goldens;
+pub use harness::harness_main;
+pub use project::project;
+
+// @ref LLP 0002.003#114-decided-without-asking — shared C-compatible records
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub struct Token {
+    pub start: u32,
+    pub end: u32,
+    pub line: u32,
+    pub col_kind: u32,
+}
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub struct Refusal {
+    pub id: u32,
+    pub line: u32,
+    pub col: u32,
+}
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub struct LexOut {
+    pub ntok: usize,
+    pub nref: usize,
+    pub consumed: usize,
+}
+/// [inferred] Safety: obey CONTRACT.md's UTF-8, size, padding, alignment,
+/// disjointness and capacity preconditions. All counts exclude padding.
+pub type LexFn = unsafe fn(
+    src: *const u8,
+    n: usize,
+    toks: *mut Token,
+    tok_cap: usize,
+    refs: *mut Refusal,
+) -> LexOut;
+
+pub const MAX_INPUT: usize = 16_777_214;
+
+/// [inferred] Own the input and readable newline padding, outside timed lexing.
+pub struct Padded {
+    bytes: Vec<u8>,
+    len: usize,
+}
+impl Padded {
+    pub fn new(bytes: &[u8]) -> Self {
+        assert!(bytes.len() <= MAX_INPUT, "input exceeds contract limit");
+        assert!(
+            std::str::from_utf8(bytes).is_ok(),
+            "contract input is UTF-8"
+        );
+        let mut padded = Vec::with_capacity(bytes.len() + 64);
+        padded.extend_from_slice(bytes);
+        padded.resize(bytes.len() + 64, b'\n');
+        Self {
+            bytes: padded,
+            len: bytes.len(),
+        }
+    }
+    pub fn as_ptr(&self) -> *const u8 {
+        self.bytes.as_ptr()
+    }
+    pub fn as_bytes(&self) -> &[u8] {
+        &self.bytes[..self.len]
+    }
+    pub fn len(&self) -> usize {
+        self.len
+    }
+    pub fn is_empty(&self) -> bool {
+        self.len == 0
+    }
+}
 
 // [inferred] The exact integer (2^54 - 1) * 2^970, independently rebuilt in tests.
 // @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — exact number refusals stay inside lex
