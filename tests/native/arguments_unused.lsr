@@ -1,0 +1,6 @@
+// Native: E_UNSUPPORTED the library function caps.fake
+// Pilot: passed
+fn main(caps: Caps) ! {io} { caps.console.print("ok") }
+test "main runs without converting arguments" {
+  main(Caps.fake())
+}

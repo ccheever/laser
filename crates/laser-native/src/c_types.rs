@@ -371,6 +371,11 @@ impl Types {
     }
 
     pub fn eq_of(&mut self, t: &Ty, a: &str, b: &str) -> String {
+        // Opaque authorities have no observable value comparison. Their C
+        // representation carries argv, so C's scalar operators cannot apply.
+        if matches!(t, Ty::Caps | Ty::Args) {
+            return "true".into();
+        }
         if primitive(t) {
             return format!("(*({a}) == *({b}))");
         }
@@ -378,6 +383,9 @@ impl Types {
     }
 
     pub fn cmp_of(&mut self, t: &Ty, a: &str, b: &str) -> String {
+        if matches!(t, Ty::Caps | Ty::Args) {
+            return "0".into();
+        }
         if primitive(t) {
             return format!("lsr_cmp(*({a}), *({b}))");
         }

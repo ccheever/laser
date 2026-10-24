@@ -22,9 +22,12 @@ pub(super) fn invoke(
                     world.caps[c.set]
                         .args
                         .iter()
-                        .cloned()
-                        .map(Value::string)
-                        .collect::<Vec<_>>()
+                        .map(|a| {
+                            a.to_str().map(Value::string).ok_or_else(|| {
+                                Trap::new("E_CONVERSION_FAILED", "argument is not UTF-8")
+                            })
+                        })
+                        .collect::<RuntimeResult<Vec<_>>>()?
                         .into(),
                 )),
                 "set_for_test" => {
@@ -34,7 +37,7 @@ pub(super) fn invoke(
                     };
                     world.caps[c.set].args = values
                         .iter()
-                        .map(|v| v.as_str().map(str::to_owned))
+                        .map(|v| v.as_str().map(std::ffi::OsString::from))
                         .collect::<RuntimeResult<_>>()?;
                     Ok(Value::Unit)
                 }

@@ -332,6 +332,8 @@ fn c_view_fixtures_agree_under_address_and_undefined_sanitizers() {
                                 | "utf8_transfer"
                                 | "match_own"
                                 | "templates"
+                                | "match_record_alloc"
+                                | "template_alloc"
                                 | "append_places"
                                 | "byte_collections"
                                 | "constant_values"

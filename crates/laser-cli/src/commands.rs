@@ -269,7 +269,7 @@ fn run_program(
     path: &str,
     target: &str,
     ghost: bool,
-    args: &[String],
+    args: &[std::ffi::OsString],
     out: &mut Output<'_>,
 ) -> Result<i32, String> {
     let c = Compilation::load(&[path.into()], true)?;
@@ -301,7 +301,8 @@ fn run_program(
     if c.errors() == 0 && target == "pilot" {
         if let Some(tables) = &c.tables {
             let mut diags = Diagnostics::new();
-            let report = laser_pilot::run_main_with_args(&c.files, tables, &mut diags, ghost, args);
+            let report =
+                laser_pilot::run_main_with_os_args(&c.files, tables, &mut diags, ghost, args);
             {
                 status = report.status;
                 if status == "error" {

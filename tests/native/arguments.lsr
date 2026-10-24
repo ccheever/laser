@@ -17,7 +17,7 @@ test "argument fakes start empty and keep independent snapshots" {
   assert other.args.list().is_empty()
 }
 
-fn provided_args() -> List<string> ! {alloc, io} uses args { args.list() }
+fn provided_args() -> List<string> ! {alloc, io, trap} uses args { args.list() }
 test "args authority can be provided lexically" {
   let caps = Caps.fake()
   caps.args.set_for_test(["provided"])

@@ -38,11 +38,9 @@ fn field_arguments_borrow_and_dead_utf8_arguments_move() {
 }
 
 fn counted(program: &ir::Program, label: &str) -> Vec<u64> {
-    let mut source = emit_c::emit(program, false).replace(
-        "int main(int argc, char **argv)",
-        "int fixture_main(int argc, char **argv)",
-    );
-    source.push_str(
+    count_output(
+        program,
+        label,
         r#"
 int main(void) {
     lsr_alloc_count = 0;
@@ -65,7 +63,15 @@ int main(void) {
     return 0;
 }
 "#,
+    )
+}
+
+fn count_output(program: &ir::Program, label: &str, body: &str) -> Vec<u64> {
+    let mut source = emit_c::emit(program, false).replace(
+        "int main(int argc, char **argv)",
+        "int fixture_main(int argc, char **argv)",
     );
+    source.push_str(body);
     let dir = scratch(label);
     let path = dir.join("counted.c");
     let binary = dir.join("counted");
@@ -94,6 +100,50 @@ int main(void) {
         .lines()
         .map(|s| s.parse().unwrap())
         .collect()
+}
+
+#[test]
+fn live_record_matches_and_template_holes_do_not_copy_unrelated_storage() {
+    let sources = [
+        include_str!("../../../../tests/native/match_record_alloc.lsr").to_owned(),
+        include_str!("../../../../tests/native/template_alloc.lsr").to_owned(),
+    ];
+    let (files, tables) = checked(&sources);
+    let p = lower(&files, &tables).unwrap();
+    let inspect = p
+        .functions
+        .iter()
+        .find(|f| f.name == "inspect_record")
+        .unwrap();
+    assert!(matches!(&inspect.body.tail.as_ref().unwrap().kind,
+        ExprKind::Match(subject, _) if matches!(subject.kind, ExprKind::Borrow(_))));
+    let greet = p.functions.iter().find(|f| f.name == "greet").unwrap();
+    assert!(!format!("{:?}", greet.body).contains("Clone"));
+    let counts = count_output(
+        &p,
+        "build7-round2-copies",
+        r#"
+int main(void) {
+    lsr_alloc_count = 0;
+    if (f_record_case() != 1020000) return 1;
+    printf("%llu\n", (unsigned long long)lsr_alloc_count);
+    lsr_alloc_count = 0;
+    if (f_own_receiver_case() != 1024) return 2;
+    printf("%llu\n", (unsigned long long)lsr_alloc_count);
+    lsr_alloc_count = 0;
+    if (f_greet_case() != 1026000) return 3;
+    printf("%llu\n", (unsigned long long)lsr_alloc_count);
+    lsr_alloc_count = 0;
+    if (f_template_append_case() != 102400) return 4;
+    printf("%llu\n", (unsigned long long)lsr_alloc_count);
+    return 0;
+}
+"#,
+    );
+    println!("round 2 allocations: {counts:?}");
+    // Includes setup: 1,009 allocations plus one name clone per record call;
+    // one owned payload; three allocations per greeting; two per append.
+    assert_eq!(counts, [2009, 1, 3001, 200]);
 }
 
 #[test]

@@ -176,3 +176,40 @@ tests/native/match_temporary.lsr
 tests/native/templates.lsr
 tests/native/utf8_transfer.lsr
 ```
+
+## Round 2 review fixes — 2026-10-24
+
+[observed] C container helper generation treats opaque Caps/Args equality as
+true and ordering as zero. `argument_containers.lsr` carries both authorities
+through records, tuples, Options, Lists and enums; all ten reads observe argv.
+The shared argv fixture harness runs Pilot (normal and ghost), C, C+ASan,
+C+UBSan and Rust. `arguments.lsr` traps E_CONVERSION_FAILED for bytes FF and
+C3 on list access; `arguments_unused.lsr` runs normally with invalid argv.
+The CLI uses args_os, Pilot stores OS strings until list access, and Args.list
+requires io, alloc and trap. The executable-level regression checks that
+Pilot produces a normal trap diagnostic rather than a Rust panic.
+
+[observed] `match_view_retained.lsr` destroys an independent Option<string>
+copy before reading a view returned through a borrowed match. Borrowed
+pattern aliases resolve to their owning subject for view lifetime checks;
+the last-access pass propagates retained loans back to that subject.
+Live record subjects stay borrowed and only consumed bindings are copied.
+A borrowed subject becomes owned only when last-access analysis proves a move;
+fresh owned bindings, including own-self receiver records, then transfer.
+Template appends borrow string holes, start with the first nonempty part and
+skip empty literal parts; a first string hole still supplies the owned result.
+
+[observed] Allocation calls measured with LSR_COUNT_ALLOC include setup.
+The before counts below were measured from round 1's emitter before these
+lowering fixes; this does not rerun or change the earlier throughput study.
+
+| Fixture/case | Round 1 | Round 2 |
+|---|---:|---:|
+| `match_record_alloc.lsr`, 1,000 reads of a record with 1,000 heap strings | 1,003,009 | 2,009 |
+| `template_alloc.lsr`, 1,000 greetings with a 1,024-byte hole | 4,001 | 3,001 |
+| `template_alloc.lsr`, 100 accumulator appends | 399 | 200 |
+
+[observed] The owned-record receiver case uses one allocation for its payload.
+The original P64 bounds remain [1, 1, 2, 1, 2], with the field-copy control
+still [1,001, 1, 2, 1, 2]. All new pure fixtures join Pilot/C/Rust lockstep
+and C sanitizer coverage; argument mains use the argv integration harness.

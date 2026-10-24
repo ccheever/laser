@@ -12,14 +12,25 @@ impl Lower<'_> {
             ty: Ty::Str,
             kind: ExprKind::Str(s.into()),
         };
-        let mut out = text("");
+        let mut out = None;
         for part in parts {
+            if matches!(part, ast::TemplatePart::Str(s) if s.is_empty()) {
+                continue;
+            }
             let suffix = match part {
                 ast::TemplatePart::Str(s) => text(s),
+                ast::TemplatePart::Expr(e) if self.node_ty(e.id, e.span)? == Ty::Str => {
+                    if out.is_some() {
+                        self.reference(b, e)?
+                    } else {
+                        // The first part becomes the owned result; later
+                        // string holes only lend storage for this append.
+                        self.expr(b, e)?
+                    }
+                }
                 ast::TemplatePart::Expr(e) => {
                     let value = self.expr(b, e)?;
                     match value.ty {
-                        Ty::Str => value,
                         Ty::Int(_) | Ty::F64 => Expr {
                             ty: Ty::Str,
                             kind: ExprKind::Builtin(
@@ -61,20 +72,26 @@ impl Lower<'_> {
                     }
                 }
             };
-            out = Expr {
-                ty: ty.clone(),
-                kind: ExprKind::Builtin(
-                    Builtin::StrAppend,
-                    vec![
-                        out,
-                        Expr {
-                            ty: Ty::Str,
-                            kind: ExprKind::BorrowTemp(Box::new(suffix)),
-                        },
-                    ],
-                ),
+            let Some(prefix) = out else {
+                out = Some(suffix);
+                continue;
             };
+            let suffix = if matches!(
+                suffix.kind,
+                ExprKind::Borrow(_) | ExprKind::BorrowTemp(_) | ExprKind::Trapped(..)
+            ) {
+                suffix
+            } else {
+                Expr {
+                    ty: Ty::Str,
+                    kind: ExprKind::BorrowTemp(Box::new(suffix)),
+                }
+            };
+            out = Some(Expr {
+                ty: ty.clone(),
+                kind: ExprKind::Builtin(Builtin::StrAppend, vec![prefix, suffix]),
+            });
         }
-        Ok(out)
+        Ok(out.unwrap_or_else(|| text("")))
     }
 }

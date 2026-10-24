@@ -331,7 +331,7 @@ impl Caps {
 /// Program arguments after the executable name, in their original order.
 #[builtin("args")] pub value type Args
 impl Args {
-  #[intrinsic("args.list")] fn list(self) -> List<string> ! {io, alloc}
+  #[intrinsic("args.list")] fn list(self) -> List<string> ! {io, alloc, trap}
   /// Fake only; each Caps.fake() starts with an empty argument list.
   #[intrinsic("args.set_for_test")] fn set_for_test(self, values: List<string>) ! {io}
 }

@@ -156,10 +156,22 @@ pub(super) fn lower_with_host(
     cx.program.functions.extend(inner);
     if cx.errors.is_empty() {
         for function in &mut cx.program.functions {
-            access::consume_dead_buffers(&function.locals, &mut function.body, |_| true);
+            let eligible = function
+                .locals
+                .iter()
+                .map(|l| access::buffer_value(&l.ty))
+                .collect::<Vec<_>>();
+            access::consume_dead_values(&mut function.locals, &mut function.body, &|root| {
+                eligible[root]
+            });
         }
         for test in &mut cx.program.tests {
-            access::consume_dead_buffers(&test.locals, &mut test.body, |_| true);
+            let eligible = test
+                .locals
+                .iter()
+                .map(|l| access::buffer_value(&l.ty))
+                .collect::<Vec<_>>();
+            access::consume_dead_values(&mut test.locals, &mut test.body, &|root| eligible[root]);
         }
         cx.program.reservations = access::has_reservations(&mut cx.program);
         Ok(cx.program)

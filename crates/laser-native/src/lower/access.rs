@@ -330,10 +330,15 @@ pub(super) fn conflicted(conflict: Option<(&'static str, &'static str)>, access:
 }
 
 // @ref LLP 0007#build-7-author-frictions--2026-10-24 — P64: dead owned buffers transfer; call loans end after the call
-pub(super) fn consume_dead_buffers(
-    locals: &[Local],
+pub(super) fn buffer_value(ty: &Ty) -> bool {
+    matches!(ty, Ty::Str | Ty::Bytes | Ty::Option(_) | Ty::Result(_, _))
+        || *ty == Ty::List(Box::new(Ty::Int(IntKind::U8)))
+}
+
+pub(super) fn consume_dead_values(
+    locals: &mut [Local],
     body: &mut ir::Block,
-    eligible: impl Fn(LocalId) -> bool,
+    eligible: &dyn Fn(LocalId) -> bool,
 ) {
     let mut last = HashMap::new();
     let mut borrowed = BTreeSet::new();
@@ -361,19 +366,65 @@ pub(super) fn consume_dead_buffers(
                     }
                 }
             }
+            ExprKind::Match(subject, arms) => {
+                if let Some(root) = loan_root(subject) {
+                    let mut bindings = BTreeSet::new();
+                    for arm in arms {
+                        pattern_locals(&arm.pat, &mut bindings);
+                    }
+                    if contains_view(&e.ty) || bindings.iter().any(|l| borrowed.contains(l)) {
+                        borrowed.insert(root);
+                    }
+                }
+            }
             _ => {}
         }
     });
     position = 0;
     byte_list_block(body, false, &mut |e, candidate, _| {
         position += 1;
+        // A borrowed subject can become owned only after last-access analysis
+        // proves this very read is a move. Live subjects keep borrowed arms,
+        // so consuming one field cannot clone unrelated fields.
+        if let ExprKind::Match(subject, arms) = &mut e.kind {
+            if let ExprKind::Borrow(p) = &subject.kind {
+                if candidate
+                    && eligible(p.root)
+                    && p.proj.is_empty()
+                    && locals[p.root].hold == Hold::Owned
+                    && last.get(&p.root).is_some_and(|last| *last <= position)
+                    && !borrowed.contains(&p.root)
+                {
+                    subject.kind = ExprKind::Read(p.clone(), Use::Move);
+                    for arm in arms {
+                        let mut bindings = BTreeSet::new();
+                        pattern_locals(&arm.pat, &mut bindings);
+                        for local in &bindings {
+                            locals[*local].hold = Hold::Owned;
+                        }
+                        let body = std::mem::replace(
+                            &mut arm.body,
+                            Expr {
+                                ty: Ty::Unit,
+                                kind: ExprKind::Unit,
+                            },
+                        );
+                        let mut block = ir::Block {
+                            stmts: vec![],
+                            tail: Some(Box::new(body)),
+                        };
+                        consume_dead_values(locals, &mut block, &|root| bindings.contains(&root));
+                        arm.body = *block.tail.unwrap();
+                    }
+                }
+            }
+        }
         if let ExprKind::Read(p, use_ @ Use::Clone) = &mut e.kind {
             if candidate
                 && eligible(p.root)
                 && p.proj.is_empty()
                 && locals[p.root].hold == Hold::Owned
-                && (matches!(p.ty, Ty::Str | Ty::Bytes | Ty::Option(_) | Ty::Result(_, _))
-                    || p.ty == Ty::List(Box::new(Ty::Int(IntKind::U8))))
+                && !p.ty.is_scalar()
                 && last.get(&p.root) == Some(&position)
                 && !borrowed.contains(&p.root)
             {
@@ -381,6 +432,20 @@ pub(super) fn consume_dead_buffers(
             }
         }
     });
+}
+
+fn pattern_locals(pat: &Pat, out: &mut BTreeSet<LocalId>) {
+    match pat {
+        Pat::Bind(local) => {
+            out.insert(*local);
+        }
+        Pat::Tuple(parts) | Pat::Variant(_, parts) => {
+            for part in parts {
+                pattern_locals(part, out);
+            }
+        }
+        _ => {}
+    }
 }
 
 pub(super) fn has_reservations(p: &mut ir::Program) -> bool {

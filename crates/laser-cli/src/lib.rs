@@ -29,7 +29,15 @@ pub mod why;
 use std::io::{BufRead, IsTerminal, Write};
 
 pub fn run(args: &[String], stdin: &mut dyn BufRead, stdout: &mut dyn Write) -> i32 {
-    run_with_terminal_io(
+    run_os(
+        &args.iter().map(Into::into).collect::<Vec<_>>(),
+        stdin,
+        stdout,
+    )
+}
+
+pub fn run_os(args: &[std::ffi::OsString], stdin: &mut dyn BufRead, stdout: &mut dyn Write) -> i32 {
+    run_with_os_terminal_io(
         args,
         stdin,
         stdout,
@@ -55,6 +63,28 @@ fn run_with_terminal_io(
     stderr: &mut dyn Write,
     terminal: bool,
 ) -> i32 {
+    run_with_os_terminal_io(
+        &args.iter().map(Into::into).collect::<Vec<_>>(),
+        stdin,
+        stdout,
+        stderr,
+        terminal,
+    )
+}
+
+fn run_with_os_terminal_io(
+    os_args: &[std::ffi::OsString],
+    stdin: &mut dyn BufRead,
+    stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
+    terminal: bool,
+) -> i32 {
+    // Lossy text here selects output formatting only; parse_os preserves all
+    // application bytes and rejects invalid UTF-8 in CLI flags and paths.
+    let args = os_args
+        .iter()
+        .map(|a| a.to_string_lossy().into_owned())
+        .collect::<Vec<_>>();
     let flags = &args[..args.iter().position(|a| a == "--").unwrap_or(args.len())];
     let human =
         !flags.iter().any(|a| a == "--json") && (terminal || flags.iter().any(|a| a == "--human"));
@@ -62,7 +92,7 @@ fn run_with_terminal_io(
         .iter()
         .find(|a| !matches!(a.as_str(), "--human" | "--json"))
         .is_some_and(|a| a == "run");
-    let parsed = args::parse(args);
+    let parsed = args::parse_os(os_args);
     let is_run = is_run && !matches!(&parsed, Ok(args::Command::Help(_)));
     let base = parsed.as_ref().map(|command| command.base());
     let mut records = match &base {

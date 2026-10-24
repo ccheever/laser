@@ -8,7 +8,7 @@ pub(crate) enum Command {
     Verify(String),
     Check(Vec<String>),
     CheckStubBodies(String),
-    Run(String, String, Option<String>, Vec<String>),
+    Run(String, String, Option<String>, Vec<std::ffi::OsString>),
     /// Path, name filter, and the native emitter when `--target native`.
     Test(String, Option<String>, Option<String>),
     /// Path, emitter, output directory.
@@ -29,6 +29,32 @@ pub(crate) fn command_help(command: &str) -> Option<String> {
         .collect::<Vec<_>>();
     (!lines.is_empty()).then(|| lines.join("\n"))
 }
+pub(crate) fn parse_os(args: &[std::ffi::OsString]) -> Result<Command, String> {
+    let end = args.iter().position(|a| a == "--").unwrap_or(args.len());
+    let mut flags = args[..end]
+        .iter()
+        .map(|a| {
+            a.to_str()
+                .map(str::to_owned)
+                .ok_or_else(|| "CLI arguments must be UTF-8".to_owned())
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    if end < args.len() {
+        flags.push("--".into());
+    }
+    let mut command = parse(&flags)?;
+    if end < args.len() {
+        let base = match &mut command {
+            Command::Ghost(inner) => inner.as_mut(),
+            other => other,
+        };
+        if let Command::Run(_, _, _, values) = base {
+            *values = args[end + 1..].to_vec();
+        }
+    }
+    Ok(command)
+}
+
 pub(crate) fn parse(args: &[String]) -> Result<Command, String> {
     if let Some(index) = args.iter().position(|a| a == "--") {
         let mut command = parse(&args[..index])?;
@@ -37,7 +63,9 @@ pub(crate) fn parse(args: &[String]) -> Result<Command, String> {
             other => other,
         };
         match base {
-            Command::Run(_, _, _, program_args) => *program_args = args[index + 1..].to_vec(),
+            Command::Run(_, _, _, program_args) => {
+                *program_args = args[index + 1..].iter().map(Into::into).collect()
+            }
             _ => return Err("-- arguments are supported by laser run only".into()),
         }
         return Ok(command);

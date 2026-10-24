@@ -50,6 +50,22 @@ pub fn run_main_with_args(
     ghost: bool,
     args: &[String],
 ) -> RunReport {
+    run_main_with_os_args(
+        files,
+        tables,
+        diags,
+        ghost,
+        &args.iter().map(Into::into).collect::<Vec<_>>(),
+    )
+}
+
+pub fn run_main_with_os_args(
+    files: &[File],
+    tables: &Tables,
+    diags: &mut Diagnostics,
+    ghost: bool,
+    args: &[std::ffi::OsString],
+) -> RunReport {
     if diags.has_errors() {
         return RunReport {
             trace: vec![],

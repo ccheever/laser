@@ -23,7 +23,7 @@ pub struct FakeCaps {
     pub host_epoch: Option<Instant>,
     pub random: u64,
     pub env: BTreeMap<String, String>,
-    pub args: Vec<String>,
+    pub args: Vec<std::ffi::OsString>,
     pub files: BTreeMap<String, Option<Vec<u8>>>,
     pub resolutions: VecDeque<Value>,
 }
