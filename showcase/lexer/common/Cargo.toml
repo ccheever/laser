@@ -1,0 +1,15 @@
+[package]
+name = "lexer_common"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "lexer_common"
+
+[dependencies]
+
+[dev-dependencies]
+exact_lexer = { path = "../../../ladder/02-lexer/rust" }
+
+[workspace]
