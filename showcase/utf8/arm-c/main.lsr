@@ -1,0 +1,9 @@
+// @ref LLP 0002.003#36-benchmark-discipline — retain validate in native main reachability
+#[id("c01afc9918b5")]
+fn main(caps: Caps) ! {io, trap} {
+  if validate(b"UTF-8".view(), 5) {
+    caps.console.print("valid\n")
+  } else {
+    caps.console.print("invalid\n")
+  }
+}

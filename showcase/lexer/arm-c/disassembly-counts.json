@@ -1,0 +1,1524 @@
+{
+  "O0": {
+    "command": [
+      "xcrun",
+      "llvm-objdump",
+      "--disassemble",
+      "--no-show-raw-insn",
+      "showcase/lexer/arm-c/target/release/build/lexer_arm_c-993a08d80693b152/out/arm-c-O0.o"
+    ],
+    "functions": {
+      "_f_main": {
+        "instructions": 243,
+        "calls": 20,
+        "loads_stores": 177
+      },
+      "_arm_c_O0": {
+        "instructions": 101,
+        "calls": 5,
+        "loads_stores": 59
+      },
+      "_f_lex_spans": {
+        "instructions": 1679,
+        "calls": 96,
+        "loads_stores": 1164
+      },
+      "_arm_c_number_O0": {
+        "instructions": 17,
+        "calls": 1,
+        "loads_stores": 11
+      },
+      "_f_number_overflows": {
+        "instructions": 698,
+        "calls": 31,
+        "loads_stores": 476
+      },
+      "_lsr_index": {
+        "instructions": 19,
+        "calls": 1,
+        "loads_stores": 7
+      },
+      "_k_u32_add": {
+        "instructions": 24,
+        "calls": 2,
+        "loads_stores": 8
+      },
+      "_k_size_add": {
+        "instructions": 23,
+        "calls": 2,
+        "loads_stores": 8
+      },
+      "_f_trimmed_end": {
+        "instructions": 553,
+        "calls": 14,
+        "loads_stores": 331
+      },
+      "_f_space": {
+        "instructions": 34,
+        "calls": 0,
+        "loads_stores": 18
+      },
+      "_f_at": {
+        "instructions": 48,
+        "calls": 2,
+        "loads_stores": 34
+      },
+      "_k_size_sub": {
+        "instructions": 23,
+        "calls": 2,
+        "loads_stores": 8
+      },
+      "_f_declaration": {
+        "instructions": 1215,
+        "calls": 65,
+        "loads_stores": 784
+      },
+      "_k_u32_shr": {
+        "instructions": 41,
+        "calls": 2,
+        "loads_stores": 10
+      },
+      "_k_u32_sub": {
+        "instructions": 24,
+        "calls": 2,
+        "loads_stores": 8
+      },
+      "_k_u32_shl": {
+        "instructions": 47,
+        "calls": 2,
+        "loads_stores": 10
+      },
+      "_k_u32_or": {
+        "instructions": 15,
+        "calls": 1,
+        "loads_stores": 6
+      },
+      "_f_emit": {
+        "instructions": 227,
+        "calls": 22,
+        "loads_stores": 147
+      },
+      "_f_scan_line": {
+        "instructions": 1910,
+        "calls": 82,
+        "loads_stores": 1292
+      },
+      "_k_u32_fit": {
+        "instructions": 45,
+        "calls": 1,
+        "loads_stores": 6
+      },
+      "_k_size_fit": {
+        "instructions": 45,
+        "calls": 1,
+        "loads_stores": 6
+      },
+      "_f_letter": {
+        "instructions": 68,
+        "calls": 0,
+        "loads_stores": 36
+      },
+      "_f_digit": {
+        "instructions": 34,
+        "calls": 0,
+        "loads_stores": 18
+      },
+      "_k_u32_amount": {
+        "instructions": 44,
+        "calls": 1,
+        "loads_stores": 6
+      },
+      "_k_u32_try_from": {
+        "instructions": 17,
+        "calls": 1,
+        "loads_stores": 6
+      },
+      "_k_u32_put": {
+        "instructions": 51,
+        "calls": 0,
+        "loads_stores": 10
+      },
+      "_f_vendor_end": {
+        "instructions": 1011,
+        "calls": 60,
+        "loads_stores": 646
+      },
+      "_f_ident_end": {
+        "instructions": 139,
+        "calls": 8,
+        "loads_stores": 92
+      },
+      "_f_template_end": {
+        "instructions": 578,
+        "calls": 37,
+        "loads_stores": 402
+      },
+      "_f_hex": {
+        "instructions": 87,
+        "calls": 1,
+        "loads_stores": 47
+      },
+      "_f_word": {
+        "instructions": 52,
+        "calls": 2,
+        "loads_stores": 29
+      },
+      "_f_punct": {
+        "instructions": 318,
+        "calls": 0,
+        "loads_stores": 146
+      },
+      "_f_frame": {
+        "instructions": 48,
+        "calls": 4,
+        "loads_stores": 39
+      },
+      "_f_threshold_digit": {
+        "instructions": 2177,
+        "calls": 0,
+        "loads_stores": 627
+      }
+    }
+  },
+  "O3": {
+    "command": [
+      "xcrun",
+      "llvm-objdump",
+      "--disassemble",
+      "--no-show-raw-insn",
+      "showcase/lexer/arm-c/target/release/build/lexer_arm_c-993a08d80693b152/out/arm-c-O3.o"
+    ],
+    "functions": {
+      "_arm_c_O3": {
+        "instructions": 63,
+        "calls": 4,
+        "loads_stores": 25
+      },
+      "_f_lex_spans": {
+        "instructions": 2354,
+        "calls": 233,
+        "loads_stores": 287
+      },
+      "_arm_c_number_O3": {
+        "instructions": 3,
+        "calls": 0,
+        "loads_stores": 0
+      },
+      "_f_number_overflows": {
+        "instructions": 229,
+        "calls": 25,
+        "loads_stores": 19
+      },
+      "_f_emit": {
+        "instructions": 47,
+        "calls": 7,
+        "loads_stores": 12
+      },
+      "_f_threshold_digit": {
+        "instructions": 28,
+        "calls": 0,
+        "loads_stores": 4
+      },
+      "_f_lex_spans.cold.1": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.2": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.3": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.4": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.5": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.6": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.7": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.8": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.9": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.10": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.11": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.12": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.13": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.14": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.15": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.16": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.17": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.18": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.19": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.20": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.21": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.22": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.23": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.24": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.25": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.26": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.27": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.28": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.29": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.30": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.31": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.32": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.33": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.34": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.35": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.36": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.37": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.38": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.39": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.40": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.41": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.42": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.43": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.44": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.45": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.46": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.47": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.48": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.49": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.50": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.51": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.52": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.53": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.54": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.55": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.56": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.57": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.58": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.59": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.60": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.61": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.62": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.63": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.64": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.65": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.66": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.67": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.68": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.69": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.70": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.71": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.72": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.73": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.74": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.75": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.76": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.77": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.78": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.79": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.80": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.81": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.82": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.83": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.84": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.85": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.86": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.87": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.88": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.89": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.90": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.91": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.92": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.93": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.94": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.95": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.96": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.97": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.98": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.99": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.100": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.101": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.102": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.103": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.104": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.105": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.106": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.107": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.108": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.109": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.110": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.111": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.112": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.113": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.114": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.115": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.116": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.117": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.118": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.119": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.120": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.121": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.122": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.123": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.124": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.125": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.126": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.127": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.128": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.129": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.130": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.131": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.132": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.133": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.134": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.135": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.136": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.137": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.138": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.139": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.140": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.141": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.142": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.143": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.144": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.145": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.146": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.147": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.148": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.149": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.150": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.151": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.152": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.153": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.154": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.155": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.156": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.157": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.158": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.159": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.160": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.161": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.162": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.163": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.164": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.165": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.166": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.167": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.168": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.169": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.170": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.171": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.172": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.173": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.174": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.175": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.176": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.177": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.178": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.179": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.180": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.181": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.182": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.183": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.184": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.185": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.186": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.187": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.188": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.189": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.190": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.191": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.192": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.193": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.194": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.195": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.196": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.197": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.198": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.199": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.200": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.201": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.202": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.203": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.204": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.205": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.206": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.207": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.208": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.209": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.210": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.211": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.212": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.213": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.214": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.215": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.216": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.217": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.218": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.219": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.220": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.221": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.222": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.223": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.224": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.225": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.226": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.227": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.228": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.229": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_lex_spans.cold.230": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_number_overflows.cold.1": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_number_overflows.cold.2": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_number_overflows.cold.3": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_number_overflows.cold.4": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_number_overflows.cold.5": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_number_overflows.cold.6": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_number_overflows.cold.7": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_number_overflows.cold.8": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_number_overflows.cold.9": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_number_overflows.cold.10": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_number_overflows.cold.11": {
+        "instructions": 7,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_number_overflows.cold.12": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_number_overflows.cold.13": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_number_overflows.cold.14": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_number_overflows.cold.15": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_number_overflows.cold.16": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_number_overflows.cold.17": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_number_overflows.cold.18": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_number_overflows.cold.19": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_number_overflows.cold.20": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_number_overflows.cold.21": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_number_overflows.cold.22": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_number_overflows.cold.23": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_emit.cold.1": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_emit.cold.2": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_emit.cold.3": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_emit.cold.4": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_emit.cold.5": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_emit.cold.6": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      },
+      "_f_emit.cold.7": {
+        "instructions": 3,
+        "calls": 1,
+        "loads_stores": 1
+      }
+    }
+  }
+}

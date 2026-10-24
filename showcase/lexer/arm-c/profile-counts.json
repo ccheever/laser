@@ -1,0 +1,184 @@
+{
+  "source": "clang source coverage instrumentation, single complete dev.cat call; call counts are not cycle shares",
+  "bytes": 1454685,
+  "functions": [
+    {
+      "name": "lsr_index",
+      "calls": 4563662
+    },
+    {
+      "name": "k_size_fit",
+      "calls": 4539529
+    },
+    {
+      "name": "k_size_add",
+      "calls": 3815133
+    },
+    {
+      "name": "drop_t3",
+      "calls": 1706085
+    },
+    {
+      "name": "f_letter",
+      "calls": 867793
+    },
+    {
+      "name": "k_size_sub",
+      "calls": 724396
+    },
+    {
+      "name": "f_word",
+      "calls": 639606
+    },
+    {
+      "name": "k_u32_try_from",
+      "calls": 568695
+    },
+    {
+      "name": "f_space",
+      "calls": 497629
+    },
+    {
+      "name": "k_u32_fit",
+      "calls": 260871
+    },
+    {
+      "name": "f_digit",
+      "calls": 260691
+    },
+    {
+      "name": "f_emit",
+      "calls": 260383
+    },
+    {
+      "name": "drop_t4",
+      "calls": 162633
+    },
+    {
+      "name": "drop_t1",
+      "calls": 119792
+    },
+    {
+      "name": "k_u32_amount",
+      "calls": 116424
+    },
+    {
+      "name": "k_u32_or",
+      "calls": 116424
+    },
+    {
+      "name": "k_u32_shl",
+      "calls": 116424
+    },
+    {
+      "name": "drop_t9",
+      "calls": 110696
+    },
+    {
+      "name": "clone_t9",
+      "calls": 102367
+    },
+    {
+      "name": "f_ident_end",
+      "calls": 94864
+    },
+    {
+      "name": "f_punct",
+      "calls": 81922
+    },
+    {
+      "name": "k_u32_add",
+      "calls": 28020
+    },
+    {
+      "name": "f_trimmed_end",
+      "calls": 28017
+    },
+    {
+      "name": "f_scan_line",
+      "calls": 24424
+    },
+    {
+      "name": "f_at",
+      "calls": 13518
+    },
+    {
+      "name": "drop_t5",
+      "calls": 7160
+    },
+    {
+      "name": "f_frame",
+      "calls": 3368
+    },
+    {
+      "name": "f_template_end",
+      "calls": 1432
+    },
+    {
+      "name": "f_vendor_end",
+      "calls": 377
+    },
+    {
+      "name": "drop_t7",
+      "calls": 5
+    },
+    {
+      "name": "k_u32_sub",
+      "calls": 3
+    },
+    {
+      "name": "drop_t2",
+      "calls": 2
+    },
+    {
+      "name": "arm_c_O0",
+      "calls": 1
+    },
+    {
+      "name": "f_lex_spans",
+      "calls": 1
+    },
+    {
+      "name": "main",
+      "calls": 1
+    }
+  ],
+  "commands": [
+    [
+      "clang",
+      "-std=c11",
+      "-O0",
+      "-ffp-contract=off",
+      "-g",
+      "-w",
+      "-fno-strict-aliasing",
+      "-DLSR_COUNT_ALLOC",
+      "-fprofile-instr-generate",
+      "-fcoverage-mapping",
+      "/Users/ccheever/projects/laser-lanes/sc-armc/showcase/lexer/arm-c/target/coverage-main.c",
+      "-o",
+      "/Users/ccheever/projects/laser-lanes/sc-armc/showcase/lexer/arm-c/target/coverage-main",
+      "-lm"
+    ],
+    [
+      "/Users/ccheever/projects/laser-lanes/sc-armc/showcase/lexer/arm-c/target/coverage-main",
+      "showcase/lexer/bench/raw/dev.cat"
+    ],
+    [
+      "xcrun",
+      "llvm-profdata",
+      "merge",
+      "-sparse",
+      "/Users/ccheever/projects/laser-lanes/sc-armc/showcase/lexer/arm-c/target/coverage.profraw",
+      "-o",
+      "/Users/ccheever/projects/laser-lanes/sc-armc/showcase/lexer/arm-c/target/coverage.profdata"
+    ],
+    [
+      "xcrun",
+      "llvm-cov",
+      "export",
+      "/Users/ccheever/projects/laser-lanes/sc-armc/showcase/lexer/arm-c/target/coverage-main",
+      "-instr-profile=/Users/ccheever/projects/laser-lanes/sc-armc/showcase/lexer/arm-c/target/coverage.profdata"
+    ]
+  ]
+}

@@ -3,14 +3,16 @@
 [observed] This is the phase-1 trusted ISA definition for
 [LLP 0002.003 §3.1](../../../llp/0002.003-validated-native-backend.rfc.md#31-the-theorem-and-its-trusted-base).
 It is an executable model, not a proved implementation of the Arm ARM.
-The Apple-core conformance record belongs to phase 2; these tests do not supply it.
+The [hardware harness](../../conformance/README.md) supplies phase-2 development
+evidence; these phase-1 tests alone do not supply a hardware record.
 
 [observed] [`Types.lean`](Types.lean) defines `State` with X0–X30, SP, PC,
 NZCV, V0–V31, and `Validator.Mem`. Register indices are five-bit vectors;
 the integer register file has exactly 31 entries. Reads of register 31 select
 SP or zero according to the instruction field; W writes zero-extend into X.
 [`Decode.lean`](Decode.lean) implements `decode : BitVec 32 → Option Instr`
-with ordered, mask-based family decoders. Its helper tables and structured
+with an explicit form inventory that also generates the hardware templates.
+The inventory dispatches to ordered, mask-based family decoders. Its helper tables and structured
 constructors permit additions without changing existing instruction meanings.
 
 [observed] [`ALU.lean`](ALU.lean), [`Memory.lean`](Memory.lean),

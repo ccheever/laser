@@ -161,7 +161,8 @@ arm does not expose a consumed count.
 
 [confirmed] ccheever's brief, 2026-10-24: inside `lex` (both proved and timed): all scanning and state,
 span records, every refusal and recovery, the cap, and number finiteness.
-A number **with an exponent** is refused iff its exact decimal value is
+A number **with an exponent** is refused iff its decimal value, with the
+exponent read as Rust's `f64` parser reads it (below), is
 `>= T = 2^1024 - 2^970`; this decision MUST use integers/bytes, no floats.
 A number without an exponent is not refused for overflow. Outside `lex`,
 one function named `project` performs string unescaping, template delimiter
@@ -205,12 +206,40 @@ exact and at most 33,554,429 records.
 
 [inferred] Ignore leading mantissa zeros and the decimal point. Let `a` be
 the number of digits before the point, `z` the leading-zero count, and `e`
-the signed exponent (zero if absent). A nonzero literal has decimal order
+the signed exponent (zero if absent) **as the incumbent reads it**: Rust's
+`dec2flt` accumulates exponent digits only while the accumulator is below
+65,536 and ignores the remaining digits. [observed] This differs from the
+exact value only for mantissas of more than about 65,000 digits: `0.` +
+65,227 zeros + `1e655360` parses to `1e308` (finite) although its exact value
+is 10^590132, and `1` + 66,000 zeros + `e-655360` parses to `inf` (Grok's
+review, 2026-10-24, reproduced with rustc 1.99.1). The refusal follows the
+incumbent. A nonzero literal has decimal order
 `a - z + e`. Compare that order with 309; on equality compare all significant
 digits lexicographically with T's 309 decimal digits, zero-extending both.
 Thus even a nonzero digit arbitrarily far beyond the 17th changes the answer
-when it must. An all-zero mantissa never overflows. Saturating exponent
-magnitude at `text.len() + 1024` is sufficient: `|a-z| <= text.len()`, so
-saturation cannot change which side of order 309 is reached. The helper uses
+when it must. An all-zero mantissa never overflows. The read exponent is
+below 655,360, so the order fits any 64-bit integer. The helper uses
 constant memory and linear byte work. Tests independently rebuild T as
 `(2^54 - 1) * 2^970` with decimal digit arithmetic and compare to Rust parsing.
+
+## Arm (a) stack storage
+
+[inferred] The existing input limit bounds active non-root indentation levels
+by 5792: level `d` has indent at least `d`, and each active level was pushed
+on a distinct physical line, consuming at least its indentation in spaces.
+Attribute-only replacement can lower an indent but cannot add a level;
+refusal recovery restores a previously bounded stack. Thus `D*(D+1)/2 <= n`;
+5793 levels would require at least 16,782,321 bytes. Arm (a) uses two local
+5793-entry arrays (root included), one for levels and one for saved recovery
+state, with only initialized prefixes read or copied.
+
+[inferred] A template beginning at byte `p` borrows the unfilled tail of the
+caller token buffer as its explicit frame stack. Before this scan, token
+writes are bounded by `2*p + 1`, using the token-bound charges above on the
+prefix (including its leading indentation). Hence at least `2*(n-p)` records
+remain. Each new template/expression frame consumes a distinct byte after
+`p`, so at most `n-p` frames are required, even for an unterminated template.
+No output record is written until the scan returns; later output overwrites
+scratch. After a refusal further output writes are suppressed, so available
+scratch cannot shrink faster. No additional caller allocation or stronger
+capacity precondition is required.

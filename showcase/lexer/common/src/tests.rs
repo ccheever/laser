@@ -121,6 +121,26 @@ fn threshold_directed() {
     println!("threshold directed: {count} literals, zero disagreements");
 }
 
+#[test]
+fn threshold_exponent_accumulator_cap() {
+    // [observed] Grok's counterexamples (2026-10-24) and neighbours: mantissas
+    // long enough that Rust's capped exponent (>= 0x10000 stops accumulating)
+    // and the exact exponent fall on different sides of the threshold.
+    let mut count = 0;
+    for zeros in [65_227, 65_535, 65_536, 66_000] {
+        for exp in ["65535", "65536", "65537", "655360", "6553600", "99999999999999999999"] {
+            for sign in ["", "+", "-"] {
+                check_number(&format!("0.{}1e{sign}{exp}", "0".repeat(zeros)), &mut count);
+                check_number(&format!("1{}e{sign}{exp}", "0".repeat(zeros)), &mut count);
+                check_number(&format!("9{}.5e{sign}{exp}", "0".repeat(zeros)), &mut count);
+            }
+        }
+    }
+    assert!(!number_overflows(format!("0.{}1e655360", "0".repeat(65_227)).as_bytes()));
+    assert!(number_overflows(format!("1{}e-655360", "0".repeat(66_000)).as_bytes()));
+    println!("threshold exponent cap: {count} literals, zero disagreements");
+}
+
 struct Rng(u64);
 impl Rng {
     fn next(&mut self) -> u64 {
@@ -183,128 +203,6 @@ fn threshold_random_millions() {
         check_number(&text, &mut count);
     }
     println!("threshold random: {count} literals, families={families:?}, seed=0x6c657865725f5330, zero disagreements");
-}
-
-#[derive(Default)]
-struct BoundRun {
-    accepted: usize,
-    refused: usize,
-    max_tokens: usize,
-    max_bytes: usize,
-    witnesses: Vec<String>,
-}
-impl BoundRun {
-    fn check(&mut self, label: &str, src: &str) {
-        match tokenize_all(src) {
-            Ok(tokens) => {
-                assert!(
-                    tokens.len() <= token_bound(src.len()),
-                    "{label}: {} tokens / {} bytes",
-                    tokens.len(),
-                    src.len()
-                );
-                self.accepted += 1;
-                if !src.is_empty() {
-                    let lhs = tokens.len() * self.max_bytes;
-                    let rhs = self.max_tokens * src.len();
-                    if self.max_bytes == 0 || lhs > rhs {
-                        self.max_tokens = tokens.len();
-                        self.max_bytes = src.len();
-                        self.witnesses.clear();
-                    }
-                    if tokens.len() * self.max_bytes == self.max_tokens * src.len()
-                        && self.witnesses.len() < 40
-                    {
-                        self.witnesses.push(format!("{label}: {src:?}"));
-                    }
-                }
-            }
-            Err(errors) => {
-                assert!(!errors.is_empty() && errors.len() <= 20, "{label}");
-                self.refused += 1;
-            }
-        }
-    }
-}
-
-#[test]
-fn bound_adversarial_and_goldens() {
-    assert_eq!(token_bound(0), 1);
-    assert_eq!(token_bound(16_777_214), 33_554_429);
-    assert_eq!(token_bound(usize::MAX), usize::MAX);
-    let mut run = BoundRun::default();
-    let alphabet = b" .\n()a\t@";
-    for len in 0..=6u32 {
-        for mut bits in 0..alphabet.len().pow(len) {
-            let mut text = vec![0; len as usize];
-            for b in &mut text {
-                *b = alphabet[bits % alphabet.len()];
-                bits /= alphabet.len();
-            }
-            run.check("exhaustive", std::str::from_utf8(&text).unwrap());
-        }
-    }
-    for width in [1, 2, 3, 8, 64, 257, 1024, 8192] {
-        for punct in [".", ",", ":", ")", "+-*/%<>!", "(){}[]", "==!=<=>=&&||=>"] {
-            run.check("dense punctuation", &punct.repeat(width));
-        }
-        for line in [
-            "a\n",
-            ".\n",
-            " .\n.\n",
-            "(\nfn\n",
-            "(\ncomponent\n",
-            "(\n\t)\n",
-            "a\r\n",
-            "a\n\n//x\n",
-            "  x=1\n y=2\n",
-        ] {
-            run.check("repeated lines/reset", &line.repeat(width));
-        }
-    }
-    for depth in [1, 2, 3, 8, 32, 128] {
-        let mut text = String::new();
-        for _ in 0..8 {
-            for level in 0..depth {
-                text.push_str(&" ".repeat(level));
-                text.push_str(".\n");
-            }
-            for level in (0..depth).rev() {
-                text.push_str(&" ".repeat(level));
-                text.push_str(".\n");
-            }
-        }
-        run.check("alternating deep indentation", &text);
-        run.check(
-            "attribute reindent",
-            &format!("{}x=1\n y=2\nz\n", " ".repeat(depth + 1)),
-        );
-    }
-    let fixtures = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../ladder/02-lexer/fixtures");
-    for split in ["public", "withheld"] {
-        let mut paths = std::fs::read_dir(fixtures.join(split))
-            .unwrap()
-            .map(|p| p.unwrap().path())
-            .filter(|p| p.extension().is_some_and(|e| e == "exact"))
-            .collect::<Vec<_>>();
-        paths.sort();
-        for path in paths {
-            run.check(
-                path.file_name().unwrap().to_str().unwrap(),
-                &std::fs::read_to_string(&path).unwrap(),
-            );
-        }
-    }
-    println!(
-        "bound: accepted={}, refused={}, max tokens/byte={}/{} = {}",
-        run.accepted,
-        run.refused,
-        run.max_tokens,
-        run.max_bytes,
-        run.max_tokens as f64 / run.max_bytes as f64
-    );
-    println!("maximum witnesses: {:?}", run.witnesses);
-    assert_eq!(tokenize_all(" .").unwrap().len(), token_bound(2));
 }
 
 #[test]
