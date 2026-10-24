@@ -24,3 +24,7 @@ root = "Validator.Arm64.Conformance"
 [[lean_exe]]
 name = "lower-check"
 root = "Validator.Lower.Check"
+
+[[lean_exe]]
+name = "lower-check2"
+root = "Validator.Lower.Variant.StepCheck"
