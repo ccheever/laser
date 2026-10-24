@@ -1,0 +1,17 @@
+// Native: E_UNSUPPORTED replacing buffer view backing
+// Pilot: passed
+fn lend(s: string) -> []u8 @s { s.view() }
+test "view retained across loop iterations through lend" {
+  let mut s = "abcdefgh".concat("ijklmnop")
+  let mut v = b"".view()
+  let mut i = 0
+  loop {
+    if i == 1 {
+      s = "replacement"
+      assert v[0] == 97 as u8
+      break
+    }
+    v = lend(s)
+    i += 1
+  }
+}

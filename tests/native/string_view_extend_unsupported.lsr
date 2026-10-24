@@ -1,0 +1,8 @@
+// Native: E_UNSUPPORTED list.extend with buffer view backing
+// Pilot: passed
+test "extend viewed list" {
+  let mut ss = ["a".concat("b")]
+  let v = ss[0].view()
+  ss.extend(["cd"])
+  assert v[0] == 97 as u8
+}

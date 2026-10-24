@@ -58,6 +58,20 @@ mod rt {
     pub struct Utf8Error {
         pub offset: u64,
     }
+    pub fn str_slice(text: &String, start: u64, end: u64) -> Result<String, Utf8Error> {
+        let boundary = |i: u64| {
+            usize::try_from(i)
+                .ok()
+                .is_some_and(|i| text.is_char_boundary(i))
+        };
+        if !boundary(start) || start > end {
+            return Err(Utf8Error { offset: start });
+        }
+        if !boundary(end) {
+            return Err(Utf8Error { offset: end });
+        }
+        Ok(text[start as usize..end as usize].to_string())
+    }
     pub fn from_utf8(bytes: Vec<u8>) -> Result<String, Utf8Error> {
         String::from_utf8(bytes).map_err(|e| Utf8Error {
             offset: e.utf8_error().valid_up_to() as u64,

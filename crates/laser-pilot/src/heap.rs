@@ -742,7 +742,12 @@ fn project<R>(
     let Some((first, rest)) = path.split_first() else {
         return f(value);
     };
-    if let (Value::Bytes(xs), Projection::Index(i)) = (value, first) {
+    if let (Value::Bytes(_) | Value::Str(_), Projection::Index(i)) = (value, first) {
+        let xs = match value {
+            Value::Bytes(xs) => xs.as_ref(),
+            Value::Str(s) => s.as_bytes(),
+            _ => unreachable!(),
+        };
         let byte = xs
             .get(*i)
             .ok_or_else(|| Trap::new("E_INDEX_OUT_OF_RANGE", "byte index out of range"))?;

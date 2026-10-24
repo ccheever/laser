@@ -1,0 +1,9 @@
+// Native: E_UNSUPPORTED replacing buffer view backing
+// Pilot: passed
+fn replace(inout b: bytes) { b = b"zz" }
+test "bytes view survives inout replacement" {
+  let mut b = "abcdefgh".concat("ijklmnop").bytes()
+  let v = b.view()
+  replace(b)
+  assert v[0] == 97 as u8
+}

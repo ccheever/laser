@@ -591,11 +591,7 @@ impl<'a> Fx<'a> {
                 // Static like strings, never inline: a `bytes.view` points at the
                 // buffer's storage, and inline storage moves with the struct.
                 // @ref LLP 0007#q3-parser-native-performance--2026-10-23 — P51
-                let lit = format!(
-                    "(lsr_buf){{(uint8_t *){}, {}, 0}}",
-                    c_string(v),
-                    v.len()
-                );
+                let lit = format!("(lsr_buf){{(uint8_t *){}, {}, 0}}", c_string(v), v.len());
                 self.temp(&e.ty, &lit)
             }
             ExprKind::Read(place, Use::Copy) => {
@@ -660,6 +656,10 @@ impl<'a> Fx<'a> {
             ExprKind::ViewOf(inner) => {
                 let p = self.expr(inner).code;
                 let t = self.types.name(&e.ty);
+                // @ref LLP 0007#string-byte-views-and-substrings--2026-10-23 — P58 pins storage through its place before exposing a pointer
+                if inner.ty == Ty::Str {
+                    let _ = writeln!(self.out, "if (({p})->cap == UINT64_MAX) own_buf({p});");
+                }
                 let data = if crate::c_types::is_buf(&inner.ty) {
                     format!("buf_data({p})")
                 } else {
@@ -915,6 +915,7 @@ impl<'a> Fx<'a> {
             ExprKind::ForEach(label, pat, source, _, body) => {
                 let elem = match &source.ty {
                     Ty::List(t) | Ty::View(t) => (**t).clone(),
+                    Ty::Bytes => Ty::Int(laser_sema::types::IntKind::U8),
                     _ => Ty::Unit,
                 };
                 let src = self.expr(source).code;
@@ -926,7 +927,11 @@ impl<'a> Fx<'a> {
                 );
                 self.frames.push(Frame::Scope(vec![]));
                 let mut bound = vec![];
-                let access = format!("{src}.ptr[{i}]");
+                let access = if source.ty == Ty::Bytes {
+                    format!("buf_data(&{src})[{i}]")
+                } else {
+                    format!("{src}.ptr[{i}]")
+                };
                 self.bind(pat, &access, &elem, &mut bound, false);
                 for (name, ty) in bound {
                     self.register(&name, &ty);
@@ -1211,6 +1216,40 @@ impl<'a> Fx<'a> {
                     list.code
                 );
                 list
+            }
+            Builtin::StrStripPrefix | Builtin::StrStripSuffix => {
+                let text = self.expr(&args[0]).code;
+                let pattern = self.expr(&args[1]).code;
+                let r = self.temp(result, "{0}");
+                let suffix = op == Builtin::StrStripSuffix;
+                let offset = if suffix {
+                    format!("({text})->len - ({pattern})->len")
+                } else {
+                    "0".into()
+                };
+                let (start, end) = if suffix {
+                    ("0".into(), offset.clone())
+                } else {
+                    (format!("({pattern})->len"), format!("({text})->len"))
+                };
+                let _ = writeln!(
+                    self.out,
+                    "if (({pattern})->len <= ({text})->len && (({pattern})->len == 0 || memcmp(buf_data({text}) + ({offset}), buf_data({pattern}), (size_t)({pattern})->len) == 0)) {{ {r}.tag = 1; {r}.u.v1.f0 = lsr_substring({text}, {start}, {end}); }}",
+                    r = r.code
+                );
+                r
+            }
+            Builtin::StrSlice => {
+                let text = self.expr(&args[0]).code;
+                let start = self.expr(&args[1]).code;
+                let end = self.expr(&args[2]).code;
+                let r = self.temp(result, "{0}");
+                let _ = writeln!(
+                    self.out,
+                    "if (!lsr_str_boundary({text}, {start}) || {start} > {end}) {{ {r}.tag = 1; {r}.u.v1.f0.offset = {start}; }} else if (!lsr_str_boundary({text}, {end})) {{ {r}.tag = 1; {r}.u.v1.f0.offset = {end}; }} else {{ {r}.u.v0.f0 = lsr_substring({text}, {start}, {end}); }}",
+                    r = r.code
+                );
+                r
             }
             Builtin::StrBytes | Builtin::BytesToList => {
                 let x = self.expr(&args[0]).code;

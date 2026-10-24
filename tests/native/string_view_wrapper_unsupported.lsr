@@ -1,0 +1,10 @@
+// Native: E_UNSUPPORTED replacing buffer view backing
+// Pilot: passed
+value type Text = { text: string }
+fn header(t: Text) -> []u8 @t { t.text.view() }
+test "native refuses replacing a wrapper's retained string backing" {
+  let mut text = Text { text: "a".concat("b") }
+  let v = header(text)
+  text = Text { text: "other" }
+  assert v[0] == 97 as u8
+}
