@@ -2382,6 +2382,45 @@ sanitizers, Rust, Lean model) as the promotion gate and as CI for every
 build, treating a rustc rejection of emitted Rust as a soundness failure of
 the copy-elision proofs; then the exact2 lexer arm; tactics last.
 
+### Rung 5 construction re-run — 2026-10-24, retrospective 3's pre-registered test
+
+[observed] Fresh `claude-opus-5-5` authors on the frozen rung 5 spec, Laser on
+the post-Build-7 toolchain (with `caps.args`), and a fresh Rust control. Both
+pass all 16 public and 16 withheld fixtures and reproduce the benchmark.
+
+| Construction | Laser trial 1 | Laser trial 2 | Rust trial 1 | Rust trial 2 |
+|---|---|---|---|---|
+| wall / cost / output tokens | 19 min / $4.74 / 83 K | 13 min / $3.51 / 63 K | 7 min / $1.36 / 32 K | 7 min / $1.44 / 33 K |
+| CPU / peak RSS | 130 ms / 28 MB | 710 ms / 27 MB | 390 ms / 12 MB | 390 ms / 27 MB |
+| frictions: language / tooling / lookup / prior clash | 2 / 5 / 1 / 3 | 5 / 2 / 3 / 1 | 1 / 2 / 1 / 0 | 1 / 2 / 2 / 0 |
+
+[observed] **Against the pre-registration.** Laser's construction cost is
+2.4× the Rust control's ($3.51 against $1.44; trial 1 was 3.5×). That is
+above the 2× threshold, so construction cost enters the stop verdict as a
+product result. The attribution to compiler gaps is partly confirmed and
+partly falsified: the tooling share fell (5 of 11 to 2 of 11) and the
+session was not spent on native copies, but the gap did not close, and the
+second author's frictions are language-tagged: an `inout` argument beside a
+read of the same root in another argument traps `E_ACCESS_CONFLICT` at run
+time instead of being refused by the checker (the author hoisted reads into
+locals, one runtime trap per discovery); `read_dir` refuses relative paths;
+`List.remove` does not lower natively; `List<u8>` has no `to_bytes`; there
+is no `u64` parse or format; `Caps.fake` and console output keep native tests
+from running. Runtime: both Laser authors and the second Rust author land
+near 27 MB while the first Rust author used 12 MB, so memory varies with the
+author's design about as much as with the language; the second Laser author's
+710 ms CPU (against the first's 130) is the same kind of spread. Resident
+bytes per record were measured on the trial-1 arms: Laser 259, Rust 111,
+Zig 83; part of Laser's is the whole-file read (Build 8).
+
+[inferred] **Reading.** Two trials make the construction gap real at about
+2.4 to 3.5× cost, and its cause now reads as a mix: native gaps (closing)
+and a small set of language-surface frictions, of which one is a design
+question (a statically detectable access conflict reported only at run
+time). Build 9 takes the bounded ones; the access-conflict question is
+whether the checker should refuse what Pilot would trap, which is the kind of
+earlier detection the thesis claims.
+
 ## 11. Panel review and disposition — 2026-10-23
 
 [observed] The first draft went to the panel the day it was written. Astra

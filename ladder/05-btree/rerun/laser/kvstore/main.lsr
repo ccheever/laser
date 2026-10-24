@@ -1,0 +1,49 @@
+// Reads the script named by the first argument or KV_INPUT and runs it.
+
+// Splits an absolute path into its directory and final component.
+fn split_path(p: string) -> (string, string) ! {alloc, trap} {
+  let v = p.view()
+  let mut last: size = 0
+  let mut i: size = 0
+  while i < v.len() {
+    if v[i] == 47 {
+      last = i
+    }
+    i += 1
+  }
+  if last == 0 {
+    return ("/", p.slice(1, p.byte_len()).unwrap())
+  }
+  (p.slice(0, last).unwrap(), p.slice(last + 1, p.byte_len()).unwrap())
+}
+
+fn read_script(caps: Caps, path: string) -> Option<bytes> ! {alloc, io, trap} {
+  let abs = if path.starts_with("/") {
+    path
+  } else {
+    match caps.env.get("PWD") {
+      Some(pwd) => `${pwd}/${path}`,
+      None => `/${path}`,
+    }
+  }
+  let (d, f) = split_path(abs)
+  match caps.fs.read_dir(d) {
+    Ok(dir) => dir.read(f).ok(),
+    Err(_) => None,
+  }
+}
+
+fn main(caps: Caps) ! {alloc, io, trap} {
+  let args = caps.args.list()
+  let path = if args.len() > 0 {
+    args[0]
+  } else {
+    caps.env.get("KV_INPUT").unwrap_or("")
+  }
+  let data = match read_script(caps, path) {
+    Some(d) => d,
+    None => return,
+  }
+  let mut st = store_new()
+  run_script(st, data, caps.console)
+}
