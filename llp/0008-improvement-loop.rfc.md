@@ -1815,6 +1815,46 @@ reverses it. The span defect it surfaced was pre-existing and general; the
 differential tester did not find it (spans are not compared), the reviewers
 did.
 
+### Bounded lane: string views and substrings — 2026-10-23 (P58)
+
+[observed] **Scope.** From the rung 1 recount (CLASSIFICATION.md §3.1): make
+`bytes` and `[]u8` iterable, add `string.view`, `strip_prefix`,
+`strip_suffix` and `slice`, and rewrite the three counted symptom sites to
+the direct form. The lane (`lane-string-views`, Sol at xhigh; three rounds,
+the first 32 minutes and 9.5 M input tokens of which 9.4 M cached, 43 K
+output) did so across the checker, Pilot and both native emitters, with
+lockstep and conformance fixtures, a corpus case the model refuses for now,
+the guide, and LLP 0007 P58. The native decision: strings may hold inline
+storage (P51), so C materializes a string's storage to the heap through its
+place before lending a view; Rust borrows the bytes.
+
+[observed] **Review**, two families, three rounds, which is where this lane
+earned its cost. Sol's round 1 found two use-after-free holes in the
+emitted C (substrings aliasing their source; loop-carried views escaping the
+write guard) and a rustc rejection on list growth; a fresh Fable reviewer
+found two more (a view outliving a moved owner; a view returned through a
+copied argument pointing into a statement temporary) and showed the ASan
+regression never exercised inline storage. Round 2 fixed all six; Fable's
+re-review found four more (a view assigned to an outer binding outliving a
+block- or loop-scoped owner; `bytes` roots outside the tracking that
+protected strings; a view-returning function with two reference parameters
+producing a rustc lifetime error; a lent literal over-refused). Round 3
+fixed those: scope depths per local, strings and bytes tracked together,
+`@origin` carried into the IR so Rust gets explicit lifetimes, literals
+exempted. Every unsafe shape is now a named `E_UNSUPPORTED` refusal before
+either system compiler runs (19 C fixture files under ASan and UBSan), and
+the three reference programs are unchanged in behavior on Pilot and both
+emitters. Grok produced nothing in its cap.
+
+[inferred] **What this is.** A library addition that was bounded in the
+language and not in the compiler: views are the one place Laser's value
+semantics meet raw storage, and each round found another path by which the
+native lowering let storage move under one. The expressiveness count moves
+(K:39, B:34, S:327-330 are cured when the recount is rerun) at the cost of a
+native refusal surface that is now explicit. The review pattern (Sol finds
+the first layer, Fable the second, three rounds to converge) is the
+argument for keeping two families on native diffs regardless of size.
+
 ## 11. Panel review and disposition — 2026-10-23
 
 [observed] The first draft went to the panel the day it was written. Astra
