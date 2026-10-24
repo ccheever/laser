@@ -1,0 +1,513 @@
+#[profile(systems)]
+
+// A B-tree of minimum degree 4 (CLRS chapter 18) kept as flat arrays.
+// Node x owns 8 words of `nd`: nd[x*8] is its key count plus 256 when it is
+// a leaf and nd[x*8+1 ..= x*8+7] are its keys, so a search step reads one
+// cache line there and one in `kids` (children at kids[x*8 + i]). Values sit
+// in vals[x*8 + i] as indices into the record pool, whose names and joined
+// tags are ranges of one byte arena: moving a key between nodes moves two
+// integers, and a put allocates no string.
+value type Store = {
+  nd: List<u64>,
+  kids: List<size>,
+  vals: List<size>,
+  nfree: List<size>,
+  root: size,
+  height: size,
+  nodes: size,
+  arena: List<u8>,
+  noff: List<size>,
+  nlen: List<u8>,
+  tlen: List<u16>,
+  qtys: List<i64>,
+  rfree: List<size>,
+  dead: size,
+  count: size,
+}
+
+fn new_store() -> Store {
+  let mut st = Store {nd: [], kids: [], vals: [], nfree: [], root: 0, height: 1, nodes: 0, arena: [], noff: [], nlen: [], tlen: [], qtys: [], rfree: [], dead: 0, count: 0}
+  st.root = alloc_node(st, true)
+  st
+}
+
+fn count_of(st: Store, x: size) -> size {
+  (st.nd[x * 8] & 255) as size
+}
+
+fn leaf_of(st: Store, x: size) -> bool {
+  st.nd[x * 8] >= 256
+}
+
+fn set_count(inout st: Store, x: size, n: size) {
+  st.nd[x * 8] = (st.nd[x * 8] & 256) | n as u64
+}
+
+fn key_at(st: Store, x: size, i: size) -> u64 {
+  st.nd[x * 8 + 1 + i]
+}
+
+fn kid_at(st: Store, x: size, i: size) -> size {
+  st.kids[x * 8 + i]
+}
+
+fn val_at(st: Store, x: size, i: size) -> size {
+  st.vals[x * 8 + i]
+}
+
+// Copies key and value slot i of node x into slot j of node y.
+fn move_entry(inout st: Store, x: size, i: size, y: size, j: size) {
+  st.nd[y * 8 + 1 + j] = st.nd[x * 8 + 1 + i]
+  st.vals[y * 8 + j] = st.vals[x * 8 + i]
+}
+
+fn move_kid(inout st: Store, x: size, i: size, y: size, j: size) {
+  st.kids[y * 8 + j] = st.kids[x * 8 + i]
+}
+
+fn alloc_node(inout st: Store, is_leaf: bool) -> size {
+  st.nodes += 1
+  let meta: u64 = if is_leaf {
+    256
+  } else {
+    0
+  }
+  match st.nfree.pop() {
+    Some(x) => {
+      st.nd[x * 8] = meta
+      return x
+    },
+    None => (),
+  }
+  let x = st.vals.len() / 8
+  st.nd.push(meta)
+  let mut j: size = 0
+  while j < 7 {
+    st.nd.push(0)
+    st.vals.push(0)
+    st.kids.push(0)
+    j += 1
+  }
+  st.vals.push(0)
+  st.kids.push(0)
+  x
+}
+
+fn free_node(inout st: Store, x: size) {
+  st.nodes -= 1
+  st.nfree.push(x)
+}
+
+// A fresh record slot; set_rec fills it.
+fn alloc_rec(inout st: Store) -> size {
+  st.count += 1
+  match st.rfree.pop() {
+    Some(r) => {
+      return r
+    },
+    None => (),
+  }
+  let r = st.qtys.len()
+  st.noff.push(0)
+  st.nlen.push(0)
+  st.tlen.push(0)
+  st.qtys.push(0)
+  r
+}
+
+// Record r's name is arena[noff[r] ..][.. nlen[r]], its joined tags the
+// tlen[r] bytes right after it (none when tlen[r] is 0).
+fn name_len(st: Store, r: size) -> size {
+  st.nlen[r] as size
+}
+
+fn tags_off(st: Store, r: size) -> size {
+  st.noff[r] + st.nlen[r] as size
+}
+
+fn tags_len(st: Store, r: size) -> size {
+  st.tlen[r] as size
+}
+
+fn free_rec(inout st: Store, r: size) {
+  st.count -= 1
+  st.dead += name_len(st, r) + tags_len(st, r)
+  st.nlen[r] = 0
+  st.tlen[r] = 0
+  st.rfree.push(r)
+}
+
+fn append_arena(inout st: Store, src: []u8, a: size, b: size) -> size {
+  let off = st.arena.len()
+  let mut i = a
+  while i < b {
+    st.arena.push(src[i])
+    i += 1
+  }
+  off
+}
+
+// Rewrites the arena with only the live names and tags.
+fn compact(inout st: Store) {
+  let mut fresh: List<u8> = []
+  let n = st.qtys.len()
+  let mut r: size = 0
+  while r < n {
+    if st.nlen[r] > 0 {
+      let off = fresh.len()
+      let mut i = st.noff[r]
+      let end = i + name_len(st, r) + tags_len(st, r)
+      while i < end {
+        fresh.push(st.arena[i])
+        i += 1
+      }
+      st.noff[r] = off
+    }
+    r += 1
+  }
+  st.arena = fresh
+  st.dead = 0
+}
+
+// Stores record r's value: the name is src[na..nb], the joined tags
+// src[ta..tb] (empty for none).
+fn set_rec(inout st: Store, r: size, src: []u8, na: size, nb: size, qty: i64, ta: size, tb: size) {
+  st.dead += name_len(st, r) + tags_len(st, r)
+  st.nlen[r] = 0
+  st.tlen[r] = 0
+  if st.dead > 65536 && st.dead * 2 > st.arena.len() {
+    compact(st)
+  }
+  st.noff[r] = append_arena(st, src, na, nb)
+  st.nlen[r] = u8.try_from(nb - na).unwrap()
+  let _ = append_arena(st, src, ta, tb)
+  st.tlen[r] = u16.try_from(tb - ta).unwrap()
+  st.qtys[r] = qty
+}
+
+// The first index in node x whose key is >= k (its key count when none is).
+fn find_pos(st: Store, x: size, k: u64) -> size {
+  let base = x * 8
+  let n = (st.nd[base] & 255) as size
+  let mut i: size = 0
+  while i < n && st.nd[base + 1 + i] < k {
+    i += 1
+  }
+  i
+}
+
+// The record slot holding key k, if present.
+fn search(st: Store, k: u64) -> Option<size> {
+  let mut x = st.root
+  while true {
+    let i = find_pos(st, x, k)
+    let base = x * 8
+    if i < (st.nd[base] & 255) as size && st.nd[base + 1 + i] == k {
+      return Some(st.vals[x * 8 + i])
+    }
+    if st.nd[base] >= 256 {
+      return None
+    }
+    x = st.kids[base + i]
+  }
+  None
+}
+
+// The smallest key >= k, as x*8+i for node x and index i.
+fn lower_bound(st: Store, k: u64) -> Option<size> {
+  let mut best: Option<size> = None
+  let mut x = st.root
+  while true {
+    let i = find_pos(st, x, k)
+    if i < count_of(st, x) {
+      best = Some(x * 8 + i)
+    }
+    if leaf_of(st, x) {
+      return best
+    }
+    x = kid_at(st, x, i)
+  }
+  best
+}
+
+// B-TREE-SPLIT-CHILD: the full child i of x gives its 4th key to x.
+fn split_child(inout st: Store, x: size, i: size) {
+  let y = kid_at(st, x, i)
+  let y_leaf = leaf_of(st, y)
+  let z = alloc_node(st, y_leaf)
+  let mut j: size = 0
+  while j < 3 {
+    move_entry(st, y, 4 + j, z, j)
+    j += 1
+  }
+  if !y_leaf {
+    j = 0
+    while j < 4 {
+      move_kid(st, y, 4 + j, z, j)
+      j += 1
+    }
+  }
+  set_count(st, y, 3)
+  set_count(st, z, 3)
+  let n = count_of(st, x)
+  j = n
+  while j > i {
+    move_entry(st, x, j - 1, x, j)
+    move_kid(st, x, j, x, j + 1)
+    j -= 1
+  }
+  move_entry(st, y, 3, x, i)
+  st.kids[x * 8 + i + 1] = z
+  set_count(st, x, n + 1)
+}
+
+// B-TREE-INSERT of an absent key k with record slot r.
+fn insert(inout st: Store, k: u64, r: size) {
+  let old = st.root
+  if count_of(st, old) == 7 {
+    let s = alloc_node(st, false)
+    st.kids[s * 8] = old
+    st.root = s
+    st.height += 1
+    split_child(st, s, 0)
+  }
+  let mut x = st.root
+  while true {
+    let n = count_of(st, x)
+    let mut i = find_pos(st, x, k)
+    if leaf_of(st, x) {
+      let mut j = n
+      while j > i {
+        move_entry(st, x, j - 1, x, j)
+        j -= 1
+      }
+      st.nd[x * 8 + 1 + i] = k
+      st.vals[x * 8 + i] = r
+      set_count(st, x, n + 1)
+      return
+    }
+    if count_of(st, kid_at(st, x, i)) == 7 {
+      split_child(st, x, i)
+      if k > key_at(st, x, i) {
+        i += 1
+      }
+    }
+    x = kid_at(st, x, i)
+  }
+}
+
+// Merges child i+1 of x and x's key i into child i.
+fn merge(inout st: Store, x: size, i: size) {
+  let y = kid_at(st, x, i)
+  let z = kid_at(st, x, i + 1)
+  let ny = count_of(st, y)
+  let nz = count_of(st, z)
+  move_entry(st, x, i, y, ny)
+  let mut j: size = 0
+  while j < nz {
+    move_entry(st, z, j, y, ny + 1 + j)
+    j += 1
+  }
+  if !leaf_of(st, y) {
+    j = 0
+    while j <= nz {
+      move_kid(st, z, j, y, ny + 1 + j)
+      j += 1
+    }
+  }
+  set_count(st, y, ny + 1 + nz)
+  let n = count_of(st, x)
+  j = i
+  while j + 1 < n {
+    move_entry(st, x, j + 1, x, j)
+    move_kid(st, x, j + 2, x, j + 1)
+    j += 1
+  }
+  set_count(st, x, n - 1)
+  free_node(st, z)
+}
+
+// Child i of x takes x's key i-1; its left sibling's last key replaces it.
+fn rotate_from_left(inout st: Store, x: size, i: size) {
+  let c = kid_at(st, x, i)
+  let l = kid_at(st, x, i - 1)
+  let nc = count_of(st, c)
+  let nl = count_of(st, l)
+  let mut j = nc
+  while j > 0 {
+    move_entry(st, c, j - 1, c, j)
+    j -= 1
+  }
+  if !leaf_of(st, c) {
+    j = nc + 1
+    while j > 0 {
+      move_kid(st, c, j - 1, c, j)
+      j -= 1
+    }
+  }
+  move_entry(st, x, i - 1, c, 0)
+  move_entry(st, l, nl - 1, x, i - 1)
+  set_count(st, l, nl - 1)
+  set_count(st, c, nc + 1)
+}
+
+// Child i of x takes x's key i; its right sibling's first key replaces it.
+fn rotate_from_right(inout st: Store, x: size, i: size) {
+  let c = kid_at(st, x, i)
+  let r = kid_at(st, x, i + 1)
+  let nc = count_of(st, c)
+  let nr = count_of(st, r)
+  move_entry(st, x, i, c, nc)
+  move_entry(st, r, 0, x, i)
+  let mut j: size = 0
+  while j + 1 < nr {
+    move_entry(st, r, j + 1, r, j)
+    j += 1
+  }
+  if !leaf_of(st, c) {
+    move_kid(st, r, 0, c, nc + 1)
+    j = 0
+    while j < nr {
+      move_kid(st, r, j + 1, r, j)
+      j += 1
+    }
+  }
+  set_count(st, r, nr - 1)
+  set_count(st, c, nc + 1)
+}
+
+// B-TREE-DELETE of a key known to be present. The caller frees its record.
+fn delete(inout st: Store, key: u64) {
+  let mut k = key
+  let mut x = st.root
+  while true {
+    let n = count_of(st, x)
+    let i = find_pos(st, x, k)
+    let found = i < n && key_at(st, x, i) == k
+    if leaf_of(st, x) {
+      if found {
+        let mut j = i
+        while j + 1 < n {
+          move_entry(st, x, j + 1, x, j)
+          j += 1
+        }
+        set_count(st, x, n - 1)
+      }
+      break
+    }
+    if found {
+      let y = kid_at(st, x, i)
+      let z = kid_at(st, x, i + 1)
+      if count_of(st, y) >= 4 {
+        let mut p = y
+        while !leaf_of(st, p) {
+          p = kid_at(st, p, count_of(st, p))
+        }
+        let last = count_of(st, p) - 1
+        k = key_at(st, p, last)
+        move_entry(st, p, last, x, i)
+        x = y
+      } else if count_of(st, z) >= 4 {
+        let mut p = z
+        while !leaf_of(st, p) {
+          p = kid_at(st, p, 0)
+        }
+        k = key_at(st, p, 0)
+        move_entry(st, p, 0, x, i)
+        x = z
+      } else {
+        merge(st, x, i)
+        x = y
+      }
+      continue
+    }
+    let mut c = kid_at(st, x, i)
+    if count_of(st, c) == 3 {
+      if i > 0 && count_of(st, kid_at(st, x, i - 1)) >= 4 {
+        rotate_from_left(st, x, i)
+      } else if i < n && count_of(st, kid_at(st, x, i + 1)) >= 4 {
+        rotate_from_right(st, x, i)
+      } else if i > 0 {
+        c = kid_at(st, x, i - 1)
+        merge(st, x, i - 1)
+      } else {
+        merge(st, x, i)
+      }
+    }
+    x = c
+  }
+  let r = st.root
+  if count_of(st, r) == 0 && !leaf_of(st, r) {
+    st.root = kid_at(st, r, 0)
+    free_node(st, r)
+    st.height -= 1
+  }
+}
+
+// Verifies node x's subtree; bounds are exclusive and apply when has_lo/has_hi.
+// Leaves record their depth in leaf_depth (0 until the first leaf is seen);
+// seen and reached count the keys and nodes visited.
+fn check_node(st: Store, x: size, depth: size, lo: u64, has_lo: bool, hi: u64, has_hi: bool, inout leaf_depth: size, inout seen: size, inout reached: size) -> bool {
+  let n = count_of(st, x)
+  reached += 1
+  if n > 7 {
+    return false
+  }
+  if x != st.root && n < 3 {
+    return false
+  }
+  if x == st.root && n == 0 && !leaf_of(st, x) {
+    return false
+  }
+  let mut j: size = 0
+  while j < n {
+    let k = key_at(st, x, j)
+    if j > 0 && key_at(st, x, j - 1) >= k {
+      return false
+    }
+    if has_lo && k <= lo {
+      return false
+    }
+    if has_hi && k >= hi {
+      return false
+    }
+    j += 1
+  }
+  seen += n
+  if leaf_of(st, x) {
+    if leaf_depth == 0 {
+      leaf_depth = depth
+    }
+    return leaf_depth == depth
+  }
+  j = 0
+  while j <= n {
+    let c_lo = if j == 0 {
+      lo
+    } else {
+      key_at(st, x, j - 1)
+    }
+    let c_has_lo = j > 0 || has_lo
+    let c_hi = if j == n {
+      hi
+    } else {
+      key_at(st, x, j)
+    }
+    let c_has_hi = j < n || has_hi
+    if !check_node(st, kid_at(st, x, j), depth + 1, c_lo, c_has_lo, c_hi, c_has_hi, leaf_depth, seen, reached) {
+      return false
+    }
+    j += 1
+  }
+  true
+}
+
+fn check(st: Store) -> bool {
+  let mut leaf_depth: size = 0
+  let mut seen: size = 0
+  let mut reached: size = 0
+  if !check_node(st, st.root, 1, 0, false, 0, false, leaf_depth, seen, reached) {
+    return false
+  }
+  seen == st.count && leaf_depth == st.height && reached == st.nodes
+}
