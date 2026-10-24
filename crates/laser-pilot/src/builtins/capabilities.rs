@@ -14,6 +14,36 @@ pub(super) fn invoke(
 ) -> RuntimeResult<Value> {
     let (prefix, method) = name.split_once('.').unwrap();
     match prefix {
+        "args" => {
+            let c = cap(arg(args, 0)?, CapKind::Args)?;
+            world.effect(task, c, method, &args[1..]);
+            match method {
+                "list" => Ok(Value::List(
+                    world.caps[c.set]
+                        .args
+                        .iter()
+                        .map(|a| {
+                            a.to_str().map(Value::string).ok_or_else(|| {
+                                Trap::new("E_CONVERSION_FAILED", "argument is not UTF-8")
+                            })
+                        })
+                        .collect::<RuntimeResult<Vec<_>>>()?
+                        .into(),
+                )),
+                "set_for_test" => {
+                    fake_only(world.caps[c.set].host_epoch.is_some())?;
+                    let Value::List(values) = arg(args, 1)? else {
+                        return Err(Trap::type_error("List<string>"));
+                    };
+                    world.caps[c.set].args = values
+                        .iter()
+                        .map(|v| v.as_str().map(std::ffi::OsString::from))
+                        .collect::<RuntimeResult<_>>()?;
+                    Ok(Value::Unit)
+                }
+                _ => Err(Trap::unsupported(name)),
+            }
+        }
         "random" | "env" => {
             let c = cap(
                 arg(args, 0)?,

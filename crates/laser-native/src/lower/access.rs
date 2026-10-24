@@ -329,8 +329,17 @@ pub(super) fn conflicted(conflict: Option<(&'static str, &'static str)>, access:
     }
 }
 
-// @ref LLP 0007#q3-parser-native-performance--2026-10-23 — P54: bytes.from_list may consume an unaliased local at its last access
-pub(super) fn consume_dead_byte_lists(locals: &[Local], body: &mut ir::Block) {
+// @ref LLP 0007#build-7-author-frictions--2026-10-24 — P64: dead owned buffers transfer; call loans end after the call
+pub(super) fn buffer_value(ty: &Ty) -> bool {
+    matches!(ty, Ty::Str | Ty::Bytes | Ty::Option(_) | Ty::Result(_, _))
+        || *ty == Ty::List(Box::new(Ty::Int(IntKind::U8)))
+}
+
+pub(super) fn consume_dead_values(
+    locals: &mut [Local],
+    body: &mut ir::Block,
+    eligible: &dyn Fn(LocalId) -> bool,
+) {
     let mut last = HashMap::new();
     let mut borrowed = BTreeSet::new();
     let mut position = 0;
@@ -341,10 +350,31 @@ pub(super) fn consume_dead_byte_lists(locals: &[Local], body: &mut ir::Block) {
                 last.insert(p.root, position);
                 // A view or another function could retain a reference. Only
                 // these builtins' mutable arguments are known not to do so.
-                if matches!(e.kind, ExprKind::Borrow(_))
-                    || (matches!(e.kind, ExprKind::BorrowMut(_)) && !mutation)
-                {
+                if matches!(e.kind, ExprKind::BorrowMut(_)) && !mutation {
                     borrowed.insert(p.root);
+                }
+            }
+            ExprKind::ViewOf(value) => {
+                if let Some(root) = loan_root(value) {
+                    borrowed.insert(root);
+                }
+            }
+            ExprKind::Call(_, args) if contains_view(&e.ty) => {
+                for arg in args {
+                    if let Some(root) = loan_root(arg) {
+                        borrowed.insert(root);
+                    }
+                }
+            }
+            ExprKind::Match(subject, arms) => {
+                if let Some(root) = loan_root(subject) {
+                    let mut bindings = BTreeSet::new();
+                    for arm in arms {
+                        pattern_locals(&arm.pat, &mut bindings);
+                    }
+                    if contains_view(&e.ty) || bindings.iter().any(|l| borrowed.contains(l)) {
+                        borrowed.insert(root);
+                    }
                 }
             }
             _ => {}
@@ -353,11 +383,48 @@ pub(super) fn consume_dead_byte_lists(locals: &[Local], body: &mut ir::Block) {
     position = 0;
     byte_list_block(body, false, &mut |e, candidate, _| {
         position += 1;
+        // A borrowed subject can become owned only after last-access analysis
+        // proves this very read is a move. Live subjects keep borrowed arms,
+        // so consuming one field cannot clone unrelated fields.
+        if let ExprKind::Match(subject, arms) = &mut e.kind {
+            if let ExprKind::Borrow(p) = &subject.kind {
+                if candidate
+                    && eligible(p.root)
+                    && p.proj.is_empty()
+                    && locals[p.root].hold == Hold::Owned
+                    && last.get(&p.root).is_some_and(|last| *last <= position)
+                    && !borrowed.contains(&p.root)
+                {
+                    subject.kind = ExprKind::Read(p.clone(), Use::Move);
+                    for arm in arms {
+                        let mut bindings = BTreeSet::new();
+                        pattern_locals(&arm.pat, &mut bindings);
+                        for local in &bindings {
+                            locals[*local].hold = Hold::Owned;
+                        }
+                        let body = std::mem::replace(
+                            &mut arm.body,
+                            Expr {
+                                ty: Ty::Unit,
+                                kind: ExprKind::Unit,
+                            },
+                        );
+                        let mut block = ir::Block {
+                            stmts: vec![],
+                            tail: Some(Box::new(body)),
+                        };
+                        consume_dead_values(locals, &mut block, &|root| bindings.contains(&root));
+                        arm.body = *block.tail.unwrap();
+                    }
+                }
+            }
+        }
         if let ExprKind::Read(p, use_ @ Use::Clone) = &mut e.kind {
             if candidate
+                && eligible(p.root)
                 && p.proj.is_empty()
                 && locals[p.root].hold == Hold::Owned
-                && p.ty == Ty::List(Box::new(Ty::Int(IntKind::U8)))
+                && !p.ty.is_scalar()
                 && last.get(&p.root) == Some(&position)
                 && !borrowed.contains(&p.root)
             {
@@ -365,6 +432,20 @@ pub(super) fn consume_dead_byte_lists(locals: &[Local], body: &mut ir::Block) {
             }
         }
     });
+}
+
+fn pattern_locals(pat: &Pat, out: &mut BTreeSet<LocalId>) {
+    match pat {
+        Pat::Bind(local) => {
+            out.insert(*local);
+        }
+        Pat::Tuple(parts) | Pat::Variant(_, parts) => {
+            for part in parts {
+                pattern_locals(part, out);
+            }
+        }
+        _ => {}
+    }
 }
 
 pub(super) fn has_reservations(p: &mut ir::Program) -> bool {
@@ -430,7 +511,7 @@ fn byte_list_expr(
             byte_list_indices(p, repeat, f)
         }
         ExprKind::Builtin(op, args) => {
-            let consume = *op == Builtin::BytesFromList && !repeat;
+            let consume = matches!(op, Builtin::BytesFromList | Builtin::StrFromUtf8) && !repeat;
             let write = matches!(
                 op,
                 Builtin::ListPush | Builtin::ListExtend | Builtin::ByteExtend | Builtin::JsonPrint
@@ -476,7 +557,7 @@ fn byte_list_expr(
             byte_list_expr(s, repeat, false, false, f);
             for arm in arms {
                 if let Some(g) = &mut arm.guard {
-                    byte_list_expr(g, repeat, false, false, f);
+                    byte_list_expr(g, true, false, false, f);
                 }
                 byte_list_expr(&mut arm.body, repeat, false, false, f);
             }
@@ -525,5 +606,34 @@ fn byte_list_expr(
         | ExprKind::Continue(_)
         | ExprKind::Trap(_, _) => {}
     }
-    f(e, candidate, mutation);
+    f(e, candidate || !repeat, mutation);
+    // Arguments borrow until invocation completes, even if a later argument
+    // would otherwise be the last access. Earlier completed calls do not keep
+    // a buffer alive. Views are separately fenced for their entire function.
+    if let ExprKind::Call(_, args) | ExprKind::Builtin(_, args) = &e.kind {
+        for arg in args {
+            let mut inner = arg;
+            while let ExprKind::Reserved(_, e) | ExprKind::Trapped(_, _, e) = &inner.kind {
+                inner = e;
+            }
+            if let ExprKind::Borrow(p) | ExprKind::BorrowMut(p) = &inner.kind {
+                f(
+                    &mut Expr {
+                        ty: p.ty.clone(),
+                        kind: ExprKind::Read(p.clone(), Use::Copy),
+                    },
+                    false,
+                    false,
+                );
+            }
+        }
+    }
+}
+
+fn loan_root(e: &Expr) -> Option<LocalId> {
+    match &e.kind {
+        ExprKind::Borrow(p) | ExprKind::BorrowMut(p) => Some(p.root),
+        ExprKind::Reserved(_, e) | ExprKind::Trapped(_, _, e) => loan_root(e),
+        _ => None,
+    }
 }

@@ -156,6 +156,8 @@ pub(crate) fn register_functions(b: &mut Builder<'_>) {
     b.function("Random", "bytes", "", Some(Default), &[("n", Default, "size")], "bytes", &[Io, Alloc], "random.bytes");
     b.function("Random", "u64", "", Some(Default), &[], "u64", &[Io], "random.u64");
     b.function("Random", "seed_for_test", "", Some(Default), &[("seed", Default, "u64")], "()", &[Io], "random.seed_for_test");
+    b.function("Args", "list", "", Some(Default), &[], "List<string>", &[Io, Alloc, Trap], "args.list");
+    b.function("Args", "set_for_test", "", Some(Default), &[("values", Default, "List<string>")], "()", &[Io], "args.set_for_test");
     b.function("Env", "get", "", Some(Default), &[("name", Default, "string")], "Option<string>", &[Io], "env.get");
     b.function("Env", "set", "", Some(Default), &[("name", Default, "string"), ("value", Default, "string")], "()", &[Io], "env.set");
     b.function("Fs", "read_dir", "", Some(Default), &[("path", Default, "string")], "Result<Dir, FsError>", &[Io], "fs.read_dir");

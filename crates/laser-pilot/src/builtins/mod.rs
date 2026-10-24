@@ -96,6 +96,7 @@ pub fn invoke(
     }
     if name.starts_with("random.")
         || name.starts_with("env.")
+        || name.starts_with("args.")
         || name.starts_with("http.")
         || name.starts_with("unresolved.")
         || name.starts_with("resolver.")

@@ -97,6 +97,31 @@ fn formatter_preserves_repro_comments_and_is_idempotent() {
 }
 
 #[test]
+#[cfg(unix)]
+fn pilot_cli_preserves_non_utf8_program_arguments_without_panicking() {
+    use std::os::unix::ffi::OsStringExt;
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for (fixture, status, stdout) in [("arguments", 101, ""), ("arguments_unused", 0, "ok")] {
+        for bytes in [vec![255], vec![0xc3]] {
+            let output = Command::new(env!("CARGO_BIN_EXE_laser"))
+                .arg("run")
+                .arg(root.join(format!("tests/native/{fixture}.lsr")))
+                .arg("--")
+                .arg(std::ffi::OsString::from_vec(bytes))
+                .output()
+                .unwrap();
+            assert_eq!(output.status.code(), Some(status));
+            assert_eq!(output.stdout, stdout.as_bytes());
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            assert!(!stderr.contains("panicked"), "{stderr}");
+            if status == 101 {
+                assert!(stderr.contains("E_CONVERSION_FAILED"), "{stderr}");
+            }
+        }
+    }
+}
+
+#[test]
 fn formatter_preserves_comments_when_removing_redundant_read() {
     let dir = Temp::new();
     let path = dir.file(

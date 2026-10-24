@@ -24,6 +24,7 @@ pub enum CapKind {
     Clock,
     Random,
     Env,
+    Args,
     Fs,
     Net,
     Console,

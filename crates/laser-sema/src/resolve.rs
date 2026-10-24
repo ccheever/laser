@@ -311,6 +311,7 @@ impl Checker<'_> {
             "console" => "Console",
             "random" => "Random",
             "env" => "Env",
+            "args" => "Args",
             "fs" => "Fs",
             _ => return None,
         };

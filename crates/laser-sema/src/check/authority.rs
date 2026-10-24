@@ -70,6 +70,7 @@ impl Checker<'_> {
                     "Console" => Some("console"),
                     "Random" => Some("random"),
                     "Env" => Some("env"),
+                    "Args" => Some("args"),
                     "Fs" | "Dir" => Some("fs"),
                     _ => None,
                 };

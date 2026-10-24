@@ -1,0 +1,18 @@
+#[profile(systems)]
+value type Script = { text: string, sum: u64 }
+fn code_at(text: string, index: size) -> u64 {
+  let v = text.view()
+  v[index % v.len()] as u64
+}
+fn loop_fields(inout script: Script) {
+  let mut i: size = 0
+  while i < 100000 {
+    script.sum += code_at(script.text, i)
+    i += 1
+  }
+}
+fn main(caps: Caps) ! {alloc, io, trap} {
+  let mut script = Script { text: "0123456789abcdef".repeat(4096), sum: 0 }
+  loop_fields(script)
+  caps.console.print(script.sum.to_string())
+}

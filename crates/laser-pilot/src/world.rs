@@ -23,6 +23,7 @@ pub struct FakeCaps {
     pub host_epoch: Option<Instant>,
     pub random: u64,
     pub env: BTreeMap<String, String>,
+    pub args: Vec<std::ffi::OsString>,
     pub files: BTreeMap<String, Option<Vec<u8>>>,
     pub resolutions: VecDeque<Value>,
 }
@@ -201,6 +202,7 @@ impl World {
             host_epoch: host.then(Instant::now),
             random: 0,
             env: BTreeMap::new(),
+            args: vec![],
             files: BTreeMap::from([("/".into(), None)]),
             resolutions: VecDeque::new(),
         });
@@ -212,6 +214,13 @@ impl World {
                     Value::Cap(CapRef {
                         set,
                         kind: CapKind::Random,
+                    }),
+                ),
+                (
+                    "args".into(),
+                    Value::Cap(CapRef {
+                        set,
+                        kind: CapKind::Args,
                     }),
                 ),
                 (

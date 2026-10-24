@@ -330,7 +330,7 @@ fn capabilities(c: &Compilation, out: &mut Json) {
     let capability = |ty: &Ty| match ty {
         Ty::Adt { def, .. } => matches!(
             tables.def(*def).name.as_str(),
-            "Caps" | "Clock" | "Net" | "Console" | "Fs" | "Env" | "Random"
+            "Caps" | "Clock" | "Net" | "Console" | "Fs" | "Env" | "Args" | "Random"
         ),
         _ => false,
     };
@@ -814,6 +814,8 @@ pub fn main(caps: Caps) ! {alloc, io} {
   provide caps.net as net { count() }
   let console = caps.console
   let callback = || console.print("message")
+  let args = caps.args
+  let args_callback = || args.list()
 }
 fn invalid() -> i53 { missing }
 "#;
@@ -847,6 +849,15 @@ fn invalid() -> i53 { missing }
                 .get("type")
                 .and_then(Json::as_str),
             Some("Console")
+        );
+        assert!(
+            result
+                .get("transfers")
+                .unwrap()
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|t| t.get("type").and_then(Json::as_str) == Some("Args"))
         );
         assert_eq!(result.get("bounds").and_then(Json::as_str), Some("unknown"));
         let mut again = Json::object();

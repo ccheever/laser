@@ -1,0 +1,40 @@
+#[profile(systems)]
+fn measure(text: string) -> size { text.byte_len() }
+fn consume(own text: string, n: size) -> size { text.byte_len() + n }
+fn move_bound(own source: Option<string>) -> size {
+  match source {
+    Some(text) => { let n = measure(text)
+      consume(text, n)
+    },
+    None => 0,
+  }
+}
+fn retain(source: Option<string>) -> size {
+  match source { Some(text) => consume(text, 0), None => 0 }
+}
+test "match binding lends then transfers to own parameter" {
+  assert move_bound(Some("x".repeat(1024))) == 2048 as size
+}
+test "borrowed source retains its payload across own calls" {
+  let source = Some("x".repeat(1024))
+  assert retain(source) == 1024 as size
+  assert source.unwrap().byte_len() == 1024 as size
+}
+fn bound_case() -> size { move_bound(Some("x".repeat(1024))) }
+fn both(text: string, own other: string) -> size { text.byte_len() + other.byte_len() }
+fn bound_both_case() -> size {
+  match Some("x".repeat(1024)) { Some(text) => both(text, text), None => 0 }
+}
+test "simultaneous read and own arguments keep the earlier snapshot" {
+  let text = "x".repeat(1024)
+  assert both(text, text) == 2048 as size
+  assert bound_both_case() == 2048 as size
+}
+fn lend(text: string) -> []u8 @text { text.view() }
+test "view returned by a completed call still retains its backing" {
+  let text = "x".repeat(1024)
+  let v = lend(text)
+  let copy = text
+  assert v[0] == 120 as u8
+  assert copy.byte_len() == 1024 as size
+}

@@ -28,6 +28,7 @@ mod prelude;
 pub(super) mod reachable;
 mod specification;
 mod string_views;
+mod templates;
 mod walk;
 
 use access::conflicted;
@@ -155,10 +156,22 @@ pub(super) fn lower_with_host(
     cx.program.functions.extend(inner);
     if cx.errors.is_empty() {
         for function in &mut cx.program.functions {
-            access::consume_dead_byte_lists(&function.locals, &mut function.body);
+            let eligible = function
+                .locals
+                .iter()
+                .map(|l| access::buffer_value(&l.ty))
+                .collect::<Vec<_>>();
+            access::consume_dead_values(&mut function.locals, &mut function.body, &|root| {
+                eligible[root]
+            });
         }
         for test in &mut cx.program.tests {
-            access::consume_dead_byte_lists(&test.locals, &mut test.body);
+            let eligible = test
+                .locals
+                .iter()
+                .map(|l| access::buffer_value(&l.ty))
+                .collect::<Vec<_>>();
+            access::consume_dead_values(&mut test.locals, &mut test.body, &|root| eligible[root]);
         }
         cx.program.reservations = access::has_reservations(&mut cx.program);
         Ok(cx.program)
@@ -338,6 +351,8 @@ impl<'t> Lower<'t> {
                     Ty::Caps
                 } else if info.builtin.as_deref() == Some("console") {
                     Ty::Console
+                } else if info.builtin.as_deref() == Some("args") {
+                    Ty::Args
                 } else if info.builtin.as_deref() == Some("env") {
                     Ty::Env
                 } else if info.builtin.as_deref() == Some("fs") {
@@ -1052,6 +1067,15 @@ impl<'t> Lower<'t> {
                 }
             }
             E::Field { base, name }
+                if name.name == "args" && self.node_ty(base.id, base.span)? == Ty::Caps =>
+            {
+                let caps = self.expr(b, base)?;
+                ExprKind::Block(ir::Block {
+                    stmts: vec![],
+                    tail: Some(Box::new(caps)),
+                })
+            }
+            E::Field { base, name }
                 if matches!(name.name.as_str(), "console" | "env" | "fs")
                     && self.node_ty(base.id, base.span)? == Ty::Caps =>
             {
@@ -1092,6 +1116,7 @@ impl<'t> Lower<'t> {
                     })),
                 })
             }
+            E::Template(parts) => return self.template(b, ty, parts),
             E::Record { path, fields } => return self.record(b, e, ty, path, fields),
             E::RecordUpdate { base, fields } => return self.record_update(b, e, ty, base, fields),
             E::Index { base, index } => {
@@ -1216,7 +1241,7 @@ impl<'t> Lower<'t> {
             E::Loop { label, body } => {
                 self.loop_exits
                     .push((label.as_ref().map(|l| l.name.clone()), vec![]));
-                let body = self.block(b, body);
+                let body = self.loop_body(b, body);
                 self.loop_exits.pop();
                 ExprKind::Loop(label.as_ref().map(|l| l.name.clone()), discard(body?))
             }

@@ -59,6 +59,9 @@ impl Lower<'_> {
                 );
             }
             b.buffer_view_roots.insert(root);
+            if let Some(owners) = b.view_backings.get(&root) {
+                b.buffer_view_roots.extend(owners);
+            }
             Ok(())
         } else if matches!(backing.kind, E::Lit(ast::Lit::Str(_) | ast::Lit::Bytes(_))) {
             // C literals are immortal; Rust shares LazyLock buffers.
@@ -124,7 +127,15 @@ impl Lower<'_> {
                 if backings.contains(&node.id)
                     && self.contains_buffer(&b.locals[root].ty, &mut HashSet::new())
                 {
-                    roots.insert(root);
+                    if let Some(owners) = b
+                        .view_backings
+                        .get(&root)
+                        .filter(|owners| !owners.is_empty())
+                    {
+                        roots.extend(owners);
+                    } else {
+                        roots.insert(root);
+                    }
                 }
                 if let Some(owners) = b.view_backings.get(&root) {
                     roots.extend(owners);

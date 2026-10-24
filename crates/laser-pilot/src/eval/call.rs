@@ -1222,6 +1222,7 @@ impl Evaluator<'_> {
                 CapKind::Clock => "clock",
                 CapKind::Random => "random",
                 CapKind::Env => "env",
+                CapKind::Args => "args",
                 CapKind::Fs => "fs",
                 CapKind::Net => "net",
                 CapKind::Console => "console",

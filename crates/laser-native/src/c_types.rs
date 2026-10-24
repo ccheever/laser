@@ -11,7 +11,8 @@ use std::{collections::HashMap, fmt::Write};
 fn canon(t: &Ty) -> Ty {
     match t {
         Ty::Str | Ty::Bytes => Ty::List(Box::new(Ty::Int(IntKind::U8))),
-        Ty::Never | Ty::Caps | Ty::Console | Ty::Env | Ty::Fs => Ty::Unit,
+        Ty::Never | Ty::Console | Ty::Env | Ty::Fs => Ty::Unit,
+        Ty::Caps => Ty::Args,
         other => other.clone(),
     }
 }
@@ -29,6 +30,7 @@ pub fn primitive(t: &Ty) -> bool {
             | Ty::Caps
             | Ty::Console
             | Ty::Env
+            | Ty::Args
             | Ty::Fs
             | Ty::Bool
             | Ty::Int(_)
@@ -65,6 +67,7 @@ impl Types {
             Ty::Int(k) => return int(*k).into(),
             Ty::F64 => return "double".into(),
             Ty::Dir => return "lsr_dir*".into(),
+            Ty::Args => return "lsr_args".into(),
             _ if is_buf(&t) => return "lsr_buf".into(),
             _ => {}
         }
@@ -368,6 +371,11 @@ impl Types {
     }
 
     pub fn eq_of(&mut self, t: &Ty, a: &str, b: &str) -> String {
+        // Opaque authorities have no observable value comparison. Their C
+        // representation carries argv, so C's scalar operators cannot apply.
+        if matches!(t, Ty::Caps | Ty::Args) {
+            return "true".into();
+        }
         if primitive(t) {
             return format!("(*({a}) == *({b}))");
         }
@@ -375,6 +383,9 @@ impl Types {
     }
 
     pub fn cmp_of(&mut self, t: &Ty, a: &str, b: &str) -> String {
+        if matches!(t, Ty::Caps | Ty::Args) {
+            return "0".into();
+        }
         if primitive(t) {
             return format!("lsr_cmp(*({a}), *({b}))");
         }

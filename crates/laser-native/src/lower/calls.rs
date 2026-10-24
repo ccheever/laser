@@ -390,7 +390,7 @@ impl Lower<'_> {
         args: &[ast::Expr],
     ) -> R<Expr> {
         // @ref LLP 0001.002#91-capabilities-as-values — tests cannot acquire host authority
-        if matches!(name, "env.get" | "fs.read_dir" | "dir.read") && !self.host {
+        if matches!(name, "args.list" | "env.get" | "fs.read_dir" | "dir.read") && !self.host {
             return refuse(
                 e.span,
                 "host capabilities in a native test binary (fakes remain unsupported)",
@@ -438,6 +438,7 @@ impl Lower<'_> {
                 let op = int_op.unwrap();
                 (Builtin::Int(op), &[Hold::Owned, Hold::Owned][..op.arity()])
             }
+            "bytes.slice" => (Builtin::BytesSlice, &[Hold::Ref, Hold::Owned, Hold::Owned]),
             "bytes.get" => (Builtin::BytesGet, &[Hold::Ref, Hold::Owned]),
             "list.clear" => (Builtin::ListClear, &[Hold::MutRef]),
             "list.reverse" => (Builtin::ListReverse, &[Hold::MutRef]),
@@ -471,6 +472,7 @@ impl Lower<'_> {
             "option.is_none" => (Builtin::IsNone, &[Hold::Ref]),
             "option.is_some" => (Builtin::IsSome, &[Hold::Ref]),
             "derive.clone" => (Builtin::Clone, &[Hold::Ref]),
+            "args.list" => (Builtin::ArgsList, &[Hold::Owned]),
             "env.get" => (Builtin::EnvGet, &[Hold::Owned, Hold::Ref]),
             "fs.read_dir" => (Builtin::FsReadDir, &[Hold::Owned, Hold::Ref]),
             "dir.read" => (Builtin::DirRead, &[Hold::Ref, Hold::Ref]),

@@ -1,0 +1,27 @@
+// Native: E_UNSUPPORTED host capabilities in a native test binary
+// Pilot: passed
+#[profile(systems)]
+fn main(caps: Caps) ! {alloc, io, trap} {
+  let args = caps.args.list()
+  caps.console.print(`${args.len()}:${args.join("|")}`)
+}
+test "argument fakes start empty and keep independent snapshots" {
+  let caps = Caps.fake()
+  let other = Caps.fake()
+  assert caps.args.list().is_empty()
+  caps.args.set_for_test(["", "hé", "--ghost", "a b"])
+  let before = caps.args.list()
+  caps.args.set_for_test(["replacement"])
+  assert before == ["", "hé", "--ghost", "a b"]
+  assert caps.args.list() == ["replacement"]
+  assert other.args.list().is_empty()
+}
+
+fn provided_args() -> List<string> ! {alloc, io, trap} uses args { args.list() }
+test "args authority can be provided lexically" {
+  let caps = Caps.fake()
+  caps.args.set_for_test(["provided"])
+  provide caps.args as args {
+    assert provided_args() == ["provided"]
+  }
+}

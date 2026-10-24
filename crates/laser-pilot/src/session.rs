@@ -261,6 +261,7 @@ impl Session {
                     fields: [
                         ("random", CapKind::Random),
                         ("env", CapKind::Env),
+                        ("args", CapKind::Args),
                         ("fs", CapKind::Fs),
                         ("clock", CapKind::Clock),
                         ("net", CapKind::Net),

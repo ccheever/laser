@@ -5,6 +5,21 @@
 use super::*;
 
 impl Lower<'_> {
+    pub(super) fn loop_body(&mut self, b: &mut Body, body: &ast::Block) -> R<ir::Block> {
+        let first = b.locals.len();
+        let mut block = self.block(b, body)?;
+        let eligible: Vec<_> = b
+            .locals
+            .iter()
+            .map(|l| access::buffer_value(&l.ty))
+            .collect();
+        // @ref LLP 0007#build-7-author-frictions--2026-10-24 — P64: body locals are fresh each iteration; outer locals still repeat
+        access::consume_dead_values(&mut b.locals, &mut block, &|root| {
+            root >= first && eligible[root]
+        });
+        Ok(block)
+    }
+
     // @ref LLP 0007#q3-parser-native--2026-10-23 — P47: propagate the failure, never unwrap it
     pub(super) fn try_(
         &mut self,
@@ -110,26 +125,58 @@ impl Lower<'_> {
                             .contains(&root)
                     }))
         });
+        let backing = place.as_ref().filter(|_| borrow).map(|p| p.root);
         let (scrutinee, hold) = match place {
-            Some(place) if borrow => (
-                Expr {
-                    ty: place.ty.clone(),
-                    kind: ExprKind::Borrow(place),
-                },
-                Hold::Ref,
-            ),
+            Some(place) if borrow => {
+                if contains_view(&ty) {
+                    b.buffer_view_roots.insert(place.root);
+                }
+                (
+                    Expr {
+                        ty: place.ty.clone(),
+                        kind: ExprKind::Borrow(place),
+                    },
+                    Hold::Ref,
+                )
+            }
             Some(_) => (value.unwrap(), Hold::Owned),
             None => (self.expr(b, scrutinee)?, Hold::Owned),
         };
         let mut lowered = vec![];
         for arm in arms {
             b.depth += 1;
+            let first_binding = b.locals.len();
             let pat = self.pattern(b, &arm.pat, &scrutinee.ty.clone(), hold)?;
+            let bindings = first_binding..b.locals.len();
+            if let Some(root) = backing {
+                // Borrowed payloads share the subject's storage. A returned
+                // view must retain that owner rather than the arm-local alias.
+                let owners = b
+                    .view_backings
+                    .get(&root)
+                    .filter(|owners| !owners.is_empty())
+                    .cloned()
+                    .unwrap_or_else(|| BTreeSet::from([root]));
+                for local in bindings.clone() {
+                    b.view_backings.insert(local, owners.clone());
+                }
+            }
             let guard = match &arm.guard {
                 Some(g) => Some(self.expr(b, g)?),
                 None => None,
             };
             let mut body = self.expr(b, &arm.body)?;
+            if hold == Hold::Owned {
+                // @ref LLP 0007#build-7-author-frictions--2026-10-24 — P64: these bindings are fresh on every match, even inside a loop
+                let mut block = ir::Block {
+                    stmts: vec![],
+                    tail: Some(Box::new(body)),
+                };
+                access::consume_dead_values(&mut b.locals, &mut block, &|root| {
+                    bindings.contains(&root)
+                });
+                body = *block.tail.unwrap();
+            }
             if ty == Ty::Unit && !matches!(body.ty, Ty::Unit | Ty::Never) {
                 body = Expr {
                     ty: Ty::Unit,

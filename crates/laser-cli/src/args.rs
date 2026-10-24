@@ -8,7 +8,7 @@ pub(crate) enum Command {
     Verify(String),
     Check(Vec<String>),
     CheckStubBodies(String),
-    Run(String, String, Option<String>),
+    Run(String, String, Option<String>, Vec<std::ffi::OsString>),
     /// Path, name filter, and the native emitter when `--target native`.
     Test(String, Option<String>, Option<String>),
     /// Path, emitter, output directory.
@@ -20,7 +20,7 @@ pub(crate) enum Command {
     Session,
     Fixtures(Option<String>),
 }
-pub(crate) const HELP: &str = "laser check <paths>\nlaser check --stub-bodies <file.lsr>\nlaser run <path> [--ghost] [--target pilot] [--records <path>]\nlaser test <path> [filter] [--ghost] [--target pilot|native] [--emitter c|rust]\nlaser build <path> --target native [--emitter c|rust] [--out <dir>]\nlaser lean [--shallow] <path> [-o <file.lean>]\nlaser prove <path>\nlaser verify <path>\nlaser fmt <paths> [--check]\nlaser fmt --package <file.lsr>\nlaser why <CODE>\nlaser query <symbols|type|effects|capabilities|storage|access> <subject>\nlaser query <interface|expand> <item-id|file:name>\nlaser query context <item-id|file:name> [--budget <tokens>]\nlaser query divergences\nlaser pilot --session\nlaser --version\nlaser --help\nOutput defaults to prose on a terminal and JSON lines in a pipe; --json overrides --human. JSON check/test reports end with a human summary on stderr. Run reserves stdout for the program; --json selects JSON stderr diagnostics.";
+pub(crate) const HELP: &str = "laser check <paths>\nlaser check --stub-bodies <file.lsr>\nlaser run <path> [--ghost] [--target pilot] [--records <path>] [-- <args>...]\nlaser test <path> [filter] [--ghost] [--target pilot|native] [--emitter c|rust]\nlaser build <path> --target native [--emitter c|rust] [--out <dir>]\nlaser lean [--shallow] <path> [-o <file.lean>]\nlaser prove <path>\nlaser verify <path>\nlaser fmt <paths> [--check]\nlaser fmt --package <file.lsr>\nlaser why <CODE>\nlaser query <symbols|type|effects|capabilities|storage|access> <subject>\nlaser query <interface|expand> <item-id|file:name>\nlaser query context <item-id|file:name> [--budget <tokens>]\nlaser query divergences\nlaser pilot --session\nlaser --version\nlaser --help\nOutput defaults to prose on a terminal and JSON lines in a pipe; --json overrides --human. JSON check/test reports end with a human summary on stderr. Run reserves stdout for the program; --json selects JSON stderr diagnostics.";
 pub(crate) fn command_help(command: &str) -> Option<String> {
     let prefix = format!("laser {command} ");
     let lines = HELP
@@ -29,7 +29,47 @@ pub(crate) fn command_help(command: &str) -> Option<String> {
         .collect::<Vec<_>>();
     (!lines.is_empty()).then(|| lines.join("\n"))
 }
+pub(crate) fn parse_os(args: &[std::ffi::OsString]) -> Result<Command, String> {
+    let end = args.iter().position(|a| a == "--").unwrap_or(args.len());
+    let mut flags = args[..end]
+        .iter()
+        .map(|a| {
+            a.to_str()
+                .map(str::to_owned)
+                .ok_or_else(|| "CLI arguments must be UTF-8".to_owned())
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    if end < args.len() {
+        flags.push("--".into());
+    }
+    let mut command = parse(&flags)?;
+    if end < args.len() {
+        let base = match &mut command {
+            Command::Ghost(inner) => inner.as_mut(),
+            other => other,
+        };
+        if let Command::Run(_, _, _, values) = base {
+            *values = args[end + 1..].to_vec();
+        }
+    }
+    Ok(command)
+}
+
 pub(crate) fn parse(args: &[String]) -> Result<Command, String> {
+    if let Some(index) = args.iter().position(|a| a == "--") {
+        let mut command = parse(&args[..index])?;
+        let base = match &mut command {
+            Command::Ghost(inner) => inner.as_mut(),
+            other => other,
+        };
+        match base {
+            Command::Run(_, _, _, program_args) => {
+                *program_args = args[index + 1..].iter().map(Into::into).collect()
+            }
+            _ => return Err("-- arguments are supported by laser run only".into()),
+        }
+        return Ok(command);
+    }
     if args.iter().any(|a| a == "--ghost") {
         if args.iter().filter(|a| a.as_str() == "--ghost").count() != 1 {
             return Err("duplicate --ghost".into());
@@ -41,7 +81,7 @@ pub(crate) fn parse(args: &[String]) -> Result<Command, String> {
             .collect::<Vec<_>>();
         let command = parse(&filtered)?;
         return match command {
-            Command::Run(_, _, _) => Ok(Command::Ghost(Box::new(command))),
+            Command::Run(_, _, _, _) => Ok(Command::Ghost(Box::new(command))),
             Command::Test(_, _, _) => Ok(Command::Ghost(Box::new(command))),
             Command::Help(_) => Ok(command),
             _ => Err("--ghost is supported by Pilot run/test only".into()),
@@ -116,6 +156,7 @@ pub(crate) fn parse(args: &[String]) -> Result<Command, String> {
                 path.ok_or_else(usage)?,
                 target.unwrap_or_else(|| "pilot".into()),
                 records,
+                vec![],
             )
         }
         ("test" | "build", values) => {

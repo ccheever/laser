@@ -43,7 +43,7 @@ pub fn emit(p: &Program, main: bool) -> String {
     if let Some(f) = p.main.filter(|_| main) {
         let _ = writeln!(
             out,
-            "int main(void) {{\n    f_{}(0);\n    fflush(stdout);\n    return 0;\n}}",
+            "int main(int argc, char **argv) {{\n    f_{}((lsr_args){{argc - 1, argv + 1}});\n    fflush(stdout);\n    return 0;\n}}",
             p.functions[f].name
         );
         return out;
@@ -329,7 +329,7 @@ impl<'a> Fx<'a> {
                     s.register(&holder, &init.ty);
                     s.bind(pat, &holder, &init.ty, &mut bound, false);
                 });
-                for (name, ty) in bound {
+                for (name, ty, _) in bound {
                     self.register(&name, &ty);
                 }
             }
@@ -369,15 +369,15 @@ impl<'a> Fx<'a> {
     }
 
     /// Declares a pattern's bindings from the value at C lvalue `access`.
-    /// Owned bindings move out and zero their source; the caller registers
-    /// them once the enclosing statement's temporaries are gone.
+    /// Guard aliases leave their source intact until admission. The caller
+    /// registers owned bindings only after any guard has succeeded.
     fn bind(
         &mut self,
         pat: &Pat,
         access: &str,
         ty: &Ty,
-        bound: &mut Vec<(String, Ty)>,
-        copy: bool,
+        bound: &mut Vec<(String, Ty, String)>,
+        guarded: bool,
     ) {
         match pat {
             Pat::Bind(l) => {
@@ -388,16 +388,11 @@ impl<'a> Fx<'a> {
                         let _ = writeln!(self.out, "{t} {name} = {access};");
                     }
                     Hold::Owned => {
-                        if copy {
-                            let value = self.types.clone_of(ty, &format!("&({access})"));
-                            let _ = writeln!(self.out, "{t} {name} = {value};");
-                        } else {
-                            let _ = writeln!(
-                                self.out,
-                                "{t} {name} = {access}; memset(&({access}), 0, sizeof({t}));"
-                            );
+                        let _ = writeln!(self.out, "{t} {name} = {access};");
+                        if !guarded {
+                            let _ = writeln!(self.out, "memset(&({access}), 0, sizeof({t}));");
                         }
-                        bound.push((name, ty.clone()));
+                        bound.push((name, ty.clone(), access.into()));
                     }
                     Hold::Ref | Hold::MutRef => {
                         let _ = writeln!(self.out, "{t} *{name} = &({access});");
@@ -407,7 +402,7 @@ impl<'a> Fx<'a> {
             Pat::Tuple(ps) => {
                 let ts = self.p.field_tys(ty);
                 for (i, (p, t)) in ps.iter().zip(&ts).enumerate() {
-                    self.bind(p, &format!("{access}.f{i}"), t, bound, copy);
+                    self.bind(p, &format!("{access}.f{i}"), t, bound, guarded);
                 }
             }
             Pat::Variant(v, ps) => {
@@ -419,7 +414,7 @@ impl<'a> Fx<'a> {
                     } else {
                         field
                     };
-                    self.bind(p, &field, t, bound, copy);
+                    self.bind(p, &field, t, bound, guarded);
                 }
             }
             Pat::Wild | Pat::Int(_) | Pat::Bool(_) | Pat::Str(_) | Pat::Range(..) => {}
@@ -935,7 +930,7 @@ impl<'a> Fx<'a> {
                     format!("{src}.ptr[{i}]")
                 };
                 self.bind(pat, &access, &elem, &mut bound, false);
-                for (name, ty) in bound {
+                for (name, ty, _) in bound {
                     self.register(&name, &ty);
                 }
                 self.block_into(body, None);
@@ -1068,9 +1063,6 @@ impl<'a> Fx<'a> {
             let mut bound = vec![];
             // @ref LLP 0007#q3-parser-native--2026-10-23 — a failed guard leaves the scrutinee intact
             self.bind(&arm.pat, &access, &ty, &mut bound, arm.guard.is_some());
-            for (name, t) in bound {
-                self.register(&name, &t);
-            }
             if let Some(guard) = &arm.guard {
                 let condition = self.fresh("guard");
                 let _ = writeln!(self.out, "bool {condition};");
@@ -1079,6 +1071,13 @@ impl<'a> Fx<'a> {
                     let _ = writeln!(s.out, "{condition} = {value};");
                 });
                 let _ = writeln!(self.out, "if ({condition}) {{");
+            }
+            for (name, t, source) in bound {
+                if arm.guard.is_some() {
+                    let ty = self.types.name(&t);
+                    let _ = writeln!(self.out, "memset(&({source}), 0, sizeof({ty}));");
+                }
+                self.register(&name, &t);
             }
             let body = &arm.body;
             self.statement(|s| {
@@ -1093,14 +1092,10 @@ impl<'a> Fx<'a> {
                     }
                 }
             });
+            self.pop_scope();
+            self.out.push_str("break;\n}\n");
             if arm.guard.is_some() {
-                let drop = self.unwind(self.frames.len() - 1);
-                let _ = writeln!(self.out, "{drop}break;\n}}");
-                self.pop_scope();
                 self.out.push_str("}\n");
-            } else {
-                self.pop_scope();
-                self.out.push_str("break;\n}\n");
             }
         }
         self.out

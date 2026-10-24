@@ -136,7 +136,7 @@ pub fn emit(p: &Program, main: bool) -> String {
 
 fn ty(p: &Program, t: &Ty) -> String {
     match t {
-        Ty::Unit | Ty::Never | Ty::Caps | Ty::Console | Ty::Env | Ty::Fs => "()".into(),
+        Ty::Unit | Ty::Never | Ty::Caps | Ty::Args | Ty::Console | Ty::Env | Ty::Fs => "()".into(),
         Ty::Bool => "bool".into(),
         Ty::Int(k) => int(*k).into(),
         Ty::F64 => "f64".into(),
@@ -651,6 +651,7 @@ impl Emitter<'_> {
             Builtin::ByteExtend => format!("({}).extend_from_slice({})", a[0], a[1]),
             Builtin::ListExtend => format!("({}).extend({})", a[0], a[1]),
             Builtin::ListJoin => format!("({}).join(({}).as_str())", a[0], a[1]),
+            Builtin::BytesSlice => format!("rt::bytes_slice({}, {}, {})", a[0], a[1], a[2]),
             Builtin::ListSlice => format!("rt::list_slice({}, {}, {})", a[0], a[1], a[2]),
             Builtin::Len => format!("(({}).len() as u64)", a[0]),
             Builtin::StrStripPrefix => format!(
@@ -670,6 +671,10 @@ impl Emitter<'_> {
             Builtin::IsNone => format!("({}).is_none()", a[0]),
             Builtin::IsSome => format!("({}).is_some()", a[0]),
             Builtin::Clone => format!("({}).clone()", a[0]),
+            Builtin::ArgsList => format!(
+                "{{ let _ = {}; std::env::args_os().skip(1).map(|s| s.into_string().unwrap_or_else(|_| rt::trap(\"E_CONVERSION_FAILED\", \"argument is not UTF-8\"))).collect::<Vec<String>>() }}",
+                a[0]
+            ),
             Builtin::EnvGet => format!("{{ let _ = {}; std::env::var({}).ok() }}", a[0], a[1]),
             Builtin::FsReadDir => format!("{{ let _ = {}; host::read_dir({}) }}", a[0], a[1]),
             Builtin::DirRead => format!("host::read({}, {})", a[0], a[1]),

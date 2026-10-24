@@ -34,6 +34,7 @@ pub enum Ty {
     Caps,
     Console,
     Env,
+    Args,
     Fs,
     Dir,
     Never,
@@ -54,6 +55,7 @@ impl Ty {
                 | Ty::Caps
                 | Ty::Console
                 | Ty::Env
+                | Ty::Args
                 | Ty::Fs
         )
     }
@@ -412,6 +414,7 @@ pub enum Builtin {
     StrStripPrefix,
     StrStripSuffix,
     StrSlice,
+    BytesSlice,
     /// (bytes: ref) -> List<u8>
     BytesToList,
     /// (list: owned) -> bytes
@@ -426,6 +429,7 @@ pub enum Builtin {
     /// (console, text: ref)
     Print,
     EnvGet,
+    ArgsList,
     FsReadDir,
     DirRead,
     /// (integer) -> decimal string

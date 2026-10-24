@@ -110,7 +110,7 @@ impl Lower<'_> {
             ));
         }
         self.loop_exits.push((label.clone(), post.clone()));
-        let body = self.block(b, body);
+        let body = self.loop_body(b, body);
         self.loop_exits.pop();
         pre.push(ir::Stmt::Expr(Expr {
             ty: Ty::Unit,

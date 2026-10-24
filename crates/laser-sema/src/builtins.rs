@@ -84,6 +84,7 @@ pub fn register(tables: &mut Tables) -> DefId {
         ("Console", "", Form::Value, "console", DefKind::Builtin),
         ("Random", "", Form::Value, "random", DefKind::Builtin),
         ("Env", "", Form::Value, "env", DefKind::Builtin),
+        ("Args", "", Form::Value, "args", DefKind::Builtin),
         ("Fs", "", Form::Value, "fs", DefKind::Builtin),
         ("Dir", "", Form::Value, "dir", DefKind::Builtin),
         (
@@ -132,6 +133,7 @@ pub fn register(tables: &mut Tables) -> DefId {
                 ("clock", "Clock"),
                 ("random", "Random"),
                 ("env", "Env"),
+                ("args", "Args"),
                 ("fs", "Fs"),
                 ("net", "Net"),
                 ("console", "Console"),

@@ -56,6 +56,7 @@ fn copyable_inner(tables: &Tables, t: &Ty, seen: &mut BTreeSet<DefId>) -> bool {
                         | "Console"
                         | "Random"
                         | "Env"
+                        | "Args"
                         | "Fs"
                         | "Dir"
                         | "HttpClient"

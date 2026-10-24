@@ -1671,3 +1671,58 @@ C, and native Rust. Unknown roots receive `E_UNSUPPORTED`; both clause-only
 cycles receive `E_SPEC_RECURSION` at each participating clause. Safe direct
 handles pass all three executors. Review findings 2 and 3 pass Pilot; both native
 emitters retain their pre-existing `E_UNSUPPORTED` for function decreases.
+
+
+## Build 7 author frictions — 2026-10-24
+
+[confirmed] ccheever, 2026-10-24: assigned LLP 0008 Build 7 from the fresh
+rung 5 author's [diary](../ladder/05-btree/laser/DIARY.md), covering hidden
+native copies, templates, byte slicing, argument authority and remeasurement.
+[inferred] P64–P66 are Codex's implemented decisions in `lane-build7`, pending
+human ratification; no language ownership contract is changed.
+
+| Decision | Policy |
+|---|---|
+| P64 | [inferred] Retain P50's borrow of a default/read field place through an inout value record when later operands avoid its root and no object is crossed. The entering branch already implements that rule. Extend P54's last-access transfer to whole owned strings, bytes, Option/Result payload containers and byte lists outside repeating regions. A call's place loans remain live through all its operands and invocation; completed calls do not keep loans alive. Stored buffer views and potentially escaping mutable borrows retain the existing conservative fences. Guards do not consume their bindings before admission. C uses shallow guard aliases, then zeros the subject slots and registers binding drops only after admission; failed guards forget their aliases. Match temporaries and subjects proven movable by last-access analysis get owned bindings; live subjects remain borrowed and only a consumed binding is cloned, including own-self receivers. Retained loans through borrowed bindings fence their scrutinee owners. Dead owned locals may transfer at their last read; fresh owned match bindings and locals declared inside each loop body transfer on every iteration, while inout/default parameters, projected storage and loop-carried accesses retain their prior behavior. |
+| P65 | [inferred] Lower string templates to ordered displays and amortized string appends in the shared IR. String, integer, float, bool and unit holes use Pilot's existing spelling; other Display types receive an explicit native refusal. Each hole is evaluated and displayed before the next; appended string holes borrow their places, the first nonempty part starts the owned result, and empty literal parts are skipped. Self-append templates whose first nonempty part names the assignment target reuse P61 storage under its root, object-literal and suffix-stability conditions. Both emitters lower bytes.slice to an independent copy of [start, end), preserving P32's bounds trap with Pilot's byte slice outside bounds message and operand ordering, including empty ranges and arbitrary non-UTF-8 bytes. |
+| P66 | [inferred] Add opaque copyable Args authority as caps.args. list() returns List<string> after the executable name, in order, with io, alloc and trap effects; every read returns an independent list. Fake roots start empty and set_for_test replaces only that root's arguments, with the same host refusal as other fake setters. Pilot receives injected arguments through run_main_with_args and laser run path -- args; every token after -- is application data, before CLI option filtering. C passes argc/argv through its Caps/Args values without ambient mutable state; Rust observes the process arguments only behind Args authority. Pilot and native invalid UTF-8 arguments trap E_CONVERSION_FAILED on list(); the CLI carries args_os through to Pilot, while unused invalid arguments run normally. C compares opaque Caps/Args with constant equality/order when deriving container helpers. Native test binaries continue to refuse host authority/fakes. |
+
+[observed] Regression evidence is in `tests/native/borrow_fields.lsr`,
+`match_temporary.lsr`, `utf8_transfer.lsr`, `match_own.lsr`, `templates.lsr`,
+`bytes_slice.lsr`, `arguments.lsr`, `argument_containers.lsr`, `arguments_unused.lsr`, `match_record_alloc.lsr`, `match_view_retained.lsr`, `match_guards.lsr`, `template_places.lsr` and `template_alloc.lsr`, with IR/allocation assertions in
+`crates/laser-native/src/tests/build7.rs` and argv integration tests in
+`crates/laser-cli/src/argument_tests.rs`. The field-copy control forces P50's
+old snapshot shape in disposable IR and must allocate once per iteration.
+
+[observed] The [Build 7 report](../ladder/05-btree/bench/build7/README.md)
+preserves allocation controls, compiler/source/binary hashes and five-pair
+interleaved measurements. Allocation counts are 1→1 for 1,000 field calls
+(the P50 copy control makes 1,001), 2→1 for temporary-match payloads, 3→2
+for UTF-8 conversion, 2→1 for a match binding lent before an own call, and
+3→2 for simultaneous read/own arguments (one snapshot remains necessary).
+The unchanged final rung-5 program measures 388.547→390.965 ms median CPU
+on the 200-times repeated mixed-large fixture, with identical output and
+14.88→14.76 MB peak RSS: no throughput gain is established. The minimal
+field loop is also unchanged against the entering P50 compiler
+(9.762→9.094 ms); restoring its historical clone in a generated-C control
+measures 324.024→6.422 ms, 50.5×. The control is explicitly reconstructed,
+not labelled as the entering compiler.
+
+[observed] Registering Args adds five builtin definitions (the type, Caps
+field, two methods and setter parameter). The two orphan-cycle retention
+goldens expose the subsequent Node type's numeric DefId, so those exact
+identifiers change 893→898 and 894→899. Their object identities, cycle and
+retention counts, statuses and application outputs remain identical; the
+goldens are corrected only for this registration offset, not regenerated.
+
+[observed] Final validation passes: `cargo build --workspace`,
+`cargo test --workspace --no-fail-fast` (707 passed, one existing ignored),
+`python3 ref-check`, and Node 24.18.0 `npm run check` (8.76 seconds, using
+a worktree-local temporary index so every new path is checked despite the
+sandbox preventing writes to the shared Git index). Both emitters agree
+with Pilot on the new fixtures; all new C fixtures pass ASan and UBSan,
+including argv in host-main mode. Both rung-5 native binaries match all
+16 public output goldens. Earlier loaded-host runs exceeded the unchanged
+Lean proof runner's ten-second module budget; the final whole-workspace
+run passes that regression without modifying the proof runner or semantics.
+The final compiler reproduces both measured generated-C sources exactly.
