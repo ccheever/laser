@@ -629,6 +629,9 @@ impl Evaluator<'_> {
         args: Vec<Argument>,
     ) -> EvalResult {
         self.program.check_entry(def)?;
+        if self.cx.world().coverage_enabled {
+            self.cx.world_mut().executed_functions.insert(def);
+        }
         if self.depth >= self.cx.world().call_limit {
             return Err(Trap::new("E_STACK_OVERFLOW", "Pilot call depth limit reached").into());
         }

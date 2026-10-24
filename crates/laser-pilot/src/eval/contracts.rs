@@ -65,15 +65,15 @@ impl Evaluator<'_> {
             });
         let snapshot = value
             .filter(|_| wanted)
-            .map(|v| self.cx.world().snapshot(v, 0));
+            .map(|v| self.cx.world().snapshot_with_completeness(v, 0));
         for capture in &mut self.captures {
-            if let Some(snapshot) = &snapshot {
+            if let Some((snapshot, complete)) = &snapshot {
                 // Depth distinguishes recursive occurrences of the same AST node.
                 // Operand evidence has its own slots, independent of the trace cap.
                 if capture.depth == capture.operand_depth {
                     for (id, value) in &mut capture.operands {
                         if *id == expr.id {
-                            *value = Some(snapshot.clone());
+                            *value = (*complete).then(|| snapshot.clone());
                         }
                     }
                 }

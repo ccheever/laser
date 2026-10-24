@@ -291,8 +291,8 @@ def prepare (owner : Nat) : List (Nat × Bool × Bool) → List Arg → EvalM (L
       let p ← match a.place with
         | .some p => p
         | .none => throw (.invalid "not a place")
-      checkWrite p true
       let _ ← readPlace p
+      checkWrite p true
       modify fun s => { s with loans := ⟨p, owner, false, true⟩ :: s.loans.map (fun l =>
         if l.owner == s.owner && overlaps l.place p then { l with owner := owner } else l) }
       pure p

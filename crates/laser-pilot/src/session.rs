@@ -641,6 +641,9 @@ impl Session {
                 message,
                 span,
                 assertion_values,
+                result: None,
+                executed_sites: session.world().executed_sites.clone(),
+                executed_functions: session.world().executed_functions.clone(),
                 trace: session.trace(),
             });
         }

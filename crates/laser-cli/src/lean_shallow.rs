@@ -568,7 +568,7 @@ pub(crate) fn emit(files: &[File], tables: &Tables, revision: &str) -> Result<St
         text.push_str(&format!(
             "\ndef shallowOpenTest{i} (fuel : Nat) : Shallow.Action := {open_body}\ndef shallowTest{i} (fuel : Nat) : Shallow.Action := withScope (shallowOpenTest{i} fuel)\n"
         ));
-        checks.push(format!("match program.tests[{i}]!.body with | .block es => Shallow.agrees (evalBlock 1000000 program es) (shallowOpenTest{i} 1000000) | _ => false"));
+        checks.push(format!("match program.tests[{i}]!.body.unlocated with | .block es => Shallow.agrees (evalBlock 1000000 program es) (shallowOpenTest{i} 1000000) | _ => false"));
     }
     text.push_str(&format!("\ndef validation : Bool := {}.all id\n\n-- [observed] Native decision checking names Lean's code generator in the trust base.\nexample : validation = true := by native_decide\n\ndef main : IO Unit := do\n  IO.println (\"shallow validation: \" ++ toString validation)\n", list(checks)));
     Ok(text)

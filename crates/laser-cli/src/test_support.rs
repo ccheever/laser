@@ -82,6 +82,9 @@ pub(crate) fn incomplete(c: &Compilation, item: &laser_syntax::ast::Item) -> Opt
         ),
         span: Some(item.span),
         assertion_values: None,
+        result: None,
+        executed_sites: Default::default(),
+        executed_functions: Default::default(),
         trace: vec![],
     })
 }

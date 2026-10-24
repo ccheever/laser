@@ -1,6 +1,7 @@
 # laser verify: the Lean model compares ranges as always equal (compareValue falls through to .eq), so verify can report equal when Pilot and Lean differ
 
-**Status:** Open
+**Status:** Closed
+**Resolution:** Audited every Lean Value constructor; exact range and structural equality, invalid incomparable ordering, and range corpus regressions replace the equal fallback.
 **Systems:** Compiler
 **Author:** Charlie Cheever
 **Date:** 2026-10-24

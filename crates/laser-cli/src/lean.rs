@@ -173,16 +173,31 @@ pub(crate) fn process(command: &mut Command, action: &str) -> Result<String, Str
     String::from_utf8(output.stdout).map_err(|e| e.to_string())
 }
 
+pub(crate) fn build_prelude() -> Result<String, String> {
+    let build = || {
+        process(
+            Command::new(lake()).arg("build").current_dir(project()),
+            "building Laser semantics",
+        )
+    };
+    #[cfg(test)]
+    {
+        static BUILD: std::sync::OnceLock<Result<String, String>> = std::sync::OnceLock::new();
+        BUILD.get_or_init(build).clone()
+    }
+    #[cfg(not(test))]
+    {
+        build()
+    }
+}
+
 pub(crate) fn verify(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
     let c = load(path)?;
     let Some(text) = embedding(&c, out) else {
         return Ok(2);
     };
     let root = project();
-    process(
-        Command::new(lake()).arg("build").current_dir(&root),
-        "building Laser semantics",
-    )?;
+    build_prelude()?;
     let dir = root.join(".generated");
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let file = dir.join(format!("Verify-{}.lean", std::process::id()));
@@ -220,8 +235,16 @@ pub(crate) fn compare(
         .map_err(|e| format!("invalid Lean observation: {e:?}"))?;
     let pilot = reports
         .iter()
-        .map(|r| portable(c, r))
-        .collect::<Result<Vec<_>, _>>()?;
+        .map(|r| {
+            portable(c, r).unwrap_or_else(|why| {
+                let mut j = record("test", &c.inputs.revision);
+                j.set("name", r.name.as_str());
+                j.set("status", "unknown");
+                j.set("code", why);
+                j
+            })
+        })
+        .collect::<Vec<_>>();
     Ok(compare_observations(
         &c.inputs.revision,
         &pilot,
@@ -244,19 +267,30 @@ fn compare_observations(revision: &str, pilot: &[Json], lean: &[Json], file: &Pa
     for i in 0..count {
         let a = pilot.get(i);
         let b = lean.get(i);
-        if a.map(crate::conformance::normalize) != b.map(crate::conformance::normalize)
-            || b.is_some_and(|j| {
-                matches!(
-                    j.get("status").and_then(Json::as_str),
-                    Some("unknown" | "invalid")
-                )
+        let incomplete = |j: Option<&Json>| {
+            j.is_none_or(|j| {
+                let status = j.get("status").and_then(Json::as_str);
+                !matches!(status, Some("passed" | "failed" | "trap"))
+                    || ["result", "span", "assertion", "values", "resources", "code"]
+                        .iter()
+                        .any(|k| j.get(k).is_none())
+                    || j.get("values").and_then(Json::as_array).is_none()
+                    || j.get("resources").and_then(Json::as_array).is_none()
+                    || (j.get("code") == Some(&Json::Null)
+                        && !j.get("result").is_some_and(complete_result))
+                    || (j.get("code").is_some_and(|c| c != &Json::Null)
+                        && !valid_site(j.get("span")))
+                    || (matches!(
+                        j.get("code").and_then(Json::as_str),
+                        Some("E_ASSERT_FAILED" | "E_INVARIANT_FAILED" | "E_DECREASES_FAILED")
+                    ) && !valid_site(j.get("assertion")))
             })
-        {
-            if b.is_some_and(|j| j.get("status").and_then(Json::as_str) == Some("unknown")) {
-                unknown += 1;
-            } else {
-                divergent += 1;
-            }
+        };
+        if incomplete(a) || incomplete(b) {
+            unknown += 1;
+            first.get_or_insert(i);
+        } else if a.map(crate::conformance::normalize) != b.map(crate::conformance::normalize) {
+            divergent += 1;
             first.get_or_insert(i);
         } else {
             equal += 1;
@@ -267,7 +301,7 @@ fn compare_observations(revision: &str, pilot: &[Json], lean: &[Json], file: &Pa
         "status",
         if divergent > 0 {
             "divergent"
-        } else if unknown > 0 {
+        } else if unknown > 0 || count == 0 {
             "unknown"
         } else {
             "equal"
@@ -295,12 +329,59 @@ fn compare_observations(revision: &str, pilot: &[Json], lean: &[Json], file: &Pa
     r
 }
 
+fn valid_site(value: Option<&Json>) -> bool {
+    value.and_then(Json::as_array).is_some_and(|xs| {
+        xs.len() == 3
+            && xs.iter().all(|v| v.as_i64().is_some_and(|n| n >= 0))
+            && xs[1].as_i64() < xs[2].as_i64()
+    })
+}
+fn complete_result(value: &Json) -> bool {
+    let data = value.get("value");
+    match value.get("kind").and_then(Json::as_str) {
+        Some("unit") => data == Some(&Json::Null),
+        Some("bool") => data.and_then(Json::as_bool).is_some(),
+        Some("int" | "f64" | "string") => data.and_then(Json::as_str).is_some(),
+        Some("bytes" | "range") => data.and_then(Json::as_array).is_some(),
+        Some("tuple" | "list" | "variant") => data
+            .and_then(Json::as_array)
+            .is_some_and(|xs| xs.iter().all(complete_result)),
+        Some("record") => data.and_then(Json::as_array).is_some_and(|xs| {
+            xs.iter().all(|x| {
+                x.as_array().is_some_and(|fields| {
+                    fields.len() == 2 && fields[0].as_str().is_some() && complete_result(&fields[1])
+                })
+            })
+        }),
+        _ => false,
+    }
+}
+
 pub(crate) fn portable(c: &Compilation, report: &laser_pilot::TestReport) -> Result<Json, String> {
     let mut r = record("test", &c.inputs.revision);
     r.set("name", report.name.as_str());
     r.set("status", report.status.as_str());
     r.set("code", Json::Null);
     r.set("values", Json::Array(vec![]));
+    r.set(
+        "result",
+        match report.status.as_str() {
+            "passed" | "failed" if report.span.is_none() => report
+                .result
+                .clone()
+                .ok_or("Pilot final result missing or truncated; comparison unknown")?,
+            _ => Json::Null,
+        },
+    );
+    let site = report.span.map(|s| {
+        Json::Array(vec![
+            (s.file.0 as usize).into(),
+            (s.start as usize).into(),
+            (s.end as usize).into(),
+        ])
+    });
+    r.set("span", site.clone().unwrap_or(Json::Null));
+    r.set("assertion", Json::Null);
     let mut ids = std::collections::BTreeMap::new();
     let mut resources = Vec::new();
     let mut root = None;
@@ -308,9 +389,10 @@ pub(crate) fn portable(c: &Compilation, report: &laser_pilot::TestReport) -> Res
         if event.get("kind").and_then(Json::as_str) != Some("resource") {
             continue;
         }
-        let Some(id) = event.get("id").and_then(Json::as_i64) else {
-            continue;
-        };
+        let id = event
+            .get("id")
+            .and_then(Json::as_i64)
+            .ok_or("Pilot resource event missing identity; comparison unknown")?;
         let action = event.get("action").and_then(Json::as_str).unwrap_or("");
         if action == "open" && root.is_none() {
             root = Some(id);
@@ -333,6 +415,9 @@ pub(crate) fn portable(c: &Compilation, report: &laser_pilot::TestReport) -> Res
             resources.push(item);
         }
     }
+    if root.is_none() {
+        return Err("Pilot resource trace incomplete; comparison unknown".into());
+    }
     r.set("resources", Json::Array(resources));
     let trap = report
         .trace
@@ -349,6 +434,10 @@ pub(crate) fn portable(c: &Compilation, report: &laser_pilot::TestReport) -> Res
     ) {
         return Ok(r);
     }
+    r.set(
+        "assertion",
+        site.ok_or("Pilot failure has no assertion site; comparison unknown")?,
+    );
     let values = report
         .assertion_values
         .clone()
@@ -442,9 +531,38 @@ fn portable_value(
             .map(Json::Array);
     }
     let Ty::Adt { def, args } = ty else {
-        return Ok(value);
+        let complete = match ty {
+            Ty::Bool => value.as_bool().is_some(),
+            Ty::Int(_) => matches!(value, Json::Number(_) | Json::String(_)),
+            Ty::Str => value.as_str().is_some(),
+            Ty::Bytes => matches!(value, Json::Array(_)),
+            Ty::Unit => value == Json::Null,
+            _ => false,
+        };
+        return if complete {
+            Ok(value)
+        } else {
+            Err("primitive evidence truncated or unsupported; comparison unknown".into())
+        };
     };
     let info = tables.def(*def);
+    if info.name == "Range" && info.span.is_none() {
+        let text = value
+            .as_str()
+            .ok_or("range evidence truncated; comparison unknown")?;
+        let (lo, hi) = text
+            .split_once("..")
+            .ok_or("invalid range evidence; comparison unknown")?;
+        let inclusive = hi.starts_with('=');
+        let hi = hi.trim_start_matches('=');
+        lo.parse::<i128>().map_err(|_| "invalid range start")?;
+        hi.parse::<i128>().map_err(|_| "invalid range end")?;
+        return Ok(Json::Array(vec![
+            lo.into(),
+            hi.into(),
+            inclusive.to_string().into(),
+        ]));
+    }
     if info.name == "Number" && info.span.is_none() {
         return value
             .get("fields")
@@ -522,6 +640,14 @@ fn portable_value(
     let Json::Object(xs) = value else {
         return Err("record evidence truncated; comparison unknown".into());
     };
+    let expected = if matches!(info.kind, DefKind::Newtype | DefKind::Refinement) {
+        1
+    } else {
+        tables.fields.get(def).map_or(0, Vec::len)
+    };
+    if xs.len() != expected {
+        return Err("record evidence truncated; comparison unknown".into());
+    }
     xs.into_iter()
         .map(|(name, value)| {
             let ty =
@@ -537,12 +663,17 @@ fn portable_value(
             let value = if let Some(ty) = ty {
                 portable_value(value, ty, tables, &inner, ids)?
             } else {
-                value
+                return Err("unknown record field; comparison unknown".into());
             };
             Ok((name, value))
         })
         .collect::<Result<Vec<_>, _>>()
         .map(Json::Object)
+}
+
+#[cfg(test)]
+pub(crate) fn test_prelude() {
+    build_prelude().unwrap();
 }
 
 #[cfg(test)]

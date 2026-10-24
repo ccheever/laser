@@ -15,6 +15,7 @@ mod instance_message;
 mod instances;
 pub mod list;
 pub mod numbers;
+mod observation;
 mod outcomes;
 pub mod place;
 pub mod sched;

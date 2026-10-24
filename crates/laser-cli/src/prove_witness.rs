@@ -165,6 +165,7 @@ mod tests {
     use super::*;
     #[test]
     fn witnesses_certify_real_reads_and_reject_contradictory_hypotheses() {
+        crate::lean::test_prelude();
         let root = fresh().unwrap();
         let span = laser_core::Span {
             file: laser_core::FileId(0),

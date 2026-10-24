@@ -27,8 +27,26 @@ private def guardClose : Function := {
     .variant "Result" 0 "Ok" [.lit .unit]] }
 
 private def resourceChecks : IO Unit := do
+  let constructors : List Value := [.int .i53 3, .f64 0, .bool true, .str [97], .bytes [97],
+    .unit, .tuple [.int .i53 3], .list [.int .i53 3], .variant "E" 0 "A" [],
+    .record 1 [("x", .int .i53 3)], .resource 0, .range .i53 0 3 false]
+  expect "every constructor has reflexive equality" (constructors.all fun v => equalValue v v)
+  expect "different constructors never equal" ((constructors.zipIdx).all fun (v, i) =>
+    (constructors.zipIdx).all fun (w, j) => i == j || !equalValue v w)
+  expect "range endpoints and flag are exact" (
+    !equalValue (.range .i53 0 3 false) (.range .i53 0 5 false) &&
+    !equalValue (.range .i53 0 3 false) (.range .i53 1 3 false) &&
+    !equalValue (.range .i53 0 3 false) (.range .i53 0 3 true) &&
+    !equalValue (.range .i53 0 3 false) (.range .size 0 3 false))
+  expect "integer kinds and field names are exact" (
+    !equalValue (.int .i53 0) (.int .size 0) &&
+    !equalValue (.record 1 [("x", .unit)]) (.record 1 [("y", .unit)]))
+  expect "incomparable constructors are invalid" (match compareValue .unit (.bool false) with
+    | .error (.invalid _) => true | _ => false)
+  expect "NaN structural order is invalid" (match compareValue (.list [.f64 Binary64.nan]) (.list [.f64 Binary64.nan]) with
+    | .error (.invalid _) => true | _ => false)
   expect "resource identity" (equalValue (.resource 1) (.resource 1) &&
-    !equalValue (.resource 1) (.resource 2) && compareValue (.resource 1) (.resource 2) == .lt)
+    !equalValue (.resource 1) (.resource 2) && (match compareValue (.resource 1) (.resource 2) with | .ok .lt => true | _ => false))
   let p : Program := ⟨[guardClose], []⟩
   let body := Expr.block [.bind (.bind 1 .wild) guardExpr,
     .bind (.bind 2 .wild) (.close (.var 1)), .tuple [.var 2, .close (.var 1)]]

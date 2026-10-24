@@ -26,6 +26,10 @@ pub struct TestReport {
     pub message: Option<String>,
     pub span: Option<Span>,
     pub assertion_values: Option<Vec<Json>>,
+    /// Exact typed final value; absent on traps or incomplete evidence.
+    pub result: Option<Json>,
+    pub executed_sites: std::collections::BTreeSet<Span>,
+    pub executed_functions: std::collections::BTreeSet<laser_sema::DefId>,
     pub trace: Vec<Json>,
 }
 
@@ -185,6 +189,7 @@ fn run_test(
 ) -> TestReport {
     let block = block.clone();
     let mut world = World::new(format!("test:{name}"), true);
+    world.coverage_enabled = true;
     world.ghost_enabled = ghost;
     program.configure_world(&mut world);
     let mut scheduler = Scheduler::new(world);
@@ -193,6 +198,10 @@ fn run_test(
         Evaluator::new(program, cx).run_block(&block)
     }));
     let result = run(&mut scheduler, root);
+    let final_value = result
+        .as_ref()
+        .ok()
+        .and_then(|v| scheduler.world().result_snapshot(v).ok());
     let assertion_values = result
         .as_ref()
         .err()
@@ -228,6 +237,15 @@ fn run_test(
         message,
         span,
         assertion_values,
+        result: final_value,
+        executed_sites: scheduler.world().executed_sites.clone(),
+        executed_functions: scheduler
+            .world()
+            .executed_functions
+            .iter()
+            .copied()
+            .chain([def])
+            .collect(),
         trace: scheduler.into_world().trace.records,
     }
 }

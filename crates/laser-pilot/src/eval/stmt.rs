@@ -4,6 +4,9 @@ use laser_syntax::ast::*;
 
 impl Evaluator<'_> {
     pub(crate) fn block(&mut self, block: &Block) -> EvalResult {
+        if self.cx.world().coverage_enabled {
+            self.cx.world_mut().executed_sites.insert(block.span);
+        }
         self.push_layout(block.id);
         self.view_bindings.push(Default::default());
         self.temporary_views.push(Default::default());
@@ -133,6 +136,9 @@ impl Evaluator<'_> {
         result
     }
     fn stmt(&mut self, stmt: &Stmt, cleanups: &mut Vec<Place>) -> EvalResult {
+        if self.cx.world().coverage_enabled {
+            self.cx.world_mut().executed_sites.insert(stmt.span);
+        }
         // Keep every `?` and early return inside the span fallback.
         self.stmt_inner(stmt, cleanups).map_err(|flow| match flow {
             Flow::Trap(mut t) => {

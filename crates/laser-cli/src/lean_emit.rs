@@ -410,7 +410,7 @@ impl Emitter<'_> {
         }
         let mut es = Vec::new();
         for s in &b.stmts {
-            es.push(match &s.kind {
+            let term = match &s.kind {
                 StmtKind::Let { ghost: true, .. } => return refuse(s.span, "ghost binding"),
                 StmtKind::Let { pat, init, .. } => {
                     if [pat.id, init.id]
@@ -451,7 +451,8 @@ impl Emitter<'_> {
                 ),
                 StmtKind::Expr(e) => self.expr(e)?,
                 _ => return refuse(s.span, "resource, region, or authority statement"),
-            });
+            };
+            es.push(self.located(s.span, term));
         }
         let mut cleanups: Vec<_> = self
             .tables
@@ -469,12 +470,15 @@ impl Emitter<'_> {
             }
         }
         if cleanups.is_empty() {
-            Ok(format!("(.block {})", list(es)))
+            Ok(self.located(b.span, format!("(.block {})", list(es))))
         } else {
-            Ok(format!(
-                "(.cleanup {} {})",
-                list(cleanups.into_iter().map(|id| id.to_string())),
-                list(es)
+            Ok(self.located(
+                b.span,
+                format!(
+                    "(.cleanup {} {})",
+                    list(cleanups.into_iter().map(|id| id.to_string())),
+                    list(es)
+                ),
             ))
         }
     }
@@ -605,7 +609,20 @@ impl Emitter<'_> {
             .collect::<Result<Vec<_>>>()?;
         Ok(format!("(.call {} {})", def.0, list(args)))
     }
+    fn located(&self, span: Span, term: String) -> String {
+        format!(
+            "(.at ({}, {}, {}) {term})",
+            span.file.0, span.start, span.end
+        )
+    }
     fn expr(&mut self, e: &Expr) -> Result<String> {
+        if self.shallow {
+            return self.shallow_expr(e);
+        }
+        let term = self.expr_inner(e)?;
+        Ok(self.located(e.span, term))
+    }
+    fn expr_inner(&mut self, e: &Expr) -> Result<String> {
         if self.shallow {
             return self.shallow_expr(e);
         }
