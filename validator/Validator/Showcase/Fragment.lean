@@ -30,6 +30,13 @@ def truthByte (b : Bool) : Byte := if b then 255 else 0
 def tbl (table indices : V128) : V128 := mapBytes (fun i =>
   if i.toNat < 16 then lane table i.toNat else 0) indices
 
+/-- [inferred] Per-byte USHR; shift zero lowers to a vector MOV. -/
+def vshr (v : V128) (k : Nat) : V128 := mapBytes (fun b => b >>> k) v
+
+/-- [inferred] EXT Vd.16B,Vn.16B,Vm.16B,#k, low lane first. -/
+def vext (a b : V128) (k : Nat) : V128 := pack 8 16 (fun i =>
+  if i+k < 16 then lane a (i+k) else lane b (i+k-16))
+
 def veq : V128 → V128 → V128 := zipBytes (fun a b => truthByte (a == b))
 def vgt : V128 → V128 → V128 := zipBytes (fun a b => truthByte (b < a))
 def vge : V128 → V128 → V128 := zipBytes (fun a b => truthByte (b ≤ a))
@@ -80,6 +87,13 @@ inductive Instr where
   | vbin (op : VecOp) (d a b : VReg) -- one NEON instruction.
   | vnot (d a : VReg) -- NOT Vd.16B,Vn.16B.
   | tbl (d table indices : VReg) -- TBL Vd.16B,{Vt.16B},Vi.16B.
+  -- [inferred] Conservative additions for the S1 variant; LDR Q literal reads
+  -- a 16-byte constant in the image, USHR and EXT each lower to one NEON op.
+  -- @ref LLP 0002.003#32-the-fragment-a-designed-systems-sub-dialect — lane shifts and tables.
+  | umov (d : XReg) (a : VReg) (index : Fin 16) -- UMOV Wd,Va.B[index], zero extended.
+  | vconst (d : VReg) (v : V128) -- LDR Qd, PC-relative constant in the image.
+  | vshr (d a : VReg) (k : Fin 8) -- USHR Vd.16B,Vn.16B,#k (MOV when zero).
+  | vext (d a b : VReg) (k : Fin 16) -- EXT Vd.16B,Vn.16B,Vm.16B,#k.
   | shrn (d : XReg) (a : VReg) -- SHRN #4; FMOV Xd,Dtmp (temporary vector).
   deriving Repr
 
@@ -136,6 +150,10 @@ def Instr.eval (s : State) : Instr → State
   | .vbin op d a b => s.setV d (op.eval (s.v a) (s.v b))
   | .vnot d a => s.setV d (~~~s.v a)
   | .tbl d t i => s.setV d (Showcase.tbl (s.v t) (s.v i))
+  | .umov d a index => s.setX d ((lane (s.v a) index.val).setWidth 64)
+  | .vconst d v => s.setV d v
+  | .vshr d a k => s.setV d (Showcase.vshr (s.v a) k.val)
+  | .vext d a b k => s.setV d (Showcase.vext (s.v a) (s.v b) k.val)
   | .shrn d a => s.setX d (shrn4 (s.v a))
 
 /-- [inferred] Fuel counts loop unfoldings per active loop, not straight-line

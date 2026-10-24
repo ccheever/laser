@@ -14,5 +14,9 @@ name = "showcase-check"
 root = "Validator.Showcase.Check"
 
 [[lean_exe]]
+name = "showcase-check2"
+root = "Validator.Showcase.Variant.Check2"
+
+[[lean_exe]]
 name = "conformance"
 root = "Validator.Arm64.Conformance"
