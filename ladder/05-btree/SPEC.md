@@ -23,14 +23,22 @@ ending in `\n`, to standard output. It exits 0.
 A record has a key, an unsigned 64-bit integer, and a value with three
 fields: `name`, a string of ASCII letters, digits and underscores (1 to 64
 characters); `qty`, a signed 64-bit integer; and `tags`, a list of 0 to 16
-strings of the same alphabet as `name`. A record prints as one line:
+strings, each following the same rules as `name` (alphabet and 1 to 64 characters). A record prints as one line:
 `KEY NAME QTY TAGS`, where `TAGS` is the tags joined with `,` or `-` when
 there are none. Decimal integers print without leading zeros or `+`.
 
 ## Operations
 
-The script is lines of ASCII text. A blank line or one starting with `#` is
-ignored. Fields are separated by single spaces. A line that does not match
+The script is lines of ASCII text, each ended by a line feed (`\n`); a
+carriage return is an ordinary character, not part of a line ending, and the
+last line may omit its line feed. An empty line (no characters at all) or one
+starting with `#` is ignored; a line of only spaces is not empty and is
+malformed. Fields are separated by single spaces, and an empty field (two
+spaces in a row, or a leading or trailing space) makes the line malformed.
+A key is written `0` or a nonzero digit followed by digits (no sign, no
+leading zeros) and must be at most 2^64 - 1; a `qty` is the same with an
+optional leading `-` (not `-0`) and must lie in the signed 64-bit range.
+Tags follow the name rules: 1 to 64 characters of the name alphabet. A line that does not match
 one of the forms below exactly (wrong field count, a malformed integer, a
 key or qty out of range, a name or tag outside the alphabet or length, more
 than 16 tags, an empty tag between commas, a cursor name not in `[a-z]`

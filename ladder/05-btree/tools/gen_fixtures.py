@@ -123,6 +123,10 @@ def suite(kind, seed):
     oracle.run(L, out.append)
     img = out[-1].split(' ', 1)[1]
     S['15-load-structure'] = L + [f'load {img}', 'stats', 'check', 'scan 0 50']
+    # 16. input rules stated in the spec (line endings, blanks, empty fields, integer spellings, tag length)
+    S['16-input-rules'] = ['count\r', ' ', '   ', 'load ', 'load', 'put +1 a 1 -', 'put 1 a +1 -', 'put 1 a -0 -',
+                           'put 007 a 1 -', 'put 1 a 1 ' + 'T' * 65, 'put 1 a 1 ' + 'T' * 64, 'get 1',
+                           'put 2 ' + 'N' * 64 + ' -9223372036854775808 a,b', 'get 2', 'count', '#', '# x ', 'count']
     return S
 
 def bench(seed, n):
@@ -149,6 +153,7 @@ if __name__ == '__main__':
     for kind, seed in (('public', 1), ('withheld', 2)):
         for nm, lines in suite(kind, seed).items():
             emit(os.path.join(root, 'fixtures', kind, nm), lines)
-    emit(os.path.join(root, 'bench', 'input'), bench(5, 500000))
-    os.rename(os.path.join(root, 'bench', 'input.out'), os.path.join(root, 'bench', 'golden.out'))
+    if '--no-bench' not in sys.argv:
+        emit(os.path.join(root, 'bench', 'input'), bench(5, 500000))
+        os.rename(os.path.join(root, 'bench', 'input.out'), os.path.join(root, 'bench', 'golden.out'))
     print('fixtures written')

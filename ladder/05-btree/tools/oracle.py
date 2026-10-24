@@ -4,8 +4,8 @@ import sys, re
 
 T = 4
 MAXK = 2 * T - 1
-NAME = re.compile(r'^[A-Za-z0-9_]{1,64}$')
-CUR = re.compile(r'^[a-z][a-z0-9]{0,7}$')
+NAME = re.compile(r'\A[A-Za-z0-9_]{1,64}\Z')
+CUR = re.compile(r'\A[a-z][a-z0-9]{0,7}\Z')
 U64 = (1 << 64) - 1
 I64LO, I64HI = -(1 << 63), (1 << 63) - 1
 
@@ -303,6 +303,8 @@ def run(lines, write):
         f = line.split(' ')
         op, a = f[0], f[1:]
         bad = lambda: write(f'error line {no}')
+        if '' in f:
+            bad(); continue
         if op == 'put' and len(a) == 4:
             k, q, tg = u64(a[0]), i64(a[2]), tagsof(a[3])
             if k is None or q is None or tg is None or not NAME.match(a[1]):
@@ -377,7 +379,9 @@ def run(lines, write):
 
 
 if __name__ == '__main__':
-    src = open(sys.argv[1], encoding='ascii', newline='').read()
+    import os
+    path = sys.argv[1] if len(sys.argv) > 1 else os.environ['KV_INPUT']
+    src = open(path, encoding='ascii', newline='').read()
     lines = src.split('\n')
     if lines and lines[-1] == '':
         lines.pop()
