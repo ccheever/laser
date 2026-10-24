@@ -2421,6 +2421,40 @@ time). Build 9 takes the bounded ones; the access-conflict question is
 whether the checker should refuse what Pilot would trap, which is the kind of
 earlier detection the thesis claims.
 
+### P43 revisited — 2026-10-24, two-phase argument reservations (decided, to implement)
+
+[observed] The second rung 5 Laser author hit P43 repeatedly (`op_put(st,
+st.fs[2])` with `inout st` traps at run time; the native trap carried no
+location). Decision packet and seats:
+[packet](reviews/0007-p43-argument-reservations.panel-input.md),
+[GPT](reviews/0007-p43-argument-reservations.astra.md),
+[Claude](reviews/0007-p43-argument-reservations.fable.md),
+[Grok](reviews/0007-p43-argument-reservations.grok.md).
+
+[observed] Astra B with A (86), Fable B with A (80), Grok A (74, conceding
+B with A is the better long-term language if copies cannot carry aliases).
+[inferred] **Disposition**, orchestrator under the operating rule, two seats
+to one with the third's agreement on A: adopt **B with A**. An `inout`
+argument's place is reserved when evaluated and its exclusive access
+activates when the call begins; between reservation and activation, reads
+(including transient read lends such as `ys.len()`) are allowed and copyable
+results snapshot, while writes, moves and competing mutable reservations to
+an overlapping place conflict at once; at activation, any read lend still
+live on an overlapping place conflicts (Astra and Fable both rejected the
+packet's "non-copyable lends still conflict" wording, which would refuse the
+headline example). The checker refuses the decidable residue (overlapping
+`inout`/`inout`, a lend live at the call, a write in a later argument) with a
+fix-it, treating every projection of a reserved local as overlapping (Grok:
+`inout t` overlaps `t.leaf[y]` for every `y`); Pilot traps the rest with a
+location; the native emitters emit the same dynamic checks instead of refusing
+calls whose overlap depends on run-time indices, so one program means one
+thing on every target (Fable). B is a strict relaxation: no program that ran
+under P43 changes behavior, only traps become successes. Grok's dissent,
+recorded: the rule "exclusivity starts when the argument is evaluated" is one
+sentence, B opens a window agents will probe, and Rust's two-phase borrows
+are a standing source of mistakes. To be recorded as LLP 0007 P69 by the
+implementing lane, pending ccheever's ratification.
+
 ## 11. Panel review and disposition — 2026-10-23
 
 [observed] The first draft went to the panel the day it was written. Astra
