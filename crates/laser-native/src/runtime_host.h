@@ -2,6 +2,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <limits.h>
+#include <sys/stat.h>
 
 #if defined(O_SEARCH)
 #define LSR_SEARCH O_SEARCH
@@ -189,7 +190,7 @@ static lsr_host_result lsr_dir_resolve(lsr_dir **base, lsr_buf *name) {
             if (!depth) { r = lsr_host_error(3); break; }
             close(dirs[depth--]);
         } else {
-            int fd = openat(dirs[depth], part, O_NOFOLLOW | O_CLOEXEC | (end ? LSR_SEARCH | O_DIRECTORY : O_RDONLY));
+            int fd = openat(dirs[depth], part, O_NOFOLLOW | O_CLOEXEC | (end ? LSR_SEARCH | O_DIRECTORY : O_RDONLY | O_NONBLOCK));
             if (fd >= 0) {
                 if (!end) { r = lsr_open_fd(fd); break; }
                 dirs = lsr_grow(dirs, &cap, depth + 2, sizeof(int));
@@ -249,5 +250,18 @@ static lsr_host_result lsr_dir_resolve(lsr_dir **base, lsr_buf *name) {
 
 static lsr_host_result lsr_dir_read(lsr_dir **base, lsr_buf *name) {
     lsr_host_result r = lsr_dir_resolve(base, name);
-    return r.error < 0 ? lsr_read_fd(r.fd) : r;
+    if (r.error < 0) {
+        struct stat meta;
+        if (fstat(r.fd, &meta) < 0) { int err = errno; close(r.fd); return lsr_host_io(err); }
+        if (S_ISDIR(meta.st_mode)) {
+            close(r.fd); r = lsr_host_error(5);
+            r.message = lsr_buf_lit("cannot read a directory", sizeof("cannot read a directory") - 1); return r;
+        }
+        if (!S_ISREG(meta.st_mode)) {
+            close(r.fd); r = lsr_host_error(5);
+            r.message = lsr_buf_lit("not a regular file", sizeof("not a regular file") - 1); return r;
+        }
+        return lsr_read_fd(r.fd);
+    }
+    return r;
 }

@@ -1738,7 +1738,7 @@ ratification; it adds no ambient authority or language syntax.
 
 | P | Decision |
 |---|---|
-| P67 | Add opaque, noncopyable resource `ReadFile`, minted only by `Dir.open_read(name) -> Result<ReadFile, FsError>` with `{io, alloc}`. `read_line() -> Result<Option<bytes>, FsError>` and `read(max: size) -> Result<bytes, FsError>` require `{io, alloc, trap}` and share a sequential binary cursor. Lines exclude only LF: CR and arbitrary binary bytes survive; empty lines are `Some(b"")`, EOF is `None`, and an unterminated final line is returned. At most 1,048,576 bytes per line, excluding LF; overflow returns `FsError.Io {message: "line exceeds 1048576 bytes"}` after consuming through LF/EOF, so subsequent calls can continue with bounded storage. `read(max)` returns up to max bytes; empty at EOF or for zero, with allocation proportional to actual bytes, never an upfront allocation of max. `close(own self) ! {io}` consumes the owner; existing resource checks require close, transfer, or `using`. Straight-line reuse is rejected; dynamically repeated owner use traps `E_USE_AFTER_MOVE`. ReadFile carries filesystem authority in interface footprints but does not gain capability Clone. |
+| P67 | Add opaque, noncopyable resource `ReadFile`, minted only by `Dir.open_read(name) -> Result<ReadFile, FsError>` with `{io, alloc}`. `read_line_into(inout self, inout buf: List<u8>) -> Result<bool, FsError>` clears/refills caller storage, preserves capacity, returns false at EOF, and leaves the buffer empty on EOF/error. `read_line() -> Result<Option<bytes>, FsError>` and `read(max: size) -> Result<bytes, FsError>` require `{io, alloc, trap}` and share a sequential binary cursor. Lines exclude only LF: CR and arbitrary binary bytes survive; empty lines are `Some(b"")`, EOF is `None`, and an unterminated final line is returned. At most 1,048,576 bytes per line, excluding LF; overflow returns `FsError.Io {message: "line exceeds 1048576 bytes"}` after consuming through LF/EOF, so subsequent calls can continue with bounded storage. `read(max)` returns up to max bytes; empty at EOF or for zero, with allocation proportional to actual bytes, never an upfront allocation of max. `close(own self) ! {io}` consumes the owner; existing resource checks require close, transfer, or `using`. Straight-line reuse is rejected; dynamically repeated owner use traps `E_USE_AFTER_MOVE`. ReadFile carries filesystem authority in interface footprints but does not gain capability Clone. |
 
 [inferred] Alternatives considered: `Fs.open_read(absolute_path)` would bypass
 the established explicit-directory API; `Dir.open` with a mode flag would add
@@ -1754,8 +1754,8 @@ instead of poisoning the resource or resuming in the middle of a record.
 `openat` with `O_NOFOLLOW` on each component, contained symlink expansion from
 the pinned directory, no checked path reopened by name. C uses an 8 KiB input
 buffer and span copies; Rust uses an 8 KiB `BufReader<File>`. Neither preloads
-a host stream. Pilot opens a buffered host file through its existing Dir
-containment checks; fake opens snapshot the seeded bytes into an independent
+a host stream. Pilot uses the same pinned component walk for host whole-file and streaming
+reads; fake opens snapshot the seeded bytes into an independent
 cursor. Pilot removes the reader when its ordinary resource closes. Native
 scope drops implement ReadFile cleanup on normal exits and jumps; explicit
 close releases the file immediately. Fatal traps retain the existing domain/
@@ -1777,3 +1777,51 @@ for the new prelude type, methods, and arguments; census counts/edges do not
 change. The copied rung program's public fixtures and regenerated benchmark
 match the Python oracle byte for byte through both native emitters; LLP 0008's
 Build 8 record preserves the measured memory/CPU trade and timing limitation.
+
+
+### Build 8 review fixes, round 2 — 2026-10-24
+
+[confirmed] ccheever requested every Sol and Fable finding fixed, descriptor-only
+C reads, pinned Pilot opens, nonblocking regular-file admission, and reusable
+`read_line_into`, followed by the workspace/repository/sanitizer gates and a
+fresh rung-5 measurement. No agent delegation or commits are authorized in this lane.
+
+[observed] C now owns an fd and fills its 8 KiB buffer with one `read(2)`, retrying
+EINTR and capturing errno at failure. EOF is retried on the next call, and
+`read(0)` performs no I/O/error inspection. Pilot roots and subdirectories carry
+pinned descriptors; every read component uses `openat`/`O_NOFOLLOW`, with contained
+symlink expansion and immediate refusal when a component leaves the root.
+Pilot, C, and Rust open leaves nonblocking and refuse non-regular streaming
+inputs; whole-file reads refuse FIFOs too. Lexical trailing slash/dot names
+retain the existing normalized-name semantics (`a/`, `a/.` mean `a`).
+
+[observed] Rust and C leave checked moved sentinels in resource-containing
+Option/Result/tuple/record/user-enum slots, including originally empty/error
+variants. Repeated
+moves trap before entering the callee. A terminal unconditional loop uses its
+post-body ownership flow: it has no zero-iteration exit on which an aggregate
+could remain unclosed. Resource checks on actual exits remain unchanged.
+
+[observed] All executors implement the reusable caller-list API with the same
+binary/LF/overflow/cursor rules as `read_line`. `List<T>.view() -> []T @self` lends caller storage using the existing view
+origin rules. Refills with a still-live list view trap `E_ACCESS_CONFLICT`
+before reading; native lowering tracks view bindings through their last use
+and lexical scope. Both parameters require `inout`;
+use `let mut file` and explicitly close the owner after processing. Pilot lends
+the output list from its place to avoid a copy-on-write allocation. Lexical
+scope exit releases unreachable view loans while keeping returned views rooted,
+so an iteration-local line view cannot block the next refill; the focused
+Pilot lending regression reuses the native allocation fixture. Rust
+`read(max)` uses `fill_buf`/`consume` span copies, eliminating the per-call 8 KiB
+zeroing and second copy. The guide now scopes bounded memory to native and
+explicitly documents Pilot's per-call trace/heap growth and fake snapshots.
+
+[observed] Regression evidence is in `native/streaming_tests.rs`,
+`tests/native/streaming_{edges.c,edges.rs,reuse.lsr,allocations.lsr}`, Pilot's
+filesystem/read-file unit tests, and the two reusable-buffer conformance
+fixtures. They exercise EOF then append, short reads with an open pipe writer,
+zero reads after errors, FIFO refusal, rename/replacement of a pinned root,
+leave-and-reenter paths, aggregate transfer traps, binary/empty/overflow reuse,
+a 100,000-line allocation budget, and a relative Rust read(64) time budget.
+The documentation-only Pilot limits and fake snapshot policy are pinned rather
+than represented as runtime defects fixed in this round.

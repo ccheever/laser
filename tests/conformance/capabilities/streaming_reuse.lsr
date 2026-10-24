@@ -1,0 +1,23 @@
+//! mode: test
+//! expect: ok
+//! note: P67 reuses a caller List, clears at EOF/error, and fake streams snapshot at open.
+test "reusable lines and fake snapshot" {
+  let caps = Caps.fake()
+  caps.fs.seed("/data/file", b"one\n\nlast")
+  let dir = caps.fs.write_dir("/data").unwrap()
+  let mut file = dir.open_read("file").unwrap()
+  let mut buf: List<u8> = [42]
+  assert file.read_line_into(buf).unwrap()
+  assert buf == [111, 110, 101]
+  assert file.read_line_into(buf).unwrap()
+  assert buf.is_empty()
+  assert file.read_line_into(buf).unwrap()
+  assert buf == [108, 97, 115, 116]
+  assert !file.read_line_into(buf).unwrap()
+  assert buf.is_empty()
+  dir.write("file", b"one\n\nlast\nnew\n").unwrap()
+  assert !file.read_line_into(buf).unwrap()
+  file.close()
+  using fresh = dir.open_read("file").unwrap()
+  assert fresh.read(100).unwrap() == b"one\n\nlast\nnew\n"
+}

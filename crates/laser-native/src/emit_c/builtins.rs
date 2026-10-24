@@ -288,11 +288,15 @@ impl Fx<'_> {
                 );
                 r
             }
-            Builtin::DirOpenRead | Builtin::FileReadLine | Builtin::FileRead => {
+            Builtin::DirOpenRead
+            | Builtin::FileReadLine
+            | Builtin::FileReadLineInto
+            | Builtin::FileRead => {
                 let a: Vec<_> = args.iter().map(|x| self.expr(x).code).collect();
                 let call = match op {
                     Builtin::DirOpenRead => format!("lsr_file_open({}, {})", a[0], a[1]),
                     Builtin::FileReadLine => format!("lsr_file_line({})", a[0]),
+                    Builtin::FileReadLineInto => format!("lsr_file_line_into({}, {})", a[0], a[1]),
                     _ => format!("lsr_file_read({}, {})", a[0], a[1]),
                 };
                 let h = self.fresh("file");
@@ -303,6 +307,7 @@ impl Fx<'_> {
                         "{r}.u.v0.f0.tag = {h}.some; {r}.u.v0.f0.u.v1.f0 = {h}.host.value;",
                         r = r.code
                     ),
+                    Builtin::FileReadLineInto => format!("{r}.u.v0.f0 = {h}.some;", r = r.code),
                     _ => format!("{r}.u.v0.f0 = {h}.host.value;", r = r.code),
                 };
                 let _ = writeln!(

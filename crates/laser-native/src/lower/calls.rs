@@ -429,7 +429,7 @@ impl Lower<'_> {
                 });
             }
         }
-        if matches!(name, "bytes.view" | "string.view") && operands.len() == 1 {
+        if matches!(name, "bytes.view" | "string.view" | "list.view") && operands.len() == 1 {
             let inner = self.reference(b, operands[0])?;
             return Ok(Expr {
                 ty,
@@ -482,6 +482,9 @@ impl Lower<'_> {
             "dir.read" => (Builtin::DirRead, &[Hold::Ref, Hold::Ref]),
             "dir.open_read" => (Builtin::DirOpenRead, &[Hold::Ref, Hold::Ref]),
             "read_file.read_line" => (Builtin::FileReadLine, &[Hold::Ref]),
+            "read_file.read_line_into" => {
+                (Builtin::FileReadLineInto, &[Hold::MutRef, Hold::MutRef])
+            }
             "read_file.read" => (Builtin::FileRead, &[Hold::Ref, Hold::Owned]),
             "read_file.close" => (Builtin::FileClose, &[Hold::Ref]),
             "console.print" => (Builtin::Print, &[Hold::Owned, Hold::Ref]),
@@ -504,6 +507,14 @@ impl Lower<'_> {
         }
         let mut lowered = vec![];
         let held = self.held.len();
+        let live_output_view = matches!(op, Builtin::FileReadLineInto)
+            && self.syntax_root(b, operands[1]).is_some_and(|root| {
+                b.live_views.iter().any(|view| {
+                    b.view_backings
+                        .get(view)
+                        .is_some_and(|owners| owners.contains(&root))
+                })
+            });
         for (i, (operand, hold)) in operands.iter().copied().zip(holds).enumerate() {
             if *hold == Hold::MutRef {
                 if matches!(op, Builtin::ListPush | Builtin::ListExtend)
@@ -516,7 +527,10 @@ impl Lower<'_> {
                         ),
                     );
                 }
-                self.refuse_buffer_view_write(b, operand)?;
+                // @ref LLP 0007#build-8-streaming-input--2026-10-24 — mutable List views reserve their owner through last use; this refill does not promise immutable-byte snapshots
+                if !matches!(op, Builtin::FileReadLineInto) || i != 1 {
+                    self.refuse_buffer_view_write(b, operand)?;
+                }
             }
             let operand_ty = self.node_ty(operand.id, operand.span)?;
             let value = match hold {
@@ -584,10 +598,16 @@ impl Lower<'_> {
         } else {
             op
         };
-        Ok(Expr {
-            ty,
-            kind: ExprKind::Builtin(op, lowered),
-        })
+        Ok(conflicted(
+            live_output_view.then_some((
+                "E_ACCESS_CONFLICT",
+                "refill conflicts with an active list view",
+            )),
+            Expr {
+                ty,
+                kind: ExprKind::Builtin(op, lowered),
+            },
+        ))
     }
 
     /// `Option` and `Result` helpers, lowered to the `match` each one is, so

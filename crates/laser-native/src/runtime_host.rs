@@ -31,6 +31,10 @@ mod host {
     const AT_FDCWD: c_int = -2;
     #[cfg(any(target_os = "linux", target_os = "android"))]
     const AT_FDCWD: c_int = -100;
+    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    const NONBLOCK: c_int = 4;
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    const NONBLOCK: c_int = 0x800;
     extern "C" {
         fn openat(fd: c_int, name: *const c_char, flags: c_int, ...) -> c_int;
         fn faccessat(fd: c_int, name: *const c_char, mode: c_int, flags: c_int) -> c_int;
@@ -58,7 +62,7 @@ mod host {
     fn open(parent: &File, name: &[u8], directory: bool) -> std::io::Result<File> {
         let name = CString::new(name)?;
         // Each syscall sees exactly one component. Never reopen a checked path by name.
-        let fd = unsafe { openat(parent.as_raw_fd(), name.as_ptr(), FLAGS.0 | FLAGS.2 | if directory { FLAGS.1 | SEARCH } else { 0 }) };
+        let fd = unsafe { openat(parent.as_raw_fd(), name.as_ptr(), FLAGS.0 | FLAGS.2 | if directory { FLAGS.1 | SEARCH } else { NONBLOCK }) };
         if fd < 0 { Err(std::io::Error::last_os_error()) }
         else { Ok(unsafe { File::from_raw_fd(fd) }) }
     }
@@ -109,7 +113,7 @@ mod host {
     }
     pub fn read(base: &Dir, name: &String) -> Result<Vec<u8>, Error> {
         let mut bytes = vec![];
-        resolve(base, name)?.read_to_end(&mut bytes).map_err(io)?;
+        regular(resolve(base, name)?)?.read_to_end(&mut bytes).map_err(io)?;
         Ok(bytes)
     }
     fn resolve(base: &Dir, name: &String) -> Result<File, Error> {
@@ -178,9 +182,15 @@ mod host {
             self.0.as_ref().map(Rc::as_ptr).partial_cmp(&other.0.as_ref().map(Rc::as_ptr))
         }
     }
+    fn regular(file: File) -> Result<File, Error> {
+        let meta = file.metadata().map_err(io)?;
+        if meta.is_dir() { return Err(Error::Io("cannot read a directory".into())); }
+        if !meta.is_file() { return Err(Error::Io("not a regular file".into())); }
+        Ok(file)
+    }
+    pub fn moved_file() -> ReadFile { ReadFile(None) }
     pub fn open_read(base: &Dir, name: &String) -> Result<ReadFile, Error> {
-        let file = resolve(base, name)?;
-        if file.metadata().map_err(io)?.is_dir() { return Err(Error::Io("cannot read a directory".into())); }
+        let file = regular(resolve(base, name)?)?;
         Ok(ReadFile(Some(Rc::new(std::cell::RefCell::new(Some(std::io::BufReader::with_capacity(8192, file)))))))
     }
     fn state(file: &ReadFile) -> &std::cell::RefCell<Option<std::io::BufReader<File>>> {
@@ -198,37 +208,45 @@ mod host {
         if state(file).borrow_mut().take().is_none() { super::rt::trap("E_USE_AFTER_MOVE", "ReadFile is closed"); }
     }
     pub fn read_line(file: &ReadFile) -> Result<Option<Vec<u8>>, Error> {
+        let mut out = vec![];
+        read_line_into(file, &mut out).map(|some| if some { Some(out) } else { None })
+    }
+    pub fn read_line_into(file: &ReadFile, out: &mut Vec<u8>) -> Result<bool, Error> {
         use std::io::BufRead;
         let mut state = state(file).borrow_mut();
         let reader = state.as_mut().unwrap_or_else(|| super::rt::trap("E_USE_AFTER_MOVE", "ReadFile is closed"));
-        let mut out = vec![];
-        let mut overflow = false;
-        loop {
-            let chunk = reader.fill_buf().map_err(io)?;
-            if chunk.is_empty() {
-                return if overflow { Err(Error::Io("line exceeds 1048576 bytes".into())) }
-                    else if out.is_empty() { Ok(None) } else { Ok(Some(out)) };
+        out.clear();
+        let result = (|| {
+            let mut overflow = false;
+            loop {
+                let chunk = reader.fill_buf().map_err(io)?;
+                if chunk.is_empty() {
+                    return if overflow { Err(Error::Io("line exceeds 1048576 bytes".into())) } else { Ok(!out.is_empty()) };
+                }
+                let end = chunk.iter().position(|b| *b == b'\n');
+                let n = end.unwrap_or(chunk.len());
+                if n > 1_048_576 - out.len() { overflow = true; }
+                if !overflow { out.extend_from_slice(&chunk[..n]); }
+                reader.consume(n + usize::from(end.is_some()));
+                if end.is_some() {
+                    return if overflow { Err(Error::Io("line exceeds 1048576 bytes".into())) } else { Ok(true) };
+                }
             }
-            let end = chunk.iter().position(|b| *b == b'\n');
-            let n = end.unwrap_or(chunk.len());
-            if n > 1_048_576 - out.len() { overflow = true; }
-            if !overflow { out.extend_from_slice(&chunk[..n]); }
-            reader.consume(n + usize::from(end.is_some()));
-            if end.is_some() {
-                return if overflow { Err(Error::Io("line exceeds 1048576 bytes".into())) } else { Ok(Some(out)) };
-            }
-        }
+        })();
+        if result.is_err() { out.clear(); }
+        result
     }
     pub fn read_bytes(file: &ReadFile, max: u64) -> Result<Vec<u8>, Error> {
         let mut state = state(file).borrow_mut();
         let reader = state.as_mut().unwrap_or_else(|| super::rt::trap("E_USE_AFTER_MOVE", "ReadFile is closed"));
         let mut out = vec![];
-        let mut chunk = [0; 8192];
+        use std::io::BufRead;
         while (out.len() as u64) < max {
+            let chunk = reader.fill_buf().map_err(io)?;
+            if chunk.is_empty() { break; }
             let n = ((max - out.len() as u64).min(chunk.len() as u64)) as usize;
-            let n = reader.read(&mut chunk[..n]).map_err(io)?;
-            if n == 0 { break; }
             out.extend_from_slice(&chunk[..n]);
+            reader.consume(n);
         }
         Ok(out)
     }

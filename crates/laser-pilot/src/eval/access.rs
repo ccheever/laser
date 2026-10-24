@@ -347,6 +347,9 @@ impl Evaluator<'_> {
         for temporaries in &mut self.temporary_views {
             temporaries.retain(|node, _| ends.get(node) != Some(&stmt.id));
         }
+        self.release_unreachable_view_loans(result);
+    }
+    pub(super) fn release_unreachable_view_loans(&mut self, result: &Value) {
         // The liveness walk visits every frame of every task; with no view
         // loans outstanding there is nothing it could release.
         if self.cx.world().view_loans.is_empty() {

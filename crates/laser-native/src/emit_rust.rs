@@ -52,6 +52,9 @@ pub fn emit(p: &Program, main: bool) -> String {
                 let _ = writeln!(out, "    {name}({}),", tys.join(", "));
             }
         }
+        if p.has_resource(&Ty::Enum(i)) {
+            out.push_str("    __Moved,\n");
+        }
         out.push_str("}\n");
     }
     for f in &p.functions {
@@ -370,9 +373,15 @@ impl Emitter<'_> {
             ExprKind::Bytes(v) => format!("{{ let v: Vec<u8> = vec!{v:?}; v }}"),
             ExprKind::Unit => "()".into(),
             // @ref LLP 0007#build-8-streaming-input--2026-10-24 — P67: a dynamic owner move leaves a checked empty slot, as in Pilot
-            ExprKind::Read(place, Use::Move) if e.ty == Ty::ReadFile => {
+            ExprKind::Read(place, Use::Move) if self.p.has_resource(&e.ty) => {
+                let t = e.ty.clone();
+                let program = self.p;
                 self.access(place, true, Check::Write { structural: true }, |p| {
-                    format!("host::take_file(&mut {p})")
+                    format!(
+                        "{{ {} std::mem::replace(&mut {p}, {}) }}",
+                        live_resource(program, &t, &p),
+                        moved_resource(program, &t, &p)
+                    )
                 })
             }
             ExprKind::Read(place, Use::Copy | Use::Move) => {
@@ -572,6 +581,9 @@ impl Emitter<'_> {
                     };
                     let _ = writeln!(s, "{pat}{guard} => {{ {} }}", self.expr(&arm.body));
                 }
+                if self.p.has_resource(&scrutinee.ty) {
+                    s.push_str("_ => rt::trap(\"E_USE_AFTER_MOVE\", \"value has moved\"),\n");
+                }
                 s.push('}');
                 s
             }
@@ -692,6 +704,7 @@ impl Emitter<'_> {
             Builtin::DirRead => format!("host::read({}, {})", a[0], a[1]),
             Builtin::DirOpenRead => format!("host::open_read({}, {})", a[0], a[1]),
             Builtin::FileReadLine => format!("host::read_line({})", a[0]),
+            Builtin::FileReadLineInto => format!("host::read_line_into({}, {})", a[0], a[1]),
             Builtin::FileRead => format!("host::read_bytes({}, {})", a[0], a[1]),
             Builtin::FileClose => format!("host::close_file({})", a[0]),
             Builtin::Print => format!("{{ let _ = {}; rt::print({}) }}", a[0], a[1]),
@@ -832,4 +845,74 @@ fn label_use(label: &Option<String>) -> String {
         .as_ref()
         .map(|l| format!(" 'l_{l}"))
         .unwrap_or_default()
+}
+
+// A moved aggregate gets an inhabited sentinel containing a moved resource, even
+// when the original variant was Err/None. No Rust move escapes its checked slot.
+fn live_resource(program: &Program, t: &Ty, p: &str) -> String {
+    if !program.has_resource(t) {
+        return String::new();
+    }
+    match t {
+        Ty::ReadFile => format!("host::borrow_file(&{p});"),
+        Ty::Option(t) => format!(
+            "if let Some(v) = &{p} {{ {} }}",
+            live_resource(program, t, "(*v)")
+        ),
+        Ty::Result(t, e) => format!(
+            "match &{p} {{ Ok(v) => {{ {} }}, Err(v) => {{ {} }} }}",
+            live_resource(program, t, "(*v)"),
+            live_resource(program, e, "(*v)")
+        ),
+        Ty::Record(_) => program
+            .field_tys(t)
+            .iter()
+            .enumerate()
+            .map(|(i, t)| live_resource(program, t, &format!("({p}).{i}")))
+            .collect(),
+        Ty::Enum(i) => format!(
+            "if matches!({p}, E_{}::__Moved) {{ rt::trap(\"E_USE_AFTER_MOVE\", \"value has moved\"); }}",
+            program.enums[*i].name
+        ),
+        Ty::Tuple(ts) => ts
+            .iter()
+            .enumerate()
+            .map(|(i, t)| live_resource(program, t, &format!("{p}.{i}")))
+            .collect(),
+        _ => String::new(),
+    }
+}
+fn moved_resource(program: &Program, t: &Ty, p: &str) -> String {
+    if !program.has_resource(t) {
+        return format!("({p}).clone()");
+    }
+    match t {
+        Ty::ReadFile => "host::moved_file()".into(),
+        Ty::Option(t) => format!("Some({})", moved_resource(program, t, p)),
+        Ty::Result(t, _) if program.has_resource(t) => {
+            format!("Ok({})", moved_resource(program, t, p))
+        }
+        Ty::Result(_, e) => format!("Err({})", moved_resource(program, e, p)),
+        Ty::Enum(i) => format!("E_{}::__Moved", program.enums[*i].name),
+        Ty::Record(i) => format!(
+            "R_{}({})",
+            program.records[*i].name,
+            program
+                .field_tys(t)
+                .iter()
+                .enumerate()
+                .map(|(i, t)| moved_resource(program, t, &format!("({p}).{i}")))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+        Ty::Tuple(ts) => format!(
+            "({},)",
+            ts.iter()
+                .enumerate()
+                .map(|(i, t)| moved_resource(program, t, &format!("{p}.{i}")))
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+        _ => format!("{p}.clone()"),
+    }
 }

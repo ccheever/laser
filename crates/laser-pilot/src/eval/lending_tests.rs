@@ -89,3 +89,11 @@ test "insert past the end" {
     assert_ne!(status, "passed");
     assert!(message.unwrap().contains("E_INDEX_OUT_OF_RANGE"));
 }
+
+#[test]
+fn streaming_caller_buffer_view_expires_each_iteration() {
+    let (status, message) = report(include_str!(
+        "../../../../tests/native/streaming_allocations.lsr"
+    ));
+    assert_eq!(status, "passed", "{message:?}");
+}

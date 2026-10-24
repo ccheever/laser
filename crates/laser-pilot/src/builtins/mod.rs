@@ -1,6 +1,7 @@
 mod capabilities;
 mod collections;
 mod filesystem;
+pub(crate) mod host_read;
 pub(crate) mod json;
 pub(crate) mod read_file;
 mod text;
@@ -58,7 +59,8 @@ pub fn reads_in_place(name: &str) -> bool {
 pub fn mutates(name: &str) -> bool {
     matches!(
         name,
-        "list.push"
+        "read_file.read_line_into"
+            | "list.push"
             | "list.pop"
             | "list.insert"
             | "list.remove"

@@ -5,6 +5,7 @@
 //! @ref LLP 0001.004#2-native — C lowering, the standalone native route
 
 mod builtins;
+mod resource_moves;
 
 use crate::{
     c_types::{Types, primitive, variants},
@@ -601,11 +602,10 @@ impl<'a> Fx<'a> {
             }
             ExprKind::Read(place, Use::Move) => {
                 let p = self.checked(place, Check::Read);
-                if e.ty == Ty::ReadFile {
-                    let _ = writeln!(self.out, "(void)lsr_file_live(&({p}));");
-                }
+                self.out.push_str(&resource_moves::live(self.p, &e.ty, &p));
                 let op = self.temp(&e.ty, &p);
                 let _ = writeln!(self.out, "memset(&({p}), 0, sizeof({}));", op.code);
+                self.out.push_str(&resource_moves::moved(self.p, &e.ty, &p));
                 op
             }
             ExprKind::Read(place, Use::Clone) => {

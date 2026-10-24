@@ -146,6 +146,26 @@ impl Default for Program {
 }
 
 impl Program {
+    pub fn has_resource(&self, t: &Ty) -> bool {
+        fn visit(p: &Program, t: &Ty, seen: &mut std::collections::HashSet<Ty>) -> bool {
+            if !seen.insert(t.clone()) {
+                return false;
+            }
+            match t {
+                Ty::ReadFile => true,
+                Ty::Option(t) => visit(p, t, seen),
+                Ty::Result(t, e) => visit(p, t, seen) || visit(p, e, seen),
+                Ty::Tuple(ts) => ts.iter().any(|t| visit(p, t, seen)),
+                Ty::Record(_) => p.field_tys(t).iter().any(|t| visit(p, t, seen)),
+                Ty::Enum(i) => p.enums[*i]
+                    .variants
+                    .iter()
+                    .any(|(_, ts)| ts.iter().any(|t| visit(p, t, seen))),
+                _ => false,
+            }
+        }
+        visit(self, t, &mut std::collections::HashSet::new())
+    }
     /// An enum payload that would close an inline value cycle needs owned
     /// indirection. Lists and object handles already break such cycles.
     // @ref LLP 0007#q3-parser-native--2026-10-23 — P48: one shared representation decision
@@ -435,6 +455,7 @@ pub enum Builtin {
     DirRead,
     DirOpenRead,
     FileReadLine,
+    FileReadLineInto,
     FileRead,
     FileClose,
     /// (integer) -> decimal string

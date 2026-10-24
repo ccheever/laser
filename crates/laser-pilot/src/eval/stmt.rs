@@ -128,6 +128,8 @@ impl Evaluator<'_> {
                 Ok(v) | Err(Flow::Return(v)) | Err(Flow::Break(_, v)) => Some(v),
                 _ => None,
             };
+            // @ref LLP 0007#build-8-streaming-input--2026-10-24 — iteration-local caller-buffer views end before the next refill; returned views stay rooted
+            self.release_unreachable_view_loans(returned.unwrap_or(&Value::Unit));
             self.cx.world().check_abandoned_obligations(returned)?;
         }
         result

@@ -1,0 +1,32 @@
+// Native: E_UNSUPPORTED host capabilities in a native test binary
+// Pilot: passed
+// Allocation budget: opening plus 100,000 reusable lines must allocate <128 times.
+fn main(caps: Caps) {
+  let dir = caps.fs.read_dir("/__stream_root__").unwrap()
+  let mut file = dir.open_read("many").unwrap()
+  let mut buf: List<u8> = []
+  let mut n: size = 0
+  while file.read_line_into(buf).unwrap() {
+    let line = buf.view()
+    assert line.len() == 1
+    assert line[0] == 120
+    n += 1
+  }
+  assert n == 100000
+  file.close()
+}
+
+test "caller storage" {
+  let caps = Caps.fake()
+  caps.fs.seed("/data/file", b"x\nx\n")
+  let mut file = caps.fs.read_dir("/data").unwrap().open_read("file").unwrap()
+  let mut buf: List<u8> = []
+  let mut n: size = 0
+  while file.read_line_into(buf).unwrap() {
+    let line = buf.view()
+    assert line[0] == 120
+    n += 1
+  }
+  assert n == 2
+  file.close()
+}

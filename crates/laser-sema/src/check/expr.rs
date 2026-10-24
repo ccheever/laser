@@ -942,6 +942,8 @@ impl Checker<'_> {
                 }
                 self.infer.resolve(&lp.ty)
             } else if unconditional {
+                // @ref LLP 0007#build-8-streaming-input--2026-10-24 — a non-exiting owner-transfer loop has no zero-iteration exit to retain an unclosed aggregate on
+                self.flow = after;
                 self.flow.terminated = true;
                 Ty::Never
             } else {

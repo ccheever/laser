@@ -2444,6 +2444,47 @@ for the gate. Generated Cargo output was temporarily parked under the checker's
 existing `build/` exclusion, then restored; no maintained source was excluded.
 
 
+#### Build 8 review round 2 — reusable input storage
+
+[observed] The reusable copy is `target/build8/reuse-kvstore`; its input loop
+uses `file.read_line_into(buf)` and `buf.view()` rather than
+allocating a `bytes` per line. The whole-file, allocating-line, and reusable-line
+versions were rebuilt with both emitters. All six binaries reproduce all 16
+public fixtures and the benchmark oracle byte for byte (the SHA-256 above).
+No frozen ladder source changed. The input still has 10,265,467 bytes and
+500,511 lines.
+
+[observed] Nine interleaved runs per binary, alternating forward/reverse order,
+stdout discarded, `wait4` CPU and peak RSS (same fallback as the original run):
+
+| Executor / input loop | Median CPU | Median peak RSS | Minimum CPU |
+|---|---:|---:|---:|
+| C whole file | 563.54 ms | 28.55 MiB | 540.86 ms |
+| C allocating lines | 615.99 ms | 19.75 MiB | 570.27 ms |
+| C reusable lines | 570.57 ms | 19.36 MiB | 546.30 ms |
+| Rust whole file | 541.34 ms | 28.97 MiB | 512.08 ms |
+| Rust allocating lines | 604.69 ms | 19.39 MiB | 588.98 ms |
+| Rust reusable lines | 552.36 ms | 18.36 MiB | 496.95 ms |
+
+[inferred] Reusing line storage removes most of the measured allocating-line
+cost: median CPU falls 7.4% on C and 8.7% on Rust versus allocating lines. It is
+1.2%/2.0% above the whole-file medians while peak RSS falls 32.2%/36.6%. These are
+samples on a loaded shared machine (workspace validation also ran); the old
+13.6% result is one historical sample, not a stable estimate of streaming cost.
+The loop/flush-check structure still differs from the whole-file program.
+`target/build8/round2-measure.py`, `round2-measurements.json`, build logs and
+byte-identical outputs preserve the commands and all samples.
+
+[observed] The 100,000-line allocation fixture measures 7 allocations on C and
+22 on Rust, including file/directory setup, with a budget below 128. Rust's
+64 MiB read(64) budget failed on the old runtime (1.736 s versus a 0.376 s span
+copy loop); the repaired `fill_buf`/`consume` path clears the relative budget.
+The reader-edge fixtures reproduce old C's sticky EOF/error assertions and
+short-read/FIFO watchdog failures, then pass under ASan and UBSan after the fd
+reader repair. The guide documents Pilot's per-read trace/heap growth and
+fake-file snapshots; bounded host input storage is a native guarantee.
+
+
 
 ## 11. Panel review and disposition — 2026-10-23
 

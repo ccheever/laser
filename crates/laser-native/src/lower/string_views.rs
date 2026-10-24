@@ -3,7 +3,7 @@ use super::*;
 use std::collections::HashSet;
 
 impl Lower<'_> {
-    fn syntax_root(&self, b: &Body, e: &ast::Expr) -> Option<LocalId> {
+    pub(super) fn syntax_root(&self, b: &Body, e: &ast::Expr) -> Option<LocalId> {
         match &e.kind {
             E::Path(p) => self.local_of(b, p.id).or_else(|| self.local_of(b, e.id)),
             E::Field { base, .. } | E::Index { base, .. } => self.syntax_root(b, base),
@@ -16,8 +16,8 @@ impl Lower<'_> {
             return false;
         }
         match ty {
-            Ty::Str | Ty::Bytes => true,
-            Ty::List(t) | Ty::Option(t) => self.contains_buffer(t, seen),
+            Ty::Str | Ty::Bytes | Ty::List(_) => true,
+            Ty::Option(t) => self.contains_buffer(t, seen),
             Ty::Result(a, b) => self.contains_buffer(a, seen) || self.contains_buffer(b, seen),
             Ty::Tuple(ts) => ts.iter().any(|t| self.contains_buffer(t, seen)),
             Ty::Record(i) | Ty::Object(i) => self.program.records[*i]

@@ -492,13 +492,26 @@ impl Evaluator<'_> {
                     .ok_or_else(|| Trap::type_error("integer conversion destination"))?;
                 values.insert(0, Value::Int { kind, value: 0 });
             }
+            // The output list is the second inout argument; lend its storage just
+            // as for collection receivers so refilling does not trigger a COW copy.
+            let inplace = builtins::in_place(&builtin) || builtin == "read_file.read_line_into";
+            let mutable_index = usize::from(matches!(
+                builtin.as_str(),
+                "json.print" | "json.encode" | "read_file.read_line_into"
+            ));
+            if builtin == "read_file.read_line_into" {
+                shallow = true;
+            }
             if shallow {
-                let place = prepared[0].place.as_ref().expect("shallow receiver place");
+                let place = prepared[mutable_index]
+                    .place
+                    .as_ref()
+                    .expect("shallow receiver place");
                 prior_holes = self.cx.world().heap.holes;
                 match self.cx.world_mut().heap.lend(place) {
-                    Ok(value) => values[0] = value,
+                    Ok(value) => values[mutable_index] = value,
                     Err(_) => {
-                        values[0] = self.cx.world().read(place)?;
+                        values[mutable_index] = self.cx.world().read(place)?;
                         shallow = false;
                     }
                 }
@@ -513,16 +526,22 @@ impl Evaluator<'_> {
             if backing.is_some() {
                 self.take_place();
             }
-            if shallow && (outcome.is_err() || !builtins::in_place(&builtin)) {
-                let receiver = self.take_intrinsic_arg(operand, 0);
-                let place = prepared[0].place.as_ref().expect("shallow receiver place");
+            if shallow && (outcome.is_err() || !inplace) {
+                let receiver = self.take_intrinsic_arg(operand, mutable_index);
+                let place = prepared[mutable_index]
+                    .place
+                    .as_ref()
+                    .expect("shallow receiver place");
                 self.cx.world_mut().heap.give_back(place, receiver)?;
                 // The receiver is back in place, so its hole no longer exists.
                 self.cx.world_mut().heap.holes = prior_holes;
             }
             let value = outcome?;
             if builtins::mutates(&builtin) && builtin != "cursor.take" {
-                let index = usize::from(matches!(builtin.as_str(), "json.print" | "json.encode"));
+                let index = usize::from(matches!(
+                    builtin.as_str(),
+                    "json.print" | "json.encode" | "read_file.read_line_into"
+                ));
                 let place = prepared
                     .get(index)
                     .and_then(|a| a.place.as_ref())
@@ -962,7 +981,7 @@ impl Evaluator<'_> {
         operand: usize,
         backing: Option<Place>,
     ) -> EvalResult {
-        if matches!(name, "bytes.view" | "string.view")
+        if matches!(name, "bytes.view" | "string.view" | "list.view")
             || name.starts_with("slice.")
             || name.starts_with("cursor.")
         {

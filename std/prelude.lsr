@@ -78,6 +78,8 @@ pub enum Ordering { Less, Equal, Greater }
 #[builtin("list")] pub value type List<T>
 
 impl List<T> {
+  /// A read-only view borrowing this list until its last use.
+  #[intrinsic("list.view")] fn view(self) -> []T @self
   #[intrinsic("list.empty")] fn empty() -> List<T>
   #[intrinsic("list.len")] fn len(self) -> size
   #[intrinsic("list.is_empty")] fn is_empty(self) -> bool
@@ -439,6 +441,8 @@ pub enum Uncertainty { Accepted { reason: string } }
   /// Removes only LF, preserves CR and arbitrary bytes. None at EOF; returns a
   /// final unterminated line. Over 1,048,576 bytes: Io, consuming through LF/EOF.
   #[intrinsic("read_file.read_line")] fn read_line(self) -> Result<Option<bytes>, FsError> ! {io, alloc, trap}
+  /// Clear and refill caller storage. False at EOF; empty on error; capacity is reused.
+  #[intrinsic("read_file.read_line_into")] fn read_line_into(inout self, inout buf: List<u8>) -> Result<bool, FsError> ! {io, alloc, trap}
   /// Up to max bytes from the same cursor; empty at EOF (or when max is zero).
   #[intrinsic("read_file.read")] fn read(self, max: size) -> Result<bytes, FsError> ! {io, alloc, trap}
   #[intrinsic("read_file.close")] fn close(own self) ! {io}

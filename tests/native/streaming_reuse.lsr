@@ -1,0 +1,41 @@
+// Native: E_UNSUPPORTED host capabilities in a native test binary
+// Pilot: passed
+fn check_reuse(dir: Dir) {
+  let mut file = dir.open_read("lines").unwrap()
+  let mut buf: List<u8> = [99]
+  assert file.read_line_into(buf).unwrap()
+  assert buf == [97, 13]
+  assert file.read_line_into(buf).unwrap()
+  assert buf.is_empty()
+  assert file.read(2).unwrap() == b"bc"
+  assert file.read_line_into(buf).unwrap()
+  assert buf == [100]
+  assert file.read_line_into(buf).unwrap()
+  assert buf == [0, 255, 13, 90]
+  assert !file.read_line_into(buf).unwrap()
+  assert buf.is_empty()
+  buf.push(42)
+  assert !file.read_line_into(buf).unwrap()
+  assert buf.is_empty()
+  let mut long = dir.open_read("long").unwrap()
+  assert long.read_line_into(buf).unwrap()
+  assert buf.len() == 1048576
+  assert long.read_line_into(buf) == Err(FsError.Io {message: "line exceeds 1048576 bytes"})
+  assert buf.is_empty()
+  assert long.read_line_into(buf).unwrap()
+  assert buf == [97, 102, 116, 101, 114]
+  assert !long.read_line_into(buf).unwrap()
+  assert buf.is_empty()
+  file.close()
+  long.close()
+}
+fn main(caps: Caps) {
+  check_reuse(caps.fs.read_dir("/__stream_root__").unwrap())
+  caps.console.print("reuse\n")
+}
+test "reusable lines" {
+  let caps = Caps.fake()
+  caps.fs.seed("/data/lines", b"a\r\n\nbcd\n\0\xff\rZ")
+  caps.fs.seed("/data/long", "x".repeat(1048576).concat("\n").concat("x".repeat(1048577)).concat("\nafter").bytes())
+  check_reuse(caps.fs.read_dir("/data").unwrap())
+}

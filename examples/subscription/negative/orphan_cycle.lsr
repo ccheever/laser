@@ -2,7 +2,7 @@
 //! expect: ok
 //! note: LLP 0001.002 §8.7; LLP 0007 item 16: the after-drain census reports unreachable cycles as garbage without failing the run.
 //! note: Inspected retention(after-drain): reachable=0, unreachable_cycles=1, three unreachable_cycle_objects (object/local/closure), pending_ops=0, pending_retained=[]; unreachable cycles are informational and run status=ok.
-//! note: P67 adds seven prelude definitions (type, methods, and arguments), shifting Node's internal census type id by seven; counts and cycle edges remain unchanged.
+//! note: P67 plus its reusable-buffer API add ten prelude definitions, shifting Node's internal census type id by ten; counts and cycle edges remain unchanged.
 
 #[id("bd18b6927219")]
 object type Node = {

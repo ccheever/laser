@@ -22,6 +22,11 @@ fn cleanup_exits(dir: Dir) {
 
 fn stream_checks(dir: Dir) {
   cleanup_exits(dir)
+  // P67 normalizes lexical trailing slash/dot components on every executor.
+  using slash = dir.open_read("lines/").unwrap()
+  assert slash.read(1).unwrap() == b"a"
+  using dot = dir.open_read("lines/.").unwrap()
+  assert dot.read(1).unwrap() == b"a"
   using f = dir.open_read("lines").unwrap()
   assert f.read(0).unwrap() == b""
   assert f.read_line().unwrap() == Some(b"a\r")
@@ -92,6 +97,7 @@ test "streaming file input" {
 fn main(caps: Caps) {
   let dir = caps.fs.read_dir("/__stream_root__").unwrap()
   stream_checks(dir)
+  assert dir.read("").err() == Some(FsError.Io {message: "cannot read a directory"})
   refused(dir, "../outside", FsError.Escapes)
   refused(dir, "/absolute", FsError.Escapes)
   refused(dir, "bad\\name", FsError.Escapes)
@@ -99,6 +105,8 @@ fn main(caps: Caps) {
   refused(dir, "missing", FsError.NotFound)
   refused(dir, "lines/child", FsError.NotADirectory)
   refused(dir, "", FsError.Io {message: "cannot read a directory"})
+  refused(dir, "up/data/lines", FsError.Escapes)
+  refused(dir, "fifo", FsError.Io {message: "not a regular file"})
   refused(dir, "escape", FsError.Escapes)
   refused(dir, "escape-dir/secret", FsError.Escapes)
   using link = dir.open_read("link").unwrap()

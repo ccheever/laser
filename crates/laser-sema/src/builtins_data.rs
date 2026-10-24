@@ -50,6 +50,7 @@ pub(crate) fn register_functions(b: &mut Builder<'_>) {
     b.function("Result<T, E>", "err", "", Some(Own), &[], "Option<E>", &[], "result.err");
     b.function("Patch<T>", "is_set", "", Some(Default), &[], "bool", &[], "patch.is_set");
     b.function("Patch<T>", "apply", "", Some(Own), &[("current", Own, "T")], "T", &[], "patch.apply");
+    b.function("List<T>", "view", "", Some(Default), &[], "[]T @self", &[], "list.view");
     b.function("List<T>", "empty", "", None, &[], "List<T>", &[], "list.empty");
     b.function("List<T>", "len", "", Some(Default), &[], "size", &[], "list.len");
     b.function("List<T>", "is_empty", "", Some(Default), &[], "bool", &[], "list.is_empty");
@@ -166,6 +167,7 @@ pub(crate) fn register_functions(b: &mut Builder<'_>) {
     b.function("Dir", "read", "", Some(Default), &[("name", Default, "string")], "Result<bytes, FsError>", &[Io, Alloc], "dir.read");
     b.function("Dir", "open_read", "", Some(Default), &[("name", Default, "string")], "Result<ReadFile, FsError>", &[Io, Alloc], "dir.open_read");
     b.function("ReadFile", "read_line", "", Some(Default), &[], "Result<Option<bytes>, FsError>", &[Io, Alloc, Trap], "read_file.read_line");
+    b.function("ReadFile", "read_line_into", "", Some(Inout), &[("buf", Inout, "List<u8>")], "Result<bool, FsError>", &[Io, Alloc, Trap], "read_file.read_line_into");
     b.function("ReadFile", "read", "", Some(Default), &[("max", Default, "size")], "Result<bytes, FsError>", &[Io, Alloc, Trap], "read_file.read");
     b.function("ReadFile", "close", "", Some(Own), &[], "()", &[Io], "read_file.close");
     b.function("Dir", "write", "", Some(Default), &[("name", Default, "string"), ("data", Default, "bytes")], "Result<(), FsError>", &[Io], "dir.write");

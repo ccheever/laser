@@ -10,7 +10,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-fn error(tag: usize) -> Value {
+pub(super) fn error(tag: usize) -> Value {
     Value::Enum {
         def: FS_ERROR,
         variant: tag,
@@ -94,27 +94,22 @@ pub(super) fn invoke(
             return Ok(Value::Unit);
         }
         let result = if host {
-            // A root must be explicit; never silently resolve it against process cwd.
-            if !Path::new(path).is_absolute() {
-                Err(error(3))
-            } else {
-                std::fs::canonicalize(path).map_err(io_error).and_then(|p| {
-                    if p.is_dir() {
-                        Ok(p.to_string_lossy().into_owned())
-                    } else {
-                        Err(error(4))
-                    }
-                })
-            }
+            super::host_read::read_dir(path).map(|dir| {
+                (
+                    dir.path.to_string_lossy().into_owned(),
+                    Some(std::sync::Arc::new(dir)),
+                )
+            })
         } else {
             absolute_fake(path).and_then(|p| match world.caps[cap.set].files.get(&p) {
-                Some(None) => Ok(p),
+                Some(None) => Ok((p, None)),
                 Some(Some(_)) => Err(error(4)),
                 None => Err(error(0)),
             })
         };
         return Ok(match result {
-            Ok(path) => Value::ok(Value::Dir {
+            Ok((path, host)) => Value::ok(Value::Dir {
+                host,
                 cap,
                 path,
                 write: method == "write_dir",
@@ -122,7 +117,13 @@ pub(super) fn invoke(
             Err(e) => Value::err(e),
         });
     }
-    let Value::Dir { cap, path, write } = arg(args, 0)? else {
+    let Value::Dir {
+        cap,
+        path,
+        write,
+        host: pinned,
+    } = arg(args, 0)?
+    else {
         return Err(Trap::type_error("Dir"));
     };
     let (cap, path, write) = (*cap, path.clone(), *write);
@@ -132,6 +133,7 @@ pub(super) fn invoke(
             cap,
             path,
             write: false,
+            host: pinned.clone(),
         });
     }
     if matches!(method, "write" | "create" | "remove") && !write {
@@ -148,7 +150,39 @@ pub(super) fn invoke(
     };
     let target = join(&path, &relative);
     let result = if world.caps[cap.set].host_epoch.is_some() {
-        host(world, task, cap, &path, &target, write, method, args)
+        if matches!(method, "read" | "open_read" | "sub") {
+            let dir = pinned
+                .as_ref()
+                .ok_or_else(|| Trap::type_error("pinned Dir"))?;
+            let result = if method == "read" {
+                super::host_read::read(dir, name).map(|bytes| Value::Bytes(bytes.into()))
+            } else if method == "sub" {
+                super::host_read::resolve_at(dir, name).and_then(|(file, path)| {
+                    if !file.metadata().map_err(io_error)?.is_dir() {
+                        return Err(error(4));
+                    }
+                    let pinned = super::host_read::Dir {
+                        root: std::sync::Arc::new(file),
+                        path: path.clone(),
+                    };
+                    Ok(Value::Dir {
+                        cap,
+                        path: path.to_string_lossy().into_owned(),
+                        write,
+                        host: Some(std::sync::Arc::new(pinned)),
+                    })
+                })
+            } else {
+                super::host_read::resolve(dir, name)
+                    .and_then(super::host_read::regular)
+                    .map(|file| super::read_file::open(world, task, cap, file))
+            };
+            return Ok(match result {
+                Ok(v) => Value::ok(v),
+                Err(e) => Value::err(e),
+            });
+        }
+        host(world, &path, &target, method, args)
     } else {
         fake(world, task, cap, &path, &target, write, method, args)
     }?;
@@ -157,7 +191,14 @@ pub(super) fn invoke(
         Err(e) => Value::err(e),
     })
 }
-fn directory_error() -> Value {
+pub(super) fn message_error(message: &str) -> Value {
+    Value::Enum {
+        def: FS_ERROR,
+        variant: 5,
+        payload: vec![Value::string(message)],
+    }
+}
+pub(super) fn directory_error() -> Value {
     Value::Enum {
         def: FS_ERROR,
         variant: 5,
@@ -263,6 +304,7 @@ fn fake(
         "sub" => match files.get(target) {
             Some(None) => Ok(Value::Dir {
                 cap,
+                host: None,
                 path: target.into(),
                 write,
             }),
@@ -289,11 +331,8 @@ fn anchored(base: &Path, target: &Path) -> Result<PathBuf, Value> {
 }
 fn host(
     world: &mut World,
-    task: TaskId,
-    cap: CapRef,
     base: &str,
     target: &str,
-    write: bool,
     method: &str,
     args: &[Value],
 ) -> RuntimeResult<Result<Value, Value>> {
@@ -302,17 +341,6 @@ fn host(
         Err(e) => return Ok(Err(e)),
     };
     Ok(match method {
-        "open_read" => std::fs::File::open(target)
-            .map_err(io_error)
-            .and_then(|file| {
-                if file.metadata().map_err(io_error)?.is_dir() {
-                    return Err(directory_error());
-                }
-                Ok(super::read_file::open(world, task, cap, file))
-            }),
-        "read" => std::fs::read(target)
-            .map(|b| Value::Bytes(b.into()))
-            .map_err(io_error),
         "write" => std::fs::write(target, arg(args, 2)?.as_bytes()?)
             .map(|_| Value::Unit)
             .map_err(io_error),
@@ -355,17 +383,6 @@ fn host(
                 )
             })
             .map_err(io_error),
-        "sub" => {
-            if target.is_dir() {
-                Ok(Value::Dir {
-                    cap,
-                    path: target.to_string_lossy().into_owned(),
-                    write,
-                })
-            } else {
-                Err(error(if target.exists() { 4 } else { 0 }))
-            }
-        }
         _ => return Err(Trap::unsupported(method)),
     })
 }
@@ -461,5 +478,145 @@ mod tests {
                     .is_err()
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod streaming_tests {
+    use super::*;
+    fn ok(value: Value) -> Value {
+        let Value::Enum {
+            variant: 0,
+            mut payload,
+            ..
+        } = value
+        else {
+            panic!("{value:?}")
+        };
+        payload.remove(0)
+    }
+    #[test]
+    fn streaming_pins_root_and_rejects_leave_then_reenter() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../target")
+            .join(format!("pilot-pinned-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("inside/sub")).unwrap();
+        std::fs::create_dir_all(root.join("secret")).unwrap();
+        std::fs::write(root.join("inside/file"), b"allowed").unwrap();
+        std::fs::write(root.join("secret/file"), b"secret").unwrap();
+        std::os::unix::fs::symlink("..", root.join("inside/up")).unwrap();
+        let mut world = World::default();
+        world.fresh_caps(true);
+        let cap = Value::Cap(CapRef {
+            set: 0,
+            kind: CapKind::Fs,
+        });
+        let dir = ok(invoke(
+            &mut world,
+            0,
+            "fs.read_dir",
+            &[cap, Value::string(root.join("inside").to_str().unwrap())],
+        )
+        .unwrap());
+        for method in ["dir.read", "dir.open_read"] {
+            assert_eq!(
+                invoke(
+                    &mut world,
+                    0,
+                    method,
+                    &[dir.clone(), Value::string("up/inside/file")]
+                )
+                .unwrap(),
+                Value::err(error(3))
+            );
+        }
+        std::fs::rename(root.join("inside"), root.join("pinned")).unwrap();
+        std::os::unix::fs::symlink(
+            root.join("secret").canonicalize().unwrap(),
+            root.join("inside"),
+        )
+        .unwrap();
+        assert_eq!(
+            invoke(
+                &mut world,
+                0,
+                "dir.read",
+                &[dir.clone(), Value::string("file")]
+            )
+            .unwrap(),
+            Value::ok(Value::Bytes(b"allowed".to_vec().into()))
+        );
+        let file = ok(invoke(
+            &mut world,
+            0,
+            "dir.open_read",
+            &[dir, Value::string("file")],
+        )
+        .unwrap());
+        assert_eq!(
+            super::super::read_file::invoke(
+                &mut world,
+                0,
+                "read_file.read",
+                &mut [file, Value::size(100)]
+            )
+            .unwrap(),
+            Value::ok(Value::Bytes(b"allowed".to_vec().into()))
+        );
+        std::fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn host_observes_append_after_eof() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../target")
+            .join(format!("pilot-append-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.join("file"), b"one").unwrap();
+        let mut world = World::default();
+        world.fresh_caps(true);
+        let cap = Value::Cap(CapRef {
+            set: 0,
+            kind: CapKind::Fs,
+        });
+        let dir = ok(invoke(
+            &mut world,
+            0,
+            "fs.read_dir",
+            &[cap, Value::string(root.to_str().unwrap())],
+        )
+        .unwrap());
+        let file = ok(invoke(
+            &mut world,
+            0,
+            "dir.open_read",
+            &[dir, Value::string("file")],
+        )
+        .unwrap());
+        let line = |world: &mut World| {
+            super::super::read_file::invoke(world, 0, "read_file.read_line", &mut [file.clone()])
+                .unwrap()
+        };
+        assert_eq!(
+            line(&mut world),
+            Value::ok(Value::some(Value::Bytes(b"one".to_vec().into())))
+        );
+        assert_eq!(line(&mut world), Value::ok(Value::none()));
+        use std::io::Write;
+        std::fs::OpenOptions::new()
+            .append(true)
+            .open(root.join("file"))
+            .unwrap()
+            .write_all(b"\ntwo\n")
+            .unwrap();
+        assert_eq!(
+            line(&mut world),
+            Value::ok(Value::some(Value::Bytes(vec![].into())))
+        );
+        assert_eq!(
+            line(&mut world),
+            Value::ok(Value::some(Value::Bytes(b"two".to_vec().into())))
+        );
+        std::fs::remove_dir_all(root).unwrap();
     }
 }

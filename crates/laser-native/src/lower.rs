@@ -212,6 +212,7 @@ struct Body {
     ret: Option<Ty>,
     buffer_view_roots: BTreeSet<LocalId>,
     view_backings: HashMap<LocalId, BTreeSet<LocalId>>,
+    live_views: BTreeSet<LocalId>,
     scoped_temps: BTreeSet<LocalId>,
 }
 
@@ -467,6 +468,7 @@ impl<'t> Lower<'t> {
                 local_depths: body.local_depths,
                 depth: body.depth,
                 view_backings: body.view_backings,
+                live_views: body.live_views,
                 scoped_temps: body.scoped_temps,
                 ret: Some(function.ret.clone()),
             };
@@ -692,6 +694,7 @@ impl<'t> Lower<'t> {
     }
 
     fn block(&mut self, b: &mut Body, block: &ast::Block) -> R<ir::Block> {
+        let outer_views = b.live_views.clone();
         b.depth += 1;
         let mut stmts = vec![];
         let mut tail = None;
@@ -710,6 +713,9 @@ impl<'t> Lower<'t> {
                     };
                     let pat = self.pattern(b, pat, &value.ty.clone(), Hold::Owned)?;
                     if let Pat::Bind(local) = &pat {
+                        if matches!(value.ty, Ty::View(_)) {
+                            b.live_views.insert(*local);
+                        }
                         b.view_backings.insert(*local, backings);
                     }
                     stmts.push(ir::Stmt::Let(pat, value));
@@ -797,7 +803,15 @@ impl<'t> Lower<'t> {
                 StmtKind::Assert { cond, .. } => stmts.push(ir::Stmt::Assert(self.expr(b, cond)?)),
                 _ => return refuse(stmt.span, "this statement"),
             }
+            for (def, end) in &self.tables.view_binding_last_uses {
+                if *end == stmt.id {
+                    if let Some(local) = b.by_def.get(def) {
+                        b.live_views.remove(local);
+                    }
+                }
+            }
         }
+        b.live_views.retain(|local| outer_views.contains(local));
         b.depth -= 1;
         Ok(ir::Block { stmts, tail })
     }

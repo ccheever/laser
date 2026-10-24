@@ -1,0 +1,13 @@
+//! mode: test
+//! expect: trap E_ACCESS_CONFLICT
+//! note: Refilling conflicts with a caller-buffer view that is still live.
+test "live view prevents refill" {
+  let caps = Caps.fake()
+  caps.fs.seed("/data/file", b"x\n")
+  let mut file = caps.fs.read_dir("/data").unwrap().open_read("file").unwrap()
+  let mut buf: List<u8> = [42]
+  let view = buf.view()
+  let _ = file.read_line_into(buf)
+  assert view[0] == 42
+  file.close()
+}

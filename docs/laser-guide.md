@@ -173,11 +173,15 @@ takes it as a parameter and lists `io` in its effect row.
 `caps.fs.read_dir(absolute_path)` returns a `Result<Dir, FsError>`.
 `dir.read(name)` reads an entire file into `bytes`. Names are relative to the
 handle: upward escapes, absolute names, NULs, and backslashes are refused.
-Native resolution uses the same pinned descriptor walk for whole-file and
-streaming reads, including contained symlinks; it never reopens a checked path.
+Pilot and native resolution use a pinned descriptor walk for whole-file and
+streaming reads, including contained symlinks; they never reopen a checked path.
+An escape is refused as soon as a resolved component leaves the handle.
+Names normalize empty and dot components: `a/` and `a/.` mean `a`.
 
 For large input, `dir.open_read(name) -> Result<ReadFile, FsError>` opens a
-buffered binary input resource. Bind it with `using`, explicitly `close()` it,
+buffered binary input resource for a regular file. FIFOs and devices return
+`FsError.Io {message: "not a regular file"}` without waiting for a writer.
+Bind it with `using`, explicitly `close()` it,
 or transfer it to an `own` parameter. `using` closes on normal scope exit,
 return, break, continue, and `?` propagation. A straight-line use after close
 is `E_USE_AFTER_MOVE`; dynamically repeated use traps with that code.
@@ -187,14 +191,34 @@ is `E_USE_AFTER_MOVE`; dynamically repeated use traps with that code.
   EOF returns `None`, including after a final line without LF.
 - A line may contain at most **1,048,576 bytes**, excluding LF. A longer line
   returns `FsError.Io {message: "line exceeds 1048576 bytes"}` and consumes
-  through the next LF or EOF; the next call can continue. Storage stays bounded.
+  through the next LF or EOF; the next call can continue. Native input storage
+  stays bounded by the line limit and buffer.
+- `file.read_line_into(inout buf: List<u8>) -> Result<bool, FsError>` requires
+  a mutable file binding and mutable buffer. It clears and refills the buffer,
+  reusing its capacity; `true` includes empty lines, `false` means EOF. The same
+  line limit and overflow recovery apply. EOF and errors leave the buffer empty.
+  Take an ordinary view (`let line = buf.view()`) to process it before
+  the next refill; a live view prevents refilling its buffer.
 - `file.read(max: size) -> Result<bytes, FsError>` returns up to `max` bytes
   from the same cursor. Empty means EOF or `max == 0`; do not assume a full read.
 
 Opening requires `{io, alloc}`; reading requires `{io, alloc, trap}`; closing
 requires `{io}`. Pilot supports host files and `Caps.fake().fs.seed(...)`.
-Both native emitters support host streams in standalone programs; native tests
-continue to refuse fake/host authority. No executor preloads a host stream.
+Fake opens snapshot seeded bytes into an independent cursor: later `seed`,
+`write`, or `remove` calls do not change an already open fake reader. Host readers
+observe later writes at their descriptor cursor, including append after EOF;
+bytes already buffered retain their earlier contents. Use host fixtures to test
+concurrent writers.
+
+Pilot retains one trace effect per read call and retains interpreter heap
+allocation records. Its memory grows with calls/lines (and captured console
+output); `laser run` is not a bounded-memory executor for large logs. The native
+emitters provide the bounded input storage described here. `read_line_into`
+removes fresh per-line output allocation on native; it also reuses Pilot's list
+storage, without bounding Pilot's trace or heap history.
+
+Both native emitters support regular host files in standalone programs;
+native tests continue to refuse fake/host authority. No executor preloads a host stream.
 
 ```laser
 fn process_log(caps: Caps, root: string, name: string) ! {io, alloc, trap} {
@@ -205,9 +229,22 @@ fn process_log(caps: Caps, root: string, name: string) ! {io, alloc, trap} {
       Some(line) => line,
       None => break,
     }
-    // Process this line before requesting the next; only this line is resident.
+    // Native input storage holds this line and the reader buffer.
     caps.console.print(line.len().to_string().concat(" bytes\n"))
   }
+}
+```
+
+For reusable storage, use a mutable owner and close it after the loop:
+
+```laser
+fn count_lines(dir: Dir) -> size ! {io, alloc, trap} {
+  let mut file = dir.open_read("input").unwrap()
+  let mut buf: List<u8> = []
+  let mut count: size = 0
+  while file.read_line_into(buf).unwrap() { count += 1 }
+  file.close()
+  count
 }
 ```
 
