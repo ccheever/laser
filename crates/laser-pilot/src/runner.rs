@@ -21,6 +21,7 @@ pub struct RunReport {
 #[derive(Clone, Debug)]
 pub struct TestReport {
     pub name: String,
+    pub def: Option<laser_sema::DefId>,
     pub status: String,
     pub message: Option<String>,
     pub span: Option<Span>,
@@ -181,6 +182,7 @@ pub fn run_tests_with_ghost(
         }
         reports.push(TestReport {
             name: name.clone(),
+            def: Some(def),
             status: status.into(),
             message,
             span,

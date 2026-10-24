@@ -1,0 +1,11 @@
+// Native: E_UNSUPPORTED view backing copied for a later argument
+// Pilot: passed
+value type Text = { text: string }
+impl Text {
+  fn head(self, n: size) -> []u8 @self { self.text.view() }
+}
+test "view through copied receiver" {
+  let s = Text { text: "a".concat("bcdefghij") }
+  let v = s.head(s.text.byte_len())
+  assert v[0] == 97 as u8
+}

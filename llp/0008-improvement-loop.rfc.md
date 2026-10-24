@@ -1776,6 +1776,169 @@ and ordering around loans, the places where a hand-written interpreter and
 a small-step model most easily disagree, which is the argument for the
 tester in the first place.
 
+### D1 implemented — 2026-10-23, assignment validates its target first (P59)
+
+[observed] **Scope.** The lane (`lane-d1`, Sol at xhigh; three rounds, the
+first 40 minutes and 7.7 M input tokens of which 7.5 M cached, 33 K output)
+implemented the retrospective 2 decision in Pilot and both native emitters:
+base and index evaluated once in written order, the indexed place validated
+and reserved, then the right-hand side, then the store; `inout` places
+validated at their argument position as before; compound assignment reads
+the place first. Six conformance fixtures from the panel's list, a native
+lockstep fixture (fourteen tests after round 2), LLP 0007 P59 with Fable's
+dissent, `semantics/DIVERGENCES.md` D1 marked decided. The corpus's one
+divergence became equal: 27 embedded, 151 refused, 25 equal packages, 0
+divergent, 2 frame-budget unknowns.
+
+[observed] **Review**, three families on round 1 (Grok answered this Pilot
+diff within its cap), then Fable on rounds 2 and 3. Agreed by all three: the
+new validation trap carried no source span (the `?` operator returned from
+the statement evaluator before its span fallback). Grok claimed three native
+divergences (a moved leaf, a moved base, effects spilled from a call on the
+right-hand side before the probe); the lane ran each on Pilot, C and Rust
+and all three already agreed, so they became lockstep fixtures rather than
+fixes. Fable's round 2 found the same `?` bypass live at four more sites
+(the write-reservation check in the same arm, compound arithmetic traps,
+view bindings, place arguments to calls); round 3 made the fallback
+structural, so every statement trap passes through it, and seven existing
+goldens narrowed their span from the statement or call to the faulting
+expression (`forms/record_update`, `read/alias_write`,
+`read/listener_write`, `semantics/bounds`, `views/result_alias_write`,
+`views/result_return_delivery`, `evaluation/inout_before_value`), which is
+the convention the other goldens already followed. All example records are
+unchanged.
+
+[inferred] **What this is.** The first language decision the loop took
+through the panel and landed the same evening, with the dissent on record
+and the fixtures making the other order a one-line change if ccheever
+reverses it. The span defect it surfaced was pre-existing and general; the
+differential tester did not find it (spans are not compared), the reviewers
+did.
+
+### Bounded lane: string views and substrings — 2026-10-23 (P58)
+
+[observed] **Scope.** From the rung 1 recount (CLASSIFICATION.md §3.1): make
+`bytes` and `[]u8` iterable, add `string.view`, `strip_prefix`,
+`strip_suffix` and `slice`, and rewrite the three counted symptom sites to
+the direct form. The lane (`lane-string-views`, Sol at xhigh; three rounds,
+the first 32 minutes and 9.5 M input tokens of which 9.4 M cached, 43 K
+output) did so across the checker, Pilot and both native emitters, with
+lockstep and conformance fixtures, a corpus case the model refuses for now,
+the guide, and LLP 0007 P58. The native decision: strings may hold inline
+storage (P51), so C materializes a string's storage to the heap through its
+place before lending a view; Rust borrows the bytes.
+
+[observed] **Review**, two families, three rounds, which is where this lane
+earned its cost. Sol's round 1 found two use-after-free holes in the
+emitted C (substrings aliasing their source; loop-carried views escaping the
+write guard) and a rustc rejection on list growth; a fresh Fable reviewer
+found two more (a view outliving a moved owner; a view returned through a
+copied argument pointing into a statement temporary) and showed the ASan
+regression never exercised inline storage. Round 2 fixed all six; Fable's
+re-review found four more (a view assigned to an outer binding outliving a
+block- or loop-scoped owner; `bytes` roots outside the tracking that
+protected strings; a view-returning function with two reference parameters
+producing a rustc lifetime error; a lent literal over-refused). Round 3
+fixed those: scope depths per local, strings and bytes tracked together,
+`@origin` carried into the IR so Rust gets explicit lifetimes, literals
+exempted. Every unsafe shape is now a named `E_UNSUPPORTED` refusal before
+either system compiler runs (19 C fixture files under ASan and UBSan), and
+the three reference programs are unchanged in behavior on Pilot and both
+emitters. Grok produced nothing in its cap.
+
+[inferred] **What this is.** A library addition that was bounded in the
+language and not in the compiler: views are the one place Laser's value
+semantics meet raw storage, and each round found another path by which the
+native lowering let storage move under one. The expressiveness count moves
+(K:39, B:34, S:327-330 are cured when the recount is rerun) at the cost of a
+native refusal surface that is now explicit. The review pattern (Sol finds
+the first layer, Fable the second, three rounds to converge) is the
+argument for keeping two families on native diffs regardless of size.
+
+### Build 4 — 2026-10-23, the residual measured two ways
+
+[observed] **Two-phase measurement** (retrospective 2, Grok's proposal),
+orchestrator, same minute, toolchain main 7f0848a, C emitter, three runs
+each, `ladder/04-parser/bench/phases/` holds the patches and table:
+
+| Phase | Incumbent (`exprdump`, retains an AST) | Laser arm, native C |
+|---|---|---|
+| parse to retained AST | 145 ms, 44 MB | 185 ms, 50 MB |
+| + intermediate `Value` tree | (none; it streams from the AST) | 355 ms, 191 MB |
+| full dump | 430 ms, 99 MB | 500 ms, 208 MB |
+
+The retained-value phase is within **1.3× on CPU and 1.13× on memory** of
+the incumbent's retained AST. The intermediate value tree costs about 170 ms
+and 140 MB; serializing it costs about 150 ms more. Under the rule Grok
+proposed (retained-value phase within about 1.5×), the runtime residual is a
+serialization library and program-shape question, not value representation,
+and §9.6's third line reads CONTINUE on it for this rung. The fresh Rust
+arm (170 ms, 65 MB) streams and retains nothing comparable, which is why
+the matched change task below asks both authors for the stream.
+
+[observed] **T4, the matched performance change task** (retrospective 2,
+Fable's proposal). One request to both arms, fresh `claude-opus-5-5` authors
+at high effort in sandboxes holding only the program, the benchmark and
+golden, and (Laser) the toolchain, guide, prelude and examples: bring CPU to
+at most 120 ms and peak RSS to at most 50 MB on the 900 KB input with output
+byte-identical, keep every test, keep a friction-tagged diary, report
+resident bytes per node. Request and both results archived under
+`ladder/04-parser/changes/{laser,rust}-T4/` with code this time.
+
+| T4 | Laser arm (native C) | Rust arm | Ratio |
+|---|---|---|---|
+| author wall | 139 min | 28 min | 5.0× |
+| author cost / output tokens | $17.87 / 261 K | $3.14 / 3.4 K as the CLI reports | 5.7× |
+| CPU (orchestrator, median of 5, load about 300) | 120 ms (was 500) | 70 ms (was 170) | 1.7× |
+| peak RSS | 25 MB (was 208) | 17.6 MB (was 65) | 1.4× |
+| resident bytes per AST node | 147 | 102 | 1.4× |
+| output identical / tests | yes / 46 | yes / 72 | |
+| frictions: language / prior clash / tooling | 7 / 2 / 7 | 4 / 0 / 3 | |
+
+Both authors reached the stream. The Rust author moved to an arena AST with
+`u32` child ids and source ranges, a compact token, and a hand-written
+writer into a 64 KB buffered `Vec<u8>`, in seven turns. The Laser author
+rewrote the lexer to scan bytes in place into struct-of-arrays tokens with
+an intern table, the parser to parallel lists at 25 bytes per node, and the
+output to string fragments joined and printed in chunks; it then spent most
+of its session on allocation: `List<u8>.push` at 6 ns per byte against 1.2
+in plain C, `extend` of a literal at 80 ns, a cached heap string's clone at
+37 ns, so it generated an 820 KB `tables.lsr` of static literals with the
+column numbers baked in to make most fragments free to copy. Its language
+tags were six native-lowering gaps (`bytes.get`, `list.clear`,
+`list.reverse`, `const` items, assignment through an object handle whose
+right-hand side mentions it, a print-only helper needing `! {alloc}` because
+iterating strings allocates) and one typing rule (an untyped literal in one
+branch of an `if` defaulting to `i53`); its prior-clash tag that matters is
+that `out = out.concat(x)` on an `inout` string copies the whole receiver
+(P53's append path does not fire for parameters), which is where the table
+generation came from. All eight are filed as issues; six are bounded build
+candidates.
+
+[inferred] **Reading the third line of §9.6.** After one matched performance
+task the runtime residual is 1.7× CPU and 1.4× memory against the fresh
+Rust arm, from 2.8× and 3.2× before it, with construction and maintenance
+at parity and the authoring cost of the performance task itself at 5×.
+Under Fable's three outcomes: the Laser author found the stream without a
+language tag on the shape itself (bounded), but tagged the allocation and
+append path as the obstacle and worked around it with generated literals
+(directional in Fable's sense: the missing feature is named, an in-place
+growable byte buffer whose append is a few nanoseconds natively, and the
+compiler gaps that made the author avoid the direct forms). Under Grok's
+rule, the retained-value phase was already within 1.5×. Under Astra's
+budget, the stream variant reached the CPU budget on a quiet machine and
+missed memory by 2×. The verdict this reading supports is CONTINUE with one
+named build: the append path (StrAppend for parameters and fields, a byte
+builder, `List<u8>.push` at C speed) and the six native lowering gaps, then
+re-measure T4's program without its generated tables. The 5× authoring cost
+of a performance task is the number to watch: it is familiarity and tooling
+in the diary's own tags (7 of 16 tooling), but a 139-minute session against
+28 is the first authoring ratio outside the band since rung 2.
+
+[inferred] **What this is.** The first reading of §9.6's third line, and
+the first time the loop measured what a residual *is* rather than how big it
+is. Astra's controlled variant (replace only the serialization, parser and resolver fixed) was not run separately: the T4 authors changed the whole program, which answers the expressibility question Fable asked and leaves Astra's narrower attribution to the append-path build, whose re-measurement of T4's program without generated tables is the controlled comparison.
+
 ## 11. Panel review and disposition — 2026-10-23
 
 [observed] The first draft went to the panel the day it was written. Astra

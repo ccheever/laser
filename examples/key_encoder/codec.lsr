@@ -25,7 +25,9 @@ pub fn encode(values: []Value, inout out: List<u8>) ! {alloc, trap} {
       },
       Value.Int(n) => {
         out.push(2)
-        for i in 0..8 invariant i >= 0 && i < 8 decreases 8 - i {
+        let start = out.len()
+        let mut i: size = 0
+        while i < 8 invariant out.len() == start + i decreases 8 - i {
           let shift = ((7 - i) * 8) as i64
           let byte = n >> shift & 255
           out.push(if i == 0 {
@@ -33,11 +35,12 @@ pub fn encode(values: []Value, inout out: List<u8>) ! {alloc, trap} {
           } else {
             byte
           } as u8)
+          i += 1
         }
       },
       Value.String(s) => {
         out.push(3)
-        for byte in s.bytes().to_list() {
+        for byte in s.view() {
           out.push(byte)
           if byte == 0 {
             out.push(255)
@@ -78,9 +81,11 @@ pub fn decode(input: []u8) -> Option<List<Value>> ! {alloc, trap} {
           high
         }
         offset += 1
-        for i in 0..7 invariant i >= 0 && i < 7 invariant offset <= input.len() decreases 7 - i {
+        let mut i: size = 0
+        while i < 7 invariant offset + (7 - i) <= input.len() decreases 7 - i {
           n = n * 256 + input[offset] as i64
           offset += 1
+          i += 1
         }
         values.push(Value.Int(n))
       },

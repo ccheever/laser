@@ -1,0 +1,4 @@
+// Pilot: trap E_UNWRAP_ERR
+test "invalid string slice unwrap uses the existing result trap" {
+  let _ = "é".slice(1, 2).unwrap()
+}

@@ -161,7 +161,7 @@ impl Lower<'_> {
     pub(super) fn read_place(&self, b: &Body, place: Place, e: &ast::Expr) -> R<Expr> {
         self.stable_receiver(b, &place, e.span)?;
         let conflict = self.conflict(b, &place, false, e.span)?;
-        Ok(conflicted(conflict, self.read(b, place, e.id)))
+        Ok(conflicted(conflict, self.read(b, place, e)?))
     }
 
     /// Whether an access to `place` meets a place an earlier argument of an

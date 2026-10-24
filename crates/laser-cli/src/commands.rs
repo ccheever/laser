@@ -358,11 +358,14 @@ fn test_program(
                 failed += 1;
             }
             let mut r = record("test", &c.inputs.revision);
-            if c.files.iter().flat_map(|f| &f.items).any(|i| matches!(&i.kind, laser_syntax::ast::ItemKind::Test(t) if t.is_property && t.name == report.name)) {
+            if report
+                .def
+                .is_some_and(|d| c.tables.as_ref().unwrap().properties.contains(&d))
+            {
                 r.set("property", true);
                 r.set("evidence", "asserted");
             }
-            if let Some(claims) = crate::test_support::claims(&c, &report.name) {
+            if let Some(claims) = crate::test_support::claims(&c, report.def) {
                 r.set("claims", claims);
             }
             r.set("name", report.name);

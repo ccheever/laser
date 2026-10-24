@@ -128,6 +128,7 @@ impl Evaluator<'_> {
         let size = match &value {
             Value::List(xs) => xs.len(),
             Value::Bytes(xs) => xs.len(),
+            Value::Str(s) => s.len(),
             _ => return Err(Trap::type_error("list or bytes backing").into()),
         };
         if start > size || len > size - start {
@@ -136,7 +137,7 @@ impl Evaluator<'_> {
         // @ref LLP 0001.002#83-borrows-are-second-class-the-one-rule — disjoint ranges coexist, replacing their backing still overlaps
         place.range = Some(start..start + len);
         self.cx.world().read(&place)?;
-        let immutable = matches!(value, Value::Bytes(_));
+        let immutable = matches!(value, Value::Bytes(_) | Value::Str(_));
         if immutable {
             // Immutable payloads can live in replaceable fields. Retain the
             // payload's Arc, not the mutable slot that happened to contain it.
@@ -174,6 +175,11 @@ impl Evaluator<'_> {
             return Ok(value.clone());
         };
         match self.cx.world().read(place)? {
+            Value::Str(s) => s
+                .as_bytes()
+                .get(*start..start + len)
+                .map(|xs| Value::Bytes(xs.into()))
+                .ok_or_else(|| Trap::new("E_INDEX_OUT_OF_RANGE", "view backing range")),
             Value::Bytes(xs) => xs
                 .get(*start..start + len)
                 .map(|xs| Value::Bytes(xs.into()))
@@ -194,6 +200,7 @@ impl Evaluator<'_> {
         self.cx.world().heap.with_initialized(place, |backing| {
             let size = match backing {
                 Value::Bytes(xs) => xs.len(),
+                Value::Str(s) => s.len(),
                 Value::List(xs) => xs.len(),
                 _ => return Err(Trap::type_error("view backing")),
             };

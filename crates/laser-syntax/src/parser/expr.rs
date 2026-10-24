@@ -7,11 +7,11 @@ impl Parser<'_> {
         loop {
             self.newlines();
             let start = self.span();
-            if self.eat_kw("invariant") {
+            if self.eat_contextual("invariant") {
                 let mut clause = self.expression(false)?;
                 clause.span = self.end_span(start);
                 spec.invariants.push(clause);
-            } else if self.eat_kw("decreases") {
+            } else if self.eat_contextual("decreases") {
                 if spec.decreases.is_some() {
                     return self.expected("only one decreases clause per loop");
                 }
@@ -717,7 +717,12 @@ impl Parser<'_> {
     }
     fn statement(&mut self) -> Parsed<Stmt> {
         let start = self.span();
-        let kind = if self.eat_kw("ghost") {
+        let kind = if self.contextual("ghost")
+            && matches!(
+                self.tokens.get(self.pos + 1).map(|t| &t.kind),
+                Some(TokenKind::Keyword("let"))
+            ) {
+            self.bump();
             self.expect_kw("let")?;
             let mut binding = self.let_binding(false)?;
             if let StmtKind::Let { ghost, .. } = &mut binding {

@@ -50,6 +50,7 @@ pub(crate) struct Loop {
     pub destination: DefId,
     pub values: Vec<NodeId>,
     pub exits: Vec<Flow>,
+    pub clause_reads: Vec<(DefId, Vec<String>, Span)>,
 }
 pub(crate) struct Checker<'a> {
     #[cfg(test)]
@@ -60,6 +61,7 @@ pub(crate) struct Checker<'a> {
     pub contract_entry_scopes: Option<Vec<HashMap<String, DefId>>>,
     pub postcondition_reads: HashMap<DefId, Vec<(DefId, Vec<String>, Span)>>,
     pub contract_exits: HashMap<DefId, Vec<Flow>>,
+    pub loop_clause_reads: Option<Vec<(DefId, Vec<String>, Span)>>,
     pub update_borrows: Vec<(DefId, Vec<String>)>,
     pub pending_trait_bounds: Vec<(Option<DefId>, Ty, String, Span)>,
     pub pending_instances: Vec<(NodeId, Ty, Span, bool)>,
@@ -168,6 +170,7 @@ impl<'a> Checker<'a> {
             contract_entry_scopes: None,
             postcondition_reads: HashMap::new(),
             contract_exits: HashMap::new(),
+            loop_clause_reads: None,
             update_borrows: vec![],
             pending_trait_bounds: vec![],
             pending_instances: vec![],

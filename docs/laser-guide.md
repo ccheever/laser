@@ -83,18 +83,37 @@ trap with a code.
   slice parameter type; a `List<T>` argument converts to it.
 - `bytes` is an immutable byte string; `b"..."` is a literal.
   `s.bytes()` gives a string's bytes; `.to_list()` turns bytes into a
-  `List<u8>`; `bytes.from_list(xs)` goes back.
-- `string.from_utf8(b)` returns `Result<string, _>`; it is the only way to
-  build a string from bytes, and it validates.
+  `List<u8>`; `bytes.from_list(xs)` goes back. `bytes` and `[]u8` iterate
+  directly in byte order, yielding `u8`: `for b in s.bytes() { ... }`.
+  `s.view() -> []u8 @self` reads the string's UTF-8 bytes without a byte/list
+  copy: `for b in s.view() { ... }`. It follows `bytes.view()`'s second-class
+  rules: no storing in records, escaping captures, or use across `await`.
+  Iteration reserves the backing place as it does for lists.
+- `string.from_utf8(b)` returns `Result<string, Utf8Error>` and validates bytes.
+  `s.strip_prefix(p)` and `s.strip_suffix(p)` return `Option<string>` with an
+  owned, valid UTF-8 remainder; an empty pattern succeeds and a miss is `None`.
+  `s.slice(start, end) -> Result<string, Utf8Error>` copies a byte-offset range.
+  Both offsets must be UTF-8 boundaries, with `start <= end <= s.byte_len()`.
+  Failure uses the existing `Utf8Error.InvalidAt { offset: size }` shape:
+  invalid/reversed start first, otherwise invalid end. Empty ranges at valid
+  boundaries succeed. Unwrapping an error traps with the existing
+  `E_UNWRAP_ERR`, just as `string.from_utf8(...).unwrap()` does.
 - `Map<K, V>` with `Map.empty()`, `.get(k)` (an `Option`), `.insert(k, v)`,
   `.remove(k)`, `.values()`; `HashMap` and `HashSet` also exist.
 - `` `seq=${seq}\nrow=a\n` `` is an interpolated string; `.to_string()`
   formats a number.
 
-Natively (`--target native`), only part of this library lowers today.
-Known gaps the first author hit: `bytes.view`, `view.to_list`, `bytes.len`,
-`string.byte_len`, `list.slice`, `int.try_from`. `s.bytes().to_list()` and
-`bytes.from_list` do lower. Pilot runs everything.
+Both native emitters support these byte views, iteration, and substring APIs.
+C materializes inline string storage through its place when taking a view,
+so the pointer survives movement of the string's struct; this may allocate
+once. Rust borrows `String`'s bytes. Native retains its existing restrictions
+on borrowing across mutation (including Rust's refusal to grow a list while
+one of its elements is borrowed). Both native emitters explicitly refuse
+string views of computed temporaries or through object aliases, and replacing
+or passing backing by `inout` after lending a string view. List `push` and
+`extend` preserve viewed string storage. Pilot retains the immutable payload
+and supports replacement; native currently applies the conservative restriction
+through the remainder of the function.
 
 ## Frozen lists
 
@@ -178,7 +197,16 @@ for zero iterations, and after each body, including `continue` and `break`.
 For invariants are checked after binding each element and after its body;
 an empty iterable has no binding and performs no clause evaluation. A return
 or an existing trap exits without another invariant check. Labeled jumps
-check the invariants of every loop they leave.
+check the invariants of every loop they leave, including jumps from a while
+condition. Clause reads must remain available on normal, break and continue
+exits; moving a value they read is `E_USE_AFTER_MOVE`.
+
+[observed] The range-loop clauses above illustrate the syntax: a finite range
+already bounds its index and terminates. The key encoder instead uses explicit
+while counters to state preservation facts: `out.len() == start + i` for
+encoding, and `offset + (7 - i) <= input.len()` for integer decoding. The body
+increments the counter before the preservation check. A `for` binding retains
+its current element during that check.
 
 [observed] Measures must be integers. Pilot requires a nonnegative value at
 each active iteration and at function entry after preconditions, and strict descent between
@@ -229,3 +257,6 @@ and property blocks, and native lowering erases them. Native `--ghost` is
 refused. Quantified properties, record invariants, footprints
 (`modifies`/`reads`), and `#[profile(proof)]` enforcement remain unimplemented;
 these runtime checks carry no shallow-adequacy or proof claim.
+
+[observed] `invariant`, `decreases`, `ghost`, and `property` are contextual:
+ordinary parameters, fields, functions, and locals may use those names.

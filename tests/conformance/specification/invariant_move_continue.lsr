@@ -1,0 +1,17 @@
+//! mode: check
+//! expect: error E_USE_AFTER_MOVE
+//! note: [observed] Preservation must see moves on a terminated branch.
+
+#[id("368240026130")]
+fn consume(own xs: List<i53>) {}
+
+#[id("600fb894ce7d")]
+test "invariant reads moved binding on continue" {
+  let xs = [1]
+  while true invariant xs.len() == 1 {
+    if xs.len() == 1 {
+      consume(xs)
+      continue
+    }
+  }
+}

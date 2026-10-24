@@ -39,7 +39,9 @@ test "claim" { assert increment(2) == 3 }
             .and_then(Json::as_str),
         Some("asserted")
     );
-    let claims = crate::test_support::claims(&c, "claim").unwrap();
+    let claims =
+        crate::test_support::claims(&c, crate::test_support::reports(&c, None, None)[0].def)
+            .unwrap();
     assert_eq!(
         claims.as_array().unwrap()[0]
             .get("trap_free")
@@ -190,4 +192,20 @@ fn main(caps: Caps) { }
     assert_eq!(tested[0].status, "incomplete");
     let default = laser_pilot::run_main(&c.files, c.tables.as_ref().unwrap(), &mut diags);
     assert_eq!(default.status, "ok");
+}
+
+#[test]
+fn same_named_property_and_test_have_distinct_claim_evidence() {
+    let c = checked(include_str!(
+        "../../../tests/conformance/specification/same_name_on.lsr"
+    ));
+    assert_eq!(c.errors(), 0, "{:?}", c.check_diags.items);
+    let reports = crate::test_support::reports_with_ghost(&c, None, None, true);
+    assert_eq!(reports.len(), 2);
+    assert_ne!(reports[0].def, reports[1].def);
+    assert!(crate::test_support::claims(&c, reports[0].def).is_some());
+    assert!(crate::test_support::claims(&c, reports[1].def).is_none());
+    let ordinary = crate::test_support::reports(&c, None, None);
+    assert_eq!(ordinary.len(), 1);
+    assert_eq!(ordinary[0].def, reports[1].def);
 }

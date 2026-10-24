@@ -275,8 +275,8 @@ impl Parser<'_> {
                 module.push(self.ident()?);
             };
             ItemKind::Import(ImportDecl { module, kind })
-        } else if self.kw("test") || self.kw("property") {
-            let is_property = self.eat_kw("property");
+        } else if self.kw("test") || self.contextual("property") {
+            let is_property = self.eat_contextual("property");
             if !is_property {
                 self.expect_kw("test")?;
             }
@@ -387,9 +387,10 @@ impl Parser<'_> {
         }
         if matches!(
             self.tokens[next].kind,
-            TokenKind::Keyword("uses" | "requires" | "ensures" | "decreases" | "todo" | "where")
+            TokenKind::Keyword("uses" | "requires" | "ensures" | "todo" | "where")
                 | TokenKind::Punct(Punct::Arrow | Punct::Bang | Punct::LBrace)
-        ) {
+        ) || matches!(&self.tokens[next].kind, TokenKind::Ident(s) if s == "decreases")
+        {
             self.pos = next;
         }
     }
@@ -489,7 +490,7 @@ impl Parser<'_> {
             ensures.push(self.expression(false)?);
             self.signature_lines();
         }
-        let decreases = if self.kw("decreases") {
+        let decreases = if self.contextual("decreases") {
             let start = self.bump().span;
             let mut clause = self.expression(false)?;
             clause.span = self.end_span(start);

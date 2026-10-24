@@ -285,10 +285,16 @@ fn native_build_of_a_file_inside_a_package_defaults_to_the_package_root() {
     // A nested package.json without a `laser` key is not a package root.
     std::fs::create_dir_all(dir.0.join("vendor/laser-runtime/examples")).unwrap();
     dir.file("vendor/laser-runtime/package.json", r#"{"name":"laser"}"#);
-    dir.file("vendor/laser-runtime/examples/main.lsr", "fn main(caps: Caps) {}\n");
+    dir.file(
+        "vendor/laser-runtime/examples/main.lsr",
+        "fn main(caps: Caps) {}\n",
+    );
     let result = laser(&[
         "build",
-        dir.0.join("vendor/laser-runtime/examples/main.lsr").to_str().unwrap(),
+        dir.0
+            .join("vendor/laser-runtime/examples/main.lsr")
+            .to_str()
+            .unwrap(),
         "--target",
         "native",
         "--emitter",
@@ -1212,5 +1218,49 @@ fn callback_effect_row_diagnostic_matches_golden() {
     for (diagnostic, message) in diagnostics.iter().zip(expected) {
         assert_eq!(field(diagnostic, "code"), "E_TYPE_MISMATCH");
         assert_eq!(field(diagnostic, "message"), message);
+    }
+}
+
+#[test]
+fn ghost_only_native_reachability_and_same_named_test_evidence() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let dir = Temp::new();
+    for emitter in ["c", "rust"] {
+        let result = laser(&[
+            "build",
+            root.join("tests/conformance/specification/ghost_reachability.lsr")
+                .to_str()
+                .unwrap(),
+            "--target",
+            "native",
+            "--emitter",
+            emitter,
+            "--out",
+            dir.0.to_str().unwrap(),
+        ]);
+        assert!(result.status.success(), "{result:?}");
+        let records = lines(&result.stdout);
+        let built = records
+            .iter()
+            .find(|r| field(r, "kind") == "build")
+            .unwrap();
+        let output = Command::new(field(built, "binary")).output().unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let result = laser(&[
+            "test",
+            root.join("tests/conformance/specification/same_name_off.lsr")
+                .to_str()
+                .unwrap(),
+            "--target",
+            "native",
+            "--emitter",
+            emitter,
+        ]);
+        assert!(result.status.success(), "{result:?}");
+        let records = lines(&result.stdout);
+        let test = records.iter().find(|r| field(r, "kind") == "test").unwrap();
+        assert_eq!(field(test, "name"), "same");
+        assert!(test.get("claims").is_none());
+        assert!(test.get("property").is_none());
     }
 }

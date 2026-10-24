@@ -193,6 +193,17 @@ impl Parser<'_> {
     fn kw(&self, k: &str) -> bool {
         matches!(self.kind(), TokenKind::Keyword(s) if *s == k)
     }
+    fn contextual(&self, word: &str) -> bool {
+        matches!(self.kind(), TokenKind::Ident(s) if s == word)
+    }
+    fn eat_contextual(&mut self, word: &str) -> bool {
+        if self.contextual(word) {
+            self.bump();
+            true
+        } else {
+            false
+        }
+    }
     fn eat(&mut self, p: Punct) -> bool {
         if self.at(p) {
             self.bump();

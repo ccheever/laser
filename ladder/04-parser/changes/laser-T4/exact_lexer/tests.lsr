@@ -1,0 +1,54 @@
+#[id("48f002adef0d")]
+test "UTF-8 spans and JSON escaping" {
+  let tokens = tokenize_all("s = \"é\"  // tail\n").unwrap()
+  assert tokens[2] == Token {kind: TokenKind.Str("é"), line: 1, col: 5, end_col: 9}
+  assert tokens[3] == Token {kind: TokenKind.Newline, line: 1, col: 18, end_col: 18}
+  assert tokenize_all("+€").err().unwrap()[0] == LexError {id: "syntax-unexpected-char", message: "unexpected `€`", line: 1, col: 2}
+  assert token_json(Token {kind: TokenKind.Str("\"\\\n\t"), line: 2, col: 3, end_col: 9}) == "{\"token\":{\"str\":\"\\\"\\\\\\n\\t\"},\"line\":2,\"col\":3,\"end_col\":9}"
+}
+
+#[id("e25d20215670")]
+test "refusals stop at twenty and recover bracket depth" {
+  let errors = tokenize_all("x = [ @\n".repeat(25)).err().unwrap()
+  assert errors.len() == 20
+  assert errors[19].line == 20
+  let errors2 = tokenize_all("x = [ @\n\ty = 1\n").err().unwrap()
+  assert errors2[1].id == "syntax-tab-indent"
+}
+
+#[id("ea50d1b62e7f")]
+test "trailing slash escape and invalid color boundary" {
+  assert tokenize_all("s = \"x\\").err().unwrap()[0].message == "a `\\` ends the line, escaping nothing; a string accepts \\n \\t \\\" \\\\ \\` \\$"
+  assert tokenize_all("#fff-x").is_err()
+  assert tokenize_all("#fff==1").is_ok()
+}
+
+#[id("6f357165bc8f")]
+test "native entry point through fake capabilities" {
+  let caps = Caps.fake()
+  caps.env.set("LEXER_INPUT", "/input/source.exact")
+  caps.fs.seed("/input/source.exact", b"fn f(a: number): number = a\n")
+  main(caps)
+  assert caps.console.output() == ["{\"fn\":\"f\",\"params\":[{\"name\":\"a\",\"type\":\"number\",\"line\":1,\"col\":6,\"end_col\":7}],\"ret\":\"number\",\"body\":{\"k\":\"ident\",\"name\":\"a\",\"line\":1,\"col\":27,\"end_col\":28},\"resolve\":[{\"name\":\"a\",\"line\":1,\"col\":27,\"end_col\":28,\"to\":{\"line\":1,\"col\":6,\"end_col\":7}}]}\n"]
+}
+
+#[id("a5fe168e1613")]
+test "benchmark" {
+  let sample = "component A\n  child\n      aria-label = \"hello\"\n      font-size = 2.5e2\n    grand\n      color = #1f9d62\n"
+  let mut count: size = 0
+  for i in 0..40 {
+    count += tokenize_all(sample).unwrap().len()
+  }
+  assert count == 1040
+  trace_value(`benchmark: 40 iterations, ${count} tokens`)
+}
+
+#[id("465f1aab13fa")]
+test "parser benchmark" {
+  let sample = "fn f(xs: number[], s: text): number = xs.at(0).length + s.trim().length + max(a, 2) + xs.map(x => x * 2).filter(x => x > 1).length + match xs.at(1) { case some(v) => `v=${v + 1}`.length, case none => 0 }\n"
+  let mut bytes_out: size = 0
+  for i in 0..40 {
+    bytes_out += dump(sample).byte_len()
+  }
+  trace_value(`parser benchmark: 40 iterations, ${bytes_out} output bytes`)
+}

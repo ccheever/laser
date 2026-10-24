@@ -144,9 +144,12 @@ impl Lower<'_> {
         spec: &ast::LoopSpec,
         body: &ast::Block,
     ) -> R<Expr> {
-        let cond = self.expr(b, cond)?;
         let label = label.as_ref().map(|l| l.name.clone());
         let mut init = self.invariant_checks(b, spec)?;
+        self.loop_exits.push((label.clone(), init.clone()));
+        let cond = self.expr(b, cond);
+        self.loop_exits.pop();
+        let cond = cond?;
         let (measure_init, mut body) = self.spec_body(b, &label, spec, body)?;
         // While invariants are established even when its condition is initially false.
         // The entry copy in spec_body belongs to for's per-binding establishment.

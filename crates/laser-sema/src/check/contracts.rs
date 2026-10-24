@@ -7,6 +7,9 @@ use std::collections::HashSet;
 
 impl Checker<'_> {
     pub fn postcondition_read(&mut self, root: DefId, path: Vec<String>, span: laser_core::Span) {
+        if let Some(reads) = &mut self.loop_clause_reads {
+            reads.push((root, path.clone(), span));
+        }
         if self.contract_context == Some(true)
             && !self.contract_old
             && self.predicate_owner == self.current

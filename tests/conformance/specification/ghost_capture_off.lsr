@@ -1,0 +1,13 @@
+//! mode: test
+//! expect: ok
+//! note: [observed] Only enabled ghost code needs the auxiliary closure capture.
+
+#[id("03f4eb82be57")]
+test "ghost-only closure capture" {
+  let xs = [1, 2]
+  let callback = || {
+    ghost let seen = xs.len()
+    3
+  }
+  assert callback() == 3
+}

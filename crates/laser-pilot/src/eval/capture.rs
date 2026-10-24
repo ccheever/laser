@@ -12,6 +12,16 @@ impl Evaluator<'_> {
         body: &Expr,
         params: &[ClosureParam],
     ) -> Result<Environment, Flow> {
+        let ghost = self.cx.world().ghost_enabled;
+        let bound = params.iter().map(|p| p.name.name.clone()).collect();
+        let mut runtime_free = BTreeSet::new();
+        free_expr(body, &bound, &mut runtime_free, ghost);
+        let mut all_free = BTreeSet::new();
+        free_expr(body, &bound, &mut all_free, true);
+        let ghost_only = all_free
+            .difference(&runtime_free)
+            .cloned()
+            .collect::<BTreeSet<_>>();
         let captures = if let Some(info) = self.program.tables.closures.get(&node) {
             info.captures
                 .iter()
@@ -22,13 +32,14 @@ impl Evaluator<'_> {
                         .ok_or_else(|| Trap::new("E_UNRESOLVED_NAME", "capture definition missing"))
                 })
                 .collect::<Result<Vec<_>, _>>()?
+                .into_iter()
+                .filter(|(name, _)| !ghost_only.contains(name))
+                .collect()
         } else if cfg!(test) && self.program.tables.defs.is_empty() {
             // Deliberately unchecked runtime fixtures have no checker identities.
             // Production and partially checked programs must never infer missing captures.
-            let bound = params.iter().map(|p| p.name.name.clone()).collect();
-            let mut free = BTreeSet::new();
-            free_expr(body, &bound, &mut free);
-            free.into_iter()
+            runtime_free
+                .into_iter()
                 .filter_map(|name| self.lookup(&name).map(|p| (name, p)))
                 .map(|(name, place)| {
                     let value = self.cx.world().read(&place)?;
@@ -101,46 +112,53 @@ fn bind_pattern(p: &Pattern, bound: &mut BTreeSet<String>) {
         _ => {}
     }
 }
-fn free_block(block: &Block, bound: &BTreeSet<String>, free: &mut BTreeSet<String>) {
+fn free_block(block: &Block, bound: &BTreeSet<String>, free: &mut BTreeSet<String>, ghost: bool) {
     let mut bound = bound.clone();
     for stmt in &block.stmts {
         match &stmt.kind {
-            StmtKind::Let { pat, init, .. } => {
-                free_expr(init, &bound, free);
+            StmtKind::Let {
+                pat,
+                init,
+                ghost: erased,
+                ..
+            } => {
+                if !erased || ghost {
+                    free_expr(init, &bound, free, ghost);
+                }
                 bind_pattern(pat, &mut bound);
             }
             StmtKind::Using { name, init } => {
-                free_expr(init, &bound, free);
+                free_expr(init, &bound, free, ghost);
                 bound.insert(name.name.clone());
             }
-            StmtKind::Expr(e) => free_expr(e, &bound, free),
+            StmtKind::Expr(e) => free_expr(e, &bound, free, ghost),
             StmtKind::Assign { target, value, .. } => {
-                free_expr(target, &bound, free);
-                free_expr(value, &bound, free);
+                free_expr(target, &bound, free, ghost);
+                free_expr(value, &bound, free, ghost);
             }
             StmtKind::Assert { cond, message } => {
-                free_expr(cond, &bound, free);
+                free_expr(cond, &bound, free, ghost);
                 if let Some(e) = message {
-                    free_expr(e, &bound, free);
+                    free_expr(e, &bound, free, ghost);
                 }
             }
             StmtKind::Region { name, body } => {
                 let mut local = bound.clone();
                 local.insert(name.name.clone());
-                free_block(body, &local, free);
+                free_block(body, &local, free, ghost);
             }
             StmtKind::Provide { bindings, body } => {
                 let mut local = bound.clone();
                 for binding in bindings {
-                    free_expr(&binding.value, &bound, free);
+                    free_expr(&binding.value, &bound, free, ghost);
                     local.insert(binding.name.name.clone());
                 }
-                free_block(body, &local, free);
+                free_block(body, &local, free, ghost);
             }
         }
     }
 }
-fn free_expr(e: &Expr, bound: &BTreeSet<String>, free: &mut BTreeSet<String>) {
+fn free_expr(e: &Expr, bound: &BTreeSet<String>, free: &mut BTreeSet<String>, ghost: bool) {
     match &e.kind {
         ExprKind::Path(p) => {
             if let Some(segment) = p.segments.first() {
@@ -151,30 +169,30 @@ fn free_expr(e: &Expr, bound: &BTreeSet<String>, free: &mut BTreeSet<String>) {
         | ExprKind::Unary { expr: base, .. }
         | ExprKind::Try(base)
         | ExprKind::Cast { expr: base, .. }
-        | ExprKind::Await(base) => free_expr(base, bound, free),
+        | ExprKind::Await(base) => free_expr(base, bound, free, ghost),
         ExprKind::Index { base, index } => {
-            free_expr(base, bound, free);
-            free_expr(index, bound, free);
+            free_expr(base, bound, free, ghost);
+            free_expr(index, bound, free, ghost);
         }
         ExprKind::Call { callee, args } => {
-            free_expr(callee, bound, free);
+            free_expr(callee, bound, free, ghost);
             for arg in args {
-                free_expr(arg, bound, free);
+                free_expr(arg, bound, free, ghost);
             }
         }
         ExprKind::MethodCall { receiver, args, .. } => {
-            free_expr(receiver, bound, free);
+            free_expr(receiver, bound, free, ghost);
             for arg in args {
-                free_expr(arg, bound, free);
+                free_expr(arg, bound, free, ghost);
             }
         }
         ExprKind::Record { fields, .. } | ExprKind::RecordUpdate { fields, .. } => {
             if let ExprKind::RecordUpdate { base, .. } = &e.kind {
-                free_expr(base, bound, free);
+                free_expr(base, bound, free, ghost);
             }
             for field in fields {
                 if let Some(value) = &field.value {
-                    free_expr(value, bound, free);
+                    free_expr(value, bound, free, ghost);
                 } else {
                     use_name(&field.name.name, bound, free);
                 }
@@ -182,13 +200,13 @@ fn free_expr(e: &Expr, bound: &BTreeSet<String>, free: &mut BTreeSet<String>) {
         }
         ExprKind::Tuple(xs) | ExprKind::List(xs) => {
             for e in xs {
-                free_expr(e, bound, free);
+                free_expr(e, bound, free, ghost);
             }
         }
         ExprKind::Template(parts) => {
             for p in parts {
                 if let TemplatePart::Expr(e) = p {
-                    free_expr(e, bound, free);
+                    free_expr(e, bound, free, ghost);
                 }
             }
         }
@@ -196,28 +214,28 @@ fn free_expr(e: &Expr, bound: &BTreeSet<String>, free: &mut BTreeSet<String>) {
         | ExprKind::Range {
             lo: lhs, hi: rhs, ..
         } => {
-            free_expr(lhs, bound, free);
-            free_expr(rhs, bound, free);
+            free_expr(lhs, bound, free, ghost);
+            free_expr(rhs, bound, free, ghost);
         }
         ExprKind::Block(b)
         | ExprKind::Async(b)
         | ExprKind::Unsafe(b)
-        | ExprKind::Loop { body: b, .. } => free_block(b, bound, free),
+        | ExprKind::Loop { body: b, .. } => free_block(b, bound, free, ghost),
         ExprKind::If { cond, then, else_ } => {
-            free_expr(cond, bound, free);
-            free_block(then, bound, free);
+            free_expr(cond, bound, free, ghost);
+            free_block(then, bound, free, ghost);
             if let Some(e) = else_ {
-                free_expr(e, bound, free);
+                free_expr(e, bound, free, ghost);
             }
         }
         ExprKind::While {
             cond, spec, body, ..
         } => {
-            free_expr(cond, bound, free);
+            free_expr(cond, bound, free, ghost);
             for e in spec.invariants.iter().chain(spec.decreases.as_deref()) {
-                free_expr(e, bound, free);
+                free_expr(e, bound, free, ghost);
             }
-            free_block(body, bound, free);
+            free_block(body, bound, free, ghost);
         }
         ExprKind::For {
             pat,
@@ -226,33 +244,56 @@ fn free_expr(e: &Expr, bound: &BTreeSet<String>, free: &mut BTreeSet<String>) {
             body,
             ..
         } => {
-            free_expr(iter, bound, free);
+            free_expr(iter, bound, free, ghost);
             let mut local = bound.clone();
             bind_pattern(pat, &mut local);
             for e in spec.invariants.iter().chain(spec.decreases.as_deref()) {
-                free_expr(e, &local, free);
+                free_expr(e, &local, free, ghost);
             }
-            free_block(body, &local, free);
+            free_block(body, &local, free, ghost);
         }
         ExprKind::Match { scrutinee, arms } => {
-            free_expr(scrutinee, bound, free);
+            free_expr(scrutinee, bound, free, ghost);
             for arm in arms {
                 let mut local = bound.clone();
                 bind_pattern(&arm.pat, &mut local);
                 if let Some(guard) = &arm.guard {
-                    free_expr(guard, &local, free);
+                    free_expr(guard, &local, free, ghost);
                 }
-                free_expr(&arm.body, &local, free);
+                free_expr(&arm.body, &local, free, ghost);
             }
         }
         ExprKind::Closure { params, body } => {
             let mut local = bound.clone();
             local.extend(params.iter().map(|p| p.name.name.clone()));
-            free_expr(body, &local, free);
+            free_expr(body, &local, free, ghost);
         }
         ExprKind::Return(Some(e)) | ExprKind::Break { value: Some(e), .. } => {
-            free_expr(e, bound, free)
+            free_expr(e, bound, free, ghost)
         }
         _ => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn ghost_free_variables_are_selected_by_execution_mode() {
+        let source = "test \"captures\" { ghost let saved = ghost_only\n let live = runtime\n ghost let checked = saved }";
+        let mut diags = laser_core::diag::Diagnostics::new();
+        let (file, _) = laser_syntax::parse_file(laser_core::FileId(0), source, 0, &mut diags);
+        assert!(!diags.has_errors(), "{:?}", diags.items);
+        let ItemKind::Test(test) = &file.items[0].kind else {
+            panic!()
+        };
+        for (ghost, expected) in [
+            (false, vec!["runtime"]),
+            (true, vec!["ghost_only", "runtime"]),
+        ] {
+            let mut free = BTreeSet::new();
+            free_block(&test.body, &BTreeSet::new(), &mut free, ghost);
+            assert_eq!(free.into_iter().collect::<Vec<_>>(), expected);
+        }
     }
 }

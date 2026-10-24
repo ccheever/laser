@@ -397,7 +397,11 @@ impl Evaluator<'_> {
                 let mut previous = None;
                 self.invariants(spec)?;
                 loop {
-                    if !self.expr(cond)?.as_bool()? {
+                    let condition = self.expr(cond);
+                    if matches!(condition, Err(Flow::Continue(_)) | Err(Flow::Break(_, _))) {
+                        self.invariants(spec)?;
+                    }
+                    if !condition?.as_bool()? {
                         return Ok(Value::Unit);
                     }
                     if let Some(measure) = &spec.decreases {
@@ -772,9 +776,13 @@ impl Evaluator<'_> {
         } else {
             value
         };
-        let guard = place
-            .as_ref()
-            .and_then(|p| self.cx.world_mut().reserve(p, ReservationKind::Iteration));
+        // @ref LLP 0007#string-byte-views-and-substrings--2026-10-23 — P58 reserves the backing, not the view binding
+        let backing = match &value {
+            Value::View { place, .. } => Some(place.as_ref()),
+            _ => place.as_ref(),
+        };
+        let guard =
+            backing.and_then(|p| self.cx.world_mut().reserve(p, ReservationKind::Iteration));
         let operand = self.temp_len();
         self.temp_push(value);
         let result = (|| {

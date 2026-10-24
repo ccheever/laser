@@ -39,11 +39,19 @@ fn scratch(label: &str) -> PathBuf {
 
 fn outcomes(sources: &[String], emitter: Emitter, label: &str) -> Vec<(String, String)> {
     let (files, tables) = checked(sources);
-    let built = match build(&files, &tables, emitter, Mode::Tests, &scratch(label)) {
+    let dir = scratch(label);
+    let built = match build(&files, &tables, emitter, Mode::Tests, &dir) {
         Ok(b) => b,
         Err(BuildError::Unsupported(u)) => panic!("unsupported: {u:?}"),
         Err(BuildError::Toolchain(t)) => panic!("{t}"),
     };
+    if emitter == Emitter::C
+        && sources
+            .iter()
+            .any(|s| s.contains("view") || s.contains("[]"))
+    {
+        assert_c_sanitizers(&built, &dir);
+    }
     (0..built.tests.len())
         .map(|i| {
             let o = run_test(&built.binary, i);
@@ -66,43 +74,189 @@ fn key_encoder_tests_pass_natively_through_c() {
     }
 }
 
-// A `bytes.view` points at the buffer's storage. Byte literals therefore
-// stay static, never inline, or the view would dangle once the list holding
-// the literal reallocates (found by review of P51). The Rust emitter cannot
-// compile this program (rustc refuses the borrow across the push), so it is
-// checked through C alone; see the open issue on that refusal.
-const VIEW_ACROSS_REALLOCATION: &str = r#"
-test "a view of a short literal survives the list growing" {
-  let mut bs: List<bytes> = [b"ab"]
-  let v = bs[0].view()
-  bs.push(b"cd")
-  bs.push(b"ef")
-  bs.push(b"gh")
-  bs.push(b"ij")
-  bs.push(b"kl")
-  bs.push(b"mn")
-  bs.push(b"op")
-  bs.push(b"qr")
-  bs.push(b"st")
-  assert v[0] == 97 as u8
-  assert v.len() == 2 as size
+// Sanitizers must preserve both successful tests and intentional Pilot traps.
+// Each sanitizer gets its own binary and aborts on the first runtime error.
+fn assert_c_sanitizers(built: &Built, dir: &Path) {
+    for sanitizer in ["address", "undefined"] {
+        let sanitized = dir.join(format!("tests-{sanitizer}"));
+        let output = Command::new("cc")
+            .args([
+                "-std=c11",
+                "-O1",
+                "-ffp-contract=off",
+                "-g",
+                "-w",
+                &format!("-fsanitize={sanitizer}"),
+                "-fno-sanitize-recover=all",
+                "-fno-omit-frame-pointer",
+            ])
+            .arg(&built.source)
+            .arg("-lm")
+            .arg("-o")
+            .arg(&sanitized)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        for (i, name) in built.tests.iter().enumerate() {
+            let expected = run_test(&built.binary, i);
+            let got = run_test(&sanitized, i);
+            assert_eq!(
+                (got.status, got.code),
+                (expected.status, expected.code),
+                "{}: {name} under {sanitizer}: {:?}",
+                built.source.display(),
+                got.message
+            );
+        }
+    }
 }
-test "pushing onto a list made from a short literal copies it first" {
-  let mut xs = b"ab".to_list()
-  xs.push(99 as u8)
-  assert xs == [97 as u8, 98 as u8, 99 as u8]
-  let mut ys = "cd".bytes().to_list()
-  ys.push(101 as u8)
-  assert ys.len() == 3 as size
-}
-"#;
 
 #[test]
-fn byte_views_survive_reallocation_through_c() {
-    let sources = [VIEW_ACROSS_REALLOCATION.to_string()];
-    for (name, outcome) in outcomes(&sources, Emitter::C, "view-static") {
-        assert_eq!(outcome, "passed None", "{name}");
+fn c_view_fixtures_agree_under_address_and_undefined_sanitizers() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests");
+    let mut paths: Vec<_> = std::fs::read_dir(root.join("native"))
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|e| e == "lsr"))
+        .collect();
+    for fixture in [
+        "list_slice",
+        "list_slice_bounds",
+        "list_slice_order",
+        "string_views",
+    ] {
+        paths.push(root.join(format!("conformance/collections/{fixture}.lsr")));
     }
+    paths.sort();
+    for path in paths {
+        let source = std::fs::read_to_string(&path).unwrap();
+        if source.contains("// Native: E_UNSUPPORTED")
+            || !(source.contains("view")
+                || source.contains("[]")
+                || source.contains(".strip_prefix(")
+                || source.contains(".strip_suffix(")
+                || source.contains(".slice("))
+        {
+            continue;
+        }
+        let (files, tables) = checked(&[source]);
+        let dir = scratch(&format!(
+            "sanitized-{}",
+            path.file_stem().unwrap().to_string_lossy()
+        ));
+        let built = match build(&files, &tables, Emitter::C, Mode::Tests, &dir) {
+            Ok(b) => b,
+            Err(BuildError::Unsupported(u)) => panic!("{}: {u:?}", path.display()),
+            Err(BuildError::Toolchain(t)) => panic!("{t}"),
+        };
+        assert_c_sanitizers(&built, &dir);
+    }
+}
+
+#[test]
+fn c_emitter_pins_inline_string_views_across_reallocation() {
+    use ir::{Block, Builtin, Expr, ExprKind, Hold, Local, Place, Stmt, Ty};
+    use laser_sema::types::IntKind;
+    let source = include_str!("../../../tests/native/string_view_inline.lsr");
+    let (files, tables) = checked(&[source.to_string()]);
+    let mut program = lower(&files, &tables).unwrap();
+    // Public lowering refuses list growth across a string loan because Rust
+    // cannot borrow it. Exercise C's independent storage guarantee at the IR
+    // boundary, with the same producers and reads as the refusal fixtures.
+    for test in &mut program.tests {
+        let root = test
+            .locals
+            .iter()
+            .position(|local| local.name == "ss")
+            .unwrap();
+        let list_ty = test.locals[root].ty.clone();
+        let counter = test.locals.len();
+        let int_ty = Ty::Int(IntKind::I53);
+        test.locals.push(Local {
+            name: "i".into(),
+            ty: int_ty.clone(),
+            hold: Hold::Owned,
+        });
+        let push = Expr {
+            ty: Ty::Unit,
+            kind: ExprKind::Builtin(
+                Builtin::ListPush,
+                vec![
+                    Expr {
+                        ty: list_ty.clone(),
+                        kind: ExprKind::BorrowMut(Place {
+                            root,
+                            proj: vec![],
+                            ty: list_ty,
+                        }),
+                    },
+                    Expr {
+                        ty: Ty::Str,
+                        kind: ExprKind::Str("zz".into()),
+                    },
+                ],
+            ),
+        };
+        let growth = Expr {
+            ty: Ty::Unit,
+            kind: ExprKind::ForRange(
+                None,
+                counter,
+                Box::new(Expr {
+                    ty: int_ty.clone(),
+                    kind: ExprKind::Int(0),
+                }),
+                Box::new(Expr {
+                    ty: int_ty,
+                    kind: ExprKind::Int(100),
+                }),
+                false,
+                Block {
+                    stmts: vec![Stmt::Expr(push)],
+                    tail: None,
+                },
+            ),
+        };
+        let before_reads = test
+            .body
+            .stmts
+            .iter()
+            .position(|s| matches!(s, Stmt::Assert(_)))
+            .unwrap();
+        test.body.stmts.insert(before_reads, Stmt::Expr(growth));
+    }
+    let dir = scratch("inline-view-reallocation");
+    let source = dir.join("tests.c");
+    std::fs::write(&source, emit_c::emit(&program, false)).unwrap();
+    let binary = dir.join("tests-c");
+    let output = Command::new("cc")
+        .args(["-std=c11", "-O2", "-ffp-contract=off", "-g", "-w"])
+        .arg(&source)
+        .arg("-lm")
+        .arg("-o")
+        .arg(&binary)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let built = Built {
+        binary,
+        source,
+        tests: program.tests.iter().map(|t| t.name.clone()).collect(),
+        test_defs: program.tests.iter().map(|t| t.def).collect(),
+        phases: vec![],
+    };
+    for i in 0..built.tests.len() {
+        assert_eq!(run_test(&built.binary, i).status, "passed");
+    }
+    assert_c_sanitizers(&built, &dir);
 }
 
 const FAULTS: &str = r#"

@@ -46,8 +46,11 @@ impl Evaluator<'_> {
         };
         let first = arg(&args, 0)?.clone();
         match name {
-            "bytes.view" => {
-                let len = first.as_bytes()?.len();
+            "bytes.view" | "string.view" => {
+                let len = match &first {
+                    Value::Str(s) => s.len(),
+                    _ => first.as_bytes()?.len(),
+                };
                 let place = backing.unwrap_or_else(|| self.cx.world_mut().heap.cell(first));
                 self.make_view(place, 0, len, false)
             }

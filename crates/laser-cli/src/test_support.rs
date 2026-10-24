@@ -75,6 +75,7 @@ pub(crate) fn incomplete(c: &Compilation, item: &laser_syntax::ast::Item) -> Opt
     });
     (syntax_error || state != Some(ItemState::Complete)).then(|| TestReport {
         name: test.name.clone(),
+        def,
         status: "incomplete".into(),
         message: Some(
             "test closure contains an invalid or incomplete item; see diagnostics".into(),
@@ -87,17 +88,9 @@ pub(crate) fn incomplete(c: &Compilation, item: &laser_syntax::ast::Item) -> Opt
 
 /// [inferred] Declared claims in a checked test closure, with no proof inference.
 /// @ref LLP 0002.000#p3-the-specification-is-what-humans-already-review-it-is-short-and-it-can-say-what-a-proof-needs
-pub(crate) fn claims(c: &Compilation, name: &str) -> Option<laser_core::Json> {
+pub(crate) fn claims(c: &Compilation, def: Option<laser_sema::DefId>) -> Option<laser_core::Json> {
     let tables = c.tables.as_ref()?;
-    let test = tables
-        .defs
-        .iter()
-        .enumerate()
-        .find(|(_, d)| {
-            d.kind == laser_sema::DefKind::Test && d.name == format!("test {name}")
-                || d.kind == laser_sema::DefKind::Test && d.name == format!("property {name}")
-        })
-        .map(|(i, _)| laser_sema::DefId(i as u32))?;
+    let test = def?;
     let mut pending = vec![test];
     let mut seen = std::collections::BTreeSet::new();
     while let Some(d) = pending.pop() {

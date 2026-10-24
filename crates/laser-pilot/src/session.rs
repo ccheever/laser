@@ -636,6 +636,7 @@ impl Session {
             let _ = census;
             reports.push(crate::TestReport {
                 name: name.clone(),
+                def: Some(*def),
                 status: status.into(),
                 message,
                 span,
