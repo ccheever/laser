@@ -297,6 +297,15 @@ not source-site propositions: primitive side conditions alone cannot establish
 source safety. Contradictory intervals are marked `unreachable-by-bounds` and
 skip the ladder. For future populated numeric statements the generated module
 checks interval consistency with Lean's `decide` before proof search.
+Site hypotheses cannot cross any nested `while`, `for` or `loop` back edge.
+Every reused head fact also requires a pure head expression and a prefix with
+no writes to its variables and no calls. Equal-text facts retain distinct
+source names. Body statements requiring `h_frame` remain templates when a
+referenced cell may have an enclosing iteration or argument/view loan; any
+emitted frame is an open assumption, not an established program-point fact.
+A concrete frame witness certifies only consistency of the hypotheses.
+Safety admits fuel-indexed loop exhaustion, but rejects fixed frame/step and
+other model limits. Operand-bound assumptions appear only with operand premises.
 Function/profile status composes every obligation and retains all open
 assumptions. Conditional successes are `proved-under`, never unqualified
 `proved`. Model-only countermodels are not defects: `counterexample` requires

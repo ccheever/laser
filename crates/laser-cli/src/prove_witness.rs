@@ -87,6 +87,7 @@ pub(super) fn check(
         let mut code = "let fuel : Nat := 1000;\n".to_string();
         let mut env = Vec::new();
         let mut cells = Vec::new();
+        let mut places = Vec::new();
         let mut choices = candidate;
         for (i, &(id, ty)) in vars.iter().enumerate() {
             let choice = choices % 3;
@@ -116,6 +117,7 @@ pub(super) fn check(
             };
             env.push(format!("({}, ⟨{i}, [], false⟩)", &id[1..]));
             cells.push(cell);
+            places.push(format!("⟨{i}, [], false⟩"));
         }
         code.push_str(&format!(
             "let s : Store := {{ env := [{}], cells := #[{}] }};\n",
@@ -133,8 +135,19 @@ pub(super) fn check(
         );
         code.push_str("True");
         let file = root.join(format!("{name}-witness.lean"));
+        // This proves only the frame of this concrete witness. It does not
+        // establish the open frame premise at a reachable source program point.
+        let frame_proof = if vars.is_empty() {
+            "exact ⟨[], rfl, by simp, by decide, by simp⟩".into()
+        } else {
+            let cases = vec!["⟨rfl, rfl⟩"; vars.len()].join(" | ");
+            format!(
+                "refine ⟨[{}], rfl, ?_, by decide, by simp⟩; intro id p hp; simp only [List.zip_cons_cons, List.zip_nil_right, List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hp; rcases hp with {cases} <;> rfl",
+                places.join(", ")
+            )
+        };
         let source = format!(
-            "import {import}\nopen Laser\nset_option maxRecDepth 10000\nset_option maxHeartbeats 200000\ntheorem hypotheses_witnessed :\n{code} := by\n  dsimp only\n  repeat' apply And.intro\n  all_goals (first | rfl | decide | simp [Shallow.bytesTyped, Shallow.inBounds, IntKind.bounds])\n"
+            "import {import}\nopen Laser\nset_option maxRecDepth 10000\nset_option maxHeartbeats 200000\ntheorem hypotheses_witnessed :\n{code} := by\n  dsimp only\n  repeat' apply And.intro\n  all_goals (first | rfl | decide | simp [Shallow.bytesTyped, Shallow.inBounds, IntKind.bounds] | ({frame_proof}))\n"
         );
         write(&file, &source)?;
         let a = run(root, &file, &[], &root.join(format!("{name}-witness.log")))?;
@@ -162,6 +175,10 @@ mod tests {
             "∀ (fuel : Nat) (s : Store) (v0 : Int) (h_type_0 : Shallow.inBounds .size v0) (h_entry_0 : Shallow.returns (Shallow.read 0) s (.int .size v0)) (mid : Store) (h_condition : (Shallow.bin .lt (Shallow.read 0) (Shallow.lit (.int .size 1))).run.run s = (.ok (.bool true), mid)), True".into()), "test");
         let (ok, witness, attempts) = check(&root, "Inhabited", &g, "Laser", "").unwrap();
         assert!(ok && witness.is_some(), "{}", attempts.len());
+        g.statement = Some("∀ (s : Store) (v0 : Int) (v1 : Int) (h_type_0 : Shallow.inBounds .size v0) (h_entry_0 : Shallow.returns (Shallow.read 0) s (.int .size v0)) (h_type_1 : Shallow.inBounds .size v1) (h_entry_1 : Shallow.returns (Shallow.read 1) s (.int .size v1)) (h_frame : Shallow.frame [0, 1] s), True".into());
+        assert!(check(&root, "Framed", &g, "Laser", "").unwrap().0);
+        g.statement = Some("∀ (s : Store) (v0 : Int) (h_entry_0 : Shallow.returns (Shallow.read 0) s (.int .size v0)) (h_frame : Shallow.frame [0, 0] s), True".into());
+        assert!(!check(&root, "AliasedFrame", &g, "Laser", "").unwrap().0);
         g.statement = Some("∀ (s : Store) (h_false : False), True".into());
         assert!(!check(&root, "Empty", &g, "Laser", "").unwrap().0);
         g.statement = Some("∀ (s : Store) (after : Store) (h_prefix : s = after), True".into());

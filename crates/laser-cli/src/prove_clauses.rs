@@ -33,11 +33,16 @@ fn observation_list(c: &Compilation, spec: &LoopSpec) -> Option<String> {
     ))
 }
 fn loop_parts(e: &Expr) -> Option<(&LoopSpec, Option<&Expr>, &Block)> {
+    static EMPTY: LoopSpec = LoopSpec {
+        invariants: Vec::new(),
+        decreases: None,
+    };
     match &e.kind {
         ExprKind::While {
             spec, cond, body, ..
         } => Some((spec, Some(cond), body)),
         ExprKind::For { spec, body, .. } => Some((spec, None, body)),
+        ExprKind::Loop { body, .. } => Some((&EMPTY, None, body)),
         _ => None,
     }
 }
@@ -137,6 +142,47 @@ fn ownership(ids: &[DefId]) -> String {
             .join(", ")
     )
 }
+fn frame_allowed(c: &Compilation, exprs: &[Expr], at: laser_core::Span, ids: &[DefId]) -> bool {
+    let overlaps = |e: &Expr| {
+        variables(c, &[e], &[], u32::MAX)
+            .iter()
+            .any(|(d, _)| ids.contains(d))
+    };
+    for e in exprs {
+        if let ExprKind::For { iter, body, .. } = &e.kind {
+            if q::contains(body.span, at) && overlaps(iter) {
+                return false;
+            }
+        }
+        // An enclosing call can already hold reservations for earlier
+        // arguments. Without a loan trace, even possibly borrowed cells stay open.
+        if q::contains(e.span, at)
+            && matches!(e.kind, ExprKind::Call { .. } | ExprKind::MethodCall { .. })
+            && overlaps(e)
+        {
+            return false;
+        }
+    }
+    let t = c.tables.as_ref().unwrap();
+    // Stored/temporary view lifetimes are not reconstructed here. A loan
+    // acquired earlier is conservatively considered live through this point.
+    if exprs.iter().any(|e| {
+        e.span.start < at.start && matches!(t.ty(e.id), Some(Ty::View { .. })) && overlaps(e)
+    }) {
+        return false;
+    }
+    if t.view_loans.values().any(|loan| {
+        exprs
+            .iter()
+            .any(|e| e.id == loan.backing && e.span.start < at.start && overlaps(e))
+    }) {
+        return false;
+    }
+    // View inputs may be backed by another referenced parameter. The frame
+    // relation for that aliasing is open, rather than a claim about reachability.
+    !ids.iter()
+        .any(|d| matches!(t.def_types.get(d), Some(Ty::View { .. })))
+}
 // A head fact may be reused only for expressions with no store effects.
 fn pure(c: &Compilation, e: &Expr) -> bool {
     let t = c.tables.as_ref().unwrap();
@@ -165,6 +211,9 @@ fn pure(c: &Compilation, e: &Expr) -> bool {
 }
 fn stable(c: &Compilation, head: &Expr, site: &Expr) -> bool {
     let (spec, cond, b) = loop_parts(head).unwrap();
+    if spec.invariants.is_empty() && cond.is_none() {
+        return true; // This head contributes no facts.
+    }
     let refs = source_exprs(site, &[head]);
     let ids = variables(c, &refs[1..], &[], u32::MAX)
         .into_iter()
@@ -173,18 +222,19 @@ fn stable(c: &Compilation, head: &Expr, site: &Expr) -> bool {
     if !spec.invariants.iter().all(|e| pure(c, e)) || cond.is_some_and(|e| !pure(c, e)) {
         return false;
     }
-    if ids.is_empty() {
-        return true;
-    }
     let changed = std::cell::Cell::new(false);
     q::block(
         b,
         &mut |e| {
+            // A nested back edge can execute its suffix before this site on
+            // later iterations, without rechecking the enclosing head.
+            if loop_parts(e).is_some() && q::contains(e.span, site.span) {
+                changed.set(true);
+            }
             if e.span.start < site.span.start
                 && matches!(e.kind, ExprKind::Call { .. } | ExprKind::MethodCall { .. })
-                && !pure(c, e)
             {
-                changed.set(true); // Includes inout calls and mutating builtins.
+                changed.set(true); // No callee-effect or alias proof is available.
             }
         },
         &mut |s| {
@@ -203,7 +253,8 @@ fn stable(c: &Compilation, head: &Expr, site: &Expr) -> bool {
     !changed.get()
 }
 // Return the emitted premises and their names together, so evidence cannot
-// accidentally claim a dependency missing from the theorem. Equal terms occur once.
+// accidentally claim a dependency missing from the theorem. Each source is named,
+// including distinct conditions/invariants with equal terms.
 fn hypoth(
     c: &Compilation,
     loops: &[&Expr],
@@ -212,26 +263,21 @@ fn hypoth(
 ) -> Option<(String, Vec<String>)> {
     let mut result = String::new();
     let mut assumptions = Vec::new();
-    let mut seen = BTreeSet::new();
     for e in loops {
         let (spec, cond, _) = loop_parts(e)?;
         for inv in &spec.invariants {
             let p = format!("Shallow.holds {} s", term(c, inv)?);
-            if seen.insert(p.clone()) {
-                result.push_str(&format!(" (h_invariant_{} : {p})", inv.id.0));
-                assumptions.push(format!("loop-invariant({}:{}); justified-by: {justification}; establishment/preservation remain separate obligations", inv.span.file.0, inv.span.start));
-            }
+            result.push_str(&format!(" (h_invariant_{} : {p})", inv.id.0));
+            assumptions.push(format!("loop-invariant({}:{}); justified-by: {justification}; establishment/preservation remain separate obligations", inv.span.file.0, inv.span.start));
         }
         if conditions {
             if let Some(cond) = cond {
                 let p = format!("Shallow.holds {} s", term(c, cond)?);
-                if seen.insert(p.clone()) {
-                    result.push_str(&format!(" (h_condition_{} : {p})", e.id.0));
-                    assumptions.push(format!(
-                        "loop-condition({}:{}; justified-by: {justification})",
-                        cond.span.file.0, cond.span.start
-                    ));
-                }
+                result.push_str(&format!(" (h_condition_{} : {p})", e.id.0));
+                assumptions.push(format!(
+                    "loop-condition({}:{}; justified-by: {justification})",
+                    cond.span.file.0, cond.span.start
+                ));
             }
         }
     }
@@ -241,7 +287,7 @@ fn dependencies(g: &mut Goal, assumptions: &[String]) {
     g.assumptions
         .retain(|a| !a.starts_with("source-loop-ranges("));
     if g.statement.as_ref().is_some_and(|s| s.contains("h_frame")) {
-        g.assumptions.push("storage-frame: distinct referenced cells and no overlapping iteration/foreign exclusive loans; propagation from reachable storage remains unproved".into());
+        g.assumptions.push("open storage-frame premise (h_frame): distinct referenced cells and no overlapping iteration/foreign exclusive loans; not established at the program point".into());
     }
     g.assumptions.push("typed entry/read premises and site reachability; propagation from function entry is not proved".into());
     g.assumptions.extend_from_slice(assumptions);
@@ -343,7 +389,7 @@ pub(super) fn enrich(
         }
         if !enclosing.iter().all(|e| stable(c, e, site)) {
             g.statement = None;
-            g.reason = "Template: loop head facts may have changed before this site (assignment/inout/mutation/effectful condition); supply the complete head-to-site prefix relation.".into();
+            g.reason = "Template: loop head facts may have changed before this site (nested loop/back edge, assignment, call, or effectful condition); supply the complete head-to-site prefix relation.".into();
             continue;
         }
         if let (Some((entry, _)), Some(term), Some((hyp, assumptions))) = (
@@ -375,6 +421,9 @@ pub(super) fn enrich(
         let active = [*e];
         let es = source_exprs(e, &active);
         let typed = typed_entry(c, &es, &[b], b.span.start);
+        let framed = typed
+            .as_ref()
+            .filter(|(_, ids)| frame_allowed(c, exprs, e.span, ids));
         let inv = clauses(c, spec);
         let hyp = hypoth(c, &active, false, "head");
         let pure_inv = spec.invariants.iter().all(|e| pure(c, e));
@@ -408,6 +457,9 @@ pub(super) fn enrich(
                                 &prefix,
                             ),
                         ) {
+                            if !frame_allowed(c, exprs, prefix.span, &ids) {
+                                continue;
+                            }
                             g.statement = Some(format!(
                                 "{entry}{} (after : Store) (value : Value) (h_prefix : ({prefix_term}).run.run s = (.ok value, after)), Shallow.clausesHold {inv} after",
                                 ownership(&ids)
@@ -419,7 +471,7 @@ pub(super) fn enrich(
                 }
             }
             if g.kind == "invariant-preservation" {
-                g.reason = "Template: source invariant present; unsupported typed entry (for example List<Value>), clause effects, or missing while-condition/binding transition.".into();
+                g.reason = "Template: source invariant present; unsupported typed entry, unavailable storage frame (possible live loan), clause effects, or missing while-condition/binding transition.".into();
                 if pure_inv && !spec.invariants.is_empty() {
                     if let (
                         Some((entry, ids)),
@@ -427,7 +479,7 @@ pub(super) fn enrich(
                         Some((hyp, assumptions)),
                         Some(cond_term),
                         Some(body),
-                    ) = (&typed, &inv, &hyp, &cond_term, &body_term)
+                    ) = (framed, &inv, &hyp, &cond_term, &body_term)
                     {
                         g.statement = Some(format!(
                             "{entry}{}{hyp} (mid : Store) (h_condition : ({cond_term}).run.run s = (.ok (.bool true), mid)){measure_premise} (after : Store) (result : Except Outcome Value) (h_iteration : ({body}).run.run {start} = (result, after)) (h_exit : iterationExit result = true), Shallow.clausesHold {inv} after",
@@ -484,7 +536,7 @@ pub(super) fn enrich(
                     Some(obs),
                     Some(cond_term),
                     Some(body),
-                ) = (&typed, &hyp, &observation, &cond_term, &body_term)
+                ) = (framed, &hyp, &observation, &cond_term, &body_term)
                 {
                     let label = match &e.kind {
                         ExprKind::While { label, .. } => {
@@ -514,11 +566,11 @@ pub(super) fn enrich(
             "no_trap_from",
             b.span,
             None,
-            "Template: unsupported typed entry, clause effects, or missing while-condition/for-binding transition.",
+            "Template: unsupported typed entry, unavailable storage frame (possible live loan), clause effects, or missing while-condition/for-binding transition.",
         );
         if pure_inv {
             if let (Some((entry, ids)), Some((hyp, assumptions)), Some(cond_term), Some(body)) =
-                (&typed, &hyp, &cond_term, &body_term)
+                (framed, &hyp, &cond_term, &body_term)
             {
                 safe.statement = Some(format!(
                     "{entry}{}{hyp} (mid : Store) (h_condition : ({cond_term}).run.run s = (.ok (.bool true), mid)){measure_premise}, Shallow.controlSafe (({body}).run.run {start}).1",

@@ -169,6 +169,20 @@ fn proof_module(g: &Goal, import: &str, tactic: &str) -> String {
         "{prelude}\nset_option maxHeartbeats 20000\nset_option maxRecDepth 10000\n{check}theorem obligation : _root_.«goal» := by\n  {tactic}\n"
     )
 }
+const OMEGA_TACTIC: &str = r#"unfold _root_.«goal»
+  intros
+  simp only [Shallow.returns] at *
+  simp (disch := (first | rfl | decide | (unfold Shallow.inBounds; decide))) only [*, Shallow.holds, Shallow.clauses_cons, Shallow.clauses_nil, Shallow.operands_nonnegative, Shallow.nonnegative, Shallow.bin, Shallow.cast, Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add, Shallow.binary_mul, Shallow.binary_le, Shallow.binary_eq, Shallow.equalValue_int, Shallow.checked_safe_iff, Shallow.checked_result, Shallow.run_lit_int, BEq.beq, instBEqBinOp, instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift, Bool.false_eq_true, Bool.true_eq_false, ite_false, ite_true, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx, Nat.reduceEqDiff, decide_true, decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false, Int.reduceLE, Int.reduceLT, Nat.reducePow, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative, Prod.mk.injEq, Except.ok.injEq, Value.bool.injEq, decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
+  all_goals (try (
+    have h_store := congrArg Prod.snd h_condition
+    have h_result := congrArg Prod.fst h_condition
+    dsimp only [Prod.fst] at h_result
+    dsimp only [Prod.snd] at h_store
+    simp only [Except.ok.injEq, Value.bool.injEq, decide_eq_true_eq] at h_result
+    subst_vars))
+  try simp (disch := (first | rfl | decide | (unfold Shallow.inBounds; decide))) only [*, Shallow.holds, Shallow.clauses_cons, Shallow.clauses_nil, Shallow.operands_nonnegative, Shallow.nonnegative, Shallow.bin, Shallow.cast, Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add, Shallow.binary_mul, Shallow.binary_le, Shallow.binary_eq, Shallow.equalValue_int, Shallow.checked_safe_iff, Shallow.checked_result, Shallow.run_lit_int, BEq.beq, instBEqBinOp, instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift, Bool.false_eq_true, Bool.true_eq_false, ite_false, ite_true, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx, Nat.reduceEqDiff, decide_true, decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false, Int.reduceLE, Int.reduceLT, Nat.reducePow, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative, Prod.mk.injEq, Except.ok.injEq, Value.bool.injEq, decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
+  all_goals omega"#;
+
 #[derive(Debug)]
 struct Audit {
     proposition: String,
@@ -508,22 +522,7 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
                     "grind",
                     "grind [_root_.«goal», Shallow.binary_add, Shallow.binary_sub, Shallow.binary_mul, Shallow.checked_safe_iff, Shallow.inBounds, IntKind.bounds]",
                 ),
-                (
-                    "omega",
-                    r#"unfold _root_.«goal»
-  intros
-  simp only [Shallow.returns] at *
-  simp (disch := (first | rfl | decide | (unfold Shallow.inBounds; decide))) only [*, Shallow.holds, Shallow.clauses_cons, Shallow.clauses_nil, Shallow.operands_nonnegative, Shallow.nonnegative, Shallow.bin, Shallow.cast, Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add, Shallow.binary_mul, Shallow.binary_le, Shallow.binary_eq, Shallow.equalValue_int, Shallow.checked_safe_iff, Shallow.run_lit_int, BEq.beq, instBEqBinOp, instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift, Bool.false_eq_true, Bool.true_eq_false, ite_false, ite_true, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx, Nat.reduceEqDiff, decide_true, decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false, Int.reduceLE, Int.reduceLT, Nat.reducePow, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative, Prod.mk.injEq, Except.ok.injEq, Value.bool.injEq, decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
-  all_goals (try (
-    have h_store := congrArg Prod.snd h_condition
-    have h_result := congrArg Prod.fst h_condition
-    dsimp only [Prod.fst] at h_result
-    dsimp only [Prod.snd] at h_store
-    simp only [Except.ok.injEq, Value.bool.injEq, decide_eq_true_eq] at h_result
-    subst_vars))
-  simp (disch := (first | rfl | decide | (unfold Shallow.inBounds; decide))) only [*, Shallow.holds, Shallow.clauses_cons, Shallow.clauses_nil, Shallow.operands_nonnegative, Shallow.nonnegative, Shallow.bin, Shallow.cast, Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add, Shallow.binary_mul, Shallow.binary_le, Shallow.binary_eq, Shallow.equalValue_int, Shallow.checked_safe_iff, Shallow.run_lit_int, BEq.beq, instBEqBinOp, instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift, Bool.false_eq_true, Bool.true_eq_false, ite_false, ite_true, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx, Nat.reduceEqDiff, decide_true, decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false, Int.reduceLE, Int.reduceLT, Nat.reducePow, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative, Prod.mk.injEq, Except.ok.injEq, Value.bool.injEq, decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
-  all_goals omega"#,
-                ),
+                ("omega", OMEGA_TACTIC),
                 ("bv_decide", "unfold _root_.«goal»; intros; bv_decide?"),
                 (
                     "simp-prelude",
@@ -651,10 +650,12 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
                     assumptions.push(format!("Lean code generator/native LRAT checker: {axiom}"));
                 }
                 assumptions.push("trusted Rust parser/resolver/checker".into());
-                assumptions.push(format!(
-                    "operand-bounds({}:{}); unproved source-range premises, including host lengths",
-                    g.span.file.0, g.span.start
-                ));
+                if g.bounds_check.is_some() {
+                    assumptions.push(format!(
+                        "operand-bounds({}:{}); unproved source-range premises, including host lengths",
+                        g.span.file.0, g.span.start
+                    ));
+                }
                 assumptions.push("shallow-adequacy(nonliteral constructs); per-test native_decide corpus validation only".into());
                 let (witnessed, witness, checks) =
                     witness::check(&root, &name, g, proof_import, &elaborated_statement)?;
@@ -792,6 +793,36 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn justified_key_encoder_subtraction_has_a_kernel_checked_proof_and_witness() {
+        let c = lean::load(
+            lean::project()
+                .join("../examples/key_encoder")
+                .to_str()
+                .unwrap(),
+        )
+        .unwrap();
+        let gs = goals::collect(&c);
+        let g = gs
+            .iter()
+            .find(|g| {
+                g.item == "encode"
+                    && g.kind == "trap-site"
+                    && c.inputs.sources.get(g.span.file).slice(g.span) == "(7 - i)"
+            })
+            .unwrap();
+        assert!(g.bounds_check.is_none());
+        let root = fresh().unwrap();
+        let file = root.join("KeySubtraction.lean");
+        write(&file, &proof_module(g, "Laser", OMEGA_TACTIC)).unwrap();
+        let proof = run(&root, &file, &[], &root.join("key.log")).unwrap();
+        assert!(proof.ok, "{}", proof.log);
+        assert!(
+            witness::check(&root, "KeySubtraction", g, "Laser", "")
+                .unwrap()
+                .0
+        );
+    }
     // Exercise the inspector independently of the parser: a missed command
     // must still fail kernel replay, and proof auxiliaries cannot hide specs.
     #[test]

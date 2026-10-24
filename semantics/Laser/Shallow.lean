@@ -350,9 +350,11 @@ def agrees (deep shallow : Action) : Bool := Id.run do
       reprStr sa.env == reprStr sb.env && reprStr sa.loans == reprStr sb.loans &&
       reprStr sa.measures == reprStr sb.measures
 
-/-- Partial safety explicitly admits budget exhaustion; termination is separate. -/
+/-- Partial safety admits only fuel-indexed loop exhaustion. Fixed model limits
+(frame, step, allocation, parsing) cannot establish trap freedom. -/
 def safe : Except Outcome Value → Prop
-  | .ok _ | .error (.ret _) | .error (.unknown _) => True
+  | .ok _ | .error (.ret _) => True
+  | .error (.unknown reason) => reason = "loop fuel exhausted" ∨ reason = "for fuel exhausted" ∨ reason = "range fuel exhausted"
   | _ => False
 def passes : Except Outcome Value → Prop
   | .ok (.variant "Result" 1 _ _) | .error (.ret (.variant "Result" 1 _ _)) => False

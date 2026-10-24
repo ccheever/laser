@@ -1,0 +1,19 @@
+#[profile(systems)]
+
+#[id("5b0000000031")]
+pub fn g(inout xs: List<u8>) ! {trap} {
+  for x in xs {
+    let mut k: size = 0
+    while k < 1 invariant k <= 1 {
+      xs = List.empty()
+      k += 1
+    }
+  }
+}
+
+#[id("5b0000000032")]
+test "replacing the iterated list traps" {
+  let mut xs: List<u8> = List.empty()
+  xs.push(7)
+  g(xs)
+}

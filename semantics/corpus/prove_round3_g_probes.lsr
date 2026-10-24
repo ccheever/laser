@@ -1,0 +1,143 @@
+#[profile(systems)]
+
+#[id("5b0000000061")]
+fn bump(inout x: size) ! {trap} {
+  x += 2
+}
+
+#[id("5b0000000062")]
+fn is_zero(x: size) -> bool {
+  x == 0
+}
+
+#[id("5b0000000063")]
+pub fn inner_loop() -> size ! {trap} {
+  let mut i: size = 0
+  let mut r: size = 0
+  while i == 0 decreases 1 - i {
+    let mut j: size = 0
+    loop {
+      r = 1 - i
+      i += 2
+      j += 1
+      if j == 2 {
+        break
+      }
+    }
+  }
+  r
+}
+
+#[id("5b0000000064")]
+pub fn inner_for() -> size ! {trap} {
+  let mut i: size = 0
+  let mut r: size = 0
+  while i == 0 decreases 1 - i {
+    for k in 0..2 {
+      r = 1 - i
+      i += 2
+    }
+  }
+  r
+}
+
+#[id("5b0000000065")]
+pub fn inner_call_continue() -> size ! {trap} {
+  let mut i: size = 0
+  let mut r: size = 0
+  while i == 0 decreases 1 - i {
+    let mut j: size = 0
+    while j < 2 {
+      r = 1 - i
+      j += 1
+      bump(i)
+      continue
+    }
+  }
+  r
+}
+
+#[id("5b0000000066")]
+pub fn shadowed() -> size ! {trap} {
+  let mut i: size = 0
+  let mut r: size = 0
+  while i == 0 decreases 1 - i {
+    let i: size = 2
+    r = 1 - i
+  }
+  r
+}
+
+#[id("5b0000000067")]
+pub fn match_arm(k: size) -> size ! {trap} {
+  let mut i: size = 0
+  let mut r: size = 0
+  while i == 0 decreases 1 - i {
+    match k {
+      0 => {
+        i = 2
+      },
+      _ => {},
+    }
+    r = 1 - i
+  }
+  r
+}
+
+#[id("5b0000000068")]
+pub fn nested_block() -> size ! {trap} {
+  let mut i: size = 0
+  let mut r: size = 0
+  while i == 0 decreases 1 - i {
+    {
+      if true {
+        i = 2
+      }
+    }
+    r = 1 - i
+  }
+  r
+}
+
+#[id("5b0000000069")]
+pub fn call_before() -> size ! {trap} {
+  let mut i: size = 0
+  let mut r: size = 0
+  while i == 0 decreases 1 - i {
+    bump(i)
+    r = 1 - i
+  }
+  r
+}
+
+#[id("5b000000006a")]
+pub fn effectful_condition() -> size ! {trap} {
+  let mut i: size = 0
+  let mut r: size = 0
+  while is_zero(i) decreases 1 - i {
+    let mut j: size = 0
+    while j < 2 {
+      r = 1 - i
+      i += 2
+      j += 1
+    }
+  }
+  r
+}
+
+#[id("5b0000000071")]
+test "inner loop" { assert inner_loop() == 1 }
+#[id("5b0000000072")]
+test "inner for" { assert inner_for() == 1 }
+#[id("5b0000000073")]
+test "inner call continue" { assert inner_call_continue() == 1 }
+#[id("5b0000000074")]
+test "shadowed" { assert shadowed() == 1 }
+#[id("5b0000000075")]
+test "match arm" { assert match_arm(0) == 1 }
+#[id("5b0000000076")]
+test "nested block" { assert nested_block() == 1 }
+#[id("5b0000000077")]
+test "call before" { assert call_before() == 1 }
+#[id("5b0000000078")]
+test "effectful condition" { assert effectful_condition() == 1 }

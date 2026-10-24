@@ -674,6 +674,95 @@ mod tests {
         assert!(key_goals.iter().filter(|g| g.kind == "invariant-establishment" && g.reason.contains("nested entry")).all(|g| g.statement.is_none()));
     }
     #[test]
+    fn reviewer_round3_back_edges_never_emit_site_statements() {
+        for (file, names, site) in [
+            ("a_backedge", vec!["g"], "n - i - 1"),
+            ("b_for", vec!["g"], "n - i - 1"),
+            ("c_call", vec!["g"], "n - i - 1"),
+            ("e_promoted", vec!["g"], "1 - i"),
+            (
+                "g_probes",
+                vec![
+                    "inner_loop",
+                    "inner_for",
+                    "inner_call_continue",
+                    "match_arm",
+                    "nested_block",
+                    "call_before",
+                    "effectful_condition",
+                ],
+                "1 - i",
+            ),
+        ] {
+            let c = compilation(&format!("prove_round3_{file}.lsr"));
+            let goals = collect(&c);
+            for name in names {
+                let sites = goals
+                    .iter()
+                    .filter(|g| {
+                        g.item == name
+                            && g.kind == "trap-site"
+                            && c.inputs.sources.get(g.span.file).slice(g.span) == site
+                    })
+                    .collect::<Vec<_>>();
+                assert!(!sites.is_empty(), "{file}/{name}");
+                assert!(sites.iter().all(|g| g.statement.is_none()), "{file}/{name}");
+            }
+        }
+    }
+    #[test]
+    fn reviewer_round3_false_frames_and_equal_text_facts() {
+        let c = compilation("prove_round3_d_frame.lsr");
+        let goals = collect(&c);
+        assert!(
+            goals
+                .iter()
+                .filter(|g| g.item == "g")
+                .all(|g| !g.statement.as_ref().is_some_and(|s| s.contains("h_frame")))
+        );
+        assert!(goals.iter().any(|g| g.item == "g"
+            && g.kind == "no_trap_from"
+            && g.reason.contains("possible live loan")));
+        let c = compilation("prove_round3_guards.lsr");
+        let goals = collect(&c);
+        for name in ["argument_loan", "stored_view"] {
+            // Entry-prefix premises precede acquisition of the stored view.
+            // The loop head/body frame would be false after that acquisition.
+            assert!(
+                goals
+                    .iter()
+                    .filter(|g| g.item == name && g.kind != "invariant-establishment")
+                    .all(|g| !g.statement.as_ref().is_some_and(|s| s.contains("h_frame"))),
+                "{name}"
+            );
+        }
+        let g = goals
+            .iter()
+            .find(|g| {
+                g.item == "equal_facts"
+                    && g.kind == "trap-site"
+                    && c.inputs.sources.get(g.span.file).slice(g.span) == "1 - i"
+            })
+            .unwrap();
+        let s = g.statement.as_ref().unwrap();
+        assert_eq!(s.matches("(h_invariant_").count(), 2);
+        assert_eq!(s.matches("(h_condition_").count(), 1);
+        assert_eq!(
+            g.assumptions
+                .iter()
+                .filter(|a| a.starts_with("loop-invariant("))
+                .count(),
+            2
+        );
+        assert_eq!(
+            g.assumptions
+                .iter()
+                .filter(|a| a.starts_with("loop-condition("))
+                .count(),
+            1
+        );
+    }
+    #[test]
     fn sidecars_cannot_supply_elaborators_native_cheats_or_registered_lemmas() {
         let root = super::super::fresh().unwrap();
         let path = root.join("ShallowProgram.lean");

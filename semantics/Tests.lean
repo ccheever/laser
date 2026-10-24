@@ -1,6 +1,16 @@
 import Laser
 open Laser
 
+-- Fixed model limits must never certify a source call as trap-free.
+example : ¬ Shallow.safe (.error (.unknown "function frame budget exhausted")) := by simp [Shallow.controlSafe, Shallow.safe]
+example : ¬ Shallow.controlSafe (.error (.unknown "function frame budget exhausted")) := by simp [Shallow.controlSafe, Shallow.safe]
+example : ¬ Shallow.safe (.error (.unknown "step budget exhausted")) := by simp [Shallow.safe]
+example : Shallow.safe (.error (.unknown "loop fuel exhausted")) := by simp [Shallow.safe]
+example (body : Shallow.Action) :
+    ¬ Shallow.safe ((Shallow.call [] [] body).run.run { depth := 128 }).1 := by
+  change ¬ Shallow.safe (.error (.unknown "function frame budget exhausted"))
+  simp [Shallow.safe]
+
 private def expect (name : String) (b : Bool) : IO Unit :=
   unless b do throw (IO.userError s!"semantic regression: {name}")
 

@@ -973,3 +973,50 @@ fn while_condition_self_labels_remain_explicit_checker_refusals() {
             == 2
     );
 }
+
+#[test]
+fn reviewer_round3_programs_keep_their_pilot_traps() {
+    for (file, count, code, site) in [
+        ("a_backedge", 1, "E_OVERFLOW", "n - i - 1"),
+        ("b_for", 1, "E_OVERFLOW", "n - i - 1"),
+        ("c_call", 1, "E_OVERFLOW", "n - i - 1"),
+        ("d_frame", 1, "E_ITER_INVALIDATED", "xs"),
+        ("e_promoted", 1, "E_OVERFLOW", "1 - i"),
+        ("f_alias", 1, "E_ACCESS_CONFLICT", "xs"),
+        ("g_probes", 8, "E_OVERFLOW", "1 - i"),
+    ] {
+        let c = load(
+            project()
+                .join("corpus")
+                .join(format!("prove_round3_{file}.lsr"))
+                .to_str()
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(c.errors(), 0, "{file}");
+        let t = c.tables.as_ref().unwrap();
+        lean_emit::emit(&c.files, t, "round3").unwrap();
+        lean_emit::emit_shallow(&c.files, t, "round3").unwrap();
+        let reports = laser_pilot::run_tests(&c.files, t, None);
+        assert_eq!(reports.len(), count, "{file}");
+        for report in reports {
+            assert_eq!(report.status, "trap", "{file}/{}", report.name);
+            assert_eq!(
+                portable(&c, &report)
+                    .unwrap()
+                    .get("code")
+                    .and_then(Json::as_str),
+                Some(code),
+                "{file}/{}",
+                report.name
+            );
+            let span = report.span.unwrap();
+            assert_eq!(
+                c.inputs.sources.get(span.file).slice(span),
+                site,
+                "{file}/{}",
+                report.name
+            );
+        }
+    }
+}

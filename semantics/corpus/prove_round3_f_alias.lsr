@@ -1,0 +1,21 @@
+#[profile(systems)]
+
+#[id("5b0000000051")]
+pub fn g(inout a: List<u8>, b: []u8) -> size ! {alloc, trap} {
+  let mut i: size = 0
+  let mut r: size = 0
+  while i < b.len() decreases b.len() - i {
+    a = List.empty()
+    r = b.len() - i - 1
+    i += 1
+  }
+  r
+}
+
+#[id("5b0000000052")]
+test "aliased inout and view" {
+  let mut xs: List<u8> = List.empty()
+  xs.push(1)
+  xs.push(2)
+  assert g(xs, xs) == 0
+}
