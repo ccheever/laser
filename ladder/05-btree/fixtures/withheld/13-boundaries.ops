@@ -1,0 +1,7 @@
+put 18446744073709551615 nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn 9223372036854775807 RFX,7bG,pYl,jWr,FnX,L6v,TJ3,qlQ,ymg,L8P,LFr,rNE,Hb2,aAv,egv,tjr
+put 0 z -9223372036854775808 -
+get 18446744073709551615
+get 0
+scan 0 18446744073709551615
+save
+count
