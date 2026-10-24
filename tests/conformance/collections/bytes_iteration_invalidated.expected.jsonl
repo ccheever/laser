@@ -1,26 +1,27 @@
-{"kind":"enforcement","revision":"sha256:a12288b84cac518ce8ed9198c8ddfc7391816e62d331eeb82cee9f063d00fc98","rule":"types","mode":"static"}
-{"kind":"enforcement","revision":"sha256:a12288b84cac518ce8ed9198c8ddfc7391816e62d331eeb82cee9f063d00fc98","rule":"declared-effects","mode":"static"}
-{"kind":"enforcement","revision":"sha256:a12288b84cac518ce8ed9198c8ddfc7391816e62d331eeb82cee9f063d00fc98","rule":"capability-provision","mode":"static"}
-{"kind":"enforcement","revision":"sha256:a12288b84cac518ce8ed9198c8ddfc7391816e62d331eeb82cee9f063d00fc98","rule":"straight-line-moves","mode":"static"}
-{"kind":"enforcement","revision":"sha256:a12288b84cac518ce8ed9198c8ddfc7391816e62d331eeb82cee9f063d00fc98","rule":"containment","mode":"static"}
-{"kind":"enforcement","revision":"sha256:a12288b84cac518ce8ed9198c8ddfc7391816e62d331eeb82cee9f063d00fc98","rule":"region-escape","mode":"static"}
-{"kind":"enforcement","revision":"sha256:a12288b84cac518ce8ed9198c8ddfc7391816e62d331eeb82cee9f063d00fc98","rule":"resource-cleanup","mode":"static"}
-{"kind":"enforcement","revision":"sha256:a12288b84cac518ce8ed9198c8ddfc7391816e62d331eeb82cee9f063d00fc98","rule":"straight-line-closure-captures","mode":"static"}
-{"kind":"enforcement","revision":"sha256:a12288b84cac518ce8ed9198c8ddfc7391816e62d331eeb82cee9f063d00fc98","rule":"view-across-await","mode":"unsupported"}
-{"kind":"enforcement","revision":"sha256:a12288b84cac518ce8ed9198c8ddfc7391816e62d331eeb82cee9f063d00fc98","rule":"general-closure-escape","mode":"unsupported"}
-{"kind":"enforcement","revision":"sha256:a12288b84cac518ce8ed9198c8ddfc7391816e62d331eeb82cee9f063d00fc98","rule":"await-in-expression","mode":"unsupported"}
-{"kind":"enforcement","revision":"sha256:a12288b84cac518ce8ed9198c8ddfc7391816e62d331eeb82cee9f063d00fc98","rule":"shared-access-reservation","mode":"dynamic"}
-{"kind":"enforcement","revision":"sha256:a12288b84cac518ce8ed9198c8ddfc7391816e62d331eeb82cee9f063d00fc98","rule":"iterator-invalidation","mode":"dynamic"}
-{"kind":"enforcement","revision":"sha256:a12288b84cac518ce8ed9198c8ddfc7391816e62d331eeb82cee9f063d00fc98","rule":"integer-traps","mode":"dynamic"}
-{"kind":"enforcement","revision":"sha256:a12288b84cac518ce8ed9198c8ddfc7391816e62d331eeb82cee9f063d00fc98","rule":"closed-resource-handles","mode":"dynamic"}
-{"kind":"enforcement","revision":"sha256:a12288b84cac518ce8ed9198c8ddfc7391816e62d331eeb82cee9f063d00fc98","rule":"retention","mode":"dynamic"}
-{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:a12288b84cac518ce8ed9198c8ddfc7391816e62d331eeb82cee9f063d00fc98"}
-{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:a12288b84cac518ce8ed9198c8ddfc7391816e62d331eeb82cee9f063d00fc98"}
-{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:a12288b84cac518ce8ed9198c8ddfc7391816e62d331eeb82cee9f063d00fc98"}
-{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:a12288b84cac518ce8ed9198c8ddfc7391816e62d331eeb82cee9f063d00fc98"}
-{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:a12288b84cac518ce8ed9198c8ddfc7391816e62d331eeb82cee9f063d00fc98"}
-{"kind":"trap","task":0,"seq":5,"site":{"file":0,"start":320,"end":362},"code":"E_ITER_INVALIDATED","message":"write conflicts with an active view","domain":"test:replacing the iterated bytes through an alias invalidates iteration","generation":0,"revision":"sha256:a12288b84cac518ce8ed9198c8ddfc7391816e62d331eeb82cee9f063d00fc98"}
-{"kind":"task","task":0,"seq":6,"id":0,"action":"end","scope":null,"revision":"sha256:a12288b84cac518ce8ed9198c8ddfc7391816e62d331eeb82cee9f063d00fc98"}
-{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":5,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:a12288b84cac518ce8ed9198c8ddfc7391816e62d331eeb82cee9f063d00fc98"}
-{"kind":"test","revision":"sha256:a12288b84cac518ce8ed9198c8ddfc7391816e62d331eeb82cee9f063d00fc98","name":"replacing the iterated bytes through an alias invalidates iteration","status":"trap","message":"E_ITER_INVALIDATED: write conflicts with an active view","span":{"file":"bytes_iteration_invalidated.lsr","start":[9,3],"end":[9,45]}}
-{"kind":"summary","revision":"sha256:a12288b84cac518ce8ed9198c8ddfc7391816e62d331eeb82cee9f063d00fc98","command":"test","passed":0,"failed":1,"errors":0,"elapsed_ms":102}
+{"kind":"enforcement","revision":"sha256:22d9d35dde3e25bd2a9044613ff94bc7022c9fc5eb5211f847286380051166f2","rule":"types","mode":"static"}
+{"kind":"enforcement","revision":"sha256:22d9d35dde3e25bd2a9044613ff94bc7022c9fc5eb5211f847286380051166f2","rule":"declared-effects","mode":"static"}
+{"kind":"enforcement","revision":"sha256:22d9d35dde3e25bd2a9044613ff94bc7022c9fc5eb5211f847286380051166f2","rule":"capability-provision","mode":"static"}
+{"kind":"enforcement","revision":"sha256:22d9d35dde3e25bd2a9044613ff94bc7022c9fc5eb5211f847286380051166f2","rule":"straight-line-moves","mode":"static"}
+{"kind":"enforcement","revision":"sha256:22d9d35dde3e25bd2a9044613ff94bc7022c9fc5eb5211f847286380051166f2","rule":"containment","mode":"static"}
+{"kind":"enforcement","revision":"sha256:22d9d35dde3e25bd2a9044613ff94bc7022c9fc5eb5211f847286380051166f2","rule":"region-escape","mode":"static"}
+{"kind":"enforcement","revision":"sha256:22d9d35dde3e25bd2a9044613ff94bc7022c9fc5eb5211f847286380051166f2","rule":"resource-cleanup","mode":"static"}
+{"kind":"enforcement","revision":"sha256:22d9d35dde3e25bd2a9044613ff94bc7022c9fc5eb5211f847286380051166f2","rule":"straight-line-closure-captures","mode":"static"}
+{"kind":"enforcement","revision":"sha256:22d9d35dde3e25bd2a9044613ff94bc7022c9fc5eb5211f847286380051166f2","rule":"view-across-await","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:22d9d35dde3e25bd2a9044613ff94bc7022c9fc5eb5211f847286380051166f2","rule":"general-closure-escape","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:22d9d35dde3e25bd2a9044613ff94bc7022c9fc5eb5211f847286380051166f2","rule":"await-in-expression","mode":"unsupported"}
+{"kind":"enforcement","revision":"sha256:22d9d35dde3e25bd2a9044613ff94bc7022c9fc5eb5211f847286380051166f2","rule":"shared-access-reservation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:22d9d35dde3e25bd2a9044613ff94bc7022c9fc5eb5211f847286380051166f2","rule":"iterator-invalidation","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:22d9d35dde3e25bd2a9044613ff94bc7022c9fc5eb5211f847286380051166f2","rule":"integer-traps","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:22d9d35dde3e25bd2a9044613ff94bc7022c9fc5eb5211f847286380051166f2","rule":"closed-resource-handles","mode":"dynamic"}
+{"kind":"enforcement","revision":"sha256:22d9d35dde3e25bd2a9044613ff94bc7022c9fc5eb5211f847286380051166f2","rule":"retention","mode":"dynamic"}
+{"kind":"enforcement","task":0,"seq":0,"rule":"shared-access-reservation","mode":"dynamic","revision":"sha256:22d9d35dde3e25bd2a9044613ff94bc7022c9fc5eb5211f847286380051166f2"}
+{"kind":"enforcement","task":0,"seq":1,"rule":"iterator-invalidation","mode":"dynamic","revision":"sha256:22d9d35dde3e25bd2a9044613ff94bc7022c9fc5eb5211f847286380051166f2"}
+{"kind":"resource","task":0,"seq":2,"id":0,"action":"open","owner":0,"revision":"sha256:22d9d35dde3e25bd2a9044613ff94bc7022c9fc5eb5211f847286380051166f2"}
+{"kind":"task","task":0,"seq":3,"id":0,"action":"spawn","scope":null,"revision":"sha256:22d9d35dde3e25bd2a9044613ff94bc7022c9fc5eb5211f847286380051166f2"}
+{"kind":"task","task":0,"seq":4,"id":0,"action":"resume","scope":null,"revision":"sha256:22d9d35dde3e25bd2a9044613ff94bc7022c9fc5eb5211f847286380051166f2"}
+{"kind":"trap","task":0,"seq":5,"site":{"file":0,"start":342,"end":352},"code":"E_ITER_INVALIDATED","message":"write conflicts with an active view","domain":"test:replacing the iterated bytes through an alias invalidates iteration","generation":0,"revision":"sha256:22d9d35dde3e25bd2a9044613ff94bc7022c9fc5eb5211f847286380051166f2"}
+{"kind":"task","task":0,"seq":6,"id":0,"action":"end","scope":null,"revision":"sha256:22d9d35dde3e25bd2a9044613ff94bc7022c9fc5eb5211f847286380051166f2"}
+{"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":5,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:22d9d35dde3e25bd2a9044613ff94bc7022c9fc5eb5211f847286380051166f2"}
+{"kind":"test","revision":"sha256:22d9d35dde3e25bd2a9044613ff94bc7022c9fc5eb5211f847286380051166f2","name":"replacing the iterated bytes through an alias invalidates iteration","status":"trap","message":"E_ITER_INVALIDATED: write conflicts with an active view","span":{"file":"bytes_iteration_invalidated.lsr","start":[9,25],"end":[9,35]}}
+{"kind":"summary","revision":"sha256:22d9d35dde3e25bd2a9044613ff94bc7022c9fc5eb5211f847286380051166f2","command":"test","passed":0,"failed":1,"errors":0,"elapsed_ms":38}
+test: 0 passed, 1 failed, 0 error(s)
