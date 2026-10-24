@@ -213,3 +213,58 @@ lowering fixes; this does not rerun or change the earlier throughput study.
 The original P64 bounds remain [1, 1, 2, 1, 2], with the field-copy control
 still [1,001, 1, 2, 1, 2]. All new pure fixtures join Pilot/C/Rust lockstep
 and C sanitizer coverage; argument mains use the argv integration harness.
+
+## Round 3 review fixes — 2026-10-24
+
+[observed] The new allocation assertions failed against the entering round-2
+lowering. C now creates shallow guard aliases without clearing the subject or
+registering alias drops. Only a successful guard clears the subject slots and
+admits owned bindings. Failed guards and early exits leave subject cleanup
+intact. Guards that call an owning function still copy for that call.
+
+[observed] Self-append templates reuse P61's concat storage proof: the first
+nonempty hole must name the destination, later holes cannot mention its root,
+object destinations require literal suffixes, and earlier borrowed suffixes
+must remain stable through later holes. `template_places.lsr` checks inout,
+field/index and object destinations, aliases, suffix mutation and early exits.
+Each loop body receives a last-access pass limited to its newly declared
+locals; nested repeating regions and loop-carried owners retain their copies.
+
+[observed] Counts below include payload/setup allocations, measured by
+`LSR_COUNT_ALLOC` in `crates/laser-native/src/tests/build7.rs`.
+
+| Regression | Round 2 | Round 3 |
+|---|---:|---:|
+| `match_guards.lsr`, one failed guard / passing local / Result | 2 each | 1 each |
+| Guarded record with three heap strings and a list | 8 | 4 |
+| Three failed guards | 4 | 1 |
+| Nested outer/inner guards | 3 | 1 |
+| Owning call in a failed guard, then consuming arm | 3 | 2 |
+| Early return from a guard | 2 | 1 |
+| `template_alloc.lsr`, 100 appends of 1,024 bytes | 200 | 9 |
+| 2,000 appends of 100 bytes | 4,000 | 13 |
+| `utf8_transfer.lsr`, 10 loop-local consuming matches | 20 | 10 |
+| Ten loop-local UTF-8 conversions, for / while | 30 each | 20 each |
+| Loop-local UTF-8 conversion followed by break | 3 | 2 |
+| Invalid bytes.slice: allocations before trapping | 0 | 0 |
+
+[observed] The concat control for 100 appends also allocates 9 times. Both
+emitters now report Pilot's exact `byte slice outside bounds` message with
+E_INDEX_OUT_OF_RANGE. The slice regression checks both native messages and
+zero C allocations before the trap; its message assertion failed on round 2.
+The original P64 allocation bounds and field-copy control remain unchanged.
+
+[observed] Reviewer probes t01, t02 and t03 agree on Pilot, C, Rust, C+ASan
+and C+UBSan, including intentional traps and their byte-slice message.
+The unchanged rung-5 kvstore matches all 32 public and withheld output
+goldens with each of C, Rust, C+ASan and C+UBSan (128 comparisons).
+The Node 24.18.0 repository gate passes in 41.53 seconds, including both
+new fixtures through a temporary Git index/object directory scoped to this
+worktree. No maintained source file reaches 1,500 lines.
+
+[observed] Final `cargo build --workspace` and
+`cargo test --workspace --no-fail-fast -- --test-threads=2` pass: 713 tests
+passed, one existing performance test ignored. All 38 C sanitizer fixtures
+pass. An earlier full run hit the unchanged proof runner's ten-second
+Specification module budget during heavy host load; its isolated retry and
+the final full run both pass. No proof runner or semantics source changed.

@@ -651,7 +651,7 @@ impl Emitter<'_> {
             Builtin::ByteExtend => format!("({}).extend_from_slice({})", a[0], a[1]),
             Builtin::ListExtend => format!("({}).extend({})", a[0], a[1]),
             Builtin::ListJoin => format!("({}).join(({}).as_str())", a[0], a[1]),
-            Builtin::BytesSlice => format!("rt::list_slice({}, {}, {})", a[0], a[1], a[2]),
+            Builtin::BytesSlice => format!("rt::bytes_slice({}, {}, {})", a[0], a[1], a[2]),
             Builtin::ListSlice => format!("rt::list_slice({}, {}, {})", a[0], a[1], a[2]),
             Builtin::Len => format!("(({}).len() as u64)", a[0]),
             Builtin::StrStripPrefix => format!(

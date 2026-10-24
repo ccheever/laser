@@ -20,20 +20,34 @@ impl Lower<'_> {
         };
         let mut suffixes = vec![];
         let mut base = syntax;
-        while let E::MethodCall { receiver, args, .. } = &base.kind {
-            if !self.tables.methods.get(&base.id).is_some_and(|m| {
-                self.tables.def(m.fn_def).builtin.as_deref() == Some("string.concat")
-            }) || args.len() != 1
-            {
-                break;
+        let template = matches!(syntax.kind, E::Template(_));
+        if let E::Template(parts) = &syntax.kind {
+            let mut parts = parts
+                .iter()
+                .filter(|p| !matches!(p, ast::TemplatePart::Str(s) if s.is_empty()));
+            if !matches!(parts.next(), Some(ast::TemplatePart::Expr(_))) {
+                return;
             }
-            suffixes.push(&args[0]);
-            base = receiver;
+            suffixes.extend(parts.map(|p| match p {
+                ast::TemplatePart::Str(_) => None,
+                ast::TemplatePart::Expr(e) => Some(e),
+            }));
+        } else {
+            while let E::MethodCall { receiver, args, .. } = &base.kind {
+                if !self.tables.methods.get(&base.id).is_some_and(|m| {
+                    self.tables.def(m.fn_def).builtin.as_deref() == Some("string.concat")
+                }) || args.len() != 1
+                {
+                    break;
+                }
+                suffixes.push(Some(&args[0]));
+                base = receiver;
+            }
+            suffixes.reverse();
         }
-        suffixes.reverse();
         if suffixes.is_empty()
             || self
-                .mentions(|f| suffixes.iter().for_each(|e| walk(e, f)))
+                .mentions(|f| suffixes.iter().flatten().for_each(|e| walk(e, f)))
                 .contains(&root)
         {
             return;
@@ -42,20 +56,20 @@ impl Lower<'_> {
         // back into the program or observe the temporarily taken field.
         let literals = suffixes
             .iter()
-            .all(|e| matches!(e.kind, E::Lit(ast::Lit::Str(_))));
+            .all(|e| e.is_none_or(|e| matches!(e.kind, E::Lit(ast::Lit::Str(_)))));
         if self.crosses(b, target) && !literals {
             return;
         }
-        fn split(e: &Expr, out: &mut Vec<Expr>, literals: bool) -> Option<Place> {
+        fn split(e: &Expr, out: &mut Vec<Expr>, clone_base: bool) -> Option<Place> {
             match &e.kind {
                 ExprKind::Builtin(Builtin::StrAppend, args) => {
-                    let p = split(&args[0], out, literals)?;
+                    let p = split(&args[0], out, clone_base)?;
                     out.push(args[1].clone());
                     Some(p)
                 }
-                // Call lowering normalizes a snapshotted receiver to an
-                // owned StrAppend base. Only the literal proof can erase it.
-                ExprKind::Read(p, Use::Clone) if literals => Some(p.clone()),
+                // Templates start with an owned first hole. Object snapshots
+                // still require the closed-literal proof above.
+                ExprKind::Read(p, Use::Clone) if clone_base => Some(p.clone()),
                 ExprKind::Builtin(Builtin::StrConcat, args) => {
                     let source = match &args[0].kind {
                         ExprKind::Borrow(p) => p,
@@ -74,13 +88,13 @@ impl Lower<'_> {
             }
         }
         let mut args = vec![];
-        let Some(source) = split(value, &mut args, literals) else {
+        let Some(source) = split(value, &mut args, literals || template) else {
             return;
         };
         if args.len() != suffixes.len() {
             return;
         }
-        // Each original concat reads its suffix before the next concat runs.
+        // Each concat or template append reads its suffix before the next.
         // P50's call-local proof does not cover those later suffixes. Keep
         // the original chain unless every extended borrow is still stable;
         // owned temporaries already preserve snapshots across object calls.
@@ -91,7 +105,9 @@ impl Lower<'_> {
                     !self.crosses(b, p)
                         && self.root_def(b, p).is_some_and(|root| {
                             !self
-                                .mentions(|f| suffixes[i + 1..].iter().for_each(|e| walk(e, f)))
+                                .mentions(|f| {
+                                    suffixes[i + 1..].iter().flatten().for_each(|e| walk(e, f))
+                                })
                                 .contains(&root)
                         })
                 }

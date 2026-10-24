@@ -266,7 +266,8 @@ static void lsr_compact_string(lsr_buf *b) {
     }
 }
 __attribute__((unused)) static lsr_buf lsr_bytes_slice(lsr_buf *s, uint64_t start, uint64_t end) {
-    lsr_slice_bounds(start, end, s->len);
+    if (start > end || end > s->len)
+        lsr_trap("E_INDEX_OUT_OF_RANGE", "byte slice outside bounds");
     if (start == end) return (lsr_buf){0};
     lsr_buf range = { .ptr = buf_data(s) + start, .len = end - start };
     return copy_buf(&range);

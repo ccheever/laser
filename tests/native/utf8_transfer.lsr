@@ -21,3 +21,44 @@ test "UTF8 conversion keeps loop carried storage" {
   }
   assert data.len() == 1024 as size
 }
+fn loop_consume(own text: string) -> size { text.byte_len() }
+fn loop_local_match() -> size {
+  let mut n: size = 0
+  for i in 0..10 {
+    let o = Some("x".repeat(4096))
+    n += match o { Some(t) => loop_consume(t), None => 0 as size }
+  }
+  n
+}
+fn loop_local_utf8() -> size {
+  let mut n: size = 0
+  for i in 0..10 {
+    let data = "x".repeat(4096).bytes()
+    n += string.from_utf8(data).unwrap().byte_len()
+  }
+  n
+}
+fn while_local_utf8() -> size {
+  let mut n: size = 0
+  let mut i = 0
+  while i < 10 {
+    let data = "x".repeat(4096).bytes()
+    n += string.from_utf8(data).unwrap().byte_len()
+    i += 1
+  }
+  n
+}
+fn loop_local_utf8_break() -> size {
+  loop {
+    let data = "x".repeat(4096).bytes()
+    let n = string.from_utf8(data).unwrap().byte_len()
+    if n == 4096 as size { break }
+  }
+  4096
+}
+test "loop body locals transfer on each iteration" {
+  assert loop_local_match() == 40960 as size
+  assert loop_local_utf8() == 40960 as size
+  assert while_local_utf8() == 40960 as size
+  assert loop_local_utf8_break() == 4096 as size
+}

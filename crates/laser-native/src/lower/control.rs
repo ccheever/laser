@@ -5,6 +5,21 @@
 use super::*;
 
 impl Lower<'_> {
+    pub(super) fn loop_body(&mut self, b: &mut Body, body: &ast::Block) -> R<ir::Block> {
+        let first = b.locals.len();
+        let mut block = self.block(b, body)?;
+        let eligible: Vec<_> = b
+            .locals
+            .iter()
+            .map(|l| access::buffer_value(&l.ty))
+            .collect();
+        // @ref LLP 0007#build-7-author-frictions--2026-10-24 — P64: body locals are fresh each iteration; outer locals still repeat
+        access::consume_dead_values(&mut b.locals, &mut block, &|root| {
+            root >= first && eligible[root]
+        });
+        Ok(block)
+    }
+
     // @ref LLP 0007#q3-parser-native--2026-10-23 — P47: propagate the failure, never unwrap it
     pub(super) fn try_(
         &mut self,

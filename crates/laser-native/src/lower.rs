@@ -1241,7 +1241,7 @@ impl<'t> Lower<'t> {
             E::Loop { label, body } => {
                 self.loop_exits
                     .push((label.as_ref().map(|l| l.name.clone()), vec![]));
-                let body = self.block(b, body);
+                let body = self.loop_body(b, body);
                 self.loop_exits.pop();
                 ExprKind::Loop(label.as_ref().map(|l| l.name.clone()), discard(body?))
             }

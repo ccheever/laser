@@ -72,6 +72,10 @@ fn count_output(program: &ir::Program, label: &str, body: &str) -> Vec<u64> {
         "int fixture_main(int argc, char **argv)",
     );
     source.push_str(body);
+    count_source(source, label)
+}
+
+fn count_source(source: String, label: &str) -> Vec<u64> {
     let dir = scratch(label);
     let path = dir.join("counted.c");
     let binary = dir.join("counted");
@@ -136,14 +140,103 @@ int main(void) {
     lsr_alloc_count = 0;
     if (f_template_append_case() != 102400) return 4;
     printf("%llu\n", (unsigned long long)lsr_alloc_count);
+    lsr_alloc_count = 0;
+    if (f_template_concat_case() != 102400) return 5;
+    printf("%llu\n", (unsigned long long)lsr_alloc_count);
+    lsr_alloc_count = 0;
+    if (f_template_large_case() != 200000) return 6;
+    printf("%llu\n", (unsigned long long)lsr_alloc_count);
+    lsr_alloc_count = 0;
+    if (f_template_while_case() != 102400) return 7;
+    printf("%llu\n", (unsigned long long)lsr_alloc_count);
     return 0;
 }
 "#,
     );
     println!("round 2 allocations: {counts:?}");
     // Includes setup: 1,009 allocations plus one name clone per record call;
-    // one owned payload; three allocations per greeting; two per append.
-    assert_eq!(counts, [2009, 1, 3001, 200]);
+    // one owned payload; three allocations per greeting; amortized appends.
+    assert_eq!(counts, [2009, 1, 3001, 9, 9, 13, 9]);
+}
+
+#[test]
+fn guarded_matches_and_loop_locals_keep_allocation_bounds() {
+    let sources = [
+        include_str!("../../../../tests/native/match_guards.lsr").to_owned(),
+        include_str!("../../../../tests/native/utf8_transfer.lsr").to_owned(),
+    ];
+    let (files, tables) = checked(&sources);
+    let p = lower(&files, &tables).unwrap();
+    let counts = count_output(
+        &p,
+        "build7-round3-transfers",
+        r#"
+int main(void) {
+    #define COUNT(F, N) do { \
+        lsr_alloc_count = 0; if (f_##F() != (N)) return 1; \
+        printf("%llu\n", (unsigned long long)lsr_alloc_count); \
+    } while (0)
+    COUNT(guard_read_case, 4096);
+    COUNT(guard_local, 4096);
+    COUNT(guard_result_case, 4096);
+    COUNT(guard_record_case, 2);
+    COUNT(three_guards_case, 9);
+    COUNT(nested_guards_case, 4096);
+    COUNT(consuming_guard_case, 4096);
+    COUNT(guard_return_case, 4096);
+    COUNT(loop_local_match, 40960);
+    COUNT(loop_local_utf8, 40960);
+    COUNT(while_local_utf8, 40960);
+    COUNT(loop_local_utf8_break, 4096);
+    return 0;
+}
+"#,
+    );
+    println!("round 3 transfer allocations: {counts:?}");
+    assert_eq!(counts, [1, 1, 1, 4, 1, 1, 2, 1, 10, 20, 20, 2]);
+}
+
+#[test]
+fn byte_slice_traps_with_pilots_message_before_allocating() {
+    let (files, tables) =
+        checked(&[include_str!("../../../../tests/native/bytes_slice.lsr").to_owned()]);
+    let p = lower(&files, &tables).unwrap();
+    for emitter in [Emitter::C, Emitter::Rust] {
+        let dir = scratch(&format!("build7-slice-traps-{}", emitter.name()));
+        let built = match build(&files, &tables, emitter, Mode::Tests, &dir) {
+            Ok(built) => built,
+            Err(BuildError::Unsupported(items)) => panic!("unsupported: {items:?}"),
+            Err(BuildError::Toolchain(message)) => panic!("{message}"),
+        };
+        for i in 2..4 {
+            let outcome = run_test(&built.binary, i);
+            assert_eq!(outcome.status, "trap");
+            assert_eq!(outcome.code.as_deref(), Some("E_INDEX_OUT_OF_RANGE"));
+            assert_eq!(
+                outcome.message.as_deref(),
+                Some("byte slice outside bounds")
+            );
+        }
+    }
+    // Catch only this expected trap in the allocation probe. Bounds must be
+    // checked before allocating or copying a range.
+    let mut source = emit_c::emit(&p, false).replace(
+        "int main(int argc, char **argv)",
+        "int fixture_main(int argc, char **argv)",
+    );
+    source = source.replacen(
+        "    fflush(stdout);",
+        r#"
+    if (strcmp(code, "E_INDEX_OUT_OF_RANGE") == 0 &&
+        strcmp(message, "byte slice outside bounds") == 0) {
+        printf("%llu\n", (unsigned long long)lsr_alloc_count);
+        exit(0);
+    }
+    fflush(stdout);"#,
+        1,
+    );
+    source.push_str("\nint main(void) { lsr_alloc_count = 0; t_3(); return 1; }\n");
+    assert_eq!(count_source(source, "build7-slice-count"), [0]);
 }
 
 #[test]

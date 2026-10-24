@@ -44,6 +44,12 @@ mod rt {
             trap("E_INDEX_OUT_OF_RANGE", "collection index outside bounds")
         }).to_vec()
     }
+    pub fn bytes_slice(xs: &[u8], start: u64, end: u64) -> Vec<u8> {
+        if start > end || end > xs.len() as u64 {
+            trap("E_INDEX_OUT_OF_RANGE", "byte slice outside bounds")
+        }
+        xs[start as usize..end as usize].to_vec()
+    }
     pub fn str_repeat(text: &String, count: u64) -> String {
         let count = usize::try_from(count).unwrap_or_else(|_| trap("E_OVERFLOW", "string length overflow"));
         if text.len().checked_mul(count).filter(|n| *n <= isize::MAX as usize).is_none() {
