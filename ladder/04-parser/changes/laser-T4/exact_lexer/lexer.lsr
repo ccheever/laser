@@ -1,0 +1,1005 @@
+#[id("2b5a4d5334b7")]
+#[derive(Eq, Clone, Debug)]
+pub enum TokenKind {
+  Ident(string),
+  Number(f64),
+  Str(string),
+  Template(string),
+  Punct(string),
+  Newline,
+  Indent,
+  Dedent,
+  Eof,
+}
+
+#[id("42589b361158")]
+#[derive(Eq, Clone, Debug)]
+pub value type Token = {
+  kind: TokenKind,
+  line: i53,
+  col: i53,
+  end_col: i53,
+}
+
+#[id("858e6a1b720a")]
+#[derive(Eq, Clone, Debug)]
+pub value type LexError = {
+  id: string,
+  message: string,
+  line: i53,
+  col: i53,
+}
+
+// ---------------------------------------------------------------------------
+// The compact token stream the parser reads. `TokenKind` and `Token` above are
+// the public, string-carrying form that `tokenize_all` builds from it.
+//
+// A token is one slot in each list of `Toks`. `aux` depends on the kind:
+//   k_ident, k_str, k_number  the interned name id (see `Names`): an
+//                             identifier's text, a string's decoded value, or
+//                             an integral number's printed form
+//   k_float                   index into `Names.nums`, for any other number
+//   k_template                the byte offset of the opening backtick
+//   k_punct                   the punctuation code (`punct_text`)
+// The kinds and codes are functions because native builds do not lower
+// `const` items yet.
+#[id("c4d1e0a7b301")]
+fn k_ident() -> u8 {
+  0
+}
+
+#[id("c4d1e0a7b302")]
+fn k_number() -> u8 {
+  1
+}
+
+#[id("c4d1e0a7b303")]
+fn k_str() -> u8 {
+  2
+}
+
+#[id("c4d1e0a7b304")]
+fn k_template() -> u8 {
+  3
+}
+
+#[id("c4d1e0a7b305")]
+fn k_punct() -> u8 {
+  4
+}
+
+#[id("c4d1e0a7b306")]
+fn k_newline() -> u8 {
+  5
+}
+
+#[id("c4d1e0a7b307")]
+fn k_indent() -> u8 {
+  6
+}
+
+#[id("c4d1e0a7b308")]
+fn k_dedent() -> u8 {
+  7
+}
+
+#[id("c4d1e0a7b309")]
+fn k_eof() -> u8 {
+  8
+}
+
+#[id("c4d1e0a7b30a")]
+fn k_float() -> u8 {
+  9
+}
+
+// Two-byte punctuation codes; a one-byte punctuation's code is its byte.
+#[id("c4d1e0a7b311")]
+fn p_eq_eq() -> u32 {
+  128
+}
+
+#[id("c4d1e0a7b312")]
+fn p_not_eq() -> u32 {
+  129
+}
+
+#[id("c4d1e0a7b313")]
+fn p_less_eq() -> u32 {
+  130
+}
+
+#[id("c4d1e0a7b314")]
+fn p_greater_eq() -> u32 {
+  131
+}
+
+#[id("c4d1e0a7b315")]
+fn p_and() -> u32 {
+  132
+}
+
+#[id("c4d1e0a7b316")]
+fn p_or() -> u32 {
+  133
+}
+
+#[id("c4d1e0a7b317")]
+fn p_arrow() -> u32 {
+  134
+}
+
+#[id("5b0e7c9d2a41")]
+value type Toks = {
+  kind: List<u8>,
+  aux: List<u32>,
+  line: List<i32>,
+  col: List<i32>,
+  end_col: List<i32>,
+}
+
+#[id("5b0e7c9d2a42")]
+fn toks_new() -> Toks {
+  Toks {kind: [], aux: [], line: [], col: [], end_col: []}
+}
+
+#[id("5b0e7c9d2a43")]
+fn push_tok(inout t: Toks, kind: u8, aux: u32, line: i53, col: i53, end_col: i53) {
+  t.kind.push(kind)
+  t.aux.push(aux)
+  t.line.push(i32.try_from(line).unwrap())
+  t.col.push(i32.try_from(col).unwrap())
+  t.end_col.push(i32.try_from(end_col).unwrap())
+}
+
+#[id("5b0e7c9d2a44")]
+fn punct_text(code: u32) -> string {
+  match code {
+    128 => "==",
+    129 => "!=",
+    130 => "<=",
+    131 => ">=",
+    132 => "&&",
+    133 => "||",
+    134 => "=>",
+    40 => "(",
+    41 => ")",
+    123 => "{",
+    125 => "}",
+    91 => "[",
+    93 => "]",
+    44 => ",",
+    58 => ":",
+    63 => "?",
+    46 => ".",
+    61 => "=",
+    43 => "+",
+    45 => "-",
+    42 => "*",
+    47 => "/",
+    37 => "%",
+    60 => "<",
+    62 => ">",
+    _ => "!",
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Interned names. Every identifier, string value, template text and integral
+// number's printed form is stored once; tokens and AST nodes carry its id. The
+// first ids are the reserved and recognized words, in the order of the W_*
+// constants, so the parser classifies a word by comparing ids.
+#[id("7f3a19c4e801")]
+fn w_true() -> size {
+  0
+}
+
+#[id("7f3a19c4e802")]
+fn w_false() -> size {
+  1
+}
+
+#[id("7f3a19c4e803")]
+fn w_none() -> size {
+  2
+}
+
+#[id("7f3a19c4e804")]
+fn w_some() -> size {
+  3
+}
+
+#[id("7f3a19c4e805")]
+fn w_match() -> size {
+  9
+}
+
+#[id("7f3a19c4e806")]
+fn w_case() -> size {
+  10
+}
+
+#[id("7f3a19c4e807")]
+fn w_fn() -> size {
+  12
+}
+
+#[id("7f3a19c4e808")]
+fn w_and() -> size {
+  13
+}
+
+#[id("7f3a19c4e809")]
+fn w_or() -> size {
+  14
+}
+
+#[id("7f3a19c4e80a")]
+fn w_not() -> size {
+  15
+}
+
+#[id("7f3a19c4e80b")]
+fn w_length() -> size {
+  33
+}
+
+#[id("7f3a19c4e80c")]
+fn w_list() -> size {
+  34
+}
+
+#[id("7f3a19c4e80d")]
+fn w_option() -> size {
+  35
+}
+
+#[id("7f3a19c4e80e")]
+fn w_enum() -> size {
+  36
+}
+
+#[id("7f3a19c4e80f")]
+fn w_component() -> size {
+  37
+}
+
+#[id("7f3a19c4e810")]
+fn w_test() -> size {
+  41
+}
+
+#[id("7f3a19c4e820")]
+value type Names = {
+  // id -> the value, and the value's JSON string body (escaped, unquoted)
+  text: List<string>,
+  json: List<string>,
+  // id -> its bytes, pool[start[id]..start[id + 1]]
+  pool: List<u8>,
+  start: List<size>,
+  // open addressing over ids; a slot holds id + 1, or 0 when empty
+  slots: List<size>,
+  // the id + 1 of each one-byte name, or 0
+  byte_id: List<size>,
+  // a direct-mapped cache of two-byte names: id + 1 at `pair_slot`, or 0
+  pair_id: List<size>,
+  nums: List<f64>,
+}
+
+#[id("7f3a19c4e821")]
+fn names_new() -> Names {
+  let mut n = Names {text: [], json: [], pool: [], start: [0], slots: [], byte_id: [], pair_id: [], nums: []}
+  for i in 0..256 {
+    n.slots.push(0)
+    n.byte_id.push(0)
+    n.pair_id.push(0)
+  }
+  let words = ["true", "false", "none", "some", "when", "if", "else", "for", "in", "match", "case", "as", "fn", "and", "or", "not", "isEmpty", "toString", "includes", "startsWith", "endsWith", "trim", "toLowerCase", "slice", "concat", "indexOf", "split", "replaceAll", "at", "map", "filter", "join", "toFixed", "length", "list", "option", "enum", "component", "font", "shape", "style", "test"]
+  for w in words {
+    let b = w.bytes().to_list()
+    let _ = intern(n, b, 0, b.len())
+  }
+  n
+}
+
+#[id("7f3a19c4e822")]
+fn literal_word(id: size) -> bool {
+  id <= w_some()
+}
+
+#[id("7f3a19c4e823")]
+fn keyword_word(id: size) -> bool {
+  id > w_some() && id <= w_not()
+}
+
+#[id("7f3a19c4e824")]
+fn method_name(id: size) -> bool {
+  id > w_not() && id < w_length()
+}
+
+#[id("7f3a19c4e825")]
+fn name_hash(b: []u8, s: size, e: size) -> size {
+  let mut h: size = 5381
+  let mut i = s
+  while i < e {
+    h = (h << 5) + h + b[i] as size & 1048575
+    i += 1
+  }
+  h
+}
+
+#[id("7f3a19c4e829")]
+fn pair_slot(c0: u8, c1: u8) -> size {
+  c0 as size * 37 + c1 as size & 255
+}
+
+#[id("7f3a19c4e826")]
+fn intern(inout n: Names, b: []u8, s: size, e: size) -> size {
+  if e == s + 1 {
+    let known = n.byte_id[b[s] as size]
+    if known > 0 {
+      return known - 1
+    }
+  } else if e == s + 2 {
+    let known = n.pair_id[pair_slot(b[s], b[s + 1])]
+    if known > 0 {
+      let st = n.start[known - 1]
+      if n.start[known] == st + 2 && n.pool[st] == b[s] && n.pool[st + 1] == b[s + 1] {
+        return known - 1
+      }
+    }
+  }
+  let mask = n.slots.len() - 1
+  let mut k = name_hash(b, s, e) & mask
+  let len = e - s
+  while true {
+    let slot = n.slots[k]
+    if slot == 0 {
+      break
+    }
+    let id = slot - 1
+    let st = n.start[id]
+    if n.start[id + 1] - st == len {
+      let mut j: size = 0
+      while j < len && n.pool[st + j] == b[s + j] {
+        j += 1
+      }
+      if j == len {
+        if len == 2 {
+          n.pair_id[pair_slot(b[s], b[s + 1])] = id + 1
+        }
+        return id
+      }
+    }
+    k = k + 1 & mask
+  }
+  let id = n.text.len()
+  for i in s..e {
+    n.pool.push(b[i])
+  }
+  n.start.push(n.pool.len())
+  n.text.push(text(b, s, e))
+  n.json.push(json_body(b, s, e))
+  n.slots[k] = id + 1
+  if len == 1 {
+    n.byte_id[b[s] as size] = id + 1
+  }
+  if len == 2 {
+    n.pair_id[pair_slot(b[s], b[s + 1])] = id + 1
+  }
+  if (id + 1) * 2 > n.slots.len() {
+    rehash(n)
+  }
+  id
+}
+
+#[id("7f3a19c4e827")]
+fn rehash(inout n: Names) {
+  let mut slots: List<size> = []
+  for i in 0..n.slots.len() * 2 {
+    slots.push(0)
+  }
+  let mask = slots.len() - 1
+  for id in 0..n.text.len() {
+    let mut k = name_hash(n.pool, n.start[id], n.start[id + 1]) & mask
+    while slots[k] != 0 {
+      k = k + 1 & mask
+    }
+    slots[k] = id + 1
+  }
+  n.slots = slots
+}
+
+// The body of a JSON string for b[s..e], escaped as `json.print` escapes.
+#[id("7f3a19c4e828")]
+fn json_body(b: []u8, s: size, e: size) -> string {
+  let mut plain = true
+  for i in s..e {
+    let c = b[i]
+    if c < 32 || c == 34 || c == 92 {
+      plain = false
+    }
+  }
+  if plain {
+    return text(b, s, e)
+  }
+  let digits = "0123456789abcdef".bytes().to_list()
+  let mut out: List<u8> = []
+  for i in s..e {
+    let c = b[i]
+    if c == 34 || c == 92 {
+      out.push(92)
+      out.push(c)
+    } else if c == 8 {
+      out.push(92)
+      out.push(98)
+    } else if c == 12 {
+      out.push(92)
+      out.push(102)
+    } else if c == 10 {
+      out.push(92)
+      out.push(110)
+    } else if c == 13 {
+      out.push(92)
+      out.push(114)
+    } else if c == 9 {
+      out.push(92)
+      out.push(116)
+    } else if c < 32 {
+      out.push(92)
+      out.push(117)
+      out.push(48)
+      out.push(48)
+      out.push(digits[(c >> 4) as size])
+      out.push(digits[(c & 15) as size])
+    } else {
+      out.push(c)
+    }
+  }
+  string.from_utf8(bytes.from_list(out)).unwrap()
+}
+
+// ---------------------------------------------------------------------------
+// Scanning. A line is b[ls..lim]: `ls` is where its columns start and `lim` is
+// where reading stops (`at` reads 0 there and beyond).
+#[id("7035fa881c4b")]
+fn letter(c: u8) -> bool {
+  c >= 65 && c <= 90 || c >= 97 && c <= 122
+}
+
+#[id("ad43468cec6f")]
+fn digit(c: u8) -> bool {
+  c >= 48 && c <= 57
+}
+
+#[id("d1d0ea4270cd")]
+fn hex(c: u8) -> bool {
+  digit(c) || c >= 65 && c <= 70 || c >= 97 && c <= 102
+}
+
+#[id("7a7e7c1ec2ff")]
+fn space(c: u8) -> bool {
+  c == 32 || c == 9
+}
+
+#[id("bc3f761a81a8")]
+fn trailing_space(c: u8) -> bool {
+  c == 32 || c >= 9 && c <= 13
+}
+
+#[id("96bbfcb58e3f")]
+fn word(c: u8) -> bool {
+  letter(c) || digit(c) || c == 95
+}
+
+#[id("b959959de003")]
+fn at(b: []u8, lim: size, i: size) -> u8 {
+  if i < lim {
+    b[i]
+  } else {
+    0
+  }
+}
+
+#[id("8ca2f26fe4a8")]
+fn text(b: []u8, start: size, end: size) -> string {
+  let mut out: List<u8> = []
+  for i in start..end {
+    out.push(b[i])
+  }
+  string.from_utf8(bytes.from_list(out)).unwrap()
+}
+
+// Column of byte `i` on a line whose first byte is `ls`.
+#[id("48a0c1546ce0")]
+fn column(ls: size, i: size) -> i53 {
+  i53.try_from(i - ls).unwrap() + 1
+}
+
+#[id("57ce28123e56")]
+fn refusal(id: string, message: string, line: i53, col: i53) -> LexError {
+  LexError {id, message, line, col}
+}
+
+#[id("439f3550ac68")]
+fn ident_end(b: []u8, lim: size, start: size) -> size {
+  let mut i = start
+  while i < lim {
+    if word(b[i]) || b[i] == 45 && letter(at(b, lim, i + 1)) {
+      i += 1
+    } else {
+      break
+    }
+  }
+  i
+}
+
+// Length of the vendor prefix `-webkit-`, `-apple-` or `-exact-` (in that
+// order of preference) starting at `i`, or 0.
+#[id("ad13689ce793")]
+fn vendor_prefix(b: []u8, lim: size, i: size, which: i53) -> size {
+  let c1 = at(b, lim, i + 1)
+  let c2 = at(b, lim, i + 2)
+  let c3 = at(b, lim, i + 3)
+  let c4 = at(b, lim, i + 4)
+  let c5 = at(b, lim, i + 5)
+  let c6 = at(b, lim, i + 6)
+  if which == 0 {
+    if c1 == 119 && c2 == 101 && c3 == 98 && c4 == 107 && c5 == 105 && c6 == 116 && at(b, lim, i + 7) == 45 {
+      return 8
+    }
+  } else if which == 1 {
+    if c1 == 97 && c2 == 112 && c3 == 112 && c4 == 108 && c5 == 101 && c6 == 45 {
+      return 7
+    }
+  } else {
+    if c1 == 101 && c2 == 120 && c3 == 97 && c4 == 99 && c5 == 116 && c6 == 45 {
+      return 7
+    }
+  }
+  0
+}
+
+#[id("ad13689ce792")]
+fn vendor_end(b: []u8, lim: size, start: size) -> size {
+  for which in 0..3 {
+    let n = vendor_prefix(b, lim, start, which)
+    if n > 0 && letter(at(b, lim, start + n)) {
+      let end = ident_end(b, lim, start + n)
+      let mut j = end
+      while space(at(b, lim, j)) {
+        j += 1
+      }
+      if at(b, lim, j) == 61 && at(b, lim, j + 1) != 61 {
+        return end
+      }
+    }
+  }
+  start
+}
+
+// Each recursive template owns its interpolation brace depth. Quoted strings in
+// expressions are skipped without interpreting their escapes.
+#[id("5dd30bb7816d")]
+fn template_end(b: []u8, lim: size, start: size) -> Option<size> {
+  let mut i = start + 1
+  while i < lim {
+    if b[i] == 92 {
+      i += 2
+      continue
+    }
+    if b[i] == 96 {
+      return Some(i + 1)
+    }
+    if b[i] == 36 && at(b, lim, i + 1) == 123 {
+      i += 2
+      let mut braces = 1
+      while i < lim && braces > 0 {
+        let c = b[i]
+        if c == 92 {
+          i += 2
+          continue
+        }
+        if c == 34 {
+          i += 1
+          while i < lim && b[i] != 34 {
+            if b[i] == 92 {
+              i += 1
+            }
+            i += 1
+          }
+          if i < lim {
+            i += 1
+          }
+          continue
+        }
+        if c == 96 {
+          let nested: Option<size> = template_end(b, lim, i)
+          if nested.is_none() {
+            return None
+          }
+          i = nested.unwrap()
+          continue
+        }
+        if c == 123 {
+          braces += 1
+        }
+        if c == 125 {
+          braces -= 1
+        }
+        i += 1
+      }
+      if braces != 0 {
+        return None
+      }
+      continue
+    }
+    i += 1
+  }
+  None
+}
+
+#[id("96a5c6d5b768")]
+fn scan_line(b: []u8, ls: size, start: size, lim: size, line: i53, inout depth: i53, inout tokens: Toks, inout names: Names) -> Option<LexError> {
+  let mut i = start
+  while i < lim {
+    let c = b[i]
+    if space(c) {
+      i += 1
+      continue
+    }
+    if c == 47 && at(b, lim, i + 1) == 47 {
+      break
+    }
+    let begin = i
+    let col = column(ls, begin)
+    let vendor = if c == 45 {
+      vendor_end(b, lim, i)
+    } else {
+      i
+    }
+    if letter(c) || c == 95 || vendor > i {
+      i = if vendor > i {
+        vendor
+      } else {
+        ident_end(b, lim, i)
+      }
+      let id = intern(names, b, begin, i)
+      push_tok(tokens, k_ident(), u32.try_from(id).unwrap(), line, col, column(ls, i))
+      continue
+    }
+    if digit(c) {
+      while digit(at(b, lim, i)) {
+        i += 1
+      }
+      let mut integral = true
+      if at(b, lim, i) == 46 && digit(at(b, lim, i + 1)) {
+        integral = false
+        i += 1
+        while digit(at(b, lim, i)) {
+          i += 1
+        }
+      }
+      let mut exponent = false
+      if at(b, lim, i) == 101 || at(b, lim, i) == 69 {
+        let mut j = i + 1
+        if at(b, lim, j) == 43 || at(b, lim, j) == 45 {
+          j += 1
+        }
+        if digit(at(b, lim, j)) {
+          exponent = true
+          i = j + 1
+          while digit(at(b, lim, i)) {
+            i += 1
+          }
+        }
+      }
+      // Up to 15 digits with no leading zero are exact as an f64, so the
+      // printed form is the digits themselves. Anything else goes through
+      // `Number.to_f64`, which also refuses a leading zero as it always has.
+      if integral && !exponent && i - begin <= 15 && (b[begin] != 48 || i == begin + 1) {
+        let id = intern(names, b, begin, i)
+        push_tok(tokens, k_number(), u32.try_from(id).unwrap(), line, col, column(ls, i))
+        continue
+      }
+      let raw = text(b, begin, i)
+      let n = Number {lexeme: raw}.to_f64()
+      if exponent && (n > 1.7976931348623157e308 || n < -1.7976931348623157e308 || n.is_nan()) {
+        return Some(refusal("syntax-bad-number", "`".concat(raw).concat("` is not a number"), line, col))
+      }
+      let index = names.nums.len()
+      names.nums.push(n)
+      push_tok(tokens, k_float(), u32.try_from(index).unwrap(), line, col, column(ls, i))
+      continue
+    }
+    if c == 34 {
+      i += 1
+      let mut raw: List<u8> = []
+      let mut closed = false
+      while i < lim {
+        let ch = b[i]
+        i += 1
+        if ch == 34 {
+          closed = true
+          break
+        }
+        if ch == 92 {
+          let accepts = "; a string accepts \\n \\t \\\" \\\\ \\` \\$"
+          if i == lim {
+            return Some(refusal("syntax-bad-escape", "a `\\` ends the line, escaping nothing".concat(accepts), line, col))
+          }
+          let escaped = b[i]
+          i += 1
+          if escaped == 110 {
+            raw.push(10)
+          } else if escaped == 116 {
+            raw.push(9)
+          } else if escaped == 34 || escaped == 92 || escaped == 96 || escaped == 36 {
+            raw.push(escaped)
+          } else {
+            return Some(refusal("syntax-bad-escape", "unknown escape `\\".concat(text(b, i - 1, i)).concat("`").concat(accepts), line, col))
+          }
+        } else {
+          raw.push(ch)
+        }
+      }
+      if !closed {
+        return Some(refusal("syntax-unterminated-string", "string never closes", line, col))
+      }
+      let id = intern(names, raw, 0, raw.len())
+      push_tok(tokens, k_str(), u32.try_from(id).unwrap(), line, col, column(ls, i))
+      continue
+    }
+    if c == 96 {
+      let template: Option<size> = template_end(b, lim, i)
+      if template.is_none() {
+        return Some(refusal("syntax-unterminated-template", "template string never closes", line, col))
+      }
+      i = template.unwrap()
+      push_tok(tokens, k_template(), u32.try_from(begin).unwrap(), line, col, column(ls, i))
+      continue
+    }
+    if c == 35 {
+      i += 1
+      while hex(at(b, lim, i)) {
+        i += 1
+      }
+      let count = i - begin - 1
+      if (count == 3 || count == 4 || count == 6 || count == 8) && !word(at(b, lim, i)) && at(b, lim, i) != 45 {
+        let id = intern(names, b, begin, i)
+        push_tok(tokens, k_str(), u32.try_from(id).unwrap(), line, col, column(ls, i))
+        continue
+      }
+      return Some(refusal("syntax-unexpected-char", "unexpected `#`: a hex color is `#` and 3, 4, 6 or 8 hex digits (`#1f9d62`), and a comment starts with `//`", line, col))
+    }
+    let mut code: u32 = 0
+    if i + 1 < lim {
+      let next = b[i + 1]
+      if next == 61 {
+        if c == 61 {
+          code = p_eq_eq()
+        } else if c == 33 {
+          code = p_not_eq()
+        } else if c == 60 {
+          code = p_less_eq()
+        } else if c == 62 {
+          code = p_greater_eq()
+        }
+      } else if c == 38 && next == 38 {
+        code = p_and()
+      } else if c == 124 && next == 124 {
+        code = p_or()
+      } else if c == 61 && next == 62 {
+        code = p_arrow()
+      }
+    }
+    let mut width: size = 2
+    if code == 0 {
+      width = 0
+      if c == 40 || c == 41 || c == 123 || c == 125 || c == 91 || c == 93 ||
+        c == 44 || c == 58 || c == 63 || c == 46 || c == 61 || c == 43 ||
+        c == 45 || c == 42 || c == 47 || c == 37 || c == 60 || c == 62 || c == 33 {
+        width = 1
+        code = c as u32
+      }
+    }
+    if width == 0 {
+      // Include a complete UTF-8 scalar in the diagnostic, while counting bytes.
+      let mut end = i + 1
+      while end < lim && b[end] >= 128 && b[end] < 192 {
+        end += 1
+      }
+      return Some(refusal("syntax-unexpected-char", "unexpected `".concat(text(b, i, end)).concat("`"), line, col))
+    }
+    i += width
+    if c == 40 || c == 91 || c == 123 {
+      depth += 1
+    }
+    if (c == 41 || c == 93 || c == 125) && depth > 0 {
+      depth -= 1
+    }
+    push_tok(tokens, k_punct(), code, line, col, column(ls, i))
+  }
+  None
+}
+
+#[id("4cb0b91ce938")]
+fn declaration(b: []u8, ls: size, lim: size, inout names: Names) -> bool {
+  let mut end = ls
+  while letter(at(b, lim, end)) || digit(at(b, lim, end)) {
+    end += 1
+  }
+  let id = intern(names, b, ls, end)
+  id == w_fn() || id >= w_component() && id <= w_test()
+}
+
+#[id("2c301356b7e8")]
+fn attribute(tokens: Toks, start: size) -> bool {
+  if tokens.kind.len() < start + 2 {
+    return false
+  }
+  tokens.kind[start] == k_ident() && tokens.kind[start + 1] == k_punct() && tokens.aux[start + 1] == 61
+}
+
+// Lexes all of `b` into `tokens`, collecting up to twenty refusals in `errors`.
+#[id("88a23fcbd719")]
+fn lex(b: []u8, inout tokens: Toks, inout names: Names, inout errors: List<LexError>) {
+  let mut levels: List<size> = [0]
+  // One flag per indentation level; an ordinary dedent invalidates the
+  // enclosing block's attribute-only status, even if its own lines are attrs.
+  let mut attributes: List<bool> = [true]
+  let mut depth = 0
+  let mut line = 0
+  let total = b.len()
+  let mut next_line: size = 0
+  // Lines are the pieces between newlines; a final empty piece is not a line.
+  while next_line < total {
+    let ls = next_line
+    let mut le = ls
+    while le < total && b[le] != 10 {
+      le += 1
+    }
+    next_line = le + 1
+    line += 1
+    let mut lim = le
+    while lim > ls && trailing_space(b[lim - 1]) {
+      lim -= 1
+    }
+    let mut indent = ls
+    let mut tab = false
+    while indent < lim && space(b[indent]) {
+      if b[indent] == 9 {
+        tab = true
+      }
+      indent += 1
+    }
+    if indent == lim || at(b, lim, indent) == 47 && at(b, lim, indent + 1) == 47 {
+      continue
+    }
+    let width = indent - ls
+    if depth > 0 && indent == ls && declaration(b, ls, lim, names) {
+      depth = 0
+      let count = tokens.kind.len()
+      if count > 0 {
+        let last_line = tokens.line[count - 1] as i53
+        let last_end = tokens.end_col[count - 1] as i53
+        push_tok(tokens, k_newline(), 0, last_line, last_end, last_end)
+      } else {
+        push_tok(tokens, k_newline(), 0, line, 1, 1)
+      }
+    }
+    if depth == 0 {
+      if tab {
+        errors.push(refusal("syntax-tab-indent", "indent with spaces, not tabs", line, 1))
+        if errors.len() == 20 {
+          break
+        }
+        continue
+      }
+      if width > levels.last().unwrap() {
+        levels.push(width)
+        attributes.push(true)
+        push_tok(tokens, k_indent(), 0, line, 1, 1)
+      } else if width < levels.last().unwrap() {
+        let mut popped = 0
+        let mut only_attributes = false
+        while width < levels.last().unwrap() {
+          let _ = levels.pop()
+          only_attributes = attributes.pop().unwrap()
+          popped += 1
+          push_tok(tokens, k_dedent(), 0, line, 1, 1)
+        }
+        if popped == 1 && width > levels.last().unwrap() && only_attributes {
+          let _ = tokens.kind.pop()
+          let _ = tokens.aux.pop()
+          let _ = tokens.line.pop()
+          let _ = tokens.col.pop()
+          let _ = tokens.end_col.pop()
+          levels.push(width)
+          attributes.push(true)
+        } else {
+          attributes[attributes.len() - 1] = false
+          if width != levels.last().unwrap() {
+            errors.push(refusal("syntax-bad-dedent", "indentation does not match any enclosing level", line, 1))
+            if errors.len() == 20 {
+              break
+            }
+            continue
+          }
+        }
+      }
+    }
+    let start = tokens.kind.len()
+    let failed: Option<LexError> = scan_line(b, ls, indent, lim, line, depth, tokens, names)
+    if failed.is_some() {
+      let error = failed.unwrap()
+      if tokens.kind.len() > start {
+        depth = 0
+        push_tok(tokens, k_newline(), 0, line, error.col, error.col)
+      }
+      errors.push(error)
+      if errors.len() == 20 {
+        break
+      }
+    } else {
+      if !attribute(tokens, start) {
+        attributes[attributes.len() - 1] = false
+      }
+      if depth == 0 {
+        let end = column(ls, lim)
+        push_tok(tokens, k_newline(), 0, line, end, end)
+      }
+    }
+  }
+  if !errors.is_empty() {
+    return
+  }
+  while levels.len() > 1 {
+    let _ = levels.pop()
+    push_tok(tokens, k_dedent(), 0, line + 1, 1, 1)
+  }
+  push_tok(tokens, k_eof(), 0, line + 1, 1, 1)
+}
+
+#[id("88a23fcbd718")]
+pub fn tokenize_all(src: string) -> Result<List<Token>, List<LexError>> ! {alloc, trap} {
+  let b = src.bytes().to_list()
+  let mut toks = toks_new()
+  let mut names = names_new()
+  let mut errors: List<LexError> = []
+  lex(b, toks, names, errors)
+  if !errors.is_empty() {
+    return Err(errors)
+  }
+  let mut tokens: List<Token> = []
+  for i in 0..toks.kind.len() {
+    let k = toks.kind[i]
+    let aux = toks.aux[i] as size
+    let col = toks.col[i] as i53
+    let end_col = toks.end_col[i] as i53
+    let kind = if k == k_ident() {
+      TokenKind.Ident(names.text[aux])
+    } else if k == k_number() {
+      TokenKind.Number(Number {lexeme: names.text[aux]}.to_f64())
+    } else if k == k_float() {
+      TokenKind.Number(names.nums[aux])
+    } else if k == k_str() {
+      TokenKind.Str(names.text[aux])
+    } else if k == k_template() {
+      let width = size.try_from(end_col - col).unwrap()
+      TokenKind.Template(text(b, aux + 1, aux + width - 1))
+    } else if k == k_punct() {
+      TokenKind.Punct(punct_text(toks.aux[i]))
+    } else if k == k_newline() {
+      TokenKind.Newline
+    } else if k == k_indent() {
+      TokenKind.Indent
+    } else if k == k_dedent() {
+      TokenKind.Dedent
+    } else {
+      TokenKind.Eof
+    }
+    tokens.push(Token {kind, line: toks.line[i] as i53, col, end_col})
+  }
+  Ok(tokens)
+}
