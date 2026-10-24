@@ -10,20 +10,21 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
-def words():
-    text = (ROOT / 'Validator/Lower/IdentImage.lean').read_text()
+def words(variant):
+    text = (ROOT / ('Validator/Lower/Variant/StepImage.lean' if variant else 'Validator/Lower/IdentImage.lean')).read_text()
     literal = text.split('def words :')[1].split('def intended :')[0]
     return [int(w, 16) for w in re.findall(r'^  (0x[0-9a-f]{8})', literal, re.M)]
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--header', type=pathlib.Path)
+    parser.add_argument('--variant', action='store_true')
     args = parser.parse_args()
-    expected = words()
+    expected = words(args.variant)
     with tempfile.TemporaryDirectory(prefix='sc-lower-') as tmp:
         obj = pathlib.Path(tmp) / 'ident.o'
         subprocess.run(['clang', '-c', '-target', 'arm64-apple-macos',
-                        str(ROOT / 'lower/ident_step.s'), '-o', str(obj)], check=True)
+                        str(ROOT / ('lower/ident_step2.s' if args.variant else 'lower/ident_step.s')), '-o', str(obj)], check=True)
         # [observed] Mach-O __text words and relocation report come from otool.
         text = subprocess.check_output(['otool', '-t', str(obj)], text=True)
         actual = [int(w, 16) for line in text.splitlines()

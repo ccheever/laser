@@ -47,7 +47,7 @@ static void invoke(void *image, const uint8_t *src, uint64_t *p, uint64_t *flag,
     __asm volatile("blr x16" : "+r"(r0), "+r"(r1), "+r"(r2), "+r"(r3), "+r"(r4), "=r"(r9)
                    : "r"(target)
                    : "x5", "x6", "x7", "x8", "x10", "x11", "x12", "x24", "x30",
-                     "v0", "v1", "v2", "v3", "v4", "v5", "v6", "v8", "v9", "v10",
+                     "v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9", "v10",
                      "v11", "v12", "v13", "v14", "v15", "v24", "cc", "memory");
     *p = r1; *flag = r9;
 }
