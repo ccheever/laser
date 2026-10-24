@@ -86,6 +86,9 @@ def atIndices : Value → List Nat → Except Outcome Value
   | .list xs, i :: rest | .tuple xs, i :: rest => do
     let v ← (xs[i]?).toExcept (.trap .indexOutOfRange)
     atIndices v rest
+  | .bytes bs, i :: rest => do
+    let v ← (bs[i]?).toExcept (.trap .indexOutOfRange)
+    atIndices (.int .u8 v) rest
   | .record _ fs, i :: rest => do
     let (_, v) ← (fs[i]?).toExcept (.trap .indexOutOfRange)
     atIndices v rest
@@ -109,6 +112,13 @@ private def contents (p : Place) : EvalM Value := do
   let cell := if p.resource then (s.resources[p.root]?).map (·.fields) else s.cells[p.root]?
   let v ← liftResult (cell.toExcept (.invalid "missing cell"))
   liftResult (atIndices v p.indices)
+
+-- Pilot inspects the parent place before and after evaluating an index,
+-- without reserving/reading the whole collection or snapshotting its value.
+-- @ref LLP 0001.002#15-determinism — an outer index cannot repair an invalid parent before it is resolved
+def checkIndexBase (p : Place) : EvalM Unit := do
+  let _ ← contents p
+  return ()
 
 def readPlace (p : Place) : EvalM Value := do
   checkRead p

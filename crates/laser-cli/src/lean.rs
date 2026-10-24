@@ -186,11 +186,30 @@ pub(crate) fn verify(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
     let dir = root.join(".generated");
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let file = dir.join(format!("Verify-{}.lean", std::process::id()));
-    fs::write(&file, &text).map_err(|e| e.to_string())?;
+    let reports = crate::test_support::reports(&c, None, None);
+    let r = compare(&c, &text, &reports, &file)?;
+    let equal = r.get("status").and_then(Json::as_str) == Some("equal");
+    out.emit(r);
+    if equal {
+        let _ = fs::remove_file(file);
+    }
+    Ok(if equal { 0 } else { 1 })
+}
+
+// Both verification and proof promotion use this exact per-test comparison.
+// The caller builds the prelude once and retains the emitted model as evidence.
+pub(crate) fn compare(
+    c: &Compilation,
+    text: &str,
+    reports: &[laser_pilot::TestReport],
+    file: &Path,
+) -> Result<Json, String> {
+    let root = project();
+    fs::write(file, text).map_err(|e| e.to_string())?;
     let output = process(
         Command::new(lake())
             .args(["env", "lean", "--run"])
-            .arg(&file)
+            .arg(file)
             .current_dir(&root),
         "running Laser semantics",
     )?;
@@ -199,10 +218,24 @@ pub(crate) fn verify(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
         .map(Json::parse)
         .collect::<Result<Vec<_>, _>>()
         .map_err(|e| format!("invalid Lean observation: {e:?}"))?;
-    let pilot = crate::test_support::reports(&c, None, None)
+    let pilot = reports
         .iter()
-        .map(|r| portable(&c, r))
+        .map(|r| portable(c, r))
         .collect::<Result<Vec<_>, _>>()?;
+    Ok(compare_observations(
+        &c.inputs.revision,
+        &pilot,
+        &lean,
+        file,
+    ))
+}
+
+pub(crate) fn agreed(r: &Json) -> bool {
+    r.get("status").and_then(Json::as_str) == Some("equal")
+        && r.get("count").and_then(Json::as_i64).is_some_and(|n| n > 0)
+}
+
+fn compare_observations(revision: &str, pilot: &[Json], lean: &[Json], file: &Path) -> Json {
     let count = lean.len().max(pilot.len());
     let mut equal: usize = 0;
     let mut divergent: usize = 0;
@@ -229,7 +262,7 @@ pub(crate) fn verify(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
             equal += 1;
         }
     }
-    let mut r = record("verify", &c.inputs.revision);
+    let mut r = record("verify", revision);
     r.set(
         "status",
         if divergent > 0 {
@@ -249,12 +282,17 @@ pub(crate) fn verify(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
         r.set("pilot", pilot.get(i).cloned().unwrap_or(Json::Null));
         r.set("lean", lean.get(i).cloned().unwrap_or(Json::Null));
         r.set("embedding", file.to_string_lossy().as_ref());
-        out.emit(r);
-        return Ok(1);
+        r.set(
+            "test",
+            pilot
+                .get(i)
+                .or_else(|| lean.get(i))
+                .and_then(|j| j.get("name"))
+                .cloned()
+                .unwrap_or(Json::Null),
+        );
     }
-    out.emit(r);
-    let _ = fs::remove_file(file);
-    Ok(0)
+    r
 }
 
 pub(crate) fn portable(c: &Compilation, report: &laser_pilot::TestReport) -> Result<Json, String> {

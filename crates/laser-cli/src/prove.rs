@@ -21,6 +21,8 @@ mod goals;
 mod witness;
 use goals::Goal;
 
+const AGREEMENT_SCOPE: &str = "Promotion rests on Lean-vs-Pilot agreement for the package tests and their coverage; code no test runs is not compared.";
+
 struct Attempt {
     ok: bool,
     timed_out: bool,
@@ -385,6 +387,25 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
         "building proof prelude",
     )?;
     let build_ms = build_start.elapsed().as_millis() as usize;
+    let pilot = if shallow.is_some() {
+        crate::test_support::reports(&c, None, None)
+    } else {
+        vec![]
+    };
+    let comparison_start = Instant::now();
+    let differential = (|| {
+        let text = lean_emit::emit(&c.files, c.tables.as_ref().unwrap(), &c.inputs.revision)
+            .map_err(|r| r.message)?;
+        lean::compare(&c, &text, &pilot, &root.join("PilotComparison.lean"))
+    })();
+    let differential = differential.unwrap_or_else(|error| {
+        let mut r = record("verify", &c.inputs.revision);
+        r.set("status", "invalid");
+        r.set("reason", error);
+        r
+    });
+    let agreement = lean::agreed(&differential);
+    let comparison_ms = comparison_start.elapsed().as_millis() as usize;
     let mut validation_ms = 0;
     let mut validated = false;
     if let Some(shallow) = shallow {
@@ -408,11 +429,13 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
         }
     }
     let import = if validated { "ShallowProgram" } else { "Laser" };
-    let pilot = if validated {
-        crate::test_support::reports(&c, None, None)
-    } else {
-        vec![]
-    };
+    let promotion_ready = validated && agreement;
+    if !agreement {
+        embedding_error = Some(format!(
+            "Lean-vs-Pilot comparison blocks promotion: {}",
+            differential.to_string_compact()
+        ));
+    }
     let mut results = Vec::new();
     let mut all_statuses = Vec::new();
     let mut all_assumptions = Vec::new();
@@ -452,7 +475,7 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
             "statement",
             g.statement.as_deref().map(Json::from).unwrap_or(Json::Null),
         );
-        let mut status = if !validated || g.reason.starts_with("E_UNSUPPORTED") {
+        let mut status = if !promotion_ready || g.reason.starts_with("E_UNSUPPORTED") {
             "unsupported"
         } else {
             "unknown"
@@ -463,7 +486,8 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
         let mut assumptions = g.assumptions.clone();
         let mut reason = embedding_error.as_deref().unwrap_or(&g.reason).to_string();
         let failure = pilot.iter().find(|p| {
-            g.kind == "test-case"
+            promotion_ready
+                && g.kind == "test-case"
                 && p.name == g.item
                 && matches!(p.status.as_str(), "failed" | "trap")
         });
@@ -482,7 +506,7 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
                 reason = "The original source test fails reproducibly under Pilot; no model-only counterexample is promoted.".into();
             }
         }
-        if validated && g.statement.is_some() && status == "unknown" {
+        if promotion_ready && g.statement.is_some() && status == "unknown" {
             let specification = format!("Specification{i:03}");
             let proof_import = if let Some(prelude) = &g.prelude {
                 goals::validate_sidecar(prelude, &root)?;
@@ -657,6 +681,7 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
                     ));
                 }
                 assumptions.push("shallow-adequacy(nonliteral constructs); per-test native_decide corpus validation only".into());
+                assumptions.push(AGREEMENT_SCOPE.into());
                 let (witnessed, witness, checks) =
                     witness::check(&root, &name, g, proof_import, &elaborated_statement)?;
                 attempts.extend(checks);
@@ -715,7 +740,7 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
     let mut summary = record("proof-profile", &c.inputs.revision);
     summary.set(
         "status",
-        if validated {
+        if promotion_ready {
             compose(&all_statuses, &all_assumptions)
         } else {
             "unsupported"
@@ -738,6 +763,13 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
     summary.set("items", Json::Array(items));
     summary.set("assumptions", json_strings(&all_assumptions));
     summary.set("shallow_validated", validated);
+    summary.set("pilot_agreement", agreement);
+    summary.set("pilot_comparison", differential);
+    summary.set("comparison_scope", AGREEMENT_SCOPE);
+    summary.set("comparison_ms", comparison_ms);
+    if let Some(error) = &embedding_error {
+        summary.set("reason", error.as_str());
+    }
     summary.set("prelude_build_ms", build_ms);
     summary.set("validation_ms", validation_ms);
     let mut proved_times = results
@@ -780,7 +812,7 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
     write(&root.join("evidence.jsonl"), &(evidence.join("\n") + "\n"))?;
     out.emit(summary);
     Ok(
-        if !validated || all_statuses.iter().any(|s| s == "unsupported") {
+        if !promotion_ready || all_statuses.iter().any(|s| s == "unsupported") {
             2
         } else if compose(&all_statuses, &all_assumptions) == "proved" {
             0
@@ -793,6 +825,38 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn unequal_package_comparison_blocks_every_obligation() {
+        let path = lean::project().join("corpus/finite_frame_budget.lsr");
+        let mut bytes = Vec::new();
+        assert_eq!(
+            execute(path.to_str().unwrap(), &mut Output::new(&mut bytes, false)).unwrap(),
+            2
+        );
+        let records = String::from_utf8(bytes)
+            .unwrap()
+            .lines()
+            .map(|s| Json::parse(s).unwrap())
+            .collect::<Vec<_>>();
+        let summary = records.last().unwrap();
+        assert_eq!(
+            summary.get("status").and_then(Json::as_str),
+            Some("unsupported")
+        );
+        assert_eq!(
+            summary
+                .get("pilot_comparison")
+                .unwrap()
+                .get("test")
+                .and_then(Json::as_str),
+            Some("finite recursion exceeds model frame budget")
+        );
+        assert_eq!(summary.get("proved-under").and_then(Json::as_i64), Some(0));
+        assert_eq!(summary.get("proved").and_then(Json::as_i64), Some(0));
+        for r in &records {
+            assert_eq!(r.get("status").and_then(Json::as_str), Some("unsupported"));
+        }
+    }
     #[test]
     fn justified_key_encoder_subtraction_has_a_kernel_checked_proof_and_witness() {
         let c = lean::load(

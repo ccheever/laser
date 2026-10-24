@@ -363,6 +363,26 @@ pub(super) fn enrich(
         }) else {
             continue;
         };
+        let effectful = std::cell::Cell::new(false);
+        q::walk_expr(
+            site,
+            &mut |e| {
+                if matches!(e.kind, ExprKind::Call { .. } | ExprKind::MethodCall { .. }) {
+                    effectful.set(true);
+                }
+            },
+            &mut |s| {
+                if matches!(s.kind, StmtKind::Assign { .. }) {
+                    effectful.set(true);
+                }
+            },
+        );
+        if effectful.get() {
+            g.statement = None;
+            g.bounds_check = None;
+            g.reason = "Template: trap-site subexpressions contain a write or call; supply their complete evaluation and store relation.".into();
+            continue;
+        }
         // Clause/condition sites must never inherit an enclosing body's facts.
         if loops.iter().any(|e| {
             let (spec, cond, _) = loop_parts(e).unwrap();
@@ -602,6 +622,7 @@ pub(super) fn enrich(
                     observation(c, measure),
                 ) {
                     g.statement = Some(format!("{entry}, Shallow.observedNonnegative {term} s"));
+                    g.reason = "Function measure nonnegativity from the typed entry; requires clauses are empty.".into();
                     dependencies(&mut g, &[]);
                 }
             }

@@ -1,0 +1,18 @@
+//! mode: test
+//! expect: ok
+//! note: Casts and literals use checked types after alias resolution; Pilot and both native emitters agree.
+
+type Wide = i64
+type Idx = size
+type Real = f64
+
+#[id("5c0000000c01")]
+test "casts through aliases" {
+  let i: i53 = 2
+  let b: u8 = 3
+  let w: Wide = 5
+  assert i as Wide == 2
+  assert b as Idx == 3
+  assert w == 5
+  assert (1.5 as Real) == 1.5
+}

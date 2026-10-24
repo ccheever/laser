@@ -267,18 +267,18 @@ impl Emitter<'_> {
                 self.shallow_apply(m.fn_def, &args, e.span)?
             }
             ExprKind::Index { base, index } => {
-                format!("(Shallow.index {} {})", self.expr(base)?, self.expr(index)?)
+                format!(
+                    "(Shallow.index {} {})",
+                    self.shallow_arg(base)?,
+                    self.expr(index)?
+                )
             }
             ExprKind::Field { base, name } => {
-                if self.place(base).is_ok() {
-                    format!("(do readPlace (← {}))", self.shallow_place(e)?)
-                } else {
-                    format!(
-                        "(Shallow.field {} {})",
-                        self.expr(base)?,
-                        string(&name.name)
-                    )
-                }
+                format!(
+                    "(Shallow.field {} {})",
+                    self.shallow_arg(base)?,
+                    string(&name.name)
+                )
             }
             ExprKind::Record { fields, .. } => {
                 let Ty::Adt { def, .. } = ty else {

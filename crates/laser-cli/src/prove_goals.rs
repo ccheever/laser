@@ -763,6 +763,48 @@ mod tests {
         );
     }
     #[test]
+    fn reviewer_round4_sites_with_effects_never_emit_statements_and_measure_reason_is_updated() {
+        for file in ["p09_index_order", "p11_index_trap"] {
+            let c = compilation(&format!("prove_round4_{file}.lsr"));
+            let goals = collect(&c);
+            let g = goals
+                .iter()
+                .find(|g| {
+                    g.kind == "trap-site"
+                        && c.inputs.sources.get(g.span.file).slice(g.span).starts_with(
+                            if file == "p09_index_order" {
+                                "xs[{"
+                            } else {
+                                "ys[{"
+                            },
+                        )
+                })
+                .unwrap();
+            assert!(g.statement.is_none());
+            assert!(g.reason.contains("subexpressions contain a write or call"));
+        }
+        let c = compilation("prove_round4_p05_measures2.lsr");
+        let goals = collect(&c);
+        for g in goals.iter().filter(|g| {
+            g.kind == "decreases-nonnegative" && ["countdown", "plain"].contains(&g.item.as_str())
+        }) {
+            assert!(g.statement.is_some());
+            assert!(!g.reason.starts_with("Template:"));
+        }
+        let c = compilation("place_read_order.lsr");
+        let goals = collect(&c);
+        let g = goals
+            .iter()
+            .find(|g| {
+                g.item == "own_call"
+                    && g.kind == "trap-site"
+                    && c.inputs.sources.get(g.span.file).slice(g.span) == "xs[identity(i)]"
+            })
+            .unwrap();
+        assert!(g.statement.is_none());
+        assert!(g.reason.contains("subexpressions contain a write or call"));
+    }
+    #[test]
     fn sidecars_cannot_supply_elaborators_native_cheats_or_registered_lemmas() {
         let root = super::super::fresh().unwrap();
         let path = root.join("ShallowProgram.lean");

@@ -29,18 +29,24 @@ def bind (p : Pattern) (x : Action) : Action := do
   return .unit
 def indexPlace (base : EvalM Place) (index : Action) : EvalM Place := do
   let p ← base
+  checkIndexBase p
   let i ← liftResult (← index).asNat
+  checkIndexBase p
   return { p with indices := p.indices ++ [i] }
-def index (base index : Action) : Action := do
-  let v ← base
-  let i ← liftResult (← index).asNat
-  match v with
-  | .bytes bs => return .int .u8 (← liftResult ((bs[i]?).toExcept (.trap .indexOutOfRange)))
-  | _ => liftResult (atIndices v [i])
-def field (base : Action) (name : String) : Action := do
-  match ← base with
-  | .record _ fs => return (← liftResult ((fs.find? (·.1 == name)).toExcept (.invalid "missing field"))).2
-  | _ => throw (.invalid "field of nonrecord")
+def index (base : Arg) (index : Action) : Action := do
+  match base.place with
+  | .some p => readPlace (← indexPlace p index)
+  | .none =>
+    let v ← base.value
+    let i ← liftResult (← index).asNat
+    liftResult (atIndices v [i])
+def field (base : Arg) (name : String) : Action := do
+  match base.place with
+  | .some p => readPlace (← fieldPlace (← p) name)
+  | .none =>
+    match ← base.value with
+    | .record _ fs => return (← liftResult ((fs.find? (·.1 == name)).toExcept (.invalid "missing field"))).2
+    | _ => throw (.invalid "field of nonrecord")
 def record (family : Nat) (layout : List String) (fs : List (String × Action)) : Action := do
   let values ← fs.mapM fun (name, x) => do return (name, ← x)
   let ordered ← liftResult (layout.mapM fun name =>

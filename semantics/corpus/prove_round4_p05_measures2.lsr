@@ -1,0 +1,47 @@
+#[profile(systems)]
+
+type Wide = i64
+
+#[id("5c0000000401")]
+pub fn loop_measure(n: size) -> size ! {trap} {
+  let mut i: size = 0
+  while i < n decreases ((n - i) as Wide) + 0 {
+    i += 1
+  }
+  i
+}
+
+#[id("5c0000000402")]
+pub fn countdown(n: size) -> size ! {trap}
+  decreases (n as Wide) + 0
+{
+  if n == 0 {
+    return 0
+  }
+  countdown(n - 1)
+}
+
+#[id("5c0000000403")]
+pub fn plain(n: size) -> size ! {trap}
+  decreases n + 0
+{
+  if n == 0 {
+    return 0
+  }
+  plain(n - 1)
+}
+
+#[id("5c0000000404")]
+test "measure through an alias" {
+  assert loop_measure(2) == 2
+}
+
+#[id("5c0000000405")]
+test "recursive measure through an alias" {
+  assert countdown(2) == 0
+}
+
+#[id("5c0000000406")]
+test "plain" {
+  assert plain(2) == 0
+}

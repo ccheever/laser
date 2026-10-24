@@ -450,7 +450,7 @@ fn shallow_emission_retains_absolute_indices_and_modified_guards() {
         let (files, tables) = checked(&source);
         let emitted = lean_emit::emit_shallow(&files, &tables, "test").unwrap();
         assert!(emitted.contains(&format!("Shallow.lit (.int .size {limit})")));
-        assert!(emitted.contains("Shallow.index (Shallow.read"));
+        assert!(emitted.contains("Shallow.index ⟨(Shallow.read"));
     }
 }
 
@@ -1019,4 +1019,119 @@ fn reviewer_round3_programs_keep_their_pilot_traps() {
             );
         }
     }
+}
+
+#[test]
+fn proof_promotion_requires_nonempty_equal_differential_observations() {
+    let passed = Json::parse(r#"{"name":"test","status":"passed","code":null}"#).unwrap();
+    for (observations, equal) in [
+        (vec![passed.clone()], true),
+        (vec![], false),
+        (
+            vec![Json::parse(r#"{"name":"test","status":"trap","code":"E_OVERFLOW"}"#).unwrap()],
+            false,
+        ),
+        (
+            vec![Json::parse(r#"{"name":"test","status":"invalid","code":"bad model"}"#).unwrap()],
+            false,
+        ),
+        (
+            vec![Json::parse(r#"{"name":"test","status":"unknown","code":"budget"}"#).unwrap()],
+            false,
+        ),
+    ] {
+        let r = compare_observations(
+            "fixture",
+            &[passed.clone()],
+            &observations,
+            Path::new("Model.lean"),
+        );
+        assert_eq!(agreed(&r), equal, "{r:?}");
+        if !equal {
+            assert_eq!(r.get("test").and_then(Json::as_str), Some("test"));
+        }
+    }
+    assert!(!agreed(&compare_observations(
+        "fixture",
+        &[],
+        &[],
+        Path::new("Model.lean")
+    )));
+    let invalid = Json::parse(r#"{"name":"test","status":"invalid"}"#).unwrap();
+    assert!(!agreed(&compare_observations(
+        "fixture",
+        &[invalid.clone()],
+        &[invalid],
+        Path::new("Model.lean")
+    )));
+}
+
+#[test]
+fn reviewer_round4_programs_retain_explicit_pilot_outcomes() {
+    for (file, expected) in [
+        ("p01_base", vec!["passed"]),
+        ("p02_alias_cast", vec!["passed"]),
+        ("p03_alias_cast2", vec!["passed"]),
+        ("p04_measures", vec!["passed", "passed", "passed"]),
+        ("p05_measures2", vec!["passed", "passed", "passed"]),
+        (
+            "p06_shapes",
+            vec!["passed", "E_OVERFLOW", "E_OVERFLOW", "E_INVARIANT_FAILED"],
+        ),
+        ("p07_alias_quiet", vec!["passed"]),
+        ("p08_alias_inout", vec!["E_ACCESS_CONFLICT"]),
+        ("p09_index_order", vec!["E_ASSERT_FAILED"]),
+        ("p10_shift", vec!["passed"]),
+        ("p11_index_trap", vec!["E_INDEX_OUT_OF_RANGE"]),
+        ("p12_alias_lit", vec!["passed"]),
+    ] {
+        let c = load(
+            project()
+                .join("corpus")
+                .join(format!("prove_round4_{file}.lsr"))
+                .to_str()
+                .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(c.errors(), 0, "{file}");
+        let t = c.tables.as_ref().unwrap();
+        lean_emit::emit(&c.files, t, "round4").unwrap();
+        lean_emit::emit_shallow(&c.files, t, "round4").unwrap();
+        let reports = crate::test_support::reports(&c, None, None);
+        assert_eq!(reports.len(), expected.len(), "{file}");
+        for (report, expected) in reports.iter().zip(expected) {
+            let r = portable(&c, report).unwrap();
+            let actual = r
+                .get("code")
+                .and_then(Json::as_str)
+                .unwrap_or(&report.status);
+            assert_eq!(actual, expected, "{file}/{}", report.name);
+            if file == "p09_index_order" {
+                assert_eq!(r.get("values"), Some(&Json::parse("[9,2]").unwrap()));
+            }
+        }
+    }
+}
+
+#[test]
+fn nested_parent_is_checked_before_an_outer_index_can_repair_it() {
+    let c = load(
+        project()
+            .join("corpus/index_parent_order.lsr")
+            .to_str()
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(c.errors(), 0);
+    let report = crate::test_support::reports(&c, None, None).remove(0);
+    assert_eq!(
+        portable(&c, &report)
+            .unwrap()
+            .get("code")
+            .and_then(Json::as_str),
+        Some("E_INDEX_OUT_OF_RANGE")
+    );
+    let t = c.tables.as_ref().unwrap();
+    lean_emit::emit(&c.files, t, "round4").unwrap();
+    lean_emit::emit_shallow(&c.files, t, "round4").unwrap();
 }

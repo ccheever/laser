@@ -121,6 +121,31 @@ def main : IO Unit := do
   expect "minimum i64 quotient overflows" (isTrap .overflow (binary .div (.int .i64 (-(2^63))) (.int .i64 (-1))))
   expect "arithmetic right shift" (isInt (-1) (binary .shr (.int .i64 (-1)) (.int .i53 63)))
   expect "shift count" (isTrap .overflow (binary .shr (.int .u8 1) (.int .size 8)))
+  for op in [BinOp.shl, .shr] do
+    expect "i53 count 53 is valid" (isInt 0 (binary op (.int .i53 0) (.int .size 53)))
+    expect "i53 count 54 overflows" (isTrap .overflow (binary op (.int .i53 0) (.int .size 54)))
+    expect "i53 negative count overflows" (isTrap .overflow (binary op (.int .i53 0) (.int .i53 (-1))))
+  expect "i53 result range still checked" (isTrap .overflow (binary .shl (.int .i53 1) (.int .size 53)))
+  expect "i53 sign-extended shift" (isInt (-1) (binary .shr (.int .i53 (-(2^53-1))) (.int .size 53)))
+  expect "size count 53 still overflows" (isTrap .overflow (binary .shr (.int .size 0) (.int .size 53)))
+  let s : Store := { env := [(0, ⟨0, [], false⟩)], cells := #[.list [.int .u8 1]] }
+  for values in [[], [.int .u8 9]] do
+    let index := Expr.block [.assign (.var 0) none (.list (values.map fun v => match v with | .int k n => .lit (.int k n) | _ => .lit .unit)), .lit (.int .size 0)]
+    let shallowIndex := Shallow.block [Shallow.assign (lookup 0) none (pure (.list values)), pure (.int .size 0)]
+    let a := ((eval 100 ⟨[], []⟩ (.index (.var 0) index)).run.run s).1
+    let b := ((Shallow.index ⟨Shallow.read 0, some (lookup 0)⟩ shallowIndex).run.run s).1
+    for r in [a, b] do
+      expect "index reads after its own write" (if values.isEmpty then isTrap .indexOutOfRange r else isInt 9 r)
+  let empty : Store := { s with cells := #[.list []] }
+  let zero := Shallow.lit (.int .size 0)
+  let repair := Expr.block [.assign (.var 0) none (.list [.list [.lit (.int .u8 9)]]), .lit (.int .size 0)]
+  let shallowRepair := Shallow.block [Shallow.assign (lookup 0) none (pure (.list [.list [.int .u8 9]])), zero]
+  let base : Shallow.Arg := ⟨Shallow.index ⟨Shallow.read 0, some (lookup 0)⟩ zero,
+    some (Shallow.indexPlace (lookup 0) zero)⟩
+  for (r, after) in [((eval 100 ⟨[], []⟩ (.index (.index (.var 0) (.lit (.int .size 0))) repair)).run.run empty),
+      ((Shallow.index base shallowRepair).run.run empty)] do
+    expect "invalid parent traps before outer index writes" (isTrap .indexOutOfRange r &&
+      (after.cells[0]?).any (fun v => equalValue v (.list [])))
   expect "division zero" (isTrap .divideByZero (binary .div (.int .i53 1) (.int .i53 0)))
   expect "UTF8 empty and boundaries" ([[], [0], [194,128], [223,191], [224,160,128],
     [237,159,191], [239,191,191], [240,144,128,128], [244,143,191,191]].all validUtf8)

@@ -65,7 +65,10 @@ def IntKind.bounds : IntKind → Int × Int
   | .size => (0, 2^53-1)
 
 def IntKind.bits : IntKind → Nat
-  | .i53 | .size => 53
+  -- i53's signed range needs 53 magnitude bits plus the sign, as in Pilot.
+  -- @ref LLP 0001.002#6-numeric-semantics — counts are checked against the operand width; results still obey bounds
+  | .i53 => 54
+  | .size => 53
   | .i64 => 64
   | .u8 => 8
 

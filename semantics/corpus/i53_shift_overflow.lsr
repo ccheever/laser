@@ -1,0 +1,12 @@
+test "left count reaches signed width" { let n: i53 = 0
+  let _ = n << 54 }
+test "right count reaches signed width" { let n: i53 = 0
+  let _ = n >> 54 }
+test "left valid count overflows result" { let n: i53 = 1
+  let _ = n << 53 }
+test "left negative count" { let n: i53 = 0
+  let _ = n << -1 }
+test "right negative count" { let n: i53 = 0
+  let _ = n >> -1 }
+test "size still has width 53" { let n: size = 0
+  let _ = n << 53 }

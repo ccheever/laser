@@ -531,18 +531,28 @@ impl Evaluator<'_> {
             }
             ExprKind::Cast { expr, ty } => {
                 let value = self.expr(expr)?;
-                let name = type_name(ty);
-                if let Some(kind) = IntKind::from_name(&name) {
+                // As with literals, aliases have already been resolved by the checker.
+                // Generated/unchecked library ASTs lack checked nodes; only their primitive
+                // targets need the written-type fallback.
+                let target = self.program.ty(e.id).cloned().or_else(|| {
+                    let name = type_name(ty);
+                    if name == "f64" {
+                        Some(Ty::Float(laser_sema::types::FloatKind::F64))
+                    } else {
+                        IntKind::from_name(&name).map(Ty::Int)
+                    }
+                });
+                if let Some(Ty::Int(kind)) = target {
                     return Ok(numbers::checked(kind, value.as_int()?)?);
                 }
-                if name == "f64" {
+                if matches!(target, Some(Ty::Float(laser_sema::types::FloatKind::F64))) {
                     return Ok(match value {
                         Value::Int { value, .. } => Value::Float(value as f64),
                         Value::Float(v) => Value::Float(v),
                         _ => return Err(Trap::type_error("numeric cast").into()),
                     });
                 }
-                Err(Trap::unsupported(format!("cast to {name}")).into())
+                Err(Trap::unsupported(format!("cast to {}", type_name(ty))).into())
             }
             ExprKind::Return(value) => Err(Flow::Return(if let Some(value) = value {
                 self.expr(value)?

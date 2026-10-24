@@ -63,13 +63,13 @@ mutual
           return (← liftResult ((fs.find? (·.1 == name)).toExcept (.invalid "missing field"))).2
         | _ => throw (.invalid "field of nonrecord")
     | .index a i =>
-      let v ← eval fuel p a
-      let n ← liftResult (← eval fuel p i).asNat
-      match v with
-      | .bytes bs =>
-        let b ← liftResult ((bs[n]?).toExcept (.trap .indexOutOfRange))
-        return .int .u8 b
-      | _ => liftResult (atIndices v [n])
+      -- Pilot resolves the base place, evaluates the index, then reads it.
+      -- A temporary base is evaluated once before the index instead.
+      if a.rooted then readPlace (← evalPlace fuel p (.index a i))
+      else
+        let v ← eval fuel p a
+        let n ← liftResult (← eval fuel p i).asNat
+        liftResult (atIndices v [n])
     | .neg e =>
       match ← eval fuel p e with
       | .f64 b => return .f64 (Binary64.neg b)
@@ -397,7 +397,9 @@ mutual
   | _ + 1, _, .var id => lookup id
   | fuel + 1, p, .index base index => do
     let place ← evalPlace fuel p base
+    checkIndexBase place
     let i ← liftResult (← eval fuel p index).asNat
+    checkIndexBase place
     return { place with indices := place.indices ++ [i] }
   | fuel + 1, p, .field base name => do
     fieldPlace (← evalPlace fuel p base) name

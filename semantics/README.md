@@ -252,6 +252,14 @@ normalization. Invalid states and budget exhaustion fail validation. This is
 corpus evidence, with Lean's code generator trusted; general construct
 adequacy theorems and the Rust source bridge remain unproved.
 
+[observed] Before promoting any obligation, `laser prove` also runs the exact
+Lean-vs-Pilot per-test comparison used by `laser verify`. Divergent, invalid,
+unknown or missing test observations make the profile `unsupported` and block
+every promotion, including sidecars. Evidence retains `PilotComparison.lean`,
+the comparison verdict and the first differing test and observations. Promotion
+rests on that agreement and on the tests' coverage: **code no test runs is not
+compared**. Deep/shallow self-agreement alone is insufficient.
+
 ```sh
 ./target/debug/laser lean --shallow examples/key_encoder -o semantics/.generated/ShallowKey.lean
 (cd semantics && lake env lean .generated/ShallowKey.lean)
@@ -304,6 +312,7 @@ source names. Body statements requiring `h_frame` remain templates when a
 referenced cell may have an enclosing iteration or argument/view loan; any
 emitted frame is an open assumption, not an established program-point fact.
 A concrete frame witness certifies only consistency of the hypotheses.
+Trap sites whose own subexpressions contain writes or calls remain templates.
 Safety admits fuel-indexed loop exhaustion, but rejects fixed frame/step and
 other model limits. Operand-bound assumptions appear only with operand premises.
 Function/profile status composes every obligation and retains all open
@@ -319,8 +328,7 @@ Missing typed prefixes, for-loop successor bindings, recursive-call relations
 and termination proofs remain templates. No invariant is invented and no
 fuelled proof is called total. An empty obligation set is `unknown`.
 Contracts/`old`, schema-generated codecs, footprints and bounds without a
-validated translation are explicitly unsupported. Parser/checker/Pilot
-behavior is unchanged. The source's existing finite tests also get obligations;
+validated translation are explicitly unsupported. The source's existing finite tests also get obligations;
 they are distinct from universal contracts or properties.
 
 [observed] A package may supply `proofs/*.lean` files. Each starts with
