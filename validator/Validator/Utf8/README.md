@@ -3,7 +3,11 @@
 [observed] `Lookup.correct` proves, for every finite byte list `bs`,
 `Lookup.valid bs = Spec.valid bs`. `Lookup.correct_with_padding` proves
 `Lookup.validate bs padding = Spec.valid bs` for arbitrary padding, including
-any 64 bytes supplied by the benchmark contract. Empty inputs, every length,
+any 64 bytes supplied by the benchmark contract. [inferred] That theorem holds
+because the model never reads the padding; it says nothing about code that
+loads padding bytes into its lanes. Words that do (the frozen `arm-d` image
+masks its 64-byte tail) must prove the masking separately (three blind
+reviews, 2026-10-24: Fable, Grok, Sol). Empty inputs, every length,
 all byte values, invalid encodings, and truncation are included. The root
 `Validator` module imports the theorem. Source: `LookupProof.lean`.
 
