@@ -1,6 +1,10 @@
 name = "laser-validator"
-defaultTargets = ["Validator"]
+defaultTargets = ["Validator", "arm64-tests"]
 
 [[lean_lib]]
 name = "Validator"
 precompileModules = true
+
+[[lean_exe]]
+name = "arm64-tests"
+root = "Validator.Arm64.Tests"
