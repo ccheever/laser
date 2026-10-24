@@ -24,4 +24,3 @@
 {"kind":"retention","task":0,"seq":7,"label":"after-drain","live":0,"collectable":5,"unreachable_cycles":0,"unreachable_cycle_objects":[],"reachable":0,"pending_ops":0,"pending_retained":[],"root_sets":{"fake_net_pending":[],"unresolved":[]},"revision":"sha256:22d9d35dde3e25bd2a9044613ff94bc7022c9fc5eb5211f847286380051166f2"}
 {"kind":"test","revision":"sha256:22d9d35dde3e25bd2a9044613ff94bc7022c9fc5eb5211f847286380051166f2","name":"replacing the iterated bytes through an alias invalidates iteration","status":"trap","message":"E_ITER_INVALIDATED: write conflicts with an active view","span":{"file":"bytes_iteration_invalidated.lsr","start":[9,25],"end":[9,35]}}
 {"kind":"summary","revision":"sha256:22d9d35dde3e25bd2a9044613ff94bc7022c9fc5eb5211f847286380051166f2","command":"test","passed":0,"failed":1,"errors":0,"elapsed_ms":38}
-test: 0 passed, 1 failed, 0 error(s)
