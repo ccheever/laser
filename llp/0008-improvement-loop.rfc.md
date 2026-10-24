@@ -1939,6 +1939,34 @@ in the diary's own tags (7 of 16 tooling), but a 139-minute session against
 the first time the loop measured what a residual *is* rather than how big it
 is. Astra's controlled variant (replace only the serialization, parser and resolver fixed) was not run separately: the T4 authors changed the whole program, which answers the expressibility question Fable asked and leaves Astra's narrower attribution to the append-path build, whose re-measurement of T4's program without generated tables is the controlled comparison.
 
+### D2 decided and implemented — 2026-10-24, `try_from` of a float is exact (P62)
+
+[observed] Semantics slice 4 surfaced D2: `i53.try_from(7.5)` is `Some(7)` in
+Pilot and `None` in the Draft model. [inferred] The orchestrator decided it
+under the operating rule without a panel, at about 85% confidence, on LLP
+0001.002 §6's own words ("no implicit widening or narrowing; `as` is
+permitted only where it cannot fail"): a `try_from` that truncates is a
+silent narrowing; the exact reading makes `try_from` of a float `Some` only
+when the value is finite, integral and in range, and truncation stays
+explicit through `floor`/`ceil`. Recorded as LLP 0007 P62, pending
+ccheever's ratification, with the truncating alternative noted.
+
+[observed] The lane (`lane-d2`, Sol at high, 40 minutes) changed Pilot and
+both native runtimes (the C path guards the range before any cast, so no
+undefined conversion is reached), with a conformance fixture of 23 cases
+across all ten destination kinds passing identically on Pilot, C and Rust
+(and under the C sanitizers), a corpus case, the guide, and P62. No example
+or ladder program converts a float with `try_from`; all 131 of their tests
+pass unchanged. Three reviewers (Sol, Grok, a fresh Fable) found no defect;
+Fable traced every boundary (−0.0, −0.5, NaN with payload, subnormals,
+2^53±1, 2^63, 2^64−2^11, 255.0/256.0/−1.0 into u8) and asked for two
+coverage lines (2^63 into u64, a subnormal), added at landing.
+
+[inferred] A smaller decision than D1, made faster: the differential tester
+found it, the spec's stated principle decided it, and the fixture makes the
+other reading a one-line change. The pattern to keep is that a divergence
+the model exposes gets a decision within the day, not a backlog entry.
+
 ## 11. Panel review and disposition — 2026-10-23
 
 [observed] The first draft went to the panel the day it was written. Astra
