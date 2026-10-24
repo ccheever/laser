@@ -51,9 +51,27 @@ impl Drop for Worker {
     fn drop(&mut self) {
         let _ = self.send.send(Command::Close(None));
         if let Some(handle) = self.handle.take() {
-            let _ = handle.join();
+            if let Err(panic) = handle.join() {
+                if !thread::panicking() {
+                    std::panic::resume_unwind(panic);
+                }
+            }
         }
     }
+}
+
+#[cfg(test)]
+#[test]
+#[should_panic(expected = "instance worker panic")]
+fn worker_join_propagates_host_panics() {
+    let (send, _commands) = mpsc::channel();
+    let (_replies, receive) = mpsc::channel();
+    let worker = Worker {
+        send,
+        receive,
+        handle: Some(thread::spawn(|| panic!("instance worker panic"))),
+    };
+    drop(worker);
 }
 
 impl World {

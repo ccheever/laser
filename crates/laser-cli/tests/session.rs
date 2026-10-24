@@ -82,7 +82,14 @@ impl Drop for Pipe {
             eprintln!("SESSION TRANSCRIPT\n{}", self.transcript);
             let _ = self.child.kill();
         }
-        let _ = self.child.wait();
+        let status = self.child.wait().unwrap();
+        if !std::thread::panicking() {
+            assert!(
+                status.success(),
+                "session exited with {status}: {}",
+                self.transcript
+            );
+        }
     }
 }
 fn report(j: &Json) -> &Json {

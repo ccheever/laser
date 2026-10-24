@@ -56,6 +56,20 @@ fn baton_interleaves_and_trace_replays() {
 }
 
 #[test]
+#[should_panic(expected = "task panic during shutdown")]
+fn shutdown_propagates_task_panics() {
+    let mut scheduler = Scheduler::new(World::default());
+    let task = scheduler
+        .spawn_root(Box::new(|cx| {
+            assert!(cx.yield_now().is_err());
+            panic!("task panic during shutdown");
+        }))
+        .unwrap();
+    scheduler.step(task).unwrap();
+    drop(scheduler);
+}
+
+#[test]
 fn fetch_waits_for_response_and_cancellation_is_an_await_result() {
     let mut world = World::default();
     let cap = net(&mut world);

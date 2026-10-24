@@ -112,12 +112,17 @@ impl Evaluator<'_> {
         })
     }
     pub(super) fn record_performed(&mut self, span: laser_core::Span, result: &EvalResult) {
+        // Shutdown disconnects a parked task without returning the world. Its
+        // resulting error unwinds evaluation but performs no source operation.
+        let Some(world) = self.cx.world.as_mut() else {
+            return;
+        };
         // A child control-flow exit or child trap does not perform its parent operation.
-        if self.cx.world().coverage_enabled
+        if world.coverage_enabled
             && (result.is_ok()
                 || matches!(result, Err(Flow::Trap(t)) if t.span.is_empty() || t.span == span))
         {
-            self.cx.world_mut().performed_sites.insert(span);
+            world.performed_sites.insert(span);
         }
     }
     fn record_back_edge(&mut self, body: &Block) {

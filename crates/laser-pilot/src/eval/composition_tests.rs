@@ -794,6 +794,41 @@ fn checked_child_falsifiers_expose_retirement_through_instance_trace() {
 }
 
 #[test]
+fn shutdown_of_suspended_evaluation_never_records_completion_without_the_world() {
+    for coverage_enabled in [false, true] {
+        let (file, tables) = checked(
+            r#"
+test "parked" {
+    let caps = Caps.fake()
+    let response = await caps.net.https_origin("https://example.com").unwrap().get("/1")
+    assert response.is_ok()
+}
+"#,
+        );
+        let program = std::sync::Arc::new(crate::eval::program::Program::new(&[file], &tables));
+        let body = program.tests[0].1.clone();
+        let mut world = World::default();
+        world.coverage_enabled = coverage_enabled;
+        let mut scheduler = Scheduler::new(world);
+        let root = scheduler
+            .spawn_root(Box::new(move |cx| {
+                let result = Evaluator::new(program, cx).run_block(&body);
+                assert!(result.is_err());
+                assert!(cx.world.is_none());
+                result
+            }))
+            .unwrap();
+        scheduler.run_until_idle().unwrap();
+        assert!(scheduler.result(root).is_none());
+        let performed = scheduler.world().performed_sites.clone();
+        assert_eq!(performed.is_empty(), !coverage_enabled);
+        let world = scheduler.into_world();
+        assert_eq!(world.performed_sites, performed);
+        assert!(world.loop_back_edges.is_empty());
+    }
+}
+
+#[test]
 fn byte_view_keeps_original_storage_after_field_replacement() {
     passes(
         r#"

@@ -620,9 +620,18 @@ impl Scheduler {
         self.world.take().expect("scheduler owns baton")
     }
     fn shutdown(&mut self) {
+        let mut failure = None;
         for (_, thread) in std::mem::take(&mut self.threads) {
             drop(thread.send);
-            let _ = thread.handle.join();
+            if let Err(panic) = thread.handle.join() {
+                failure.get_or_insert(panic);
+            }
+        }
+        // Join every task before propagating a host panic; Laser traps use End.
+        if let Some(panic) = failure {
+            if !thread::panicking() {
+                std::panic::resume_unwind(panic);
+            }
         }
     }
 }
