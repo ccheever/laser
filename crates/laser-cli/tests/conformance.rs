@@ -89,6 +89,8 @@ fn impure_clauses_and_condition_moves_are_refused_before_every_executor() {
         "condition_move",
         "condition_continue_move",
         "condition_operand_move",
+        "requires_owner_direct",
+        "ensures_owner_direct",
         "decreases_owner_direct",
         "decreases_owner_indirect",
         "decreases_owner_callback",
@@ -124,7 +126,10 @@ fn impure_clauses_and_condition_moves_are_refused_before_every_executor() {
             };
             let diagnostics = records
                 .iter()
-                .filter(|r| r.get("kind").and_then(laser_core::Json::as_str) == Some("diagnostic"))
+                .filter(|r| {
+                    r.get("kind").and_then(laser_core::Json::as_str) == Some("diagnostic")
+                        && r.get("severity").and_then(laser_core::Json::as_str) == Some("error")
+                })
                 .collect::<Vec<_>>();
             assert!(!diagnostics.is_empty(), "{fixture} {target:?}: {text}");
             assert!(
@@ -428,4 +433,42 @@ fn determinism_replays_application_bytes_as_well_as_records() {
     assert_eq!(calls, 2);
     assert_eq!(report.failures.len(), 1);
     assert!(report.failures[0].contains("deterministic replay differed"));
+}
+
+#[test]
+fn property_and_main_failures_exit_one_without_becoming_entry_errors() {
+    let input = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/conformance/specification/property_failure_main_error.lsr");
+    for ghost in [false, true] {
+        let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_laser"));
+        command.arg("run").arg(&input).arg("--json");
+        if ghost {
+            command.arg("--ghost");
+        }
+        let output = command.output().unwrap();
+        assert_eq!(output.status.code(), Some(1), "{output:?}");
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        assert_eq!(stderr.contains("E_PROPERTY_FAILED"), ghost, "{stderr}");
+        assert!(stderr.contains("main returned Err"), "{stderr}");
+    }
+}
+
+#[test]
+fn higher_order_property_runs_with_and_without_ghost() {
+    let input = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../tests/conformance/specification/callback_property.lsr");
+    for mode in ["run", "test"] {
+        for ghost in [false, true] {
+            let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_laser"));
+            command.arg(mode).arg(&input);
+            if ghost {
+                command.arg("--ghost");
+            }
+            let output = command.output().unwrap();
+            assert!(output.status.success(), "{mode} ghost={ghost}: {output:?}");
+            if mode == "run" {
+                assert_eq!(output.stdout, b"ok");
+            }
+        }
+    }
 }

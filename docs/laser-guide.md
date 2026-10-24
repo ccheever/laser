@@ -231,12 +231,20 @@ measure only when the next iteration runs.
 A failing clause traps with `E_INVARIANT_FAILED` or `E_DECREASES_FAILED`, its
 clause span, and contract-style captured operands and subexpressions. The
 previous measure also appears in the decrease failure message. Clause
-expression traps keep their original code. A clause or ghost expression calling
-its owning function directly or transitively is rejected before execution with
-`E_SPEC_RECURSION`, including through known callback arguments. A reachable
-unresolved indirect call receives `E_UNSUPPORTED` when the checker cannot rule
-out owner re-entry. C and Rust emit loop checks;
-function measures currently receive `E_UNSUPPORTED` on native targets.
+expression traps keep their original code. Function-level requires, ensures and
+decreases calls reaching their owner receive `E_SPEC_RECURSION`, including
+through invoked callbacks. Ghost and loop clauses receive that error only on
+an unconditional path from owner entry through the clause and its callees;
+base-case-guarded recursion remains accepted. Properties and tests cannot be
+called and skip this recursion walk. Passing a callback alone does not invoke
+it: parameter invocations resolve from arguments on each particular call edge.
+Unrelated calls, including calls to shared builtins, cannot add targets to that
+edge. An actual unresolved invocation on a walked path receives `E_UNSUPPORTED`.
+C and Rust emit loop checks and support synchronous noncapturing function-item
+callbacks with scalar arguments/results. Function handles use program-local
+tags and dispatch through the same checked direct-call IR on both emitters;
+captured closures, async, generic, receiver and authority-bearing callback
+values remain unsupported. Function measures currently receive `E_UNSUPPORTED` on native targets.
 Deep Lean extraction refuses specification clauses until their semantics land.
 
 [observed] `#[trap_free]` records a claim on a function. `laser query symbols`

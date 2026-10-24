@@ -340,3 +340,21 @@ fn specification_recursion_includes_callbacks_and_refuses_unknown_targets() {
         "decreases invoke(callback)"
     );
 }
+
+#[test]
+fn specification_callbacks_follow_invocations_and_each_calls_arguments() {
+    for source in [
+        include_str!("../../../tests/conformance/specification/callback_ignored.lsr"),
+        include_str!("../../../tests/conformance/specification/callback_leaf_measure.lsr"),
+        include_str!("../../../tests/conformance/specification/callback_ghost.lsr"),
+        include_str!("../../../tests/conformance/specification/callback_callsite.lsr"),
+        include_str!("../../../tests/conformance/specification/callback_builtin_callsite.lsr"),
+        include_str!("../../../tests/conformance/specification/callback_builtin_unknown_other.lsr"),
+        include_str!("../../../tests/conformance/specification/ghost_recursion_guarded.lsr"),
+        include_str!("../../../tests/conformance/specification/ghost_recursion_helper_guarded.lsr"),
+        include_str!("../../../tests/conformance/specification/invariant_recursion_guarded.lsr"),
+    ] {
+        let c = checked(source);
+        assert_eq!(c.errors(), 0, "{:?}", c.check_diags.items);
+    }
+}

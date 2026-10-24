@@ -555,11 +555,14 @@ impl Checker<'_> {
                     }
                     self.provided = sig.uses;
                 }
+                self.function_clause_context = true;
                 self.check_contracts(d, f);
                 if let Some(measure) = &f.decreases {
                     self.check_measure(measure);
                 }
+                self.function_clause_context = false;
                 if let FnBody::Block(b) = &f.body {
+                    self.specification_entry_block(b);
                     let want = self.ret.clone();
                     let got = if want == Ty::Unit {
                         self.discard_block(b)

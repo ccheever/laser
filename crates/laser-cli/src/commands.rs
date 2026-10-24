@@ -312,7 +312,10 @@ fn run_program(path: &str, target: &str, ghost: bool, out: &mut Output<'_>) -> R
                 }
                 stdout = report.stdout;
             }
-            entry_error = status == "error" && diags.has_errors();
+            entry_error = status == "error"
+                && diags.items.iter().any(|d| {
+                    d.code != "E_PROPERTY_FAILED" && d.severity == laser_core::diag::Severity::Error
+                });
             diags.sort();
             for d in &diags.items {
                 out.diagnostic(d, &c.inputs.sources, &c.inputs.revision);

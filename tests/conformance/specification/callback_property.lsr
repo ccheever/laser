@@ -1,0 +1,13 @@
+//! mode: test
+//! expect: ok
+//! note: [observed] B1: properties cannot be re-entered; higher-order calls remain legal.
+//! ghost: true
+
+#[id("440e139c0c60")]
+fn apply(read cb: fn(i53) -> i53 ! {trap}, n: i53) -> i53 { cb(n) }
+#[id("f6dd5721ae75")]
+fn double(n: i53) -> i53 { n * 2 }
+#[id("37e0eb85c1d4")]
+property "apply doubles" { assert apply(double, 3) == 6 }
+#[id("54f4b803b925")]
+fn main(caps: Caps) { caps.console.print("ok") }

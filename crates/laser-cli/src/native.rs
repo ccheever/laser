@@ -313,6 +313,11 @@ mod tests {
             "numeric/try_from_float",
             "frozen/iteration",
             "frozen/get",
+            "specification/callback_known",
+            "specification/callback_callsite",
+            "specification/decreases_labeled_reentry",
+            "specification/decreases_continue_same",
+            "specification/decreases_condition_labeled_break",
         ] {
             inputs.push(root.join(format!("tests/conformance/{fixture}.lsr")));
         }

@@ -1,0 +1,15 @@
+//! mode: run
+//! expect: ok
+//! note: [observed] B1: an ordinary function can use a known callback in a ghost initializer.
+//! ghost: true
+//! stdout: "ok"
+
+#[id("5b0e1bce53d1")]
+fn apply(read cb: fn(i53) -> i53 ! {trap}, n: i53) -> i53 { cb(n) }
+#[id("1bc76f1cfdf5")]
+fn double(n: i53) -> i53 { n * 2 }
+#[id("126601338824")]
+fn owner(n: i53) { ghost let twice = apply(double, n) }
+#[id("eefe0e57591b")]
+fn main(caps: Caps) { owner(3)
+  caps.console.print("ok") }

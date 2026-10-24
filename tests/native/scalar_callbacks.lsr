@@ -1,0 +1,30 @@
+// Pilot: passed
+// Native: synchronous scalar function-item callbacks share dispatch and evaluation order.
+
+#[id("ca11ab1e0001")]
+fn ident(n: i53) -> i53 { n }
+#[id("ca11ab1e0002")]
+fn double(n: i53) -> i53 { n * 2 }
+#[id("ca11ab1e0003")]
+fn apply(read cb: fn(i53) -> i53 ! {trap}, n: i53) -> i53 { cb(n) }
+#[id("ca11ab1e0004")]
+fn tick(inout count: i53) -> i53 {
+  count += 1
+  count
+}
+#[id("ca11ab1e0005")]
+test "different callback targets" {
+  assert apply(ident, 3) == 3
+  assert apply(double, 3) == 6
+}
+#[id("ca11ab1e0006")]
+test "joined function handles" {
+  let cb = if false { ident } else { double }
+  assert apply(cb, 3) == 6
+}
+#[id("ca11ab1e0007")]
+test "callback argument executes once" {
+  let mut count = 0
+  assert apply(double, tick(count)) == 2
+  assert count == 1
+}

@@ -1585,19 +1585,25 @@ The runtime checks remain assertions, not proofs.
 
 | Decision | Policy |
 |---|---|
-| P63 | [inferred] A loop's decreases measure is evaluated, required to be nonnegative, and compared with the preceding active iteration only after its condition admits an iteration (or a for element is bound). Following Dafny's rule, a zero-trip loop checks no measure: `n = -1; while n > 0 decreases n { ... }` passes. A false condition, break or return performs no further measure check; continue checks only if the next condition admits another iteration. While invariants still establish before the first condition and preserve on body/jump exits, as P60 specifies. Keep the conservative `E_USE_AFTER_MOVE` for a condition moving a clause operand: clauses may run after any condition evaluation admitting another iteration, and the checker does not prove the condition false. Specification and ghost calls that can reach their owning function, directly or transitively (including through known callback arguments), receive `E_SPEC_RECURSION` at that call before execution. A reachable unresolved indirect call receives `E_UNSUPPORTED` when the checker cannot rule out owner re-entry. Pilot gives ghost bindings distinct frame slots only with `--ghost`; erasure reserves no ghost slots. Every property runs in a fresh test world and root task, separate from other properties and main. Property failures retain their trace and report `E_PROPERTY_FAILED`; all properties and main still execute, and an otherwise successful run reports failed. Native C and Rust retain default ghost erasure and refuse `--ghost` with `E_UNSUPPORTED`. |
+| P63 | [inferred] A loop's decreases measure is evaluated, required to be nonnegative, and compared with the preceding active iteration only after its condition admits an iteration (or a for element is bound). Following Dafny's rule, a zero-trip loop checks no measure: `n = -1; while n > 0 decreases n { ... }` passes. A false condition, break or return performs no further measure check; continue checks only if the next condition admits another iteration. While invariants still establish before the first condition and preserve on body/jump exits, as P60 specifies. Keep the conservative `E_USE_AFTER_MOVE` for a condition moving a clause operand: clauses may run after any condition evaluation admitting another iteration, and the checker does not prove the condition false. Function-level requires/ensures/decreases calls that reach their owning function receive `E_SPEC_RECURSION`: those clauses re-enter on every invocation. Ghost and loop clauses receive that hard error only on a syntactically unconditional path from owner entry through the clause and its callees. Branches, base-case returns, short-circuit operands and conditionally admitted iterations do not establish unconditional re-entry; potentially terminating recursion is accepted as Pilot executes it. Tests and properties skip the owner-recursion walk because they have no callable entry. Passing a function value does not invoke it. Each actual call edge retains its own callback argument targets; an invocation of parameter k resolves against that edge's bindings, including forwarding through helpers. No callback targets or unknown marks are shared globally per callee or builtin. Only an actual unresolved invocation on a walked path receives `E_UNSUPPORTED`. Pilot gives ghost bindings distinct frame slots only with `--ghost`; erasure reserves no ghost slots. Every property runs in a fresh test world and root task, separate from other properties and main. Property failures retain their trace and report `E_PROPERTY_FAILED`; all properties and main still execute, and an otherwise successful run reports failed. Native C and Rust retain default ghost erasure and refuse `--ghost` with `E_UNSUPPORTED`. Synchronous noncapturing function-item callbacks with scalar arguments/results lower to closed-program tags and the shared match/direct-call IR; captured closures, async, generic, receiver and authority-bearing callback values remain unsupported. |
 
 [observed] `tests/conformance/specification/decreases_zero_trip.lsr` pins
 negative entry (`n = -1`), a negative final value, continue to a false condition,
 break without a final measure, and an unevaluated trapping measure. The
 condition-operand-move fixture pins the review's consuming-condition shape as
 `E_USE_AFTER_MOVE`, even with a helper returning false; the note explains the
-conservative rejection. Seven owner-recursion fixtures cover direct/transitive
-calls from decreases, invariants and ghost initializers, including a helper
-invoking an owner callback. A separate regression pins the explicit refusal
-for unresolved callback targets; this conservative graph is separate from
-effect inference. Known local closure identities remain accepted, including
-the existing erased-helper reachability fixture. The property-slot fixture reads a ghost binding after a runtime let; the layout regression checks
+conservative rejection. Owner-recursion fixtures cover direct/transitive function decreases,
+requires/ensures, unconditional invariants and ghost initializers, including
+an invoked owner callback. Unknown invoked targets still receive an explicit
+refusal. Round 2 adds accepted regressions for ignored callbacks, a known leaf
+measure, forwarded callback parameters, properties and ghost calls, separate
+helper and shared-builtin call sites (including an unrelated unknown callback),
+and base-case-guarded ghost/invariant/loop-measure recursion. `callback_known`
+and `callback_callsite` run under Pilot, C and Rust; `decreases_labeled_reentry`,
+`decreases_continue_same` and `decreases_condition_labeled_break` pin the three
+reviewer measure probes on all three executors. Known local closure identities
+remain accepted, including the existing erased-helper reachability fixture.
+The property-slot fixture reads a ghost binding after a runtime let; the layout regression checks
 that enabled slots are distinct and erased ghost bindings have no slot.
 
 [observed] The property-isolation fixture allocates an object in each of two
@@ -1621,3 +1627,30 @@ The sandbox prevents writing this worktree's shared Git index outside the
 worktree; validation uses a temporary index and object store under `target/`,
 including the new fixtures and four closed issues. Real staging and the commit
 remain with the orchestrator.
+
+[observed] Round 2 responds to Sol A1/A2 and Fable B1–B5. The recursion walk
+uses invocation metadata on `CallEdge`, separate from latent effect/evidence
+edges. Parameter bindings travel with the particular walked invocation; passing
+an unused callback creates no invocation edge. A conservative syntactic entry
+scan establishes unconditional body paths; a branch or possible control exit
+ends that sufficient test, so guarded recursion remains accepted without a
+termination claim. Properties and tests skip this walk. The diagnostic now
+names the function-level or unconditional path rather than asserting that all
+reachable body recursion diverges. `property_failure_main_error.lsr` pins main
+returning Err plus a failing property: run status remains `error`, but exit 1
+is an execution failure; `E_PROPERTY_FAILED` is excluded from entry errors.
+
+[observed] Final round 2 validation passes `cargo build --workspace` and
+`cargo test --workspace --no-fail-fast`: 681 passed, zero failed, one existing
+manual performance test ignored. This includes the complete conformance
+corpus, Pilot/C/Rust lockstep and C address/undefined sanitizers. The reviewer
+programs have 19 conformance fixtures (17 with expected records); a twentieth
+fixture, `tests/native/scalar_callbacks.lsr`, pins distinct callback targets,
+joined function handles and arguments evaluated once. Standalone C and Rust
+builds of `callback_known.lsr` both print `ok`. Native function measures still
+receive `E_UNSUPPORTED`, as the existing refusal regression requires.
+`python3 ref-check` and the
+Node 24 repository gate (`npm run check`, invoking `node scripts/check.mjs`)
+pass. Changed source files remain below 1,500 lines (largest: 1,400). Validation
+uses the temporary index under `target/` to enumerate the new files; the shared
+index and commit remain with the orchestrator.

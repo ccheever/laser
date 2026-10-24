@@ -1,0 +1,6 @@
+//! mode: check
+//! expect: error E_SPEC_RECURSION
+//! note: [observed] P63 prevents owner re-entry from function-level ensures on every call.
+
+#[id("a0b123456781")]
+fn owner(n: i53) -> i53 ensures owner(n) == n { n }

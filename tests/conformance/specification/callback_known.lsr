@@ -1,0 +1,20 @@
+//! mode: run
+//! expect: ok
+//! note: [observed] B2: resolve callback targets from this clause call; Pilot, C and Rust accept it.
+//! stdout: "ok"
+
+#[id("eaa3e04a95d6")]
+fn helper(read cb: fn(i53) -> i53 ! {trap}, n: i53) -> i53 { cb(n) }
+#[id("d042039122ec")]
+fn ident(n: i53) -> i53 { n }
+#[id("89e15f177d64")]
+fn owner(n: i53) -> i53 {
+  let mut i = n
+  while i > 0 decreases helper(ident, i) { i -= 1 }
+  i
+}
+#[id("a2eb28e9673e")]
+fn main(caps: Caps) { let x = owner(3)
+  caps.console.print("ok") }
+#[id("d66f4d628ce5")]
+test "known callback loop measure" { assert owner(3) == 0 }

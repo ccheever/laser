@@ -451,10 +451,20 @@ fn expectation_errors(fixture: &Fixture, exit: i32, actual: &[Json]) -> Vec<Stri
                 }
             }
             Expectation::Failed => {
-                if !actual
-                    .iter()
-                    .any(|r| field(r, "kind", &fixture.mode) && field(r, "status", "failed"))
-                {
+                // main returning Err is an execution failure with exit 1.
+                let returned_error = fixture.mode == "run"
+                    && actual.iter().any(|event| {
+                        field(event, "kind", "error")
+                            && event
+                                .get("message")
+                                .and_then(Json::as_str)
+                                .is_some_and(|message| message.starts_with("main returned Err:"))
+                    });
+                if !actual.iter().any(|r| {
+                    field(r, "kind", &fixture.mode)
+                        && (field(r, "status", "failed")
+                            || (returned_error && field(r, "status", "error")))
+                }) {
                     errors.push("missing failed terminal result".into());
                 }
             }
@@ -635,6 +645,17 @@ mod tests {
             assert!(!expectation_errors(&fixture, 0, &[terminal("failed")]).is_empty());
             for status in ["ok", "passed", "trap", "error", "incomplete"] {
                 assert!(!expectation_errors(&fixture, 1, &[terminal(status)]).is_empty());
+            }
+            if mode == "run" {
+                let returned =
+                    Json::parse(r#"{"kind":"error","message":"main returned Err: 1"}"#).unwrap();
+                assert!(
+                    expectation_errors(&fixture, 1, &[returned.clone(), terminal("error")])
+                        .is_empty()
+                );
+                assert!(
+                    !expectation_errors(&fixture, 2, &[returned, terminal("error")]).is_empty()
+                );
             }
             let census_only = Json::parse(r#"{"kind":"retention","status":"failed"}"#).unwrap();
             assert!(!expectation_errors(&fixture, 1, &[census_only]).is_empty());

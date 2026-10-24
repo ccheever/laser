@@ -528,6 +528,7 @@ impl Checker<'_> {
                     span,
                     provided: self.provided.clone(),
                     effect_args: std::collections::HashMap::new(),
+                    specification: None,
                 });
         }
     }

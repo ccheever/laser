@@ -519,11 +519,6 @@ impl Checker<'_> {
             }
         }
         if self.ghost_context || self.clause_context {
-            if self.clause_context
-                && let Some(owner) = self.current
-            {
-                self.clause_calls.push((owner, sig.def, e.span));
-            }
             let builtin = self.tables.def(sig.def).builtin.is_some();
             if (!builtin
                 && sig.params.iter().any(|(_, m, t)| {
@@ -658,15 +653,6 @@ impl Checker<'_> {
                 self.error("E_RESOURCE_UNCLOSED", a.span, "a rejected refinement constructor can discard this obligation; use an ownership-preserving result");
             }
             if let Ty::Fn { effects, .. } = &ty {
-                // @ref LLP 0007#specification-follow-up--2026-10-24 — P63 includes callbacks without changing effect inference's call graph
-                if let Some(targets) = self.specification_targets(a.id) {
-                    self.specification_callbacks
-                        .entry(sig.def)
-                        .or_default()
-                        .extend(targets);
-                } else {
-                    self.specification_indirect.insert(sig.def);
-                }
                 if !builtin.is_empty() {
                     callback_effects = callback_effects.union(effects);
                 }
@@ -772,12 +758,14 @@ impl Checker<'_> {
             }
         }
         self.builtin_bounds(&builtin, receiver.map(|(_, t)| t), e.span);
+        let specification = self.specification_call(e, sig.def, args);
         if let Some(d) = self.current {
             self.calls.entry(d).or_default().push(CallEdge {
                 callee: sig.def,
                 span: e.span,
                 provided: self.provided.clone(),
                 effect_args: effect_args.clone(),
+                specification: Some(specification),
             });
             let effects = self.direct.entry(d).or_default();
             *effects = effects
@@ -928,6 +916,7 @@ impl Checker<'_> {
                     span: e.span,
                     provided: self.provided.clone(),
                     effect_args: HashMap::new(),
+                    specification: None,
                 });
             }
         }
