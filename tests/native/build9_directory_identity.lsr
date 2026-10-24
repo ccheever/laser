@@ -1,0 +1,31 @@
+// Pilot: passed
+test "removed fake directory retains identity across replacement" {
+  let caps = Caps.fake()
+  caps.fs.seed("/r/sub/x", b"old")
+  let root = caps.fs.write_dir("/r").unwrap()
+  let opened = root.sub("sub").unwrap()
+  let clone = opened.read_only()
+  assert root.remove("sub/x").is_ok()
+  assert root.remove("sub").is_ok()
+  caps.fs.seed("/r/sub/x", b"replacement")
+  assert opened.read("x") == Err(FsError.NotFound)
+  assert clone.read("x") == Err(FsError.NotFound)
+  assert opened.list().unwrap().is_empty()
+  assert opened.write("new", b"no") == Err(FsError.NotFound)
+  assert opened.sub("missing").err() == Some(FsError.NotFound)
+  let replacement = root.sub("sub").unwrap()
+  assert replacement.read("x").unwrap() == b"replacement"
+  assert replacement.list().unwrap() == ["x"]
+  assert root.remove("sub/x").is_ok()
+  assert root.remove("sub").is_ok()
+  assert root.write("sub", b"file replacement").is_ok()
+  assert opened.read("x") == Err(FsError.NotFound)
+  assert replacement.read("x") == Err(FsError.NotFound)
+  assert opened.sub(".").unwrap().list().unwrap().is_empty()
+  assert opened.read("") == Err(FsError.NotADirectory)
+  assert opened.create("") == Err(FsError.Exists)
+  assert opened.remove("") == Err(FsError.Escapes)
+  assert root.remove("sub").is_ok()
+  assert caps.fs.write_dir("/").unwrap().remove("r").is_ok()
+  assert opened.list().unwrap().is_empty()
+}

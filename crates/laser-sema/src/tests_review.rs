@@ -141,11 +141,9 @@ fn a2_floats_are_not_ord_or_hash_but_have_ieee_operators() {
 
 #[test]
 fn g1_indirect_calls_keep_the_callable_contract() {
-    rejects(
-        "fn bad() { let make = Caps.fake\n make() }",
-        "E_FORGED_CAPABILITY",
-    );
-    rejects("fn bad() { let make = Caps.fake }", "E_FORGED_CAPABILITY");
+    // Build 9: isolated fakes grant no host authority, including via a function item.
+    errors("fn make_fake() { let make = Caps.fake\n make() }", &[]);
+    errors("fn make_fake() { let make = Caps.fake }", &[]);
     errors(
         "test \"fake\" { let make = Caps.fake\n let caps = make() }",
         &[],

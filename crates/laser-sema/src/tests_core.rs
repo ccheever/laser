@@ -84,7 +84,7 @@ fn mutual_recursion_effect_fixpoint_and_public_rewrite() {
     has(&b.run(vec![a]).1, "E_EFFECT_NOT_DECLARED");
 }
 #[test]
-fn capabilities_provided_inferred_and_test_only_roots() {
+fn capabilities_provided_inferred_and_isolated_fake_roots() {
     let b = B::default();
     let mut work = b.fun(
         "work",
@@ -129,7 +129,7 @@ fn capabilities_provided_inferred_and_test_only_roots() {
         "Caps",
         vec![b.es(b.call("Caps.fake", vec![]))],
     );
-    has(&b.run(vec![bad]).1, "E_FORGED_CAPABILITY");
+    clean(&b.run(vec![bad]).1);
 }
 #[test]
 fn builtin_calls_methods_and_arity() {

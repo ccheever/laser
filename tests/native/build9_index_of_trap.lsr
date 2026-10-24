@@ -1,0 +1,6 @@
+// Pilot: trap E_INDEX_OUT_OF_RANGE
+test "empty index_of evaluates trapping argument" {
+  let xs: List<i53> = []
+  let ys = [1]
+  let _ = xs.index_of(ys[5])
+}

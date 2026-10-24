@@ -17,7 +17,8 @@ pub(super) fn scalar_callback(ty: &STy, tables: &Tables) -> bool {
                 matches!(
                     ty,
                     STy::Unit | STy::Bool | STy::Int(_) | STy::Float(FloatKind::F64)
-                )
+                ) || matches!(ty, STy::Adt { def, args } if args.is_empty()
+                    && tables.variants.get(def).is_some_and(|vs| vs.iter().all(|(_, fields)| fields.is_empty())))
             };
             params.iter().all(scalar)
                 && (scalar(ret)
@@ -72,7 +73,13 @@ impl Lower<'_> {
                 "a callback outside the synchronous scalar native ABI",
             );
         }
-        let STy::Fn { params, ret, .. } = source else {
+        let STy::Fn {
+            params,
+            param_modes,
+            ret,
+            ..
+        } = source
+        else {
             unreachable!()
         };
         let target = self.expr(b, callee)?;
@@ -96,13 +103,13 @@ impl Lower<'_> {
                     && sig.generics.is_empty()
                     && sig.ret == *ret
                     && sig.params.len() == params.len()
-                    && sig
-                        .params
-                        .iter()
-                        .zip(&params)
-                        .all(|((_, mode, actual), expected)| {
-                            *mode != ParamMode::Inout && actual == expected
-                        }))
+                    && sig.params.iter().zip(&params).zip(&param_modes).all(
+                        |(((_, mode, actual), expected), expected_mode)| {
+                            *mode != ParamMode::Inout
+                                && actual == expected
+                                && (*mode == ParamMode::Own) == (*expected_mode == ParamMode::Own)
+                        },
+                    ))
                 .then_some(*index)
             })
             .collect::<Vec<_>>();
@@ -116,7 +123,25 @@ impl Lower<'_> {
                     ty: ty.clone(),
                     kind: ExprKind::Call(
                         index,
-                        arguments.iter().map(|local| take(b, *local)).collect(),
+                        arguments
+                            .iter()
+                            .zip(&param_modes)
+                            .map(|(local, mode)| {
+                                let local_ty = &b.locals[*local].ty;
+                                if hold_for(*mode, local_ty) == Hold::Owned {
+                                    take(b, *local)
+                                } else {
+                                    Expr {
+                                        ty: local_ty.clone(),
+                                        kind: ExprKind::Borrow(Place {
+                                            root: *local,
+                                            proj: vec![],
+                                            ty: local_ty.clone(),
+                                        }),
+                                    }
+                                }
+                            })
+                            .collect(),
                     ),
                 },
             })

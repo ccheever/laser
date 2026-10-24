@@ -260,12 +260,16 @@ fn key_encoder_tests_pass_natively_through_c() {
 // Sanitizers must preserve both successful tests and intentional Pilot traps.
 // Each sanitizer gets its own binary and aborts on the first runtime error.
 fn assert_c_sanitizers(built: &Built, dir: &Path) {
+    assert_c_sanitizers_at_opt(built, dir, "-O1");
+}
+
+fn assert_c_sanitizers_at_opt(built: &Built, dir: &Path, optimization: &str) {
     for sanitizer in ["address", "undefined"] {
         let sanitized = dir.join(format!("tests-{sanitizer}"));
         let output = Command::new("cc")
             .args([
                 "-std=c11",
-                "-O1",
+                optimization,
                 "-ffp-contract=off",
                 "-g",
                 "-w",

@@ -18,7 +18,7 @@ impl Checker<'_> {
         self.record(node, &self.sig_ty(sig));
         let builtin = self.tables.def(sig.def).builtin.as_deref();
         let test_only = builtin
-            .filter(|n| *n == "caps.fake" || n.starts_with("trace."))
+            .filter(|n| n.starts_with("trace."))
             .map(str::to_owned);
         if let Some(name) = &test_only {
             self.check_test_callable(name, span);
@@ -45,13 +45,7 @@ impl Checker<'_> {
         if self.test {
             return;
         }
-        if name == "caps.fake" {
-            self.error(
-                "E_FORGED_CAPABILITY",
-                span,
-                "Caps.fake is legal only in a test body",
-            );
-        } else if let Some(owner) = self.current {
+        if let Some(owner) = self.current {
             self.test_probes.push((owner, span, name.into()));
         }
     }

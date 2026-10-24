@@ -1,6 +1,6 @@
 //! mode: check
-//! expect: error E_FORGED_CAPABILITY
-//! note: LLP 0001.002 §9.1: fake roots are test-only.
+//! expect: ok
+//! note: Build 9: an isolated fake grants no host authority and can be constructed in main.
 //! note: P12: main takes Caps and may return unit.
 
 #[id("d9173f7901d1")]

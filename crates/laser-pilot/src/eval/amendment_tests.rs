@@ -742,3 +742,10 @@ test "codec shapes" {
 "#,
     );
 }
+
+#[test]
+fn sort_by_comparison_work_is_bounded() {
+    passes(include_str!(
+        "../../../../tests/native/build9_pilot_sort_budget_unsupported.lsr"
+    ));
+}

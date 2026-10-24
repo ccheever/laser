@@ -290,7 +290,7 @@ fn revised_builtins_check_collection_bounds_capabilities_and_helpers() {
             "E_MISSING_BOUND",
         );
     }
-    errors("fn bad() { let _ = Caps.fake() }", &["E_FORGED_CAPABILITY"]);
+    errors("fn make_fake() { let _ = Caps.fake() }", &[]);
 }
 
 #[test]

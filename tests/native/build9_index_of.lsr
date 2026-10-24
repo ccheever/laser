@@ -1,0 +1,16 @@
+// Pilot: passed
+fn needle(c: Console) -> string { c.print("needle")
+  "z" }
+fn receiver(c: Console) -> List<string> { c.print("receiver")
+  [] }
+test "index_of evaluates receiver then needle on empty" {
+  let caps = Caps.fake()
+  let _ = receiver(caps.console).index_of(needle(caps.console))
+  assert caps.console.output() == ["receiver", "needle"]
+}
+test "index_of evaluates needle once across comparisons" {
+  let caps = Caps.fake()
+  let xs = ["a", "b", "z"]
+  assert xs.index_of(needle(caps.console)) == Some(2)
+  assert caps.console.output() == ["needle"]
+}

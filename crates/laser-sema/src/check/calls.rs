@@ -754,13 +754,6 @@ impl Checker<'_> {
                 self.require_trait(&t, &bound, e.span);
             }
         }
-        if builtin == "caps.fake" && !self.test {
-            self.error(
-                "E_FORGED_CAPABILITY",
-                e.span,
-                "Caps.fake() is legal only in a test body",
-            );
-        }
         if matches!(
             builtin.as_str(),
             "trace.notify" | "trace.census" | "trace.value"
@@ -975,7 +968,7 @@ impl Checker<'_> {
             self.error(
                 "E_FORGED_CAPABILITY",
                 path.span,
-                "capabilities can only originate at main or Caps.fake() in a test",
+                "capabilities can only originate at main or Caps.fake()",
             );
         }
         let frozen = self.tables.def(parent).form == Some(Form::Frozen);

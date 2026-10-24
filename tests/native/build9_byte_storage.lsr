@@ -1,0 +1,258 @@
+// Pilot: passed
+// Each operation starts from inline, static (>8-byte), or heap C byte storage.
+fn byte_id(x: u8) -> u8 { x }
+fn byte_high(x: u8) -> bool { x > 98 }
+fn byte_add(a: u8, b: u8) -> u8 { a.wrapping_add(b) }
+fn byte_visit(x: u8) { let _ = x }
+fn byte_order(a: u8, b: u8) -> Ordering {
+  if a < b { Ordering.Less } else if a > b { Ordering.Greater } else { Ordering.Equal }
+}
+test "insert on inline bytes" {
+  let mut xs: List<u8> = b"cba".to_list()
+  xs.insert(1, 100)
+  assert xs.get(1) == Some(100)
+}
+test "remove on inline bytes" {
+  let mut xs: List<u8> = b"cba".to_list()
+  assert xs.remove(0) == 99
+}
+test "first on inline bytes" {
+  let mut xs: List<u8> = b"cba".to_list()
+  assert xs.first() == Some(99)
+}
+test "get on inline bytes" {
+  let mut xs: List<u8> = b"cba".to_list()
+  assert xs.get(1) == Some(98)
+}
+test "contains on inline bytes" {
+  let mut xs: List<u8> = b"cba".to_list()
+  assert xs.contains(97)
+}
+test "index_of on inline bytes" {
+  let mut xs: List<u8> = b"cba".to_list()
+  assert xs.index_of(97) == Some(2)
+}
+test "sort on inline bytes" {
+  let mut xs: List<u8> = b"cba".to_list()
+  xs.sort()
+  assert xs.to_bytes() == b"abc"
+}
+test "sort_by on inline bytes" {
+  let mut xs: List<u8> = b"cba".to_list()
+  xs.sort_by(byte_order)
+  assert xs.to_bytes() == b"abc"
+}
+test "take on inline bytes" {
+  let mut xs: List<u8> = b"cba".to_list()
+  assert xs.take(2).to_bytes() == b"cb"
+}
+test "skip on inline bytes" {
+  let mut xs: List<u8> = b"cba".to_list()
+  assert xs.skip(3 - 2).to_bytes() == b"ba"
+}
+test "zip on inline bytes" {
+  let mut xs: List<u8> = b"cba".to_list()
+  assert xs.zip(xs).first() == Some((99, 99))
+}
+test "enumerate on inline bytes" {
+  let mut xs: List<u8> = b"cba".to_list()
+  assert xs.enumerate().first() == Some((0, 99))
+}
+test "map on inline bytes" {
+  let mut xs: List<u8> = b"cba".to_list()
+  assert xs.map(byte_id).to_bytes() == b"cba"
+}
+test "filter on inline bytes" {
+  let mut xs: List<u8> = b"cba".to_list()
+  assert xs.filter(byte_high).to_bytes() == b"c"
+}
+test "any on inline bytes" {
+  let mut xs: List<u8> = b"cba".to_list()
+  assert xs.any(byte_high)
+}
+test "all on inline bytes" {
+  let mut xs: List<u8> = b"cba".to_list()
+  assert !xs.all(byte_high)
+}
+test "fold on inline bytes" {
+  let mut xs: List<u8> = b"cba".to_list()
+  assert xs.fold(u8.try_from(0).unwrap(), byte_add) == 38
+}
+test "each on inline bytes" {
+  let mut xs: List<u8> = b"cba".to_list()
+  xs.each(byte_visit)
+}
+test "find on inline bytes" {
+  let mut xs: List<u8> = b"cba".to_list()
+  assert xs.find(byte_high) == Some(99)
+}
+test "to_bytes on inline bytes" {
+  let mut xs: List<u8> = b"cba".to_list()
+  assert xs.to_bytes() == b"cba"
+}
+test "insert on static bytes" {
+  let mut xs: List<u8> = b"cbacbacba".to_list()
+  xs.insert(1, 100)
+  assert xs.get(1) == Some(100)
+}
+test "remove on static bytes" {
+  let mut xs: List<u8> = b"cbacbacba".to_list()
+  assert xs.remove(0) == 99
+}
+test "first on static bytes" {
+  let mut xs: List<u8> = b"cbacbacba".to_list()
+  assert xs.first() == Some(99)
+}
+test "get on static bytes" {
+  let mut xs: List<u8> = b"cbacbacba".to_list()
+  assert xs.get(1) == Some(98)
+}
+test "contains on static bytes" {
+  let mut xs: List<u8> = b"cbacbacba".to_list()
+  assert xs.contains(97)
+}
+test "index_of on static bytes" {
+  let mut xs: List<u8> = b"cbacbacba".to_list()
+  assert xs.index_of(97) == Some(2)
+}
+test "sort on static bytes" {
+  let mut xs: List<u8> = b"cbacbacba".to_list()
+  xs.sort()
+  assert xs.to_bytes() == b"aaabbbccc"
+}
+test "sort_by on static bytes" {
+  let mut xs: List<u8> = b"cbacbacba".to_list()
+  xs.sort_by(byte_order)
+  assert xs.to_bytes() == b"aaabbbccc"
+}
+test "take on static bytes" {
+  let mut xs: List<u8> = b"cbacbacba".to_list()
+  assert xs.take(2).to_bytes() == b"cb"
+}
+test "skip on static bytes" {
+  let mut xs: List<u8> = b"cbacbacba".to_list()
+  assert xs.skip(9 - 2).to_bytes() == b"ba"
+}
+test "zip on static bytes" {
+  let mut xs: List<u8> = b"cbacbacba".to_list()
+  assert xs.zip(xs).first() == Some((99, 99))
+}
+test "enumerate on static bytes" {
+  let mut xs: List<u8> = b"cbacbacba".to_list()
+  assert xs.enumerate().first() == Some((0, 99))
+}
+test "map on static bytes" {
+  let mut xs: List<u8> = b"cbacbacba".to_list()
+  assert xs.map(byte_id).to_bytes() == b"cbacbacba"
+}
+test "filter on static bytes" {
+  let mut xs: List<u8> = b"cbacbacba".to_list()
+  assert xs.filter(byte_high).to_bytes() == b"ccc"
+}
+test "any on static bytes" {
+  let mut xs: List<u8> = b"cbacbacba".to_list()
+  assert xs.any(byte_high)
+}
+test "all on static bytes" {
+  let mut xs: List<u8> = b"cbacbacba".to_list()
+  assert !xs.all(byte_high)
+}
+test "fold on static bytes" {
+  let mut xs: List<u8> = b"cbacbacba".to_list()
+  assert xs.fold(u8.try_from(0).unwrap(), byte_add) == 114
+}
+test "each on static bytes" {
+  let mut xs: List<u8> = b"cbacbacba".to_list()
+  xs.each(byte_visit)
+}
+test "find on static bytes" {
+  let mut xs: List<u8> = b"cbacbacba".to_list()
+  assert xs.find(byte_high) == Some(99)
+}
+test "to_bytes on static bytes" {
+  let mut xs: List<u8> = b"cbacbacba".to_list()
+  assert xs.to_bytes() == b"cbacbacba"
+}
+test "insert on heap bytes" {
+  let mut xs: List<u8> = [99, 98, 97]
+  xs.insert(1, 100)
+  assert xs.get(1) == Some(100)
+}
+test "remove on heap bytes" {
+  let mut xs: List<u8> = [99, 98, 97]
+  assert xs.remove(0) == 99
+}
+test "first on heap bytes" {
+  let mut xs: List<u8> = [99, 98, 97]
+  assert xs.first() == Some(99)
+}
+test "get on heap bytes" {
+  let mut xs: List<u8> = [99, 98, 97]
+  assert xs.get(1) == Some(98)
+}
+test "contains on heap bytes" {
+  let mut xs: List<u8> = [99, 98, 97]
+  assert xs.contains(97)
+}
+test "index_of on heap bytes" {
+  let mut xs: List<u8> = [99, 98, 97]
+  assert xs.index_of(97) == Some(2)
+}
+test "sort on heap bytes" {
+  let mut xs: List<u8> = [99, 98, 97]
+  xs.sort()
+  assert xs.to_bytes() == b"abc"
+}
+test "sort_by on heap bytes" {
+  let mut xs: List<u8> = [99, 98, 97]
+  xs.sort_by(byte_order)
+  assert xs.to_bytes() == b"abc"
+}
+test "take on heap bytes" {
+  let mut xs: List<u8> = [99, 98, 97]
+  assert xs.take(2).to_bytes() == b"cb"
+}
+test "skip on heap bytes" {
+  let mut xs: List<u8> = [99, 98, 97]
+  assert xs.skip(3 - 2).to_bytes() == b"ba"
+}
+test "zip on heap bytes" {
+  let mut xs: List<u8> = [99, 98, 97]
+  assert xs.zip(xs).first() == Some((99, 99))
+}
+test "enumerate on heap bytes" {
+  let mut xs: List<u8> = [99, 98, 97]
+  assert xs.enumerate().first() == Some((0, 99))
+}
+test "map on heap bytes" {
+  let mut xs: List<u8> = [99, 98, 97]
+  assert xs.map(byte_id).to_bytes() == b"cba"
+}
+test "filter on heap bytes" {
+  let mut xs: List<u8> = [99, 98, 97]
+  assert xs.filter(byte_high).to_bytes() == b"c"
+}
+test "any on heap bytes" {
+  let mut xs: List<u8> = [99, 98, 97]
+  assert xs.any(byte_high)
+}
+test "all on heap bytes" {
+  let mut xs: List<u8> = [99, 98, 97]
+  assert !xs.all(byte_high)
+}
+test "fold on heap bytes" {
+  let mut xs: List<u8> = [99, 98, 97]
+  assert xs.fold(u8.try_from(0).unwrap(), byte_add) == 38
+}
+test "each on heap bytes" {
+  let mut xs: List<u8> = [99, 98, 97]
+  xs.each(byte_visit)
+}
+test "find on heap bytes" {
+  let mut xs: List<u8> = [99, 98, 97]
+  assert xs.find(byte_high) == Some(99)
+}
+test "to_bytes on heap bytes" {
+  let mut xs: List<u8> = [99, 98, 97]
+  assert xs.to_bytes() == b"cba"
+}

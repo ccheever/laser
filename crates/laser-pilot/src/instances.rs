@@ -346,6 +346,7 @@ fn merge_adapters(world: &mut World, adapters: Vec<Adapter>) -> RuntimeResult<()
         // Scheduler identities, host epochs and random streams stay local.
         // Scripted adapter state is handed over while the parent is parked.
         target.files = updated.files;
+        target.directories = updated.directories;
         target.env = updated.env;
         target.requests = updated.requests;
         target.responses = updated.responses;

@@ -59,6 +59,33 @@ __attribute__((unused)) static void lsr_slice_bounds(uint64_t start, uint64_t en
         lsr_trap("E_INDEX_OUT_OF_RANGE", "collection index outside bounds");
 }
 
+/* Stable bottom-up merge: equal elements come from the left run. Scratch
+ * contains moved representations, never independently owned element copies.
+ * @ref LLP 0007#build-9-author-frictions--2026-10-24 — P69: bounded sorting work */
+#define LSR_STABLE_SORT(T, DATA, COUNT, COMPARE) do { \
+    uint64_t sort_n = (COUNT); T *sort_data = (DATA); \
+    if (sort_n < 2) break; \
+    if (sort_n > SIZE_MAX / sizeof(T)) lsr_trap("E_OUT_OF_MEMORY", "sort scratch overflow"); \
+    T *sort_tmp = lsr_alloc((size_t)sort_n * sizeof(T)); \
+    for (uint64_t width = 1; width < sort_n; width = width > sort_n / 2 ? sort_n : width * 2) { \
+        for (uint64_t lo = 0; lo < sort_n;) { \
+            uint64_t mid = lo + (sort_n - lo < width ? sort_n - lo : width); \
+            uint64_t hi = mid + (sort_n - mid < width ? sort_n - mid : width); \
+            uint64_t a = lo, b = mid, out = lo; \
+            while (a < mid && b < hi) { \
+                T *left = &sort_data[a], *right = &sort_data[b]; \
+                if ((COMPARE) <= 0) sort_tmp[out++] = sort_data[a++]; \
+                else sort_tmp[out++] = sort_data[b++]; \
+            } \
+            while (a < mid) sort_tmp[out++] = sort_data[a++]; \
+            while (b < hi) sort_tmp[out++] = sort_data[b++]; \
+            lo = hi; \
+        } \
+        memcpy(sort_data, sort_tmp, (size_t)sort_n * sizeof(T)); \
+    } \
+    free(sort_tmp); \
+} while (0)
+
 /* Integer semantics are Pilot's: exact results, trapping outside the
  * destination range; i53 and size live in int64_t and uint64_t with narrower
  * bounds. The wide intermediate is exact for every supported kind. */

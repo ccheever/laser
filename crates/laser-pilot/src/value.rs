@@ -137,6 +137,7 @@ pub enum Value {
         cap: CapRef,
         path: String,
         write: bool,
+        identity: Option<Arc<()>>,
     },
     Function {
         name: String,
@@ -450,7 +451,9 @@ impl Value {
             Self::Future(r) => format!("future#{}@{}", r.index, r.generation),
             Self::Region(r) => format!("region#{r}"),
             Self::HttpClient { cap, origin } => format!("http#{}:{origin}", cap.set),
-            Self::Dir { cap, path, write } => {
+            Self::Dir {
+                cap, path, write, ..
+            } => {
                 format!("dir#{}:{path}:{}", cap.set, if *write { "rw" } else { "r" })
             }
             Self::Cap(r) => format!("{:?}#{}", r.kind, r.set),

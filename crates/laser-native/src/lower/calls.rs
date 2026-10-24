@@ -402,23 +402,6 @@ impl Lower<'_> {
         ) {
             return self.list_callback(b, e, ty, name, receiver.unwrap(), args);
         }
-        if self.host && name == "console.output" {
-            return refuse(
-                e.span,
-                "console.output on host Console (only fake capture is lowered)",
-            );
-        }
-        if self.host
-            && matches!(
-                name,
-                "fs.write_dir" | "dir.write" | "dir.create" | "dir.remove" | "dir.sub" | "dir.list"
-            )
-        {
-            return refuse(
-                e.span,
-                format!("{name}: native host mutation/narrowing is not lowered"),
-            );
-        }
         let operands: Vec<&ast::Expr> = receiver.into_iter().chain(args).collect();
         // Pilot displays elements before joining. Until native display exists
         // for every value, only strings have the same representation directly.

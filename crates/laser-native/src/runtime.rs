@@ -35,6 +35,29 @@ mod rt {
         &mut xs[i]
     }
     // @ref LLP 0007#first-native-path--2026-10-22 — P35: Pilot's bounds trap, after both arguments
+    // @ref LLP 0007#build-9-author-frictions--2026-10-24 — P69: mirror the fallible Pilot/C merge, even for non-total comparators
+    pub fn stable_sort_by<T: Clone>(xs: &mut [T], mut compare: impl FnMut(&T, &T) -> std::cmp::Ordering) {
+        if xs.len() < 2 { return; }
+        let mut scratch = xs.to_vec();
+        let mut width = 1usize;
+        while width < xs.len() {
+            let mut lo = 0usize;
+            while lo < xs.len() {
+                let mid = lo.saturating_add(width).min(xs.len());
+                let hi = mid.saturating_add(width).min(xs.len());
+                let (mut a, mut b) = (lo, mid);
+                for slot in &mut scratch[lo..hi] {
+                    let left = a < mid && (b == hi || compare(&xs[a], &xs[b]) != std::cmp::Ordering::Greater);
+                    *slot = if left { let value = xs[a].clone(); a += 1; value }
+                        else { let value = xs[b].clone(); b += 1; value };
+                }
+                lo = hi;
+            }
+            xs.clone_from_slice(&scratch);
+            width = width.saturating_mul(2);
+        }
+    }
+
     pub fn list_slice<T: Clone>(xs: &[T], start: u64, end: u64) -> Vec<T> {
         let index = |i| usize::try_from(i).unwrap_or_else(|_| {
             trap("E_INDEX_OUT_OF_RANGE", "negative or oversized index")

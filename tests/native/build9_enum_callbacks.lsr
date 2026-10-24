@@ -1,0 +1,32 @@
+// Pilot: passed
+enum Color { Red, Blue }
+fn is_red(x: Color) -> bool { x == Color.Red }
+fn is_blue(x: Color) -> bool { x == Color.Blue }
+fn flip(x: Color) -> Color { if x == Color.Red { Color.Blue } else { Color.Red } }
+fn same_color(x: Color) -> Color { x }
+fn choose(acc: Color, x: Color) -> Color { if x == Color.Blue { x } else { acc } }
+fn count(n: size, x: Color) -> size { n.wrapping_add(if x == Color.Red { 1 } else { 0 }) }
+fn see(x: Color) { let _ = x }
+fn color_order(a: Color, b: Color) -> Ordering {
+  if a == b { Ordering.Equal } else if a == Color.Red { Ordering.Less } else { Ordering.Greater }
+}
+test "unit enum callbacks direct and dynamic" {
+  let xs = [Color.Red, Color.Blue, Color.Red]
+  assert xs.filter(is_red) == [Color.Red, Color.Red]
+  let predicate = if xs.len() == 3 { is_blue } else { is_red }
+  assert xs.filter(predicate) == [Color.Blue]
+  assert xs.map(flip) == [Color.Blue, Color.Red, Color.Blue]
+  let mapper = if xs.len() == 3 { flip } else { same_color }
+  assert mapper(Color.Red) == Color.Blue
+  assert xs.map(mapper) == [Color.Blue, Color.Red, Color.Blue]
+  assert xs.fold(Color.Red, choose) == Color.Blue
+  assert xs.any(predicate)
+  assert !xs.all(is_red)
+  assert xs.find(predicate) == Some(Color.Blue)
+  let zero: size = 0
+  assert xs.fold(zero, count) == 2
+  xs.each(see)
+  let mut sorted = xs
+  sorted.sort_by(color_order)
+  assert sorted == [Color.Red, Color.Red, Color.Blue]
+}

@@ -1,6 +1,7 @@
 //! mode: test
 //! expect: ok
 //! note: Iterator helpers preserve source order and stable sorting; callbacks observe the independently computed sum.
+//! note: Merge sort compares the three sort_by values three times, rather than two; two more callback parameter places are retired.
 
 #[id("1f46c74cf21a")]
 value type Pair = {

@@ -1,0 +1,17 @@
+// Pilot: passed
+fn inspect(fake: Caps) {
+  fake.console.print("x")
+  assert fake.console.output() == ["x"]
+  fake.fs.seed("/r/x", b"fake")
+  let d = fake.fs.write_dir("/r").unwrap()
+  assert d.write("y", b"new").is_ok()
+  assert d.create("empty").is_ok()
+  assert d.list().unwrap() == ["empty", "x", "y"]
+  assert d.sub(".").unwrap().read("x").unwrap() == b"fake"
+  assert d.remove("empty").is_ok()
+}
+fn main(caps: Caps) {
+  let fake = Caps.fake()
+  inspect(fake)
+}
+test "fake authority follows the handle through a parameter" { inspect(Caps.fake()) }

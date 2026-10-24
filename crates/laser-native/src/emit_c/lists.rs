@@ -28,6 +28,7 @@ impl Fx<'_> {
             unreachable!()
         };
         let et = self.types.name(elem);
+        let data = list_data(&xs, &args[0].ty);
         let r = match op {
             Builtin::ListInsert | Builtin::ListRemove => {
                 let i = self.expr(&args[1]).code;
@@ -42,21 +43,24 @@ impl Fx<'_> {
                     self.out,
                     "if ({i} {cmp} ({xs})->len) lsr_trap(\"E_INDEX_OUT_OF_RANGE\", \"collection index outside bounds\");"
                 );
+                if crate::c_types::is_buf(&args[0].ty) {
+                    let _ = writeln!(self.out, "own_buf({xs});");
+                }
                 if let Some(item) = item {
                     let push = self.types.fn_name(&args[0].ty);
                     let _ = writeln!(
                         self.out,
-                        "{{ push_{push}({xs}, {item}); {et} item = ({xs})->ptr[({xs})->len - 1]; memmove(({xs})->ptr + {i} + 1, ({xs})->ptr + {i}, (({xs})->len - {i} - 1) * sizeof({et})); ({xs})->ptr[{i}] = item; }}"
+                        "{{ push_{push}({xs}, {item}); {et} item = ({data})[({xs})->len - 1]; memmove(({data}) + {i} + 1, ({data}) + {i}, (({xs})->len - {i} - 1) * sizeof({et})); ({data})[{i}] = item; }}"
                     );
                     Op {
                         code: "0".into(),
                         temp: false,
                     }
                 } else {
-                    let r = self.temp(result, &format!("({xs})->ptr[{i}]"));
+                    let r = self.temp(result, &format!("({data})[{i}]"));
                     let _ = writeln!(
                         self.out,
-                        "({xs})->len--; memmove(({xs})->ptr + {i}, ({xs})->ptr + {i} + 1, (({xs})->len - {i}) * sizeof({et})); memset(&({xs})->ptr[({xs})->len], 0, sizeof({et}));"
+                        "({xs})->len--; memmove(({data}) + {i}, ({data}) + {i} + 1, (({xs})->len - {i}) * sizeof({et})); memset(&({data})[({xs})->len], 0, sizeof({et}));"
                     );
                     r
                 }
@@ -68,7 +72,7 @@ impl Fx<'_> {
                     self.expr(&args[1]).code
                 };
                 let r = self.temp(result, "{0}");
-                let v = self.types.clone_of(elem, &format!("&({xs})->ptr[{i}]"));
+                let v = self.types.clone_of(elem, &format!("&({data})[{i}]"));
                 let _ = writeln!(
                     self.out,
                     "if ({i} < ({xs})->len) {{ {r}.tag = 1; {r}.u.v1.f0 = {v}; }}",
@@ -79,7 +83,7 @@ impl Fx<'_> {
             Builtin::ListContains | Builtin::ListIndexOf => {
                 let item = self.expr(&args[1]).code;
                 let i = self.fresh("index");
-                let eq = self.types.eq_of(elem, &format!("&({xs})->ptr[{i}]"), &item);
+                let eq = self.types.eq_of(elem, &format!("&({data})[{i}]"), &item);
                 let r = self.temp(result, "{0}");
                 let found = if op == Builtin::ListContains {
                     format!("{} = true;", r.code)
@@ -93,13 +97,13 @@ impl Fx<'_> {
                 r
             }
             Builtin::ListSort => {
-                // Stable insertion sort preserves equal items' identities, like Pilot.
-                let cmp = self
-                    .types
-                    .cmp_of(elem, "&item", &format!("&({xs})->ptr[j-1]"));
+                if crate::c_types::is_buf(&args[0].ty) {
+                    let _ = writeln!(self.out, "own_buf({xs});");
+                }
+                let cmp = self.types.cmp_of(elem, "left", "right");
                 let _ = writeln!(
                     self.out,
-                    "{{ for (uint64_t i=1; i<({xs})->len; i++) {{ {et} item=({xs})->ptr[i]; uint64_t j=i; while (j && ({cmp}) < 0) {{ ({xs})->ptr[j]=({xs})->ptr[j-1]; j--; }} ({xs})->ptr[j]=item; }} }}"
+                    "LSR_STABLE_SORT({et}, {data}, ({xs})->len, {cmp});"
                 );
                 Op {
                     code: "0".into(),
@@ -129,7 +133,7 @@ impl Fx<'_> {
                     }
                     _ => format!("({xs})->len"),
                 };
-                let item = self.types.clone_of(elem, &format!("&({xs})->ptr[{i}]"));
+                let item = self.types.clone_of(elem, &format!("&({data})[{i}]"));
                 let value = if matches!(op, Builtin::ListZip | Builtin::ListEnumerate) {
                     let Ty::List(pair) = result else {
                         unreachable!()
@@ -141,8 +145,13 @@ impl Fx<'_> {
                         };
                         (
                             item,
-                            self.types
-                                .clone_of(other_ty, &format!("&({})->ptr[{i}]", other.unwrap())),
+                            self.types.clone_of(
+                                other_ty,
+                                &format!(
+                                    "&({})[{i}]",
+                                    list_data(other.as_ref().unwrap(), &args[1].ty)
+                                ),
+                            ),
                         )
                     } else {
                         (i.clone(), item)
@@ -167,16 +176,24 @@ impl Fx<'_> {
     fn list_callback(
         &mut self,
         method: ListCallback,
-        index: usize,
+        target: CallbackTarget,
         result: &Ty,
         args: &[Expr],
     ) -> Op {
         use ListCallback::*;
         let xs = self.expr(&args[0]).code;
-        let f = &self.p.functions[index].name;
+        let tag = if matches!(target, CallbackTarget::Dynamic(_)) {
+            Some(self.expr(args.last().unwrap()).code)
+        } else {
+            None
+        };
         let Ty::List(elem) = &args[0].ty else {
             unreachable!()
         };
+        if method == SortBy && crate::c_types::is_buf(&args[0].ty) {
+            let _ = writeln!(self.out, "own_buf({xs});");
+        }
+        let data = list_data(&xs, &args[0].ty);
         let r = if method == Fold {
             let acc = self.expr(&args[1]);
             let acc = self.consume(acc);
@@ -185,7 +202,8 @@ impl Fx<'_> {
             self.temp(result, if method == All { "true" } else { "{0}" })
         };
         let i = self.fresh("index");
-        let call = format!("f_{f}(({xs})->ptr[{i}])");
+        let item = format!("({data})[{i}]");
+        let call = callback_call(self.p, target, tag.as_deref(), &[item.clone()]);
         let body = match method {
             Map => {
                 let push = self.types.fn_name(result);
@@ -193,7 +211,7 @@ impl Fx<'_> {
             }
             Filter => {
                 let push = self.types.fn_name(result);
-                format!("if ({call}) push_{push}(&{}, ({xs})->ptr[{i}]);", r.code)
+                format!("if ({call}) push_{push}(&{}, ({data})[{i}]);", r.code)
             }
             Any | All => format!(
                 "if ({}({call})) {{ {} = {}; break; }}",
@@ -201,24 +219,109 @@ impl Fx<'_> {
                 r.code,
                 method == Any
             ),
-            Fold => format!("{r} = f_{f}({r}, ({xs})->ptr[{i}]);", r = r.code),
+            Fold => format!(
+                "{} = {};",
+                r.code,
+                callback_call(self.p, target, tag.as_deref(), &[r.code.clone(), item])
+            ),
             Each => format!("{call};"),
             Find => format!(
-                "if ({call}) {{ {r}.tag=1; {r}.u.v1.f0=({xs})->ptr[{i}]; break; }}",
+                "if ({call}) {{ {r}.tag=1; {r}.u.v1.f0=({data})[{i}]; break; }}",
                 r = r.code
             ),
             SortBy => {
                 let et = self.types.name(elem);
-                format!(
-                    "uint64_t j={i}; while (j>0) {{ if (f_{f}(({xs})->ptr[j-1], ({xs})->ptr[j]).tag != 2) break; {et} x=({xs})->ptr[j]; ({xs})->ptr[j]=({xs})->ptr[j-1]; ({xs})->ptr[j-1]=x; j--; }}"
-                )
+                let call = callback_call(
+                    self.p,
+                    target,
+                    tag.as_deref(),
+                    &["*left".into(), "*right".into()],
+                );
+                let _ = writeln!(
+                    self.out,
+                    "LSR_STABLE_SORT({et}, {data}, ({xs})->len, ((int)({call}).tag - 1));"
+                );
+                return r;
             }
         };
-        let start = if method == SortBy { 1 } else { 0 };
+        let start = 0;
         let _ = writeln!(
             self.out,
             "for (uint64_t {i}={start}; {i}<({xs})->len; {i}++) {{ {body} }}"
         );
         r
     }
+}
+
+fn list_data(xs: &str, ty: &Ty) -> String {
+    if crate::c_types::is_buf(ty) {
+        format!("buf_data({xs})")
+    } else {
+        format!("({xs})->ptr")
+    }
+}
+
+fn callback_call(
+    p: &Program,
+    target: CallbackTarget,
+    tag: Option<&str>,
+    args: &[String],
+) -> String {
+    let f = p.callback_function(target);
+    let mut values: Vec<_> = f
+        .params
+        .iter()
+        .zip(args)
+        .map(|(local, arg)| {
+            if f.locals[*local].hold == Hold::Owned {
+                arg.clone()
+            } else {
+                format!("&({arg})")
+            }
+        })
+        .collect();
+    let name = match target {
+        CallbackTarget::Static(_) => format!("f_{}", f.name),
+        CallbackTarget::Dynamic(i) => {
+            values.insert(0, tag.unwrap().into());
+            format!("callback_{i}")
+        }
+    };
+    format!("{name}({})", values.join(", "))
+}
+
+pub(super) fn dispatchers(p: &Program, types: &mut Types) -> String {
+    let mut out = String::new();
+    for (i, set) in p.callback_sets.iter().enumerate() {
+        let f = &p.functions[set[0]];
+        let ret = types.name(&f.ret);
+        let mut params = vec!["uint64_t tag".into()];
+        let mut args = vec![];
+        for (j, local) in f.params.iter().enumerate() {
+            let l = &f.locals[*local];
+            let t = types.name(&l.ty);
+            params.push(format!(
+                "{t} {}arg{j}",
+                if l.hold == Hold::Owned { "" } else { "*" }
+            ));
+            args.push(format!("arg{j}"));
+        }
+        let _ = writeln!(
+            out,
+            "static {ret} callback_{i}({}) {{ switch (tag) {{",
+            params.join(", ")
+        );
+        for index in set {
+            let _ = writeln!(
+                out,
+                "case {index}: return f_{}({});",
+                p.functions[*index].name,
+                args.join(", ")
+            );
+        }
+        out.push_str(
+            "default: lsr_trap(\"E_NOT_CALLABLE\", \"invalid native function handle\"); } }\n",
+        );
+    }
+    out
 }

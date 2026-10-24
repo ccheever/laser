@@ -742,6 +742,33 @@ mod tests {
 
     // A standalone executable prints exactly what `laser run` prints.
     #[test]
+    fn fake_authority_in_main_matches_pilot() {
+        let text = include_str!("../../../tests/native/build9_fake_main.lsr");
+        let dir = package("build9-fake-main", &[("main.lsr", text)]);
+        let c = load(dir.to_str().unwrap()).unwrap();
+        assert_eq!(c.errors(), 0);
+        let mut diags = laser_core::diag::Diagnostics::new();
+        let pilot = laser_pilot::run_main(&c.files, c.tables.as_ref().unwrap(), &mut diags);
+        assert_eq!(pilot.status, "ok", "{:?}", diags.items);
+        assert!(pilot.stdout.is_empty());
+        for emitter in [Emitter::C, Emitter::Rust] {
+            let built = native(
+                &c,
+                emitter,
+                Mode::Main,
+                &format!("build9-fake-main-{}", emitter.name()),
+            );
+            let run = std::process::Command::new(&built.binary).output().unwrap();
+            assert!(
+                run.status.success(),
+                "{}",
+                String::from_utf8_lossy(&run.stderr)
+            );
+            assert_eq!(run.stdout, pilot.stdout.as_bytes());
+        }
+    }
+
+    #[test]
     fn native_main_stdout_equals_pilot() {
         let codec = std::fs::read_to_string(
             Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/key_encoder/codec.lsr"),

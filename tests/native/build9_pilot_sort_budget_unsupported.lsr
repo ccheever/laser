@@ -1,0 +1,16 @@
+// Pilot: passed
+// Native: E_UNSUPPORTED a native closure
+// A deterministic work budget for Pilot's fallible callback sorting path.
+object type Comparisons = { n: size }
+test "Pilot sort_by uses at most n log n comparisons" {
+  let mut xs: List<i53> = []
+  for i in 0..512 { xs.push(512 - i) }
+  let count = Comparisons { n: 0 }
+  xs.sort_by(|a, b| {
+    count.n = count.n.wrapping_add(1)
+    if a < b { Ordering.Less } else if a > b { Ordering.Greater } else { Ordering.Equal }
+  })
+  assert count.n <= 4608
+  assert xs.first() == Some(1)
+  assert xs.last() == Some(512)
+}

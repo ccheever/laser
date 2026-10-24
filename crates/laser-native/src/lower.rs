@@ -46,17 +46,8 @@ fn refuse<T>(span: Span, what: impl Into<String>) -> R<T> {
 }
 
 pub fn lower(files: &[ast::File], tables: &Tables) -> Result<ir::Program, Vec<Unsupported>> {
-    lower_with_host(files, tables, false)
-}
-
-pub(super) fn lower_with_host(
-    files: &[ast::File],
-    tables: &Tables,
-    host: bool,
-) -> Result<ir::Program, Vec<Unsupported>> {
     let mut cx = Lower {
         tables,
-        host,
         program: ir::Program::default(),
         records: HashMap::new(),
         enums: HashMap::new(),
@@ -183,7 +174,6 @@ pub(super) fn lower_with_host(
 
 struct Lower<'t> {
     tables: &'t Tables,
-    host: bool,
     program: ir::Program,
     records: HashMap<DefId, usize>,
     enums: HashMap<DefId, usize>,

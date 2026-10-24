@@ -1,6 +1,7 @@
 //! mode: test
 //! expect: ok
 //! note: All List operations preserve copied reads, ownership transfers, and callback order.
+//! note: Merge sort compares the four sort_by values five times, rather than six; two fewer callback parameter places are retired.
 
 fn twice(x: i53) -> i53 { x.wrapping_mul(2) }
 fn add_one(x: i53) -> i53 { x.wrapping_add(1) }

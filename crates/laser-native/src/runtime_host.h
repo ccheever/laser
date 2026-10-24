@@ -27,11 +27,11 @@ static unsigned lsr_symlink_limit(void) {
 #endif
 }
 
-typedef struct lsr_entry { lsr_buf key, value; bool directory; struct lsr_entry *next; } lsr_entry;
+typedef struct lsr_entry { lsr_buf key, value; bool directory, unlinked; uint64_t handles; struct lsr_entry *next; } lsr_entry;
 typedef struct { uint64_t rc; bool host; char *cwd; int count; char **values; lsr_entry *env, *files, *output, *args, **output_tail; } lsr_caps;
 static void drop_lsr_caps(lsr_caps **x);
 static lsr_caps *clone_lsr_caps(lsr_caps **x);
-typedef struct { uint64_t rc; int fd; char *path; lsr_caps *fake; bool write; } lsr_dir;
+typedef struct { uint64_t rc; int fd; char *path; lsr_caps *fake; lsr_entry *node; bool write; } lsr_dir;
 typedef struct { int error; lsr_buf value, message; lsr_dir *dir; lsr_entry *entries; } lsr_host_result;
 static lsr_host_result lsr_host_error(int tag) {
     return (lsr_host_result){ .error = tag };
@@ -68,6 +68,14 @@ static bool lsr_env_get(lsr_buf *key, lsr_buf *out) {
 static void lsr_entries_drop(lsr_entry *e) {
     while (e) { lsr_entry *next=e->next; drop_buf(&e->key); drop_buf(&e->value); free(e); e=next; }
 }
+/* Directory names and open handles own separate references to fake nodes. */
+static void lsr_entry_retire(lsr_entry **head, lsr_entry *e) {
+    e->unlinked=true;
+    if (!e->handles) {
+        lsr_entry **at=head; while (*at!=e) at=&(*at)->next;
+        *at=e->next; e->next=NULL; lsr_entries_drop(e);
+    }
+}
 static void drop_lsr_caps(lsr_caps **x) {
     if (*x && --(*x)->rc == 0) { free((*x)->cwd); lsr_entries_drop((*x)->env); lsr_entries_drop((*x)->files); lsr_entries_drop((*x)->output); lsr_entries_drop((*x)->args); free(*x); }
     *x=NULL;
@@ -79,7 +87,11 @@ static int cmp_lsr_caps(lsr_caps **a, lsr_caps **b) { (void)a; (void)b; return 0
 /* A Dir owns its root descriptor; clones share it and the last drop closes it.
  * @ref LLP 0007#q2-lexer-native--2026-10-23 — P45, never reopen a checked name */
 static void drop_lsr_dir(lsr_dir **x) {
-    if (*x && --(*x)->rc == 0) { if ((*x)->fake) drop_lsr_caps(&(*x)->fake); else close((*x)->fd); free((*x)->path); free(*x); }
+    if (*x && --(*x)->rc == 0) { if ((*x)->fake) {
+        lsr_entry *node=(*x)->node;
+        if (--node->handles==0 && node->unlinked) lsr_entry_retire(&(*x)->fake->files,node);
+        drop_lsr_caps(&(*x)->fake);
+    } else close((*x)->fd); free((*x)->path); free(*x); }
     *x = NULL;
 }
 static lsr_dir *clone_lsr_dir(lsr_dir **x) {

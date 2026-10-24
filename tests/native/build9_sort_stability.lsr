@@ -1,0 +1,35 @@
+// Pilot: passed
+fn rank_order(a: u64, b: u64) -> Ordering {
+  let x = if a < 16 { 0 } else if a < 32 { 1 } else { 2 }
+  let y = if b < 16 { 0 } else if b < 32 { 1 } else { 2 }
+  if x < y { Ordering.Less } else if x > y { Ordering.Greater } else { Ordering.Equal }
+}
+fn reverse_rank(a: u64, b: u64) -> Ordering { rank_order(b, a) }
+test "merge sort keeps equal key order" {
+  let mut xs: List<u64> = [33, 17, 34, 18, 1, 35, 19, 2]
+  xs.sort_by(rank_order)
+  assert xs == [1, 2, 17, 18, 19, 33, 34, 35]
+  let callback = if xs.is_empty() { reverse_rank } else { rank_order }
+  xs.sort_by(callback)
+  assert xs == [1, 2, 17, 18, 19, 33, 34, 35]
+}
+test "merge sort moves owned nested values" {
+  let mut xs = [["b", "x"], ["a"], ["b"], []]
+  xs.sort()
+  assert xs == [[], ["a"], ["b"], ["b", "x"]]
+  let mut empty: List<i53> = []
+  empty.sort()
+  let mut one = ["only"]
+  one.sort()
+  assert one == ["only"]
+}
+
+fn always_greater(a: u64, b: u64) -> Ordering { Ordering.Greater }
+fn always_less(a: u64, b: u64) -> Ordering { Ordering.Less }
+test "non-total comparators retain the shared merge behavior" {
+  let mut xs: List<u64> = [1, 2, 3, 4]
+  xs.sort_by(always_greater)
+  assert xs == [4, 3, 2, 1]
+  xs.sort_by(always_less)
+  assert xs == [4, 3, 2, 1]
+}

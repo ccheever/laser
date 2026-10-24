@@ -90,7 +90,8 @@ pub(super) fn invoke(
                     .or_insert(None);
                 parent = p.parent();
             }
-            files.insert(path, Some(data));
+            files.insert(path.clone(), Some(data));
+            world.caps[cap.set].directories.remove(&path);
             return Ok(Value::Unit);
         }
         let result = if host {
@@ -120,24 +121,45 @@ pub(super) fn invoke(
             })
         };
         return Ok(match result {
-            Ok(path) => Value::ok(Value::Dir {
-                cap,
-                path,
-                write: method == "write_dir",
-            }),
+            Ok(path) => {
+                let identity = if host {
+                    None
+                } else {
+                    Some(
+                        world.caps[cap.set]
+                            .directories
+                            .entry(path.clone())
+                            .or_default()
+                            .clone(),
+                    )
+                };
+                Value::ok(Value::Dir {
+                    cap,
+                    path,
+                    write: method == "write_dir",
+                    identity,
+                })
+            }
             Err(e) => Value::err(e),
         });
     }
-    let Value::Dir { cap, path, write } = arg(args, 0)? else {
+    let Value::Dir {
+        cap,
+        path,
+        write,
+        identity,
+    } = arg(args, 0)?
+    else {
         return Err(Trap::type_error("Dir"));
     };
-    let (cap, path, write) = (*cap, path.clone(), *write);
+    let (cap, path, write, identity) = (*cap, path.clone(), *write, identity.clone());
     world.effect(task, cap, method, &args[1..]);
     if method == "read_only" {
         return Ok(Value::Dir {
             cap,
             path,
             write: false,
+            identity,
         });
     }
     if matches!(method, "write" | "create" | "remove") && !write {
@@ -156,7 +178,14 @@ pub(super) fn invoke(
     let result = if world.caps[cap.set].host_epoch.is_some() {
         host(world, cap, &path, &target, write, method, args)
     } else {
-        fake(world, cap, &path, &target, write, method, args)
+        let linked = world.caps[cap.set]
+            .directories
+            .get(&path)
+            .zip(identity.as_ref())
+            .is_some_and(|(current, opened)| std::sync::Arc::ptr_eq(current, opened));
+        fake(
+            world, cap, &path, &target, write, method, args, linked, identity,
+        )
     }?;
     Ok(match result {
         Ok(value) => Value::ok(value),
@@ -180,7 +209,25 @@ fn fake(
     write: bool,
     method: &str,
     args: &[Value],
+    linked: bool,
+    identity: Option<std::sync::Arc<()>>,
 ) -> RuntimeResult<Result<Value, Value>> {
+    if !linked {
+        return Ok(match (method, target == base) {
+            ("list", _) => Ok(Value::List(vec![].into())),
+            ("sub", true) => Ok(Value::Dir {
+                cap,
+                path: base.into(),
+                write,
+                identity,
+            }),
+            ("metadata", true) => Ok(metadata(world, 0, true)),
+            ("read" | "write", true) => Err(error(4)),
+            ("create", true) => Err(error(2)),
+            ("remove", true) => Err(error(3)),
+            _ => Err(error(0)),
+        });
+    }
     let files = &mut world.caps[cap.set].files;
     let parent = Path::new(target)
         .parent()
@@ -220,6 +267,7 @@ fn fake(
             {
                 Err(error(1))
             } else if files.remove(target).is_some() {
+                world.caps[cap.set].directories.remove(target);
                 Ok(Value::Unit)
             } else {
                 Err(error(0))
@@ -250,6 +298,13 @@ fn fake(
                 cap,
                 path: target.into(),
                 write,
+                identity: Some(
+                    world.caps[cap.set]
+                        .directories
+                        .entry(target.into())
+                        .or_default()
+                        .clone(),
+                ),
             }),
             Some(Some(_)) => Err(error(4)),
             None => Err(error(0)),
@@ -337,6 +392,7 @@ fn host(
                     cap,
                     path: target.to_string_lossy().into_owned(),
                     write,
+                    identity: None,
                 })
             } else {
                 Err(error(if target.exists() { 4 } else { 0 }))

@@ -301,15 +301,7 @@ pub fn invoke(
             ))
         }
         "yield_now" => Ok(future(world, FutureKind::Yield)),
-        "caps.fake" => {
-            if !world.test_mode {
-                return Err(Trap::new(
-                    "E_FORGED_CAPABILITY",
-                    "Caps.fake is only available in a test",
-                ));
-            }
-            Ok(world.fresh_caps(false))
-        }
+        "caps.fake" => Ok(world.fresh_caps(false)),
         "clock.sleep" => {
             let cap = cap(arg(args, 0)?, CapKind::Clock)?;
             let ms = arg(args, 1)?.as_int()?;
@@ -476,7 +468,11 @@ fn capability(world: &mut World, task: TaskId, name: &str, args: &[Value]) -> Ru
             let s = arg(args, 1)?.as_str()?;
             // Buffered only: the CLI owns stdout and may hold its lock while
             // the task thread runs, so printing here from a task deadlocks.
-            world.stdout.push_str(s);
+            // Tests retain their output telemetry. An isolated fake used by a
+            // host main captures text without writing the application's stdout.
+            if world.test_mode || world.caps[cap.set].host_epoch.is_some() {
+                world.stdout.push_str(s);
+            }
             world.caps[cap.set].output.push(s.into());
             Ok(Value::Unit)
         }

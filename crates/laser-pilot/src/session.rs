@@ -180,6 +180,7 @@ impl Session {
         }
         if let Some(files) = files {
             caps.files = files;
+            caps.directories.clear();
             self.fake_state.fs = state.fs;
         }
         Ok(())

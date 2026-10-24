@@ -1,10 +1,11 @@
 /* @ref LLP 0007#build-9-author-frictions--2026-10-24 — P68/P72: explicit owned capability state */
 static lsr_entry *lsr_entry_find(lsr_entry *e, lsr_buf *key) {
-    for (; e; e=e->next) if (eq_buf(&e->key, key)) return e;
+    for (; e; e=e->next) if (!e->unlinked && eq_buf(&e->key, key)) return e;
     return NULL;
 }
 static lsr_entry *lsr_entry_set(lsr_entry **head, lsr_buf *key, lsr_buf *value, bool directory) {
     lsr_entry *e=lsr_entry_find(*head, key);
+    if (e && e->directory && !directory) { lsr_entry_retire(head,e); e=NULL; }
     if (!e) { e=lsr_alloc(sizeof(*e)); *e=(lsr_entry){.key=copy_buf(key), .next=*head}; *head=e; }
     drop_buf(&e->value); e->value=copy_buf(value); e->directory=directory; return e;
 }
@@ -73,20 +74,27 @@ static lsr_host_result lsr_caps_dir(lsr_caps *c, lsr_buf *name, bool write) {
     lsr_entry *e=lsr_file(c,path);
     if (!e || !e->directory) { free(path); return lsr_host_error(e ? 4 : 0); }
     lsr_host_result r=lsr_host_error(-1); r.dir=lsr_alloc(sizeof(lsr_dir));
-    *r.dir=(lsr_dir){.rc=1,.fd=-1,.path=path,.fake=clone_lsr_caps(&c),.write=write}; return r;
+    e->handles++;
+    *r.dir=(lsr_dir){.rc=1,.fd=-1,.path=path,.fake=clone_lsr_caps(&c),.node=e,.write=write}; return r;
 }
 static lsr_host_result lsr_fake_op(lsr_dir *d, lsr_buf *name, lsr_buf *data, unsigned op) {
     if (!d->fake) { if (op==0) return lsr_dir_read(&d,name); lsr_trap("E_UNSUPPORTED","native host directory mutation"); }
     if (op>=1 && op<=3 && !d->write) return lsr_host_error(1);
     char *path=lsr_fake_path(d->path,name,false); if (!path) return lsr_host_error(3);
     lsr_caps *c=d->fake; lsr_host_result r=lsr_host_error(-1);
-    int parent=lsr_fake_parent(c,path);
-    if (parent>=0) { free(path); return lsr_host_error(parent); }
-    lsr_entry *e=lsr_file(c,path);
+    lsr_entry *e;
+    if (d->node->unlinked) {
+        if (strcmp(path,d->path)) { free(path); return lsr_host_error(0); }
+        e=d->node;
+    } else {
+        int parent=lsr_fake_parent(c,path);
+        if (parent>=0) { free(path); return lsr_host_error(parent); }
+        e=lsr_file(c,path);
+    }
     if (op==0) { if (!e || e->directory) r.error=e ? 4 : 0; else r.value=copy_buf(&e->value); }
     else if (op==4) {
         if (!e || !e->directory) r.error=e ? 4 : 0;
-        else { r.dir=lsr_alloc(sizeof(lsr_dir)); *r.dir=(lsr_dir){.rc=1,.fd=-1,.path=strdup(path),.fake=clone_lsr_caps(&c),.write=d->write}; }
+        else { e->handles++; r.dir=lsr_alloc(sizeof(lsr_dir)); *r.dir=(lsr_dir){.rc=1,.fd=-1,.path=strdup(path),.fake=clone_lsr_caps(&c),.node=e,.write=d->write}; }
     } else if (op==1 || op==2) {
         if (e && (op==2 || e->directory)) r.error=op==2 ? 2 : 4;
         else { lsr_buf key={.ptr=(uint8_t*)path,.len=strlen(path)}, empty={0}; lsr_entry_set(&c->files,&key,data ? data : &empty,false); }
@@ -95,8 +103,11 @@ static lsr_host_result lsr_fake_op(lsr_dir *d, lsr_buf *name, lsr_buf *data, uns
         else if (!e) r.error=0;
         else {
             size_t n=strlen(path);
-            if (e->directory) for (lsr_entry *p=c->files;p;p=p->next) if (p->key.len>n && !memcmp(buf_data(&p->key),path,n) && buf_data(&p->key)[n]=='/') r.error=1;
-            if (r.error<0) { lsr_entry **p=&c->files; while (*p!=e) p=&(*p)->next; *p=e->next; e->next=NULL; lsr_entries_drop(e); }
+            if (e->directory) for (lsr_entry *p=c->files;p;p=p->next) if (!p->unlinked && p->key.len>n && !memcmp(buf_data(&p->key),path,n) && buf_data(&p->key)[n]=='/') r.error=1;
+            if (r.error<0) {
+                if (e->directory) lsr_entry_retire(&c->files,e);
+                else { lsr_entry **p=&c->files; while (*p!=e) p=&(*p)->next; *p=e->next; e->next=NULL; lsr_entries_drop(e); }
+            }
         }
     }
     free(path); return r;
@@ -104,18 +115,19 @@ static lsr_host_result lsr_fake_op(lsr_dir *d, lsr_buf *name, lsr_buf *data, uns
 static lsr_dir *lsr_read_only(lsr_dir *d) {
     if (!d->fake) return clone_lsr_dir(&d);
     lsr_dir *out=lsr_alloc(sizeof(*out)); *out=*d; out->rc=1; out->path=strdup(d->path); out->write=false;
-    out->fake=clone_lsr_caps(&d->fake); return out;
+    out->node->handles++; out->fake=clone_lsr_caps(&d->fake); return out;
 }
 
 static lsr_host_result lsr_fake_list(lsr_dir *d) {
     if (!d->fake) lsr_trap("E_UNSUPPORTED", "native host directory listing");
+    lsr_host_result r=lsr_host_error(-1);
+    if (d->node->unlinked) return r;
     int parent=lsr_fake_parent(d->fake,d->path);
     if (parent>=0) return lsr_host_error(parent);
-    lsr_host_result r=lsr_host_error(-1);
     size_t n=strlen(d->path); if (n==1) n=0;
     for (lsr_entry *p=d->fake->files; p; p=p->next) {
         const uint8_t *key=buf_data(&p->key);
-        if (p->key.len<=n+1 || memcmp(key,d->path,n) || key[n]!='/') continue;
+        if (p->unlinked || p->key.len<=n+1 || memcmp(key,d->path,n) || key[n]!='/') continue;
         uint64_t end=n+1; while (end<p->key.len && key[end]!='/') end++;
         lsr_buf name={.ptr=(uint8_t*)key+n+1,.len=end-n-1};
         lsr_entry **at=&r.entries;

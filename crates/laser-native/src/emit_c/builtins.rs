@@ -261,6 +261,12 @@ impl Fx<'_> {
                 let cap = self.expr(&args[0]).code;
                 let r = self.temp(result, "{0}");
                 let push = format!("push_{}", self.types.fn_name(result));
+                if op == Builtin::ConsoleOutput {
+                    let _ = writeln!(
+                        self.out,
+                        "if (({cap})->host) lsr_trap(\"E_UNSUPPORTED\", \"console.output on host Console\");"
+                    );
+                }
                 let field = if op == Builtin::ArgsList {
                     "args"
                 } else {

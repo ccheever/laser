@@ -26,6 +26,7 @@ pub struct FakeCaps {
     pub env: BTreeMap<String, String>,
     pub args: Vec<std::ffi::OsString>,
     pub files: BTreeMap<String, Option<Vec<u8>>>,
+    pub directories: BTreeMap<String, std::sync::Arc<()>>,
     pub resolutions: VecDeque<Value>,
 }
 
@@ -204,6 +205,7 @@ impl World {
             env: BTreeMap::new(),
             args: vec![],
             files: BTreeMap::from([("/".into(), None)]),
+            directories: BTreeMap::new(),
             resolutions: VecDeque::new(),
         });
         Value::Record {

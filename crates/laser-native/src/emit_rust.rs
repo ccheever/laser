@@ -55,6 +55,7 @@ pub fn emit(p: &Program, main: bool) -> String {
         }
         out.push_str("}\n");
     }
+    out.push_str(&rust_dispatchers(p));
     for f in &p.functions {
         let mut e = Emitter {
             p,
@@ -657,27 +658,42 @@ impl Emitter<'_> {
             Builtin::ListReverse => format!("({}).reverse()", a[0]),
             Builtin::ListEmpty => format!("<{}>::new()", ty(self.p, result)),
             Builtin::ListLast => format!("({}).last().cloned()", a[0]),
-            Builtin::ListCallback(method, index) => {
+            Builtin::ListCallback(method, target) => {
                 use ListCallback::*;
-                let f = &self.p.functions[index].name;
                 let xs = &a[0];
+                let tag = matches!(target, CallbackTarget::Dynamic(_))
+                    .then(|| a.last().unwrap().as_str());
+                let call = rust_callback_call(self.p, target, tag, &["x".into()]);
+                let predicate = rust_callback_call(self.p, target, tag, &["(*x).clone()".into()]);
                 match method {
                     Map => format!(
-                        "({xs}).iter().copied().map(f_{f}).collect::<{}>()",
+                        "({xs}).iter().cloned().map(|x| {call}).collect::<{}>()",
                         ty(self.p, result)
                     ),
                     Filter => format!(
-                        "({xs}).iter().copied().filter(|x| f_{f}(*x)).collect::<{}>()",
+                        "({xs}).iter().cloned().filter(|x| {predicate}).collect::<{}>()",
                         ty(self.p, result)
                     ),
-                    Any => format!("({xs}).iter().copied().any(f_{f})"),
-                    All => format!("({xs}).iter().copied().all(f_{f})"),
-                    Fold => format!("({xs}).iter().copied().fold({}, f_{f})", a[1]),
-                    Each => format!("{{ for x in ({xs}).iter() {{ f_{f}(*x); }} }}"),
-                    Find => format!("({xs}).iter().copied().find(|x| f_{f}(*x))"),
-                    SortBy => format!(
-                        "{{ let xs = {xs}; for i in 1..xs.len() {{ let mut j=i; while j>0 {{ if !matches!(f_{f}(xs[j-1], xs[j]), E_prelude_Ordering::Greater) {{ break; }} xs.swap(j-1,j); j-=1; }} }} }}"
-                    ),
+                    Any => format!("({xs}).iter().cloned().any(|x| {call})"),
+                    All => format!("({xs}).iter().cloned().all(|x| {call})"),
+                    Fold => {
+                        let call =
+                            rust_callback_call(self.p, target, tag, &["acc".into(), "x".into()]);
+                        format!("({xs}).iter().cloned().fold({}, |acc, x| {call})", a[1])
+                    }
+                    Each => format!("{{ for x in ({xs}).iter().cloned() {{ {call}; }} }}"),
+                    Find => format!("({xs}).iter().cloned().find(|x| {predicate})"),
+                    SortBy => {
+                        let call = rust_callback_call(
+                            self.p,
+                            target,
+                            tag,
+                            &["(*x).clone()".into(), "(*y).clone()".into()],
+                        );
+                        format!(
+                            "rt::stable_sort_by({xs}, |x, y| match {call} {{ E_prelude_Ordering::Less => std::cmp::Ordering::Less, E_prelude_Ordering::Equal => std::cmp::Ordering::Equal, E_prelude_Ordering::Greater => std::cmp::Ordering::Greater }})"
+                        )
+                    }
                 }
             }
             Builtin::ListInsert => format!(
@@ -692,7 +708,7 @@ impl Emitter<'_> {
             Builtin::ListFirst => format!("({}).first().cloned()", a[0]),
             Builtin::ListContains => format!("({}).contains({})", a[0], a[1]),
             Builtin::ListIndexOf => format!(
-                "({}).iter().position(|x| x == {}).map(|i| i as u64)",
+                "{{ let xs = {}; let item = {}; xs.iter().position(|x| x == item).map(|i| i as u64) }}",
                 a[0], a[1]
             ),
             Builtin::ListSort => format!(
@@ -913,4 +929,69 @@ fn label_use(label: &Option<String>) -> String {
         .as_ref()
         .map(|l| format!(" 'l_{l}"))
         .unwrap_or_default()
+}
+
+fn rust_callback_call(
+    p: &Program,
+    target: CallbackTarget,
+    tag: Option<&str>,
+    args: &[String],
+) -> String {
+    let f = p.callback_function(target);
+    let mut values: Vec<_> = f
+        .params
+        .iter()
+        .zip(args)
+        .map(|(local, arg)| {
+            if f.locals[*local].hold == Hold::Owned {
+                arg.clone()
+            } else {
+                format!("&({arg})")
+            }
+        })
+        .collect();
+    let name = match target {
+        CallbackTarget::Static(_) => format!("f_{}", f.name),
+        CallbackTarget::Dynamic(i) => {
+            values.insert(0, tag.unwrap().into());
+            format!("callback_{i}")
+        }
+    };
+    format!("{name}({})", values.join(", "))
+}
+
+fn rust_dispatchers(p: &Program) -> String {
+    let mut out = String::new();
+    for (i, set) in p.callback_sets.iter().enumerate() {
+        let f = &p.functions[set[0]];
+        let mut params = vec!["tag: u64".into()];
+        let mut args = vec![];
+        for (j, local) in f.params.iter().enumerate() {
+            let l = &f.locals[*local];
+            params.push(format!(
+                "arg{j}: {}{}",
+                if l.hold == Hold::Owned { "" } else { "&" },
+                ty(p, &l.ty)
+            ));
+            args.push(format!("arg{j}"));
+        }
+        let _ = writeln!(
+            out,
+            "fn callback_{i}({}) -> {} {{ match tag {{",
+            params.join(", "),
+            ty(p, &f.ret)
+        );
+        for index in set {
+            let _ = writeln!(
+                out,
+                "{index} => f_{}({}),",
+                p.functions[*index].name,
+                args.join(", ")
+            );
+        }
+        out.push_str(
+            "_ => rt::trap(\"E_NOT_CALLABLE\", \"invalid native function handle\"), } }\n",
+        );
+    }
+    out
 }

@@ -1,17 +1,17 @@
 Code attempts to construct ungranted authority.
 
-Trusted roots and test-only fakes are the capability origins. See [LLP 0001.002](../../../llp/0001.002-fire-language.spec.md#9-effects-and-capabilities).
+Host authority originates at the trusted main root. `Caps.fake()` creates an isolated fake in tests or ordinary code; it grants no host authority. See [Build 9](../../../llp/0007-v0-implementation.plan.md#build-9-author-frictions--2026-10-24).
 
 Failing program or invocation:
 
 ```laser
-fn main() { Caps.fake() }
+fn main(caps: Caps) { let forged = Caps {} }
 ```
 
 Fixed program or invocation:
 
 ```laser
-test "fake" { let caps = Caps.fake() }
+fn main(caps: Caps) { let fake = Caps.fake() }
 ```
 
 Related: `E_EFFECT_NOT_DECLARED`, `E_AMBIENT_AUTHORITY`.

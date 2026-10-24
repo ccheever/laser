@@ -32,6 +32,7 @@ pub fn emit(p: &Program, main: bool) -> String {
         fx.block_into(&t.body, None);
         bodies.push_str(&fx.out);
     }
+    let callbacks = lists::dispatchers(p, &mut types);
     let defs = types.emit(p);
     let mut out = String::from(RUNTIME);
     out.push_str(include_str!("runtime_float.h"));
@@ -41,6 +42,7 @@ pub fn emit(p: &Program, main: bool) -> String {
     out.push_str(&defs);
     out.push_str(&emit_json(p, &mut types));
     out.push_str(&protos);
+    out.push_str(&callbacks);
     out.push_str(&bodies);
     if let Some(f) = p.main.filter(|_| main) {
         let _ = writeln!(

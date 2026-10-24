@@ -113,6 +113,7 @@ pub struct Program {
     pub enums: Vec<EnumDef>,
     pub functions: Vec<Function>,
     pub tests: Vec<Test>,
+    pub callback_sets: Vec<Vec<usize>>,
     /// `fn main(caps: Caps)`, by index into `functions`.
     pub main: Option<usize>,
     /// False only after lowering proved there are no dynamic reservations
@@ -127,6 +128,7 @@ impl Default for Program {
             enums: vec![],
             functions: vec![],
             tests: vec![],
+            callback_sets: vec![],
             main: None,
             reservations: true,
         }
@@ -405,7 +407,7 @@ pub enum Builtin {
     ListSkip,
     ListZip,
     ListEnumerate,
-    ListCallback(ListCallback, usize),
+    ListCallback(ListCallback, CallbackTarget),
     /// (list: ref, start: size, end: size) -> owned copy of start..end
     ListSlice,
     /// (list or view: ref) -> size
@@ -572,4 +574,20 @@ pub enum ListCallback {
     Each,
     Find,
     SortBy,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CallbackTarget {
+    Static(usize),
+    Dynamic(usize),
+}
+
+impl Program {
+    pub fn callback_function(&self, target: CallbackTarget) -> &Function {
+        let index = match target {
+            CallbackTarget::Static(i) => i,
+            CallbackTarget::Dynamic(i) => self.callback_sets[i][0],
+        };
+        &self.functions[index]
+    }
 }

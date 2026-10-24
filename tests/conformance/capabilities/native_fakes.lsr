@@ -50,7 +50,8 @@ test "fake capabilities share state and stay isolated" {
   assert root.remove("sub").is_ok()
   assert sub.list().unwrap().is_empty()
   assert caps.fs.write_dir("/").unwrap().remove("base").is_ok()
-  assert sub.list().err() == Some(FsError.NotFound)
+  // Unlinked handles retain their empty node even after its parent is removed.
+  assert sub.list().unwrap().is_empty()
   let detached = {
     let temporary = Caps.fake()
     temporary.fs.seed("/kept", b"alive")

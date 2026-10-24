@@ -73,8 +73,7 @@ pub fn build(
     } else {
         files
     };
-    let program = lower::lower_with_host(files, tables, mode == Mode::Main)
-        .map_err(BuildError::Unsupported)?;
+    let program = lower(files, tables).map_err(BuildError::Unsupported)?;
     if mode == Mode::Main && program.main.is_none() {
         return Err(BuildError::Toolchain(
             "the package has no fn main(caps: Caps)".into(),

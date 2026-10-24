@@ -174,7 +174,10 @@ existing index and transfers that element. Invalid indices trap
 `E_INDEX_OUT_OF_RANGE`. Reads and copied lists remain independent.
 The callback methods `map`, `filter`, `any`, `all`, `fold`, `each`, `find`,
 and `sort_by` lower through the existing synchronous scalar function-item
-ABI (`sort_by` also accepts an `Ordering` result). Other callbacks, including
+ABI, including unit-only enums (`sort_by` returns `Ordering`). Named functions
+lower directly; dynamic handles dispatch within one iteration. `sort` and
+`sort_by` are stable with O(n log n) worst-case work; comparison order is not
+promised. Other callbacks, including
 closures, still receive `E_UNSUPPORTED`. Native `join` still requires string
 elements. Receiver and inout argument reservations retain their existing order;
 compute `let end = xs.len()` before `xs.insert(end, item)`.
@@ -224,17 +227,20 @@ Native roots retain P45's descriptor walk and never reopen a checked path.
 Fake Caps use an isolated filesystem rooted at `/`, so relative fake paths
 resolve there rather than accessing the host working directory.
 
-Native tests support `Caps.fake()`, console `print`/`output`, env `set`/`get`,
+Pilot and native code, including `main`, support isolated `Caps.fake()` roots, console `print`/`output`, env `set`/`get`,
 args `set_for_test`/`list`, fs `seed`/`read_dir`/`write_dir`, and fake directory
 `read`, `write`, `create`, `remove`, `sub`, `read_only`, and `list`.
 Handles from one Caps share fake state; separate Caps remain isolated.
 Output and collection reads return snapshots. Fake metadata (whose result
 is frozen), lexical `uses`/`provide`, asynchronous capabilities, and other
 unlowered constructs receive
-`E_UNSUPPORTED` at their specific construct. Native tests never substitute
-host access for a fake. Host mutation and additional host directory operations
+`E_UNSUPPORTED` at their specific construct. Native code never substitutes
+host access for a fake. Removed fake directory handles keep their opened
+identity and cannot follow a replacement directory at the same path. Host mutation and additional host directory operations
 remain outside the native subset. Host console output streams to stdout;
-native capture through `console.output()` is supported for fakes.
+native capture through `console.output()` is supported for fakes. Calling it
+on a host Console traps `E_UNSUPPORTED`, as do unlowered host directory
+operations; these checks follow the receiver through parameters and aliases.
 
 Native string templates support string, integer, float, bool and unit holes,
 evaluating and formatting each hole once from left to right. Other Display

@@ -1740,10 +1740,10 @@ reservation semantics are explicitly excluded. Build 8 reserves P67.
 | Decision | Policy |
 |---|---|
 | P68 | [inferred] Capture the process working directory when host Caps are created. Resolve a relative fs.read_dir root against that snapshot (`.` and empty text select it); absolute roots retain acquisition behavior. This grants no new authority: Fs already opens explicit absolute roots, and the resolved root still narrows to a Dir. P45's native descriptor walk, lexical upward-traversal refusal and symlink containment govern subsequent reads. Fake Caps retain an isolated `/` root, never the host cwd. |
-| P69 | [inferred] Lower the remaining List operation names: insert, remove, get, first, contains, index_of, sort, take, skip, zip, enumerate, map, filter, any, all, fold, each, find and sort_by. Insert allows len; remove requires an existing element, transfers it and shifts survivors; out-of-bounds operations retain Pilot's E_INDEX_OUT_OF_RANGE. Reads clone and derived lists copy their elements. Callback methods dispatch through P63's closed synchronous scalar function-item ABI, extended to an Ordering return for sort_by; unsupported callback forms and object-reserved callback receivers receive precise refusals. Stable sort_by keeps Pilot's comparison order. Existing native shape/callback boundaries and join's string-element limit remain. Receiver evaluation, reservations and later argument conflicts are unchanged. |
+| P69 | [inferred] Lower the remaining List operation names: insert, remove, get, first, contains, index_of, sort, take, skip, zip, enumerate, map, filter, any, all, fold, each, find and sort_by. Insert allows len; remove requires an existing element, transfers it and shifts survivors; out-of-bounds operations retain Pilot's E_INDEX_OUT_OF_RANGE. Reads clone and derived lists copy their elements. Callback methods dispatch through P63's closed synchronous scalar function-item ABI, extended to an Ordering return for sort_by; unsupported callback forms and object-reserved callback receivers receive precise refusals. Both sorts are stable with O(n log n) worst-case work; callbacks have no promised comparison sequence. Statically named List callbacks lower directly, and dynamic handles share one signature dispatcher within one loop per call site. Scalar callbacks include unit-only enums. Existing native shape/callback boundaries and join's string-element limit remain. Receiver evaluation, reservations and later argument conflicts are unchanged. |
 | P70 | [inferred] Add List<u8>.to_bytes alongside bytes.from_list, with alloc effect and independent immutable result. Pilot copies the elements. Native shares BytesFromList lowering, including P54/P64's last-access transfer for a dead whole owned local; live sources and retained loans still copy. Other List element types do not gain to_bytes. |
 | P71 | [inferred] Every integer kind exposes T.parse(string) -> Option<T>. Accept only ASCII decimal with optional minus for signed kinds; reject plus, whitespace, leading zeros, -0, separators, non-ASCII digits and range overflow, matching rung 5's canonical integer grammar. Native parsing scans without scratch allocation; formatting uses the existing every-kind to_string and allocates only its result. string.parse_i53 retains its prior permissive behavior. |
-| P72 | [inferred] Caps, Console, Env, Fs and Args share explicit per-Caps owned state in native code (reference counted in C and Rust), including the cwd snapshot. Native tests create isolated fake roots and lower console print/output, env set/get, args setters/readers, fs seed/root acquisition, and fake directory read/write/create/remove/sub/read_only/list. Fakes never fall through to host operations. Unsupported fake metadata/frozen inspection, lexical uses/provide, async authority and other constructs retain construct-specific E_UNSUPPORTED. Host console output continues streaming without retaining a capture; native console.output supports fakes only. Host mutation and extra host directory operations remain refused. Returned output, lists and bytes are independent snapshots. |
+| P72 | [inferred] Caps, Console, Env, Fs and Args share explicit per-Caps owned state in native code (reference counted in C and Rust), including the cwd snapshot. Native tests create isolated fake roots and lower console print/output, env set/get, args setters/readers, fs seed/root acquisition, and fake directory read/write/create/remove/sub/read_only/list. Fakes never fall through to host operations. Unsupported fake metadata/frozen inspection, lexical uses/provide, async authority and other constructs retain construct-specific E_UNSUPPORTED. Host console output continues streaming without retaining a capture; native console.output supports fakes only and traps E_UNSUPPORTED on host receivers. These refusals follow receiver authority at runtime, independent of build mode. Caps.fake may create an isolated root in ordinary code, including main; it grants no host authority. Open fake directories retain node identity after unlinking, so replacing their pathname cannot rebind the handle. Host mutation and extra host directory operations remain refused. Returned output, lists and bytes are independent snapshots. |
 
 [observed] The prelude/native-lowering audit found the P69 method names
 missing; existing length, empty, push/pop, clear/extend/reverse, last, slice
@@ -1763,7 +1763,7 @@ Two retention goldens expose the subsequent Node DefId: 898→919 and 899→920.
 Only those identifiers are corrected; object identities, counts, cycles,
 statuses and outputs remain identical.
 
-[observed] Final validation passes: `cargo build --workspace`,
+[observed] Round 1 validation passed: `cargo build --workspace`,
 `cargo test --workspace --no-fail-fast` with two test threads (733 passed,
 one existing ignored performance test), and `python3 ref-check`. The new
 supported C fixtures pass ASan and UBSan, including cwd changes, containment,
@@ -1777,3 +1777,79 @@ files changed here stay below 1,500 lines (largest: native `lower.rs`, 1,427).
 [observed] Node 24.18.0 `npm run check` (`node scripts/check.mjs`) passes
 in 57.30 seconds. Its temporary Git index and object directory include every
 new path without modifying the shared Git index. No commit is made by this lane.
+
+### Round 2 reviewer fixes — 2026-10-24
+
+[confirmed] ccheever, 2026-10-24: requested every Sol/Fable finding be fixed,
+including byte-buffer safety first, stable bounded sorting, direct static
+callbacks, one-loop dynamic dispatch, directory identity, receiver-based
+capability refusals, and either unit-enum callbacks or an explicit exclusion.
+The request explicitly includes isolated fake handles in native main mode;
+the former checker/Pilot test-only Caps.fake restriction is removed alongside
+the native mode gate. Host roots and host-only refusals retain their authority.
+
+[observed] C list reads now use buf_data for byte elements; insert, remove,
+sort and sort_by call own_buf before writing. The 60-case
+`tests/native/build9_byte_storage.lsr` fixture covers every new operation on
+inline, static and heap storage. The C harness injects the valid inline/static
+representations at the normally materializing to_list boundary and asserts
+which representation it produced. ASan/UBSan run at O0 as well as O1, so
+optimizing away a pure no-op each callback cannot hide its invalid argument
+load. Rebuilding the baseline at O1 with this injection
+fails 18 inline cases and three static mutation cases under ASan; all heap
+cases pass. Rust index_of binds the receiver and needle once in order;
+`build9_index_of` and `build9_index_of_trap` cover empty, multi-comparison,
+effectful and trapping arguments.
+
+[observed] C's runtime stable bottom-up merge uses one scratch allocation,
+raw element moves and cmp_of. C/Rust sort_by and Pilot's fallible callback
+sort use the same bottom-up merge decisions, including non-total comparators;
+Rust's ordinary Ord sort retains its stable slice sort. The reviewer's always
+Greater/always Less probes are pinned in build9_sort_stability, since handing
+these accepted callbacks to Rust's standard sort would reverse their behavior.
+`build9_pilot_sort_budget_unsupported` counts comparator invocations through a
+captured counter: 512 descending values stay within 4,608 comparisons; native
+keeps its precise closure refusal. This deterministic Pilot work budget fails
+the former insertion sort.
+`build9_sort_stability` pins equal-key order, owned nested values, empty and
+singleton inputs. The native budget test sorts 200,000 LCG values using both
+sort APIs with a three-second child CPU budget and a 30-second wall guard. The wait4
+measurement excludes CPU consumed by concurrent system compiler children. An instrumented 200,000-item merge
+needs one scratch allocation and 2,887,217 comparisons (budget n × 18).
+The baseline C sort uses 14.4579 user + 0.3952 system seconds (14.8531 CPU,
+52.7199 wall). Fixed C sort/sort_by use 0.0269/0.0275 CPU seconds; Rust uses
+0.0226/0.0475. The measured C/Rust sort wall times under concurrent load are
+7.163/10.034 seconds, while their native children need only 0.0269/0.0226 CPU
+seconds. A wall-only three-second assertion falsely failed under that load;
+the CPU budget measures the work and the separate wall guard bounds hangs.
+
+[observed] `callback_source_growth_is_linear_for_static_and_dynamic_targets`
+generates 10/40 matching functions and call sites. Both emitters have exactly
+10/40 list loops, with no dispatcher for direct function items and one shared
+dispatcher for dynamic handles. C source is 70,232/94,052 bytes (static) and
+73,445/106,505 (dynamic); Rust is 42,347/56,237 and 43,835/61,835 bytes.
+The native scalar ABI also accepts unit-only enum parameters/results, including
+borrowed enum operands in ordinary function-handle calls;
+`build9_enum_callbacks` exercises direct and dynamic calls and List methods.
+
+[observed] `build9_directory_identity` reproduces the removed/reseeded directory
+failure on baseline Pilot as well as native code. C pins the retired directory
+node until its last handle drops; Rust/Pilot retain a separate node token.
+`build9_fake_main` exercises fake Console/Fs/Dir authority through a parameter
+in main and tests, including an empty application stdout for fake printing.
+Pilot's existing test output telemetry is retained. Native main regressions
+also pin host output refusal after
+flushing earlier output and host write_dir refusal. All new Laser fixtures
+join the existing CLI Pilot/C/Rust lockstep runner; new supported/trapping C
+fixtures and main paths also run under ASan and UBSan.
+
+[observed] Merge sort changes the number of comparator calls on two existing
+small conformance inputs. The four-value Build 9 sort compares five times
+instead of six, retiring two fewer argument places (collectable 38→36);
+the three-value helpers sort compares three times instead of two, retiring
+two more (33→35). Only those two retention counts are corrected manually;
+outputs, stable order, live objects, cycles, and verdicts remain unchanged.
+Unlinked fake directory self-operations and listing now use the retained empty
+node even if its parent is removed or its pathname is replaced by a file;
+the previous parent-path lookup expectation is corrected with that rationale
+in `capabilities/native_fakes` and covered by `build9_directory_identity`.

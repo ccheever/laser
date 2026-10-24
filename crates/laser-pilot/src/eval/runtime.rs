@@ -115,22 +115,41 @@ impl Evaluator<'_> {
             .intrinsic_arg(operand, if name == "list.fold" { 2 } else { 1 })?
             .clone();
         if name == "list.sort_by" {
-            // Stable insertion sort keeps callback failures explicit, including the first comparison.
+            // @ref LLP 0007#build-9-author-frictions--2026-10-24 — P69: stable bounded work, explicit callback failures
             let mut xs = xs;
-            for i in 1..xs.len() {
-                let mut j = i;
-                while j > 0 {
-                    let order =
-                        self.call_value(callback.clone(), vec![xs[j - 1].clone(), xs[j].clone()])?;
-                    let Value::Enum { variant, .. } = order else {
-                        return Err(Trap::type_error("Ordering").into());
-                    };
-                    if variant != 2 {
-                        break;
+            let mut scratch = xs.clone();
+            let mut width = 1;
+            while width < xs.len() {
+                for lo in (0..xs.len()).step_by(width * 2) {
+                    let mid = (lo + width).min(xs.len());
+                    let hi = (mid + width).min(xs.len());
+                    let (mut a, mut b) = (lo, mid);
+                    for slot in &mut scratch[lo..hi] {
+                        let left = if a == mid {
+                            false
+                        } else if b == hi {
+                            true
+                        } else {
+                            let order = self
+                                .call_value(callback.clone(), vec![xs[a].clone(), xs[b].clone()])?;
+                            let Value::Enum { variant, .. } = order else {
+                                return Err(Trap::type_error("Ordering").into());
+                            };
+                            variant != 2
+                        };
+                        *slot = if left {
+                            let value = xs[a].clone();
+                            a += 1;
+                            value
+                        } else {
+                            let value = xs[b].clone();
+                            b += 1;
+                            value
+                        };
                     }
-                    xs.swap(j - 1, j);
-                    j -= 1;
                 }
+                std::mem::swap(&mut xs, &mut scratch);
+                width *= 2;
             }
             let Value::Tuple(args) = &mut self.task_mut().operands[operand] else {
                 unreachable!()
