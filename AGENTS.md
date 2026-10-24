@@ -14,7 +14,7 @@ builds the `laser` executable, which checks, formats, runs, tests, and queries
 Laser programs under Pilot: the subscription slice of LLP 0001 §8.2, the
 2026-10-21 amendments of LLP 0001.018, and LLP 0001.019's composition
 improvements ([LLP 0007](llp/0007-v0-implementation.plan.md) records each
-iteration, its policy decisions P1–P63, and its status).
+iteration, its policy decisions P1–P66, and its status).
 A first native path lowers the key encoder's subset, `value` and `object`
 records, methods, and contracts to C or Rust for the system compiler:
 `laser test <pkg> --target native --emitter c|rust`, and `laser build <pkg>

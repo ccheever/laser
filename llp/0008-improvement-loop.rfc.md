@@ -2299,6 +2299,41 @@ promotions out today is partly the gate and partly how little the tactics
 can prove; as the ladder strengthens, the gate's projection has to become
 exact first.
 
+### Build 7 — 2026-10-24, the rung 5 author's native frictions (P64–P66)
+
+[observed] **Scope.** From the rung 5 Laser author's diary (`lane-build7`,
+Sol at xhigh; three rounds, the first resumed after a capacity error): the
+native emitters stop copying where the value is dead (owned match payloads
+consumed, `string.from_utf8` arguments transferred, live match subjects
+borrowed with only the consumed binding cloned, guards given a shallow alias,
+loop-body locals transferred), string templates and `bytes.slice` lower
+natively (template holes by reference; a template that appends to its own
+target reuses storage like `concat`), and a command-line argument capability
+`caps.args.list()` exists across checker, Pilot (fakes, `laser run -- args`)
+and both emitters, with `trap` in its effect row for non-UTF-8 arguments.
+
+[observed] **Effect.** The historical copy pattern the author first hit (a
+string field of an `inout` record passed to a read-only parameter in a loop)
+runs 50× faster (324 → 6.4 ms); 1,000 record matches allocate 2,009 times
+instead of 1,003,009; a 100-append template loop allocates 9 times instead of
+200. The rung 5 program itself is unchanged at 130 ms (its author had already
+restructured around the copies), with all 32 goldens on both emitters.
+
+[observed] **Review.** Round 1: a fresh Fable reviewer, probing on Pilot, C
+under the sanitizers and Rust, found a regression (any program keeping `Caps`
+or `Args` inside a record, tuple, option or list no longer compiled in C),
+a Pilot CLI panic on non-UTF-8 arguments, and two copy regressions; Sol found
+a view returned through a borrowed match losing its scrutinee's fence (a
+use-after-free in C). Grok produced only a preamble. Round 2 fixed all five;
+the probing re-review found no correctness difference and two more copy
+problems (guards cloning, template self-append quadratic), fixed in round 3.
+730 tests on the tree merged with main.
+
+[inferred] **What this is.** Most of the rung 5 Laser author's construction
+cost was spent discovering compiler behavior a user should never see; this
+build removes the instances found. The measure of it is the next fresh
+author's diary, not a benchmark.
+
 ## 11. Panel review and disposition — 2026-10-23
 
 [observed] The first draft went to the panel the day it was written. Astra
