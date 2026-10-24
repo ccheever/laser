@@ -237,7 +237,7 @@ mutual
      if s.depth ≥ 128 then throw (.unknown "function frame budget exhausted")
      modify fun s => { s with depth := s.depth + 1 }
      let result ← try
-       if r.closed then pure (Except.ok r.closeSuccess)
+       if r.closed then pure (Except.ok .unit)
        else do
          checkWrite ⟨id, [], true⟩ true
          let f ← liftResult ((p.functions.find? (·.id == r.closeId)).toExcept (.invalid "missing close method"))
@@ -250,7 +250,7 @@ mutual
      let v ← liftResult result
      if r.closed then return v
      if let .variant "Result" 1 _ _ := v then return v
-     modify fun s => { s with resources := s.resources.modify id (fun r => { r with closed := true, closeSuccess := v }), resourceTrace := s.resourceTrace ++ [("close", id)] }
+     modify fun s => { s with resources := s.resources.modify id (fun r => { r with closed := true }), resourceTrace := s.resourceTrace ++ [("close", id)] }
      return v
    | _, _, _ => throw (.invalid "close nonresource")
 

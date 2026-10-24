@@ -158,6 +158,5 @@ def format (bits : Nat) : String := Id.run do
   return sign ++ fixedDecimal (roundEven (n * 10^17) d) (-17)
 
 def json (bits : Nat) : Lean.Json :=
-  if isNaN bits || isInfinite bits then Lean.toJson (format bits)
-  else (Lean.Json.parse (format bits)).toOption.getD Lean.Json.null
+  Lean.toJson (format bits)
 end Laser.Binary64

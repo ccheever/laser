@@ -192,7 +192,8 @@ LLP 0007 P62, pending ratification; this worktree still awaits lane-d2: see D2.
 
 [observed] On refusal, the inventory separates eligible closures (`embedded`),
 missing core closures (`refused`) and closures using excluded constructs
-(`outside`). Outside takes precedence within a closure. At package level any refused core
+(`outside`). A closure with both kinds of reason counts in both refused and
+outside; these counts are non-exclusive. At package level any refused core
 closure takes precedence over outside; both counts and all reasons survive in
 the inventory. The async corpus runner uses the same package precedence.
 Reasons still overlap. Eligible counts are extraction eligibility, not execution
@@ -217,10 +218,16 @@ resource close lowering requires the resource's designated method identity.
 
 [observed] Resource assertion JSON uses the logical store's closed state,
 including nested handles, captured at assertion failure. Model equality compares
-resource ids. Successful repeated model close preserves its success value,
-charges steps/frames and skips the method body; recursive closes share the
+resource ids. Repeated model close returns unit, matching Pilot regardless of
+the close method's declared return type. It charges steps/frames and skips the
+method body; recursive closes share the
 128-frame bound. Today's checker rejects the reviewers' identity, closed-handle,
 double-close and unclosed plain-binding examples before extraction. Direct Lean
 checks cover those definitions without claiming differential agreement for
 rejected programs. Assertions remain fatal traps with no Laser cleanup, under
 LLP 0001.002 §10; the new corpus case agrees with Pilot's open-only trace.
+
+[observed] Float assertion operands project recursively to JSON strings using
+Pilot's `f64::to_string()` and the model's `Binary64.format`. Comparison preserves
+signed zero and exact shortest Display digits without host float equality.
+`corpus/float_evidence.lsr` pins failed tuple assertions for both properties.

@@ -2,7 +2,8 @@
 use super::*;
 
 /// Count test closures affected by each observed extraction refusal. Reasons may
-/// overlap, and a declaration shared by many tests counts once in each closure.
+/// overlap, including refused/outside counts for a closure with both reasons;
+/// a declaration shared by many tests counts once in each closure.
 /// Probe every expression/statement so an early unsupported sibling cannot hide
 /// a later one. The normal fail-closed emitter remains the authority to execute.
 pub(crate) struct Inventory {
@@ -123,12 +124,14 @@ pub(crate) fn inventory(files: &[File], tables: &Tables) -> Inventory {
         }
         if reasons.iter().any(|r| r.starts_with("outside semantics:")) {
             outside += 1;
-        } else if reasons.is_empty() {
+        }
+        if reasons.iter().any(|r| !r.starts_with("outside semantics:")) {
+            refused += 1;
+        }
+        if reasons.is_empty() {
             if !tests.is_empty() {
                 embedded += 1;
             }
-        } else {
-            refused += 1;
         }
         for reason in reasons {
             *counts.entry(reason).or_insert(0) += 1;

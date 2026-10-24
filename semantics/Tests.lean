@@ -20,10 +20,12 @@ private def resourceChecks : IO Unit := do
   expect "resource identity" (equalValue (.resource 1) (.resource 1) &&
     !equalValue (.resource 1) (.resource 2) && compareValue (.resource 1) (.resource 2) == .lt)
   let p : Program := ⟨[guardClose], []⟩
-  let body := Expr.block [.bind (.bind 1 .wild) guardExpr, .close (.var 1), .close (.var 1)]
+  let body := Expr.block [.bind (.bind 1 .wild) guardExpr,
+    .bind (.bind 2 .wild) (.close (.var 1)), .tuple [.var 2, .close (.var 1)]]
   let (result, state) := ((eval 1000 p body).run).run {}
-  expect "double close returns typed success once" (match result with
-    | .ok v => equalValue v (ok .unit) && state.resourceTrace == [("open", 0), ("close", 0)] &&
+  expect "first close returns Result; double close returns unit and runs body once" (match result with
+    | .ok (.tuple [first, second]) => equalValue first (ok .unit) && equalValue second .unit &&
+      state.resourceTrace == [("open", 0), ("close", 0)] &&
       (state.resources[0]?).any (fun r => equalValue r.fields (.record 0 [("n", .int .i53 1)]))
     | _ => false)
   let (result, _) := ((closeResource 1000 p (.resource 0)).run).run { state with depth := 128 }
@@ -53,6 +55,11 @@ private def resourceChecks : IO Unit := do
     [("open", 0), ("open", 1), ("open", 2), ("close", 2), ("close", 1), ("close", 0)])
 
 def main : IO Unit := do
+  for text in ["-0", "0", "618970019642690200000000000", "0.00000005960464477539063",
+      "0.30000000000000004"] do
+    let bits := (Binary64.parse text).getD 0
+    expect s!"float assertion evidence preserves Display text: {text}"
+      ((Value.f64 bits).json (fun _ => false) == Lean.toJson text)
   expect "i53 overflow" (isTrap .overflow (checked .i53 (2^53)))
   expect "size underflow" (isTrap .overflow (checked .size (-1)))
   expect "i64 minimum" (isInt (-(2^63)) (checked .i64 (-(2^63))))

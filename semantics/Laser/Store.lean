@@ -21,7 +21,6 @@ structure Resource where
   fields : Value
   closeId : Nat
   closed : Bool := false
-  closeSuccess : Value := .unit
   deriving Repr
 
 structure Store where

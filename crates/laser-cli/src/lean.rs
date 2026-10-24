@@ -73,9 +73,9 @@ fn embedding(c: &Compilation, out: &mut Output<'_>) -> Option<String> {
             summary.set(
                 "scope",
                 if tests == 0 {
-                    "no tests; reasons count source function closures and may overlap"
+                    "no tests; refused/outside and reasons count source function closures and may overlap"
                 } else {
-                    "whole package; reasons count affected test closures and may overlap"
+                    "whole package; refused/outside and reasons count affected test closures and may overlap"
                 },
             );
             summary.set(
@@ -338,6 +338,14 @@ fn portable_value(
     ids: &std::collections::BTreeMap<i64, usize>,
 ) -> Result<Json, String> {
     use laser_sema::{DefKind, Ty};
+    if let Ty::Float(laser_sema::types::FloatKind::F64) = ty {
+        // Format before JSON serialization loses signed zero or shortest digits.
+        return match value {
+            Json::Number(n) => Ok(Json::String(n.to_string())),
+            Json::String(s) if matches!(s.as_str(), "NaN" | "inf" | "-inf") => Ok(Json::String(s)),
+            _ => Err("float evidence truncated; comparison unknown".into()),
+        };
+    }
     if let Ty::Param(d) = ty {
         return if let Some(t) = vars.get(d).filter(|t| *t != ty) {
             portable_value(value, t, tables, vars, ids)

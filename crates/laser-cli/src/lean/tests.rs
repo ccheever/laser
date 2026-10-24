@@ -393,6 +393,39 @@ test "nested Number" { assert Wrapped {value: Some(Number {lexeme: "1"})} == Wra
 }
 
 #[test]
+fn float_evidence_preserves_signed_zero_and_exact_display_digits() {
+    let c = compilation(include_str!(
+        "../../../../semantics/corpus/float_evidence.lsr"
+    ));
+    assert_eq!(c.errors(), 0);
+    let mut reports = crate::test_support::reports(&c, None, None);
+    assert_eq!(reports.len(), 2);
+    for (report, expected) in reports.iter().zip([
+        r#"[["-0",1],["0",2]]"#,
+        r#"[["618970019642690200000000000","0.00000005960464477539063","0.30000000000000004",1],["0","0","0",2]]"#,
+    ]) {
+        assert_eq!(report.status, "failed");
+        assert_eq!(
+            portable(&c, report).unwrap().get("values"),
+            Some(&Json::parse(expected).unwrap())
+        );
+    }
+    let signed = portable(&c, &reports[0]).unwrap();
+    let Some(values) = &mut reports[0].assertion_values else {
+        panic!()
+    };
+    let Json::Array(tuple) = &mut values[0] else {
+        panic!()
+    };
+    tuple[0] = Json::Number(0.0);
+    // The actual comparator must reject a model that loses the sign of zero.
+    assert_ne!(
+        crate::conformance::normalize(&signed),
+        crate::conformance::normalize(&portable(&c, &reports[0]).unwrap())
+    );
+}
+
+#[test]
 fn free_close_calls_preserve_the_body_result_and_all_arguments() {
     for (source, status) in [
         (
@@ -416,7 +449,9 @@ fn free_close_calls_preserve_the_body_result_and_all_arguments() {
         let free = files[0].items.iter().find(|item|
             matches!(&item.kind, laser_syntax::ast::ItemKind::Fn(f) if f.name.name == "close")
         ).and_then(|item| tables.res(item.id)).unwrap();
-        let laser_sema::Res::Def(free) = free else { panic!() };
+        let laser_sema::Res::Def(free) = free else {
+            panic!()
+        };
         let text = lean_emit::emit(&files, &tables, "fixture").unwrap();
         assert!(text.contains(&format!("(.call {} [", free.0)), "{text}");
         if source.contains("g.close()") {
@@ -475,7 +510,9 @@ fn old_is_only_a_snapshot_for_checked_contract_nodes() {
     );
     files = files2;
     tables = tables2;
-    let laser_sema::Res::Def(f) = tables.res(files[0].items[1].id).unwrap() else { panic!() };
+    let laser_sema::Res::Def(f) = tables.res(files[0].items[1].id).unwrap() else {
+        panic!()
+    };
     let laser_syntax::ast::ItemKind::Fn(decl) = &files[0].items[1].kind else {
         panic!()
     };
@@ -581,6 +618,39 @@ fn mixed_package_reports_core_refusal_and_retains_outside_inventory() {
     );
     assert_eq!(summary.get("outside").and_then(Json::as_i64), Some(1));
     assert_eq!(summary.get("refused").and_then(Json::as_i64), Some(1));
+}
+
+#[test]
+fn one_closure_counts_both_core_refusal_and_outside_reasons() {
+    let c = compilation(
+        "object type Counter = { n: i53 }\ntest \"both\" { let c = Counter { n: 1 }\n trace_value(\"x\") }",
+    );
+    assert_eq!(c.errors(), 0);
+    let reports = crate::test_support::reports(&c, None, None);
+    assert_eq!(reports.len(), 1);
+    assert_eq!(reports[0].status, "passed");
+    let scan = lean_emit::inventory(&c.files, c.tables.as_ref().unwrap());
+    assert_eq!(
+        (scan.tests, scan.embedded, scan.refused, scan.outside),
+        (1, 0, 1, 1)
+    );
+    for human in [false, true] {
+        let mut bytes = Vec::new();
+        assert!(embedding(&c, &mut Output::new(&mut bytes, human)).is_none());
+        let output = String::from_utf8(bytes).unwrap();
+        let summary = output
+            .lines()
+            .filter_map(|s| Json::parse(s).ok())
+            .find(|r| r.get("kind").and_then(Json::as_str) == Some("lean-refusals"))
+            .unwrap();
+        assert_eq!(
+            summary.get("status").and_then(Json::as_str),
+            Some("refused")
+        );
+        assert_eq!(summary.get("refused").and_then(Json::as_i64), Some(1));
+        assert_eq!(summary.get("outside").and_then(Json::as_i64), Some(1));
+        assert!(output.contains("E_UNSUPPORTED") && output.contains("trace.value"));
+    }
 }
 
 #[test]
