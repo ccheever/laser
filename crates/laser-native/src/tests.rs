@@ -16,32 +16,186 @@ fn checked(sources: &[String]) -> (Vec<File>, Tables) {
 }
 
 #[test]
-fn growing_object_field_reuses_storage_without_cloning_the_receiver() {
+fn append_receiver_kinds_reuse_storage_without_cloning() {
+    use ir::{Builtin, ExprKind, Hold, Proj, Stmt};
     let source = include_str!("../../../tests/native/append_places.lsr");
     let (files, tables) = checked(&[source.to_string()]);
     let program = lower(&files, &tables).unwrap();
-    let grow = program
-        .functions
+    for (name, hold, projection, operands) in [
+        ("grow_local", Hold::Owned, "local", 2),
+        ("add", Hold::MutRef, "local", 3),
+        ("grow_text", Hold::MutRef, "field", 2),
+        ("grow_element", Hold::MutRef, "constant index", 2),
+        ("grow_index", Hold::MutRef, "variable index", 2),
+        ("grow_writer", Hold::Ref, "field", 2),
+    ] {
+        let function = program.functions.iter().find(|f| f.name == name).unwrap();
+        let (target, value) = function
+            .body
+            .stmts
+            .iter()
+            .find_map(|stmt| match stmt {
+                Stmt::Assign(target, value, _) => Some((target, value)),
+                _ => None,
+            })
+            .unwrap();
+        let ExprKind::Builtin(Builtin::StrAppendPlace, args) = &value.kind else {
+            panic!("{name} must reuse storage, got {value:?}");
+        };
+        let ExprKind::BorrowMut(place) = &args[0].kind else {
+            panic!("{name}: {args:?}")
+        };
+        if name == "grow_writer" {
+            // The checked store retains a handle to the same cell before RHS
+            // evaluation; append still borrows the original field in that cell.
+            assert!(function.body.stmts.iter().any(|stmt| matches!(stmt,
+                Stmt::Let(ir::Pat::Bind(local), ir::Expr { kind: ExprKind::Read(handle, ir::Use::Clone), .. })
+                    if *local == target.root && handle.root == place.root && handle.proj.is_empty())));
+        } else {
+            assert_eq!(place.root, target.root, "{name}");
+        }
+        assert_eq!(function.locals[place.root].hold, hold, "{name}");
+        assert_eq!(args.len(), operands, "{name}");
+        assert!(
+            match (projection, place.proj.as_slice()) {
+                ("local", []) | ("field", [Proj::TupleField(0)]) => true,
+                ("constant index", [Proj::Index(e)]) => matches!(e.kind, ExprKind::Int(0)),
+                ("variable index", [Proj::Index(e)]) =>
+                    matches!(e.kind, ExprKind::Read(_, ir::Use::Copy)),
+                _ => false,
+            },
+            "{name}: {place:?}"
+        );
+        if name == "grow_writer" {
+            assert!(matches!(&args[1].kind, ExprKind::BorrowTemp(value)
+                if matches!(&value.kind, ExprKind::Str(s) if s == "abcdefghijklmnopqrst")));
+        }
+    }
+}
+
+#[test]
+fn byte_push_and_each_extend_source_keep_the_leaf_fast_paths() {
+    use ir::{Builtin, ExprKind};
+    let source = include_str!("../../../tests/native/byte_collections.lsr");
+    let (files, tables) = checked(&[source.to_string()]);
+    let program = lower(&files, &tables).unwrap();
+    for name in [
+        "extend_literal",
+        "extend_clone",
+        "extend_bytes",
+        "push_byte",
+    ] {
+        let function = program.functions.iter().find(|f| f.name == name).unwrap();
+        let tail = function.body.tail.as_ref().unwrap();
+        let ExprKind::Builtin(op, args) = &tail.kind else {
+            panic!("{name}: {tail:?}")
+        };
+        assert_eq!(
+            *op,
+            if name == "push_byte" {
+                Builtin::ListPush
+            } else {
+                Builtin::ByteExtend
+            },
+            "{name}"
+        );
+        assert!(matches!(args[0].kind, ExprKind::BorrowMut(_)), "{name}");
+        assert!(
+            match name {
+                "extend_literal" | "extend_bytes" =>
+                    matches!(&args[1].kind, ExprKind::BorrowTemp(e)
+                if matches!(e.kind, ExprKind::Bytes(_))),
+                "extend_clone" => matches!(args[1].kind, ExprKind::Borrow(_)),
+                _ => true,
+            },
+            "{name}: {args:?}"
+        );
+    }
+}
+
+#[test]
+fn growing_field_allocations_are_bounded_and_push_skips_unneeded_growth() {
+    let source = include_str!("../../../tests/native/append_places.lsr");
+    let (files, tables) = checked(&[source.to_string()]);
+    let program = lower(&files, &tables).unwrap();
+    let index = program
+        .tests
         .iter()
-        .find(|f| f.name == "grow_writer")
+        .position(|t| t.name == "growing object field")
         .unwrap();
-    let value = grow
-        .body
-        .stmts
-        .iter()
-        .find_map(|stmt| match stmt {
-            ir::Stmt::Assign(_, value, _) => Some(value),
-            _ => None,
-        })
+    let mut source = emit_c::emit(&program, false).replace(
+        "int main(int argc, char **argv)",
+        "int fixture_main(int argc, char **argv)",
+    );
+    source.push_str(&format!(
+        r#"
+int main(void) {{
+    lsr_tests[{index}]();
+    fprintf(stderr, "append allocations=%llu\n", (unsigned long long)lsr_alloc_count);
+    if (lsr_alloc_count >= 64) return 1;
+    lsr_buf b = {{0}};
+    push_buf(&b, 0);
+    lsr_alloc_count = lsr_grow_calls = 0;
+    for (uint8_t i = 1; i < 4; i++) push_buf(&b, i);
+    if (lsr_grow_calls || lsr_alloc_count) return 2;
+    push_buf(&b, 4);
+    if (lsr_grow_calls != 1 || lsr_alloc_count != 1 || b.len != 5) return 3;
+    for (uint8_t i = 0; i < 5; i++) if (b.ptr[i] != i) return 4;
+    drop_buf(&b);
+    return 0;
+}}
+"#
+    ));
+    let dir = scratch("append-allocation-bound");
+    let path = dir.join("counted.c");
+    let binary = dir.join("counted");
+    std::fs::write(&path, source).unwrap();
+    let output = Command::new("cc")
+        .args([
+            "-std=c11",
+            "-O2",
+            "-ffp-contract=off",
+            "-DLSR_COUNT_ALLOC",
+            "-w",
+        ])
+        .arg(&path)
+        .arg("-lm")
+        .arg("-o")
+        .arg(&binary)
+        .output()
         .unwrap();
-    let ir::ExprKind::Builtin(ir::Builtin::StrAppendPlace, args) = &value.kind else {
-        panic!("growing object field must reuse its storage, got {value:?}");
-    };
-    assert!(matches!(&args[0].kind, ir::ExprKind::BorrowMut(place)
-        if matches!(place.proj.as_slice(), [ir::Proj::TupleField(0)])));
-    assert_eq!(args.len(), 2);
-    assert!(matches!(&args[1].kind, ir::ExprKind::BorrowTemp(value)
-        if matches!(&value.kind, ir::ExprKind::Str(s) if s == "abcdefghijklmnopqrst")));
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let output = Command::new(binary).output().unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
+fn constant_dependencies_are_reachable_from_main_in_both_emitters() {
+    let source = include_str!("../../../tests/native/constant_values.lsr");
+    let (files, tables) = checked(&[source.to_string()]);
+    for emitter in [Emitter::C, Emitter::Rust] {
+        let dir = scratch(&format!("constant-main-{}", emitter.name()));
+        let built = match build(&files, &tables, emitter, Mode::Main, &dir) {
+            Ok(built) => built,
+            Err(BuildError::Unsupported(u)) => panic!("unsupported: {u:?}"),
+            Err(BuildError::Toolchain(t)) => panic!("{t}"),
+        };
+        let output = Command::new(built.binary).output().unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert_eq!(output.stdout, "hé\0long constant string".as_bytes());
+    }
 }
 
 fn example(name: &str) -> Vec<String> {
@@ -198,6 +352,27 @@ fn c_view_fixtures_agree_under_address_and_undefined_sanitizers() {
         };
         assert_c_sanitizers(&built, &dir);
     }
+}
+
+#[test]
+fn c_float_try_from_checks_before_casting_under_sanitizers() {
+    let source = include_str!("../../../tests/conformance/numeric/try_from_float.lsr");
+    let (files, tables) = checked(&[source.to_string()]);
+    let dir = scratch("float-try-from");
+    let built = match build(&files, &tables, Emitter::C, Mode::Tests, &dir) {
+        Ok(built) => built,
+        Err(BuildError::Unsupported(items)) => panic!("unsupported: {items:?}"),
+        Err(BuildError::Toolchain(message)) => panic!("{message}"),
+    };
+    for i in 0..built.tests.len() {
+        assert_eq!(
+            run_test(&built.binary, i).status,
+            "passed",
+            "{}",
+            built.tests[i]
+        );
+    }
+    assert_c_sanitizers(&built, &dir);
 }
 
 #[test]

@@ -13,7 +13,7 @@ has no runnable implementation.
 - **10 documents in the foundation** (`llp/foundation/`). Keep the kernel sufficient and small; the corpus is uncapped. **[check]**
 - **This file: 700 words.** Growth requires deleting or automating a rule. **[check]**
 - **1,100 words per skill.** On-demand instructions still cost attention. **[check]**
-- **1,500 lines per source file.** Generated files are exempt; build them instead of committing them. **[check]**
+- **1,500 lines per source file.** Generated files are exempt; build them instead of committing them. The ladder's archived author programs (`ladder/*/changes/`) are frozen evidence, not maintained source, and are exempt. **[check]**
 
 ## Loop shape
 

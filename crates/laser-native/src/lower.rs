@@ -1438,10 +1438,12 @@ fn walk(e: &ast::Expr, f: &mut dyn FnMut(&ast::Expr)) {
             if let E::RecordUpdate { base, .. } = &e.kind {
                 walk(base, f);
             }
-            fields
-                .iter()
-                .filter_map(|x| x.value.as_ref())
-                .for_each(|v| walk(v, f));
+            // Sema consumes shorthand fields through this synthesized path,
+            // including moves that invalidate an earlier borrow or handle root.
+            fields.iter().for_each(|x| match &x.value {
+                Some(v) => walk(v, f),
+                None => f(&calls::shorthand(x)),
+            });
         }
         E::Tuple(xs) | E::List(xs) => xs.iter().for_each(|x| walk(x, f)),
         E::Template(parts) => parts.iter().for_each(|p| {

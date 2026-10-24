@@ -4,9 +4,15 @@
 #define _DARWIN_C_SOURCE 1
 #include <stdbool.h>
 #include <stdint.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#ifdef LSR_COUNT_ALLOC
+/* Test instrumentation also counts unnecessary calls to the growth helper. */
+static uint64_t lsr_alloc_count, lsr_grow_calls;
+#endif
 
 /* A trap ends the process: the native trap boundary is the process. */
 /* Reports go to stderr so a program's stdout carries only its output. */
@@ -21,14 +27,23 @@ __attribute__((noreturn, unused)) static void lsr_assert_failed(void) {
     exit(1);
 }
 __attribute__((unused)) static void *lsr_alloc(size_t n) {
+#ifdef LSR_COUNT_ALLOC
+    lsr_alloc_count++;
+#endif
     void *p = malloc(n ? n : 1);
     if (!p) lsr_trap("E_OUT_OF_MEMORY", "allocation failed");
     return p;
 }
 __attribute__((unused)) static void *lsr_grow(void *p, uint64_t *cap, uint64_t need, size_t elem) {
+#ifdef LSR_COUNT_ALLOC
+    lsr_grow_calls++;
+#endif
     if (need <= *cap) return p;
     uint64_t next = *cap ? *cap * 2 : 4;
     if (next < need) next = need;
+#ifdef LSR_COUNT_ALLOC
+    lsr_alloc_count++;
+#endif
     p = realloc(p, (size_t)next * elem);
     if (!p) lsr_trap("E_OUT_OF_MEMORY", "allocation failed");
     *cap = next;
@@ -98,6 +113,7 @@ static inline lsr_wide lsr_rem_euclid(lsr_wide a, lsr_wide b) {
     return r < 0 ? (b < 0 ? r - b : r + b) : r;
 }
 // @ref LLP 0001.002#6-numeric-semantics — try_from tests the destination range before narrowing
+// @ref LLP 0007#exact-float-to-integer-conversion--2026-10-23 — P62
 #define LSR_INT_LIBRARY(K, T, LO, HI)                                                       \
     __attribute__((unused)) static inline bool k_##K##_put(lsr_wide v, T *out) {           \
         if (v < (lsr_wide)(LO) || v > (lsr_wide)(HI)) return false;                         \
@@ -105,6 +121,11 @@ static inline lsr_wide lsr_rem_euclid(lsr_wide a, lsr_wide b) {
         return true;                                                                        \
     }                                                                                       \
     __attribute__((unused)) static inline bool k_##K##_try_from(lsr_wide v, T *out) { return k_##K##_put(v, out); } \
+    __attribute__((unused)) static inline bool k_##K##_try_from_float(double v, T *out) { \
+        /* All destination ranges are inside [-2^63, 2^64); guard before the C cast. */ \
+        if (!isfinite(v) || trunc(v) != v || v < -0x1p63 || v >= 0x1p64) return false; \
+        return k_##K##_put((lsr_wide)v, out);                                               \
+    }                                                                                       \
     __attribute__((unused)) static inline bool k_##K##_checked_add(T a, T b, T *out) { return k_##K##_put((lsr_wide)a + (lsr_wide)b, out); } \
     __attribute__((unused)) static inline bool k_##K##_checked_sub(T a, T b, T *out) { return k_##K##_put((lsr_wide)a - (lsr_wide)b, out); } \
     __attribute__((unused)) static inline bool k_##K##_checked_mul(T a, T b, T *out) {     \

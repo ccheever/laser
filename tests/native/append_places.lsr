@@ -1,6 +1,19 @@
 // Lockstep: append delays mutation until every suffix completes.
 value type Text = { out: string, count: i53 }
 object type Writer = { out: string }
+value type Named = { name: string, tags: List<string> }
+value type Wrap = { r: Named }
+fn sink(w: Wrap) -> string { "!" }
+fn grow_local() -> string {
+  let mut s = "local"
+  s = s.concat("!")
+  s
+}
+fn grow_text(inout t: Text) { t.out = t.out.concat("!") }
+fn grow_element(inout xs: List<string>) { xs[0] = xs[0].concat("!") }
+fn grow_index(inout xs: List<string>, index: size) {
+  xs[index] = xs[index].concat("!")
+}
 fn add(inout s: string, suffix: string) {
   s = s.concat(suffix).concat("!")
 }
@@ -22,6 +35,25 @@ fn change_writer(w: Writer) -> string {
 }
 fn grow_writer(w: Writer) {
   w.out = w.out.concat("abcdefghijklmnopqrst")
+}
+test "earlier suffix survives a shorthand move" {
+  let mut s = "x"
+  let r = Named { name: "NAME", tags: [] }
+  s = s.concat(r.name).concat(sink(Wrap { r }))
+  assert s == "xNAME!"
+}
+test "inline receiver becomes owned before append" {
+  let mut s = 5.to_string()
+  s = s.concat("x")
+  assert s == "5x"
+  assert grow_local() == "local!"
+  let mut t = Text { out: "field", count: 0 }
+  grow_text(t)
+  assert t.out == "field!"
+  let mut xs = ["element"]
+  grow_element(xs)
+  grow_index(xs, 0)
+  assert xs[0] == "element!!"
 }
 test "suffix snapshot" {
   let mut s = "base"

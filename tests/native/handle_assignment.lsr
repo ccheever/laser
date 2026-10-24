@@ -1,6 +1,14 @@
 // Lockstep: [] assignment materializes a handle, never a borrow into its owner.
 object type Writer = { out: string, xs: List<u8> }
-value type Holder = { writer: Writer }
+value type Holder = { writer: Writer, xs: List<u8> }
+value type Boxed = { h: Holder }
+fn drain(b: Boxed) -> string { "rhs" }
+test "shorthand move does not redirect the store" {
+  let h = Holder { writer: Writer { out: "old", xs: [] }, xs: [] }
+  let alias = h.writer
+  h.writer.out = drain(Boxed { h })
+  assert alias.out == "rhs"
+}
 fn copy_text(text: string) -> string { text.concat("!") }
 fn replace(inout w: Writer) -> string {
   w = Writer { out: "new", xs: [9] }
@@ -21,10 +29,10 @@ test "inout handle replacement stores into the old object" {
   assert alias.out == "rhs" && w.out == "new"
 }
 test "replacement of a value ancestor retains its object" {
-  let mut h = Holder { writer: Writer { out: "old", xs: [] } }
+  let mut h = Holder { writer: Writer { out: "old", xs: [] }, xs: [] }
   let alias = h.writer
   h.writer.out = {
-    h = Holder { writer: Writer { out: "new", xs: [] } }
+    h = Holder { writer: Writer { out: "new", xs: [] }, xs: [] }
     "rhs"
   }
   assert alias.out == "rhs" && h.writer.out == "new"

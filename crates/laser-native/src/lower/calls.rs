@@ -679,7 +679,7 @@ enum Missing {
 }
 
 /// The expression sema checks for a shorthand `{ name }` initializer.
-fn shorthand(f: &ast::FieldInit) -> ast::Expr {
+pub(super) fn shorthand(f: &ast::FieldInit) -> ast::Expr {
     ast::Expr {
         id: f.id,
         span: f.span,

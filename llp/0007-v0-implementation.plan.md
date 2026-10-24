@@ -1255,6 +1255,67 @@ methods, and contract wrappers. `string_views.lsr` includes `lend("abc")`.
 These fixtures use the existing Pilot/native lockstep and C sanitizer harnesses;
 no checker or Pilot lifetime policy changes.
 
+
+### Exact float to integer conversion — 2026-10-23
+
+[inferred] **P62**, decided by the orchestrator under
+[LLP 0008's operating rule](0008-improvement-loop.rfc.md#10-status-log),
+**pending ccheever's ratification**: `int.try_from(f)` returns `Some` only
+when the float is finite, integral, and in the destination's range, for every
+integer kind. Fractional inputs return `None`, as do NaN, infinities, and
+out-of-range inputs. Negative zero converts to zero. Choose rounding explicitly
+with `f64.floor` or `f64.ceil` followed by `try_from`.
+
+[inferred] The orchestrator's reasoning is LLP 0001.002
+[§6](0001.002-fire-language.spec.md#6-numeric-semantics)'s own words:
+"no implicit widening or narrowing"; `x as i64` and `i32.try_from(x)` are the
+conversions, and `as` is permitted only where it cannot fail. An exact fallible
+conversion preserves the source's value when it succeeds and exposes loss as
+`None`. The alternative was Pilot's previous truncation toward zero
+(`i53.try_from(7.5) == Some(7)`). It was not chosen because it silently discards
+the fractional part within the conversion; explicit floor/ceil makes the
+rounding choice visible. This resolves D2 in favor of the Draft model's
+`None` for the witness, rather than treating either implementation as authority.
+The spec's general wording that float conversions "trap" is interpreted for
+the fallible `try_from` API as `None`; an explicit unwrap can still trap.
+
+[observed] Pilot's shared integer intrinsic and both native emitters now
+require integrality before converting. C additionally guards a safe wide
+integer range before its float cast, then checks the exact destination bounds;
+this avoids undefined casts and rounded floating upper bounds for i64/u64.
+The numeric conformance fixture covers all ten integer destinations, the D2
+witness and its negative, integral seven, negative zero, NaN, both infinities,
+i53's ±(2^53−1) endpoints and ±2^53, 2^53+1, u8 boundaries, huge finite inputs,
+i64/u64 boundaries, and single source evaluation. Binary64 rounds the literal
+2^53+1 to 2^53; neither is in i53's range. The corpus case records Pilot's
+verdicts without requiring a change to the Lean model in this lane.
+
+
+[observed] The new conformance fixture passes all 23 tests under Pilot, C,
+and Rust. Its Pilot structured records are checked in. The corpus uses only
+i53/u8 destinations so it can enter stage 0 once float extraction lands:
+all 11 Pilot tests pass; the current `laser verify` explicitly refuses all
+11 for `Float(F64)` rather than producing an agreement claim.
+
+[observed] A grep of every `.lsr` under `examples/` and `ladder/*/laser/`
+finds no example conversion calls and nine ladder calls, all converting
+`size` indexes/offsets to i53 in the lexer and parser. No program depends on
+fractional-float truncation. All five example packages (34 tests) and four
+ladder packages (97 tests) pass under Pilot; ladder files are unchanged.
+
+
+[observed] `cargo build --workspace` and `cargo test --workspace` pass,
+including native Pilot/C/Rust verdict comparison, the new C conversion case
+under address/undefined sanitizers, and the Pilot regression that now checks
+explicit floor/ceil before conversion. `python3 ref-check` passes. Both
+`node scripts/check.mjs` and `npm run check` pass all 22 caps regressions,
+issue formatting, and reference/metadata validation, but budgets fail on two
+unchanged HEAD files: `ladder/04-parser/changes/laser-T4/exact_lexer/parser.lsr`
+(1,865 lines as counted by caps) and
+`ladder/04-parser/changes/rust-T4/exact_lexer/src/parser.rs` (1,542).
+New files are included through a disposable index/object directory under
+`target/d2-check/`; the shared Git index is unchanged. No commit was made.
+
 ### Build 6 append and lowering — 2026-10-23
 
 [observed] LLP 0008's Build 4 and the T4 author's
@@ -1394,3 +1455,46 @@ Individual cap regressions (22/22), issue formatting, and reference validation
 pass; individual budgets report only the same two archived caps. The final
 report and logs are recorded with the benchmark evidence above. No commit
 was made by this lane.
+
+[observed] P61 round 3 repairs the common native expression walk: record and
+record-update shorthand fields now visit the same synthesized path, node IDs,
+and move use that sema checks. The earlier-suffix, destination-root, P50
+snapshot, and retained-assignment-handle proofs therefore see shorthand moves.
+`append_places.lsr` retains the review's `Named`/`Wrap` suffix program, and
+`handle_assignment.lsr` retains the moved `Holder`/`Boxed` store program.
+The former keeps the earlier `NAME` value; the latter stores through the
+retained handle into the aliased original object.
+
+[observed] Round 3's IR regression pins `StrAppendPlace` for owned locals,
+inout strings, value-record fields, constant and variable list indices, and
+shared object fields. The byte regression pins `ListPush` and `ByteExtend`
+for literal lists, cloned lists, and byte conversions. Runtime counters behind
+`LSR_COUNT_ALLOC` bound the 30,000-append fixture to fewer than 64 allocation
+calls (malloc plus realloc) and require byte pushes within capacity to skip
+`lsr_grow` entirely. The fixture uses 18 allocations; a generated-C copying
+control uses 60,001 and fails the bound, and an unconditional-growth push
+control fails the capacity assertion. These controls change only disposable
+generated C under `target/build6/round3/`. Inline `5.to_string()` growth is
+retained in the lockstep fixture, and `constant_values.lsr` is now built in
+`Mode::Main` by both emitters with its exact UTF-8/NUL stdout asserted.
+
+[observed] Round 3's workspace build and tests pass: 645 passed, zero failed,
+one existing ignored test, including the full Pilot/C/Rust and C ASan/UBSan
+corpora. The ten append cases, four byte cases, and constant case pass on all
+three executors. The handle fixture agrees on four passes and its two
+intentional traps. The merged P62 conversion sanitizer test also passes.
+The final table-free T4 reconstruction copies the archived package without
+`tables.lsr` and applies the unchanged `direct.patch` with `patch -p1`.
+Five interleaved before/after runs per pair measure **770→110 ms (7.00×)**
+for direct T4 and **470→460 ms (1.02×)** for the parser arm, with complete
+golden-identical output. Peak RSS is 27.94→28.16 MiB and 209.25→209.28 MiB.
+The same coarse CPU timer and `wait4` RSS fallback apply; the parser result
+is within timer resolution. Raw samples, source/binary hashes and
+reproduction are in the [Build 6 report](../ladder/04-parser/bench/build6/README.md).
+
+[observed] Final standalone Python reference validation passes, as does the
+Node 24 repository gate (22/22 cap regressions, budgets, issues, LLP metadata
+and references; 40.37 s for `npm run check`). Main's archived ladder cap
+exemption and exact float conversion are retained. Conflict markers are
+resolved in the files; staging the three unmerged index entries and the two
+new timing JSON files remains with the orchestrator. No Git write was made.

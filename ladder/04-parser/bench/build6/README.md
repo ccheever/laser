@@ -203,3 +203,81 @@ those same two line caps. No gate budget or exemption was changed. The two
 new measurement JSON files are included in the worktree-local disposable
 index for tracked-file checks; the real index and commits remain for the
 orchestrator. Final logs are `target/build6/round2-*.log`.
+
+## Round 3: shorthand moves and executable performance guards
+
+The native expression walk now visits record and record-update shorthand
+through sema's synthesized path. This makes the shared stability proofs see
+the move in `Wrap { r }` and `Boxed { h }`. The exact suffix regression is in
+`tests/native/append_places.lsr`; the handle-store regression is in
+`tests/native/handle_assignment.lsr`. The append fixture also grows an inline
+`5.to_string()` receiver and executes helpers for every receiver kind.
+
+`laser-native` unit tests now assert `StrAppendPlace` for owned locals,
+inout strings, value-record fields, constant and variable list indices, and
+object fields. They assert `ByteExtend` for literal lists, clone sources,
+and byte conversions, plus `ListPush` for the byte helper. The constant
+fixture is built in `Mode::Main` for both C and Rust and must print the exact
+24 UTF-8 bytes, including a NUL; Pilot's main prints the same bytes.
+
+The 30,000-append test now has an allocation bound executed by `cargo test`.
+`LSR_COUNT_ALLOC` enables counters in `lsr_alloc` and `lsr_grow`; the test
+requires fewer than 64 malloc/realloc calls and observes **18**. A separate
+growth-call counter requires byte pushes within capacity to skip `lsr_grow`.
+Disposable generated-C controls verify these guards reject a copying
+replacement (**60,001** allocations, exit 1) and the previous unconditional
+push-growth call (exit 2). Their log is
+`target/build6/round3-allocation-controls.log`. This supersedes round 2's
+out-of-band allocation evidence with an automated regression bound.
+
+For the remeasurement, `target/build6/round3/direct-source` was reconstructed
+from `changes/laser-T4/exact_lexer`, omitting `tables.lsr`, by applying the
+unchanged `direct.patch` with `patch -p1`. Every other copied file is
+byte-identical to T4. Source and patch hashes are retained in
+`target/build6/round3/reconstruction.json`. The parser arm is rebuilt from
+the unchanged `ladder/04-parser/laser` package.
+
+After the workspace tests finished, each pair ran five alternating AB/BA
+iterations against the preserved pre-P61 binaries (`6223e35`). Full output
+was checked against `golden.json` before timing. The new raw samples are
+[`direct-round3.json`](direct-round3.json) and
+[`original-round3.json`](original-round3.json); they include input, binary,
+source and patch hashes, ordering, load, and raw timing stderr.
+
+| Round 3, median of five | Before P61 | After round 3 |
+|---|---:|---:|
+| Table-free T4 direct concat CPU ms (`time`) | 770 | 110 |
+| Table-free T4 peak RSS MiB (`wait4`) | 27.94 | 28.16 |
+| Original parser CPU ms (`time`) | 470 | 460 |
+| Original parser peak RSS MiB (`wait4`) | 209.25 | 209.28 |
+
+The roughly **7×** result survives (**7.00×** on the same coarse CPU metric).
+The parser arm is **1.02×**, within the 10 ms timer resolution. Precise
+`wait4` CPU, including the timing utility's overhead, is 789.323→124.211 ms
+for direct T4 and 492.403→485.584 ms for the parser. The same sandbox denial
+prevents `time -l` from reporting RSS, so RSS again comes from `wait4`.
+
+```sh
+./target/debug/laser build target/build6/round3/direct-source --target native --emitter c --out target/build6/round3/direct
+./target/debug/laser build ladder/04-parser/laser --target native --emitter c --out target/build6/round3/original
+python3 ladder/04-parser/bench/build6/measure.py target/build6/before/direct/main-c target/build6/round3/direct/main-c direct-round3
+python3 ladder/04-parser/bench/build6/measure.py target/build6/before/original/main-c target/build6/round3/original/main-c original-round3
+```
+
+Round 3's workspace build and tests pass: **645 passed, zero failed, one
+existing ignored test**, including the complete Pilot/C/Rust lockstep and C
+ASan/UBSan corpora. All ten append tests, four byte tests, and the constant
+test pass in Pilot/C/Rust. The handle fixture agrees on four passes (including
+the new shorthand move) and its two intentional index/access traps. C and
+Rust constant mains print the same bytes as Pilot. The merged D2/P62 float
+conversion sanitizer test also passes. No review finding remains unfixed.
+Logs are `target/build6/round3-*.log`; generated controls and binaries stay
+under `target/build6/round3/`. No Git index write or commit was made.
+
+Final standalone `python3 ref-check` passes with zero errors. The Node 24.18.0
+repository gate passes all budgets, 22/22 cap regressions, issue format, and
+LLP references/metadata: the initial `node scripts/check.mjs` run took 58.07 s;
+the final `npm run check` (the same script) took 40.37 s. Main's archived
+ladder evidence exemption is retained. The three conflict files contain no
+markers; their index entries remain unmerged until the orchestrator stages
+them. The two round-3 JSON evidence files also await orchestrator staging.

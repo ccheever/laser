@@ -1,5 +1,9 @@
 // Lockstep and sanitizers: [] lists always own their byte storage.
 object type BytesBox = { xs: List<u8> }
+fn extend_literal(inout xs: List<u8>) { xs.extend([97, 98]) }
+fn extend_clone(inout xs: List<u8>, source: List<u8>) { xs.extend(source.clone()) }
+fn extend_bytes(inout xs: List<u8>) { xs.extend(b"ef".to_list()) }
+fn push_byte(inout xs: List<u8>, byte: u8) { xs.push(byte) }
 fn peek(inout b: bytes) -> size { b = b"new"
  0 }
 test "bytes get returns an optional byte without a bounds trap" {
@@ -16,12 +20,12 @@ test "bytes get returns an optional byte without a bounds trap" {
 test "byte push and extend preserve independent copies" {
   let mut xs: List<u8> = []
   let mut source: List<u8> = [99, 100]
-  xs.extend([97, 98])
-  xs.extend(source.clone())
-  xs.extend(b"ef".to_list())
+  extend_literal(xs)
+  extend_clone(xs, source)
+  extend_bytes(xs)
   xs.extend(source.clone())
   source[0] = 120
-  for i in 0..100 { xs.push(33) }
+  for i in 0..100 { push_byte(xs, 33) }
   assert bytes.from_list(xs.slice(0, 8)) == b"abcdefcd"
   assert xs.len() == 108 as size
   assert source == [120 as u8, 100 as u8]
