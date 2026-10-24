@@ -8,13 +8,20 @@ use laser_core::Json;
 use std::{
     ffi::OsStr,
     fs,
+    io::Read,
     path::{Path, PathBuf},
     process::{Command, Stdio},
-    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant},
 };
+#[path = "prove_clauses.rs"]
+mod clauses;
 #[path = "prove_goals.rs"]
 mod goals;
+#[path = "prove_witness.rs"]
+mod witness;
 use goals::Goal;
+
+const AGREEMENT_SCOPE: &str = "Promotion rests on Lean-vs-Pilot agreement for the package tests and their coverage; code no test runs is not compared.";
 
 struct Attempt {
     ok: bool,
@@ -64,12 +71,23 @@ fn write(path: &Path, text: &str) -> Result<(), String> {
 fn fresh() -> Result<PathBuf, String> {
     let parent = lean::project().join(".generated");
     fs::create_dir_all(&parent).map_err(|e| e.to_string())?;
-    let n = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_err(|e| e.to_string())?
-        .as_nanos();
-    let root = parent.join(format!("prove-{}-{n}", std::process::id()));
-    fs::create_dir(&root).map_err(|e| e.to_string())?;
+    // Atomic mkdir with owner-only permissions: no shared predictable scratch.
+    let mut random = [0u8; 16];
+    fs::File::open("/dev/urandom")
+        .and_then(|mut f| f.read_exact(&mut random))
+        .map_err(|e| e.to_string())?;
+    let suffix = random
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect::<String>();
+    let root = parent.join(format!("prove-{suffix}"));
+    let mut builder = fs::DirBuilder::new();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        builder.mode(0o700);
+    }
+    builder.create(&root).map_err(|e| e.to_string())?;
     Ok(root)
 }
 fn input_key(revision: &str, goals: &[Goal]) -> Result<String, String> {
@@ -85,6 +103,7 @@ fn input_key(revision: &str, goals: &[Goal]) -> Result<String, String> {
         lean::project().join("Laser.lean"),
         lean::project().join("lakefile.toml"),
         lean::project().join("InspectProof.lean"),
+        lean::project().join("InspectGoal.lean"),
         lean::project().join("ParseSidecar.lean"),
     ]);
     paths.sort();
@@ -135,6 +154,14 @@ fn proof_module(g: &Goal, import: &str, tactic: &str) -> String {
             g.statement.as_deref().unwrap()
         )
     };
+    let tactic = if g.prelude.is_none() {
+        tactic.replace(
+            "intros",
+            &witness::introductions(g.statement.as_deref().unwrap_or("")),
+        )
+    } else {
+        tactic.into()
+    };
     let check = g
         .bounds_check
         .as_ref()
@@ -144,8 +171,23 @@ fn proof_module(g: &Goal, import: &str, tactic: &str) -> String {
         "{prelude}\nset_option maxHeartbeats 20000\nset_option maxRecDepth 10000\n{check}theorem obligation : _root_.«goal» := by\n  {tactic}\n"
     )
 }
+const OMEGA_TACTIC: &str = r#"unfold _root_.«goal»
+  intros
+  simp only [Shallow.returns] at *
+  simp (disch := (first | rfl | decide | (unfold Shallow.inBounds; decide))) only [*, Shallow.holds, Shallow.clauses_cons, Shallow.clauses_nil, Shallow.operands_nonnegative, Shallow.nonnegative, Shallow.bin, Shallow.cast, Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add, Shallow.binary_mul, Shallow.binary_le, Shallow.binary_eq, Shallow.equalValue_int, Shallow.checked_safe_iff, Shallow.checked_result, Shallow.run_lit_int, BEq.beq, instBEqBinOp, instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift, Bool.false_eq_true, Bool.true_eq_false, ite_false, ite_true, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx, Nat.reduceEqDiff, decide_true, decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false, Int.reduceLE, Int.reduceLT, Nat.reducePow, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative, Prod.mk.injEq, Except.ok.injEq, Value.bool.injEq, decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
+  all_goals (try (
+    have h_store := congrArg Prod.snd h_condition
+    have h_result := congrArg Prod.fst h_condition
+    dsimp only [Prod.fst] at h_result
+    dsimp only [Prod.snd] at h_store
+    simp only [Except.ok.injEq, Value.bool.injEq, decide_eq_true_eq] at h_result
+    subst_vars))
+  try simp (disch := (first | rfl | decide | (unfold Shallow.inBounds; decide))) only [*, Shallow.holds, Shallow.clauses_cons, Shallow.clauses_nil, Shallow.operands_nonnegative, Shallow.nonnegative, Shallow.bin, Shallow.cast, Shallow.run_builtin_one, Shallow.primitive_length, Shallow.binary_add, Shallow.binary_mul, Shallow.binary_le, Shallow.binary_eq, Shallow.equalValue_int, Shallow.checked_safe_iff, Shallow.checked_result, Shallow.run_lit_int, BEq.beq, instBEqBinOp, instBEqBinOp.beq, Shallow.run_bind, Shallow.run_pure, Shallow.run_lift, Bool.false_eq_true, Bool.true_eq_false, ite_false, ite_true, Shallow.binary_lt, Shallow.binary_sub, BinOp.ctorIdx, Nat.reduceEqDiff, decide_true, decide_false, Bool.true_and, Bool.false_and, Bool.and_true, Bool.and_false, Int.reduceLE, Int.reduceLT, Nat.reducePow, Int.reducePow, Int.reduceSub, Shallow.checked_nonnegative, Prod.mk.injEq, Except.ok.injEq, Value.bool.injEq, decide_eq_true_eq, Shallow.inBounds, IntKind.bounds] at *
+  all_goals omega"#;
+
 #[derive(Debug)]
 struct Audit {
+    proposition: String,
     axioms: Vec<String>,
     declarations: Vec<String>,
     unvalidated_functions: Vec<String>,
@@ -177,6 +219,11 @@ fn inspect(root: &Path, module: &str, specification: Option<&str>) -> Result<Aud
             .collect()
     };
     Ok(Audit {
+        proposition: json
+            .get("proposition")
+            .and_then(Json::as_str)
+            .ok_or("inspector missing proposition")?
+            .into(),
         axioms: strings("axioms")?,
         declarations: strings("declarations")?,
         unvalidated_functions: strings("unvalidated_functions")?,
@@ -209,6 +256,7 @@ fn tool_failure(a: &Attempt) -> bool {
                 "grind tactic failed",
                 "bv_decide failed",
                 "bv_decide? failed",
+                "The prover found a potentially spurious counterexample",
                 "simp made no progress",
                 "unsolved goals",
                 "no goals to be solved",
@@ -288,7 +336,9 @@ fn replay_argv(path: &str, item: &str) -> Json {
     json_strings(&["laser".into(), "test".into(), path.into(), item.into()])
 }
 fn compose(statuses: &[String], assumptions: &[String]) -> &'static str {
-    if statuses.iter().any(|s| s == "counterexample") {
+    if statuses.is_empty() {
+        "unknown"
+    } else if statuses.iter().any(|s| s == "counterexample") {
         "counterexample"
     } else if statuses.iter().any(|s| s == "unsupported") {
         "unsupported"
@@ -337,6 +387,25 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
         "building proof prelude",
     )?;
     let build_ms = build_start.elapsed().as_millis() as usize;
+    let pilot = if shallow.is_some() {
+        crate::test_support::reports(&c, None, None)
+    } else {
+        vec![]
+    };
+    let comparison_start = Instant::now();
+    let differential = (|| {
+        let text = lean_emit::emit(&c.files, c.tables.as_ref().unwrap(), &c.inputs.revision)
+            .map_err(|r| r.message)?;
+        lean::compare(&c, &text, &pilot, &root.join("PilotComparison.lean"))
+    })();
+    let differential = differential.unwrap_or_else(|error| {
+        let mut r = record("verify", &c.inputs.revision);
+        r.set("status", "invalid");
+        r.set("reason", error);
+        r
+    });
+    let agreement = lean::agreed(&differential);
+    let comparison_ms = comparison_start.elapsed().as_millis() as usize;
     let mut validation_ms = 0;
     let mut validated = false;
     if let Some(shallow) = shallow {
@@ -360,11 +429,13 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
         }
     }
     let import = if validated { "ShallowProgram" } else { "Laser" };
-    let pilot = if validated {
-        crate::test_support::reports(&c, None, None)
-    } else {
-        vec![]
-    };
+    let promotion_ready = validated && agreement;
+    if !agreement {
+        embedding_error = Some(format!(
+            "Lean-vs-Pilot comparison blocks promotion: {}",
+            differential.to_string_compact()
+        ));
+    }
     let mut results = Vec::new();
     let mut all_statuses = Vec::new();
     let mut all_assumptions = Vec::new();
@@ -391,6 +462,8 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
             r.set("specification_file", path.as_str());
         }
         r.set("template", g.statement.is_none());
+        r.set("hypotheses_witnessed", Json::Null);
+        r.set("hypotheses_witness", Json::Null);
         r.set(
             "bounds_satisfiability",
             g.bounds_check
@@ -402,7 +475,7 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
             "statement",
             g.statement.as_deref().map(Json::from).unwrap_or(Json::Null),
         );
-        let mut status = if !validated || g.reason.starts_with("E_UNSUPPORTED") {
+        let mut status = if !promotion_ready || g.reason.starts_with("E_UNSUPPORTED") {
             "unsupported"
         } else {
             "unknown"
@@ -413,7 +486,8 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
         let mut assumptions = g.assumptions.clone();
         let mut reason = embedding_error.as_deref().unwrap_or(&g.reason).to_string();
         let failure = pilot.iter().find(|p| {
-            g.kind == "test-case"
+            promotion_ready
+                && g.kind == "test-case"
                 && p.name == g.item
                 && matches!(p.status.as_str(), "failed" | "trap")
         });
@@ -432,9 +506,10 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
                 reason = "The original source test fails reproducibly under Pilot; no model-only counterexample is promoted.".into();
             }
         }
-        if validated && g.statement.is_some() && status == "unknown" {
+        if promotion_ready && g.statement.is_some() && status == "unknown" {
             let specification = format!("Specification{i:03}");
             let proof_import = if let Some(prelude) = &g.prelude {
+                goals::validate_sidecar(prelude, &root)?;
                 let spec_file = root.join(format!("{specification}.lean"));
                 write(&spec_file, prelude)?;
                 let a = run(
@@ -450,6 +525,17 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
                 if !a.ok {
                     status = "unsupported";
                     reason = "tool-failure compiling sidecar specification".into();
+                } else {
+                    let proposition = lean::process(
+                        Command::new(lean::lake())
+                            .args(["env", "lean", "--run", "InspectGoal.lean", &specification])
+                            .current_dir(lean::project())
+                            .env("LEAN_PATH", &root),
+                        "elaborated sidecar proposition",
+                    )?;
+                    let proposition = Json::parse(proposition.trim())
+                        .map_err(|e| format!("goal inspector: {e}"))?;
+                    r.set("statement", proposition);
                 }
                 specification.as_str()
             } else {
@@ -460,10 +546,7 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
                     "grind",
                     "grind [_root_.«goal», Shallow.binary_add, Shallow.binary_sub, Shallow.binary_mul, Shallow.checked_safe_iff, Shallow.inBounds, IntKind.bounds]",
                 ),
-                (
-                    "omega",
-                    "simp only [_root_.«goal»]; intros; simp only [Shallow.binary_add, Shallow.binary_sub, Shallow.binary_mul, Shallow.checked_safe_iff, Shallow.inBounds, IntKind.bounds]; omega",
-                ),
+                ("omega", OMEGA_TACTIC),
                 ("bv_decide", "unfold _root_.«goal»; intros; bv_decide?"),
                 (
                     "simp-prelude",
@@ -565,6 +648,8 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
                     );
                     break;
                 }
+                r.set("statement", audit.proposition.as_str());
+                let elaborated_statement = audit.proposition.clone();
                 let Audit {
                     axioms: xs,
                     declarations,
@@ -589,11 +674,26 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
                     assumptions.push(format!("Lean code generator/native LRAT checker: {axiom}"));
                 }
                 assumptions.push("trusted Rust parser/resolver/checker".into());
-                assumptions.push(format!(
-                    "operand-bounds({}:{}); unproved source-range premises, including host lengths",
-                    g.span.file.0, g.span.start
-                ));
+                if g.bounds_check.is_some() {
+                    assumptions.push(format!(
+                        "operand-bounds({}:{}); unproved source-range premises, including host lengths",
+                        g.span.file.0, g.span.start
+                    ));
+                }
                 assumptions.push("shallow-adequacy(nonliteral constructs); per-test native_decide corpus validation only".into());
+                assumptions.push(AGREEMENT_SCOPE.into());
+                let (witnessed, witness, checks) =
+                    witness::check(&root, &name, g, proof_import, &elaborated_statement)?;
+                attempts.extend(checks);
+                r.set("hypotheses_witnessed", witnessed);
+                r.set(
+                    "hypotheses_witness",
+                    witness.as_deref().map(Json::from).unwrap_or(Json::Null),
+                );
+                if !witnessed {
+                    reason = "A proof candidate was checked, but no concrete store witnessing all its hypotheses was certified; obligation remains unknown.".into();
+                    break;
+                }
                 status = "proved-under";
                 step = label.into();
                 // Keep a sorry-free corpus artifact; the editable template survives.
@@ -640,7 +740,7 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
     let mut summary = record("proof-profile", &c.inputs.revision);
     summary.set(
         "status",
-        if validated {
+        if promotion_ready {
             compose(&all_statuses, &all_assumptions)
         } else {
             "unsupported"
@@ -663,6 +763,13 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
     summary.set("items", Json::Array(items));
     summary.set("assumptions", json_strings(&all_assumptions));
     summary.set("shallow_validated", validated);
+    summary.set("pilot_agreement", agreement);
+    summary.set("pilot_comparison", differential);
+    summary.set("comparison_scope", AGREEMENT_SCOPE);
+    summary.set("comparison_ms", comparison_ms);
+    if let Some(error) = &embedding_error {
+        summary.set("reason", error.as_str());
+    }
     summary.set("prelude_build_ms", build_ms);
     summary.set("validation_ms", validation_ms);
     let mut proved_times = results
@@ -705,7 +812,7 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
     write(&root.join("evidence.jsonl"), &(evidence.join("\n") + "\n"))?;
     out.emit(summary);
     Ok(
-        if !validated || all_statuses.iter().any(|s| s == "unsupported") {
+        if !promotion_ready || all_statuses.iter().any(|s| s == "unsupported") {
             2
         } else if compose(&all_statuses, &all_assumptions) == "proved" {
             0
@@ -718,6 +825,68 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn unequal_package_comparison_blocks_every_obligation() {
+        let path = lean::project().join("corpus/finite_frame_budget.lsr");
+        let mut bytes = Vec::new();
+        assert_eq!(
+            execute(path.to_str().unwrap(), &mut Output::new(&mut bytes, false)).unwrap(),
+            2
+        );
+        let records = String::from_utf8(bytes)
+            .unwrap()
+            .lines()
+            .map(|s| Json::parse(s).unwrap())
+            .collect::<Vec<_>>();
+        let summary = records.last().unwrap();
+        assert_eq!(
+            summary.get("status").and_then(Json::as_str),
+            Some("unsupported")
+        );
+        assert_eq!(
+            summary
+                .get("pilot_comparison")
+                .unwrap()
+                .get("test")
+                .and_then(Json::as_str),
+            Some("finite recursion exceeds model frame budget")
+        );
+        assert_eq!(summary.get("proved-under").and_then(Json::as_i64), Some(0));
+        assert_eq!(summary.get("proved").and_then(Json::as_i64), Some(0));
+        for r in &records {
+            assert_eq!(r.get("status").and_then(Json::as_str), Some("unsupported"));
+        }
+    }
+    #[test]
+    fn justified_key_encoder_subtraction_has_a_kernel_checked_proof_and_witness() {
+        let c = lean::load(
+            lean::project()
+                .join("../examples/key_encoder")
+                .to_str()
+                .unwrap(),
+        )
+        .unwrap();
+        let gs = goals::collect(&c);
+        let g = gs
+            .iter()
+            .find(|g| {
+                g.item == "encode"
+                    && g.kind == "trap-site"
+                    && c.inputs.sources.get(g.span.file).slice(g.span) == "(7 - i)"
+            })
+            .unwrap();
+        assert!(g.bounds_check.is_none());
+        let root = fresh().unwrap();
+        let file = root.join("KeySubtraction.lean");
+        write(&file, &proof_module(g, "Laser", OMEGA_TACTIC)).unwrap();
+        let proof = run(&root, &file, &[], &root.join("key.log")).unwrap();
+        assert!(proof.ok, "{}", proof.log);
+        assert!(
+            witness::check(&root, "KeySubtraction", g, "Laser", "")
+                .unwrap()
+                .0
+        );
+    }
     // Exercise the inspector independently of the parser: a missed command
     // must still fail kernel replay, and proof auxiliaries cannot hide specs.
     #[test]
@@ -740,14 +909,19 @@ mod tests {
         let compile = |name: &str, source: &str| {
             let file = root.join(format!("{name}.lean"));
             write(&file, source).unwrap();
-            let a = run(
-                &root,
-                &file,
-                &[OsStr::new("-o"), file.with_extension("olean").as_os_str()],
-                &root.join(format!("{name}.log")),
+            // These are compiler/inspector controls, not budgeted proof search.
+            // Machine contention must not turn an honest fixture into a failure.
+            let log = lean::process(
+                Command::new(lean::lake())
+                    .args(["env", "lean", "-o"])
+                    .arg(file.with_extension("olean"))
+                    .arg(&file)
+                    .current_dir(lean::project())
+                    .env("LEAN_PATH", &root),
+                name,
             )
             .unwrap();
-            assert!(a.ok, "{name}: {}", a.log);
+            write(&root.join(format!("{name}.log")), &log).unwrap();
         };
         // Supply the reviewer's elaborator APIs in the trusted baseline so
         // the exact forgery can elaborate before independent kernel replay.
@@ -767,6 +941,7 @@ mod tests {
         );
         let audit = inspect(&root, "Honest", Some("Specification")).unwrap();
         assert!(audit.declarations.iter().any(|n| n == "obligation.spec"));
+        assert_eq!(audit.proposition, "obligation.spec");
         assert!(audit.unvalidated_functions.is_empty());
         let forged = format!(
             "{}\ntheorem obligation : _root_.«goal» := by grind\n",
@@ -816,19 +991,19 @@ mod tests {
         );
         let candidate = root.join("Certificate.lean");
         write(&candidate, "import WarningSpecification\ntheorem obligation : goal := by\n  unfold goal; intros; bv_decide?\n").unwrap();
-        let a = run(
-            &root,
-            &candidate,
-            &[
-                OsStr::new("-o"),
-                candidate.with_extension("olean").as_os_str(),
-            ],
-            &root.join("sat.log"),
+        let log = lean::process(
+            Command::new(lean::lake())
+                .args(["env", "lean", "-o"])
+                .arg(candidate.with_extension("olean"))
+                .arg(&candidate)
+                .current_dir(lean::project())
+                .env("LEAN_PATH", &root),
+            "certificate fixture",
         )
         .unwrap();
-        assert!(a.ok, "{}", a.log);
+        write(&root.join("sat.log"), &log).unwrap();
         let certificates = certificate_files(&root, &candidate).unwrap();
-        assert_eq!(certificates.len(), 1, "{}", a.log);
+        assert_eq!(certificates.len(), 1, "{log}");
         let tactic = format!(
             "unfold goal; intros; bv_check {}",
             lean_emit::string(certificates[0].to_str().unwrap())
@@ -879,6 +1054,23 @@ mod tests {
             "unsupported"
         );
         assert_eq!(compose(&["proved".into()], &[]), "proved");
+        assert_eq!(compose(&[], &[]), "unknown");
+    }
+    #[test]
+    #[cfg(unix)]
+    fn scratch_directories_are_fresh_and_private() {
+        use std::os::unix::fs::PermissionsExt;
+        let a = fresh().unwrap();
+        let b = fresh().unwrap();
+        assert_ne!(a, b);
+        assert_eq!(
+            fs::metadata(&a).unwrap().permissions().mode() & 0o777,
+            0o700
+        );
+        assert_eq!(
+            fs::metadata(&b).unwrap().permissions().mode() & 0o777,
+            0o700
+        );
     }
     #[test]
     fn only_replayed_certificates_may_trust_native_checking() {

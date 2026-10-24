@@ -28,6 +28,7 @@ structure Store where
   resourceTrace : List (String × Nat) := []
   /-- Assertion evidence describes the instant of failure, before cleanup. -/
   assertionResources : Option (Array Resource) := .none
+  measures : List (Nat × Int) := []
   olds : List (Nat × Value) := []
   cells : Array Value := #[]
   env : List (Nat × Place) := []
@@ -85,6 +86,9 @@ def atIndices : Value → List Nat → Except Outcome Value
   | .list xs, i :: rest | .tuple xs, i :: rest => do
     let v ← (xs[i]?).toExcept (.trap .indexOutOfRange)
     atIndices v rest
+  | .bytes bs, i :: rest => do
+    let v ← (bs[i]?).toExcept (.trap .indexOutOfRange)
+    atIndices (.int .u8 v) rest
   | .record _ fs, i :: rest => do
     let (_, v) ← (fs[i]?).toExcept (.trap .indexOutOfRange)
     atIndices v rest
@@ -108,6 +112,13 @@ private def contents (p : Place) : EvalM Value := do
   let cell := if p.resource then (s.resources[p.root]?).map (·.fields) else s.cells[p.root]?
   let v ← liftResult (cell.toExcept (.invalid "missing cell"))
   liftResult (atIndices v p.indices)
+
+-- Pilot inspects the parent place before and after evaluating an index,
+-- without reserving/reading the whole collection or snapshotting its value.
+-- @ref LLP 0001.002#15-determinism — an outer index cannot repair an invalid parent before it is resolved
+def checkIndexBase (p : Place) : EvalM Unit := do
+  let _ ← contents p
+  return ()
 
 def readPlace (p : Place) : EvalM Value := do
   checkRead p
@@ -188,4 +199,18 @@ def withScope (action : EvalM α) : EvalM α := do
   catch e =>
     modify fun s => { s with env := env, cells := s.cells.extract 0 size }
     throw e
+end Laser
+
+namespace Laser
+-- @ref LLP 0007#specification-surface--2026-10-23 — P60 jump exits preserve before routing
+ def iterationExit : Except Outcome Value → Bool
+  | .ok _ | .error (.breakE _) | .error .continueE
+  | .error (.breakTo _ _) | .error (.continueTo _) => true
+  | _ => false
+ def routeLoop (label : Option String) : Except Outcome Value → EvalM (Option Value)
+  | .ok _ | .error .continueE => pure .none
+  | .error (.breakE v) => pure (.some v)
+  | .error (.continueTo target) => if label == (_root_.Option.some target) then pure .none else throw (Outcome.continueTo target)
+  | .error (.breakTo target v) => if label == (_root_.Option.some target) then pure (.some v) else throw (Outcome.breakTo target v)
+  | .error e => throw e
 end Laser

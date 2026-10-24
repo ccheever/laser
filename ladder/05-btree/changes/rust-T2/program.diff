@@ -1,0 +1,64 @@
+diff -ruN -x target /private/tmp/claude-501/-Users-ccheever-projects-laser/30e65b19-6c0c-42cf-a644-73c9a709a727/scratchpad/rung05/t2-rust/kvstore/src/btree.rs /private/tmp/claude-501/-Users-ccheever-projects-laser/30e65b19-6c0c-42cf-a644-73c9a709a727/scratchpad/rung05/ct-rust-T2/kvstore/src/btree.rs
+--- /private/tmp/claude-501/-Users-ccheever-projects-laser/30e65b19-6c0c-42cf-a644-73c9a709a727/scratchpad/rung05/t2-rust/kvstore/src/btree.rs	2026-10-24 04:16:18
++++ /private/tmp/claude-501/-Users-ccheever-projects-laser/30e65b19-6c0c-42cf-a644-73c9a709a727/scratchpad/rung05/ct-rust-T2/kvstore/src/btree.rs	2026-10-24 04:25:39
+@@ -337,6 +337,7 @@
+         c.vals[0] = xn.vals[i - 1];
+         if !c.leaf {
+             c.kids.copy_within(0..cn + 1, 1);
++            c.kids[0] = l.kids[ln];
+         }
+         xn.keys[i - 1] = l.keys[ln - 1];
+         xn.vals[i - 1] = l.vals[ln - 1];
+@@ -492,5 +493,39 @@
+             let chi = if i == n { hi } else { Some(node.keys[i]) };
+             self.check_node(node.kids[i] as usize, false, clo, chi, depth + 1, leaf_depth, keys, nodes)
+         })
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use std::collections::BTreeMap;
++
++    /// Regression for changes/bug/t2-failing.ops: a case-3a rotation from the
++    /// left sibling of an internal node dropped the sibling's last child, so
++    /// a whole subtree (holding key 552) vanished.
++    #[test]
++    fn rotate_right_moves_child_of_internal_node() {
++        let script = include_str!("../../changes/bug/t2-failing.ops");
++        let mut tree = Tree::new();
++        let mut model = BTreeMap::new();
++        for line in script.lines() {
++            let f: Vec<&str> = line.split(' ').collect();
++            let k: u64 = match f.get(1).and_then(|s| s.parse().ok()) {
++                Some(k) => k,
++                None => continue,
++            };
++            match f[0] {
++                "put" => {
++                    assert_eq!(tree.put(k, line.as_bytes()), model.insert(k, line).is_none());
++                }
++                "del" => assert_eq!(tree.remove(k), model.remove(&k).is_some()),
++                _ => continue,
++            }
++            assert!(tree.check(), "check failed after {line:?}");
++            for (&mk, mv) in &model {
++                assert_eq!(tree.get(mk), Some(mv.as_bytes()), "lost {mk} after {line:?}");
++            }
++        }
+     }
+ }
+diff -ruN -x target /private/tmp/claude-501/-Users-ccheever-projects-laser/30e65b19-6c0c-42cf-a644-73c9a709a727/scratchpad/rung05/t2-rust/kvstore/tests/fixtures.rs /private/tmp/claude-501/-Users-ccheever-projects-laser/30e65b19-6c0c-42cf-a644-73c9a709a727/scratchpad/rung05/ct-rust-T2/kvstore/tests/fixtures.rs
+--- /private/tmp/claude-501/-Users-ccheever-projects-laser/30e65b19-6c0c-42cf-a644-73c9a709a727/scratchpad/rung05/t2-rust/kvstore/tests/fixtures.rs	2026-10-24 03:48:24
++++ /private/tmp/claude-501/-Users-ccheever-projects-laser/30e65b19-6c0c-42cf-a644-73c9a709a727/scratchpad/rung05/ct-rust-T2/kvstore/tests/fixtures.rs	2026-10-24 04:23:51
+@@ -45,3 +45,9 @@
+     }
+     assert!(run(&bench) == fs::read(root().join("bench/golden.out")).unwrap(), "benchmark output differs");
+ }
++
++#[test]
++fn t2_bug_report_script() {
++    let script = root().join("changes/bug/t2-failing.ops");
++    assert!(run(&script) == fs::read(script.with_extension("out")).unwrap(), "t2-failing.ops output differs");
++}

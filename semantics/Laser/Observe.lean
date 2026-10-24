@@ -12,6 +12,7 @@ def verdict (p : Program) (t : Test) (revision : String) : Json := Id.run do
   let (status, code, values) := match outcome with
     | .ok (.variant "Result" 1 _ _) | .error (.ret (.variant "Result" 1 _ _)) => ("failed", Json.null, [])
     | .ok _ | .error (.ret _) => ("passed", Json.null, [])
+    | .error (.checkedFailure t vs) => ("trap", toJson t.code, valuesJson isOpen vs)
     | .error (.failed vs) => ("failed", toJson "E_ASSERT_FAILED", valuesJson isOpen vs)
     | .error (.trap t) => ("trap", toJson t.code, [])
     | .error (.unknown why) => ("unknown", toJson why, [])

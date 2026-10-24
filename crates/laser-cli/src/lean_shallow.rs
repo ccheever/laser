@@ -3,6 +3,35 @@
 use super::*;
 
 impl Emitter<'_> {
+    pub(super) fn shallow_observation(&mut self, e: &Expr) -> Result<String> {
+        Ok(match &e.kind {
+            ExprKind::Binary { op: o, lhs, rhs } if !matches!(o, BinOp::And | BinOp::Or) => {
+                format!(
+                    "(Shallow.operands .{} {} {})",
+                    op(*o),
+                    self.expr(lhs)?,
+                    self.expr(rhs)?
+                )
+            }
+            _ => format!("(Shallow.predicate {})", self.expr(e)?),
+        })
+    }
+    fn shallow_invariants(&mut self, spec: &LoopSpec) -> Result<String> {
+        Ok(list(
+            spec.invariants
+                .iter()
+                .map(|e| self.shallow_observation(e))
+                .collect::<Result<Vec<_>>>()?,
+        ))
+    }
+    fn shallow_measure(&mut self, spec: &LoopSpec) -> Result<String> {
+        Ok(spec
+            .decreases
+            .as_ref()
+            .map(|e| self.shallow_observation(e).map(|s| format!("(some {s})")))
+            .transpose()?
+            .unwrap_or_else(|| "none".into()))
+    }
     fn shallow_place(&mut self, e: &Expr) -> Result<String> {
         self.place(e)?;
         Ok(match &e.kind {
@@ -129,7 +158,7 @@ impl Emitter<'_> {
     pub(super) fn shallow_block(&mut self, b: &Block) -> Result<String> {
         Ok(format!("(withScope {})", self.shallow_open_block(b)?))
     }
-    fn shallow_open_block(&mut self, b: &Block) -> Result<String> {
+    pub(super) fn shallow_open_block(&mut self, b: &Block) -> Result<String> {
         let mut xs = Vec::new();
         for s in &b.stmts {
             xs.push(match &s.kind {
@@ -203,6 +232,18 @@ impl Emitter<'_> {
                     .collect::<Result<Vec<_>>>()?;
                 format!("(Shallow.aggregate .{make} {})", list(xs))
             }
+            ExprKind::Call { .. }
+                if self
+                    .tables
+                    .contracts
+                    .values()
+                    .any(|c| c.olds.contains(&e.id)) =>
+            {
+                format!(
+                    "(do liftResult (((← get).olds.find? (·.1 == {})).map (·.2) |>.toExcept (.invalid \"missing old snapshot\")))",
+                    e.id.0
+                )
+            }
             ExprKind::Call { callee, args } => {
                 let d = self
                     .def(callee.id, callee.span)
@@ -226,18 +267,18 @@ impl Emitter<'_> {
                 self.shallow_apply(m.fn_def, &args, e.span)?
             }
             ExprKind::Index { base, index } => {
-                format!("(Shallow.index {} {})", self.expr(base)?, self.expr(index)?)
+                format!(
+                    "(Shallow.index {} {})",
+                    self.shallow_arg(base)?,
+                    self.expr(index)?
+                )
             }
             ExprKind::Field { base, name } => {
-                if self.place(base).is_ok() {
-                    format!("(do readPlace (← {}))", self.shallow_place(e)?)
-                } else {
-                    format!(
-                        "(Shallow.field {} {})",
-                        self.expr(base)?,
-                        string(&name.name)
-                    )
-                }
+                format!(
+                    "(Shallow.field {} {})",
+                    self.shallow_arg(base)?,
+                    string(&name.name)
+                )
             }
             ExprKind::Record { fields, .. } => {
                 let Ty::Adt { def, .. } = ty else {
@@ -336,12 +377,11 @@ impl Emitter<'_> {
                 format!("(Shallow.matchValue {x} {})", list(arms))
             }
             ExprKind::For {
-                label: None,
+                label,
                 pat,
                 iter,
                 body,
-                // Non-empty clauses are refused in Emitter::expr before dispatch.
-                spec: _,
+                spec,
             } => {
                 let iter = match self.byte_view_receiver(iter) {
                     Some((base, kind)) => format!(
@@ -352,24 +392,31 @@ impl Emitter<'_> {
                     None => self.shallow_arg(iter)?,
                 };
                 format!(
-                    "(Shallow.forLoop fuel {} {} {})",
+                    "(Shallow.forChecked fuel {} {} {} {} {} {})",
+                    label_term(label),
+                    self.shallow_invariants(spec)?,
+                    self.shallow_measure(spec)?,
                     self.pattern(pat)?,
                     iter,
                     self.block(body)?
                 )
             }
             ExprKind::While {
-                label: None,
+                label,
                 cond,
                 body,
-                spec: _,
+                spec,
             } => format!(
-                "(Shallow.whileLoop fuel {} {})",
+                "(Shallow.whileChecked fuel {} {} {} {} {})",
+                label_term(label),
+                self.shallow_invariants(spec)?,
+                self.shallow_measure(spec)?,
                 self.expr(cond)?,
                 self.block(body)?
             ),
-            ExprKind::Loop { label: None, body } => format!(
-                "(Shallow.whileLoop fuel (pure (.bool true)) {})",
+            ExprKind::Loop { label, body } => format!(
+                "(Shallow.whileChecked fuel {} [] none (pure (.bool true)) {})",
+                label_term(label),
                 self.block(body)?
             ),
             ExprKind::Return(x)
@@ -384,7 +431,22 @@ impl Emitter<'_> {
                     .transpose()?
                     .unwrap_or_else(|| "(pure .unit)".into())
             ),
-            ExprKind::Continue { label: None } => "(throw .continueE)".into(),
+            ExprKind::Break {
+                label: Some(l),
+                value,
+            } => format!(
+                "(do throw (.breakTo {} (← {})))",
+                string(&l.name),
+                value
+                    .as_ref()
+                    .map(|e| self.expr(e))
+                    .transpose()?
+                    .unwrap_or_else(|| "(pure .unit)".into())
+            ),
+            ExprKind::Continue { label } => label
+                .as_ref()
+                .map(|l| format!("(throw (.continueTo {}))", string(&l.name)))
+                .unwrap_or_else(|| "(throw .continueE)".into()),
             ExprKind::Try(x) => format!("(Shallow.tryValue {})", self.expr(x)?),
             _ => return refuse(e.span, "expression outside shallow profile"),
         })

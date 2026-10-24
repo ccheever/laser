@@ -1,0 +1,15 @@
+//! mode: test
+//! expect: ok
+//! note: LLP 0001.002 sections 4.1 and 6: i53 needs 53 magnitude bits and a sign; count 53 is valid in both directions, and the result is range-checked.
+
+#[id("5c0000000d01")]
+test "i53 shifts at signed width boundary" {
+  let zero: i53 = 0
+  let low: i53 = -9007199254740991
+  let high: i53 = 9007199254740991
+  assert zero << 53 == 0
+  assert zero >> 53 == 0
+  assert high >> 53 == 0
+  assert low >> 53 == -1
+  assert 1 << 52 == 4503599627370496
+}

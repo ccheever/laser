@@ -1,0 +1,391 @@
+diff -ruN /private/tmp/claude-501/-Users-ccheever-projects-laser/30e65b19-6c0c-42cf-a644-73c9a709a727/scratchpad/rung05/author-laser/kvstore/btree.lsr /private/tmp/claude-501/-Users-ccheever-projects-laser/30e65b19-6c0c-42cf-a644-73c9a709a727/scratchpad/rung05/ct-laser-T3/kvstore/btree.lsr
+--- /private/tmp/claude-501/-Users-ccheever-projects-laser/30e65b19-6c0c-42cf-a644-73c9a709a727/scratchpad/rung05/author-laser/kvstore/btree.lsr	2026-10-24 04:00:58
++++ /private/tmp/claude-501/-Users-ccheever-projects-laser/30e65b19-6c0c-42cf-a644-73c9a709a727/scratchpad/rung05/ct-laser-T3/kvstore/btree.lsr	2026-10-24 04:08:45
+@@ -19,6 +19,7 @@
+   noff: List<size>,
+   nlen: List<u8>,
+   tlen: List<u16>,
++  xlen: List<u8>,
+   qtys: List<i64>,
+   rfree: List<size>,
+   dead: size,
+@@ -26,7 +27,7 @@
+ }
+ 
+ fn new_store() -> Store {
+-  let mut st = Store {nd: [], kids: [], vals: [], nfree: [], root: 0, height: 1, nodes: 0, arena: [], noff: [], nlen: [], tlen: [], qtys: [], rfree: [], dead: 0, count: 0}
++  let mut st = Store {nd: [], kids: [], vals: [], nfree: [], root: 0, height: 1, nodes: 0, arena: [], noff: [], nlen: [], tlen: [], xlen: [], qtys: [], rfree: [], dead: 0, count: 0}
+   st.root = alloc_node(st, true)
+   st
+ }
+@@ -111,12 +112,14 @@
+   st.noff.push(0)
+   st.nlen.push(0)
+   st.tlen.push(0)
++  st.xlen.push(0)
+   st.qtys.push(0)
+   r
+ }
+ 
+ // Record r's name is arena[noff[r] ..][.. nlen[r]], its joined tags the
+-// tlen[r] bytes right after it (none when tlen[r] is 0).
++// tlen[r] bytes right after it (none when tlen[r] is 0), and its note the
++// xlen[r] bytes after those (none when xlen[r] is 0).
+ fn name_len(st: Store, r: size) -> size {
+   st.nlen[r] as size
+ }
+@@ -129,11 +132,25 @@
+   st.tlen[r] as size
+ }
+ 
++fn note_off(st: Store, r: size) -> size {
++  tags_off(st, r) + st.tlen[r] as size
++}
++
++fn note_len(st: Store, r: size) -> size {
++  st.xlen[r] as size
++}
++
++// All of record r's arena bytes: name, tags and note.
++fn rec_len(st: Store, r: size) -> size {
++  name_len(st, r) + tags_len(st, r) + note_len(st, r)
++}
++
+ fn free_rec(inout st: Store, r: size) {
+   st.count -= 1
+-  st.dead += name_len(st, r) + tags_len(st, r)
++  st.dead += rec_len(st, r)
+   st.nlen[r] = 0
+   st.tlen[r] = 0
++  st.xlen[r] = 0
+   st.rfree.push(r)
+ }
+ 
+@@ -156,7 +173,7 @@
+     if st.nlen[r] > 0 {
+       let off = fresh.len()
+       let mut i = st.noff[r]
+-      let end = i + name_len(st, r) + tags_len(st, r)
++      let end = i + rec_len(st, r)
+       while i < end {
+         fresh.push(st.arena[i])
+         i += 1
+@@ -170,11 +187,12 @@
+ }
+ 
+ // Stores record r's value: the name is src[na..nb], the joined tags
+-// src[ta..tb] (empty for none).
+-fn set_rec(inout st: Store, r: size, src: []u8, na: size, nb: size, qty: i64, ta: size, tb: size) {
+-  st.dead += name_len(st, r) + tags_len(st, r)
++// src[ta..tb] and the note src[xa..xb] (each empty for none).
++fn set_rec(inout st: Store, r: size, src: []u8, na: size, nb: size, qty: i64, ta: size, tb: size, xa: size, xb: size) {
++  st.dead += rec_len(st, r)
+   st.nlen[r] = 0
+   st.tlen[r] = 0
++  st.xlen[r] = 0
+   if st.dead > 65536 && st.dead * 2 > st.arena.len() {
+     compact(st)
+   }
+@@ -182,6 +200,8 @@
+   st.nlen[r] = u8.try_from(nb - na).unwrap()
+   let _ = append_arena(st, src, ta, tb)
+   st.tlen[r] = u16.try_from(tb - ta).unwrap()
++  let _ = append_arena(st, src, xa, xb)
++  st.xlen[r] = u8.try_from(xb - xa).unwrap()
+   st.qtys[r] = qty
+ }
+ 
+diff -ruN /private/tmp/claude-501/-Users-ccheever-projects-laser/30e65b19-6c0c-42cf-a644-73c9a709a727/scratchpad/rung05/author-laser/kvstore/format.lsr /private/tmp/claude-501/-Users-ccheever-projects-laser/30e65b19-6c0c-42cf-a644-73c9a709a727/scratchpad/rung05/ct-laser-T3/kvstore/format.lsr
+--- /private/tmp/claude-501/-Users-ccheever-projects-laser/30e65b19-6c0c-42cf-a644-73c9a709a727/scratchpad/rung05/author-laser/kvstore/format.lsr	2026-10-24 04:00:58
++++ /private/tmp/claude-501/-Users-ccheever-projects-laser/30e65b19-6c0c-42cf-a644-73c9a709a727/scratchpad/rung05/ct-laser-T3/kvstore/format.lsr	2026-10-24 04:09:08
+@@ -52,6 +52,10 @@
+   } else {
+     push_arena(out, st, tags_off(st, r), tags_len(st, r))
+   }
++  if note_len(st, r) > 0 {
++    push_str(out, " note=")
++    push_arena(out, st, note_off(st, r), note_len(st, r))
++  }
+   out.push(10)
+ }
+ 
+@@ -119,6 +123,25 @@
+         return false
+       }
+       start = i + 1
++    }
++    i += 1
++  }
++  true
++}
++
++fn is_note_byte(c: u8) -> bool {
++  c >= 33 && c <= 126
++}
++
++// A note's text: 1 to 200 printable ASCII bytes other than space.
++fn valid_note(v: []u8, a: size, b: size) -> bool {
++  if b <= a || b - a > 200 {
++    return false
++  }
++  let mut i = a
++  while i < b {
++    if !is_note_byte(v[i]) {
++      return false
+     }
+     i += 1
+   }
+diff -ruN /private/tmp/claude-501/-Users-ccheever-projects-laser/30e65b19-6c0c-42cf-a644-73c9a709a727/scratchpad/rung05/author-laser/kvstore/image.lsr /private/tmp/claude-501/-Users-ccheever-projects-laser/30e65b19-6c0c-42cf-a644-73c9a709a727/scratchpad/rung05/ct-laser-T3/kvstore/image.lsr
+--- /private/tmp/claude-501/-Users-ccheever-projects-laser/30e65b19-6c0c-42cf-a644-73c9a709a727/scratchpad/rung05/author-laser/kvstore/image.lsr	2026-10-24 04:00:58
++++ /private/tmp/claude-501/-Users-ccheever-projects-laser/30e65b19-6c0c-42cf-a644-73c9a709a727/scratchpad/rung05/ct-laser-T3/kvstore/image.lsr	2026-10-24 04:09:08
+@@ -1,6 +1,9 @@
+ #[profile(systems)]
+ 
+-// The LKV1 image: magic, version 1, u32 count, then records in key order.
++// The LKV1 image: magic, a version byte, u32 count, then records in key
++// order. `save` writes version 2, whose records end in a note flag (0, or 1
++// then a 16-bit length and the note); `load` also reads version 1, whose
++// records have no note byte.
+ 
+ fn push_le(inout img: List<u8>, n: u64, width: size) {
+   let mut x = n
+@@ -51,6 +54,12 @@
+     }
+     i += 1
+   }
++  if note_len(st, r) == 0 {
++    img.push(0)
++  } else {
++    img.push(1)
++    push_arena16(img, st, note_off(st, r), note_len(st, r))
++  }
+ }
+ 
+ fn push_image_node(inout img: List<u8>, st: Store, x: size) {
+@@ -70,7 +79,7 @@
+ }
+ 
+ fn image(st: Store) -> List<u8> {
+-  let mut img: List<u8> = [76, 75, 86, 49, 1]
++  let mut img: List<u8> = [76, 75, 86, 49, 2]
+   push_le(img, st.count as u64, 4)
+   push_image_node(img, st, st.root)
+   img
+@@ -131,6 +140,42 @@
+   true
+ }
+ 
++// Reads a note flag at pos and, when it is 1, a 16-bit length and that many
++// note bytes (1 to 200), appending them to buf.
++fn read_note(img: List<u8>, inout pos: size, inout buf: List<u8>) -> bool {
++  if img.len() - pos < 1 {
++    return false
++  }
++  let flag = img[pos]
++  pos += 1
++  if flag == 0 {
++    return true
++  }
++  if flag != 1 || img.len() - pos < 2 {
++    return false
++  }
++  let len = read_le(img, pos, 2)
++  pos += 2
++  if len == 0 || len > 200 {
++    return false
++  }
++  let n = size.try_from(len).unwrap()
++  if img.len() - pos < n {
++    return false
++  }
++  let mut i: size = 0
++  while i < n {
++    let c = img[pos + i]
++    if !is_note_byte(c) {
++      return false
++    }
++    buf.push(c)
++    i += 1
++  }
++  pos += n
++  true
++}
++
+ // Decodes and validates a hex image field; on success replaces the store.
+ fn load_image(inout st: Store, v: []u8, a: size, b: size) -> Option<size> {
+   if (b - a) % 2 != 0 {
+@@ -150,18 +195,21 @@
+     img.push(hi * 16 + lo)
+     i += 2
+   }
+-  if img.len() < 9 || img[0] != 76 || img[1] != 75 || img[2] != 86 || img[3] != 49 || img[4] != 1 {
++  if img.len() < 9 || img[0] != 76 || img[1] != 75 || img[2] != 86 || img[3] != 49 || (img[4] != 1 && img[4] != 2) {
+     return None
+   }
++  let has_notes = img[4] == 2
+   let count = read_le(img, 5, 4)
+   let mut pos: size = 9
+   let mut keys: List<u64> = []
+   let mut qtys: List<i64> = []
+   // Record j's name is text[name_at[j] .. tags_at[j]], its joined tags
+-  // text[tags_at[j] .. name_at[j + 1]] (or the end of text).
++  // text[tags_at[j] .. note_at[j]], its note text[note_at[j] .. name_at[j + 1]]
++  // (or the end of text).
+   let mut text: List<u8> = []
+   let mut name_at: List<size> = []
+   let mut tags_at: List<size> = []
++  let mut note_at: List<size> = []
+   let mut r: u64 = 0
+   while r < count {
+     if img.len() - pos < 8 {
+@@ -202,6 +250,10 @@
+       }
+       t += 1
+     }
++    note_at.push(text.len())
++    if has_notes && !read_note(img, pos, text) {
++      return None
++    }
+     keys.push(k)
+     qtys.push(q)
+     r += 1
+@@ -213,13 +265,13 @@
+   let n = keys.len()
+   let mut j: size = 0
+   while j < n {
+-    let tags_end = if j + 1 < n {
++    let note_end = if j + 1 < n {
+       name_at[j + 1]
+     } else {
+       text.len()
+     }
+     let slot = alloc_rec(st)
+-    set_rec(st, slot, text, name_at[j], tags_at[j], qtys[j], tags_at[j], tags_end)
++    set_rec(st, slot, text, name_at[j], tags_at[j], qtys[j], tags_at[j], note_at[j], note_at[j], note_end)
+     insert(st, keys[j], slot)
+     j += 1
+   }
+diff -ruN /private/tmp/claude-501/-Users-ccheever-projects-laser/30e65b19-6c0c-42cf-a644-73c9a709a727/scratchpad/rung05/author-laser/kvstore/main.lsr /private/tmp/claude-501/-Users-ccheever-projects-laser/30e65b19-6c0c-42cf-a644-73c9a709a727/scratchpad/rung05/ct-laser-T3/kvstore/main.lsr
+--- /private/tmp/claude-501/-Users-ccheever-projects-laser/30e65b19-6c0c-42cf-a644-73c9a709a727/scratchpad/rung05/author-laser/kvstore/main.lsr	2026-10-24 04:01:43
++++ /private/tmp/claude-501/-Users-ccheever-projects-laser/30e65b19-6c0c-42cf-a644-73c9a709a727/scratchpad/rung05/ct-laser-T3/kvstore/main.lsr	2026-10-24 04:09:08
+@@ -111,7 +111,7 @@
+     }
+     return
+   }
+-  if field_is(v, c0, c1, "put") && nf == 5 {
++  if field_is(v, c0, c1, "put") && (nf == 5 || nf == 6) {
+     let k = match parse_u64(v, sc.starts[1], sc.ends[1]) {
+       Some(k) => k,
+       None => {
+@@ -134,6 +134,19 @@
+       push_error(out, line)
+       return
+     }
++    // The note is the text after `note=` in a sixth field, else empty.
++    let mut xa = sc.ends[4]
++    let mut xb = xa
++    if nf == 6 {
++      let fa = sc.starts[5]
++      let fb = sc.ends[5]
++      if fb - fa < 5 || !field_is(v, fa, fa + 5, "note=") || !valid_note(v, fa + 5, fb) {
++        push_error(out, line)
++        return
++      }
++      xa = fa + 5
++      xb = fb
++    }
+     let ta = sc.starts[4]
+     let tb = if sc.ends[4] - ta == 1 && v[ta] == 45 {
+       ta
+@@ -143,12 +156,12 @@
+     sc.epoch += 1
+     match search(st, k) {
+       Some(r) => {
+-        set_rec(st, r, v, sc.starts[2], sc.ends[2], q, ta, tb)
++        set_rec(st, r, v, sc.starts[2], sc.ends[2], q, ta, tb, xa, xb)
+         push_line(out, "updated")
+       },
+       None => {
+         let r = alloc_rec(st)
+-        set_rec(st, r, v, sc.starts[2], sc.ends[2], q, ta, tb)
++        set_rec(st, r, v, sc.starts[2], sc.ends[2], q, ta, tb, xa, xb)
+         insert(st, k, r)
+         push_line(out, "inserted")
+       },
+diff -ruN /private/tmp/claude-501/-Users-ccheever-projects-laser/30e65b19-6c0c-42cf-a644-73c9a709a727/scratchpad/rung05/author-laser/kvstore/tests.lsr /private/tmp/claude-501/-Users-ccheever-projects-laser/30e65b19-6c0c-42cf-a644-73c9a709a727/scratchpad/rung05/ct-laser-T3/kvstore/tests.lsr
+--- /private/tmp/claude-501/-Users-ccheever-projects-laser/30e65b19-6c0c-42cf-a644-73c9a709a727/scratchpad/rung05/author-laser/kvstore/tests.lsr	2026-10-24 04:02:27
++++ /private/tmp/claude-501/-Users-ccheever-projects-laser/30e65b19-6c0c-42cf-a644-73c9a709a727/scratchpad/rung05/ct-laser-T3/kvstore/tests.lsr	2026-10-24 04:10:48
+@@ -90,14 +90,50 @@
+ }
+ 
+ test "image round trip" {
+-  // LKV1, version 1, count 2; key 1 "a" i64::MAX no tags; key 2 "b" -1 tags t,u.
+-  let hex = "4c4b563101020000000100000000000000010061ffffffffffffff7f00000200000000000000010062ffffffffffffffff0200010074010075"
+-  let out = run_text("put 2 b -1 t,u\nput 1 a 9223372036854775807 -\nsave\n")
++  // LKV1, version 2, count 2; key 1 "a" i64::MAX no tags no note; key 2 "b" -1
++  // tags t,u note "n=1".
++  let hex = "4c4b563102020000000100000000000000010061ffffffffffffff7f0000000200000000000000010062ffffffffffffffff02000100740100750103006e3d31"
++  let out = run_text("put 2 b -1 t,u note=n=1\nput 1 a 9223372036854775807 -\nsave\n")
+   assert out == "inserted\ninserted\nimage ".concat(hex).concat("\n")
+-  let reloaded = run_text("load ".concat(hex).concat("\ncount\nget 2\nsave\ncheck\n"))
+-  assert reloaded == "loaded 2\ncount 2\n2 b -1 t,u\nimage ".concat(hex).concat("\ncheck ok\n")
++  let reloaded = run_text("load ".concat(hex).concat("\ncount\nget 2\nget 1\nsave\ncheck\n"))
++  assert reloaded == "loaded 2\ncount 2\n2 b -1 t,u note=n=1\n1 a 9223372036854775807 -\nimage ".concat(hex).concat("\ncheck ok\n")
+ }
+ 
++test "a version 1 image saved before notes still loads" {
++  // Saved by the program before change T3: version 1, no note bytes.
++  let v1 = "4c4b563101020000000100000000000000010061ffffffffffffff7f00000200000000000000010062ffffffffffffffff0200010074010075"
++  let v2 = "4c4b563102020000000100000000000000010061ffffffffffffff7f0000000200000000000000010062ffffffffffffffff020001007401007500"
++  let out = run_text("load ".concat(v1).concat("\nget 1\nget 2\nsave\ncheck\n"))
++  assert out == "loaded 2\n1 a 9223372036854775807 -\n2 b -1 t,u\nimage ".concat(v2).concat("\ncheck ok\n")
++}
++
++test "notes on put, get, scan and cursors" {
++  let longest = "~".repeat(200)
++  let out = run_text("put 1 a 1 - note=x\nput 2 b 2 t note=".concat(longest).concat("\nget 1\nscan 0 3\nopen c 0\nnext c\nput 1 a 1 -\nget 1\nput 1 a 1 - note=!#=~\nget 1\n"))
++  assert out == "inserted\ninserted\n1 a 1 - note=x\n1 a 1 - note=x\n2 b 2 t note=".concat(longest).concat("\nscan 2\nopened c\n1 a 1 - note=x\nupdated\n1 a 1 -\nupdated\n1 a 1 - note=!#=~\n")
++}
++
++test "malformed notes are errors and change nothing" {
++  let too_long = "y".repeat(201)
++  let out = run_text("put 1 a 1 - note=ok\nput 1 a 1 - note=\nput 1 a 1 - note=".concat(too_long).concat("\nput 1 a 1 - note=a b\nput 1 a 1 - nota=x\nput 1 a 1 - note\nput 1 a 1 - NOTE=x\nput 1 a 1 - note=x \nput 1 a 1 - note=x y=z\nput 1 a 1 - note=\tx\nget 1\n"))
++  assert out == "inserted\nerror line 2\nerror line 3\nerror line 4\nerror line 5\nerror line 6\nerror line 7\nerror line 8\nerror line 9\nerror line 10\n1 a 1 - note=ok\n"
++}
++
++test "bad version 2 notes are bad images" {
++  // One record: key 1, name "a", qty 0, no tags; the note bytes follow.
++  let head = "4c4b56310201000000010000000000000001006100000000000000000000"
++  let ok = run_text("load ".concat(head).concat("01010021\nget 1\n"))
++  assert ok == "loaded 1\n1 a 0 - note=!\n"
++  let mut script = "put 9 z 9 -\n"
++  // Flag 2; empty note; a space; DEL; truncated note; 201 bytes; odd
++  // length; no flag; no note (valid); a trailing byte; version 3.
++  for tail in ["02", "010000", "01010020", "0101007f", "01020021", "01c900".concat("21".repeat(201)), "0", "", "00", "0000"] {
++    script = script.concat("load ").concat(head).concat(tail).concat("\n")
++  }
++  script = script.concat("load 4c4b56310300000000\ncount\n")
++  assert run_text(script) == "inserted\nbad image\nbad image\nbad image\nbad image\nbad image\nbad image\nbad image\nbad image\nloaded 1\nbad image\nbad image\ncount 1\n"
++}
++
+ test "bad images change nothing" {
+   let out = run_text("put 1 a 1 -\nload 4c4b5631\nload 4C4B5631010000000000\nload 4c4b563101000000000\nload 4c4b563101010000000000\nload 4c4b56310100000000ff\nload 4c4b56310100000000\ncount\n")
+   assert out == "inserted\nbad image\nbad image\nbad image\nbad image\nbad image\nloaded 0\ncount 0\n"
+@@ -121,7 +157,7 @@
+       }
+     } else if !present {
+       let r = alloc_rec(st)
+-      set_rec(st, r, name.view(), 0, 1, 0, 1, 1)
++      set_rec(st, r, name.view(), 0, 1, 0, 1, 1, 1, 1)
+       insert(st, k, r)
+       let _ = model.insert(k, true)
+     }
+@@ -143,7 +179,7 @@
+   let mut k: u64 = 0
+   while k < 400 {
+     let r = alloc_rec(st)
+-    set_rec(st, r, name.view(), 0, 1, 0, 1, 1)
++    set_rec(st, r, name.view(), 0, 1, 0, 1, 1, 1, 1)
+     insert(st, k, r)
+     k += 1
+   }

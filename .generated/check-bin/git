@@ -1,0 +1,6 @@
+#!/bin/sh
+if [ "$PWD" = "/Users/ccheever/projects/laser-lane-prove" ]; then
+  GIT_INDEX_FILE="/Users/ccheever/projects/laser-lane-prove/.generated/round2-check.index" exec /usr/bin/git "$@"
+else
+  exec /usr/bin/git "$@"
+fi

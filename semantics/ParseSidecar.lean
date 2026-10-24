@@ -1,11 +1,31 @@
 import Lean
 
-/- This pass only parses with Lean's trusted syntax tables. It never imports
-ShallowProgram or elaborates a sidecar command. -/
+/- Parse using the exact compiled ShallowProgram import environment. Never
+elaborate a sidecar command. Imported syntax is checked too. -/
 open Lean
+
+partial def hasTokens : Syntax → Bool
+  | .atom _ s => !s.isEmpty
+  | .ident .. => true
+  | .node _ _ args => args.any hasTokens
+  | .missing => false
+
+-- Core notation has historical unqualified syntax names. Keep this list
+-- explicit so an imported application macro cannot impersonate a pure term.
+def coreNotation : List Name := [
+  `null, `char, `str, `num, `fieldIdx, `«term[_]», `hygieneInfo, `termIfThenElse,
+  `«term_≤_», `«term_≥_», `«term_<_», `«term_>_», `«term_+_», `«term_-_»,
+  `«term_≠_», `«term¬_», `«term_%_», `«term_∣_», `«term_*_», `«term_/_», `«term_^_», `«term_=_», `«term_∧_», `«term_∨_», `«term_↔_»]
 
 partial def checkTree (stx : Syntax) : IO Unit := do
   let k := stx.getKind
+  let kind := k.toString
+  let lower := kind.toLower
+  if lower.contains "tactic" || (lower.contains "termination" && hasTokens stx) || lower.contains "decreasing" ||
+      lower.contains "wherefinally" || lower.contains "fixpoint" || lower.contains "runelab" ||
+      lower.contains "runmeta" || lower.contains "quot" ||
+      (!(coreNotation.contains k) && !stx.isAtom && !stx.isIdent && !kind.startsWith "Lean.Parser.") then
+    throw (IO.userError s!"unsupported sidecar executable syntax {k}")
   if k == ``Parser.Command.declModifiers then
     -- Doc comments are inert; all attributes and execution/visibility modifiers
     -- stay outside this experimental specification language.
@@ -25,7 +45,7 @@ unsafe def main (args : List String) : IO Unit := do
   let [file] := args | throw (IO.userError "expected sidecar file")
   enableInitializersExecution
   initSearchPath (← findSysroot)
-  let env ← importModules #[{ module := `Lean }] {} (loadExts := true)
+  let env ← importModules #[{ module := `ShallowProgram }] {} (loadExts := true)
   let stx ← Parser.testParseFile env file
   let imports := stx[0][2].getArgs
   unless stx[0][0].getArgs.isEmpty && stx[0][1].getArgs.isEmpty &&

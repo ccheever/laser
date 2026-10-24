@@ -58,7 +58,8 @@ nominal value records (including recursive enum/record payloads), field places
 and record patterns,
 Option/Result, strict and short-circuit operators, patterns and guards, lexical
 bindings and assignments, list-index places, if/match, range/list/byte loops,
-return/break/continue, direct functions with inout, propagation, assertions and
+return/break/continue and labeled jumps, executable loop invariants and loop/function
+decreases measures, direct functions with inout, propagation, assertions and
 test isolation. Builtins are explicitly allowlisted in `lean_emit.rs`.
 Readonly view parameters are modeled by immutable snapshots under call loans;
 stored views, view results, resource-handle APIs, other integer widths,
@@ -102,8 +103,8 @@ Files:
 - `DIVERGENCES.md`: unresolved specification/implementation differences.
 
 Portable test records have `kind`, `revision`, `name`, `status`, `code`, and
-`values`. Passed records have no code or values. A failed assertion has
-`E_ASSERT_FAILED` and its predicate value, or its two top-level strict binary
+`values`. Passed records have no code or values. A failed assertion or specification check has
+`E_ASSERT_FAILED`, `E_INVARIANT_FAILED`, or `E_DECREASES_FAILED` and its predicate value, or its two top-level strict binary
 operand values, evaluated once. Pilot records dedicated positional operand
 snapshots, selected by checked AST node identity at the predicate's evaluation
 depth; recursive occurrences cannot replace an outer operand. These slots are
@@ -244,12 +245,20 @@ retained solely as a validation witness. Admission checks every function,
 including uncalled bodies, and refuses constructs outside the deep slice.
 
 [observed] Every emitted test has a native-decision-checked equality between
-its shallow and deep open-block outcomes, top-level cells, environments and
-loans. The scoped test wraps that same open-body definition. Integer kinds, enum names,
+its shallow and deep open-block outcomes, top-level cells, environments,
+loans and active function measures. The scoped test wraps that same open-body definition. Integer kinds, enum names,
 returned values, failed-assertion operands and traps are compared without JSON
 normalization. Invalid states and budget exhaustion fail validation. This is
 corpus evidence, with Lean's code generator trusted; general construct
 adequacy theorems and the Rust source bridge remain unproved.
+
+[observed] Before promoting any obligation, `laser prove` also runs the exact
+Lean-vs-Pilot per-test comparison used by `laser verify`. Divergent, invalid,
+unknown or missing test observations make the profile `unsupported` and block
+every promotion, including sidecars. Evidence retains `PilotComparison.lean`,
+the comparison verdict and the first differing test and observations. Promotion
+rests on that agreement and on the tests' coverage: **code no test runs is not
+compared**. Deep/shallow self-agreement alone is insufficient.
 
 ```sh
 ./target/debug/laser lean --shallow examples/key_encoder -o semantics/.generated/ShallowKey.lean
@@ -258,7 +267,8 @@ adequacy theorems and the Rust source bridge remain unproved.
 ```
 
 [observed] `laser prove` creates a fresh `semantics/.generated/prove-*/`
-directory. It keeps the validated `ShallowProgram.lean` and `.olean`, one
+directory with an unpredictable random name using atomic mkdir and owner-only
+permissions. An existing path is refused. It keeps the validated `ShallowProgram.lean` and `.olean`, one
 editable `ObligationNNN.lean` with a `sorry` per obligation, each tactic attempt
 and its log, a separate sorry-free `*-proved.lean` for successful attempts,
 and `evidence.jsonl`. No prior report or compiled artifact is reused. Each
@@ -276,6 +286,8 @@ since `ShallowProgram` through Lean's kernel before traversing dependencies.
 Unsafe and partial additions are refused. It checks that the theorem type is
 exactly the designated `goal`; missing dependencies and any inspector stderr
 are tool failures.
+The evidence records the elaborated value of `goal : Prop`, including for an
+open sidecar; the literal name `goal` is not a proposition report.
 Sidecar printing and notation cannot supply audit results. Lean 4.34.1 replay introduces
 a fresh `obligation._native.bv_decide.ax_*` for `Reflect.verifyBVExpr`;
 this is accepted only after certificate replay, with a named code-generator
@@ -284,28 +296,45 @@ assumption. Sidecars cannot declare axioms or executable elaboration commands.
 SAT certificates, with the same named native-checker assumption. `sorryAx` and other unknown axioms cannot become proof evidence. Automation uses zero agent tokens. The
 `agent-with-proof-corpus` hook is named in the evidence and is not implemented.
 
-[observed] Trap-site and `no_trap_from` obligations are templates
-(`statement: null`, `template: true`) until the actual source operands/term
-are related to a typed reachable entry store. Numeric intervals are metadata,
+[observed] Inside annotated loops, supported scalar/byte-list trap sites and
+loop-body `no_trap_from` obligations state the actual emitted source term over
+a store with named typed-read, invariant and condition premises. They do not
+prove those premises propagate from the function entry or to every body site.
+Unsupported entry shapes remain templates (`statement: null`, `template: true`). Numeric intervals are metadata,
 not source-site propositions: primitive side conditions alone cannot establish
 source safety. Contradictory intervals are marked `unreachable-by-bounds` and
 skip the ladder. For future populated numeric statements the generated module
 checks interval consistency with Lean's `decide` before proof search.
+Site hypotheses cannot cross any nested `while`, `for` or `loop` back edge.
+Every reused head fact also requires a pure head expression and a prefix with
+no writes to its variables and no calls. Equal-text facts retain distinct
+source names. Body statements requiring `h_frame` remain templates when a
+referenced cell may have an enclosing iteration or argument/view loan; any
+emitted frame is an open assumption, not an established program-point fact.
+A concrete frame witness certifies only consistency of the hypotheses.
+Trap sites whose own subexpressions contain writes or calls remain templates.
+Safety admits fuel-indexed loop exhaustion, but rejects fixed frame/step and
+other model limits. Operand-bound assumptions appear only with operand premises.
 Function/profile status composes every obligation and retains all open
 assumptions. Conditional successes are `proved-under`, never unqualified
 `proved`. Model-only countermodels are not defects: `counterexample` requires
 an existing source test to fail and replay under Pilot.
 
-[observed] Every loop gets open establishment, preservation and termination
-templates. No invariant is invented and no fuelled proof is called total.
+[observed] Source clauses generate establishment (a completed source prefix),
+preservation (a completed normal/jump iteration), measure nonnegativity, and
+strict descent between active heads. Invariants/conditions are named premises
+for preservation and body safety, never a premise assuming establishment.
+Missing typed prefixes, for-loop successor bindings, recursive-call relations
+and termination proofs remain templates. No invariant is invented and no
+fuelled proof is called total. An empty obligation set is `unknown`.
 Contracts/`old`, schema-generated codecs, footprints and bounds without a
-validated translation are explicitly unsupported. Parser/checker/Pilot
-behavior is unchanged. The source's existing finite tests also get obligations;
+validated translation are explicitly unsupported. The source's existing finite tests also get obligations;
 they are distinct from universal contracts or properties.
 
 [observed] A package may supply `proofs/*.lean` files. Each starts with
 `import ShallowProgram`, defines `goal : Prop`, and contains declarative specification definitions only.
-A trusted Lean parser accepts only `def`, `abbrev`, `structure`, `inductive`,
+A trusted Lean parser loads the same compiled `ShallowProgram` environment as
+the specification compilation, and accepts only `def`, `abbrev`, `structure`, `inductive`,
 and `open` commands after the single import. Proof terms, deriving handlers,
 attributes/modifiers, declarations under `obligation`, and all other commands
 (including `run_cmd`, `run_meta`, macros, notation and simprocs) are refused.
@@ -347,3 +376,22 @@ is supported in both embeddings, with retained immutable byte snapshots; stored 
 controls against exact model unknown reasons, Pilot outcomes and counts. It
 reports them as `expected_unknown`, never as equal packages. Any changed
 control, other unknown, divergence or harness failure still exits nonzero.
+
+### Executable clauses — 2026-10-24
+
+[observed] P60 loop invariants establish before a while condition and after each
+for binding, then preserve on normal and all jump exits before routing labels.
+Returns and traps skip preservation. Measures run only at active heads, with
+nonnegative strict descent from the previous active head. Final false while
+conditions and empty for loops do not evaluate a measure. Function measures run
+after requires and before old snapshots, compare the nearest active frame with
+the same function identity (including indirect recursion), and restore the stack
+on every exit. Independent executions start afresh.
+
+[observed] `corpus/specification_clauses.lsr` and `specification_traps.lsr`
+exercise both trap codes, positional strict/short-circuit evidence, while and
+for/range/list/byte ordering, fresh bindings, normal/break/continue/return/trap
+exits, condition-generated jumps, nested labels and direct/indirect recursion.
+Deep/Pilot observation comparison and shallow/deep decision validation are
+separate checks. General construct adequacy and source correspondence remain
+open. See the dated walkthrough in LLP 0002.001 for per-obligation evidence.

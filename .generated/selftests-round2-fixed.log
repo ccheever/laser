@@ -1,0 +1,39 @@
+⚠ [26/30] Built Laser.Proofs (2.2s)
+warning: Laser/Proofs.lean:84:43: This simp argument is unused:
+  h
+
+Hint: Omit it from the simp argument list.
+  [apply] simp
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Laser/Proofs.lean:107:17: This simp argument is unused:
+  run_bind
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Laser/Proofs.lean:113:45: This simp argument is unused:
+  run_bind
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [run_lift, run_pure, hc, Except.map]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Laser/Proofs.lean:113:65: This simp argument is unused:
+  run_pure
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [run_bind, run_lift, hc, Except.map]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+warning: Laser/Proofs.lean:142:25: This simp argument is unused:
+  instBEqBinOp
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [binary, BEq.beq, instBEqBinOp.beq, equalValue_int]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+✔ [29/30] Built Laser (1.0s)
+Build completed successfully (30 jobs).
+semantics self-tests passed

@@ -1,0 +1,19 @@
+#[profile(systems)]
+
+type Idx = size
+
+#[id("5c0000000101")]
+pub fn widen(n: u8) -> size ! {trap} {
+  let mut i: u8 = 0
+  let mut r: size = 0
+  while i < n decreases n - i {
+    r = i as Idx
+    i += 1
+  }
+  r
+}
+
+#[id("5c0000000102")]
+test "widen through an alias" {
+  assert widen(3) == 2
+}

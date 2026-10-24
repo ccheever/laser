@@ -2181,6 +2181,124 @@ reading code: the first version would have quietly broken properties that
 call ordinary helpers. The rule now matches what Pilot can actually re-enter,
 which is what stage 1a needs when it turns these clauses into obligations.
 
+### Rung 5 — 2026-10-24, a B-tree record store with cursors, three arms
+
+[observed] **Scope.** The rung plan's in-memory data-structure rung, serving
+the SQLite-class and TigerBeetle-class targets, with retrospective 2's
+schema-evolution test of C13 folded in as a change task. A frozen spec
+(`ladder/05-btree/SPEC.md`: a CLRS B-tree of minimum degree 4 whose `stats`
+line makes the structure part of the output, cursors invalidated by
+mutation, a binary image format), a Python oracle self-tested against a
+dictionary model, 16 public and 16 withheld fixtures, a 500,000-operation
+benchmark, and a Sol review of the spec against the oracle before any author
+ran (it found two oracle bugs and five unstated input rules, all fixed and
+pinned by new fixtures). Fresh `claude-opus-5-5` authors at high effort, one
+per arm, in sandboxes holding only the spec, the public fixtures, the
+benchmark and (Laser) the toolchain, guide, prelude and examples.
+
+[observed] **Construction.** All three arms pass every public and withheld
+fixture and reproduce the benchmark byte for byte.
+
+| Construction | Laser (native C) | Rust | Zig |
+|---|---|---|---|
+| author wall / cost / output tokens | 19 min / $4.74 / 83 K | 7 min / $1.36 / 32 K | 22 min / $1.87 / 38 K |
+| benchmark CPU / peak RSS (median of 5) | 130 ms / 28 MB | 390 ms / 12 MB | 80 ms / 10 MB |
+| lines | 1,500 | 952 | 1,042 |
+| frictions: language / prior clash / lookup / tooling | 2 / 3 / 1 / 5 | 1 / 0 / 1 / 2 | 0 / 2 / 2 / 3 |
+
+The Laser program also runs identically on the Rust emitter (130 ms). The
+runtime ordering follows the authors' designs, not the languages: the Laser
+author packed keys and node metadata into one strided array and kept record
+text in a byte arena, the Rust author boxed each record's canonical text,
+the Zig author did both. The Rust author's one language friction was the
+borrow checker refusing simultaneous mutable access to a parent, child and
+sibling during split, merge and rotate (it copied nodes in and out of the
+arena); the Laser author's two were a missing argument capability and `u64
+as size` refused. Most of the Laser author's time went to tooling: the
+native path refused string templates and `bytes.slice`, and the C emitter
+cloned a string field of an `inout` record on every call to a read-only
+parameter, which made the benchmark quadratic until the author found it with
+a profiler. Those are Build 7.
+
+[observed] **Change tasks**, fresh authors per arm and task, each starting
+from its own arm's program; all nine results pass the base fixtures (T3's
+base goldens regenerated for image version 2), the change's public and
+withheld fixtures, and the benchmark.
+
+| Change task | Laser wall / cost | Rust wall / cost | Zig wall / cost |
+|---|---|---|---|
+| T1 reverse cursor | 132 s / $0.54 | 145 s / $0.48 | 256 s / $0.69 |
+| T2 seeded bug (left rotation drops a child) | 180 s / $0.53 | 275 s / $0.44 | 316 s / $0.58 |
+| T3 optional note, image version 2 | 262 s / $1.14 | 349 s / $0.91 | 409 s / $1.07 |
+| total | 574 s / $2.21 | 769 s / $1.82 | 981 s / $2.34 |
+
+Laser against Rust on maintenance: 0.75× wall, 1.21× cost; against Zig:
+0.59× wall, 0.94× cost. Language-tagged frictions across the nine: Laser 0,
+Rust 2, Zig 1. T3 is the schema-evolution test retrospective 2 deferred C13
+to: the Laser author added the optional field, the version-2 image and the
+version-1 loader with no language friction and faster than both incumbents.
+
+[inferred] **What this is.** The first rung where Laser's maintenance is
+faster than Rust's on wall time across a whole change set, and the first
+data-structure rung of the targets' kind. Construction is still the weak
+half (3.5× Rust's cost on one trial), and the diary says why: native-compiler
+gaps and hidden copies, which are bounded and queued, not language
+obstacles. For the stop rule, the first condition did not fire (no `unsafe`,
+no trusted adapters; both Laser and Rust used index arenas, which is the
+idiomatic B-tree shape in both, not plumbing forced by Laser), the language
+line is at or below the incumbents', and the runtime line is design-bound on
+this workload. C13: no field defaults are needed for this schema evolution;
+held for a program whose records are constructed at many sites, as rung 1's
+were. Single trials; the calibration band (±7% wall, ±9% cost) is narrower
+than the construction gap and wider than some of the change-task gaps.
+
+### Build 5c — 2026-10-24, stage 1a's first honest proofs
+
+[observed] **Scope.** Stage 1a's second slice (`lane-prove-2`, then
+`lane-prove-3`; Sol at xhigh; four fix rounds and a follow-up, one resumed
+after a capacity error) modeled the specification surface's loop clauses in
+the deep and shallow semantics and turned them into obligations (invariant
+establishment and preservation, decreases non-negative and strict, trap
+sites with the loop's premises), closed the five `laser prove` issues, and
+gated every promotion on the Lean-vs-Pilot differential comparison of the
+package's tests.
+
+[observed] **Result.** `laser prove examples/key_encoder`: 134 obligations,
+**5 proved-under, 129 unknown**, all five by `omega`, each with its exact
+statement over the program term, its named assumptions (the loop condition
+and invariants it uses, typed reads, the open frame and reachability
+premises) and a kernel-checked concrete witness that its hypotheses can hold
+together: the measures `8 - i`, `input.len() - offset` (twice) and `7 - i`
+are non-negative, and `7 - i` cannot overflow. Nothing is proved
+unconditionally; reachability, invariant establishment and preservation,
+adequacy and the codec induction stay open.
+
+[observed] **Review.** This is the lane where review mattered most. A
+skeptical Fable reviewer regenerated the obligations and found the first
+round's five proofs included one over-claim and one coincidence, and that
+the tool could report a trap site proved while Pilot traps there (a loop
+condition assumed after the body wrote its variables); Grok found condition
+and body run on the same store. Round 2 fixed those; a second break attempt
+got through again by a nested loop's back edge; round 3 made the rule
+conservative (no enclosing-loop premise inside any nested loop, after any
+write, or across any call). A third break attempt found a construct where
+the Lean model and Pilot disagreed (a cast to a type alias) and that `prove`
+never compared them; the follow-up fixed Pilot's cast, gated promotion on
+agreement, and aligned two latent mismatches (index evaluation order, `i53`
+shift width). A fourth break attempt could not produce a contradicted
+promotion, but showed the agreement gate is weaker than it looks: the
+comparison projects away return values and trap sites, and the model
+compares ranges as always equal, so `laser verify` can report a false
+`equal`. Those are filed and are the next semantics slice's first work.
+
+[inferred] **What this is.** The proof experiment's honest starting point,
+and a lesson about where the risk is: every unsound promotion came from the
+obligation generator or the model, never from Lean, and every one was found
+by a reviewer running programs, not by reading. What keeps contradicted
+promotions out today is partly the gate and partly how little the tactics
+can prove; as the ladder strengthens, the gate's projection has to become
+exact first.
+
 ## 11. Panel review and disposition — 2026-10-23
 
 [observed] The first draft went to the panel the day it was written. Astra

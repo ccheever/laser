@@ -65,6 +65,11 @@ inductive Expr where
   | forE (pat : Pattern) (iter body : Expr)
   | whileE (cond body : Expr)
   | loop (body : Expr)
+  | whileSpec (label : Option String) (invariants : List Expr) (measure : Option Expr) (cond body : Expr)
+  | forSpec (label : Option String) (invariants : List Expr) (measure : Option Expr) (pat : Pattern) (iter body : Expr)
+  | loopAt (label : String) (body : Expr)
+  | breakTo (label : String) (value : Expr)
+  | continueTo (label : String)
   | ret (value : Expr)
   | breakE (value : Expr)
   | continueE
@@ -81,6 +86,7 @@ structure Function where
   /-- Parameter identity, inout mode, and whether a default argument is borrowed. -/
   params : List (Nat × Bool × Bool)
   body : Expr
+  decreases : Option Expr := .none
   requires : List Expr := []
   olds : List (Nat × Expr) := []
   resultId : Nat := 0

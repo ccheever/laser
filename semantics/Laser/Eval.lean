@@ -20,9 +20,9 @@ mutual
         | .none => pure true
         | .some e => liftResult (← eval fuel p e).asBool
       if !accepted then
-        if attempt then return none else throw (.trap .refinement)
+        if attempt then return Laser.none else throw (.trap .refinement)
       let wrapped := Value.record family [("inner", v)]
-      return if attempt then some wrapped else wrapped
+      return if attempt then Laser.some wrapped else wrapped
     | .resource family closeId layout fs =>
       let values ← evalFields fuel p fs
       let ordered ← liftResult (layout.mapM fun name =>
@@ -36,7 +36,7 @@ mutual
       let fatal := match result with
         -- Failed assertions are traps too (LLP 0001.002 §10); model exhaustion
         -- cannot authorize more application code or replace unknown evidence.
-        | .error (.trap _) | .error (.failed _) | .error (.unknown _) | .error (.invalid _) => true
+        | .error (.checkedFailure _ _) | .error (.trap _) | .error (.failed _) | .error (.unknown _) | .error (.invalid _) => true
         | _ => false
       if !fatal then
         for id in ids.reverse do
@@ -63,13 +63,13 @@ mutual
           return (← liftResult ((fs.find? (·.1 == name)).toExcept (.invalid "missing field"))).2
         | _ => throw (.invalid "field of nonrecord")
     | .index a i =>
-      let v ← eval fuel p a
-      let n ← liftResult (← eval fuel p i).asNat
-      match v with
-      | .bytes bs =>
-        let b ← liftResult ((bs[n]?).toExcept (.trap .indexOutOfRange))
-        return .int .u8 b
-      | _ => liftResult (atIndices v [n])
+      -- Pilot resolves the base place, evaluates the index, then reads it.
+      -- A temporary base is evaluated once before the index instead.
+      if a.rooted then readPlace (← evalPlace fuel p (.index a i))
+      else
+        let v ← eval fuel p a
+        let n ← liftResult (← eval fuel p i).asNat
+        liftResult (atIndices v [n])
     | .neg e =>
       match ← eval fuel p e with
       | .f64 b => return .f64 (Binary64.neg b)
@@ -133,6 +133,29 @@ mutual
     | .ifE cond yes no =>
       if ← liftResult (← eval fuel p cond).asBool then eval fuel p yes else eval fuel p no
     | .matchE e arms => evalArms fuel p (← eval fuel p e) arms
+    | .breakTo label e => throw (.breakTo label (← eval fuel p e))
+    | .continueTo label => throw (.continueTo label)
+    | .whileSpec label inv measure cond body => do
+      invariants fuel p inv
+      evalWhileSpec fuel p label inv measure cond body .none
+    | .loopAt label body => evalWhileSpec fuel p (Option.some label) [] Option.none (.lit (.bool true)) body Option.none
+    | .forSpec label inv measure pat iter body => do
+      let (v, place?) ← if iter.rooted then do
+          let place ← evalPlace fuel p iter
+          pure (← readPlace place, Option.some place)
+        else do pure (← eval fuel p iter, Option.none)
+      let oldLoans := (← get).loans
+      if let .some place := place? then
+        modify fun s => { s with loans := ⟨place, s.owner, true, false⟩ :: s.loans }
+      let result ← try
+        match v with
+        | .list vs => pure (Except.ok (← evalForSpec fuel p label inv measure pat body vs Option.none))
+        | .bytes bs => pure (Except.ok (← evalForSpec fuel p label inv measure pat body (bs.map (fun b => .int .u8 (Int.ofNat b))) Option.none))
+        | .range k lo hi inc => pure (Except.ok (← evalRangeSpec fuel p label inv measure pat body k lo hi inc Option.none))
+        | _ => throw (.invalid "iterable")
+        catch e => pure (.error e)
+      modify fun s => { s with loans := oldLoans }
+      liftResult result
     | .whileE cond body => evalWhile fuel p cond body
     | .loop body => evalWhile fuel p (.lit (.bool true)) body
     | .forE pat iter body =>
@@ -204,7 +227,7 @@ mutual
           | "list.extend", [.list ys] => writePlace place (.list (xs ++ ys)) true; return .unit
           | "list.pop", [] =>
             writePlace place (.list (xs.take (xs.length - 1))) true
-            return xs.getLast?.map some |>.getD none
+            return xs.getLast?.map Laser.some |>.getD Laser.none
           | _, _ => throw (.invalid "list mutation arguments")
         | _ => throw (.invalid "list mutation receiver")
     | .builtin name args => liftResult (primitive name (← evalItems fuel p args))
@@ -215,17 +238,26 @@ mutual
    | fuel + 1, p, f => do
      for clause in f.requires do
        if !(← liftResult (← eval fuel p clause).asBool) then throw (.trap .contract)
-     let mut snapshots := []
-     for (id, e) in f.olds do
-       snapshots := (id, ← eval fuel p e) :: snapshots
-     modify fun s => { s with olds := snapshots }
-     let v ← try eval fuel p f.body catch e => match e with
-       | .ret v => pure v
-       | e => throw e
-     if !f.ensures.isEmpty then bindValue f.resultId v
-     for clause in f.ensures do
-       if !(← liftResult (← eval fuel p clause).asBool) then throw (.trap .contract)
-     return v
+     let oldMeasures := (← get).measures
+     if let Option.some e := f.decreases then
+       let previous := (oldMeasures.find? (·.1 == f.id)).map (·.2)
+       let n ← measureValue fuel p e previous
+       modify fun s => { s with measures := (f.id, n) :: oldMeasures }
+     let result ← try
+       let mut snapshots := []
+       for (id, e) in f.olds do
+         snapshots := (id, ← eval fuel p e) :: snapshots
+       modify fun s => { s with olds := snapshots }
+       let v ← try eval fuel p f.body catch e => match e with
+         | .ret v => pure v
+         | e => throw e
+       if !f.ensures.isEmpty then bindValue f.resultId v
+       for clause in f.ensures do
+         if !(← liftResult (← eval fuel p clause).asBool) then throw (.trap .contract)
+       pure (Except.ok v)
+       catch e => pure (.error e)
+     modify fun s => { s with measures := oldMeasures }
+     liftResult result
 
  -- @ref LLP 0001.002#88-resources — successful close is logical and once; refusal retains responsibility
  def closeResource : Nat → Program → Value → EvalM Value
@@ -254,6 +286,92 @@ mutual
      return v
    | _, _, _ => throw (.invalid "close nonresource")
 
+ -- @ref LLP 0007#specification-surface--2026-10-23 — P60 evaluates each clause once, capturing strict operands
+ def observation : Nat → Program → Expr → EvalM (Value × List Value)
+  | 0, _, _ => throw (.unknown "clause depth exhausted")
+  | fuel + 1, p, e => do
+    match e with
+    | .binary op a b =>
+      if op == .and || op == .or then
+        let v ← eval fuel p e
+        return (v, [v])
+      else
+        let x ← eval fuel p a
+        let y ← eval fuel p b
+        return (← liftResult (binary op x y), [x, y])
+    | _ => let v ← eval fuel p e; return (v, [v])
+
+ def invariants : Nat → Program → List Expr → EvalM Unit
+  | 0, _, _ => throw (.unknown "invariant depth exhausted")
+  | fuel + 1, p, es => do
+    for e in es do
+      let (v, vs) ← observation fuel p e
+      if !(← liftResult v.asBool) then throw (.checkedFailure .invariant vs)
+
+ def measureValue : Nat → Program → Expr → Option Int → EvalM Int
+  | 0, _, _, _ => throw (.unknown "measure depth exhausted")
+  | fuel + 1, p, e, previous => do
+    let (v, vs) ← observation fuel p e
+    match v with
+    | .int _ n =>
+      if n < 0 || previous.any (n ≥ ·) then throw (.checkedFailure .decreases vs)
+      return n
+    | _ => throw (.invalid "integer measure")
+
+ def checkedBody : Nat → Program → List Expr → Expr → EvalM (Except Outcome Value)
+  | 0, _, _, _ => throw (.unknown "body depth exhausted")
+  | fuel + 1, p, inv, body => do
+    let result ← try pure (Except.ok (← eval fuel p body)) catch e => pure (.error e)
+    if iterationExit result then invariants fuel p inv
+    return result
+
+ def evalWhileSpec : Nat → Program → Option String → List Expr → Option Expr → Expr → Expr → Option Int → EvalM Value
+  | 0, _, _, _, _, _, _, _ => throw (.unknown "loop fuel exhausted")
+  | fuel + 1, p, label, inv, measure, cond, body, previous => do
+    let result ← try pure (Except.ok (← eval fuel p cond)) catch e => pure (.error e)
+    if iterationExit result && (match result with | .ok _ => false | _ => true) then invariants fuel p inv
+    match result with
+    | .error (.breakTo _ _) | .error (.continueTo _) =>
+      match ← routeLoop label result with
+      | Option.some v => return v
+      | Option.none => return ← evalWhileSpec fuel p label inv measure cond body previous
+    | _ => pure ()
+    if !(← liftResult (← liftResult result).asBool) then return .unit
+    let next ← match measure with
+      | Option.none => pure previous
+      | Option.some e => do pure (Option.some (← measureValue fuel p e previous))
+    match ← routeLoop label (← checkedBody fuel p inv body) with
+    | Option.some v => return v
+    | Option.none => evalWhileSpec fuel p label inv measure cond body next
+
+ def boundIteration : Nat → Program → Option String → List Expr → Option Expr → Pattern → Expr → Value → Option Int → EvalM (Option Value × Option Int)
+  | 0, _, _, _, _, _, _, _, _ => throw (.unknown "iteration depth exhausted")
+  | fuel + 1, p, label, inv, measure, pat, body, v, previous => withScope do
+    install (← liftResult ((bindings pat v).toExcept (.invalid "iteration pattern")))
+    invariants fuel p inv
+    let next ← match measure with
+      | Option.none => pure previous
+      | Option.some e => do pure (Option.some (← measureValue fuel p e previous))
+    return (← routeLoop label (← checkedBody fuel p inv body), next)
+
+ def evalForSpec : Nat → Program → Option String → List Expr → Option Expr → Pattern → Expr → List Value → Option Int → EvalM Value
+  | 0, _, _, _, _, _, _, _, _ => throw (.unknown "for fuel exhausted")
+  | _ + 1, _, _, _, _, _, _, [], _ => pure .unit
+  | fuel + 1, p, label, inv, measure, pat, body, v :: vs, previous => do
+    let (exit, next) ← boundIteration fuel p label inv measure pat body v previous
+    match exit with
+    | Option.some v => return v
+    | Option.none => evalForSpec fuel p label inv measure pat body vs next
+
+ def evalRangeSpec : Nat → Program → Option String → List Expr → Option Expr → Pattern → Expr → IntKind → Int → Int → Bool → Option Int → EvalM Value
+  | 0, _, _, _, _, _, _, _, _, _, _, _ => throw (.unknown "range fuel exhausted")
+  | fuel + 1, p, label, inv, measure, pat, body, k, lo, hi, inc, previous => do
+    if lo > hi || (!inc && lo == hi) then return .unit
+    let (exit, next) ← boundIteration fuel p label inv measure pat body (.int k lo) previous
+    match exit with
+    | Option.some v => return v
+    | Option.none => if lo == hi then return .unit else evalRangeSpec fuel p label inv measure pat body k (lo + 1) hi inc next
+
  def evalItems : Nat → Program → List Expr → EvalM (List Value)
   | 0, _, _ => throw (.unknown "expression list depth exhausted")
   | _ + 1, _, [] => pure []
@@ -279,7 +397,9 @@ mutual
   | _ + 1, _, .var id => lookup id
   | fuel + 1, p, .index base index => do
     let place ← evalPlace fuel p base
+    checkIndexBase place
     let i ← liftResult (← eval fuel p index).asNat
+    checkIndexBase place
     return { place with indices := place.indices ++ [i] }
   | fuel + 1, p, .field base name => do
     fieldPlace (← evalPlace fuel p base) name

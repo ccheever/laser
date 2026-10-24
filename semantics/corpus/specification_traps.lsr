@@ -1,5 +1,5 @@
 // [observed] Draft. Pilot exercises both specification trap codes.
-// Deep extraction currently refuses these clauses instead of dropping checks.
+// Deep/shallow extraction retains these checks and their positional evidence.
 fn repeat(n: i53) -> i53 decreases n { repeat(n) }
 test "invariant failure" { while false invariant false { } }
 test "loop decreases failure" { while true decreases 0 { } }

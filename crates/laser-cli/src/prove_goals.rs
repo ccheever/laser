@@ -154,7 +154,13 @@ fn sufficient(
         feasible,
     ))
 }
-fn goal(item: &str, kind: &str, span: Span, statement: Option<String>, reason: &str) -> Goal {
+pub(super) fn goal(
+    item: &str,
+    kind: &str,
+    span: Span,
+    statement: Option<String>,
+    reason: &str,
+) -> Goal {
     Goal {
         item: item.into(),
         kind: kind.into(),
@@ -345,12 +351,13 @@ pub(super) fn collect(c: &Compilation) -> Vec<Goal> {
                 _ => (),
             }
         }
+        super::clauses::enrich(c, item, &name, &exprs, &mut goals);
         let Some(f) = f else { continue };
         for (i, e) in f.requires.iter().enumerate() {
-            goals.push(goal(&name,&format!("requires-{i}"),e.span,None,"E_UNSUPPORTED: runtime contract translation/old snapshots are outside the deep validated slice."));
+            goals.push(goal(&name,&format!("requires-{i}"),e.span,None,"Template: runtime clause translation is available; supply its typed caller-entry or completed-exit/snapshot relation."));
         }
         for (i, e) in f.ensures.iter().enumerate() {
-            goals.push(goal(&name,&format!("ensures-{i}"),e.span,None,"E_UNSUPPORTED: runtime contract translation/old snapshots are outside the deep validated slice."));
+            goals.push(goal(&name,&format!("ensures-{i}"),e.span,None,"Template: runtime clause translation is available; supply its typed caller-entry or completed-exit/snapshot relation."));
         }
         if let Some(d) = q::definition(t, item) {
             let mut g = goal(
@@ -396,7 +403,7 @@ pub(super) fn sidecars(c: &Compilation, package: &std::path::Path) -> Result<Vec
         }
         let item_name = sidecar_name(&path)?;
         let prelude = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
-        validate_sidecar(&prelude).map_err(|e| format!("{}: {e}", path.display()))?;
+
         let mut g = goal(
             &item_name,
             "property",
@@ -417,18 +424,18 @@ fn sidecar_name(path: &std::path::Path) -> Result<String, String> {
         .map(str::to_string)
         .ok_or_else(|| format!("{}: non-UTF-8 proof filename", path.display()))
 }
-fn validate_sidecar(prelude: &str) -> Result<(), String> {
+pub(super) fn validate_sidecar(prelude: &str, root: &std::path::Path) -> Result<(), String> {
     if !prelude.starts_with("import ShallowProgram\n") || !prelude.contains("def goal : Prop :=") {
         return Err("expected import ShallowProgram and a def goal : Prop".into());
     }
-    let root = super::fresh()?;
     let path = root.join("Specification.lean");
     super::write(&path, prelude)?;
     crate::lean::process(
         std::process::Command::new(crate::lean::lake())
             .args(["env", "lean", "--run", "ParseSidecar.lean"])
             .arg(&path)
-            .current_dir(crate::lean::project()),
+            .current_dir(crate::lean::project())
+            .env("LEAN_PATH", root),
         "trusted sidecar parser",
     )?;
     Ok(())
@@ -562,7 +569,260 @@ mod tests {
         );
     }
     #[test]
+    fn clause_goals_use_source_terms_and_named_entry_hypotheses() {
+        let c = compilation("specification_clauses.lsr");
+        let goals = collect(&c);
+        for kind in [
+            "invariant-establishment",
+            "invariant-preservation",
+            "decreases-nonnegative",
+            "decreases-strict",
+            "no_trap_from",
+        ] {
+            assert!(
+                goals
+                    .iter()
+                    .any(|g| g.kind == kind && g.statement.is_some()),
+                "{kind}"
+            );
+        }
+        let key = crate::lean::load(
+            crate::lean::project()
+                .join("../examples/key_encoder")
+                .to_str()
+                .unwrap(),
+        )
+        .unwrap();
+        let key_goals = collect(&key);
+        let site = key_goals
+            .iter()
+            .find(|g| g.item == "encode" && g.kind == "trap-site" && g.statement.is_some())
+            .unwrap();
+        let statement = site.statement.as_ref().unwrap();
+        assert!(statement.contains("Shallow.bin"));
+        assert!(
+            statement.contains("h_entry_")
+                && statement.contains("h_invariant_")
+                && statement.contains("h_condition_")
+        );
+        for g in goals.iter().filter(|g| g.kind == "invariant-establishment") {
+            assert!(
+                !g.statement
+                    .as_ref()
+                    .is_some_and(|s| s.contains("h_invariant_"))
+            );
+        }
+        assert!(goals.iter().any(|g| g.kind == "decreases-strict"
+            && g.reason.contains("nearest active same-function")
+            && g.statement.is_none()));
+        for statement in goals
+            .iter()
+            .filter(|g| g.kind == "decreases-strict")
+            .filter_map(|g| g.statement.as_ref())
+        {
+            assert!(statement.contains("∃ value, result = .ok value"));
+            assert!(statement.contains("(.ok (.bool true), next)"));
+            assert!(statement.contains("Shallow.observedBelow") && statement.ends_with("n next"));
+        }
+    }
+    #[test]
+    fn reviewer_round2_never_reuses_stale_head_facts_or_outer_clause_premises() {
+        let c = compilation("prove_round2.lsr");
+        let goals = collect(&c);
+        let stale = goals
+            .iter()
+            .find(|g| {
+                g.item == "g"
+                    && g.kind == "trap-site"
+                    && c.inputs.sources.get(g.span.file).slice(g.span) == "n - i"
+                    && g.reason.contains("changed before this site")
+            })
+            .unwrap();
+        assert!(stale.statement.is_none());
+        for g in goals.iter().filter(|g| {
+            matches!(
+                g.kind.as_str(),
+                "invariant-preservation" | "decreases-nonnegative" | "no_trap_from"
+            ) && g.statement.is_some()
+        }) {
+            let s = g.statement.as_ref().unwrap();
+            assert!(s.contains("(mid : Store)"), "{s}");
+            assert!(s.contains("(.ok (.bool true), mid)"), "{s}");
+            if g.kind == "no_trap_from" || g.kind == "invariant-preservation" {
+                assert!(
+                    s.contains(".run.run mid") || s.contains(".run.run start"),
+                    "{s}"
+                );
+            }
+            assert!(!s.contains("h_owned"));
+            assert!(
+                g.assumptions
+                    .iter()
+                    .any(|a| a.starts_with("loop-condition("))
+            );
+        }
+        let key = crate::lean::load(
+            crate::lean::project()
+                .join("../examples/key_encoder")
+                .to_str()
+                .unwrap(),
+        )
+        .unwrap();
+        let key_goals = collect(&key);
+        // All nested establishment goals need the enclosing prefix; local
+        // declarations by themselves never establish an outer offset bound.
+        assert!(key_goals.iter().filter(|g| g.kind == "invariant-establishment" && g.reason.contains("nested entry")).all(|g| g.statement.is_none()));
+    }
+    #[test]
+    fn reviewer_round3_back_edges_never_emit_site_statements() {
+        for (file, names, site) in [
+            ("a_backedge", vec!["g"], "n - i - 1"),
+            ("b_for", vec!["g"], "n - i - 1"),
+            ("c_call", vec!["g"], "n - i - 1"),
+            ("e_promoted", vec!["g"], "1 - i"),
+            (
+                "g_probes",
+                vec![
+                    "inner_loop",
+                    "inner_for",
+                    "inner_call_continue",
+                    "match_arm",
+                    "nested_block",
+                    "call_before",
+                    "effectful_condition",
+                ],
+                "1 - i",
+            ),
+        ] {
+            let c = compilation(&format!("prove_round3_{file}.lsr"));
+            let goals = collect(&c);
+            for name in names {
+                let sites = goals
+                    .iter()
+                    .filter(|g| {
+                        g.item == name
+                            && g.kind == "trap-site"
+                            && c.inputs.sources.get(g.span.file).slice(g.span) == site
+                    })
+                    .collect::<Vec<_>>();
+                assert!(!sites.is_empty(), "{file}/{name}");
+                assert!(sites.iter().all(|g| g.statement.is_none()), "{file}/{name}");
+            }
+        }
+    }
+    #[test]
+    fn reviewer_round3_false_frames_and_equal_text_facts() {
+        let c = compilation("prove_round3_d_frame.lsr");
+        let goals = collect(&c);
+        assert!(
+            goals
+                .iter()
+                .filter(|g| g.item == "g")
+                .all(|g| !g.statement.as_ref().is_some_and(|s| s.contains("h_frame")))
+        );
+        assert!(goals.iter().any(|g| g.item == "g"
+            && g.kind == "no_trap_from"
+            && g.reason.contains("possible live loan")));
+        let c = compilation("prove_round3_guards.lsr");
+        let goals = collect(&c);
+        for name in ["argument_loan", "stored_view"] {
+            // Entry-prefix premises precede acquisition of the stored view.
+            // The loop head/body frame would be false after that acquisition.
+            assert!(
+                goals
+                    .iter()
+                    .filter(|g| g.item == name && g.kind != "invariant-establishment")
+                    .all(|g| !g.statement.as_ref().is_some_and(|s| s.contains("h_frame"))),
+                "{name}"
+            );
+        }
+        let g = goals
+            .iter()
+            .find(|g| {
+                g.item == "equal_facts"
+                    && g.kind == "trap-site"
+                    && c.inputs.sources.get(g.span.file).slice(g.span) == "1 - i"
+            })
+            .unwrap();
+        let s = g.statement.as_ref().unwrap();
+        assert_eq!(s.matches("(h_invariant_").count(), 2);
+        assert_eq!(s.matches("(h_condition_").count(), 1);
+        assert_eq!(
+            g.assumptions
+                .iter()
+                .filter(|a| a.starts_with("loop-invariant("))
+                .count(),
+            2
+        );
+        assert_eq!(
+            g.assumptions
+                .iter()
+                .filter(|a| a.starts_with("loop-condition("))
+                .count(),
+            1
+        );
+    }
+    #[test]
+    fn reviewer_round4_sites_with_effects_never_emit_statements_and_measure_reason_is_updated() {
+        for file in ["p09_index_order", "p11_index_trap"] {
+            let c = compilation(&format!("prove_round4_{file}.lsr"));
+            let goals = collect(&c);
+            let g = goals
+                .iter()
+                .find(|g| {
+                    g.kind == "trap-site"
+                        && c.inputs.sources.get(g.span.file).slice(g.span).starts_with(
+                            if file == "p09_index_order" {
+                                "xs[{"
+                            } else {
+                                "ys[{"
+                            },
+                        )
+                })
+                .unwrap();
+            assert!(g.statement.is_none());
+            assert!(g.reason.contains("subexpressions contain a write or call"));
+        }
+        let c = compilation("prove_round4_p05_measures2.lsr");
+        let goals = collect(&c);
+        for g in goals.iter().filter(|g| {
+            g.kind == "decreases-nonnegative" && ["countdown", "plain"].contains(&g.item.as_str())
+        }) {
+            assert!(g.statement.is_some());
+            assert!(!g.reason.starts_with("Template:"));
+        }
+        let c = compilation("place_read_order.lsr");
+        let goals = collect(&c);
+        let g = goals
+            .iter()
+            .find(|g| {
+                g.item == "own_call"
+                    && g.kind == "trap-site"
+                    && c.inputs.sources.get(g.span.file).slice(g.span) == "xs[identity(i)]"
+            })
+            .unwrap();
+        assert!(g.statement.is_none());
+        assert!(g.reason.contains("subexpressions contain a write or call"));
+    }
+    #[test]
     fn sidecars_cannot_supply_elaborators_native_cheats_or_registered_lemmas() {
+        let root = super::super::fresh().unwrap();
+        let path = root.join("ShallowProgram.lean");
+        super::super::write(
+            &path,
+            "import Laser\nmacro \"injectedGoal\" : term => `(by exact False)\n",
+        )
+        .unwrap();
+        crate::lean::process(
+            std::process::Command::new(crate::lean::lake())
+                .args(["env", "lean", "-o"])
+                .arg(path.with_extension("olean"))
+                .arg(&path)
+                .current_dir(crate::lean::project()),
+            "parser baseline",
+        )
+        .unwrap();
+        let validate_sidecar = |source: &str| super::validate_sidecar(source, &root);
         for source in [
             r#"import ShallowProgram
 opaque x : Nat := 1
@@ -576,6 +836,11 @@ macro_rules
             "import ShallowProgram\ndef cheat : Bool := true\n@[implemented_by cheat] def decideGoal : Bool := false\ndef goal : Prop := decideGoal = true\n@[grind] theorem helper : goal := by native_decide\n",
             "import ShallowProgram\ndef goal : Prop := True\n@[simp] theorem helper : goal := by trivial\n",
             "import ShallowProgram\ndef goal : Prop := by decide\n",
+            "import ShallowProgram\ndef goal : Prop := show Prop by exact True\n",
+            "import ShallowProgram\ndef goal : Prop := suffices h : True by exact True; True.intro\n",
+            "import ShallowProgram\ndef goal (h : True := by trivial) : Prop := True\n",
+            "import ShallowProgram\ndef goal : Prop := True termination_by 0\n",
+            "import ShallowProgram\ndef goal : Prop := True decreasing_by decreasing_trivial\n",
         ] {
             assert!(validate_sidecar(source).is_err(), "{source}");
         }
@@ -589,11 +854,19 @@ macro_rules
         ] {
             assert!(validate_sidecar(source).is_err(), "{source}");
         }
+        validate_sidecar("import ShallowProgram\ndef goal : Prop := (0 : Nat) ≠ 1\n").unwrap();
+        validate_sidecar("import ShallowProgram\ndef goal : Prop := ∀ (n : Nat), ¬ (n < n) ∧ (n + 1 ≥ n) ∧ (n * 2 / 1 % 3 ≤ n ^ 2 + 3) ∧ (n = n ↔ True)\n").unwrap();
         validate_sidecar("import ShallowProgram\ndef q : Char := '\"'\ndef s : String := \"--\"\ndef goal : Prop := True\n").unwrap();
         validate_sidecar(include_str!(
             "../../../examples/key_encoder/proofs/RoundTrip.lean"
         ))
         .unwrap();
+        let error = validate_sidecar("import ShallowProgram\ndef goal : Prop := injectedGoal\n")
+            .unwrap_err();
+        assert!(
+            error.contains("unsupported sidecar executable syntax"),
+            "{error}"
+        );
     }
     #[test]
     fn empty_proof_package_is_a_descriptive_error() {

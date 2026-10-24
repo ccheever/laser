@@ -1,0 +1,17 @@
+#[profile(systems)]
+
+#[id("5c0000000701")]
+pub fn two(inout a: size, inout b: size, n: size) -> size ! {trap} {
+  let mut r: size = 0
+  while a < n decreases n - a {
+    b += 1
+    r = n - a - 1
+  }
+  r
+}
+
+#[id("5c0000000702")]
+test "aliased inouts" {
+  let mut x: size = 0
+  assert two(x, x, 1) == 0
+}

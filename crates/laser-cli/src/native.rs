@@ -311,6 +311,8 @@ mod tests {
             "collections/list_slice_order",
             "numeric/try_from",
             "numeric/try_from_float",
+            "numeric/alias_cast",
+            "numeric/i53_shift_width",
             "frozen/iteration",
             "frozen/get",
             "specification/callback_known",

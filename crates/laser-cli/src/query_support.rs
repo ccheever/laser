@@ -261,7 +261,7 @@ pub(crate) fn body(item: &Item, expr: &mut impl FnMut(&Expr), stmt: &mut impl Fn
         _ => (),
     }
 }
-fn block(b: &Block, visit: &mut impl FnMut(&Expr), stmt: &mut impl FnMut(&Stmt)) {
+pub(crate) fn block(b: &Block, visit: &mut impl FnMut(&Expr), stmt: &mut impl FnMut(&Stmt)) {
     for s in &b.stmts {
         stmt(s);
         match &s.kind {
@@ -288,7 +288,7 @@ fn block(b: &Block, visit: &mut impl FnMut(&Expr), stmt: &mut impl FnMut(&Stmt))
         }
     }
 }
-fn walk_expr(e: &Expr, visit: &mut impl FnMut(&Expr), stmt: &mut impl FnMut(&Stmt)) {
+pub(crate) fn walk_expr(e: &Expr, visit: &mut impl FnMut(&Expr), stmt: &mut impl FnMut(&Stmt)) {
     visit(e);
     match &e.kind {
         ExprKind::Template(parts) => {

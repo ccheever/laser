@@ -1,0 +1,21 @@
+#[profile(systems)]
+
+#[id("5b0000000001")]
+pub fn g(n: size) -> size ! {trap} {
+  let mut i: size = 0
+  let mut r: size = 0
+  while i < n decreases n - i {
+    let mut j: size = 0
+    while j < 2 {
+      r = n - i - 1
+      i += 1
+      j += 1
+    }
+  }
+  r
+}
+
+#[id("5b0000000002")]
+test "g traps on the second inner iteration" {
+  assert g(1) == 0
+}

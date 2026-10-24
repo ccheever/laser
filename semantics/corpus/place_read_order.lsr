@@ -1,0 +1,42 @@
+#[profile(systems)]
+
+value type Cell = { n: u8 }
+
+test "nested index reads current base" {
+  let mut xs: List<List<u8>> = [[1]]
+  assert xs[0][{ xs = [[9]]
+  0 }] == 9
+}
+
+test "field after effectful index reads current element" {
+  let mut xs: List<Cell> = [Cell { n: 1 }]
+  assert xs[{ xs = [Cell { n: 9 }]
+  0 }].n == 9
+}
+
+test "temporary base is evaluated before index" {
+  let mut xs: List<u8> = [1]
+  assert (if true { xs.clone() } else { xs.clone() })[{ xs = [9]
+  0 }] == 1
+}
+
+test "bytes place index" {
+  let xs = b"ab"
+  assert xs[1] == 98
+}
+
+fn identity(n: size) -> size { n }
+
+pub fn own_call(xs: List<u8>) -> u8 ! {trap} {
+  let mut i: size = 0
+  let mut r: u8 = 0
+  while i < xs.len() decreases xs.len() - i {
+    r = xs[identity(i)]
+    i += 1
+  }
+  r
+}
+
+test "own call is refused as a trap-site proof" {
+  assert own_call([7]) == 7
+}

@@ -23,11 +23,14 @@ inductive Value where
 
 /-- Named portable failures of this slice. Exhaustion is separately unknown. -/
 inductive Trap where
+  | invariant | decreases
   | overflow | divideByZero | indexOutOfRange | unwrapNone | unwrapErr
   | accessConflict | iterInvalidated | unreachable | contract | refinement | resourceUnclosed | typeMismatch
   deriving Repr, BEq
 
 def Trap.code : Trap → String
+  | .invariant => "E_INVARIANT_FAILED"
+  | .decreases => "E_DECREASES_FAILED"
   | .typeMismatch => "E_TYPE_MISMATCH"
   | .contract => "E_CONTRACT"
   | .refinement => "E_REFINEMENT"
@@ -43,6 +46,9 @@ def Trap.code : Trap → String
 
 inductive Outcome where
   | trap (reason : Trap)
+  | checkedFailure (reason : Trap) (values : List Value)
+  | breakTo (label : String) (value : Value)
+  | continueTo (label : String)
   | failed (values : List Value)
   | unknown (reason : String)
   | invalid (reason : String)
@@ -59,7 +65,10 @@ def IntKind.bounds : IntKind → Int × Int
   | .size => (0, 2^53-1)
 
 def IntKind.bits : IntKind → Nat
-  | .i53 | .size => 53
+  -- i53's signed range needs 53 magnitude bits plus the sign, as in Pilot.
+  -- @ref LLP 0001.002#6-numeric-semantics — counts are checked against the operand width; results still obey bounds
+  | .i53 => 54
+  | .size => 53
   | .i64 => 64
   | .u8 => 8
 

@@ -29,18 +29,24 @@ def bind (p : Pattern) (x : Action) : Action := do
   return .unit
 def indexPlace (base : EvalM Place) (index : Action) : EvalM Place := do
   let p ← base
+  checkIndexBase p
   let i ← liftResult (← index).asNat
+  checkIndexBase p
   return { p with indices := p.indices ++ [i] }
-def index (base index : Action) : Action := do
-  let v ← base
-  let i ← liftResult (← index).asNat
-  match v with
-  | .bytes bs => return .int .u8 (← liftResult ((bs[i]?).toExcept (.trap .indexOutOfRange)))
-  | _ => liftResult (atIndices v [i])
-def field (base : Action) (name : String) : Action := do
-  match ← base with
-  | .record _ fs => return (← liftResult ((fs.find? (·.1 == name)).toExcept (.invalid "missing field"))).2
-  | _ => throw (.invalid "field of nonrecord")
+def index (base : Arg) (index : Action) : Action := do
+  match base.place with
+  | .some p => readPlace (← indexPlace p index)
+  | .none =>
+    let v ← base.value
+    let i ← liftResult (← index).asNat
+    liftResult (atIndices v [i])
+def field (base : Arg) (name : String) : Action := do
+  match base.place with
+  | .some p => readPlace (← fieldPlace (← p) name)
+  | .none =>
+    match ← base.value with
+    | .record _ fs => return (← liftResult ((fs.find? (·.1 == name)).toExcept (.invalid "missing field"))).2
+    | _ => throw (.invalid "field of nonrecord")
 def record (family : Nat) (layout : List String) (fs : List (String × Action)) : Action := do
   let values ← fs.mapM fun (name, x) => do return (name, ← x)
   let ordered ← liftResult (layout.mapM fun name =>
@@ -165,6 +171,119 @@ def forLoop (fuel : Nat) (pat : Pattern) (iter : Arg) (body : Action) : Action :
     return result
   catch e => modify fun s => { s with loans := old }; throw e
 
+-- @ref LLP 0007#specification-surface--2026-10-23 — P60 checks surround the body; returns/traps skip preservation
+abbrev Observation := EvalM (Value × List Value)
+def invariants (clauses : List Observation) : EvalM Unit := do
+  for clause in clauses do
+    let (v, vs) ← clause
+    if !(← liftResult v.asBool) then throw (.checkedFailure .invariant vs)
+def measureValue (clause : Observation) (previous : Option Int) : EvalM Int := do
+  let (v, vs) ← clause
+  match v with
+  | .int _ n =>
+    if n < 0 || previous.any (n ≥ ·) then throw (.checkedFailure .decreases vs)
+    return n
+  | _ => throw (.invalid "integer measure")
+def measured (id : Nat) (clause : Observation) (body : Action) : Action := do
+  let old := (← get).measures
+  let n ← measureValue clause ((old.find? (·.1 == id)).map (·.2))
+  modify fun s => { s with measures := (id, n) :: old }
+  let result ← try pure (Except.ok (← body)) catch e => pure (.error e)
+  modify fun s => { s with measures := old }
+  liftResult result
+structure Contract where
+  requires : List Action := []
+  olds : List (Nat × Action) := []
+  resultId : Nat := 0
+  ensures : List Action := []
+
+def contracted (id : Nat) (c : Contract) (measure : Option Observation) (body : Action) : Action := do
+  for clause in c.requires do
+    if !(← liftResult (← clause).asBool) then throw (.trap .contract)
+  let inner : Action := do
+    let mut snapshots := []
+    for (id, e) in c.olds do snapshots := (id, ← e) :: snapshots
+    modify fun s => { s with olds := snapshots }
+    let v ← try body catch e => match e with
+      | .ret v => pure v
+      | e => throw e
+    if !c.ensures.isEmpty then bindValue c.resultId v
+    for clause in c.ensures do
+      if !(← liftResult (← clause).asBool) then throw (.trap .contract)
+    return v
+  match measure with
+  | .none => inner
+  | .some e => measured id e inner
+
+def checkedBody (inv : List Observation) (body : Action) : EvalM (Except Outcome Value) := do
+  let result ← try pure (Except.ok (← body)) catch e => pure (.error e)
+  if iterationExit result then invariants inv
+  return result
+def whileHeads : Nat → Option String → List Observation → Option Observation → Action → Action → Option Int → Action
+  | 0, _, _, _, _, _, _ => throw (.unknown "loop fuel exhausted")
+  | fuel + 1, label, inv, measure, cond, body, previous => do
+    let result ← try pure (Except.ok (← cond)) catch e => pure (.error e)
+    if iterationExit result && (match result with | .ok _ => false | _ => true) then invariants inv
+    match result with
+    | .error (.breakTo _ _) | .error (.continueTo _) =>
+      match ← routeLoop label result with
+      | Option.some v => return v
+      | Option.none => return ← whileHeads fuel label inv measure cond body previous
+    | _ => pure ()
+    if !(← liftResult (← liftResult result).asBool) then return .unit
+    let next ← match measure with
+      | Option.none => pure previous
+      | Option.some e => do pure (Option.some (← measureValue e previous))
+    match ← routeLoop label (← checkedBody inv body) with
+    | Option.some v => return v
+    | Option.none => whileHeads fuel label inv measure cond body next
+def whileChecked (fuel : Nat) (label : Option String) (inv : List Observation)
+    (measure : Option Observation) (cond body : Action) : Action := do
+  invariants inv
+  whileHeads fuel label inv measure cond body Option.none
+
+def boundIteration (label : Option String) (inv : List Observation) (measure : Option Observation)
+    (pat : Pattern) (body : Action) (v : Value) (previous : Option Int) : EvalM (Option Value × Option Int) := withScope do
+  install (← liftResult ((bindings pat v).toExcept (.invalid "iteration pattern")))
+  invariants inv
+  let next ← match measure with
+    | Option.none => pure previous
+    | Option.some e => do pure (Option.some (← measureValue e previous))
+  return (← routeLoop label (← checkedBody inv body), next)
+def forCheckedValues : Nat → Option String → List Observation → Option Observation → Pattern → Action → List Value → Option Int → Action
+  | 0, _, _, _, _, _, _, _ => throw (.unknown "for fuel exhausted")
+  | _ + 1, _, _, _, _, _, [], _ => pure .unit
+  | fuel + 1, label, inv, measure, pat, body, v :: vs, previous => do
+    let (exit, next) ← boundIteration label inv measure pat body v previous
+    match exit with
+    | Option.some v => return v
+    | Option.none => forCheckedValues fuel label inv measure pat body vs next
+def forCheckedRange : Nat → Option String → List Observation → Option Observation → Pattern → Action → IntKind → Int → Int → Bool → Option Int → Action
+  | 0, _, _, _, _, _, _, _, _, _, _ => throw (.unknown "range fuel exhausted")
+  | fuel + 1, label, inv, measure, pat, body, k, lo, hi, inc, previous => do
+    if lo > hi || (!inc && lo == hi) then return .unit
+    let (exit, next) ← boundIteration label inv measure pat body (.int k lo) previous
+    match exit with
+    | Option.some v => return v
+    | Option.none => if lo == hi then return .unit else forCheckedRange fuel label inv measure pat body k (lo + 1) hi inc next
+def forChecked (fuel : Nat) (label : Option String) (inv : List Observation) (measure : Option Observation)
+    (pat : Pattern) (iter : Arg) (body : Action) : Action := do
+  let (v, place?) ← match iter.place with
+    | Option.some p => do let p ← p; pure (← readPlace p, Option.some p)
+    | Option.none => do pure (← iter.value, Option.none)
+  let old := (← get).loans
+  if let Option.some p := place? then
+    modify fun s => { s with loans := ⟨p, s.owner, true, false⟩ :: s.loans }
+  let result ← try
+    match v with
+    | .list vs => pure (Except.ok (← forCheckedValues fuel label inv measure pat body vs Option.none))
+    | .bytes bs => pure (Except.ok (← forCheckedValues fuel label inv measure pat body (bs.map (fun b => .int .u8 (Int.ofNat b))) Option.none))
+    | .range k lo hi inc => pure (Except.ok (← forCheckedRange fuel label inv measure pat body k lo hi inc Option.none))
+    | _ => throw (.invalid "iterable")
+    catch e => pure (.error e)
+  modify fun s => { s with loans := old }
+  liftResult result
+
 def prepare (owner : Nat) : List (Nat × Bool × Bool) → List Arg → EvalM (List (Nat × Place))
   | [], [] => pure []
   | (id, inout, borrowed) :: ps, a :: args => do
@@ -197,7 +316,7 @@ def call (params : List (Nat × Bool × Bool)) (args : List Arg) (body : Action)
     catch e => modify fun state => { state with loans := s.loans }; throw e
   modify fun s => { s with env := params, owner := owner, depth := s.depth + 1 }
   let result ← try pure (Except.ok (← body)) catch e => pure (.error e)
-  modify fun state => { state with env := s.env, owner := s.owner, loans := s.loans, depth := s.depth, cells := state.cells.extract 0 s.cells.size }
+  modify fun state => { state with env := s.env, owner := s.owner, loans := s.loans, depth := s.depth, olds := s.olds, cells := state.cells.extract 0 s.cells.size }
   match result with
   | .ok v | .error (.ret v) => return v
   | .error e => throw e
@@ -221,7 +340,7 @@ def mutate (name : String) (receiver : EvalM Place) (args : List Action) : Actio
     | "list.extend", [.list ys] => writePlace p (.list (xs ++ ys)) true; return .unit
     | "list.pop", [] =>
       writePlace p (.list (xs.take (xs.length - 1))) true
-      return xs.getLast?.map some |>.getD none
+      return xs.getLast?.map Laser.some |>.getD Laser.none
     | _, _ => throw (.invalid "list mutation arguments")
   | _ => throw (.invalid "list mutation receiver")
 
@@ -234,11 +353,14 @@ def agrees (deep shallow : Action) : Bool := Id.run do
   | .error (.unknown _), _ | _, .error (.unknown _)
   | .error (.invalid _), _ | _, .error (.invalid _) => return false
   | _, _ => return reprStr a == reprStr b && reprStr sa.cells == reprStr sb.cells &&
-      reprStr sa.env == reprStr sb.env && reprStr sa.loans == reprStr sb.loans
+      reprStr sa.env == reprStr sb.env && reprStr sa.loans == reprStr sb.loans &&
+      reprStr sa.measures == reprStr sb.measures
 
-/-- Partial safety explicitly admits budget exhaustion; termination is separate. -/
+/-- Partial safety admits only fuel-indexed loop exhaustion. Fixed model limits
+(frame, step, allocation, parsing) cannot establish trap freedom. -/
 def safe : Except Outcome Value → Prop
-  | .ok _ | .error (.ret _) | .error (.unknown _) => True
+  | .ok _ | .error (.ret _) => True
+  | .error (.unknown reason) => reason = "loop fuel exhausted" ∨ reason = "for fuel exhausted" ∨ reason = "range fuel exhausted"
   | _ => False
 def passes : Except Outcome Value → Prop
   | .ok (.variant "Result" 1 _ _) | .error (.ret (.variant "Result" 1 _ _)) => False

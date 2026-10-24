@@ -1,0 +1,26 @@
+#[profile(systems)]
+
+#[id("5b0000000021")]
+fn bump(inout x: size) ! {trap} {
+  x += 1
+}
+
+#[id("5b0000000022")]
+pub fn g(n: size) -> size ! {trap} {
+  let mut i: size = 0
+  let mut r: size = 0
+  while i < n decreases n - i {
+    let mut j: size = 0
+    while j < 2 {
+      r = n - i - 1
+      bump(i)
+      j += 1
+    }
+  }
+  r
+}
+
+#[id("5b0000000023")]
+test "g traps after an inout call on the back edge" {
+  assert g(1) == 0
+}

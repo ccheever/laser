@@ -37,6 +37,12 @@ pub(crate) fn string(s: &str) -> String {
 fn list(xs: impl IntoIterator<Item = String>) -> String {
     format!("[{}]", xs.into_iter().collect::<Vec<_>>().join(", "))
 }
+fn label_term(label: &Option<Ident>) -> String {
+    label
+        .as_ref()
+        .map(|l| format!("(some {})", string(&l.name)))
+        .unwrap_or_else(|| "none".into())
+}
 fn op(o: BinOp) -> &'static str {
     match o {
         BinOp::Add => "add",
@@ -106,16 +112,12 @@ impl Emitter<'_> {
         let d = self.def(item.id, item.span)?;
         for (present, reason) in [
             (f.is_async, "outside semantics: tasks/async"),
-            (f.decreases.is_some(), "function decreases clause"),
             (!f.generics.is_empty(), "generic function"),
             (!f.uses.is_empty(), "authority-using function"),
         ] {
             if present {
                 return refuse(item.span, reason);
             }
-        }
-        if self.shallow && (!f.requires.is_empty() || !f.ensures.is_empty()) {
-            return refuse(item.span, "shallow contracts and old snapshots");
         }
         let sig = self.tables.fn_sigs.get(&d).ok_or_else(|| Refusal {
             span: item.span,
@@ -158,14 +160,32 @@ impl Emitter<'_> {
             return Ok(format!(
                 "def fn{} : Nat → Shallow.Action\n  | 0 => throw (.unknown \"function fuel exhausted\")\n  | fuel + 1 => {}\n",
                 d.0,
-                self.block(body)?
+                {
+                    let body = self.block(body)?;
+                    let contract = self.contracts(d, f)?;
+                    let measure = f
+                        .decreases
+                        .as_ref()
+                        .map(|e| self.shallow_observation(e).map(|s| format!("(some {s})")))
+                        .transpose()?
+                        .unwrap_or_else(|| "none".into());
+                    format!(
+                        "(Shallow.contracted {} {{ {contract} }} {measure} {body})",
+                        d.0
+                    )
+                }
             ));
         }
         Ok(format!(
-            "{{ id := {}, params := {}, body := {}, {} }}",
+            "{{ id := {}, params := {}, body := {}, decreases := {}, {} }}",
             d.0,
             list(params),
             self.block(body)?,
+            f.decreases
+                .as_ref()
+                .map(|e| self.expr(e).map(|e| format!("(some {e})")))
+                .transpose()?
+                .unwrap_or_else(|| "none".into()),
             self.contracts(d, f)?
         ))
     }
@@ -586,12 +606,6 @@ impl Emitter<'_> {
         Ok(format!("(.call {} {})", def.0, list(args)))
     }
     fn expr(&mut self, e: &Expr) -> Result<String> {
-        // Clauses are refused in both embeddings until the model gives them a meaning.
-        if let ExprKind::For { spec, .. } | ExprKind::While { spec, .. } = &e.kind {
-            if !spec.invariants.is_empty() || spec.decreases.is_some() {
-                return refuse(e.span, "loop invariant/decreases clauses");
-            }
-        }
         if self.shallow {
             return self.shallow_expr(e);
         }
@@ -787,26 +801,55 @@ impl Emitter<'_> {
                 format!("(.matchE {value} {})", list(arms))
             }
             ExprKind::For {
-                label: None,
+                label,
                 pat,
                 iter,
                 body,
                 spec,
-            } if spec.invariants.is_empty() && spec.decreases.is_none() => format!(
-                "(.forE {} {} {})",
+            } => format!(
+                "(.forSpec {} {} {} {} {} {})",
+                label_term(label),
+                list(
+                    spec.invariants
+                        .iter()
+                        .map(|e| self.expr(e))
+                        .collect::<Result<Vec<_>>>()?
+                ),
+                spec.decreases
+                    .as_ref()
+                    .map(|e| self.expr(e).map(|s| format!("(some {s})")))
+                    .transpose()?
+                    .unwrap_or_else(|| "none".into()),
                 self.pattern(pat)?,
                 self.iter_expr(iter)?,
                 self.block(body)?
             ),
             ExprKind::While {
-                label: None,
+                label,
                 cond,
                 body,
                 spec,
-            } if spec.invariants.is_empty() && spec.decreases.is_none() => {
-                format!("(.whileE {} {})", self.expr(cond)?, self.block(body)?)
-            }
-            ExprKind::Loop { label: None, body } => format!("(.loop {})", self.block(body)?),
+            } => format!(
+                "(.whileSpec {} {} {} {} {})",
+                label_term(label),
+                list(
+                    spec.invariants
+                        .iter()
+                        .map(|e| self.expr(e))
+                        .collect::<Result<Vec<_>>>()?
+                ),
+                spec.decreases
+                    .as_ref()
+                    .map(|e| self.expr(e).map(|s| format!("(some {s})")))
+                    .transpose()?
+                    .unwrap_or_else(|| "none".into()),
+                self.expr(cond)?,
+                self.block(body)?
+            ),
+            ExprKind::Loop { label, body } => match label {
+                Some(l) => format!("(.loopAt {} {})", string(&l.name), self.block(body)?),
+                None => format!("(.loop {})", self.block(body)?),
+            },
             ExprKind::Return(value) | ExprKind::Break { label: None, value } => {
                 let kind = if matches!(e.kind, ExprKind::Return(_)) {
                     "ret"
@@ -820,7 +863,22 @@ impl Emitter<'_> {
                     .unwrap_or_else(|| "(.lit .unit)".into());
                 format!("(.{kind} {v})")
             }
-            ExprKind::Continue { label: None } => ".continueE".into(),
+            ExprKind::Break {
+                label: Some(l),
+                value,
+            } => format!(
+                "(.breakTo {} {})",
+                string(&l.name),
+                value
+                    .as_ref()
+                    .map(|e| self.expr(e))
+                    .transpose()?
+                    .unwrap_or_else(|| "(.lit .unit)".into())
+            ),
+            ExprKind::Continue { label } => label
+                .as_ref()
+                .map(|l| format!("(.continueTo {})", string(&l.name)))
+                .unwrap_or_else(|| ".continueE".into()),
             ExprKind::Try(e) => format!("(.tryE {})", self.expr(e)?),
             ExprKind::Unsafe(_) => return refuse(e.span, "outside semantics: unsafe"),
             ExprKind::Async(_) | ExprKind::Await(_) => {
@@ -983,3 +1041,43 @@ pub(crate) fn shallow_expression(expr: &Expr, tables: &Tables) -> Result<String>
 
 #[path = "lean_core.rs"]
 mod core;
+
+/// Source fragments use exactly the same translation as their enclosing body.
+pub(crate) fn proof_expr(files: &[File], tables: &Tables, expr: &Expr) -> Result<String> {
+    Emitter {
+        files,
+        tables,
+        pending: BTreeSet::new(),
+        shallow: true,
+    }
+    .expr(expr)
+}
+pub(crate) fn proof_block(files: &[File], tables: &Tables, block: &Block) -> Result<String> {
+    Emitter {
+        files,
+        tables,
+        pending: BTreeSet::new(),
+        shallow: true,
+    }
+    .block(block)
+}
+
+pub(crate) fn proof_open_block(files: &[File], tables: &Tables, block: &Block) -> Result<String> {
+    Emitter {
+        files,
+        tables,
+        pending: BTreeSet::new(),
+        shallow: true,
+    }
+    .shallow_open_block(block)
+}
+
+pub(crate) fn proof_observation(files: &[File], tables: &Tables, expr: &Expr) -> Result<String> {
+    Emitter {
+        files,
+        tables,
+        pending: BTreeSet::new(),
+        shallow: true,
+    }
+    .shallow_observation(expr)
+}
