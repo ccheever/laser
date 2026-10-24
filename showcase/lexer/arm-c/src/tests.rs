@@ -108,6 +108,25 @@ fn exact_decimal_threshold_both_builds() {
             }
         }
     }
+    // [observed] Rust's f64 parser stops reading exponent digits at 65,536
+    // (CONTRACT.md); these literals separate that from the exact value
+    // (review: Sol, 2026-10-24).
+    let capped = [
+        format!("0.{}1e655360", "0".repeat(65_227)),
+        format!("1{}e-655360", "0".repeat(66_000)),
+        format!("9{}.5e+65537", "0".repeat(65_536)),
+    ];
+    for text in &capped {
+        let expected = text.parse::<f64>().unwrap().is_infinite();
+        assert_eq!(number_overflows(text.as_bytes()), expected, "shared helper: {text:.20}");
+        for entry in [
+            arm_c_number_O0 as unsafe extern "C" fn(*const u8, usize) -> bool,
+            arm_c_number_O3,
+        ] {
+            assert_eq!(unsafe { entry(text.as_ptr(), text.len()) }, expected, "{text:.20}");
+        }
+        checked += 1;
+    }
     for text in [
         "0e9999999999999999999999999999999",
         "1e-9999999999999999999999999999999",
