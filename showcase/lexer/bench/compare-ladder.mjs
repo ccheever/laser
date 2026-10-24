@@ -46,7 +46,7 @@ function main() {
     const run = (bin, args) => execFileSync(bin, args, { maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
     try {
       const oracle = run(ladder, [file]);
-      const rows = oracle.toString('utf8').trimEnd().split('\n').map((r) => JSON.parse(r));
+      const rows = oracle.toString('utf8').trimEnd().split('\n').map(parseRow);
       if (rows[0]?.error) refused += 1; else accepted += 1;
       try {
         const spans = run(arm, ['--spans', file]).toString('utf8');
@@ -61,5 +61,9 @@ function main() {
   console.log(`dev: ${files.length} files (${accepted} accepted, ${refused} refused), ${bad} disagreements (spans + byte-for-byte projection)`);
   if (bad) process.exitCode = 1;
 }
+
+// [observed] The incumbent prints an exponentless overflowing number as a bare
+// `inf` (CONTRACT.md), which is not JSON; quote it so such rows still parse.
+function parseRow(row) { return JSON.parse(row.replace(/\{"number":(-?)inf\}/g, '{"number":"$1inf"}')); }
 
 try { main(); } catch (error) { console.error(error.message); process.exitCode = 1; }
