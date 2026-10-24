@@ -24,6 +24,8 @@ structure Resource where
   deriving Repr
 
 structure Store where
+  falseConjuncts : List Nat := []
+  failingConjunct : Option Nat := .none
   errorSite : Option (Nat × Nat × Nat) := .none
   resources : Array Resource := #[]
   resourceTrace : List (String × Nat) := []

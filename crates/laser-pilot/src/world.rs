@@ -45,6 +45,8 @@ pub struct Operation {
 pub struct World {
     pub ghost_enabled: bool,
     pub(crate) coverage_enabled: bool,
+    pub performed_sites: std::collections::BTreeSet<laser_core::Span>,
+    pub loop_back_edges: std::collections::BTreeSet<laser_core::Span>,
     pub executed_sites: std::collections::BTreeSet<laser_core::Span>,
     pub executed_functions: std::collections::BTreeSet<DefId>,
     pub heap: Heap,
@@ -93,6 +95,8 @@ impl World {
             ghost_enabled: false,
             coverage_enabled: false,
             executed_sites: Default::default(),
+            performed_sites: Default::default(),
+            loop_back_edges: Default::default(),
             executed_functions: Default::default(),
             heap: Heap::default(),
             instances: Default::default(),

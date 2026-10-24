@@ -5,6 +5,11 @@ namespace Laser
 -- @ref LLP 0001.002#10-errors-assertions-and-traps — failures abort the test instance
 -- The Nat argument makes the interpreter total. Budget exhaustion is unknown,
 -- never a language trap or a successful differential result.
+private def booleanLeaves : Expr → Nat
+  | .at _ e => booleanLeaves e
+  | .binary .and a b | .binary .or a b => booleanLeaves a + booleanLeaves b
+  | _ => 1
+
 mutual
  def eval : Nat → Program → Expr → EvalM Value
   | 0, _, _ => throw (.unknown "evaluation depth exhausted")
@@ -19,7 +24,11 @@ mutual
         bindValue selfId v
         match pred with
         | .none => pure true
-        | .some e => liftResult (← eval fuel p e).asBool
+        | .some e =>
+          let (v, vs) ← observation fuel p e
+          let accepted ← liftResult v.asBool
+          if !accepted && !attempt then withSite e.site (throw (.checkedFailure .refinement vs))
+          pure accepted
       if !accepted then
         if attempt then return Laser.none else withSite (pred.bind Expr.site) (throw (.trap .refinement))
       let wrapped := Value.record family [("inner", v)]
@@ -227,7 +236,8 @@ mutual
    | 0, _, _ => throw (.unknown "contract depth exhausted")
    | fuel + 1, p, f => do
      for clause in f.requires do
-       if !(← liftResult (← eval fuel p clause).asBool) then withSite clause.site (throw (.trap .contract))
+       let (v, vs) ← observation fuel p clause
+       if !(← liftResult v.asBool) then withSite clause.site (throw (.checkedFailure .contract vs))
      let oldMeasures := (← get).measures
      if let Option.some e := f.decreases then
        let previous := (oldMeasures.find? (·.1 == f.id)).map (·.2)
@@ -243,7 +253,8 @@ mutual
          | e => throw e
        if !f.ensures.isEmpty then bindValue f.resultId v
        for clause in f.ensures do
-         if !(← liftResult (← eval fuel p clause).asBool) then withSite clause.site (throw (.trap .contract))
+         let (v, vs) ← observation fuel p clause
+         if !(← liftResult v.asBool) then withSite clause.site (throw (.checkedFailure .contract vs))
        pure (Except.ok v)
        catch e => pure (.error e)
      modify fun s => { s with measures := oldMeasures }
@@ -284,13 +295,39 @@ mutual
     | .at site e => withSite (.some site) (observation fuel p e)
     | .binary op a b =>
       if op == .and || op == .or then
-        let v ← eval fuel p e
+        let (v, indices) ← booleanObservation fuel p e 0
+        modify fun s => { s with failingConjunct := indices.getLast?, falseConjuncts := indices }
         return (v, [v])
       else
         let x ← eval fuel p a
         let y ← eval fuel p b
-        return (← liftResult (binary op x y), [x, y])
-    | _ => let v ← eval fuel p e; return (v, [v])
+        let v ← liftResult (binary op x y)
+        modify fun s => { s with failingConjunct := .none, falseConjuncts := [] }
+        return (v, [x, y])
+    | _ =>
+      let v ← eval fuel p e
+      modify fun s => { s with failingConjunct := .none, falseConjuncts := [] }
+      return (v, [v])
+
+ -- Evidence follows short circuit evaluation, but indices include skipped leaves.
+ def booleanObservation : Nat → Program → Expr → Nat → EvalM (Value × List Nat)
+  | 0, _, _, _ => throw (.unknown "boolean observation depth exhausted")
+  | fuel + 1, p, e, index => do
+    match e with
+    | .at site e => withSite (.some site) (booleanObservation fuel p e index)
+    | .binary .and a b =>
+      let (v, failure) ← booleanObservation fuel p a index
+      if !(← liftResult v.asBool) then return (v, failure)
+      let (v, failures) ← booleanObservation fuel p b (index + booleanLeaves a)
+      return (v, failure ++ failures)
+    | .binary .or a b =>
+      let (v, failure) ← booleanObservation fuel p a index
+      if ← liftResult v.asBool then return (v, failure)
+      let (v, failures) ← booleanObservation fuel p b (index + booleanLeaves a)
+      return (v, failure ++ failures)
+    | _ =>
+      let v ← eval fuel p e
+      return (v, if ← liftResult v.asBool then [] else [index])
 
  def invariants : Nat → Program → List Expr → EvalM Unit
   | 0, _, _ => throw (.unknown "invariant depth exhausted")

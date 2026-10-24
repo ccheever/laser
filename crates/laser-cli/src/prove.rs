@@ -23,7 +23,7 @@ mod goals;
 mod witness;
 use goals::Goal;
 
-const AGREEMENT_SCOPE: &str = "Promotion requires Lean-vs-Pilot agreement and per-obligation Pilot site/callee coverage; tested inputs and paths do not establish general adequacy.";
+const AGREEMENT_SCOPE: &str = "Promotion requires Lean-vs-Pilot agreement and obligation-specific Pilot operation/back-edge/dependency coverage; failing tests may be covered-by-replay. Tested inputs and paths do not establish general adequacy.";
 
 struct Attempt {
     ok: bool,
@@ -481,7 +481,61 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
             "statement",
             g.statement.as_deref().map(Json::from).unwrap_or(Json::Null),
         );
-        let (covered, coverage) = coverage::coverage(&c, g, &pilot);
+        let mut property_dependencies = None;
+        if validated && g.kind == "property" {
+            let prelude = g.prelude.as_ref().ok_or("property missing specification")?;
+            goals::validate_sidecar(prelude, &root)?;
+            let spec_file = root.join(format!("Specification{i:03}.lean"));
+            write(&spec_file, prelude)?;
+            let a = run(
+                &root,
+                &spec_file,
+                &[
+                    OsStr::new("-o"),
+                    spec_file.with_extension("olean").as_os_str(),
+                ],
+                &root.join(format!("Specification{i:03}.log")),
+            )?;
+            if a.ok {
+                let log = lean::process(
+                    Command::new(lean::lake())
+                        .args([
+                            "env",
+                            "lean",
+                            "--run",
+                            "InspectProof.lean",
+                            &format!("Specification{i:03}"),
+                            "--goal",
+                        ])
+                        .current_dir(lean::project())
+                        .env("LEAN_PATH", &root),
+                    "property dependency inspection",
+                )?;
+                let audit = Json::parse(log.trim()).map_err(|e| format!("property audit: {e}"))?;
+                r.set(
+                    "statement",
+                    audit.get("proposition").cloned().unwrap_or(Json::Null),
+                );
+                let ids = audit
+                    .get("source_functions")
+                    .and_then(Json::as_array)
+                    .ok_or("missing property dependencies")?;
+                let mut defs = Vec::new();
+                for id in ids {
+                    let n = id
+                        .as_i64()
+                        .and_then(|n| u32::try_from(n).ok())
+                        .ok_or("invalid property function identity")?;
+                    if n as usize >= c.tables.as_ref().unwrap().defs.len() {
+                        return Err("unknown property function identity".into());
+                    }
+                    defs.push(laser_sema::DefId(n));
+                }
+                property_dependencies = Some(defs);
+            }
+        }
+        let (covered, coverage) =
+            coverage::coverage(&c, g, &pilot, property_dependencies.as_deref());
         r.set("coverage", coverage);
         let mut status = if !promotion_ready || !covered || g.reason.starts_with("E_UNSUPPORTED") {
             "unsupported"
@@ -494,7 +548,7 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
         let mut assumptions = g.assumptions.clone();
         let mut reason = embedding_error.as_deref().unwrap_or(&g.reason).to_string();
         if promotion_ready && !covered {
-            reason = "Pilot coverage blocks promotion: no test entered this obligation's site or a source callee; see coverage".into();
+            reason = "Pilot coverage blocks promotion: the required site, performed operation, loop back edge, or goal dependency/static callee was not executed; see coverage".into();
         }
         let failure = pilot.iter().find(|p| {
             promotion_ready
@@ -511,6 +565,10 @@ pub(crate) fn execute(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
                 .transpose()?;
             if replayed.as_ref() == Some(&original) {
                 status = "counterexample";
+                let mut replay_coverage = r.get("coverage").cloned().unwrap();
+                replay_coverage.set("status", "covered-by-replay");
+                replay_coverage.set("scope", "The failing source test was replayed exactly; static callees on unexecuted paths are not required for this counterexample.");
+                r.set("coverage", replay_coverage);
                 step = "Pilot-replay".into();
                 r.set("counterexample", original);
                 r.set("replay_argv", replay_argv(path, &g.item));

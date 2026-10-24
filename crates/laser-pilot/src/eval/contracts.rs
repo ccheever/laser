@@ -10,6 +10,9 @@ pub(super) struct PredicateCapture {
     operands: Vec<(NodeId, Option<Json>)>,
     depth: usize,
     operand_depth: usize,
+    conjuncts: Vec<(NodeId, usize, usize)>,
+    failing_conjunct: Option<usize>,
+    false_conjuncts: Vec<usize>,
 }
 
 pub(super) fn expression_text(expr: &Expr) -> String {
@@ -66,14 +69,31 @@ impl Evaluator<'_> {
         let snapshot = value
             .filter(|_| wanted)
             .map(|v| self.cx.world().snapshot_with_completeness(v, 0));
+        let exact = value
+            .filter(|_| {
+                self.captures.iter().any(|c| {
+                    c.depth == c.operand_depth && c.operands.iter().any(|(id, _)| *id == expr.id)
+                })
+            })
+            .map(|v| self.cx.world().operand_snapshot(v));
         for capture in &mut self.captures {
-            if let Some((snapshot, complete)) = &snapshot {
+            if value.is_some_and(|v| matches!(v, Value::Bool(false))) {
+                for (id, depth, index) in &capture.conjuncts {
+                    if *id == expr.id && *depth == capture.depth {
+                        capture.failing_conjunct = Some(*index);
+                        capture.false_conjuncts.push(*index);
+                    }
+                }
+            }
+            if let Some((snapshot, _)) = &snapshot {
                 // Depth distinguishes recursive occurrences of the same AST node.
                 // Operand evidence has its own slots, independent of the trace cap.
                 if capture.depth == capture.operand_depth {
                     for (id, value) in &mut capture.operands {
                         if *id == expr.id {
-                            *value = (*complete).then(|| snapshot.clone());
+                            *value = exact
+                                .as_ref()
+                                .and_then(|(v, complete)| complete.then(|| v.clone()));
                         }
                     }
                 }
@@ -119,6 +139,9 @@ impl Evaluator<'_> {
             operands: ids.into_iter().map(|id| (id, None)).collect(),
             depth: 0,
             operand_depth,
+            conjuncts: conjuncts(expr),
+            failing_conjunct: None,
+            false_conjuncts: Vec::new(),
         });
         let value = self.expr(expr);
         let capture = self.captures.pop().unwrap();
@@ -129,6 +152,8 @@ impl Evaluator<'_> {
         let subexpressions = capture.subexpressions;
         let mut trap =
             Trap::new(code, format!("{message}: {}", expression_text(expr))).at(expr.span);
+        trap.failing_conjunct = capture.failing_conjunct;
+        trap.false_conjuncts = capture.false_conjuncts;
         trap.assertion_values = capture
             .operands
             .into_iter()
@@ -537,4 +562,32 @@ pub(super) fn visit_spec(spec: &LoopSpec, f: &mut impl FnMut(&Expr)) {
     if let Some(e) = &spec.decreases {
         visit(e, f);
     }
+}
+
+// Stable zero-based left-to-right leaf index, including skipped leaves.
+fn conjuncts(expr: &Expr) -> Vec<(NodeId, usize, usize)> {
+    fn walk(e: &Expr, depth: usize, out: &mut Vec<(NodeId, usize, usize)>) {
+        if let ExprKind::Binary {
+            op: BinOp::And | BinOp::Or,
+            lhs,
+            rhs,
+        } = &e.kind
+        {
+            walk(lhs, depth + 1, out);
+            walk(rhs, depth + 1, out);
+        } else {
+            out.push((e.id, depth, out.len()));
+        }
+    }
+    let mut out = Vec::new();
+    if matches!(
+        expr.kind,
+        ExprKind::Binary {
+            op: BinOp::And | BinOp::Or,
+            ..
+        }
+    ) {
+        walk(expr, 1, &mut out);
+    }
+    out
 }

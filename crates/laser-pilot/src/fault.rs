@@ -7,6 +7,8 @@ pub struct Trap {
     pub span: Span,
     pub subexpressions: Vec<laser_core::Json>,
     /// Positional predicate/strict binary operands, captured once at completion.
+    pub failing_conjunct: Option<usize>,
+    pub false_conjuncts: Vec<usize>,
     pub assertion_values: Option<Vec<laser_core::Json>>,
 }
 
@@ -20,6 +22,8 @@ impl Trap {
             span: Span::new(FileId(0), 0, 0),
             subexpressions: vec![],
             assertion_values: None,
+            failing_conjunct: None,
+            false_conjuncts: Vec::new(),
         }
     }
 

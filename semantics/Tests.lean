@@ -128,8 +128,13 @@ def main : IO Unit := do
   for text in ["-0", "0", "618970019642690200000000000", "0.00000005960464477539063",
       "0.30000000000000004"] do
     let bits := (Binary64.parse text).getD 0
-    expect s!"float assertion evidence preserves Display text: {text}"
-      ((Value.f64 bits).json (fun _ => false) == Lean.toJson text)
+    expect s!"float Display remains text: {text}" (Binary64.format bits == text)
+  -- Operand evidence now preserves bits; Display is only a human-facing surface.
+  let operand := fun bits => (Value.f64 bits).json (fun _ => false)
+  expect "negative zero operand bits" (operand Binary64.signBit == Lean.toJson "9223372036854775808")
+  expect "signed zero operand evidence is distinct" (operand 0 != operand Binary64.signBit)
+  expect "NaN sign operand evidence is distinct" (operand Binary64.nan != operand (Binary64.nan + Binary64.signBit))
+  expect "NaN payload operand evidence is distinct" (operand Binary64.nan != operand (Binary64.nan + 1))
   expect "i53 overflow" (isTrap .overflow (checked .i53 (2^53)))
   expect "size underflow" (isTrap .overflow (checked .size (-1)))
   expect "i64 minimum" (isInt (-(2^63)) (checked .i64 (-(2^63))))

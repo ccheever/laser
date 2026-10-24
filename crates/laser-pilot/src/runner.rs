@@ -25,9 +25,13 @@ pub struct TestReport {
     pub status: String,
     pub message: Option<String>,
     pub span: Option<Span>,
+    pub failing_conjunct: Option<usize>,
+    pub false_conjuncts: Vec<usize>,
     pub assertion_values: Option<Vec<Json>>,
     /// Exact typed final value; absent on traps or incomplete evidence.
     pub result: Option<Json>,
+    pub performed_sites: std::collections::BTreeSet<laser_core::Span>,
+    pub loop_back_edges: std::collections::BTreeSet<laser_core::Span>,
     pub executed_sites: std::collections::BTreeSet<Span>,
     pub executed_functions: std::collections::BTreeSet<laser_sema::DefId>,
     pub trace: Vec<Json>,
@@ -231,6 +235,12 @@ fn run_test(
         .as_ref()
         .ok()
         .and_then(|v| scheduler.world().result_snapshot(v).ok());
+    let false_conjuncts = result
+        .as_ref()
+        .err()
+        .map(|t| t.false_conjuncts.clone())
+        .unwrap_or_default();
+    let failing_conjunct = result.as_ref().err().and_then(|t| t.failing_conjunct);
     let assertion_values = result
         .as_ref()
         .err()
@@ -266,8 +276,12 @@ fn run_test(
         message,
         span,
         assertion_values,
+        failing_conjunct,
+        false_conjuncts,
         result: final_value,
         executed_sites: scheduler.world().executed_sites.clone(),
+        performed_sites: scheduler.world().performed_sites.clone(),
+        loop_back_edges: scheduler.world().loop_back_edges.clone(),
         executed_functions: scheduler
             .world()
             .executed_functions

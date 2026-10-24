@@ -515,7 +515,7 @@ test "nested Number" { assert Wrapped {value: Some(Number {lexeme: "1"})} == Wra
 }
 
 #[test]
-fn float_evidence_preserves_signed_zero_and_exact_display_digits() {
+fn float_evidence_preserves_signed_zero_and_exact_bits() {
     let c = compilation(include_str!(
         "../../../../semantics/corpus/float_evidence.lsr"
     ));
@@ -523,8 +523,8 @@ fn float_evidence_preserves_signed_zero_and_exact_display_digits() {
     let mut reports = crate::test_support::reports(&c, None, None);
     assert_eq!(reports.len(), 2);
     for (report, expected) in reports.iter().zip([
-        r#"[["-0",1],["0",2]]"#,
-        r#"[["618970019642690200000000000","0.00000005960464477539063","0.30000000000000004",1],["0","0","0",2]]"#,
+        r#"[["9223372036854775808",1],["0",2]]"#,
+        r#"[["5008002785635991552","4499096027743125504","4599075939470750516",1],["0","0","0",2]]"#,
     ]) {
         assert_eq!(report.status, "failed");
         assert_eq!(
@@ -539,7 +539,7 @@ fn float_evidence_preserves_signed_zero_and_exact_display_digits() {
     let Json::Array(tuple) = &mut values[0] else {
         panic!()
     };
-    tuple[0] = Json::Number(0.0);
+    tuple[0] = Json::from("0");
     // The actual comparator must reject a model that loses the sign of zero.
     assert_ne!(
         crate::conformance::normalize(&signed),
@@ -1023,7 +1023,7 @@ fn reviewer_round3_programs_keep_their_pilot_traps() {
 
 #[test]
 fn proof_promotion_requires_nonempty_equal_differential_observations() {
-    let passed = Json::parse(r#"{"name":"test","status":"passed","code":null,"result":{"kind":"unit","value":null},"span":null,"assertion":null,"values":[],"resources":[]}"#).unwrap();
+    let passed = Json::parse(r#"{"name":"test","status":"passed","code":null,"result":{"kind":"unit","value":null},"span":null,"assertion":null,"conjunct":null,"conjuncts":[],"values":[],"resources":[]}"#).unwrap();
     for (observations, equal) in [
         (vec![passed.clone()], true),
         (vec![], false),
@@ -1138,7 +1138,7 @@ fn nested_parent_is_checked_before_an_outer_index_can_repair_it() {
 
 #[test]
 fn observations_distinguish_final_results_trap_sites_and_assertion_sites() {
-    let passed = Json::parse(r#"{"kind":"test","name":"same","status":"passed","code":null,"values":[],"resources":[],"result":{"kind":"int","type":"i53","value":"0"},"span":null,"assertion":null}"#).unwrap();
+    let passed = Json::parse(r#"{"kind":"test","name":"same","status":"passed","code":null,"values":[],"resources":[],"result":{"kind":"int","type":"i53","value":"0"},"span":null,"assertion":null,"conjunct":null,"conjuncts":[]}"#).unwrap();
     let check = |a: &Json, b: &Json| {
         compare_observations(
             "fixture",

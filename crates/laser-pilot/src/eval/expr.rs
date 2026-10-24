@@ -50,6 +50,7 @@ impl Evaluator<'_> {
             } else {
                 self.expr_inner(expr)
             };
+            self.record_performed(expr.span, &result);
             return result.map_err(|flow| match flow {
                 Flow::Trap(mut t) => {
                     if t.span.is_empty() {
@@ -99,6 +100,7 @@ impl Evaluator<'_> {
             }
         }
         self.capture_expression(expr, result.as_ref().ok());
+        self.record_performed(expr.span, &result);
         result.map_err(|flow| match flow {
             Flow::Trap(mut t) => {
                 if t.span.is_empty() {
@@ -108,6 +110,20 @@ impl Evaluator<'_> {
             }
             other => other,
         })
+    }
+    pub(super) fn record_performed(&mut self, span: laser_core::Span, result: &EvalResult) {
+        // A child control-flow exit or child trap does not perform its parent operation.
+        if self.cx.world().coverage_enabled
+            && (result.is_ok()
+                || matches!(result, Err(Flow::Trap(t)) if t.span.is_empty() || t.span == span))
+        {
+            self.cx.world_mut().performed_sites.insert(span);
+        }
+    }
+    fn record_back_edge(&mut self, body: &Block) {
+        if self.cx.world().coverage_enabled {
+            self.cx.world_mut().loop_back_edges.insert(body.span);
+        }
     }
     fn expr_inner(&mut self, e: &Expr) -> EvalResult {
         if let ExprKind::Call { callee, .. } = &e.kind {
@@ -419,8 +435,10 @@ impl Evaluator<'_> {
                         self.invariants(spec)?;
                     }
                     match result {
-                        Ok(_) => {}
-                        Err(Flow::Continue(target)) if matches_label(&target, label.as_ref()) => {}
+                        Ok(_) => self.record_back_edge(body),
+                        Err(Flow::Continue(target)) if matches_label(&target, label.as_ref()) => {
+                            self.record_back_edge(body)
+                        }
                         Err(Flow::Break(target, v)) if matches_label(&target, label.as_ref()) => {
                             return Ok(v);
                         }
@@ -432,8 +450,10 @@ impl Evaluator<'_> {
             }
             ExprKind::Loop { label, body } => loop {
                 match self.block(body) {
-                    Ok(_) => {}
-                    Err(Flow::Continue(target)) if matches_label(&target, label.as_ref()) => {}
+                    Ok(_) => self.record_back_edge(body),
+                    Err(Flow::Continue(target)) if matches_label(&target, label.as_ref()) => {
+                        self.record_back_edge(body)
+                    }
                     Err(Flow::Break(target, v)) if matches_label(&target, label.as_ref()) => {
                         return Ok(v);
                     }
@@ -868,8 +888,10 @@ impl Evaluator<'_> {
                 })();
                 self.pop_frame();
                 match result {
-                    Ok(_) => {}
-                    Err(Flow::Continue(target)) if matches_label(&target, label) => {}
+                    Ok(_) => self.record_back_edge(body),
+                    Err(Flow::Continue(target)) if matches_label(&target, label) => {
+                        self.record_back_edge(body)
+                    }
                     Err(Flow::Break(target, v)) if matches_label(&target, label) => return Ok(v),
                     other => {
                         other?;

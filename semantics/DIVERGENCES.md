@@ -249,3 +249,25 @@ needs implementation ([issue](../issues/20261024-pilot-range-equality-rejects-id
 the finding. The corpus exits 1 for D3, and `laser prove` refuses promotion for
 that package. This divergence must not be reclassified as equal to obtain a
 green corpus run.
+
+
+## D4: NaN propagation sign/payload — open, 2026-10-24
+
+[observed] `corpus/verify_round2/f1_nan_sign.lsr` computes
+`-(z / z) + 1.0` for `z = 0.0`, then fails `assert n == 0.0`.
+Pilot on this host preserves the negative NaN operand through addition
+(bits `18444492273895866368`, hexadecimal `FFF8000000000000`).
+`Binary64.arithmetic` canonicalizes any NaN operand to positive canonical NaN
+(bits `9221120237041090560`, hexadecimal `7FF8000000000000`).
+The final-result control `f1_control.lsr` and combined `a1.lsr` expose the same
+difference. Both assertion and final-result evidence now compare bits, so all
+three packages are divergent. The old assertion Display projection collapsed
+both to `NaN`, falsely reporting the failed-assertion probe equal.
+
+[observed] LLP 0001.002 §6 specifies IEEE rounding, gradual underflow, no
+reassociation, and NaN comparisons. It does not pin NaN sign or payload
+propagation. The executable model's canonicalization and Pilot's host arithmetic
+therefore differ under the requested exact observation relation, without a
+specification rule choosing either representation. This round records the
+difference and makes no decision about the intended NaN propagation policy.
+Payloads are also retained by the repaired evidence; this probe exercises sign.

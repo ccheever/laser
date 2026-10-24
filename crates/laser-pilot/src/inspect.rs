@@ -42,7 +42,12 @@ impl World {
     // @ref LLP 0002.001#delivered-cases — completeness is provenance, not a guess from user field names
     pub(crate) fn snapshot_with_completeness(&self, value: &Value, depth: usize) -> (Json, bool) {
         let mut complete = true;
-        let json = self.bounded(value, depth, &mut 1024, &mut complete);
+        let json = self.bounded(value, depth, &mut 1024, &mut complete, false);
+        (json, complete)
+    }
+    pub(crate) fn operand_snapshot(&self, value: &Value) -> (Json, bool) {
+        let mut complete = true;
+        let json = self.bounded(value, 0, &mut 1024, &mut complete, true);
         (json, complete)
     }
     fn bounded(
@@ -51,6 +56,7 @@ impl World {
         depth: usize,
         budget: &mut usize,
         complete: &mut bool,
+        exact: bool,
     ) -> Json {
         if depth >= 16 || *budget == 0 {
             *complete = false;
@@ -58,12 +64,16 @@ impl World {
         }
         *budget -= 1;
         match value.unjson() {
+            Value::Float(v) if exact => Json::from(v.to_bits().to_string()),
             Value::Object(r) | Value::Frozen(r) => {
                 let mut j = Json::object();
                 j.set("id", r.index as i64);
                 j.set("generation", r.generation as i64);
                 if let Ok(v) = self.heap.read(&Place::root(*r)) {
-                    j.set("fields", self.bounded(&v, depth + 1, budget, complete));
+                    j.set(
+                        "fields",
+                        self.bounded(&v, depth + 1, budget, complete, exact),
+                    );
                 } else {
                     *complete = false;
                 }
@@ -80,7 +90,7 @@ impl World {
                 let array = Json::Array(
                     xs.iter()
                         .take(take)
-                        .map(|v| self.bounded(v, depth + 1, budget, complete))
+                        .map(|v| self.bounded(v, depth + 1, budget, complete, exact))
                         .collect(),
                 );
                 if take < xs.len() {
@@ -98,7 +108,7 @@ impl World {
                 let array = Json::Array(
                     xs.iter()
                         .take(take)
-                        .map(|v| self.bounded(v, depth + 1, budget, complete))
+                        .map(|v| self.bounded(v, depth + 1, budget, complete, exact))
                         .collect(),
                 );
                 if take < xs.len() {
@@ -117,7 +127,12 @@ impl World {
                     fields
                         .iter()
                         .take(take)
-                        .map(|(k, v)| (k.clone(), self.bounded(v, depth + 1, budget, complete)))
+                        .map(|(k, v)| {
+                            (
+                                k.clone(),
+                                self.bounded(v, depth + 1, budget, complete, exact),
+                            )
+                        })
                         .collect(),
                 );
                 if take < fields.len() {
@@ -136,8 +151,8 @@ impl World {
                         .take(take)
                         .map(|(k, v)| {
                             Json::Array(vec![
-                                self.bounded(k, depth + 1, budget, complete),
-                                self.bounded(v, depth + 1, budget, complete),
+                                self.bounded(k, depth + 1, budget, complete, exact),
+                                self.bounded(v, depth + 1, budget, complete, exact),
                             ])
                         })
                         .collect(),
@@ -162,7 +177,13 @@ impl World {
                 j.set("variant", *variant as i64);
                 j.set(
                     "payload",
-                    self.bounded(&Value::Tuple(payload.clone()), depth + 1, budget, complete),
+                    self.bounded(
+                        &Value::Tuple(payload.clone()),
+                        depth + 1,
+                        budget,
+                        complete,
+                        exact,
+                    ),
                 );
                 j
             }

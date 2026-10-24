@@ -230,9 +230,10 @@ rejected programs. Assertions remain fatal traps with no Laser cleanup, under
 LLP 0001.002 §10; the new corpus case agrees with Pilot's open-only trace.
 
 [observed] Float assertion operands project recursively to JSON strings using
-Pilot's `f64::to_string()` and the model's `Binary64.format`. Comparison preserves
-signed zero and exact shortest Display digits without host float equality.
-`corpus/float_evidence.lsr` pins failed tuple assertions for both properties.
+Pilot's `f64::to_bits()` and the model's exact bit representation. Comparison
+preserves signed zero and NaN sign/payload. Human messages retain Display.
+`corpus/float_evidence.lsr` pins tuple operands; `corpus/verify_round2` includes
+the NaN propagation divergence recorded in DIVERGENCES.md.
 
 
 ## Draft stage 1a — shallow functions and proof attempts
@@ -407,10 +408,18 @@ Pilot snapshots produce `unknown`; they cannot agree even with identical
 unknown model output. Range equality compares kind, both endpoints and the
 inclusive flag. Unsupported structural ordering returns `invalid`.
 
-[observed] Every proof obligation carries `coverage`: the tests that entered
-its source site and any unexecuted source functions in its containing item's
-call closure. Uncovered obligations are unsupported and cannot promote.
-External specifications without a source-site linkage are explicitly uncovered.
+[observed] Every proof obligation carries `coverage`. Trap/access sites require
+performed operations, separately recorded from span entry; parent operations
+skipped by operand control flow do not count. Loop preservation, strict decrease
+and termination require a completed body/back edge, including a matching continue.
+Entry establishment remains covered on zero-trip loops. Properties use the
+kernel-replayed goal's `fnN` dependency identities and their static callee closure,
+with no file-span ownership. Every required source function must run under Pilot.
+Uncovered obligations are unsupported and cannot promote. Failing source tests
+replayed exactly are `covered-by-replay`; uncalled static branches do not weaken
+a replayed counterexample. Boolean assertion evidence includes the zero-based
+left-to-right index of the last false evaluated leaf, plus all false-leaf indices; skipped leaves retain their
+indices. Strict contract and refinement predicate failures carry operand pairs.
 This conservative dynamic fence still establishes no general input/path coverage
 or extraction adequacy. A refused shallow translation remains the reported
 reason, with comparison status `refused`; it is never presented as a divergence.

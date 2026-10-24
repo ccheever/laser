@@ -20,7 +20,10 @@ paths = [pathlib.Path(p) for p in sys.argv[1:]] if len(sys.argv) > 1 else [
     pathlib.Path('ladder/02-lexer/laser'), pathlib.Path('ladder/04-parser/laser'),
     pathlib.Path('examples/key_encoder'), pathlib.Path('ladder/00-baseline/laser'),
     *sorted(pathlib.Path('tests/conformance').rglob('*.lsr')),
-    *sorted(pathlib.Path('semantics/corpus').glob('*.lsr'))]
+    *sorted(pathlib.Path('semantics/corpus').glob('*.lsr')),
+    *sorted(pathlib.Path('semantics/corpus/verify_round2').glob('*.lsr')),
+    *sorted(pathlib.Path('semantics/corpus/verify_round2').glob('c*/*.lsr')),
+    *sorted(p for p in pathlib.Path('semantics/corpus/verify_round2').glob('p*') if p.is_dir())]
 counts = dict(embedded=0, refused=0, outside=0, equal=0, divergent=0, unknown=0, expected_unknown=0, errors=0, tests=0)
 # These are negative controls for the fixed model frame bound, not equal
 # programs. Pin both evaluators and the remaining comparisons; a changed

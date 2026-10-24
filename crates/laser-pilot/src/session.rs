@@ -607,6 +607,12 @@ impl Session {
                         ))
                     })
                 });
+            let false_conjuncts = result
+                .as_ref()
+                .err()
+                .map(|t| t.false_conjuncts.clone())
+                .unwrap_or_default();
+            let failing_conjunct = result.as_ref().err().and_then(|t| t.failing_conjunct);
             let assertion_values = result
                 .as_ref()
                 .err()
@@ -642,8 +648,12 @@ impl Session {
                 message,
                 span,
                 assertion_values,
+                failing_conjunct,
+                false_conjuncts,
                 result: None,
                 executed_sites: session.world().executed_sites.clone(),
+                performed_sites: session.world().performed_sites.clone(),
+                loop_back_edges: session.world().loop_back_edges.clone(),
                 executed_functions: session.world().executed_functions.clone(),
                 trace: session.trace(),
             });

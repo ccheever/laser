@@ -271,9 +271,18 @@ fn compare_observations(revision: &str, pilot: &[Json], lean: &[Json], file: &Pa
             j.is_none_or(|j| {
                 let status = j.get("status").and_then(Json::as_str);
                 !matches!(status, Some("passed" | "failed" | "trap"))
-                    || ["result", "span", "assertion", "values", "resources", "code"]
-                        .iter()
-                        .any(|k| j.get(k).is_none())
+                    || [
+                        "result",
+                        "span",
+                        "assertion",
+                        "values",
+                        "resources",
+                        "code",
+                        "conjunct",
+                        "conjuncts",
+                    ]
+                    .iter()
+                    .any(|k| j.get(k).is_none())
                     || j.get("values").and_then(Json::as_array).is_none()
                     || j.get("resources").and_then(Json::as_array).is_none()
                     || (j.get("code") == Some(&Json::Null)
@@ -282,7 +291,13 @@ fn compare_observations(revision: &str, pilot: &[Json], lean: &[Json], file: &Pa
                         && !valid_site(j.get("span")))
                     || (matches!(
                         j.get("code").and_then(Json::as_str),
-                        Some("E_ASSERT_FAILED" | "E_INVARIANT_FAILED" | "E_DECREASES_FAILED")
+                        Some(
+                            "E_ASSERT_FAILED"
+                                | "E_INVARIANT_FAILED"
+                                | "E_DECREASES_FAILED"
+                                | "E_CONTRACT"
+                                | "E_REFINEMENT"
+                        )
                     ) && !valid_site(j.get("assertion")))
             })
         };
@@ -382,6 +397,24 @@ pub(crate) fn portable(c: &Compilation, report: &laser_pilot::TestReport) -> Res
     });
     r.set("span", site.clone().unwrap_or(Json::Null));
     r.set("assertion", Json::Null);
+    r.set(
+        "conjunct",
+        report
+            .failing_conjunct
+            .map(Json::from)
+            .unwrap_or(Json::Null),
+    );
+    r.set(
+        "conjuncts",
+        Json::Array(
+            report
+                .false_conjuncts
+                .iter()
+                .copied()
+                .map(Json::from)
+                .collect(),
+        ),
+    );
     let mut ids = std::collections::BTreeMap::new();
     let mut resources = Vec::new();
     let mut root = None;
@@ -430,7 +463,13 @@ pub(crate) fn portable(c: &Compilation, report: &laser_pilot::TestReport) -> Res
     r.set("code", code.clone());
     if !matches!(
         code.as_str(),
-        Some("E_ASSERT_FAILED" | "E_INVARIANT_FAILED" | "E_DECREASES_FAILED")
+        Some(
+            "E_ASSERT_FAILED"
+                | "E_INVARIANT_FAILED"
+                | "E_DECREASES_FAILED"
+                | "E_CONTRACT"
+                | "E_REFINEMENT"
+        )
     ) {
         return Ok(r);
     }
@@ -462,6 +501,13 @@ pub(crate) fn portable(c: &Compilation, report: &laser_pilot::TestReport) -> Res
     };
     for (_, item) in crate::query_support::items(c) {
         crate::query_support::body(item, &mut |e| observe(e), &mut |_| {});
+        if let laser_syntax::ast::ItemKind::Type(t) = &item.kind {
+            if let laser_syntax::ast::TypeDef::Alias(ty) = &t.def {
+                if let laser_syntax::ast::TypeKind::Refined { pred, .. } = &ty.kind {
+                    observe(pred);
+                }
+            }
+        }
     }
     let types = types.ok_or("assertion has no checked operand types; comparison unknown")?;
     if values.len() != types.len() {
@@ -492,10 +538,8 @@ fn portable_value(
 ) -> Result<Json, String> {
     use laser_sema::{DefKind, Ty};
     if let Ty::Float(laser_sema::types::FloatKind::F64) = ty {
-        // Format before JSON serialization loses signed zero or shortest digits.
         return match value {
-            Json::Number(n) => Ok(Json::String(n.to_string())),
-            Json::String(s) if matches!(s.as_str(), "NaN" | "inf" | "-inf") => Ok(Json::String(s)),
+            Json::String(s) if s.parse::<u64>().is_ok() => Ok(Json::String(s)),
             _ => Err("float evidence truncated; comparison unknown".into()),
         };
     }
@@ -678,3 +722,7 @@ pub(crate) fn test_prelude() {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+#[path = "lean/round2_tests.rs"]
+mod round2_tests;

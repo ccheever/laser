@@ -22,9 +22,9 @@ def verdict (p : Program) (t : Test) (revision : String) : Json := Id.run do
     | .ok v | .error (.ret v) => v.evidence
     | _ => Json.null
   let site := state.errorSite.map (fun (file, start, stop) => toJson [file, start, stop]) |>.getD Json.null
-  let assertion := if status == "failed" && code != Json.null || code == toJson "E_INVARIANT_FAILED" || code == toJson "E_DECREASES_FAILED" then site else Json.null
+  let assertion := if status == "failed" && code != Json.null || code == toJson "E_INVARIANT_FAILED" || code == toJson "E_DECREASES_FAILED" || code == toJson "E_CONTRACT" || code == toJson "E_REFINEMENT" then site else Json.null
   return Json.mkObj [("kind", toJson "test"), ("revision", toJson revision),
-    ("result", result), ("span", site), ("assertion", assertion),
+    ("conjuncts", toJson (if assertion == Json.null then [] else state.falseConjuncts)), ("conjunct", if assertion == Json.null then Json.null else toJson state.failingConjunct), ("result", result), ("span", site), ("assertion", assertion),
     ("name", toJson t.name), ("status", toJson status), ("code", code), ("values", toJson values), ("resources", toJson (state.resourceTrace.map fun (action, id) => Json.mkObj [("action", toJson action), ("resource", toJson id)]))]
 
 def run (p : Program) (revision : String) : List Json := p.tests.map (verdict p · revision)
