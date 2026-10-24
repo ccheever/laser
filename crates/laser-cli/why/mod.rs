@@ -16,6 +16,8 @@ pub const PAGES: &[(&str, &str)] = &[
     ),
     ("E_RESULT_DISCARDED", include_str!("E_RESULT_DISCARDED.md")),
     ("E_INFERENCE_BUDGET", include_str!("E_INFERENCE_BUDGET.md")),
+    ("E_INVARIANT_FAILED", include_str!("E_INVARIANT_FAILED.md")),
+    ("E_DECREASES_FAILED", include_str!("E_DECREASES_FAILED.md")),
     ("E_CONTRACT", include_str!("E_CONTRACT.md")),
     ("E_REFINEMENT", include_str!("E_REFINEMENT.md")),
     ("E_ASYNC_STALLED", include_str!("E_ASYNC_STALLED.md")),

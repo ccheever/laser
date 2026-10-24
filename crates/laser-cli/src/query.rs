@@ -167,7 +167,11 @@ pub(crate) fn symbols(items: &[Item], prefix: &str, sm: &SourceMap, out: &mut Ve
             ItemKind::Trait(t) => (t.name.name.as_str(), "trait", item.span.end),
             ItemKind::Resource(r) => (r.name.name.as_str(), "resource", item.span.end),
             ItemKind::Const(c) => (c.name.name.as_str(), "const", c.value.span.start),
-            ItemKind::Test(t) => (t.name.as_str(), "test", t.body.span.start),
+            ItemKind::Test(t) => (
+                t.name.as_str(),
+                if t.is_property { "property" } else { "test" },
+                t.body.span.start,
+            ),
             ItemKind::Impl(i) => {
                 let namespace = sm.get(item.span.file).slice(i.for_type.span);
                 for member in &i.items {
@@ -190,6 +194,11 @@ pub(crate) fn symbols(items: &[Item], prefix: &str, sm: &SourceMap, out: &mut Ve
         r.set("span", laser_core::diag::span_json(sm, item.span));
         r.set("pub", item.is_pub);
         r.set("signature", signature(item));
+        if item.attr("trap_free").is_some() {
+            let mut claim = Json::object();
+            claim.set("trap_free", "asserted");
+            r.set("claims", claim);
+        }
         out.push(r);
         match &item.kind {
             ItemKind::Resource(r) => symbols(&r.signatures, &format!("{prefix}{name}."), sm, out),
@@ -658,6 +667,7 @@ mod tests {
                 uses: vec![],
                 requires: vec![],
                 ensures: vec![],
+                decreases: None,
                 body: FnBody::Block(Block {
                     id: NodeId(end),
                     span: Span::new(file, end - 5, end),

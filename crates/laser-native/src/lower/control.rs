@@ -150,6 +150,7 @@ impl Lower<'_> {
         label: &Option<ast::Ident>,
         pat: &ast::Pattern,
         iter: &ast::Expr,
+        spec: &ast::LoopSpec,
         body: &ast::Block,
     ) -> R<Expr> {
         let label = label.as_ref().map(|l| l.name.clone());
@@ -164,8 +165,8 @@ impl Lower<'_> {
                 return refuse(pat.span, "an unresolved loop binding");
             };
             let local = bind(b, def, &name.name, lo.ty.clone(), Hold::Owned);
-            let body = discard(self.block(b, body)?);
-            return Ok(Expr {
+            let (init, body) = self.spec_body(b, &label, spec, body)?;
+            let loop_ = Expr {
                 ty: Ty::Unit,
                 kind: ExprKind::ForRange(
                     label,
@@ -175,7 +176,8 @@ impl Lower<'_> {
                     *inclusive,
                     body,
                 ),
-            });
+            };
+            return Ok(self.spec_wrap(init, loop_));
         }
         let mut guard = None;
         let source = match self.place(b, iter)? {
@@ -209,7 +211,15 @@ impl Lower<'_> {
             }
             Some(place) => {
                 let root = self.root_def(b, &place);
-                if root.is_some_and(|r| self.mentions(|f| walk_block(body, f)).contains(&r)) {
+                if root.is_some_and(|r| {
+                    self.mentions(|f| {
+                        walk_block(body, f);
+                        for e in spec.invariants.iter().chain(spec.decreases.as_deref()) {
+                            walk(e, f);
+                        }
+                    })
+                    .contains(&r)
+                }) {
                     return refuse(
                         iter.span,
                         "a loop body that touches the collection it iterates",
@@ -230,12 +240,13 @@ impl Lower<'_> {
         };
         let hold = if owned { Hold::Owned } else { Hold::Ref };
         let pat = self.pattern(b, pat, &elem, hold)?;
-        let body = discard(self.block(b, body)?);
+        let (init, body) = self.spec_body(b, &label, spec, body)?;
         let _ = e;
         let each = Expr {
             ty: Ty::Unit,
             kind: ExprKind::ForEach(label, pat, Box::new(view), owned, body),
         };
+        let each = self.spec_wrap(init, each);
         Ok(match guard {
             Some((handle, path)) => Expr {
                 ty: Ty::Unit,

@@ -1,0 +1,12 @@
+//! mode: run
+//! expect: trap E_INVARIANT_FAILED
+//! note: [observed] Draft. A break cannot bypass invariant preservation for a for binding.
+
+#[id("b36e477a58cb")]
+fn main(caps: Caps) {
+  let mut n = 0
+  for i in 0..2 invariant n == 0 {
+    n += 1
+    break
+  }
+}

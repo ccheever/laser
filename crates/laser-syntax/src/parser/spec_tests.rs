@@ -191,3 +191,39 @@ pub async fn answer(source: string, args: []Value, store: Store) -> Result<Value
 fn section_17_3() {
     roundtrip(SECTION_17_3);
 }
+
+#[test]
+fn draft_specification_clauses_roundtrip() {
+    roundtrip(
+        r#"#[trap_free]
+fn down(n: i53) -> i53 requires n >= 0 ensures result == 0 decreases n {
+  if n == 0 { 0 } else { down(n - 1) }
+}
+test "loops" {
+  let mut n = 3
+  while n > 0
+    invariant n >= 0
+    decreases n {
+      n -= 1
+    }
+  for i in 0..3 invariant i < 3 decreases 3 - i { }
+}
+"#,
+    );
+}
+
+#[test]
+fn draft_ghost_and_property_roundtrip() {
+    roundtrip(
+        r#"fn sample(n: i53) -> i53 {
+  ghost let saved = n
+  ghost let check = { assert saved == n }
+  n
+}
+property "sample" {
+  ghost let x = 1
+  assert sample(x) == 1
+}
+"#,
+    );
+}

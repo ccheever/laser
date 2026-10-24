@@ -1,6 +1,7 @@
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Command {
     Help(Option<String>),
+    Ghost(Box<Command>),
     Version,
     Lean(String, Option<String>),
     Verify(String),
@@ -18,7 +19,7 @@ pub(crate) enum Command {
     Session,
     Fixtures(Option<String>),
 }
-pub(crate) const HELP: &str = "laser check <paths>\nlaser check --stub-bodies <file.lsr>\nlaser run <path> [--target pilot] [--records <path>]\nlaser test <path> [filter] [--target pilot|native] [--emitter c|rust]\nlaser build <path> --target native [--emitter c|rust] [--out <dir>]\nlaser lean <path> [-o <file.lean>]\nlaser verify <path>\nlaser fmt <paths> [--check]\nlaser fmt --package <file.lsr>\nlaser why <CODE>\nlaser query <symbols|type|effects|capabilities|storage|access> <subject>\nlaser query <interface|expand> <item-id|file:name>\nlaser query context <item-id|file:name> [--budget <tokens>]\nlaser query divergences\nlaser pilot --session\nlaser --version\nlaser --help\nOutput defaults to prose on a terminal and JSON lines in a pipe; --json overrides --human. JSON check/test reports end with a human summary on stderr. Run reserves stdout for the program; --json selects JSON stderr diagnostics.";
+pub(crate) const HELP: &str = "laser check <paths>\nlaser check --stub-bodies <file.lsr>\nlaser run <path> [--ghost] [--target pilot] [--records <path>]\nlaser test <path> [filter] [--ghost] [--target pilot|native] [--emitter c|rust]\nlaser build <path> --target native [--emitter c|rust] [--out <dir>]\nlaser lean <path> [-o <file.lean>]\nlaser verify <path>\nlaser fmt <paths> [--check]\nlaser fmt --package <file.lsr>\nlaser why <CODE>\nlaser query <symbols|type|effects|capabilities|storage|access> <subject>\nlaser query <interface|expand> <item-id|file:name>\nlaser query context <item-id|file:name> [--budget <tokens>]\nlaser query divergences\nlaser pilot --session\nlaser --version\nlaser --help\nOutput defaults to prose on a terminal and JSON lines in a pipe; --json overrides --human. JSON check/test reports end with a human summary on stderr. Run reserves stdout for the program; --json selects JSON stderr diagnostics.";
 pub(crate) fn command_help(command: &str) -> Option<String> {
     let prefix = format!("laser {command} ");
     let lines = HELP
@@ -28,6 +29,25 @@ pub(crate) fn command_help(command: &str) -> Option<String> {
     (!lines.is_empty()).then(|| lines.join("\n"))
 }
 pub(crate) fn parse(args: &[String]) -> Result<Command, String> {
+    if args.iter().any(|a| a == "--ghost") {
+        if args.iter().filter(|a| a.as_str() == "--ghost").count() != 1 {
+            return Err("duplicate --ghost".into());
+        }
+        let filtered = args
+            .iter()
+            .filter(|a| a.as_str() != "--ghost")
+            .cloned()
+            .collect::<Vec<_>>();
+        let command = parse(&filtered)?;
+        return match command {
+            Command::Run(_, ref target, _) if target == "pilot" => {
+                Ok(Command::Ghost(Box::new(command)))
+            }
+            Command::Test(_, _, None) => Ok(Command::Ghost(Box::new(command))),
+            Command::Help(_) => Ok(command),
+            _ => Err("--ghost is supported by Pilot run/test only".into()),
+        };
+    }
     let args = args
         .iter()
         .filter(|a| !matches!(a.as_str(), "--human" | "--json"))
@@ -209,6 +229,15 @@ mod tests {
             &["build", "p", "--target", "pilot"],
         ] {
             assert!(parsed(args).is_err(), "{args:?}");
+        }
+    }
+}
+
+impl Command {
+    pub(crate) fn base(&self) -> &Command {
+        match self {
+            Command::Ghost(inner) => inner.base(),
+            command => command,
         }
     }
 }

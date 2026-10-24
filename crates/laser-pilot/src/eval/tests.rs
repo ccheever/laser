@@ -124,6 +124,7 @@ fn loops_labels_try_and_using_unwind() {
         ]),
     );
     let for_ = a.expr(ExprKind::For {
+        spec: LoopSpec::default(),
         label: Some(a.ident("outer")),
         pat: a.binding("i"),
         iter: Box::new(a.expr(ExprKind::Range {
@@ -207,6 +208,7 @@ fn object_alias_reservation_and_iteration_fail_before_mutation() {
             a.let_("o", create()),
             a.let_("alias", a.name("o")),
             a.e(a.expr(ExprKind::For {
+                spec: LoopSpec::default(),
                 label: None,
                 pat: a.binding("x"),
                 iter: Box::new(a.field(a.name("o"), "rows")),
@@ -561,6 +563,7 @@ fn closing_listener_b_from_a_prevents_its_delivery() {
                 ),
             ),
             a.e(a.expr(ExprKind::For {
+                spec: LoopSpec::default(),
                 label: None,
                 pat: a.binding("listener"),
                 iter: Box::new(a.list(vec![a.name("a"), a.name("b")])),

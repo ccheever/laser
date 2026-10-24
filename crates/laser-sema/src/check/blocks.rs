@@ -193,6 +193,7 @@ impl Checker<'_> {
                 t
             }
             StmtKind::Let {
+                ghost,
                 mutable,
                 pat,
                 ty,
@@ -200,9 +201,30 @@ impl Checker<'_> {
             } => {
                 let want = ty.as_ref().map(|t| self.type_node(t));
                 self.allow_statement_await(init);
-                let got = self.expr(init, want.as_ref());
-                self.consume(init, &got);
+                let old_ghost = self.ghost_context;
+                self.ghost_context |= *ghost;
+                let got = if *ghost {
+                    self.spec_expression(init, want.as_ref())
+                } else {
+                    self.expr(init, want.as_ref())
+                };
+                self.ghost_context = old_ghost;
+                if *ghost && !super::specification::ghost_scalar(&got) {
+                    self.unsupported(
+                        init.span,
+                        "ghost let currently requires scalar snapshot data",
+                    );
+                }
+                if !*ghost {
+                    self.consume(init, &got);
+                }
+                let first = self.tables.defs.len();
                 self.pattern(pat, &got, *mutable);
+                if *ghost {
+                    for index in first..self.tables.defs.len() {
+                        self.tables.ghost_bindings.insert(DefId(index as u32));
+                    }
+                }
                 self.pattern_access(pat, init);
                 self.require_irrefutable(pat, &got);
                 let destination = self
@@ -264,6 +286,9 @@ impl Checker<'_> {
                 Ty::Unit
             }
             StmtKind::Assign { target, op, value } => {
+                if self.ghost_context {
+                    self.unsupported(s.span, "mutation inside ghost code");
+                }
                 let ty = if op.is_none() {
                     self.assignment_target(target)
                 } else {

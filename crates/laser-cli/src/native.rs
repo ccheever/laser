@@ -150,6 +150,9 @@ pub(crate) fn test(
         if let Some(report) = incomplete.iter().find(|r| r.name == *name) {
             failed += 1;
             let mut r = record("test", &c.inputs.revision);
+            if let Some(claims) = crate::test_support::claims(&c, name) {
+                r.set("claims", claims);
+            }
             r.set("name", name.as_str());
             r.set("status", "incomplete");
             r.set(
@@ -173,6 +176,9 @@ pub(crate) fn test(
             failed += 1;
         }
         let mut r = record("test", &c.inputs.revision);
+        if let Some(claims) = crate::test_support::claims(&c, name) {
+            r.set("claims", claims);
+        }
         r.set("name", name.as_str());
         r.set("status", status);
         r.set(

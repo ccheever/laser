@@ -1,0 +1,14 @@
+//! mode: test
+//! expect: ok
+//! note: [observed] Draft. A trap_free claim stays asserted and appears in query and test evidence.
+
+#[id("70a439d3b26f")]
+#[trap_free]
+fn increment(n: i53) -> i53 {
+  n + 1
+}
+
+#[id("8ffb45be222b")]
+test "trap_free claim is evidence" {
+  assert increment(3) == 4
+}

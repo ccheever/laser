@@ -94,7 +94,12 @@ impl Layouts {
                 if let FnBody::Block(b) = &decl.body {
                     self.body(b, tables);
                 }
-                for e in decl.requires.iter().chain(&decl.ensures) {
+                for e in decl
+                    .requires
+                    .iter()
+                    .chain(&decl.ensures)
+                    .chain(decl.decreases.iter())
+                {
                     self.expression(e, tables);
                 }
             }
@@ -117,7 +122,9 @@ impl Layouts {
         let mut names = vec![];
         for s in &b.stmts {
             match &s.kind {
-                StmtKind::Let { pat, .. } => Self::pattern(pat, tables, &mut names),
+                StmtKind::Let {
+                    pat, ghost: false, ..
+                } => Self::pattern(pat, tables, &mut names),
                 StmtKind::Using { name, .. } => names.push(Self::ident(name, tables)),
                 StmtKind::Region { name, body } => {
                     self.add(s.id, vec![Self::ident(name, tables)]);

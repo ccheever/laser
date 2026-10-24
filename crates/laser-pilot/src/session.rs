@@ -572,7 +572,10 @@ impl Session {
     ) -> Vec<crate::TestReport> {
         let program = checked_program(files, tables);
         let mut reports = Vec::new();
-        for (name, block, _) in &program.tests {
+        for (name, block, def) in &program.tests {
+            if tables.properties.contains(def) {
+                continue;
+            }
             if filter.is_some_and(|f| !name.contains(f)) {
                 continue;
             }

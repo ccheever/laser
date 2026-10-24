@@ -210,16 +210,28 @@ fn free_expr(e: &Expr, bound: &BTreeSet<String>, free: &mut BTreeSet<String>) {
                 free_expr(e, bound, free);
             }
         }
-        ExprKind::While { cond, body, .. } => {
+        ExprKind::While {
+            cond, spec, body, ..
+        } => {
             free_expr(cond, bound, free);
+            for e in spec.invariants.iter().chain(spec.decreases.as_deref()) {
+                free_expr(e, bound, free);
+            }
             free_block(body, bound, free);
         }
         ExprKind::For {
-            pat, iter, body, ..
+            pat,
+            iter,
+            spec,
+            body,
+            ..
         } => {
             free_expr(iter, bound, free);
             let mut local = bound.clone();
             bind_pattern(pat, &mut local);
+            for e in spec.invariants.iter().chain(spec.decreases.as_deref()) {
+                free_expr(e, &local, free);
+            }
             free_block(body, &local, free);
         }
         ExprKind::Match { scrutinee, arms } => {

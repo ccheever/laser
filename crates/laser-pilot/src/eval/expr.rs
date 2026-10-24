@@ -385,23 +385,43 @@ impl Evaluator<'_> {
                 label,
                 pat,
                 iter,
+                spec,
                 body,
-            } => self.for_loop(label.as_ref(), pat, iter, body),
-            ExprKind::While { label, cond, body } => loop {
-                if !self.expr(cond)?.as_bool()? {
-                    return Ok(Value::Unit);
-                }
-                match self.block(body) {
-                    Ok(_) => {}
-                    Err(Flow::Continue(target)) if matches_label(&target, label.as_ref()) => {}
-                    Err(Flow::Break(target, v)) if matches_label(&target, label.as_ref()) => {
-                        return Ok(v);
+            } => self.for_loop(label.as_ref(), pat, iter, spec, body),
+            ExprKind::While {
+                label,
+                cond,
+                spec,
+                body,
+            } => {
+                let mut previous = None;
+                self.invariants(spec)?;
+                loop {
+                    if !self.expr(cond)?.as_bool()? {
+                        return Ok(Value::Unit);
                     }
-                    other => {
-                        other?;
+                    if let Some(measure) = &spec.decreases {
+                        previous = Some(self.measure(measure, previous)?);
+                    }
+                    let result = self.block(body);
+                    if matches!(
+                        result,
+                        Ok(_) | Err(Flow::Continue(_)) | Err(Flow::Break(_, _))
+                    ) {
+                        self.invariants(spec)?;
+                    }
+                    match result {
+                        Ok(_) => {}
+                        Err(Flow::Continue(target)) if matches_label(&target, label.as_ref()) => {}
+                        Err(Flow::Break(target, v)) if matches_label(&target, label.as_ref()) => {
+                            return Ok(v);
+                        }
+                        other => {
+                            other?;
+                        }
                     }
                 }
-            },
+            }
             ExprKind::Loop { label, body } => loop {
                 match self.block(body) {
                     Ok(_) => {}
@@ -732,6 +752,7 @@ impl Evaluator<'_> {
         label: Option<&Ident>,
         pat: &Pattern,
         iter: &Expr,
+        spec: &LoopSpec,
         body: &Block,
     ) -> EvalResult {
         let scopes = self.read_binding_scopes(iter);
@@ -758,6 +779,7 @@ impl Evaluator<'_> {
         self.temp_push(value);
         let result = (|| {
             let mut index = 0u128;
+            let mut previous = None;
             loop {
                 let value = match self.operand(operand) {
                     // Read one element at a time; never materialize frozen/view backing.
@@ -809,7 +831,18 @@ impl Evaluator<'_> {
                     for (name, value) in bindings {
                         self.bind_read_value(name, value, &scopes);
                     }
-                    self.block(body)
+                    self.invariants(spec)?;
+                    if let Some(measure) = &spec.decreases {
+                        previous = Some(self.measure(measure, previous)?);
+                    }
+                    let result = self.block(body);
+                    if matches!(
+                        result,
+                        Ok(_) | Err(Flow::Continue(_)) | Err(Flow::Break(_, _))
+                    ) {
+                        self.invariants(spec)?;
+                    }
+                    result
                 })();
                 self.pop_frame();
                 match result {

@@ -474,6 +474,7 @@ impl Checker<'_> {
                 label,
                 pat,
                 iter,
+                spec,
                 body,
             } => {
                 let t = self.expr(iter, None);
@@ -517,12 +518,19 @@ impl Checker<'_> {
                 self.pattern_access(pat, iter);
                 self.pattern_view = old_view;
                 self.require_irrefutable(pat, &elem);
+                self.check_loop_spec(spec);
                 self.loop_body(e.id, label, body, Some(&Ty::Unit), false);
                 self.scopes.pop();
                 Ty::Unit
             }
-            ExprKind::While { label, cond, body } => {
+            ExprKind::While {
+                label,
+                cond,
+                spec,
+                body,
+            } => {
                 self.expr(cond, Some(&Ty::Bool));
+                self.check_loop_spec(spec);
                 self.loop_body(e.id, label, body, Some(&Ty::Unit), false);
                 Ty::Unit
             }
@@ -737,6 +745,9 @@ impl Checker<'_> {
         let Some(d) = self.resolve_value_path(p) else {
             return Ty::Error;
         };
+        if !self.ghost_context && self.tables.ghost_bindings.contains(&d) {
+            self.unsupported(p.span, "ghost binding used by runtime code");
+        }
         self.use_def(d, p.span);
         self.initialize_borrowed_callback(d);
         match self.tables.def(d).kind {

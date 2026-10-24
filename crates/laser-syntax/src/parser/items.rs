@@ -275,7 +275,11 @@ impl Parser<'_> {
                 module.push(self.ident()?);
             };
             ItemKind::Import(ImportDecl { module, kind })
-        } else if self.eat_kw("test") {
+        } else if self.kw("test") || self.kw("property") {
+            let is_property = self.eat_kw("property");
+            if !is_property {
+                self.expect_kw("test")?;
+            }
             let TokenKind::Str(name) = self.kind() else {
                 return self.expected("test name string");
             };
@@ -283,6 +287,7 @@ impl Parser<'_> {
             let name_span = self.bump().span;
             self.newlines();
             ItemKind::Test(TestDecl {
+                is_property,
                 name_span,
                 name,
                 body: self.block()?,
@@ -382,7 +387,7 @@ impl Parser<'_> {
         }
         if matches!(
             self.tokens[next].kind,
-            TokenKind::Keyword("uses" | "requires" | "ensures" | "todo" | "where")
+            TokenKind::Keyword("uses" | "requires" | "ensures" | "decreases" | "todo" | "where")
                 | TokenKind::Punct(Punct::Arrow | Punct::Bang | Punct::LBrace)
         ) {
             self.pos = next;
@@ -484,6 +489,15 @@ impl Parser<'_> {
             ensures.push(self.expression(false)?);
             self.signature_lines();
         }
+        let decreases = if self.kw("decreases") {
+            let start = self.bump().span;
+            let mut clause = self.expression(false)?;
+            clause.span = self.end_span(start);
+            self.signature_lines();
+            Some(clause)
+        } else {
+            None
+        };
         let body = if self.at(Punct::LBrace) {
             FnBody::Block(self.block()?)
         } else if self.kw("todo") {
@@ -502,6 +516,7 @@ impl Parser<'_> {
             uses,
             requires,
             ensures,
+            decreases,
             body,
         })
     }

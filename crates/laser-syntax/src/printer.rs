@@ -353,6 +353,9 @@ impl Printer<'_> {
                 for e in &f.ensures {
                     out.push_str(&format!(" ensures {}", self.condition(e, depth)));
                 }
+                if let Some(e) = &f.decreases {
+                    out.push_str(&format!(" decreases {}", self.condition(e, depth)));
+                }
                 match &f.body {
                     FnBody::Block(b) => out.push_str(&format!(" {}", self.block(b, depth))),
                     FnBody::Todo(_) => out.push_str(" todo"),
@@ -550,7 +553,8 @@ impl Printer<'_> {
                 }
             }
             ItemKind::Test(t) => out.push_str(&format!(
-                "test {} {}",
+                "{} {} {}",
+                if t.is_property { "property" } else { "test" },
                 self.quoted(&t.name),
                 self.block(&t.body, depth)
             )),
@@ -582,12 +586,14 @@ impl Printer<'_> {
             .push(comments::Boundary::Statement(s.span));
         match &s.kind {
             StmtKind::Let {
+                ghost,
                 mutable,
                 pat,
                 ty,
                 init,
             } => format!(
-                "let {}{}{} = {}",
+                "{}let {}{}{} = {}",
+                if *ghost { "ghost " } else { "" },
                 if *mutable { "mut " } else { "" },
                 self.pattern(pat),
                 ty.as_ref()
@@ -816,18 +822,26 @@ impl Printer<'_> {
                 label,
                 pat,
                 iter,
+                spec,
                 body,
             } => format!(
-                "{}for {} in {} {}",
+                "{}for {} in {}{} {}",
                 self.loop_label(label),
                 self.pattern(pat),
                 self.condition(iter, depth),
+                self.loop_spec(spec, depth),
                 self.block(body, depth)
             ),
-            ExprKind::While { label, cond, body } => format!(
-                "{}while {} {}",
+            ExprKind::While {
+                label,
+                cond,
+                spec,
+                body,
+            } => format!(
+                "{}while {}{} {}",
                 self.loop_label(label),
                 self.condition(cond, depth),
+                self.loop_spec(spec, depth),
                 self.block(body, depth)
             ),
             ExprKind::Loop { label, body } => {
@@ -875,6 +889,16 @@ impl Printer<'_> {
         } else {
             out
         }
+    }
+    fn loop_spec(&self, spec: &LoopSpec, depth: usize) -> String {
+        let mut out = String::new();
+        for e in &spec.invariants {
+            out.push_str(&format!(" invariant {}", self.condition(e, depth)));
+        }
+        if let Some(e) = &spec.decreases {
+            out.push_str(&format!(" decreases {}", self.condition(e, depth)));
+        }
+        out
     }
     fn loop_label(&self, label: &Option<Ident>) -> String {
         label

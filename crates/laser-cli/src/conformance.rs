@@ -28,6 +28,7 @@ pub struct Fixture {
     pub expect: Vec<Expectation>,
     pub unverified: bool,
     pub stdout: Option<String>,
+    pub ghost: bool,
 }
 
 fn expectation(text: &str) -> Result<Expectation, String> {
@@ -77,6 +78,7 @@ pub fn parse_fixture(path: PathBuf, root: &Path, text: &str) -> Result<Fixture, 
     let mut note = false;
     let mut unverified = false;
     let mut stdout = None;
+    let mut ghost = false;
     for line in text.lines() {
         if line.trim().is_empty() {
             continue;
@@ -93,6 +95,8 @@ pub fn parse_fixture(path: PathBuf, root: &Path, text: &str) -> Result<Fixture, 
             expect.push(expectation(value)?);
         } else if let Some(value) = header.strip_prefix("note: ") {
             note |= !value.is_empty();
+        } else if header == "ghost: true" && !ghost {
+            ghost = true;
         } else if header == "status: unverified" {
             unverified = true;
         } else if let Some(value) = header.strip_prefix("stdout: ") {
@@ -141,6 +145,7 @@ pub fn parse_fixture(path: PathBuf, root: &Path, text: &str) -> Result<Fixture, 
         expect,
         unverified,
         stdout,
+        ghost,
     })
 }
 
@@ -532,6 +537,9 @@ pub fn run_directory(binary: &Path, root: &Path) -> Result<Report, String> {
             )
             .arg(&fixture.mode)
             .arg(fixture.path.file_name().unwrap());
+        if fixture.ghost {
+            command.arg("--ghost");
+        }
         let channel = if fixture.mode == "run" {
             Some(RecordsChannel::new()?)
         } else {

@@ -1178,3 +1178,22 @@ whether the thread-baton evaluator should be replaced by bytecode once Pilot
 speed is measured; whether the test-block `Caps.fake()` root is the right
 shape or tests should declare their fakes in the manifest; and which of the
 v0 query kinds to delete after seeing which ones the example's repairs used.
+
+## Specification surface — 2026-10-23
+
+[inferred] Draft implementation by Codex in `lane-spec-surface`, assigned as
+LLP 0008 Build 5's sibling lane under LLP 0002.000 decision 5. None of this
+section ratifies the surface or claims a proof.
+
+| Decision | Policy |
+|---|---|
+| P60 | [inferred] Add executable loop invariants and nonnegative integer descent, retaining clause spans and contract-style Pilot evidence. While invariants establish before the condition and preserve on normal/jump exits; for invariants establish per binding and preserve before leaving it. Measures compare active loop heads or same-function calls on the active stack, resetting between executions. Native emits loop checks and explicitly refuses function measures. Retain `trap_free` as an asserted claim in symbol queries and test records, without effect-row weakening. Erase scalar `ghost let` and named property blocks by default; Pilot `--ghost` evaluates them under a checker fence against ghost-to-runtime data flow, mutation, ownership consumption, capabilities and effectful calls. Footprints, data invariants, quantified properties and proof-profile enforcement remain deferred. |
+
+[observed] The implementation and examples are described in
+[the guide](../docs/laser-guide.md#draft-specification-checks). Conformance
+cases live in `tests/conformance/specification/`; the separate
+`semantics/corpus/specification_traps.lsr` requests honest deep-model refusal
+until those clauses are modeled. The key encoder's integer range loops carry
+index invariants and remaining-iteration measures, and both decoder while
+loops carry `offset <= input.len()` and `input.len() - offset`. There is no
+recursive function in that package; none was invented for an annotation.

@@ -1,0 +1,53 @@
+//! [inferred] Draft executable specification surface, asserted rather than proved.
+//! @ref LLP 0002.000#p3-the-specification-is-what-humans-already-review-it-is-short-and-it-can-say-what-a-proof-needs
+use super::Checker;
+use crate::types::{Effect, Ty};
+use laser_syntax::ast::{Expr, LoopSpec};
+
+impl Checker<'_> {
+    pub fn check_measure(&mut self, measure: &Expr) {
+        let ty = self.spec_expression(measure, None);
+        if !matches!(self.infer.resolve(&ty), Ty::Int(_)) {
+            self.error("E_TYPE_MISMATCH", measure.span,
+                "decreases requires an integer measure; Pilot checks nonnegativity and strict descent");
+        }
+        self.effect(Effect::Trap);
+    }
+    pub fn check_loop_spec(&mut self, spec: &LoopSpec) {
+        for invariant in &spec.invariants {
+            self.predicate(invariant);
+            self.effect(Effect::Trap);
+        }
+        if let Some(measure) = &spec.decreases {
+            self.check_measure(measure);
+        }
+    }
+}
+
+pub(super) fn ghost_scalar(ty: &Ty) -> bool {
+    match ty {
+        Ty::Unit | Ty::Bool | Ty::Int(_) | Ty::Float(_) => true,
+        Ty::Tuple(xs) => xs.iter().all(ghost_scalar),
+        _ => false,
+    }
+}
+impl Checker<'_> {
+    pub fn finish_ghost_effects(&mut self) {
+        for (owner, def, span) in self.ghost_calls.clone() {
+            if self.tables.fn_sigs.get(&def).is_none_or(|sig| {
+                !sig.uses.is_empty()
+                    || !sig.effects.vars.is_empty()
+                    || sig.is_async
+                    || sig
+                        .effects
+                        .effects
+                        .iter()
+                        .any(|e| !matches!(e, Effect::Alloc | Effect::Trap))
+            }) {
+                self.current = Some(owner);
+                self.unsupported(span, "effectful or authority-using call inside ghost code");
+                self.current = None;
+            }
+        }
+    }
+}

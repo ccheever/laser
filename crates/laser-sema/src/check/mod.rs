@@ -1,3 +1,4 @@
+mod specification;
 use crate::{builtins, infer::Infer, tables::*, types::*};
 use laser_core::{FileId, NodeId, Span, diag::Diagnostics};
 use laser_syntax::ast::*;
@@ -83,6 +84,8 @@ pub(crate) struct Checker<'a> {
     pub self_ty: Option<Ty>,
     pub async_ok: bool,
     pub test: bool,
+    pub ghost_context: bool,
+    pub ghost_calls: Vec<(DefId, DefId, Span)>,
     pub flow: Flow,
     pub loops: Vec<Loop>,
     pub regions: Vec<DefId>,
@@ -189,6 +192,8 @@ impl<'a> Checker<'a> {
             self_ty: None,
             async_ok: false,
             test: false,
+            ghost_context: false,
+            ghost_calls: vec![],
             flow: Flow::default(),
             loops: vec![],
             regions: vec![],
@@ -305,6 +310,7 @@ impl<'a> Checker<'a> {
         }
         self.check_collection_types();
         self.finish_effects();
+        self.finish_ghost_effects();
         self.finish_refinements();
         self.finish_states();
         self.finish_interfaces();

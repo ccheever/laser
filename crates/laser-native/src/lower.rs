@@ -23,6 +23,7 @@ mod calls;
 mod control;
 mod prelude;
 pub(super) mod reachable;
+mod specification;
 
 use access::conflicted;
 
@@ -55,6 +56,7 @@ pub(super) fn lower_with_host(
         held: vec![],
         olds: HashMap::new(),
         errors: vec![],
+        loop_exits: vec![],
     };
     let items: Vec<&ast::Item> = files.iter().flat_map(|f| &f.items).collect();
     // Names first, so record fields and enum payloads can refer to each other.
@@ -112,7 +114,8 @@ pub(super) fn lower_with_host(
     }
     for item in &items {
         let result = match &item.kind {
-            ast::ItemKind::Test(test) => cx.test(test),
+            ast::ItemKind::Test(test) if !test.is_property => cx.test(test),
+            ast::ItemKind::Test(_) => Ok(()),
             ast::ItemKind::Impl(im) if !im.generics.is_empty() => {
                 refuse(item.span, "generic impls")
             }
@@ -164,6 +167,7 @@ struct Lower<'t> {
     /// this is decided here rather than at run time.
     held: Vec<(Place, ir::Resv)>,
     errors: Vec<Unsupported>,
+    loop_exits: Vec<(Option<String>, Vec<ir::Stmt>)>,
 }
 
 /// Per-body state: the locals table and the sema defs bound to them.
@@ -365,6 +369,9 @@ impl<'t> Lower<'t> {
                 span: item.span,
                 what: "function without a checked signature".into(),
             })?;
+        if let Some(measure) = &decl.decreases {
+            return refuse(measure.span, "function decreases clause");
+        }
         let mut body = Body::default();
         let params = self.params(&mut body, decl, &sig)?;
         let ret = self.ty(&sig.ret, item.span)?;
@@ -632,6 +639,7 @@ impl<'t> Lower<'t> {
             match &stmt.kind {
                 StmtKind::Expr(e) if last => tail = Some(Box::new(self.expr(b, e)?)),
                 StmtKind::Expr(e) => stmts.push(ir::Stmt::Expr(self.expr(b, e)?)),
+                StmtKind::Let { ghost: true, .. } => continue,
                 StmtKind::Let { pat, init, .. } => {
                     let init = self.expr(b, init)?;
                     let pat = self.pattern(b, pat, &init.ty.clone(), Hold::Owned)?;
@@ -1115,29 +1123,32 @@ impl<'t> Lower<'t> {
             }
             E::Match { scrutinee, arms } => return self.match_(b, e, ty, scrutinee, arms),
             E::Try(inner) => return self.try_(b, e, ty, inner),
-            E::While { label, cond, body } => ExprKind::While(
-                label.as_ref().map(|l| l.name.clone()),
-                Box::new(self.expr(b, cond)?),
-                discard(self.block(b, body)?),
-            ),
-            E::Loop { label, body } => ExprKind::Loop(
-                label.as_ref().map(|l| l.name.clone()),
-                discard(self.block(b, body)?),
-            ),
+            E::While {
+                label,
+                cond,
+                spec,
+                body,
+            } => return self.spec_while(b, label, cond, spec, body),
+            E::Loop { label, body } => {
+                self.loop_exits
+                    .push((label.as_ref().map(|l| l.name.clone()), vec![]));
+                let body = self.block(b, body);
+                self.loop_exits.pop();
+                ExprKind::Loop(label.as_ref().map(|l| l.name.clone()), discard(body?))
+            }
             E::For {
                 label,
                 pat,
                 iter,
+                spec,
                 body,
-            } => return self.for_(b, e, label, pat, iter, body),
+            } => return self.for_(b, e, label, pat, iter, spec, body),
             E::Return(value) => ExprKind::Return(match value {
                 Some(v) => Some(Box::new(self.expr(b, v)?)),
                 None => None,
             }),
-            E::Break { label, value: None } => {
-                ExprKind::Break(label.as_ref().map(|l| l.name.clone()))
-            }
-            E::Continue { label } => ExprKind::Continue(label.as_ref().map(|l| l.name.clone())),
+            E::Break { label, value: None } => return Ok(self.spec_jump(label, true)),
+            E::Continue { label } => return Ok(self.spec_jump(label, false)),
             _ => return refuse(e.span, "this expression"),
         };
         Ok(Expr { ty, kind })
@@ -1400,12 +1411,22 @@ fn walk(e: &ast::Expr, f: &mut dyn FnMut(&ast::Expr)) {
             walk(scrutinee, f);
             arms.iter().for_each(|a| walk_arm(a, f));
         }
-        E::For { iter, body, .. } => {
+        E::For {
+            iter, spec, body, ..
+        } => {
             walk(iter, f);
+            for e in spec.invariants.iter().chain(spec.decreases.as_deref()) {
+                walk(e, f);
+            }
             walk_block(body, f);
         }
-        E::While { cond, body, .. } => {
+        E::While {
+            cond, spec, body, ..
+        } => {
             walk(cond, f);
+            for e in spec.invariants.iter().chain(spec.decreases.as_deref()) {
+                walk(e, f);
+            }
             walk_block(body, f);
         }
         E::Closure { body, .. } => walk(body, f),

@@ -29,6 +29,14 @@ pub struct TestReport {
 }
 
 pub fn run_main(files: &[File], tables: &Tables, diags: &mut Diagnostics) -> RunReport {
+    run_main_with_ghost(files, tables, diags, false)
+}
+pub fn run_main_with_ghost(
+    files: &[File],
+    tables: &Tables,
+    diags: &mut Diagnostics,
+    ghost: bool,
+) -> RunReport {
     if diags.has_errors() {
         return RunReport {
             trace: vec![],
@@ -52,6 +60,7 @@ pub fn run_main(files: &[File], tables: &Tables, diags: &mut Diagnostics) -> Run
         };
     };
     let mut world = World::new("program", false);
+    world.ghost_enabled = ghost;
     program.configure_world(&mut world);
     let caps = world.fresh_caps(true);
     let params = program
@@ -61,6 +70,14 @@ pub fn run_main(files: &[File], tables: &Tables, diags: &mut Diagnostics) -> Run
         .unwrap_or(0);
     let mut scheduler = Scheduler::new(world);
     let root = scheduler.spawn_root(Box::new(move |cx| {
+        if ghost {
+            for (_, block, def) in &program.tests {
+                if program.tables.properties.contains(def) {
+                    program.check_entry(*def)?;
+                    Evaluator::new(program.clone(), cx).run_block(block)?;
+                }
+            }
+        }
         let mut evaluator = Evaluator::new(program, cx);
         let result = evaluator.run_function(main, if params == 0 { vec![] } else { vec![caps] })?;
         if matches!(result, Value::Future(_)) {
@@ -106,16 +123,29 @@ pub fn run_main(files: &[File], tables: &Tables, diags: &mut Diagnostics) -> Run
 }
 
 pub fn run_tests(files: &[File], tables: &Tables, filter: Option<&str>) -> Vec<TestReport> {
+    run_tests_with_ghost(files, tables, filter, false)
+}
+pub fn run_tests_with_ghost(
+    files: &[File],
+    tables: &Tables,
+    filter: Option<&str>,
+    ghost: bool,
+) -> Vec<TestReport> {
     let program = Arc::new(Program::new(files, tables));
     let mut reports = vec![];
     for (name, block, def) in &program.tests {
+        if tables.properties.contains(def) && !ghost {
+            continue;
+        }
         if filter.is_some_and(|f| !name.contains(f)) {
             continue;
         }
         let block = block.clone();
         let def = *def;
         let p = program.clone();
-        let mut scheduler = Scheduler::new(World::new(format!("test:{name}"), true));
+        let mut world = World::new(format!("test:{name}"), true);
+        world.ghost_enabled = ghost;
+        let mut scheduler = Scheduler::new(world);
         let root = scheduler.spawn_root(Box::new(move |cx| {
             p.check_entry(def)?;
             Evaluator::new(p, cx).run_block(&block)

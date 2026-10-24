@@ -635,6 +635,10 @@ impl Checker<'_> {
         if self.copyable(&t) {
             return;
         }
+        if self.ghost_context {
+            self.unsupported(e.span, "ownership consumption inside ghost code");
+            return;
+        }
         self.check_update_place(e);
         if matches!(e.kind, ExprKind::Field { .. }) && self.owned_field_place(e) {
             if let Some((d, path)) = self.field_place(e) {

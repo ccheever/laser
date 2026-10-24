@@ -2,6 +2,27 @@ use super::*;
 use crate::token::TemplateRaw;
 
 impl Parser<'_> {
+    fn loop_spec(&mut self) -> Parsed<LoopSpec> {
+        let mut spec = LoopSpec::default();
+        loop {
+            self.newlines();
+            let start = self.span();
+            if self.eat_kw("invariant") {
+                let mut clause = self.expression(false)?;
+                clause.span = self.end_span(start);
+                spec.invariants.push(clause);
+            } else if self.eat_kw("decreases") {
+                if spec.decreases.is_some() {
+                    return self.expected("only one decreases clause per loop");
+                }
+                let mut clause = self.expression(false)?;
+                clause.span = self.end_span(start);
+                spec.decreases = Some(Box::new(clause));
+            } else {
+                return Ok(spec);
+            }
+        }
+    }
     pub(super) fn expression(&mut self, records: bool) -> Parsed<Expr> {
         self.expr_bp(0, records, true)
     }
@@ -381,6 +402,7 @@ impl Parser<'_> {
                     label,
                     pat,
                     iter: Box::new(iter),
+                    spec: self.loop_spec()?,
                     body: self.block()?,
                 }
             } else if self.eat_kw("while") {
@@ -389,6 +411,7 @@ impl Parser<'_> {
                 ExprKind::While {
                     label,
                     cond: Box::new(cond),
+                    spec: self.loop_spec()?,
                     body: self.block()?,
                 }
             } else {
@@ -623,17 +646,20 @@ impl Parser<'_> {
                 self.statement_semicolon(&stmt);
             }
             let mutability = match &stmt.kind {
-                StmtKind::Let { mutable, .. } => Some(*mutable),
+                StmtKind::Let { mutable, ghost, .. } => Some((*mutable, *ghost)),
                 _ => None,
             };
             stmts.push(stmt);
             // The worked contract example spells two bindings on one line;
             // keep the AST and canonical spelling as two ordinary let statements.
             // @ref LLP 0001.002#12-tests-contracts-and-examples — paired bindings
-            if let Some(mutable) = mutability {
+            if let Some((mutable, ghost)) = mutability {
                 while self.eat(Punct::Comma) {
                     let start = self.span();
-                    let kind = self.let_binding(mutable)?;
+                    let mut kind = self.let_binding(mutable)?;
+                    if let StmtKind::Let { ghost: flag, .. } = &mut kind {
+                        *flag = ghost;
+                    }
                     stmts.push(Stmt {
                         id: NodeId::DUMMY,
                         span: self.end_span(start),
@@ -682,6 +708,7 @@ impl Parser<'_> {
             self.expression(true)?
         };
         Ok(StmtKind::Let {
+            ghost: false,
             mutable,
             pat,
             ty,
@@ -690,7 +717,14 @@ impl Parser<'_> {
     }
     fn statement(&mut self) -> Parsed<Stmt> {
         let start = self.span();
-        let kind = if self.eat_kw("let") {
+        let kind = if self.eat_kw("ghost") {
+            self.expect_kw("let")?;
+            let mut binding = self.let_binding(false)?;
+            if let StmtKind::Let { ghost, .. } = &mut binding {
+                *ghost = true;
+            }
+            binding
+        } else if self.eat_kw("let") {
             let mutable = self.eat_kw("mut");
             self.let_binding(mutable)?
         } else if self.eat_kw("using") {

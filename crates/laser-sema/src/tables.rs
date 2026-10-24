@@ -283,6 +283,10 @@ pub struct Tables {
     pub refinements: HashMap<DefId, NodeId>,
     pub newtype_inners: HashMap<DefId, Ty>,
     pub contracts: HashMap<DefId, Contract>,
+    /// [inferred] Draft claims retained for evidence; never removes trap effects.
+    pub trap_free: HashSet<DefId>,
+    pub properties: HashSet<DefId>,
+    pub ghost_bindings: HashSet<DefId>,
     pub must_discharge: HashSet<DefId>,
     pub defs: Vec<DefInfo>,
     /// Every path, name, and `self` occurrence.
