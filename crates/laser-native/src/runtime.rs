@@ -135,6 +135,10 @@ mod rt {
                 }
                 // @ref LLP 0001.002#6-numeric-semantics — test the destination range before narrowing
                 #[inline] pub fn try_from(v: i128) -> Option<$t> { opt(Some(v)) }
+                // @ref LLP 0007#exact-float-to-integer-conversion--2026-10-23 — P62
+                #[inline] pub fn try_from_float(v: f64) -> Option<$t> {
+                    if v.is_finite() && v.fract() == 0.0 { try_from(v as i128) } else { None }
+                }
                 #[inline] pub fn checked_add(a: $t, b: $t) -> Option<$t> { opt((a as i128).checked_add(b as i128)) }
                 #[inline] pub fn checked_sub(a: $t, b: $t) -> Option<$t> { opt((a as i128).checked_sub(b as i128)) }
                 #[inline] pub fn checked_mul(a: $t, b: $t) -> Option<$t> { opt((a as i128).checked_mul(b as i128)) }

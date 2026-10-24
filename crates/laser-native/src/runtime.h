@@ -4,6 +4,7 @@
 #define _DARWIN_C_SOURCE 1
 #include <stdbool.h>
 #include <stdint.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -98,6 +99,7 @@ static inline lsr_wide lsr_rem_euclid(lsr_wide a, lsr_wide b) {
     return r < 0 ? (b < 0 ? r - b : r + b) : r;
 }
 // @ref LLP 0001.002#6-numeric-semantics — try_from tests the destination range before narrowing
+// @ref LLP 0007#exact-float-to-integer-conversion--2026-10-23 — P62
 #define LSR_INT_LIBRARY(K, T, LO, HI)                                                       \
     __attribute__((unused)) static inline bool k_##K##_put(lsr_wide v, T *out) {           \
         if (v < (lsr_wide)(LO) || v > (lsr_wide)(HI)) return false;                         \
@@ -105,6 +107,11 @@ static inline lsr_wide lsr_rem_euclid(lsr_wide a, lsr_wide b) {
         return true;                                                                        \
     }                                                                                       \
     __attribute__((unused)) static inline bool k_##K##_try_from(lsr_wide v, T *out) { return k_##K##_put(v, out); } \
+    __attribute__((unused)) static inline bool k_##K##_try_from_float(double v, T *out) { \
+        /* All destination ranges are inside [-2^63, 2^64); guard before the C cast. */ \
+        if (!isfinite(v) || trunc(v) != v || v < -0x1p63 || v >= 0x1p64) return false; \
+        return k_##K##_put((lsr_wide)v, out);                                               \
+    }                                                                                       \
     __attribute__((unused)) static inline bool k_##K##_checked_add(T a, T b, T *out) { return k_##K##_put((lsr_wide)a + (lsr_wide)b, out); } \
     __attribute__((unused)) static inline bool k_##K##_checked_sub(T a, T b, T *out) { return k_##K##_put((lsr_wide)a - (lsr_wide)b, out); } \
     __attribute__((unused)) static inline bool k_##K##_checked_mul(T a, T b, T *out) {     \

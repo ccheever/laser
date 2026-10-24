@@ -70,6 +70,10 @@ trap with a code.
 - `x as T` is allowed only when it cannot fail. `i53` to `u8` is refused
   with E_TYPE_MISMATCH; write `u8.try_from(x)`, which returns an `Option`,
   and `.unwrap()` it where the range is known.
+- `int.try_from(f)` returns `Some` only for finite, integral floats in the
+  destination's range, including `-0.0` as zero. Fractional values, NaN,
+  infinities, and out-of-range values return `None`. Choose rounding explicitly
+  with `f.floor()` or `f.ceil()` before `try_from`.
 - Operands of `+ - * / % & | ^ << >>` must have the same type. An untyped
   literal beside an `i64` is being made to take the `i64` type
   (LLP 0008 rung 0, change B1); until that lands, write `n >> 56 as i64`
