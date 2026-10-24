@@ -208,7 +208,17 @@ impl Emitter<'_> {
             Lit::Str(s) => format!("(.str {})", list(s.bytes().map(|b| b.to_string()))),
             Lit::Bytes(bs) => format!("(.bytes {})", list(bs.iter().map(|b| b.to_string()))),
             Lit::Unit => ".unit".into(),
-            Lit::Float(f) => format!("(.f64 {})", string(&f.text.replace('_', ""))),
+            Lit::Float(f) => {
+                // Literal grammar allows leading zeroes; Number lexemes use JSON grammar.
+                let text = f.text.replace('_', "");
+                let text = text.trim_start_matches('0');
+                let text = if text.is_empty() || text.starts_with(['.', 'e', 'E']) {
+                    format!("0{text}")
+                } else {
+                    text.to_owned()
+                };
+                format!("(.f64 {})", string(&text))
+            }
         })
     }
     fn variant(&self, def: DefId, span: Span) -> Result<(String, usize, String)> {
@@ -368,15 +378,19 @@ impl Emitter<'_> {
                 _ => return refuse(s.span, "resource, region, or authority statement"),
             });
         }
-        let mut cleanups = Vec::new();
-        for stmt in &b.stmts {
-            if let StmtKind::Using { name, .. } = &stmt.kind {
-                cleanups.push(self.def(name.id, name.span)?.0);
-            }
-        }
-        for d in self.tables.cleanups.get(&b.id).into_iter().flatten() {
-            if !cleanups.contains(&d.0) {
-                cleanups.push(d.0);
+        let mut cleanups: Vec<_> = self
+            .tables
+            .cleanups
+            .get(&b.id)
+            .into_iter()
+            .flatten()
+            .map(|d| d.0)
+            .collect();
+        if cleanups.is_empty() {
+            for stmt in &b.stmts {
+                if let StmtKind::Using { name, .. } = &stmt.kind {
+                    cleanups.push(self.def(name.id, name.span)?.0);
+                }
             }
         }
         if cleanups.is_empty() {
@@ -430,7 +444,9 @@ impl Emitter<'_> {
         {
             return self.nominal(def, args, span);
         }
-        if info.name == "close" && args.first().is_some_and(|a| matches!(self.tables.ty(a.id), Some(Ty::Adt { def, .. }) if self.tables.def(*def).kind == DefKind::Resource)) {
+        if info.name == "close" && args.len() == 1 && args.first().is_some_and(|a|
+            matches!(self.tables.ty(a.id), Some(Ty::Adt { def: family, .. })
+                if self.tables.def(*family).kind == DefKind::Resource && info.parent == Some(*family))) {
             return Ok(format!("(.close {})", self.expr(args[0])?));
         }
         if let Some(builtin) = info.builtin.as_deref() {
@@ -527,8 +543,16 @@ impl Emitter<'_> {
                     .collect::<Result<Vec<_>>>()?;
                 format!("(.{kind} {})", list(args))
             }
-            ExprKind::Call { callee, .. } if matches!(&callee.kind, ExprKind::Path(p) if p.segments.len() == 1 && p.segments[0].name.name == "old") =>
+            ExprKind::Call { args, .. }
+                if self
+                    .tables
+                    .contracts
+                    .values()
+                    .any(|c| c.olds.contains(&e.id)) =>
             {
+                if args.len() != 1 {
+                    return refuse(e.span, "invalid checked old operand");
+                }
                 format!("(.old {})", e.id.0)
             }
             ExprKind::Call { callee, args } => {

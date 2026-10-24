@@ -78,6 +78,7 @@ def primitive (name : String) (vs : List Value) : Except Outcome Value := do
     | .some b => return .f64 b
     | .none => throw (.trap .typeMismatch)
   | "number.to_i53", [.record _ [("lexeme", .str text)]] =>
+    -- Pilot's fallible integer API returns Err for invalid grammar; to_f64 traps.
     if text.length > 10000 then throw (.unknown "decimal input budget exhausted")
     let error := err (.variant "JsonError" 3 "JsonError.NumberOutOfRange" [])
     match Binary64.decimal (String.fromUTF8! (byteArray text)) with

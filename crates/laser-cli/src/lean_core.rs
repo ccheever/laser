@@ -80,7 +80,10 @@ impl Emitter<'_> {
             let ExprKind::Call { args, .. } = &e.kind else {
                 return refuse(e.span, "invalid old operand");
             };
-            olds.push(format!("({}, {})", id.0, self.expr(&args[0])?));
+            let [arg] = args.as_slice() else {
+                return refuse(e.span, "invalid checked old operand");
+            };
+            olds.push(format!("({}, {})", id.0, self.expr(arg)?));
         }
         Ok(format!(
             "requires := {}, olds := {}, resultId := {}, ensures := {}",

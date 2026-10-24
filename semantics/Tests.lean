@@ -10,6 +10,48 @@ private def isTrap (t : Trap) (r : Except Outcome Value) : Bool :=
 private def isInt (n : Int) (r : Except Outcome Value) : Bool :=
   match r with | .ok (.int _ m) => n == m | _ => false
 
+private def guardExpr : Expr := .resource 0 100 ["n"] [("n", .lit (.int .i53 0))]
+private def guardClose : Function := {
+  id := 100, params := [(0, false, false)], body := .block [
+    .assign (.field (.var 0) "n") (.some .add) (.lit (.int .i53 1)),
+    .variant "Result" 0 "Ok" [.lit .unit]] }
+
+private def resourceChecks : IO Unit := do
+  expect "resource identity" (equalValue (.resource 1) (.resource 1) &&
+    !equalValue (.resource 1) (.resource 2) && compareValue (.resource 1) (.resource 2) == .lt)
+  let p : Program := ⟨[guardClose], []⟩
+  let body := Expr.block [.bind (.bind 1 .wild) guardExpr, .close (.var 1), .close (.var 1)]
+  let (result, state) := ((eval 1000 p body).run).run {}
+  expect "double close returns typed success once" (match result with
+    | .ok v => equalValue v (ok .unit) && state.resourceTrace == [("open", 0), ("close", 0)] &&
+      (state.resources[0]?).any (fun r => equalValue r.fields (.record 0 [("n", .int .i53 1)]))
+    | _ => false)
+  let (result, _) := ((closeResource 1000 p (.resource 0)).run).run { state with depth := 128 }
+  expect "closed fast path charges a frame" (match result with | .error (.unknown _) => true | _ => false)
+  let recursive := { guardClose with body := .close (.var 0) }
+  let (result, state) := ((eval 1000 ⟨[recursive], []⟩ body).run).run {}
+  expect "recursive close charges frames and restores depth" (match result with
+    | .error (.unknown _) => state.depth == 0 | _ => false)
+  let failed := Expr.cleanup [1] [.bind (.bind 1 .wild) guardExpr, .assert (.lit (.bool false)) .none]
+  let (result, state) := ((eval 1000 p failed).run).run {}
+  expect "assertion failure skips Laser cleanup" (match result with
+    | .error (.failed _) => state.resourceTrace == [("open", 0)] | _ => false)
+  let pair (n : Int) := Expr.tuple [.var 1, .lit (.int .i53 n)]
+  let assertion := Expr.assert (.binary .eq (pair 0) (pair 1)) .none
+  let beforeCleanup := Expr.cleanup [1] [.bind (.bind 1 .wild) guardExpr, assertion]
+  let closed := Expr.block [.bind (.bind 1 .wild) guardExpr, .close (.var 1), assertion]
+  for (body, isOpenText) in [(beforeCleanup, "true"), (closed, "false")] do
+    let j := Observe.verdict p ⟨"evidence", body⟩ "fixture"
+    let values := (j.getObjVal? "values").toOption.map Lean.Json.compress
+    let expected := "[[{\"resource\":0,\"open\":" ++ isOpenText ++ "},0],[{\"resource\":0,\"open\":" ++ isOpenText ++ "},1]]"
+    expect s!"resource evidence snapshots open flag recursively: {values}"
+      (values == (Lean.Json.parse expected).toOption.map Lean.Json.compress)
+  let reverse := Expr.cleanup [1, 2, 3] [
+    .bind (.bind 1 .wild) guardExpr, .bind (.bind 2 .wild) guardExpr, .bind (.bind 3 .wild) guardExpr]
+  let (_, state) := ((eval 1000 p reverse).run).run {}
+  expect "cleanup order is reverse checked order" (state.resourceTrace ==
+    [("open", 0), ("open", 1), ("open", 2), ("close", 2), ("close", 1), ("close", 0)])
+
 def main : IO Unit := do
   expect "i53 overflow" (isTrap .overflow (checked .i53 (2^53)))
   expect "size underflow" (isTrap .overflow (checked .size (-1)))
@@ -43,8 +85,18 @@ def main : IO Unit := do
   expect "binary64 half-subnormal above" (Binary64.parse "2.4703282292062328e-324" == Option.some 1)
   expect "binary64 maximum" (Binary64.parse "1.7976931348623157e308" == Option.some (Binary64.infinity-1))
   expect "binary64 overflow" (Binary64.parse "1.7976931348623159e308" == Option.some Binary64.infinity)
-  expect "decimal grammar" (["01", "+1", "1.", ".1", "1e", "1e+", "NaN", " 1"].all fun s => (Binary64.parse s).isNone)
+  expect "decimal grammar" (["01", "+1", "1.", ".1", "1e", "1e+", "1e+-1", "1e-+1", "1e++1", "1e--1", "NaN", " 1"].all fun s => (Binary64.parse s).isNone)
+  for text in ["01", "1e+-1"] do
+    let number := Value.record 0 [("lexeme", .str (utf8 text))]
+    expect "invalid Number float traps" (isTrap .typeMismatch (primitive "number.to_f64" [number]))
+    expect "invalid Number integer returns Err" (match primitive "number.to_i53" [number] with
+      | .ok (.variant "Result" 1 _ _) => true | _ => false)
   expect "NaN is not equal inside records" (!equalValue (.record 0 [("x", .f64 Binary64.nan)]) (.record 0 [("x", .f64 Binary64.nan)]))
   for bits in [0, Binary64.signBit, 1, 2^52-1, 2^52, 1076*2^52, Binary64.infinity-1] do
     expect "shortest decimal round trip" (Binary64.parse (Binary64.format bits) == Option.some bits)
+  for (bits, expected) in [(1112*2^52, "618970019642690200000000000"),
+      (999*2^52, "0.00000005960464477539063")] do
+    expect "shortest decimal at asymmetric power of two" (Binary64.format bits == expected &&
+      Binary64.format (bits + Binary64.signBit) == "-" ++ expected)
+  resourceChecks
   IO.println "semantics self-tests passed"

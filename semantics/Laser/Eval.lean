@@ -28,12 +28,14 @@ mutual
       let ordered ← liftResult (layout.mapM fun name =>
         (values.find? (·.1 == name)).toExcept (.invalid "missing resource field"))
       let id := (← get).resources.size
-      modify fun s => { s with resources := s.resources.push ⟨.record family ordered, closeId, false⟩, resourceTrace := s.resourceTrace ++ [("open", id)] }
+      modify fun s => { s with resources := s.resources.push { fields := .record family ordered, closeId := closeId }, resourceTrace := s.resourceTrace ++ [("open", id)] }
       return .resource id
     | .close e => closeResource fuel p (← eval fuel p e)
     | .cleanup ids es => withScope do
       let result ← try pure (Except.ok (← evalBlock fuel p es)) catch e => pure (.error e)
       let fatal := match result with
+        -- Failed assertions are traps too (LLP 0001.002 §10); model exhaustion
+        -- cannot authorize more application code or replace unknown evidence.
         | .error (.trap _) | .error (.failed _) | .error (.unknown _) | .error (.invalid _) => true
         | _ => false
       if !fatal then
@@ -126,6 +128,7 @@ mutual
       if ← liftResult v.asBool then return .unit
       -- An assertion's message is evaluated only on failure.
       if let .some m := message then let _ ← eval fuel p m; pure ()
+      modify fun s => { s with assertionResources := .some s.resources }
       throw (.failed values)
     | .ifE cond yes no =>
       if ← liftResult (← eval fuel p cond).asBool then eval fuel p yes else eval fuel p no
@@ -228,19 +231,26 @@ mutual
  def closeResource : Nat → Program → Value → EvalM Value
    | 0, _, _ => throw (.unknown "close depth exhausted")
    | fuel + 1, p, .resource id => do
+     tick
      let r ← liftResult (((← get).resources[id]?).toExcept (.invalid "missing resource"))
-     if r.closed then return .unit
-     checkWrite ⟨id, [], true⟩ true
-     let f ← liftResult ((p.functions.find? (·.id == r.closeId)).toExcept (.invalid "missing close method"))
      let s ← get
-     let selfId ← liftResult (f.params.head?.map (·.1) |>.toExcept (.invalid "missing close self"))
-     modify fun s => { s with env := [] }
-     bindValue selfId (.resource id)
-     let result ← try pure (Except.ok (← contracted fuel p f)) catch e => pure (.error e)
-     modify fun state => { state with env := s.env, olds := s.olds, cells := state.cells.extract 0 s.cells.size }
+     if s.depth ≥ 128 then throw (.unknown "function frame budget exhausted")
+     modify fun s => { s with depth := s.depth + 1 }
+     let result ← try
+       if r.closed then pure (Except.ok r.closeSuccess)
+       else do
+         checkWrite ⟨id, [], true⟩ true
+         let f ← liftResult ((p.functions.find? (·.id == r.closeId)).toExcept (.invalid "missing close method"))
+         let selfId ← liftResult (f.params.head?.map (·.1) |>.toExcept (.invalid "missing close self"))
+         modify fun s => { s with env := [] }
+         bindValue selfId (.resource id)
+         pure (Except.ok (← contracted fuel p f))
+       catch e => pure (.error e)
+     modify fun state => { state with env := s.env, depth := s.depth, olds := s.olds, cells := state.cells.extract 0 s.cells.size }
      let v ← liftResult result
+     if r.closed then return v
      if let .variant "Result" 1 _ _ := v then return v
-     modify fun s => { s with resources := s.resources.modify id (fun r => { r with closed := true }), resourceTrace := s.resourceTrace ++ [("close", id)] }
+     modify fun s => { s with resources := s.resources.modify id (fun r => { r with closed := true, closeSuccess := v }), resourceTrace := s.resourceTrace ++ [("close", id)] }
      return v
    | _, _, _ => throw (.invalid "close nonresource")
 

@@ -7,10 +7,12 @@ heap identities, and trace bookkeeping are excluded. Assertion evidence is
 its predicate value, or its two top-level strict binary operands, once each. -/
 def verdict (p : Program) (t : Test) (revision : String) : Json := Id.run do
   let (outcome, state) := ((eval 1000000 p t.body).run).run {}
+  let resources := state.assertionResources.getD state.resources
+  let isOpen := fun id => !(resources[id]?.map (·.closed)).getD true
   let (status, code, values) := match outcome with
     | .ok (.variant "Result" 1 _ _) | .error (.ret (.variant "Result" 1 _ _)) => ("failed", Json.null, [])
     | .ok _ | .error (.ret _) => ("passed", Json.null, [])
-    | .error (.failed vs) => ("failed", toJson "E_ASSERT_FAILED", valuesJson vs)
+    | .error (.failed vs) => ("failed", toJson "E_ASSERT_FAILED", valuesJson isOpen vs)
     | .error (.trap t) => ("trap", toJson t.code, [])
     | .error (.unknown why) => ("unknown", toJson why, [])
     | .error (.invalid why) => ("invalid", toJson why, [])

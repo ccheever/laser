@@ -1,0 +1,12 @@
+// [observed] Pilot verdict and round 2 disposition: LLP 0002.001.
+// [observed] Checker: E_MISSING_BOUND (Guard lacks Eq); Pilot: incomplete.
+resource Guard { n: i53, fn close(own self) }
+impl Guard { fn close(own self) {} }
+test "resource reflexivity and distinct opens" {
+  let a = Guard { n: 1 }
+  let b = Guard { n: 2 }
+  assert a == a
+  assert a != b
+  a.close()
+  b.close()
+}

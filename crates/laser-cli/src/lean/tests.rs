@@ -9,6 +9,22 @@ fn checked(source: &str) -> (Vec<File>, laser_sema::Tables) {
     assert!(!diagnostics.has_errors(), "{:?}", diagnostics.items);
     (vec![file], tables)
 }
+
+fn compilation(source: &str) -> Compilation {
+    let mut sources = laser_core::SourceMap::new();
+    sources.add("evidence.lsr", source);
+    Compilation::from_inputs(
+        crate::input::Inputs {
+            sources,
+            in_memory: true,
+            paths: vec!["evidence.lsr".into()],
+            canonical_paths: vec!["evidence.lsr".into()],
+            revision: "fixture".into(),
+        },
+        true,
+    )
+    .unwrap()
+}
 #[test]
 fn embedding_keeps_calls_and_inout_and_refuses_unreached_branches() {
     let (files, tables) = checked(
@@ -374,4 +390,249 @@ test "nested Number" { assert Wrapped {value: Some(Number {lexeme: "1"})} == Wra
     let text = b.get("values").unwrap().to_string_compact();
     assert!(text.contains("lexeme"));
     assert!(!text.contains("generation"));
+}
+
+#[test]
+fn free_close_calls_preserve_the_body_result_and_all_arguments() {
+    for (source, status) in [
+        (
+            include_str!("../../../../semantics/corpus/free_close_failure.lsr"),
+            "failed",
+        ),
+        (
+            include_str!("../../../../semantics/corpus/free_close_return.lsr"),
+            "passed",
+        ),
+        (
+            "resource G { fn close(own self) }\nimpl G { fn close(own self) {} }\nfn close(own g: G, n: i53) -> i53 { g.close()\n n }\ntest \"args\" { assert close(G {}, 7) == 7 }",
+            "passed",
+        ),
+    ] {
+        let (files, tables) = checked(source);
+        assert_eq!(
+            laser_pilot::run_tests(&files, &tables, None)[0].status,
+            status
+        );
+        let free = files[0].items.iter().find(|item|
+            matches!(&item.kind, laser_syntax::ast::ItemKind::Fn(f) if f.name.name == "close")
+        ).and_then(|item| tables.res(item.id)).unwrap();
+        let laser_sema::Res::Def(free) = free else { panic!() };
+        let text = lean_emit::emit(&files, &tables, "fixture").unwrap();
+        assert!(text.contains(&format!("(.call {} [", free.0)), "{text}");
+        if source.contains("g.close()") {
+            assert!(text.contains("(.close "), "{text}");
+        }
+    }
+}
+
+#[test]
+fn old_is_only_a_snapshot_for_checked_contract_nodes() {
+    // Actual Pilot/checker verdicts for the reviewer's ordinary function programs:
+    // rejected (E_TYPE_MISMATCH), including old() rather than an extractor panic.
+    for source in [
+        "fn old(n: i53) -> i53 { n + 1 }\ntest \"t\" { assert old(1) == 2 }",
+        "fn old() -> i53 { 2 }\ntest \"t\" { assert old() == 2 }",
+    ] {
+        let c = compilation(source);
+        assert!(c.errors() > 0);
+        assert!(
+            c.check_diags
+                .items
+                .iter()
+                .any(|d| d.code == "E_TYPE_MISMATCH")
+        );
+        assert_eq!(
+            crate::test_support::reports(&c, None, None)[0].status,
+            "incomplete"
+        );
+        let mut bytes = Vec::new();
+        assert!(embedding(&c, &mut Output::new(&mut bytes, false)).is_none());
+    }
+    // Keep resolution authoritative if the checker later permits ordinary old.
+    let (mut files, mut tables) =
+        checked("fn ordinary(n: i53) -> i53 { n + 1 }\ntest \"t\" { assert ordinary(1) == 2 }");
+    let laser_syntax::ast::ItemKind::Test(t) = &mut files[0].items[1].kind else {
+        panic!()
+    };
+    let laser_syntax::ast::StmtKind::Assert { cond, .. } = &mut t.body.stmts[0].kind else {
+        panic!()
+    };
+    let laser_syntax::ast::ExprKind::Binary { lhs: left, .. } = &mut cond.kind else {
+        panic!()
+    };
+    let laser_syntax::ast::ExprKind::Call { callee, .. } = &mut left.kind else {
+        panic!()
+    };
+    let laser_syntax::ast::ExprKind::Path(p) = &mut callee.kind else {
+        panic!()
+    };
+    p.segments[0].name.name = "old".into();
+    let text = lean_emit::emit(&files, &tables, "fixture").unwrap();
+    assert!(text.contains("(.call ") && !text.contains("(.old "));
+
+    let (files2, tables2) = checked(
+        "fn zero() -> i53 { 0 }\nfn f() -> i53 ensures zero() == result { 0 }\ntest \"t\" { f() }",
+    );
+    files = files2;
+    tables = tables2;
+    let laser_sema::Res::Def(f) = tables.res(files[0].items[1].id).unwrap() else { panic!() };
+    let laser_syntax::ast::ItemKind::Fn(decl) = &files[0].items[1].kind else {
+        panic!()
+    };
+    let laser_syntax::ast::ExprKind::Binary { lhs: left, .. } = &decl.ensures[0].kind else {
+        panic!()
+    };
+    tables.contracts.get_mut(&f).unwrap().olds.push(left.id);
+    assert_eq!(
+        lean_emit::emit(&files, &tables, "fixture")
+            .unwrap_err()
+            .message,
+        "invalid checked old operand"
+    );
+}
+
+#[test]
+fn truncated_tuple_record_and_missing_list_type_are_unknown() {
+    use laser_sema::Ty;
+    let (_, tables) = checked("value type R = { n: i53 }\ntest \"t\" { assert true }");
+    let r = laser_sema::DefId(tables.defs.iter().position(|d| d.name == "R").unwrap() as u32);
+    let list = laser_sema::DefId(
+        tables
+            .defs
+            .iter()
+            .position(|d| d.name == "List" && d.span.is_none())
+            .unwrap() as u32,
+    );
+    let int = Ty::Int(laser_sema::types::IntKind::I53);
+    for (ty, value, reason) in [
+        (
+            Ty::Tuple(vec![int.clone(), int]),
+            Json::Null,
+            "tuple evidence truncated",
+        ),
+        (Ty::adt(r, vec![]), Json::Null, "record evidence truncated"),
+        (
+            Ty::adt(r, vec![]),
+            Json::Array(vec![]),
+            "record evidence truncated",
+        ),
+        (
+            Ty::adt(list, vec![]),
+            Json::Array(vec![]),
+            "list element type missing",
+        ),
+    ] {
+        let err = portable_value(
+            value,
+            &ty,
+            &tables,
+            &Default::default(),
+            &Default::default(),
+        )
+        .unwrap_err();
+        assert!(
+            err.contains(reason) && err.contains("comparison unknown"),
+            "{err}"
+        );
+    }
+    let c = compilation("test \"tuple\" { assert (1, 0) == (1, 1) }");
+    let mut report = crate::test_support::reports(&c, None, None).remove(0);
+    assert_eq!(report.status, "failed");
+    report.assertion_values = Some(vec![Json::Null, Json::Null]);
+    assert!(
+        portable(&c, &report)
+            .unwrap_err()
+            .contains("comparison unknown")
+    );
+}
+
+#[test]
+fn mixed_package_reports_core_refusal_and_retains_outside_inventory() {
+    let c = compilation(
+        "object type Counter = { n: i53 }\ntest \"outside\" { let c = Counter { n: 1 }\n assert c.n == 1 }\ntest \"core gap\" { trace_value(\"x\") }",
+    );
+    assert_eq!(c.errors(), 0);
+    assert!(
+        crate::test_support::reports(&c, None, None)
+            .iter()
+            .all(|r| r.status == "passed")
+    );
+    let mut bytes = Vec::new();
+    assert!(embedding(&c, &mut Output::new(&mut bytes, false)).is_none());
+    let records: Vec<_> = String::from_utf8(bytes)
+        .unwrap()
+        .lines()
+        .map(|s| Json::parse(s).unwrap())
+        .collect();
+    assert!(records.iter().any(|r| {
+        r.get("code").and_then(Json::as_str) == Some("E_UNSUPPORTED")
+            && r.get("message")
+                .and_then(Json::as_str)
+                .unwrap()
+                .contains("trace.value")
+    }));
+    let summary = records
+        .iter()
+        .find(|r| r.get("kind").and_then(Json::as_str) == Some("lean-refusals"))
+        .unwrap();
+    assert_eq!(
+        summary.get("status").and_then(Json::as_str),
+        Some("refused")
+    );
+    assert_eq!(summary.get("outside").and_then(Json::as_i64), Some(1));
+    assert_eq!(summary.get("refused").and_then(Json::as_i64), Some(1));
+}
+
+#[test]
+fn checked_cleanup_order_is_authoritative() {
+    let (files, mut tables) = checked(
+        "resource G { fn close(own self) }\nimpl G { fn close(own self) {} }\ntest \"order\" { using a = G {}\n using mid = G {}\n using b = G {} }",
+    );
+    let laser_syntax::ast::ItemKind::Test(t) = &files[0].items[2].kind else {
+        panic!()
+    };
+    let ids: Vec<_> = ["a", "mid", "b"]
+        .iter()
+        .map(|n| laser_sema::DefId(tables.defs.iter().position(|d| &d.name == n).unwrap() as u32))
+        .collect();
+    let order = vec![ids[2], ids[1], ids[0]];
+    tables.cleanups.insert(t.body.id, order.clone());
+    let text = lean_emit::emit(&files, &tables, "fixture").unwrap();
+    assert!(
+        text.contains(&format!(
+            "(.cleanup [{}, {}, {}]",
+            order[0].0, order[1].0, order[2].0
+        )),
+        "{text}"
+    );
+}
+
+#[test]
+fn reviewer_resource_programs_keep_the_actual_checker_verdicts() {
+    for (source, code) in [
+        (
+            include_str!("../../../../semantics/corpus/resource_identity.lsr"),
+            "E_MISSING_BOUND",
+        ),
+        (
+            include_str!("../../../../semantics/corpus/resource_closed_evidence.lsr"),
+            "E_USE_AFTER_MOVE",
+        ),
+        (
+            include_str!("../../../../semantics/corpus/resource_double_close.lsr"),
+            "E_USE_AFTER_MOVE",
+        ),
+        (
+            include_str!("../../../../semantics/corpus/resource_cleanup_order.lsr"),
+            "E_RESOURCE_UNCLOSED",
+        ),
+    ] {
+        let c = compilation(source);
+        assert!(c.errors() > 0);
+        assert!(c.check_diags.items.iter().any(|d| d.code == code));
+        assert_eq!(
+            crate::test_support::reports(&c, None, None)[0].status,
+            "incomplete"
+        );
+    }
 }

@@ -187,19 +187,40 @@ lexeme record; its conversions and constructor are modeled. This is a Draft
 executable definition, not a proved binary64 library. Decimal runtime inputs
 longer than 10,000 bytes are model unknown; very large exponents are bounded
 using the mantissa-length limit. Other float/library operations remain refused.
-The fractional `i53.try_from` interpretation differs from Pilot: see D2.
+The fractional `i53.try_from` policy was decided for exact conversion under
+LLP 0007 P62, pending ratification; this worktree still awaits lane-d2: see D2.
 
 [observed] On refusal, the inventory separates eligible closures (`embedded`),
 missing core closures (`refused`) and closures using excluded constructs
-(`outside`). Outside takes precedence within a closure and for the package.
+(`outside`). Outside takes precedence within a closure. At package level any refused core
+closure takes precedence over outside; both counts and all reasons survive in
+the inventory. The async corpus runner uses the same package precedence.
 Reasons still overlap. Eligible counts are extraction eligibility, not execution
 or equality: a mixed package is still not executed. For packages without test
 blocks, inventory scans source function closures for exclusions; no supported
 function is counted as an embedded test. `laser verify` prints status `outside`
-without an E_UNSUPPORTED refusal defect for such packages. Ordinary checker
+without an E_UNSUPPORTED refusal defect only when no core closure is refused. Ordinary checker
 errors continue to precede extraction.
 
 [observed] Assertion projection follows the checked operand types through
 records, tuples, lists and enum payloads. Ordinary record fields named `id`,
 `generation`, `fields` or `open` remain data. The Number/resource projections
 are selected by type, including nested Option/Number operands.
+
+[observed] Slice 4 round 2 checks both adjacent decimal candidates at each
+precision, preserving nearest/ties-even selection among round-tripping
+candidates. Checked float literals canonicalize leading zeroes separately from
+strict JSON Number grammar. Number conversion outcomes differ by API: rejected
+JSON lexemes trap in `to_f64` and return `Err(JsonError.Inexact)` in `to_i53`, as
+Pilot does. Builtin `old` nodes come only from checked contract metadata;
+resource close lowering requires the resource's designated method identity.
+
+[observed] Resource assertion JSON uses the logical store's closed state,
+including nested handles, captured at assertion failure. Model equality compares
+resource ids. Successful repeated model close preserves its success value,
+charges steps/frames and skips the method body; recursive closes share the
+128-frame bound. Today's checker rejects the reviewers' identity, closed-handle,
+double-close and unclosed plain-binding examples before extraction. Direct Lean
+checks cover those definitions without claiming differential agreement for
+rejected programs. Assertions remain fatal traps with no Laser cleanup, under
+LLP 0001.002 §10; the new corpus case agrees with Pilot's open-only trace.

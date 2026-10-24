@@ -30,7 +30,8 @@ fn embedding(c: &Compilation, out: &mut Output<'_>) -> Option<String> {
         Ok(text) => Some(text),
         Err(r) => {
             let scan = lean_emit::inventory(&c.files, c.tables.as_ref()?);
-            let outside = scan.outside > 0 || r.message.starts_with("outside semantics:");
+            let outside = scan.refused == 0
+                && (scan.outside > 0 || r.message.starts_with("outside semantics:"));
             if outside {
                 let mut status = record("verify", &c.inputs.revision);
                 status.set("status", "outside");
@@ -47,12 +48,16 @@ fn embedding(c: &Compilation, out: &mut Output<'_>) -> Option<String> {
                 status.set("unknown", 0usize);
                 out.emit(status);
             } else {
+                let reason = if r.message.starts_with("outside semantics:") {
+                    scan.reasons
+                        .keys()
+                        .find(|r| !r.starts_with("outside semantics:"))
+                        .map_or(r.message.as_str(), String::as_str)
+                } else {
+                    &r.message
+                };
                 out.diagnostic(
-                    &Diagnostic::error(
-                        "E_UNSUPPORTED",
-                        r.span,
-                        format!("Lean stage 0: {}", r.message),
-                    ),
+                    &Diagnostic::error("E_UNSUPPORTED", r.span, format!("Lean stage 0: {reason}")),
                     &c.inputs.sources,
                     &c.inputs.revision,
                 );
@@ -352,7 +357,7 @@ fn portable_value(
                 .collect::<Result<Vec<_>, _>>()
                 .map(Json::Array);
         }
-        return Ok(value);
+        return Err("tuple evidence truncated; comparison unknown".into());
     }
     if let Ty::View { elem, .. } | Ty::Array(_, elem) = ty {
         let Json::Array(xs) = value else {
@@ -389,12 +394,15 @@ fn portable_value(
         return Ok(r);
     }
     if info.name == "List" && info.span.is_none() {
+        let [elem] = args.as_slice() else {
+            return Err("list element type missing; comparison unknown".into());
+        };
         let Json::Array(xs) = value else {
             return Err("list evidence truncated; comparison unknown".into());
         };
         return xs
             .into_iter()
-            .map(|v| portable_value(v, &args[0], tables, vars, ids))
+            .map(|v| portable_value(v, elem, tables, vars, ids))
             .collect::<Result<Vec<_>, _>>()
             .map(Json::Array);
     }
@@ -440,7 +448,7 @@ fn portable_value(
         return Ok(value);
     }
     let Json::Object(xs) = value else {
-        return Ok(value);
+        return Err("record evidence truncated; comparison unknown".into());
     };
     xs.into_iter()
         .map(|(name, value)| {

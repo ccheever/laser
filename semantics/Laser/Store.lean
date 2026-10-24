@@ -21,11 +21,14 @@ structure Resource where
   fields : Value
   closeId : Nat
   closed : Bool := false
+  closeSuccess : Value := .unit
   deriving Repr
 
 structure Store where
   resources : Array Resource := #[]
   resourceTrace : List (String × Nat) := []
+  /-- Assertion evidence describes the instant of failure, before cleanup. -/
+  assertionResources : Option (Array Resource) := .none
   olds : List (Nat × Value) := []
   cells : Array Value := #[]
   env : List (Nat × Place) := []

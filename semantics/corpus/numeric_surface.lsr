@@ -22,6 +22,7 @@ test "decimal conversions and Display" {
 test "float assertion evidence" { assert 0.1 == 0.2 }
 test "Number assertion evidence" { assert Number {lexeme: "1"} == Number {lexeme: "2"} }
 test "invalid decimal trap" { Number {lexeme: "01"}.to_f64() }
-// [observed] Pilot truncates to Some(7); the Draft model rejects fractional input.
-// [inferred] The fractional case is unresolved; preserve this as divergence evidence.
+// [observed] D2: exact conversion selected by the orchestrator on 2026-10-23
+// under LLP 0008, pending ratification (LLP 0007 P62); Pilot changed on lane-d2.
+// This worktree retains the pre-integration Pilot difference.
 test "fractional integer conversion" { assert i53.try_from(7.5).is_none() }

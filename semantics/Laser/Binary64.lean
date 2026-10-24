@@ -52,9 +52,11 @@ def decimal (text : String) : Option (Bool × Nat × Int) := do
   let mantissa ← exps[0]?
   let e ← if exps.length == 1 then some 0 else do
     let t ← exps[1]?
-    let t := if t.startsWith "+" then t.drop 1 |>.toString else t
-    let unsigned := if t.startsWith "-" then t.drop 1 |>.toString else t
-    if !digits unsigned then none else t.toInt?
+    let minus := t.startsWith "-"
+    let unsigned := if minus || t.startsWith "+" then t.drop 1 |>.toString else t
+    if !digits unsigned then none else do
+      let n ← unsigned.toNat?
+      pure (if minus then -(n : Int) else n)
   let parts := mantissa.splitOn "."
   if parts.length > 2 then none else do
   let whole ← parts[0]?
@@ -144,9 +146,15 @@ def format (bits : Nat) : String := Id.run do
   let e := if below then guess-1 else guess
   for precision in List.range 17 do
     let scale := e - (precision : Int)
-    let q := if scale ≥ 0 then roundEven n (d * 10^scale.toNat) else roundEven (n * 10^(-scale).toNat) d
-    let candidate := fixedDecimal q scale
-    if parse candidate == some (magnitude bits) then return sign ++ candidate
+    let (a, b) := if scale ≥ 0 then (n, d * 10^scale.toNat) else (n * 10^(-scale).toNat, d)
+    let q := a / b
+    -- At powers of two the rounding interval is asymmetric: the nearest
+    -- decimal may miss it while the other adjacent decimal round-trips.
+    let nearest := roundEven a b
+    let other := if nearest == q then q+1 else q
+    for digits in [nearest, other] do
+      let candidate := fixedDecimal digits scale
+      if parse candidate == some (magnitude bits) then return sign ++ candidate
   return sign ++ fixedDecimal (roundEven (n * 10^17) d) (-17)
 
 def json (bits : Nat) : Lean.Json :=

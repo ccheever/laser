@@ -1,0 +1,12 @@
+// [observed] Pilot verdict and round 2 disposition: LLP 0002.001.
+test "shortest formatting at two to the 89" {
+  assert (618970019642690137449562112.0).to_string() == "618970019642690200000000000"
+}
+test "shortest formatting at two to the minus 24" {
+  assert (0.00000005960464477539063).to_string() == "0.00000005960464477539063"
+}
+test "invalid double exponent sign to float" { Number {lexeme: "1e+-1"}.to_f64() }
+test "invalid double exponent sign to integer" { assert Number {lexeme: "1e+-1"}.to_i53() == Err(JsonError.Inexact) }
+test "leading zero Number to integer" { assert Number {lexeme: "01"}.to_i53() == Err(JsonError.Inexact) }
+test "leading zero Number to float" { Number {lexeme: "01"}.to_f64() }
+test "leading zero float literal" { assert 01.5 == 1.5 }

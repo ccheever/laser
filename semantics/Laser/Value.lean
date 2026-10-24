@@ -109,6 +109,7 @@ def literal : Literal → Except Outcome Value
 
 mutual
  def compareValue : Value → Value → Ordering
+  | .resource a, .resource b => compare a b
   | .f64 a, .f64 b => if Binary64.lt a b then .lt else if Binary64.lt b a then .gt else .eq
   | .int _ a, .int _ b => compare a b
   | .bool a, .bool b => compare a b
@@ -134,6 +135,7 @@ end
 
 mutual
  def equalValue : Value → Value → Bool
+  | .resource a, .resource b => a == b
   | .f64 a, .f64 b => Binary64.eq a b
   | .tuple a, .tuple b | .list a, .list b => equalValues a b
   | .record a xs, .record b ys => a == b && equalFields xs ys
@@ -162,23 +164,23 @@ def Value.asNat : Value → Except Outcome Nat
   | _ => .error (.invalid "expected integer index")
 
 mutual
- def Value.json : Value → Lean.Json
+ def Value.json (isOpen : Nat → Bool) : Value → Lean.Json
   | .f64 b => Binary64.json b
   | .int _ n => if n.natAbs > 2^53-1 then toJson (toString n) else toJson n
   | .bool b => toJson b
   | .str bs => toJson (String.fromUTF8! (byteArray bs))
   | .bytes bs => toJson bs
   | .unit => .null
-  | .list vs | .tuple vs => .arr (valuesJson vs).toArray
-  | .record _ fs => Lean.Json.mkObj (fieldsJson fs)
-  | .variant fam tag _ vs => Lean.Json.mkObj [("type", toJson (if fam.startsWith "enum:" then "enum" else fam)), ("variant", toJson tag), ("payload", .arr (valuesJson vs).toArray)]
-  | .resource id => Lean.Json.mkObj [("resource", toJson id), ("open", toJson true)]
+  | .list vs | .tuple vs => .arr (valuesJson isOpen vs).toArray
+  | .record _ fs => Lean.Json.mkObj (fieldsJson isOpen fs)
+  | .variant fam tag _ vs => Lean.Json.mkObj [("type", toJson (if fam.startsWith "enum:" then "enum" else fam)), ("variant", toJson tag), ("payload", .arr (valuesJson isOpen vs).toArray)]
+  | .resource id => Lean.Json.mkObj [("resource", toJson id), ("open", toJson (isOpen id))]
   | .range _ a b inclusive => toJson [toString a, toString b, toString inclusive]
- def valuesJson : List Value → List Lean.Json
+ def valuesJson (isOpen : Nat → Bool) : List Value → List Lean.Json
   | [] => []
-  | v :: vs => v.json :: valuesJson vs
- def fieldsJson : List (String × Value) → List (String × Lean.Json)
+  | v :: vs => v.json isOpen :: valuesJson isOpen vs
+ def fieldsJson (isOpen : Nat → Bool) : List (String × Value) → List (String × Lean.Json)
   | [] => []
-  | (name, v) :: fs => (name, v.json) :: fieldsJson fs
+  | (name, v) :: fs => (name, v.json isOpen) :: fieldsJson isOpen fs
 end
 end Laser

@@ -44,6 +44,8 @@ for path in paths:
                     status = record.get('status', 'refused')
             except ValueError:
                 pass
+        if inventory.get('refused', 0) > 0:
+            status = 'refused'
         counts[status] += 1
         print(json.dumps(dict(kind='case', path=str(path), status=status, reason=emit.stdout.strip(), inventory=inventory)), flush=True)
         continue
