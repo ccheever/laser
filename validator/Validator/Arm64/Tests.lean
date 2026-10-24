@@ -25,6 +25,10 @@ private def checkDecodes : IO Nat := do
 
 def main : IO UInt32 := do
   let mut failures ← checkDecodes
+  -- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — [inferred] disjoint masks prevent coverage labels from silently falling through.
+  unless forms.zipIdx.all (fun (a,i) => (forms.drop (i+1)).all (fun b => (a.bits ^^^ b.bits) &&& a.mask &&& b.mask != 0)) do
+    failures := failures + 1
+    IO.eprintln "overlapping decoder forms"
   for (name, passed) in execCases do
     unless passed do
       failures := failures + 1

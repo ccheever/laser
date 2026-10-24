@@ -60,6 +60,20 @@ private def decodeMemory (b : BitVec 32) : Option Instr := do
     return .memory load .q rt rn (.post 16)
   none
 
+-- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — [inferred] extend acceptance without changing the original memory parser or old decoded results.
+private def decodeMemoryWithSXTX (b : BitVec 32) : Option Instr :=
+  decodeMemory b <|> do
+    if !matchBits b 0x3b200c00 0x38200800 || field b 13 3 != 7 then none else
+      let original ← decodeMemory (b ^^^ 0x00008000)
+      match original with
+      | .memory load size rt rn (.reg rm _ amount) =>
+        some (.memory load size rt rn (.reg rm .sxtx amount))
+      | _ => none
+
+private theorem decodeMemoryWithSXTX_preserves (b : BitVec 32) (i : Instr)
+    (old : decodeMemory b = some i) : decodeMemoryWithSXTX b = some i := by
+  simp [decodeMemoryWithSXTX, old]
+
 private def decodeALU (b : BitVec 32) : Option Instr := do
   let w := width b
   let rd := reg b 0
@@ -203,7 +217,7 @@ def forms : List Form := Id.run do
           ("pre", 0x3b200c00, 0x38000c00, "mem-pre"),
           ("post", 0x3b200c00, 0x38000400, "mem-post")] do
         fs := fs ++ [form s!"{op}.{size}.{mode}" family (mask ||| 0xc4c00000)
-          (bits ||| sizeBits ||| load) decodeMemory]
+          (bits ||| sizeBits ||| load) (if mode == "register" then decodeMemoryWithSXTX else decodeMemory)]
       if (size == "b" && op == "ldr") || size == "w" || size == "x" then
         fs := fs ++ [form s!"{op}.{size}.unscaled" "mem-unscaled" 0xffe00c00
           (0x38000000 ||| sizeBits ||| load) decodeMemory]

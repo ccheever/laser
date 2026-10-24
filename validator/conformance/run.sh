@@ -33,8 +33,10 @@ cd "$validator_dir" || exit 2
 lake env lean --version | tee -a "$output/machine.txt"
 lake build conformance > "$output/build.log" 2>&1 || { cat "$output/build.log" >&2; exit 2; }
 clang -O2 -Wall -Wextra -Werror "$script_dir/harness.c" -o "$output/harness" || exit 2
+"$output/harness" --probe-sp 2> "$output/sp-probes.txt" || exit 2
+cat "$output/sp-probes.txt"
 lake exe conformance --templates > "$output/forms.tsv" || exit 2
-shasum -a 256 "$script_dir/harness.c" Validator/Arm64/{Decode,ALU,Memory,Neon,Exec,Types,Json,Conformance}.lean \
+shasum -a 256 "$script_dir/harness.c" Validator/Arm64/{Decode,ALU,Memory,Neon,Exec,Types,Json,Conformance,ConformanceCoverage}.lean \
   "$output/forms.tsv" "$output/harness" > "$output/sources.sha256"
 "$output/harness" --templates "$output/forms.tsv" --seed "$seed" --cases-per-form "$cases" \
   > "$output/results.jsonl" 2> "$output/harness.log"
