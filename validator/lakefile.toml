@@ -8,3 +8,7 @@ precompileModules = true
 [[lean_exe]]
 name = "arm64-tests"
 root = "Validator.Arm64.Tests"
+
+[[lean_exe]]
+name = "conformance"
+root = "Validator.Arm64.Conformance"
