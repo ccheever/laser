@@ -1967,6 +1967,46 @@ found it, the spec's stated principle decided it, and the fixture makes the
 other reading a one-line change. The pattern to keep is that a divergence
 the model exposes gets a decision within the day, not a backlog entry.
 
+### Build 2, slice 4 — 2026-10-24, the core by the accepted decisions; the lexer arm verifies
+
+[observed] **Scope.** After ccheever accepted LLP 0002.000's five decisions
+(the parallel session, 2026-10-23 evening), stage 0's target became the
+core of its §4.1 and objects, tasks, `unsafe` and `extern` became "outside"
+rather than refused. The lane (`lane-semantics-4`, Sol at xhigh; two rounds)
+modeled contracts with `old()`, synchronous resources with `close` and the
+cleanup order, the refinement types the fixtures use, and f64 and `Number`
+conversion and formatting (a shortest-round-trip binary64 printer in Lean),
+with an `outside` status in `laser verify` and the inventory. Corpus after
+round 3: 205 inputs, 51 embedded, 147 refused, 7 outside (closure counts
+now overlap; package precedence refused over outside), 47 equal packages,
+1 divergent (D2's witness, equal once merged with P62), 3 frame-budget
+unknowns. **The lexer arm's eligible projection compares 25 of 28 tests
+equal** (the three excluded use the console capability); the parser arm's
+2 of 46 (42 are outside by object handles, 2 refused by JSON printing and
+templates).
+
+[observed] **Review**, three families on round 1 (Grok answered this diff),
+Fable on rounds 2 and 3. Eleven findings: shortest-float formatting missing the
+other candidate at powers of two; a free function named `close` or `old`
+rewritten as the builtin; resource equality without ids, the open flag not
+projected from the store, double close ignoring the return type; cleanup
+skipped on assertion failure and ordered by source instead of the checker's
+list; truncated evidence compared as equal; two exponent signs accepted;
+`Number` lexeme outcomes differing by API; leading-zero float literals
+invalid in the model; a package-level `outside` hiding core refusals. All
+fixed with corpus witnesses (four resource repros are checker-refused and
+not claimed as executed agreement). Fable confirmed the 25-of-28 result is
+not vacuous: the projection deletes three whole tests and edits nothing.
+Round 3 fixed the re-review's three low items (a closed resource returning a cached value Pilot never returns; float evidence compared by host equality, blind to the sign of zero; exclusive inventory counts hiding core gaps behind outside). No false-`equal` path was found in any round.
+
+[inferred] **What this is.** The differential tester reaching a measured
+program for the first time: the lexer arm, written by a fresh author under
+withheld goldens, is now also checked against the Lean model on 25 of its
+28 tests. Two constructs (JSON printing, templates) and the console stand
+between it and the whole arm; object identity stands between the tester and
+the parser arm, by decision. D2 came out of this slice and was decided the
+same night.
+
 ## 11. Panel review and disposition — 2026-10-23
 
 [observed] The first draft went to the panel the day it was written. Astra
