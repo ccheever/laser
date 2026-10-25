@@ -286,16 +286,18 @@ def MachineCompletion (image : Image) (a : EntryInput) (initial : FragmentV1Mach
   ∃ fuel final, image.machine.run fuel initial = some final ∧ image.machine.normalReturn final ∧
     image.machine.observation a final = some observation ∧ image.machine.dataSafe a fuel initial ∧
     image.machine.fetchedPCsValid fuel initial ∧ image.machine.externalReturnOnlyAtCompletion fuel initial ∧
-    image.machine.spConstant fuel initial ∧ image.machine.linkRestored initial final ∧
+    image.machine.spConstant fuel initial ∧ final.machine.x 30 = initial.entry.machine.x 30 ∧
     image.machine.immutablePreserved a initial final ∧ FragmentV1Machine.ABIFrame initial.entry.machine final.machine
 
 /-- A proves this for B's implementation in phase 2. Keeping the compiler as an
 explicit record avoids an opaque axiom or a fake executable implementation.
 The guarantee arguments are static proofs B supplies, not caller assumptions. -/
-structure CompileSimulation (compiler : Compiler) : Prop where
+structure CompileSimulation (compiler : Compiler)
+    (certificate : Program → AllocationCandidate → Image → Prop) : Prop where
   compile_simulates : CheckerSound compiler → EncodeRoundTrip compiler → PlacementSound compiler →
     ∀ p candidate image a ir initial irFuel result observation,
-      compiler.compile_with p candidate = .ok image → StateRel p image a ir initial →
+      compiler.compile_with p candidate = .ok image → certificate p candidate image →
+      StateRel p image a ir initial →
       run p irFuel ir = result → observeResult a result = some observation →
       AccessSafe p a irFuel ir → MachineCompletion image a initial observation
 

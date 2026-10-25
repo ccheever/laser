@@ -101,3 +101,34 @@ E owns writer/extractor/adapter and full linked/loaded-image comparison in
 
 [observed] These are the only phase-1 proof holes; no definition contains one.
 B's guarantees and A's simulation are Prop signatures, not axiom declarations.
+
+## Session 3 authorized repairs
+
+[inferred] (orchestrator) `MachineCompletion` compares final x30 with
+`initial.entry.machine.x 30`: a body state may carry a nested BL's live link,
+whereas egress restores the saved raw entry link. Public `RefinesAt` retains
+raw-entry `linkRestored`; its initial state is the raw entry.
+
+[inferred] `CompileSimulation compiler certificate` names an explicit static
+predicate of `p candidate image` and its field requires that certificate after
+the compile equality. The concrete syntactic predicate is defined in
+`Lower/FragmentV1/Certificate.lean`; parameterization avoids an import cycle
+with the frozen data types. It contains no execution-refinement premise.
+
+[observed] Certificate API (session 3): namespace
+`Lower.FragmentV1.Certificate`; `LoweringCertificate p candidate image` checks
+fieldwise allocation identity, entry offset zero, `EntryShape p`, no lane
+locals, no escaping loop exits in while preparations, and `expected p candidate image.poolOffsets = .ok spec` with exact
+`intentions`, `nodes`, and `calls` equality. `expected` traverses all functions
+and resolves the independently specified recipes. `check` is Boolean,
+`check_sound`/`check_iff` expose its Prop. B may prove the concrete check by
+kernel `decide`, splitting recipe/label equalities per function if necessary;
+`of_resolved` assembles split lowering/resolution equalities;
+no generic compile-implies-certificate theorem is required. Use
+`CompileSimulation compiler Certificate.LoweringCertificate`.
+
+[observed] `CertificateParts.lean` supplies bounded append/assembly equations.
+`CertificateB2.patch` adds two concrete proof modules after B2's source merge;
+their checked `ConcreteCertificate.lexer_certificate` supplies the predicate
+for B2's `lexerS3`, `lexerAllocation`, and `lexerImage`. The patch keeps this
+standalone worktree buildable until B2's modules are available here.

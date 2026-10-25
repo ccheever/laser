@@ -43,8 +43,7 @@ theorem reserved_execute (is : List Arm64.Instr) (s : FragmentV1Machine.State)
       hrest.2.2.1.trans hfirst.2.2.1, hrest.2.2.2.1.trans hfirst.2.2.2.1,
       fun r hl hu => (hrest.2.2.2.2 r hl hu).trans (hfirst.2.2.2.2 r hl hu)⟩
 
-/-- The body-state side condition is necessary under the frozen completion
-signature; InterfaceObstructions proves why it cannot be omitted. -/
+/-- Completion restores the raw entry link even when the body live LR differs. -/
 theorem completion_of_path (image : Image) (a : EntryInput) (s : FragmentV1Machine.State)
     (is : List Arm64.Instr) (o : Observation)
     (hd : Decodes is s) (hs : Safe is s) (hc : InCode image.toArtifact is s)
@@ -54,13 +53,12 @@ theorem completion_of_path (image : Image) (a : EntryInput) (s : FragmentV1Machi
     (halign : (s.entry.machine.x 30).toNat % 4 = 0)
     (hout : ¬ InsideImage image.words s.entry.input.imageBase (s.entry.machine.x 30))
     (hobs : image.machine.observation a (execute is s) = some o)
-    (habi : ABIFrame s.entry.machine (execute is s).machine)
-    (hlink : s.machine.x 30 = s.entry.machine.x 30) :
+    (habi : ABIFrame s.entry.machine (execute is s).machine) :
     MachineCompletion image a s o := by
   refine ⟨is.length, execute is s, run_of_decodes is s hd, ?_, hobs,
     dataSafe is s ha hd hs, fetchedPCsValid image.toArtifact is s hd hc,
     externalReturn image.toArtifact is s hd hc he halign hout, spConstant is s hd hr,
-    habi.2.1.trans hlink.symm, execute_immutable is s hregions hs, habi⟩
+    habi.2.1, execute_immutable is s hregions hs, habi⟩
   exact he.trans (congrArg (fun entry => entry.machine.x 30) (execute_entry is s)).symm
 
 /-- A projection needs no assumption about ghosts once an encoded path exists. -/
