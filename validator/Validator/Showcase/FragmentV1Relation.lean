@@ -308,11 +308,6 @@ def RefinesAt (p : Program) (machine : MachineModel σ) (a : EntryInput)
     machine.spConstant machineFuel initial ∧ machine.linkRestored initial machineResult ∧
     machine.immutablePreserved a initial machineResult
 
-/-- Program validity is a conjunct, with entry coverage mandatory in the model.
-Only InputContract is an input assumption; the entry convention is fixed here. -/
-def Refines (p : Program) (machine : MachineModel σ) : Prop :=
-  ProgramContract p ∧ ∀ a m initial, InputContract p a m →
-    MachineEntry p machine.mem machine.initialized machine.reg a m initial →
-    ∃ ir, entryStart p a m = .ok ir ∧ RefinesAt p machine a ir initial
+-- The artifact-bound Refines package lives in FragmentV1Machine.
 
 end Validator.Showcase.FragmentV1
