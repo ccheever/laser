@@ -104,10 +104,35 @@ causal cycle attribution.
 register promotion, preserving x7/x8 and flags. Build `raw/MODE-count.s`, run
 `--counts` into `raw/MODE-counts.txt`, then run `instrument.py MODE
 --summarize`. It reports executed original instructions, excluding probes.
-Do not apply it to an S1 splice: the appended primitive is beyond the original
-pool and uses x6 as scratch. Instrumented images never enter timing.
+S1 splices are also supported: the counter descriptor is retained outside
+x6, and the appended primitive has its own interval. Instrumented images never
+enter timing.
 
 [observed] `adversarial.py` generates 425 deterministic UTF-8 cases under
 `raw/adversarial/dev/`. Compare them with `same-spans.mjs --corpus
 showcase/lexer/arm-d/experiments/raw/adversarial`. These are additional public
 stress cases and have no relation to the sealed corpus.
+
+## Shape checkpoint
+
+[observed] [SHAPE.md](SHAPE.md) records six separate IR constructions through
+base, combined and postopt, with two interleaved sessions and instruction
+counts. After the baseline build/copy commands above, run from the repo root:
+
+```sh
+python3 showcase/lexer/arm-d/experiments/shape.py export
+python3 showcase/lexer/arm-d/experiments/shape.py build
+python3 showcase/lexer/arm-d/experiments/shape.py controls
+python3 showcase/lexer/arm-d/experiments/shape.py verify
+python3 showcase/lexer/arm-d/experiments/shape.py bench --session 1
+python3 showcase/lexer/arm-d/experiments/shape.py bench --session 2
+python3 showcase/lexer/arm-d/experiments/shape.py counts
+python3 showcase/lexer/arm-d/experiments/shape_summary.py
+```
+
+[observed] `ShapeRewrite.lean` exports validated IR, assembly and exact frame
+metadata under `raw/`. The experimental harness's optional
+`EXPERIMENT_FRAME_BYTES` follows those frames; its default remains 25,904.
+`instrument.py` now retains its counter pointer on an instrument-only stack
+cell, so it also supports the S1 splice. Counter images preserve original
+registers/flags, pass equality separately and are never timing inputs.
