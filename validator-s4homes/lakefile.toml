@@ -1,0 +1,10 @@
+name = "laser-s4homes"
+defaultTargets = ["S4Homes.Attempt"]
+
+[[require]]
+name = "laser-validator"
+path = "../validator"
+
+[[lean_lib]]
+name = "S4Homes"
+precompileModules = false
