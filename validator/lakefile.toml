@@ -37,6 +37,10 @@ root = "Validator.Showcase.Utf8FragmentCheck"
 name = "utf8-check"
 root = "Validator.Utf8.Check"
 
+[[lean_exe]]
+name = "literal-receipt"
+root = "Validator.S3.LiteralReceipt"
+
 # The frozen IR remains authoritative at its existing source paths.
 [[lean_lib]]
 name = "LexerFrozen"

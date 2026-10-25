@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Compare deployed exports with Lean theorem literals, without running the exporter.
 
-The supported Lean syntax is deliberately small; source changes outside this grammar
-fail closed. This checks file equality, not Lean proofs: build the two proof modules
-with Lean separately. All paths are relative to this script, so python3 -I works.
+The complete generated Lean skeleton is pinned, including imports and namespaces.
+The receipt binds these sources to a successful Lean audit build. All paths are
+relative to this script, so python3 -I works.
 """
 # @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — authenticate every exported word and Image field.
 import argparse
@@ -20,6 +20,12 @@ TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|0x[0-9a-fA-F]+|[0-9]+|[A-Za-z_][A-Za-z0-9
 NAT = re.compile(r"0|[1-9][0-9]*")
 WORD = re.compile(r"0x[0-9a-f]{8}")
 SCALARS = ("entryOffset", "codeWords", "frameBytes", "frameAlign")
+NAMESPACE = "Validator.Lower.FragmentV1Alloc"
+RECEIPT = ROOT / "showcase/lexer/arm-d/image/literal-receipt.json"
+RECEIPT_SOURCES = ("validator/Validator/Lower/FragmentV1Alloc/Literal.lean",
+                   "validator/Validator/Lower/FragmentV1Alloc/MetadataLiteral.lean",
+                   "validator/Validator/S3/Axioms.lean")
+RECEIPT_WORDS = "showcase/lexer/arm-d/image/lexer-image.words"
 
 
 class CheckError(ValueError):
@@ -75,6 +81,25 @@ def theorem_rhs(tokens, name, field):
     return tokens[start + 5:end]
 
 
+def generated_declarations(text, module, fields, options, printed):
+    """Consume every non-comment token; no enclosing decoys or extra declarations."""
+    tokens = lean_tokens(text)
+    expected = ["import", module, "namespace", NAMESPACE]
+    for option, value in options:
+        expected.extend(["set_option", option, value])
+    result = {}
+    for name, field in fields:
+        rhs = theorem_rhs(tokens, name, field)
+        result[field] = rhs
+        expected.extend(["theorem", name, ":", f"lexerImage.{field}", "=", *rhs,
+                         ":=", "by", "snapshot_rfl"])
+    for name in printed:
+        expected.extend(["#", "print", "axioms", name])
+    expected.extend(["end", NAMESPACE])
+    require(tokens == expected, f"{module}: unsupported whole-file skeleton")
+    return result
+
+
 def natural(text):
     require(NAT.fullmatch(text) is not None, f"expected decimal natural, got {text!r}")
     return int(text)
@@ -110,23 +135,31 @@ def pool_item(tokens, i):
 
 
 def source_literals():
-    words_source = lean_tokens((ALLOC / "Literal.lean").read_text())
-    words = comma_list(theorem_rhs(words_source, "lexerImage_words_literal", "words"), word_item)
-    count = theorem_rhs(words_source, "lexerImage_wordCount", "words.length")
+    options = [("maxRecDepth", "1000000"), ("maxHeartbeats", "0")]
+    words_source = generated_declarations(
+        (ALLOC / "Literal.lean").read_text(), f"{NAMESPACE}.Lexer",
+        [("lexerImage_words_literal", "words"), ("lexerImage_wordCount", "words.length")],
+        options, ["lexerImage_words_literal"])
+    words = comma_list(words_source["words"], word_item)
+    count = words_source["words.length"]
     require(len(count) == 1 and natural(count[0]) == len(words), "Lean word count differs from literal")
-    metadata = lean_tokens((ALLOC / "MetadataLiteral.lean").read_text())
+    fields = ("entryOffset", "codeWords", "codeBitmap", "poolOffsets", "frameBytes", "frameAlign")
+    declarations = [(f"lexerImage_{field}_literal", field) for field in fields]
+    metadata = generated_declarations(
+        (ALLOC / "MetadataLiteral.lean").read_text(), f"{NAMESPACE}.LexerData",
+        declarations, options + [("Elab.async", "false")], [name for name, _ in declarations])
     result = {"words": words}
     for field in SCALARS:
-        rhs = theorem_rhs(metadata, f"lexerImage_{field}_literal", field)
+        rhs = metadata[field]
         require(len(rhs) == 1, f"expected one literal for {field}")
         result[field] = natural(rhs[0])
-    rhs = theorem_rhs(metadata, "lexerImage_codeBitmap_literal", "codeBitmap")
+    rhs = metadata["codeBitmap"]
     require(len(rhs) == 7 and rhs[0] == rhs[4] == "List.replicate" and
             rhs[2:4] == ["true", "++"] and rhs[6] == "false", "unsupported Lean bitmap literal")
     code, padding = natural(rhs[1]), natural(rhs[5])
     require(code == result["codeWords"] and code + padding == len(words), "inconsistent Lean bitmap extent")
     result["codeBitmap"] = [True] * code + [False] * padding
-    rhs = theorem_rhs(metadata, "lexerImage_poolOffsets_literal", "poolOffsets")
+    rhs = metadata["poolOffsets"]
     result["pools"] = comma_list(rhs, pool_item)
     return result
 
@@ -207,7 +240,13 @@ def differences(expected, actual, label):
     return errors
 
 
-def check(manifest, words):
+def receipt_contents(words):
+    hashes = {source: sha256((ROOT / source).read_bytes()) for source in RECEIPT_SOURCES}
+    hashes[RECEIPT_WORDS] = sha256(words.read_bytes())
+    return {"format": "laser-literal-receipt-v1", "sha256": hashes}
+
+
+def check(manifest, words, receipt=RECEIPT):
     expected = source_literals()
     image_bytes = b"".join(int(w, 16).to_bytes(4, "little") for w in expected["words"])
     digest = sha256(image_bytes)
@@ -219,6 +258,8 @@ def check(manifest, words):
                      "wordsSha256": digest, **provenance()})
     actual = json.loads(manifest.read_text(), object_pairs_hook=unique_object)
     errors.extend(differences(expected, actual, "manifest"))
+    actual_receipt = json.loads(receipt.read_text(), object_pairs_hook=unique_object)
+    errors.extend(differences(receipt_contents(words), actual_receipt, "receipt"))
     require(not errors, f"{len(errors)} difference(s):\n" + "\n".join(errors))
     return f"literal check passed: {len(expected['words'])} words, {len(image_bytes)} bytes; image SHA-256 {digest}"
 
@@ -227,11 +268,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, default=ROOT / "showcase/lexer/arm-d/image/lexer-image.json")
     parser.add_argument("--words", type=Path, default=ROOT / "showcase/lexer/arm-d/image/lexer-image.words")
+    parser.add_argument("--receipt", type=Path, default=RECEIPT)
     args = parser.parse_args()
     try:
-        print(check(args.manifest, args.words))
+        print(check(args.manifest, args.words, args.receipt))
     except (CheckError, OSError, ValueError, IndexError) as error:
         print(f"LITERAL CHECK FAILED: {error}", file=sys.stderr)
+        print("Regenerate with: (cd validator && lake exe literal-receipt)", file=sys.stderr)
         return 1
     return 0
 

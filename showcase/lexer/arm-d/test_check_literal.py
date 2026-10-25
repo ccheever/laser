@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 
 HERE = Path(__file__).resolve().parent
@@ -25,13 +26,16 @@ class LiteralCheckTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.directory = Path(self.temp.name)
 
-    def run_check(self, manifest=None, words=None):
+    def run_check(self, manifest=None, words=None, receipt=None):
         json_path = self.directory / "lexer-image.json"
         words_path = self.directory / "lexer-image.words"
         json_path.write_text(json.dumps(self.manifest if manifest is None else manifest))
         words_path.write_text(self.words if words is None else words)
-        return subprocess.run([sys.executable, "-I", str(CHECKER), "--manifest", str(json_path),
-                               "--words", str(words_path)], capture_output=True, text=True)
+        command = [sys.executable, "-I", str(CHECKER), "--manifest", str(json_path),
+                   "--words", str(words_path)]
+        if receipt is not None:
+            command.extend(["--receipt", str(receipt)])
+        return subprocess.run(command, capture_output=True, text=True)
 
     def rejected(self, manifest, words, diagnostic):
         result = self.run_check(manifest, words)
@@ -122,6 +126,105 @@ class LiteralCheckTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unsupported statement"):
             API["theorem_rhs"](API["lean_tokens"](declaration.replace("lexerImage.entryOffset", "unrelated.entryOffset")),
                                "lexerImage_entryOffset_literal", "entryOffset")
+
+    def test_namespace_shadowing_decoy(self):
+        alloc = API["ALLOC"]
+        root = API["ROOT"]
+        repository = self.directory / "repository"
+        new_alloc = repository / alloc.relative_to(root)
+        for source in API["RECEIPT_SOURCES"]:
+            destination = repository / source
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes((root / source).read_bytes())
+        for filename in ("Literal.lean", "MetadataLiteral.lean"):
+            with self.subTest(file=filename):
+                changed = copy.deepcopy(self.manifest)
+                words = self.words
+                canonical = f"{API['NAMESPACE']}.lexerImage"
+                if filename == "Literal.lean":
+                    old = changed["words"][0]
+                    new = f"0x{int(old, 16) ^ 1:08x}"
+                    changed["words"][0] = new
+                    changed["wordsSha256"] = hashlib.sha256(b"".join(
+                        int(w, 16).to_bytes(4, "little") for w in changed["words"])).hexdigest()
+                    words = words.replace(old, new, 1)
+                    shadow = f"def lexerImage := {{ {canonical} with words := [" + ", ".join(changed["words"]) + "] }"
+                else:
+                    changed["frameAlign"] = 32
+                    words = words.replace("frameAlign 16\n", "frameAlign 32\n")
+                    shadow = f"def lexerImage := {{ {canonical} with frameAlign := 32 }}"
+                for source in ("Literal.lean", "MetadataLiteral.lean"):
+                    text = (alloc / source).read_text()
+                    if source == filename:
+                        # Same-spelled theorems and concordant altered exports
+                        # refer to this local image rather than the compiled one.
+                        if filename == "Literal.lean":
+                            text = text.replace(old, new, 1)
+                        else:
+                            text = text.replace("lexerImage.frameAlign = 16", "lexerImage.frameAlign = 32")
+                        text = text.replace(f"namespace {API['NAMESPACE']}",
+                                            f"namespace {API['NAMESPACE']}\nnamespace Decoy\n{shadow}", 1)
+                        text = text.replace(f"end {API['NAMESPACE']}",
+                                            f"end Decoy\nend {API['NAMESPACE']}")
+                    (new_alloc / source).write_text(text)
+                manifest_path = self.directory / "lexer-image.json"
+                words_path = self.directory / "lexer-image.words"
+                receipt_path = self.directory / "literal-receipt.json"
+                manifest_path.write_text(json.dumps(changed))
+                words_path.write_text(words)
+                provenance = {key: self.manifest[key] for key in API["provenance"]()}
+                with mock.patch.dict(API["check"].__globals__, ROOT=repository, ALLOC=new_alloc,
+                                     provenance=lambda: provenance):
+                    # Even a matching receipt cannot authorize extra namespaces.
+                    receipt_path.write_text(json.dumps(API["receipt_contents"](words_path)))
+                    with self.assertRaisesRegex(ValueError, "whole-file skeleton"):
+                        API["check"](manifest_path, words_path, receipt_path)
+
+    def test_complete_generated_skeleton(self):
+        alloc = API["ALLOC"]
+        for original in ("Literal.lean", "MetadataLiteral.lean"):
+            text = (alloc / original).read_text()
+            mutations = (text.replace("import ", "import Decoy\nimport ", 1),
+                         text.replace("set_option maxHeartbeats 0", "set_option maxHeartbeats 1"),
+                         text + "\ndef extra := 0\n")
+            for changed in mutations:
+                with self.subTest(file=original, mutation=changed[:50]):
+                    for source in ("Literal.lean", "MetadataLiteral.lean"):
+                        (self.directory / source).write_text(changed if source == original
+                                                            else (alloc / source).read_text())
+                    with mock.patch.dict(API["source_literals"].__globals__, ALLOC=self.directory):
+                        with self.assertRaisesRegex(ValueError, "whole-file skeleton"):
+                            API["source_literals"]()
+
+    def test_stale_receipt_for_every_source_and_words(self):
+        receipt = json.loads(API["RECEIPT"].read_text())
+        path = self.directory / "literal-receipt.json"
+        for source in receipt["sha256"]:
+            with self.subTest(source=source):
+                changed = copy.deepcopy(receipt)
+                changed["sha256"][source] = "0" * 64
+                path.write_text(json.dumps(changed))
+                result = self.run_check(receipt=path)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(f"receipt.sha256.{source}", result.stderr)
+                self.assertIn("lake exe literal-receipt", result.stderr)
+
+    def test_missing_receipt(self):
+        result = self.run_check(receipt=self.directory / "absent.json")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("LITERAL CHECK FAILED", result.stderr)
+        self.assertIn("lake exe literal-receipt", result.stderr)
+
+    def test_receipt_has_exact_schema(self):
+        receipt = json.loads(API["RECEIPT"].read_text())
+        path = self.directory / "literal-receipt.json"
+        for changed in ({}, {**receipt, "extra": 0}, {**receipt, "format": "wrong"},
+                        {**receipt, "sha256": {}}):
+            with self.subTest(receipt=changed):
+                path.write_text(json.dumps(changed))
+                result = self.run_check(receipt=path)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("receipt.", result.stderr)
 
 
 if __name__ == "__main__":

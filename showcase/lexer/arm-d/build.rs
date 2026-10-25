@@ -117,6 +117,8 @@ extern "C" {{
         image,
         words,
         here.join("check_literal.py"),
+        here.join("image/literal-receipt.json"),
+        here.join("../../../validator/Validator/S3/Axioms.lean"),
         here.join("../../../validator/Validator/Lower/FragmentV1Alloc/Literal.lean"),
         here.join("../../../validator/Validator/Lower/FragmentV1Alloc/MetadataLiteral.lean"),
         here.join("../../../validator/Validator/Showcase/FragmentV1Relation.lean"),
