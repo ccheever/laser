@@ -142,6 +142,9 @@ structure LoopAnn where
   invariants : List Clause
   rank : Expr
   site : Site
+  rankChecks : List Clause := []
+  extraRanks : List Clause := []
+  iterationInvariants : List Clause := []
   deriving Repr
 
 inductive Stmt where
@@ -150,6 +153,7 @@ inductive Stmt where
   | seq (first second : Stmt)
   | guard (condition : Expr) (site : Site) (code : String)
   | fact (fact : Fact)
+  | invariant (clause : Clause)
   | checkAccess (buffer : Name) (index : Expr) (fields : List Name) (write : Bool) (check : Check)
   | loadLane (dst buffer : Name) (byteOffset : Expr) (check : Check)
   | storeLane (buffer : Name) (byteOffset value : Expr) (check : Check)

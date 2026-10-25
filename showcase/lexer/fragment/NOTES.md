@@ -311,3 +311,166 @@ staging, stash, checkout/reset, push, subagent, or remote command was used.
 | Goldens 32/32 | 2026-10-24T23:56:02Z |
 | Adapter scratch (directed/dev checks complete) | 2026-10-24T23:56:50Z |
 | End | 2026-10-24T23:59:58Z |
+
+## S2 blind-review fix round 1 — sc-fragint, 2026-10-25 UTC
+
+[observed] Both full reviews at `/private/tmp/claude-501/-Users-ccheever-projects-laser/6123a716-5582-4129-aec0-b3a9a29d1b20/scratchpad/reviews/s2-1.{sol,fable}.md`
+were read. This round retains the integration's repeated-buffer checker fix
+and addresses the twelve requested relation, semantics, producer and test items.
+No S1, `validator/Validator/Lower/`, or UTF-8 proof file changed. No staging,
+commit, stash, checkout/reset, push, subagent, clone, ssh or remote command was
+used. New files remain untracked for the orchestrator to stage.
+
+[observed] `FragmentV1Relation.lean` now separates `ProgramContract` from
+`InputContract`; `Refines` requires the former positively as a conjunct. The
+CLI generates `ir/ZContract.lean`, proving
+`LaserFragment.program_contract : ProgramContract LaserFragment.program`
+with `decide +kernel`. The first ordinary `decide` attempt ran 283.21 seconds,
+then got stuck on the tactic-built Except equality instance. Direct constructor
+cases remove that obstruction; kernel-only evaluation completed in 181.78s.
+The final snapshot's independently imported theorem reports only `propext`
+and `Quot.sound`. These shared-Studio-B proof times are not performance claims.
+
+[observed] `MachineEntry` fixes memory on every entry region and initial
+initialization to `entryInitialized`. Entry x0–x6 hold source, n, tokens,
+capacity, refusals, scratch and private frames; return x0–x2 hold the three
+counts. Adapters must prove entry coverage. Shared `observeChecked` reads
+actual machine/IR memory and rejects count violations or any uninitialized
+selected prefix byte. No adapter-defined observer or free entry predicate
+remains. Sources: `FragmentV1Relation.lean`, `FRAGMENT-V1-INTERFACE.md`.
+
+[observed] Break checks exit invariants; rank safety, nonnegativity and strict
+decrease run only after admitted conditions. The source evidence is
+`crates/laser-pilot/src/eval/expr.rs:422–433` (entry, condition, P63),
+`:435–448` (normal/continue/break exits), `:869–900` (range element clauses
+and exits), and `eval/specification.rs:8–35` (invariants/measures).
+`LoopAnn` gains rank checks, additional ranks and iteration-only invariants;
+explicit invariant statements retain range-body exit checks before increment.
+Sources: `FragmentV1{,Exec,Check,Lemmas,Tests}.lean`.
+
+[observed] The producer now sees implicit shorthand record reads before
+argument hoisting, masks size complement, sign-extends the 54-bit i53 result
+and preserves its range guard, preserves written range clauses beside generated
+ones, and prints safe range increments. Large statement trees split into
+ordered modules without altering record-field whitespace. The snapshot has
+18 functions / 22 modules, largest 449 lines. Sources: native `fragment/*`.
+The ordinary checker had forced all `!` operands to bool; sema now accepts
+bool/integer operands, and native `lower.rs` emits checked integer XOR with
+the appropriate mask so the C comparison path runs the same directed source.
+Pilot's signed complement is `!0:i53 = -1`; the unsigned size result is
+9007199254740991 (`eval/expr.rs:319–329`).
+
+[inferred] (orchestrator) Choices beyond the brief: require entry coverage
+in addition to pinning; reserve x6 for the already-declared private frame
+region; make ProgramContract a Refines conjunct; represent supplementary
+rank/iteration checks explicitly; use a hidden range cursor so source index
+clauses retain Pilot timing; use separate dependency-ordered statement modules;
+extract scalar directed assertions as their own test root, with only empty
+borrowed input prepared by the host; run threshold strings through the full
+lexer. The scalar root stays outside the frozen lexer closure. The opt-in
+producer test requires Lean, so ordinary Rust tests leave it ignored and this
+round runs it explicitly. No dependency or process gate was added.
+
+[observed] Verification commands from repository root (`L=./target/debug/laser`,
+`F=showcase/lexer/fragment`); standalone Cargo commands use
+`RUSTFLAGS='-C target-cpu=native'`:
+
+| Command | Result |
+|---|---|
+| `cargo build -p laser-cli` | passed |
+| `cargo test -p laser-native fragment -- --nocapture` | 15 passed, one opt-in Lean test ignored |
+| `cargo test -p laser-native kernel_checks_extracted_review_regressions_and_large_modules -- --ignored --nocapture` | passed in 11.60s: thirteen extracted examples kernel-checked; a 600-assignment module-splitting stress case elaborated/executed |
+| `cargo test -p laser-cli fragment -- --nocapture` | eight passed, including six compare/same_observation tests |
+| `(cd validator && lake build Validator.Showcase.FragmentV1Tests)` | 143/143, including 26 additional regressions also proved by kernel decide |
+| `python3 /private/tmp/sc-fragint-contract-check.py` | initial ordinary decide failed after 283.21s at a nonreducing equality instance; corrected |
+| `python3 /private/tmp/sc-fragint-compile.py /private/tmp/sc-fragint-fix-ir2` | all 22 modules passed; positive contract kernel evaluation 181.78s |
+| `L fragment F --entry lex_spans --contract lexer-v1 -o /private/tmp/sc-fragint-fix-final-ir` | 18 functions / 22 modules |
+| same extraction to `/private/tmp/sc-fragint-fix-repeat-ir`; `diff -qr` | byte-identical |
+| `L fragment F --entry lex_spans --contract lexer-v1 --check F/ir` | passed, no differences |
+| `L check F` | zero errors/warnings |
+| `L test F` | 33/33 Pilot |
+| `L test F --target native --emitter c` | 33/33 |
+| `L test ladder/02-lexer/laser` | unchanged original 28/28 |
+| `cargo test --manifest-path F/Cargo.toml --release --lib -- --nocapture` | five passed, one dev test ignored; projected/raw goldens 32/32 each; threshold/adversarial/recovery cases passed |
+| `cargo build --manifest-path F/Cargo.toml --release --bins` | passed, clean fragment extraction included |
+| `cargo build --manifest-path showcase/lexer/arm-b/Cargo.toml --release --bin lexer_arm_b` | passed |
+| `node showcase/lexer/bench/same-spans.mjs showcase/lexer/arm-b/target/release/lexer_arm_b F/target/release/fragment-c` | 310 files, zero differences, zero execution failures |
+| `cargo test --manifest-path F/Cargo.toml --release --lib dev_identity_all_files -- --ignored --nocapture` | 310/310 vs ladder Rust, 309 accepted, one refused |
+| `cargo test --workspace` | 768 passed, zero failed, two ignored across 20 result summaries; the new ignored producer test was run separately above |
+| `(cd validator && lake build)` | passed, 289 jobs |
+| `(cd validator && lake env lean Validator/Showcase/FragmentV1Lemmas.lean)` | all 11 printed axiom sets within the standard three |
+| imported `ZContract` and `FragmentV1Tests`, `#print axioms` | program_contract and review_regressions use only propext/Quot.sound |
+| `L fmt F/*.lsr --check`; `cargo fmt --manifest-path F/Cargo.toml -- --check`; targeted `rustfmt --edition 2024 --check` | passed |
+| `npm run check` | passed, caps 22/22; reference/metadata and issue validation passed; sees tracked files only |
+| `git diff --check` | passed |
+
+[observed] Bring-up failures were corrected before the final commands: one
+initial script used the wrong working directory; an equality Decidable
+instance built through simp did not reduce; new LoopAnn positional constructors
+needed all seven fields; a new static-check arm needed do; a multiline Lean
+record field needed its expression kept together; two fixture frames did not
+initialize their invariant local / used the wrong entry buffer permission;
+source integer complement exposed the existing bool-only checker; module
+chunk names initially sorted after their importer. Small Rust builds also
+caught two remaining calls to the removed free sequence printer. The initial
+whole-kernel counterexample proof correctly rejected the erroneous fixtures;
+the corrected 26-case theorem and every final check passed. A read-only process
+listing diagnostic was unavailable in the sandbox; no process was killed.
+
+[observed] Final gate: `L verify F --fragment` passed **65/65 identities**,
+zero divergent/unknown: 28 ports, five directed, 32 goldens; **119 checked
+runs** (118 lexer observations plus one scalar-assertion root). Directed
+identities made 2 Unicode/recovery, 2 attribute, 3 template, 7 threshold calls
+and one scalar run. `python3 /private/tmp/sc-fragint-fix-compare-ir.py` matched
+all **118/118 raw lexer observations** against arm (b), benchmark 40 calls /
+1040 tokens. The reference wrapper hides ntok on refusal; the gate checks
+all three counts against Pilot independently. Logs:
+`/private/tmp/sc-fragint-fix-verify.jsonl`, `sc-fragint-fix-ir-reference.log`;
+the gate's exact modules, inputs, Pilot/IR JSONL and checked ZContract.olean
+are under `/var/folders/43/g10d3s6d5fqdg5_4nt4c9q7h0000gn/T/laser-fragment-66674-0/`.
+The final contract kernel phase took about 182 seconds; the complete gate,
+including directed execution, ran asynchronously.
+
+[observed] Final snapshot hashes (`ir/Program.lean`, and the sorted
+`<hex>  <basename>\n` manifest `/private/tmp/sc-fragint-fix-ir-sha256.txt`):
+
+| Item | SHA-256 |
+|---|---|
+| sourceRevision | `b2d5c6a2800a98e5f37c52017abcf59124b2ccf6327225edcc30e9d2a6244b40` |
+| semanticsHash | `8185a9d881ca27a138f1dafffba8d9cf01d7d9df4cd2a056dbad32fa686d0cf0` |
+| relationHash | `05b85157170539fa1ed8640f60bc726eb4fd0e8ca1054e915cb327117595c79d` |
+| Program.lean bytes | `e6810cb7bafab17e49e86ac4de48926be770e328e26d3479e9ca60271d929263` |
+| per-module manifest | `68368be484088e6fae48073ad16873fa3dfa5505ec0a37ccdb7bbae643ad963f` |
+
+[observed] Changed files: S2 schema/checker/execution/relation/lemmas/tests and
+interface; native fragment control/expression/numeric/printer/walker/tests;
+sema unary checking and ordinary native lower.rs; CLI generation/runner/verify;
+directed source; FRAGMENT.md; this record; regenerated IR. Added CLI files:
+`fragment_contract.lean`, `fragment_directed.rs`, `fragment_compare_tests.rs`.
+The snapshot replaces F0016/F0017 with P0000/Z split modules and adds
+ZContract.lean; other generated function IDs update because the checked source
+now contains the extracted directed helper. No source core algorithm changed.
+
+[observed] All twelve requested fixes and final gates are complete. No S3
+proof or freeze acceptance is claimed. Existing remaining program work is
+review/acceptance of the new exact snapshot, the pending third review, lane
+bridges (still explicitly unpinned), and S3's frame footprint/backend/word
+proofs. No new unresolved implementation problem was found in this round.
+
+[observed] Milestone readings from `date -u` (relation/semantics completion
+acknowledged together after the positive contract proof):
+
+| Milestone | UTC |
+|---|---|
+| Start | 2026-10-25T00:26:05Z |
+| Relation items | 2026-10-25T00:36:45Z |
+| Semantics items | 2026-10-25T00:36:45Z |
+| Producer items | 2026-10-25T00:37:57Z |
+| Tests | 2026-10-25T00:37:57Z |
+| Additional three edge regressions | 2026-10-25T00:40:08Z |
+| Gate | 2026-10-25T00:43:43Z |
+| End | 2026-10-25T00:44:35Z |
+
+[observed] The final post-documentation `npm run check` passed in 3.97s
+(caps regression 22/22; 828 LLP references, zero errors/unchecked); final
+`git diff --check` passed. Protected S1/Lower/UTF-8 paths are unchanged.

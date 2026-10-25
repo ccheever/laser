@@ -6,7 +6,7 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 0
 open Validator.Showcase.FragmentV1
 namespace LaserFragment
-def fn_941 : Function := {
+def fn_942 : Function := {
  name := "space"
  declarationId := "30d5dc1557a6"
  locals := [⟨"c@536", (.int .w8 .unsigned .machine), "c@536"⟩, ⟨"$equalityLeft0", (.int .w8 .unsigned .machine), "$equalityLeft0"⟩, ⟨"$equalityRight1", (.int .w8 .unsigned .machine), "$equalityRight1"⟩, ⟨"$shortCircuitLeft2", .bool, "$shortCircuitLeft2"⟩, ⟨"$shortCircuitResult3", .bool, "$shortCircuitResult3"⟩, ⟨"$equalityLeft4", (.int .w8 .unsigned .machine), "$equalityLeft4"⟩, ⟨"$equalityRight5", (.int .w8 .unsigned .machine), "$equalityRight5"⟩]

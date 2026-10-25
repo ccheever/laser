@@ -10,11 +10,12 @@ inductive Task where
   | stmt (statement : Stmt)
   | branch (condition : Expr) (yes no : Stmt)
   | loopHead (prep : Stmt) (condition : Expr) (annotation : LoopAnn)
-      (body : Stmt) (previousRank : Option Nat)
+      (body : Stmt) (previousRank : Option (List Nat))
   | loopTest (prep : Stmt) (condition : Expr) (annotation : LoopAnn)
-      (body : Stmt) (rank : Nat)
+      (body : Stmt) (previousRank : Option (List Nat))
+  | loopBreak (annotation : LoopAnn)
   | loopNext (prep : Stmt) (condition : Expr) (annotation : LoopAnn)
-      (body : Stmt) (rank : Nat)
+      (body : Stmt) (rank : List Nat)
   deriving Repr
 
 structure Caller where
@@ -180,7 +181,7 @@ def checkClauses (f : Frame) (s : State) : List Clause → EvalM (Option Site)
 def loopExit (continue_ : Bool) : List Task → EvalM (List Task)
   | [] => throw "loop exit outside loop"
   | .loopNext prep cond ann body rank :: rest =>
-    pure (if continue_ then .loopHead prep cond ann body (some rank) :: rest else rest)
+    pure (if continue_ then .loopHead prep cond ann body (some rank) :: rest else .loopBreak ann :: rest)
   | _ :: rest => loopExit continue_ rest
 
 def recordAccess (s : State) (b : Buffer) (fld : Field) (addr : Addr)
@@ -199,6 +200,9 @@ def performStmt (p : Program) (c : Config) : Stmt → EvalM Transition
   | .fact fact => do
     if ← evalBool c.frame c.state fact.proposition then pure (.next c)
     else pure (.halt (.annotationFailure .fact fact.site) c)
+  | .invariant clause => do
+    if ← evalBool c.frame c.state clause.proposition then pure (.next c)
+    else pure (.halt (.annotationFailure .invariant clause.site) c)
   | .checkAccess buf idx fields write check => do
     if fields.isEmpty then throw "empty access proposition"
     let addresses ← fields.mapM (fun field => accessAddress p c.frame c.state buf idx field write)
@@ -254,19 +258,38 @@ def perform (p : Program) (c : Config) : EvalM Transition := do
     | .branch cond yes no => do
       let b ← evalBool c.frame c.state cond
       pure (.next { c with todo := .stmt (if b then yes else no) :: rest })
+    | .loopBreak ann => do
+      -- Pilot checks body-exit invariants even on break (eval/expr.rs:435–448).
+      match ← checkClauses c.frame c.state ann.invariants with
+      | some site => pure (.halt (.annotationFailure .invariant site) c)
+      | none => pure (.next c)
     | .loopHead prep cond ann body previous => do
       match ← checkClauses c.frame c.state ann.invariants with
       | some site => pure (.halt (.annotationFailure .invariant site) c)
+      | none => pure (.next { c with todo := .stmt prep :: .loopTest prep cond ann body previous :: rest })
+    | .loopTest prep cond ann body previous => do
+      -- P63: condition preparation/test precedes all measures, including their
+      -- arithmetic checks (Pilot eval/expr.rs:424–433, for:881–883).
+      if !(← evalBool c.frame c.state cond) then pure (.next c) else
+      match ← checkClauses c.frame c.state ann.iterationInvariants with
+      | some site => pure (.halt (.annotationFailure .invariant site) c)
       | none =>
-        let rank ← (← eval c.frame c.state ann.rank).asInt (← rankSign c.frame ann.rank)
-        if rank < 0 then pure (.halt (.annotationFailure .rank ann.site) c)
-        else if previous.any (fun old => rank.toNat ≥ old) then
-          pure (.halt (.annotationFailure .decrease ann.site) c)
-        else pure (.next { c with todo := .stmt prep :: .loopTest prep cond ann body rank.toNat :: rest })
-    | .loopTest prep cond ann body rank => do
-      if ← evalBool c.frame c.state cond then
-        pure (.next { c with todo := .stmt body :: .loopNext prep cond ann body rank :: rest })
-      else pure (.next c)
+        match ← checkClauses c.frame c.state ann.rankChecks with
+        | some site => pure (.halt (.annotationFailure .rank site) c)
+        | none =>
+          let clauses := ⟨ann.rank, ann.site⟩ :: ann.extraRanks
+          let ranks ← clauses.mapM fun clause => do
+            (← eval c.frame c.state clause.proposition).asInt (← rankSign c.frame clause.proposition)
+          match (clauses.zip ranks).find? (fun (_, rank) => rank < 0) with
+          | some (clause, _) => pure (.halt (.annotationFailure .rank clause.site) c)
+          | none =>
+            match previous with
+            | some old =>
+              if old.length != ranks.length then throw "rank arity changed"
+              match (clauses.zip (ranks.zip old)).find? (fun (_, rank, prev) => rank.toNat ≥ prev) with
+              | some (clause, _) => pure (.halt (.annotationFailure .decrease clause.site) c)
+              | none => pure (.next { c with todo := .stmt body :: .loopNext prep cond ann body (ranks.map Int.toNat) :: rest })
+            | none => pure (.next { c with todo := .stmt body :: .loopNext prep cond ann body (ranks.map Int.toNat) :: rest })
     | .loopNext prep cond ann body rank =>
       pure (.next { c with todo := .loopHead prep cond ann body (some rank) :: rest })
 

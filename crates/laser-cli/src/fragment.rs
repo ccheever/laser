@@ -100,7 +100,13 @@ fn generate(
         )
     });
     match result {
-        Ok(s) => Ok(Some(s)),
+        Ok(mut s) => {
+            s.modules.insert(
+                "ZContract.lean".into(),
+                include_str!("fragment_contract.lean").into(),
+            );
+            Ok(Some(s))
+        }
         Err(ds) => {
             for d in ds {
                 out.diagnostic(&d, &c.inputs.sources, &c.inputs.revision);

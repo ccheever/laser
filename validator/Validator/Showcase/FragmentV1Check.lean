@@ -136,12 +136,15 @@ def checkStmt (p : Program) (f : Frame) (depth : Nat) : Stmt → EvalM Unit
     requireShape .bool (← infer f cond)
     checkStmt p f depth yes
     checkStmt p f depth no
+  | .invariant clause => do requireShape .bool (← infer f clause.proposition)
   | .while prep cond ann body => do
     checkStmt p f depth prep
     requireShape .bool (← infer f cond)
     discard (intType (← infer f ann.rank))
     if ann.invariants.isEmpty then throw "loop requires invariant"
-    for clause in ann.invariants do requireShape .bool (← infer f clause.proposition)
+    for clause in ann.invariants ++ ann.iterationInvariants ++ ann.rankChecks do
+      requireShape .bool (← infer f clause.proposition)
+    for clause in ann.extraRanks do discard (intType (← infer f clause.proposition))
     checkStmt p f (depth + 1) body
   | .call dst name args _ => do
     let fn ← p.function name

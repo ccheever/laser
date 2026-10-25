@@ -1,9 +1,12 @@
 // @ref LLP 0002.003#4-sequence-gates-and-cost — IR execution, separate from stage-0 verification
 use super::*;
+#[path = "fragment_directed.rs"]
+mod directed;
 use laser_syntax::ast::{FnBody, ItemKind};
 use std::{collections::BTreeMap, process::Command};
 
 struct Case {
+    directed: bool,
     name: String,
     input: String,
     output: LexOut,
@@ -118,15 +121,14 @@ fn pilot(c: &Compilation, goldens: &BTreeMap<String, PathBuf>) -> Result<Vec<Cas
             instrumented.check_diags.items
         ));
     }
-    let mut files = instrumented.files.clone();
-    for f in &mut files {
-        f.items
-            .retain(|i| !matches!(&i.kind, ItemKind::Test(t) if t.name.starts_with("directed:")));
-    }
-    let reports = laser_pilot::run_tests(&files, instrumented.tables.as_ref().unwrap(), None);
-    if reports.len() != 60 {
+    let reports = laser_pilot::run_tests(
+        &instrumented.files,
+        instrumented.tables.as_ref().unwrap(),
+        None,
+    );
+    if reports.len() != 65 {
         return Err(format!(
-            "expected 28 projection ports + 32 goldens, found {} tests",
+            "expected 28 projection ports + 5 directed + 32 goldens, found {} tests",
             reports.len()
         ));
     }
@@ -137,6 +139,17 @@ fn pilot(c: &Compilation, goldens: &BTreeMap<String, PathBuf>) -> Result<Vec<Cas
                 "Pilot {}: {} {:?}",
                 report.name, report.status, report.message
             ));
+        }
+        if report.name == directed::SCALAR_TEST {
+            cases.push(Case {
+                directed: true,
+                name: report.name,
+                input: String::new(),
+                output: LexOut::default(),
+                tokens: vec![],
+                refusals: vec![],
+            });
+            continue;
         }
         let mut active: Option<Case> = None;
         for event in &report.trace {
@@ -149,6 +162,7 @@ fn pilot(c: &Compilation, goldens: &BTreeMap<String, PathBuf>) -> Result<Vec<Cas
                         return Err("nested/malformed fragment sample event".into());
                     }
                     active = Some(Case {
+                        directed: false,
                         name: report.name.clone(),
                         input: v[1].as_str().ok_or("missing sample input")?.into(),
                         output: LexOut {
@@ -229,13 +243,14 @@ pub(super) fn fresh_directory() -> Result<PathBuf, String> {
 
 pub(super) fn verify(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
     let c = crate::lean::load(path)?;
-    let Some(snapshot) = generate(&c, "lex_spans", out)? else {
+    let Some(mut snapshot) = generate(&c, "lex_spans", out)? else {
         return Ok(2);
     };
     let goldens = fixture_paths()?;
     let cases = pilot(&c, &goldens)?;
+    let directed_modules = directed::modules(&c)?;
     let dir = fresh_directory()?;
-    for (name, text) in &snapshot.modules {
+    for (name, text) in snapshot.modules.iter().chain(directed_modules.iter()) {
         fs::write(dir.join(name), text).map_err(|e| e.to_string())?;
     }
     fs::write(dir.join("Verify.lean"), lean_runner(&cases)).map_err(|e| e.to_string())?;
@@ -262,7 +277,8 @@ pub(super) fn verify(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
         .collect::<Vec<_>>();
     let mut summary = record("verify-fragment", &c.inputs.revision);
     summary.set("runner", dir.join("Verify.lean").to_string_lossy().as_ref());
-    summary.set("count", 60usize);
+    summary.set("count", 65usize);
+    summary.set("directed", 5usize);
     summary.set("ports", 28usize);
     summary.set("goldens", 32usize);
     summary.set("calls", cases.len());
@@ -284,7 +300,7 @@ pub(super) fn verify(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
             Json::Array(changes.into_iter().map(Json::from).collect()),
         );
         summary.set("equal", 0usize);
-        summary.set("unknown", 60usize);
+        summary.set("unknown", 65usize);
         out.emit(summary);
         return Ok(1);
     }
@@ -294,6 +310,7 @@ pub(super) fn verify(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
             .current_dir(validator()),
         "building fragment interpreter",
     )?;
+    snapshot.modules.extend(directed_modules);
     for name in snapshot.modules.keys() {
         crate::lean::process(
             Command::new(crate::lean::lake())
@@ -326,7 +343,7 @@ pub(super) fn verify(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
     let (equal, divergent, unknown) = compare(&cases, &actual, &goldens, out, &c.inputs.revision)?;
     summary.set(
         "status",
-        if equal == 60 && divergent == 0 && unknown == 0 {
+        if equal == 65 && divergent == 0 && unknown == 0 {
             "equal"
         } else {
             "failed"
@@ -336,13 +353,16 @@ pub(super) fn verify(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
     summary.set("divergent", divergent);
     summary.set("unknown", unknown);
     out.emit(summary);
-    Ok(i32::from(equal != 60 || divergent != 0 || unknown != 0))
+    Ok(i32::from(equal != 65 || divergent != 0 || unknown != 0))
 }
 
 fn observation(index: usize, case: &Case) -> Json {
     let mut j = Json::object();
     j.set("index", index);
     j.set("status", "ok");
+    if case.directed {
+        return j;
+    }
     j.set("ntok", case.output.ntok);
     j.set("nref", case.output.nref);
     j.set("consumed", case.output.consumed);
@@ -518,14 +538,22 @@ fn lean_runner(cases: &[Case]) -> String {
     let runs = cases
         .iter()
         .enumerate()
-        .map(|(i, _)| {
-            format!(
-                "  IO.println ((FragmentRunner.observe {i} FragmentRunner.input{i}).compress)\n"
-            )
+        .map(|(i, c)| {
+            if c.directed {
+                format!("  IO.println ((FragmentRunner.observeDirected {i}).compress)\n")
+            } else {
+                format!(
+                    "  IO.println ((FragmentRunner.observe {i} FragmentRunner.input{i}).compress)\n"
+                )
+            }
         })
         .collect::<String>();
     format!(
-        "import Program\nimport Validator.Showcase.FragmentV1Relation\nimport Lean\n\n-- @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — setup supplies bytes/storage only\nset_option maxRecDepth 65536\nset_option maxHeartbeats 0\nopen Validator Validator.Showcase.FragmentV1\nnamespace FragmentRunner\n{inputs}\n{}\nend FragmentRunner\ndef main : IO Unit := do\n{runs}",
+        "import Program\nimport DProgram\nimport Validator.Showcase.FragmentV1Relation\nimport Lean\n\n-- @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — setup supplies bytes/storage only\nset_option maxRecDepth 65536\nset_option maxHeartbeats 0\nopen Validator Validator.Showcase.FragmentV1\nnamespace FragmentRunner\n{inputs}\n{}\nend FragmentRunner\ndef main : IO Unit := do\n{runs}",
         include_str!("fragment_runner.lean")
     )
 }
+
+#[cfg(test)]
+#[path = "fragment_compare_tests.rs"]
+mod tests;

@@ -58,6 +58,9 @@ pub(super) fn expr(w: &mut impl Walk, e: &Expr) {
             for f in fields {
                 if let Some(v) = &f.value {
                     expr(w, v);
+                } else {
+                    // @ref LLP 0002.003#32-the-fragment-a-designed-systems-sub-dialect — shorthand is a real reserved-root read
+                    expr(w, &super::print::expr::shorthand(f));
                 }
             }
         }
@@ -66,6 +69,9 @@ pub(super) fn expr(w: &mut impl Walk, e: &Expr) {
             for f in fields {
                 if let Some(v) = &f.value {
                     expr(w, v);
+                } else {
+                    // @ref LLP 0002.003#32-the-fragment-a-designed-systems-sub-dialect — shorthand is a real reserved-root read
+                    expr(w, &super::print::expr::shorthand(f));
                 }
             }
         }

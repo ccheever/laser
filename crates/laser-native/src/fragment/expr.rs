@@ -94,11 +94,7 @@ impl Printer<'_, '_> {
             } => {
                 let v = self.scalar(expr, out)?;
                 let value = Scalar {
-                    term: if v.ty == Ty::Bool {
-                        format!("(.boolNot {})", v.term)
-                    } else {
-                        format!("(.unary .not {} {})", signed(&v.ty), v.term)
-                    },
+                    term: not(&v).term,
                     ty: t,
                 };
                 if let Ty::Int(k) = value.ty {
@@ -143,9 +139,9 @@ impl Printer<'_, '_> {
                 let right = self.scalar(rhs, &mut prep)?;
                 prep.push(Self::assign(&result, &right));
                 let (yes, no) = if *op == BinOp::And {
-                    (seq(&prep), ".skip".into())
+                    (self.sequence(&prep), ".skip".into())
                 } else {
-                    (".skip".into(), seq(&prep))
+                    (".skip".into(), self.sequence(&prep))
                 };
                 out.push(format!("(.ite .skip {} {yes} {no})", left.term));
                 vec![result]
@@ -235,10 +231,10 @@ impl Printer<'_, '_> {
                 }
                 out.push(format!(
                     "(.ite {} {} {} {})",
-                    seq(&prep),
+                    self.sequence(&prep),
                     cond.term,
-                    seq(&yes),
-                    seq(&no)
+                    self.sequence(&yes),
+                    self.sequence(&no)
                 ));
                 dst
             }
@@ -270,13 +266,14 @@ impl Printer<'_, '_> {
                         }
                         _ => return Err(self.error(a.span, "nonliteral match pattern")),
                     };
-                    cases.push((cond, seq(&body)));
+                    cases.push((cond, self.sequence(&body)));
                 }
                 for (cond, body) in cases.into_iter().rev() {
                     tail = format!(
                         "(.ite .skip {} {body} {tail})",
                         cond.unwrap_or_else(|| boolean(true)).term
                     );
+                    tail = self.statement(tail);
                 }
                 out.push(tail);
                 dst
@@ -288,9 +285,13 @@ impl Printer<'_, '_> {
                 vec![]
             }
             ExprKind::For {
-                pat, iter, body, ..
+                pat,
+                iter,
+                spec,
+                body,
+                ..
             } => {
-                self.for_(e, pat, iter, body, out)?;
+                self.for_(e, pat, iter, spec, body, out)?;
                 vec![]
             }
             ExprKind::Return(v) => {
@@ -303,10 +304,16 @@ impl Printer<'_, '_> {
                 vec![]
             }
             ExprKind::Break { .. } => {
+                if let Some(checks) = self.exit_checks.last() {
+                    out.extend(checks.clone());
+                }
                 out.push(".breakLoop".into());
                 vec![]
             }
             ExprKind::Continue { .. } => {
+                if let Some(checks) = self.exit_checks.last() {
+                    out.extend(checks.clone());
+                }
                 if let Some(Some(increment)) = self.increments.last() {
                     out.push(increment.clone());
                 }
@@ -633,7 +640,7 @@ impl Printer<'_, '_> {
     }
 }
 
-fn shorthand(f: &FieldInit) -> Expr {
+pub(crate) fn shorthand(f: &FieldInit) -> Expr {
     Expr {
         id: f.name.id,
         span: f.name.span,

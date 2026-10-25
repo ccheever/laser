@@ -108,23 +108,26 @@ impl Printer<'_, '_> {
             clauses.push(format!("⟨{}, {}⟩", v.term, self.site(inv.span)));
         }
         let safe_rank = self.annotation_safety(spec.decreases.as_ref().unwrap())?;
-        clauses.push(format!("⟨{}, {}⟩", safe_rank.term, self.site(e.span)));
         let ann = format!(
-            "⟨{}, {}, {}, {}⟩",
+            "⟨{}, {}, {}, {}, [⟨{}, {}⟩], [], []⟩",
             string(&format!("while@{}", e.span.start)),
             list(clauses),
             rank.term,
-            self.site(e.span)
+            self.site(e.span),
+            safe_rank.term,
+            self.site(spec.decreases.as_ref().unwrap().span)
         );
         self.increments.push(None);
+        self.exit_checks.push(vec![]);
         let mut b = vec![];
         self.block(body, &mut b)?;
         self.increments.pop();
+        self.exit_checks.pop();
         out.push(format!(
             "(.while {} {} {ann} {})",
-            seq(&prep),
+            self.sequence(&prep),
             c.term,
-            seq(&b)
+            self.sequence(&b)
         ));
         Ok(())
     }
@@ -133,6 +136,7 @@ impl Printer<'_, '_> {
         e: &Expr,
         p: &Pattern,
         iter: &Expr,
+        spec: &LoopSpec,
         body: &Block,
         out: &mut Vec<String>,
     ) -> R<()> {
@@ -154,36 +158,79 @@ impl Printer<'_, '_> {
             .or_else(|| def(self.t(), name.id))
             .unwrap();
         let index = self.bindings[&d][0].clone();
-        let cond = binary("lt", &index, &hi, Ty::Bool);
-        let increment = Self::assign(
-            &index,
-            &binary("add", &index, &literal(1, &index.ty), index.ty.clone()),
-        );
+        let cursor = self.temp(index.ty.clone(), "rangeCursor");
+        out.push(Self::assign(&cursor, &lo));
+        let cond = binary("lt", &cursor, &hi, Ty::Bool);
+        // @ref LLP 0002.003#32-the-fragment-a-designed-systems-sub-dialect — source for clauses and checked increment
+        let mut checks = vec![];
+        let mut clauses = vec![];
+        for inv in &spec.invariants {
+            for term in [self.annotation_safety(inv)?, self.annotation(inv)?] {
+                let clause = format!("⟨{}, {}⟩", term.term, self.site(inv.span));
+                checks.push(format!("(.invariant {clause})"));
+                clauses.push(clause);
+            }
+        }
+        let mut increment = vec![];
+        let next = self.checked_binary(
+            BinOp::Add,
+            cursor.clone(),
+            literal(1, &cursor.ty),
+            e.span,
+            &mut increment,
+        )?;
+        increment.push(Self::assign(&cursor, &next));
+        let increment = self.sequence(&increment);
         self.increments.push(Some(increment.clone()));
+        self.exit_checks.push(checks.clone());
         let mut b = vec![];
         self.block(body, &mut b)?;
+        b.extend(checks);
         b.push(increment);
         self.increments.pop();
-        // A full source-range rank also admits reversed (empty) signed ranges.
-        // Unsigned subtraction encodes maxSource - index without signed overflow.
-        let Ty::Int(k) = index.ty else {
+        self.exit_checks.pop();
+        let Ty::Int(k) = cursor.ty else {
             return Err(self.error(e.span, "integer range required"));
         };
         let rank = format!(
             "(.binary .sub .unsigned {} {})",
-            literal(k.range().1, &index.ty).term,
-            index.term
+            literal(k.range().1, &cursor.ty).term,
+            cursor.term
         );
-        let inv = binary("ge", &index, &lo, Ty::Bool);
+        let inv = binary("ge", &cursor, &lo, Ty::Bool);
+        let (rank_checks, extra_ranks) = if let Some(rank) = &spec.decreases {
+            (
+                vec![format!(
+                    "⟨{}, {}⟩",
+                    self.annotation_safety(rank)?.term,
+                    self.site(rank.span)
+                )],
+                vec![format!(
+                    "⟨{}, {}⟩",
+                    self.annotation(rank)?.term,
+                    self.site(rank.span)
+                )],
+            )
+        } else {
+            (vec![], vec![])
+        };
         let ann = format!(
-            "⟨{}, [⟨{}, {}⟩], {}, {}⟩",
+            "⟨{}, [⟨{}, {}⟩], {}, {}, {}, {}, {}⟩",
             string(&format!("range@{}", e.span.start)),
             inv.term,
             self.site(e.span),
             rank,
-            self.site(e.span)
+            self.site(e.span),
+            list(rank_checks),
+            list(extra_ranks),
+            list(clauses)
         );
-        out.push(format!("(.while .skip {} {ann} {})", cond.term, seq(&b)));
+        let prep = Self::assign(&index, &cursor);
+        out.push(format!(
+            "(.while {prep} {} {ann} {})",
+            cond.term,
+            self.sequence(&b)
+        ));
         Ok(())
     }
     /// Annotation terms contain no preparation, effects, calls, or hidden memory access.
@@ -233,7 +280,7 @@ impl Printer<'_, '_> {
                 Scalar {
                     term: match op {
                         UnOp::Not if t == Ty::Bool => format!("(.boolNot {})", v.term),
-                        UnOp::Not => format!("(.unary .not {} {})", signed(&v.ty), v.term),
+                        UnOp::Not => not(&v).term,
                         UnOp::Neg => format!("(.unary .neg {} {})", signed(&v.ty), v.term),
                     },
                     ty: t,

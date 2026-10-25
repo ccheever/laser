@@ -48,3 +48,16 @@ def observe (index : Nat) (src : List Nat) : Lean.Json := Id.run do
       return Lean.Json.mkObj [("index", num index), ("status", toJson "ok"),
         ("ntok", num observed.ntok), ("nref", num observed.nref), ("consumed", num observed.consumed),
         ("tokens", toJson tokens), ("refusals", toJson refusals)]
+
+-- A source-level directed root, extracted by the same printer and checked by
+-- the same static validator. Only the empty borrowed buffer is host setup.
+def observeDirected (index : Nat) : Lean.Json :=
+  let p := DirectedFragment.program
+  match startChecked p [] [⟨"bytes", "bytes", .source, 4096, 0, "u8", false⟩]
+      (fun _ => 0) (fun _ => false) with
+  | .error message => failure index message
+  | .ok c =>
+    let result := run p 100000 c
+    if result.outcome == .returned [] then
+      Lean.Json.mkObj [("index", num index), ("status", toJson "ok")]
+    else failure index (reprStr result.outcome)

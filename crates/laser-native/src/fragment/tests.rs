@@ -164,3 +164,157 @@ fn lexer_closure_is_accepted() {
     assert_eq!(first.functions, 18);
     assert!(first.modules.values().all(|m| m.lines().count() <= 1500));
 }
+
+#[test]
+fn rejects_shorthand_read_after_inout_reservation() {
+    refuses(
+        "value type Snapshot = {x: i53}\nfn edit(inout x: i53, snap: Snapshot) { x += snap.x }\nfn entry() {\n let mut x = 1\n edit(x, Snapshot{x})\n}\n",
+        "E_FRAGMENT_CALL",
+    );
+    let (files, tables) = checked(
+        "value type Snapshot = {x: i53}\nfn edit(snap: Snapshot, inout x: i53) { x += snap.x }\nfn entry() {\n let mut x = 1\n edit(Snapshot{x}, x)\n}\n",
+    );
+    assert!(check(&files, &tables, "entry").is_ok());
+}
+
+// These checks use the real producer, Lean elaborator and kernel. Kept opt-in
+// because the normal Rust unit suite does not require a Lean installation.
+// @ref LLP 0002.003#4-sequence-gates-and-cost — executable producer regression evidence
+#[test]
+#[ignore = "requires lake and the built FragmentV1Check module"]
+fn kernel_checks_extracted_review_regressions_and_large_modules() {
+    use std::{fs, path::Path, process::Command};
+    fn run(text: &str, accepted: &str, kernel: bool, suffix: usize) {
+        let (files, tables) = checked(text);
+        let checked = check(&files, &tables, "entry").unwrap_or_else(|d| panic!("{d:?}"));
+        let mut sources = SourceMap::new();
+        sources.add("review.lsr", text);
+        let snapshot = checked
+            .print(
+                &sources,
+                Provenance {
+                    source: "test",
+                    semantics: "test",
+                    relation: "test",
+                },
+            )
+            .unwrap();
+        let dir = std::env::temp_dir().join(format!(
+            "laser-fragment-kernel-{}-{suffix}",
+            std::process::id()
+        ));
+        fs::create_dir(&dir).unwrap();
+        for (name, text) in &snapshot.modules {
+            assert!(text.lines().count() <= 1500, "{name}");
+            fs::write(dir.join(name), text).unwrap();
+        }
+        if !kernel {
+            assert!(snapshot.modules.len() > snapshot.functions + 1);
+        }
+        let validator = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../validator");
+        let lean = |file: &str, output: bool| {
+            let mut command = Command::new("lake");
+            command.args(["env", "lean", "-R"]).arg(&dir);
+            if output {
+                command
+                    .arg("-o")
+                    .arg(dir.join(file).with_extension("olean"));
+            }
+            let result = command
+                .arg(dir.join(file))
+                .env("LEAN_PATH", &dir)
+                .current_dir(&validator)
+                .output()
+                .unwrap();
+            assert!(
+                result.status.success(),
+                "{file}: {}{}",
+                String::from_utf8_lossy(&result.stdout),
+                String::from_utf8_lossy(&result.stderr)
+            );
+        };
+        for name in snapshot.modules.keys() {
+            lean(name, true);
+        }
+        let check = if kernel {
+            "example : accepted = true := by decide +kernel"
+        } else {
+            "#eval if accepted then pure () else throw (IO.userError \"producer regression\")"
+        };
+        let proof = format!(
+            "import Program\nimport Validator.Showcase.FragmentV1Check\nset_option maxRecDepth 65536\nset_option maxHeartbeats 0\nopen Validator.Showcase.FragmentV1\ndef outcome : Outcome := match startChecked LaserFragment.program [] [] (fun _ => 0) (fun _ => false) with\n | .error e => .malformed e\n | .ok c => (run LaserFragment.program 100000 c).outcome\ndef accepted : Bool := {accepted}\n{check}\n"
+        );
+        fs::write(dir.join("Review.lean"), proof).unwrap();
+        lean("Review.lean", false);
+        fs::remove_dir_all(dir).unwrap();
+    }
+    let cases = [
+        (
+            "fn entry() -> size {\n let z: size = 0\n !z\n}\n",
+            "outcome == .returned [.bits .w64 (BitVec.ofNat 64 9007199254740991)]",
+        ),
+        (
+            "fn entry() -> i53 {\n let z: i53 = 0\n !z\n}\n",
+            "outcome == .returned [.bits .w64 (BitVec.ofInt 64 (-1))]",
+        ),
+        (
+            "fn entry() {\n let mut i: i53 = 0\n while i < 0 invariant i <= 0 decreases -1 { i += 1 }\n}\n",
+            "outcome == .returned []",
+        ),
+        (
+            "fn entry() {\n let mut i: i53 = 0\n while i < 3 invariant i <= 3 decreases 3 - i { i = 4\n break }\n}\n",
+            "match outcome with | .annotationFailure .invariant _ => true | _ => false",
+        ),
+        (
+            "fn entry() {\n for i in 0..1 invariant i < 0 decreases 1 - i {}\n}\n",
+            "match outcome with | .annotationFailure .invariant _ => true | _ => false",
+        ),
+        (
+            "fn entry() {\n for i in 0..2 invariant i < 2 decreases 1 {}\n}\n",
+            "match outcome with | .annotationFailure .decrease _ => true | _ => false",
+        ),
+        (
+            "fn entry() {\n for i in 0..1 invariant i < 1 decreases 1 - i {}\n}\n",
+            "outcome == .returned []",
+        ),
+        (
+            "fn entry() {\n for i in 1..1 invariant i < 0 decreases -1 {}\n}\n",
+            "outcome == .returned []",
+        ),
+        (
+            "fn entry() {\n let z: size = 0\n let mut i: i53 = 0\n while i < 1 invariant i <= 1 && (!z) == 9007199254740991 decreases 1 - i { i += 1 }\n}\n",
+            "outcome == .returned []",
+        ),
+        (
+            "fn entry() -> i53 {\n let mut sum = 0\n for i in 0..3 invariant i < 3 decreases 3 - i {\n if i == 1 { continue }\n sum += i\n }\n sum\n}\n",
+            "outcome == .returned [.bits .w64 2]",
+        ),
+    ];
+    let more_cases = [
+        (
+            "fn entry() -> i53 {\n let x: i53 = 9007199254740991\n !x\n}\n",
+            "match outcome with | .guardFailure _ code => code == \"E_OVERFLOW\" | _ => false",
+        ),
+        (
+            "fn entry() {\n let z: i53 = 0\n let mut i: i53 = 0\n while i < 1 invariant i <= 1 && (!z) == -1 decreases 1 - i { i += 1 }\n}\n",
+            "outcome == .returned []",
+        ),
+        (
+            "fn entry() {\n let mut v = 0\n for i in 0..1 invariant v == 0 decreases 1 - i { v = 1\n break }\n}\n",
+            "match outcome with | .annotationFailure .invariant _ => true | _ => false",
+        ),
+    ];
+    for (i, (source, accepted)) in cases.iter().chain(more_cases.iter()).enumerate() {
+        run(source, accepted, true, i);
+    }
+    let stress = format!(
+        "fn entry() -> i53 {{\n let mut x = 0\n{} x\n}}\n",
+        " x += 1\n".repeat(600)
+    );
+    run(
+        &stress,
+        "outcome == .returned [.bits .w64 600]",
+        false,
+        cases.len() + more_cases.len(),
+    );
+}

@@ -205,11 +205,8 @@ impl Checker<'_> {
             } => self.method_call(e, receiver, method, turbofish, args, expected.as_ref()),
             ExprKind::Record { path, fields } => self.record_expr(path, fields, expected.as_ref()),
             ExprKind::Unary { op, expr } => {
-                let want = if *op == UnOp::Not {
-                    Some(Ty::Bool)
-                } else {
-                    expected.clone()
-                };
+                // @ref LLP 0002.003#32-the-fragment-a-designed-systems-sub-dialect — Pilot admits boolean and integer complement
+                let want = expected.clone();
                 let t = if *op == UnOp::Neg && matches!(expr.kind, ExprKind::Lit(Lit::Int(_))) {
                     let ExprKind::Lit(Lit::Int(n)) = expr.kind else {
                         unreachable!()
@@ -238,7 +235,14 @@ impl Checker<'_> {
                         format!("expected numeric primitive, found {}", self.show(&t)),
                     );
                 }
-                if *op == UnOp::Neg {
+                if *op == UnOp::Not && !matches!(t, Ty::Bool | Ty::Int(_)) && !t.is_error() {
+                    self.error(
+                        "E_TYPE_MISMATCH",
+                        e.span,
+                        "expected bool or integer operand",
+                    );
+                }
+                if *op == UnOp::Neg || (*op == UnOp::Not && matches!(t, Ty::Int(_))) {
                     self.effect(Effect::Trap);
                 }
                 t

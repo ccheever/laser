@@ -1,6 +1,6 @@
 # S2 fragment: revised design and implementation plan
 
-**Status:** Draft; design only, no frozen S2 semantics or IR yet.
+**Status:** Draft; implemented scalar S2 semantics/IR, freeze review pending.
 **Author:** Codex, lane sc-fragdesign. **Date:** 2026-10-24, round 2.
 **Scope:** [LLP 0002.003 §3 and S2](../llp/0002.003-validated-native-backend.rfc.md#3-the-showcase-design).
 
@@ -97,6 +97,14 @@ and `309-significant`. Evaluate `for` endpoints once. S2's interpreter checks
 clauses and reports annotation failure separately; the refinement semantics
 does not turn them into traps. S3 proves invariant preservation, decreasing
 back edges, normal termination and sufficient fuel, including nested loops.
+[inferred] (orchestrator, fix round 1) Match Pilot's annotation timing:
+check while invariants on entry and after the body, including break/continue;
+check rank safety/nonnegativity/decrease only after a true condition, including
+condition preparation. A final false test does not measure the rank (Pilot
+`crates/laser-pilot/src/eval/expr.rs:422–448`, P63). Range-for checks written
+invariants on admitted element entry and before increment at body exits
+(`expr.rs:869–900`); explicit source ranks remain independent of generated ranks.
+
 
 ### Buffers, padding and caller scratch
 
@@ -211,7 +219,18 @@ last four counts as a successful lexer result. Access events are inspectable.
 
 ### Relation to pin before freezing the evaluator
 
-[inferred] For related entry states and every contract-valid input, S3 must
+[inferred] (orchestrator, fix round 1) ProgramContract contains program
+validation, EntryShape, layouts and fixed entry constants. Completion evidence
+positively proves it for LaserFragment.program in generated ZContract.lean by
+kernel decide; Refines includes it as a conjunct, never an input antecedent.
+Only InputContract describes caller bytes, capacities and placement.
+MachineEntry fixes memory to m on every entry region, entry initialization,
+and x0=source, x1=n, x2=tokens, x3=tokenCapacity, x4=refusals, x5=scratch,
+x6=private frames. The machine adapter proves coverage for every valid input.
+Its observation uses shared observe over actual memory and x0/x1/x2 result
+counts, rejecting uninitialized selected output bytes on both sides.
+
+[inferred] For these fixed entry states and every contract-valid input, S3 must
 exhibit finite, possibly different IR and machine budgets and normally completed
 runs of the **exact frozen root and encoded image**. Their observations agree:
 `ntok`, `nref`, `consumed`, plus `toks[0..ntok]` when `nref=0`, otherwise
@@ -236,7 +255,9 @@ interfaces must be pinned before evaluator freeze; an executable interpreter
 alone does not establish compositional refinement or universal termination.
 
 [inferred] Check canonical constructor terms into
-`showcase/lexer/fragment/ir/*.lean`, split at function boundaries under the cap.
+`showcase/lexer/fragment/ir/*.lean`, split at function and statement-subterm
+boundaries under the cap. Dependency-ordered statement modules preserve the
+constructor tree and Lean record-field layout; never collapse whitespace.
 This is the only authoritative textual IR; print the unfolded constructor view,
 local names/widths, regions, offsets, facts/guards/sites, loop clauses, call
 targets and every named elaboration below. No opaque host/Lean callback may
@@ -261,8 +282,8 @@ trusted until S6: printing a transformation makes it reviewable, not proved.
 | Eager predicate expansion | Only §2's five identities; argument temporaries precede the expanded comparisons/branches. |
 | Record scalarization | Flat local bundles; memory records expand to ordered field accesses with original sites. |
 | Scalar Option | Tag/payload operations, conversion range tests, guarded unwrap; no owner operations. |
-| Structured control preparation | Explicit result locals/test preparation, saved range endpoints and structured exits; retain direct calls and ordered matches. |
-| Machine ranges | Machine-width operations plus explicit source range facts/guards and any size/i53 wrapping adjustment. |
+| Structured control preparation | Explicit result locals/test preparation, saved range endpoints and hidden range cursor; preserve written invariant/decreases clauses beside generated bounds/ranks. Check source invariants before normal/break/continue exits and print a safe increment guard. Retain direct calls and ordered matches. |
+| Machine ranges | Machine-width operations plus explicit source range facts/guards and size/i53 wrapping adjustment. Complement masks size to 53 unsigned bits; i53 uses 54 signed bits, sign extension and its range guard, in code and annotations. |
 | Threshold digit pool | The one explicit 309-byte data pool and indexed lookup described below; no computed branch. |
 | Lane bridge | Exact extracted-constant identity check and named kernel-checked fallback equivalence (§2). |
 | Scratch binding | Source `levels/saved` bound to caller scratch partitions, not invented source arrays. |
@@ -334,8 +355,11 @@ Widening that evaluator is **off the S2 gate** and lane D is dropped from S2.
 Its independent results may accompany the gate, never stand in for IR execution.
 
 [inferred] The gate is `laser verify showcase/lexer/fragment --fragment`:
-**28/28 equal on frozen fragment IR**, zero divergent, unknown, missing or
-refused, plus **all 32 goldens through that IR interpreter and shared `project`**.
+**28/28 ports plus all five directed tests through fragment IR**, zero divergent,
+unknown, missing or refused, plus **all 32 goldens through that IR interpreter
+and shared `project`**. The scalar directed assertions live in a separate
+checked extracted root; allocation remains host setup. Threshold inputs also
+run the complete lexer. No directed test is filtered out.
 Compare raw observed prefixes/counts/consumed with Pilot and the reference arm;
 host setup only supplies bytes/storage, invokes IR and reads outputs, never lexes.
 Unknown/exhausted budgets and stale source/IR/semantic hashes fail completion.

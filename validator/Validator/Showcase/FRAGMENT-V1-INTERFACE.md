@@ -49,6 +49,7 @@ fromHalves takes [lo:u64,hi:u64]; low64/high64 unpack a lane into u64.
 ## Statements and checks
 
 `Stmt.skip`, `.assign dst expr`, `.seq first second`,
+`.invariant Clause` (explicit source range-body exit check),
 `.guard condition site code`, `.fact Fact`,
 `.load dst buffer index field Check`, `.store buffer index field value Check`,
 `.checkAccess buffer index fields write Check` (checks without accessing),
@@ -74,10 +75,20 @@ buffer/index/field access proposition. Facts are checked obligations, never
 assumed because their origin says invariant. False facts are annotation
 failures; false guards retain their site/code.
 
-`LoopAnn = {name, invariants : List Clause, rank : Expr, site}`;
-`Clause = {proposition, site}`. Check invariants at the header and back edge;
-rank uses typed-local/operation signedness and must be nonnegative and strictly decrease across normal/continue back
-edges. Break exits the nearest loop; return exits the current function.
+`LoopAnn = {name, invariants : List Clause, rank : Expr, site,
+rankChecks : List Clause := [], extraRanks : List Clause := [],
+iterationInvariants : List Clause := []}`. Positional constructors supply all
+seven fields. `Clause = {proposition, site}`. Check invariants on entry and
+normal/continue/break body exits. Run condition preparation and test before
+checking rank arithmetic, nonnegativity or decrease; a false final condition
+skips every rank check (Pilot `eval/expr.rs:422–448`, P63;
+`eval/specification.rs:8–35`). Every admitted iteration checks the primary
+and additional ranks against the previous admitted iteration independently.
+Range-for source invariants use iterationInvariants after a true test, then
+explicit invariant statements before normal/break/continue exits, before the
+printed checked cursor increment (`eval/expr.rs:869–900`). Saved endpoints
+and a hidden cursor retain the generated bounding invariant/rank alongside
+the written clauses. Return exits the current function without exit checks.
 Annotations are evaluator diagnostics, not source traps or S3 proofs.
 
 ## Calls and buffers
@@ -107,7 +118,7 @@ roles source/tokens/refusals/levels/saved/frames/constant. Initial read bytes
 must be marked initialized; stores initialize only their actual field bytes.
 Print checkAccess before preparing indexed-record RHS fields, then ordered stores.
 Padding in records remains hidden. `Constant = {name,bytes,alignment}`;
-constant borrows are read-only, matched to pool bytes by EntryContract;
+constant borrows are read-only, matched to pool bytes by InputContract;
 constant descriptors are forwarded to every callee.
 Threshold pool: numeric digits 0..9, default 0, explicit +48; no generic table
 conversion. Every performed data access is recorded with region, role,
@@ -123,8 +134,11 @@ Bind source length exactly n+64, two disjoint 5793-element Level partitions
 (stride 16, indent u64 offset 0, bool offset 8), tokens stride 16/alignment 4,
 refusals stride 12/alignment 4; all regions nonwrapping and disjoint, except
 a declared read-only constant pool may be a view wholly inside the image.
-EntryShape fixes the seven source parameters and three size results; frames
-are private. The complete entry contract requires valid UTF-8, LF padding, capacities
+ProgramContract positively requires validation, EntryShape's seven source
+parameters/three size results, exact layouts and entry constants; it is a
+conjunct of Refines. The generated ZContract.lean proves
+LaserFragment.program_contract by decide +kernel, never native_decide.
+Frames are private. InputContract requires valid UTF-8, LF padding, capacities
 2*n+1 and 20, immutable input/constants, and mapped uninitialized scratch.
 
 The evaluator uses an explicit continuation stack. `run program fuel config`
@@ -143,8 +157,9 @@ initialization Addr → Bool; it returns Except String Config.
 run returns Result {outcome, config}; config.state contains mem and accesses.
 entryStart (FragmentV1Relation) constructs the lexer state from EntryInput
 (source/tokens/refusals/scratch/frames addresses, n/tokenCapacity, pools and
-imageBase/imageBytes). EntryContract is a Prop; entryStart does not decide it.
-observeResult input result returns Option Observation (Nat counts and visible prefix).
+imageBase/imageBytes). InputContract is a Prop; entryStart does not decide it.
+observeResult input result returns Option Observation (Nat counts and visible
+prefix), rejecting out-of-range counts or any uninitialized selected byte.
 The result retains memory and the inspectable access log (newest first).
 
 Observation: ntok/nref/consumed always agree. If nref=0 compare only token
@@ -152,7 +167,16 @@ prefix [0,ntok); otherwise compare only refusal prefix [0,nref), in order.
 Hide token data on refusal, output tails, scratch/spills, locals/registers.
 Do not compare access traces or budgets. Access safety, input/constants
 preservation, fetched-PC/return/SP/x30 conditions are separate obligations.
-Machine and IR budgets may differ. This defines an S3 interface, not S3 proof.
+Machine and IR budgets may differ. MachineModel supplies mem, initialized and
+reg (x0..x30), not an observer: MachineModel.observation calls the shared
+observeChecked/observe using memory and x0=ntok, x1=nref, x2=consumed.
+MachineEntry pins all entry-region bytes to m and initialized to entryInitialized;
+entry registers are x0=source, x1=n, x2=tokens, x3=tokenCapacity, x4=refusals,
+x5=scratch, x6=private frame area. MachineModel.entryCoverage must prove an
+entry state exists for every InputContract input. Refines has no free entry
+relation and takes only InputContract as its per-input hypothesis. Both sides
+must initialize every byte of the selected observed prefix. This defines an S3
+interface, not an S3 proof.
 
 ## Worked example
 
@@ -181,3 +205,29 @@ It is imported separately so producer terms need only the schema.
   starts with constant descriptors only, accumulating parameter borrows once.
   Repeated parameter names and mutable/shared aliases remain rejected.
   The original 112 semantic cases and five integration regressions pass (117/117).
+
+- 2026-10-25T00:36:45Z: blind-review correction: split positive ProgramContract
+  from InputContract; pin MachineEntry's memory, initialization and x0–x6,
+  require entry coverage, and derive machine observations from memory/x0–x2.
+  Reject uninitialized visible output on both sides. The generated positive
+  contract passed kernel decide in 181.78s (ordinary decide first stalled on
+  an equality instance after 283.21s; replaced with direct constructor cases).
+  Break checks exit invariants; ranks and their arithmetic checks run only
+  for admitted iterations, matching Pilot P63. Extend LoopAnn and add the
+  explicit invariant statement to preserve source range-for clauses.
+- 2026-10-25T00:37:57Z: producer/tests correction: preserve implicit shorthand
+  reservation reads; mask size complement and sign-extend i53 complement in
+  code/annotations; print safe range increments. Split large statement terms
+  into dependency-ordered Lean modules without whitespace collapse. Directed
+  scalar assertions execute as a separate extracted root; all other directed
+  cases execute lexer IR. Semantic checks 143/143, including 26 kernel-checked
+  review regressions; ten producer examples kernel-checked and the large
+  generated-module stress case elaborated/executed.
+
+- 2026-10-25T00:40:08Z: three further producer kernel regressions pass
+  (i53 maximum complement overflow, i53 annotation complement, and range-break
+  exit invariant), bringing extracted examples to thirteen plus module stress.
+- 2026-10-25T00:43:43Z: full regenerated S2 gate passed 65/65 identities:
+  28 ports, five directed, 32 goldens; 118 lexer IR calls plus one scalar
+  assertion root. All 118 lexer observations also match arm (b). Workspace
+  768 passed; whole lake build 289 jobs; headline axioms propext/Quot.sound.

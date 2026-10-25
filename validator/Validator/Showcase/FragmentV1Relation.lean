@@ -8,6 +8,14 @@ No lowering or machine-correctness theorem is asserted here.
 -/
 namespace Validator.Showcase.FragmentV1
 
+local instance [DecidableEq ε] [DecidableEq α] : DecidableEq (Except ε α)
+  | .ok a, .ok b => if h : a = b then isTrue (congrArg Except.ok h)
+    else isFalse (fun e => h (Except.ok.inj e))
+  | .error a, .error b => if h : a = b then isTrue (congrArg Except.error h)
+    else isFalse (fun e => h (Except.error.inj e))
+  | .ok _, .error _ => isFalse (fun e => nomatch e)
+  | .error _, .ok _ => isFalse (fun e => nomatch e)
+
 structure Region where
   name : Name
   role : BufferRole
@@ -126,7 +134,9 @@ def poolsMatch (p : Program) (a : EntryInput) (m : Mem) : Bool :=
 
 /-- Exact source entry adaptation: scratch is borrowed; frame storage is private. -/
 def EntryShape (p : Program) : Prop :=
-  ∃ fn, p.function p.entry.function = .ok fn ∧
+  match p.function p.entry.function with
+  | .error _ => False
+  | .ok fn =>
     fn.params = [.buffer ⟨p.entry.source, "u8", false⟩, .value p.entry.logicalLength,
       .buffer ⟨p.entry.tokens, "Token", true⟩, .value p.entry.tokenCapacity,
       .buffer ⟨p.entry.refusals, "Refusal", true⟩,
@@ -135,12 +145,23 @@ def EntryShape (p : Program) : Prop :=
     (fn.locals.find? (·.name == p.entry.logicalLength)).map (·.ty) = some (.int .w64 .unsigned .size) ∧
     (fn.locals.find? (·.name == p.entry.tokenCapacity)).map (·.ty) = some (.int .w64 .unsigned .size)
 
-/-- The fixed lexer-v1 layout and padding decisions cannot be weakened by metadata. -/
-def EntryContract (p : Program) (a : EntryInput) (m : Mem) : Prop :=
+instance (p : Program) : Decidable (EntryShape p) := by
+  unfold EntryShape
+  split <;> infer_instance
+
+/-- Program facts are positive completion evidence, never input assumptions. -/
+def ProgramContract (p : Program) : Prop :=
   p.validate = .ok () ∧ EntryShape p ∧ p.entry.maxInput = 16777214 ∧ p.entry.paddingBytes = 64 ∧
   p.entry.paddingByte = 10 ∧ p.entry.levelCount = 5793 ∧ p.entry.levelStride = 16 ∧
   p.layout "u8" = .ok sourceLayout ∧ p.layout "Token" = .ok tokenLayout ∧
-  p.layout "Refusal" = .ok refusalLayout ∧ p.layout "Level" = .ok levelLayout ∧
+  p.layout "Refusal" = .ok refusalLayout ∧ p.layout "Level" = .ok levelLayout
+
+instance (p : Program) : Decidable (ProgramContract p) := by
+  unfold ProgramContract
+  infer_instance
+
+/-- Only caller-supplied input/storage facts occur in refinement's hypothesis. -/
+def InputContract (p : Program) (a : EntryInput) (m : Mem) : Prop :=
   a.n ≤ p.entry.maxInput ∧ 2*a.n+1 ≤ a.tokenCapacity ∧ a.tokenCapacity < 2^53 ∧
   a.scratch.toNat + 2 * p.entry.levelCount * p.entry.levelStride ≤ 2^64 ∧
   utf8 ((List.range a.n).map (fun i => m (a.source + BitVec.ofNat 64 i))) = true ∧
@@ -196,13 +217,26 @@ def observe (a : EntryInput) (m : Mem) (ntok nref consumed : Nat) : Observation 
     if nref = 0 then .tokens ((List.range ntok).map (readToken m a.tokens))
     else .refusals ((List.range nref).map (readRefusal m a.refusals))⟩
 
-/-- Only normally returned LexOut bundles yield a lexer observation. -/
+/-- Outputs start uninitialized. Every byte of the selected prefix must have
+been written, even if its raw entry value happened to equal the desired output.
+-- @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — initialized visible output.
+-/
+def observedInitialized (a : EntryInput) (initialized : Addr → Bool) (ntok nref : Nat) : Bool :=
+  let (base, bytes) := if nref = 0 then (a.tokens, 16 * ntok) else (a.refusals, 12 * nref)
+  (List.range bytes).all (fun i => initialized (base + BitVec.ofNat 64 i))
+
+def observeChecked (a : EntryInput) (m : Mem) (initialized : Addr → Bool)
+    (ntok nref consumed : Nat) : Option Observation :=
+  if ntok ≤ a.tokenCapacity && nref ≤ 20 && consumed ≤ a.n &&
+      observedInitialized a initialized ntok nref then
+    some (observe a m ntok nref consumed)
+  else none
+
+/-- Only normally returned, initialized LexOut bundles yield an observation. -/
 def observeResult (a : EntryInput) (r : Result) : Option Observation :=
   match r.outcome with
   | .returned [.bits .w64 ntok, .bits .w64 nref, .bits .w64 consumed] =>
-    if ntok.toNat ≤ a.tokenCapacity && nref.toNat ≤ 20 && consumed.toNat ≤ a.n then
-      some (observe a r.config.state.mem ntok.toNat nref.toNat consumed.toNat)
-    else none
+    observeChecked a r.config.state.mem r.config.state.initialized ntok.toNat nref.toNat consumed.toNat
   | _ => none
 
 /-- Region permission/extent and initialized reads are separate from trace equality. -/
@@ -226,13 +260,27 @@ def ImmutablePreserved (p : Program) (a : EntryInput) (before after : Mem) : Pro
   ∀ r ∈ entryRegions p a, r.writable = false →
     ∀ addr, r.Contains addr → after addr = before addr
 
+/-- Fixed internal convention: x0=source, x1=n, x2=tokens, x3=capacity,
+x4=refusals, x5=scratch, x6=private frame area. Return x0/x1/x2 are counts.
+All entry-region bytes agree, and writable storage starts uninitialized. -/
+def MachineEntry (p : Program) (mem : σ → Mem) (initialized : σ → Addr → Bool)
+    (reg : σ → Fin 31 → BitVec 64) (a : EntryInput) (m : Mem) (s : σ) : Prop :=
+  (∀ r ∈ entryRegions p a, ∀ addr, r.Contains addr → mem s addr = m addr) ∧
+  initialized s = entryInitialized p a ∧
+  reg s 0 = a.source ∧ reg s 1 = BitVec.ofNat 64 a.n ∧ reg s 2 = a.tokens ∧
+  reg s 3 = BitVec.ofNat 64 a.tokenCapacity ∧ reg s 4 = a.refusals ∧
+  reg s 5 = a.scratch ∧ reg s 6 = a.frames
+
 /-- An adapter supplies the *encoded* image's runner and separate machine obligations.
 No equality of traces, private storage, instruction counts, or fuel is requested. -/
 structure MachineModel (σ : Type) where
   words : List (BitVec 32)
   imagePlaced : List (BitVec 32) → EntryInput → σ → Prop
   run : Nat → σ → Option σ
-  observe : EntryInput → σ → Option Observation
+  mem : σ → Mem
+  initialized : σ → Addr → Bool
+  reg : σ → Fin 31 → BitVec 64
+  entryCoverage : ∀ p a m, InputContract p a m → ∃ s, MachineEntry p mem initialized reg a m s
   normalReturn : σ → Prop
   dataSafe : EntryInput → Nat → σ → Prop
   fetchedPCsValid : Nat → σ → Prop
@@ -241,6 +289,11 @@ structure MachineModel (σ : Type) where
   linkRestored : σ → σ → Prop
   immutablePreserved : EntryInput → σ → σ → Prop
 
+/-- Shared observation reads actual machine memory and result registers. -/
+def MachineModel.observation (machine : MachineModel σ) (a : EntryInput) (s : σ) : Option Observation :=
+  observeChecked a (machine.mem s) (machine.initialized s)
+    (machine.reg s 0).toNat (machine.reg s 1).toNat (machine.reg s 2).toNat
+
 /-- Pointwise relation: independent finite budgets; completion and safety are conjuncts. -/
 def RefinesAt (p : Program) (machine : MachineModel σ) (a : EntryInput)
     (ir : Config) (initial : σ) : Prop :=
@@ -248,17 +301,18 @@ def RefinesAt (p : Program) (machine : MachineModel σ) (a : EntryInput)
   ∃ irFuel machineFuel irResult machineResult observation,
     run p irFuel ir = irResult ∧ observeResult a irResult = some observation ∧
     machine.run machineFuel initial = some machineResult ∧ machine.normalReturn machineResult ∧
-    machine.observe a machineResult = some observation ∧
+    machine.observation a machineResult = some observation ∧
     AccessSafe p a irFuel ir ∧ ImmutablePreserved p a ir.state.mem irResult.config.state.mem ∧
     machine.dataSafe a machineFuel initial ∧ machine.fetchedPCsValid machineFuel initial ∧
     machine.externalReturnOnlyAtCompletion machineFuel initial ∧
     machine.spConstant machineFuel initial ∧ machine.linkRestored initial machineResult ∧
     machine.immutablePreserved a initial machineResult
 
-/-- Universal statement template. The S3 adapter pins words, entry relation, and exact p. -/
-def Refines (p : Program) (machine : MachineModel σ)
-    (relatedEntry : EntryInput → Mem → σ → Prop) : Prop :=
-  ∀ a m initial, EntryContract p a m → relatedEntry a m initial →
+/-- Program validity is a conjunct, with entry coverage mandatory in the model.
+Only InputContract is an input assumption; the entry convention is fixed here. -/
+def Refines (p : Program) (machine : MachineModel σ) : Prop :=
+  ProgramContract p ∧ ∀ a m initial, InputContract p a m →
+    MachineEntry p machine.mem machine.initialized machine.reg a m initial →
     ∃ ir, entryStart p a m = .ok ir ∧ RefinesAt p machine a ir initial
 
 end Validator.Showcase.FragmentV1

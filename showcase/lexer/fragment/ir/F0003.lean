@@ -6,7 +6,7 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 0
 open Validator.Showcase.FragmentV1
 namespace LaserFragment
-def fn_938 : Function := {
+def fn_939 : Function := {
  name := "letter"
  declarationId := "a3fc2b4958a8"
  locals := [⟨"c@264", (.int .w8 .unsigned .machine), "c@264"⟩, ⟨"$lhs0", (.int .w8 .unsigned .machine), "$lhs0"⟩, ⟨"$rhs1", (.int .w8 .unsigned .machine), "$rhs1"⟩, ⟨"$shortCircuitLeft2", .bool, "$shortCircuitLeft2"⟩, ⟨"$shortCircuitResult3", .bool, "$shortCircuitResult3"⟩, ⟨"$lhs4", (.int .w8 .unsigned .machine), "$lhs4"⟩, ⟨"$rhs5", (.int .w8 .unsigned .machine), "$rhs5"⟩, ⟨"$shortCircuitLeft6", .bool, "$shortCircuitLeft6"⟩, ⟨"$shortCircuitResult7", .bool, "$shortCircuitResult7"⟩, ⟨"$lhs8", (.int .w8 .unsigned .machine), "$lhs8"⟩, ⟨"$rhs9", (.int .w8 .unsigned .machine), "$rhs9"⟩, ⟨"$shortCircuitLeft10", .bool, "$shortCircuitLeft10"⟩, ⟨"$shortCircuitResult11", .bool, "$shortCircuitResult11"⟩, ⟨"$lhs12", (.int .w8 .unsigned .machine), "$lhs12"⟩, ⟨"$rhs13", (.int .w8 .unsigned .machine), "$rhs13"⟩]

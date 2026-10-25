@@ -176,7 +176,7 @@ impl Printer<'_, '_> {
         body.push(format!(
             "(.ite .skip {} {} .skip)",
             odd.term,
-            seq(&[
+            self.sequence(&[
                 Self::assign(&acc, &binary("add", &acc, &x, a.ty.clone())),
                 reduce(&acc)
             ])
@@ -198,7 +198,7 @@ impl Printer<'_, '_> {
         out.push(format!(
             "(.while .skip {} {ann} {})",
             binary("gt", &y, &literal(0, &a.ty), Ty::Bool).term,
-            seq(&body)
+            self.sequence(&body)
         ));
         out.push(format!(
             "(.ite .skip {} {} .skip)",

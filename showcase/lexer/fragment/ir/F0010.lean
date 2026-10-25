@@ -6,7 +6,7 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 0
 open Validator.Showcase.FragmentV1
 namespace LaserFragment
-def fn_936 : Function := {
+def fn_937 : Function := {
  name := "threshold_digit"
  declarationId := "8bfb2be56eb8"
  locals := [⟨"i@265", (.int .w64 .unsigned .size), "i@265"⟩, ⟨"$thresholdNumericDigit0", (.int .w8 .unsigned .machine), "$thresholdNumericDigit0"⟩]

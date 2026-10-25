@@ -59,7 +59,7 @@ def arithmeticCases : List (String × Bool) := (Width.w8 :: [.w16, .w32, .w64]).
    (s!"{repr w}: zero clz", expression (.unary .clz .unsigned (u w 0)) == .ok (.bits .w32 64))]
 
 def ann : LoopAnn := ⟨"scan", [⟨.binary .le .unsigned (.local "i") (u64 3), site⟩],
-  .binary .sub .unsigned (u64 3) (.local "i"), site⟩
+  .binary .sub .unsigned (u64 3) (.local "i"), site, [], [], []⟩
 def increment (n : Name) : Stmt := .assign n (.binary .add .unsigned (.local n) (u64 1))
 def loop (body : Stmt) : Stmt := .while .skip (.binary .lt .unsigned (.local "i") (u64 3)) ann body
 
@@ -141,7 +141,7 @@ def nestedProgram : Program := program [fn
     loop (block [.assign "j" (u64 0),
       .while .skip (.binary .lt .unsigned (.local "j") (u64 2))
         ⟨"inner", [⟨.binary .le .unsigned (.local "j") (u64 2), site⟩],
-          .binary .sub .unsigned (u64 2) (.local "j"), site⟩
+          .binary .sub .unsigned (u64 2) (.local "j"), site, [], [], []⟩
         (.seq (increment "j") .breakLoop),
       increment "i", .continueLoop, .assign "i" (u64 99)]),
     .ret [.binary .add .unsigned (.local "i") (.local "j")]])
@@ -209,8 +209,8 @@ def extendedCases : List (String × Bool) := [
   ("nested program statically valid", checked nestedProgram),
   ("test preparation reruns for final false test", outcome (execute prepProgram) == ret64 4),
   ("return exits annotated loop", outcome (execute (loopProgram (.ret [u64 99])) ) == ret64 99),
-  ("negative rank distinguished", outcome (execute (program [fn
-    (.while .skip (.lit (.bool false)) { ann with invariants := [⟨.lit (.bool true), site⟩], rank := .cast .w64 .signed (signed .w64 (-1)) } .skip)])) == .annotationFailure .rank site),
+  ("negative rank distinguished on admitted iteration", outcome (execute (program [fn
+    (.while .skip (.lit (.bool true)) { ann with invariants := [⟨.lit (.bool true), site⟩], rank := .cast .w64 .signed (signed .w64 (-1)) } .skip)])) == .annotationFailure .rank site),
   ("large unsigned rank is nonnegative", outcome (execute (program [fn
     (.while .skip (.lit (.bool false)) { ann with invariants := [⟨.lit (.bool true), site⟩], rank := u64 (2^63) } .skip)])) == .normal),
   ("inout root identity survives forwarding", outcome (execute forwardingProgram) == ret64 8),
@@ -329,8 +329,104 @@ def integrationCases : List (String × Bool) := [
   ("buffer parameter cannot shadow global pool", !checked (bufferCall
     { bufferForwarder with params := [.buffer ⟨"$digits", "u8", false⟩] }))]
 
+-- @ref LLP 0002.003#32-the-fragment-a-designed-systems-sub-dialect — blind-review counterexamples
+-- [observed] Pilot eval/expr.rs:422–440 and specification.rs:8–35.
+def signedAnn (rank : Expr) : LoopAnn := {
+  name := "signed", invariants := [⟨.lit (.bool true), site⟩], rank, site }
+
+def reported (ntok nref consumed : Nat) (init : Addr → Bool := fun _ => true) : Result :=
+  ⟨.returned [.bits .w64 (BitVec.ofNat 64 ntok), .bits .w64 (BitVec.ofNat 64 nref),
+    .bits .w64 (BitVec.ofNat 64 consumed)],
+   ⟨{ mem := emptyMem, initialized := init }, ⟨"main", [], [], []⟩, [], []⟩⟩
+
+def entryForwarding : Program := { entryProgram with
+  functions := [bufferForwarder, { emptyLexer with body := block [.call [] "forward" [.buffer "b"] site, emptyLexer.body] }] }
+
+def narrowingProgram : Program := program [bufferForwarder, { bufferForwarder with
+  name := "main", params := [.buffer ⟨"b", "u8", true⟩]
+  body := .call [] "forward" [.buffer "b"] site }]
+
+def reviewCases : List (String × Bool) := [
+  ("break checks exit invariant", outcome (execute (loopProgram
+    (block [.assign "i" (u64 4), .breakLoop]))) == .annotationFailure .invariant site),
+  ("false initial header skips negative rank", outcome (execute (program [fn
+    (.while .skip (.lit (.bool false)) (signedAnn (signed .w64 (-1))) .skip)])) == .normal),
+  ("false final header skips negative rank", outcome (execute (program [fn
+    (block [.assign "i" (signed .w64 0),
+      .while .skip (.binary .eq .signed (.local "i") (signed .w64 0))
+        (signedAnn (.local "i")) (.assign "i" (signed .w64 (-1))), .ret []])
+    [⟨"i", .int .w64 .signed, "i"⟩]])) == .returned []),
+  ("false final header skips nondecrease", outcome (execute (program [fn
+    (block [.assign "i" (u64 0),
+      .while .skip (.binary .lt .unsigned (.local "i") (u64 1))
+        (signedAnn (u64 1)) (increment "i"), .ret []]) [local64 "i"]])) == .returned []),
+  ("false header skips rank arithmetic checks", outcome (execute (program [fn
+    (.while .skip (.lit (.bool false)) { signedAnn (u64 0) with
+      rankChecks := [⟨.lit (.bool false), site⟩] } .skip)])) == .normal),
+  ("admitted header checks rank arithmetic", outcome (execute (program [fn
+    (.while .skip (.lit (.bool true)) { signedAnn (u64 0) with
+      rankChecks := [⟨.lit (.bool false), site⟩] } .skip)])) == .annotationFailure .rank site),
+  ("additional source rank must decrease", outcome (execute (program [fn
+    (block [.assign "i" (u64 0), .while .skip (.binary .lt .unsigned (.local "i") (u64 3))
+      { ann with extraRanks := [⟨u64 1, site⟩] } (increment "i")]) [local64 "i"]])) == .annotationFailure .decrease site),
+  ("range source invariants skipped on empty range", outcome (execute (program [fn
+    (.while .skip (.lit (.bool false)) { signedAnn (u64 0) with iterationInvariants := [⟨.lit (.bool false), site⟩] } .skip)
+    [local64 "i"]])) == .normal),
+  ("range source invariant checked on admission", outcome (execute (program [fn
+    (.while .skip (.lit (.bool true)) { signedAnn (u64 0) with iterationInvariants := [⟨.lit (.bool false), site⟩] } .skip)
+    [local64 "i"]])) == .annotationFailure .invariant site),
+  ("explicit range exit invariant checked", outcome (execute (program [fn
+    (.invariant ⟨.lit (.bool false), site⟩)])) == .annotationFailure .invariant site),
+  ("checkAccess permits initialized read without event", match execute (program [fn
+    (.checkAccess "b" (u64 0) ["value"] false (.guard site "access"))]) "main" 20 [] [sourceBuffer]
+      sourceMem (fun _ => true) with
+    | .ok r => r.outcome == .normal && r.config.state.accesses.isEmpty && r.config.state.mem 100 == 65
+    | _ => false),
+  ("checkAccess refuses uninitialized read", outcome (execute (program [fn
+    (.checkAccess "b" (u64 0) ["value"] false (.guard site "access"))]) "main" 20 [] [sourceBuffer]) == .guardFailure site "access"),
+  ("checkAccess refuses readonly write", outcome (execute (program [fn
+    (.checkAccess "b" (u64 0) ["value"] true (.guard site "access"))]) "main" 20 [] [sourceBuffer]) == .guardFailure site "access"),
+  ("checkAccess refuses bounds as fact", outcome (execute (program [fn
+    (.checkAccess "b" (u64 3) ["value"] false (.fact "bounds" .source site))]) "main" 20 [] [sourceBuffer]
+      sourceMem (fun _ => true)) == .annotationFailure .fact site),
+  ("checkAccess before RHS prevents side effects", match execute (program [fn
+    (block [.checkAccess "b" (u64 3) ["value"] true (.guard site "access"),
+      .store "b" (u64 0) "value" (u .w8 99) (.guard site "store")])]) "main" 20 [] [writableBuffer]
+      sourceMem (fun _ => true) with
+    | .ok r => r.outcome == .guardFailure site "access" && r.config.state.mem 100 == 65 && r.config.state.accesses.isEmpty
+    | _ => false),
+  ("forwarded writable buffer narrows permission", match start narrowingProgram "main" [] [writableBuffer] sourceMem (fun _ => true) with
+    | .ok c => match prepareCall narrowingProgram c [] "forward" [.buffer "b"] with
+      | .ok callee => match callee.frame.buffer "b" with
+        | .ok b => !b.writable && b.region == writableBuffer.region && b.base == writableBuffer.base
+        | _ => false
+      | _ => false
+    | _ => false),
+  ("forwarded readonly descriptor refuses store", match start narrowingProgram "main" [] [writableBuffer] sourceMem (fun _ => true) with
+    | .ok c => match prepareCall narrowingProgram c [] "forward" [.buffer "b"] with
+      | .ok callee => match performStmt narrowingProgram callee (.store "b" (u64 0) "value" (u .w8 99) (.guard site "readonly")) with
+        | .ok (.halt out _) => out == .guardFailure site "readonly"
+        | _ => false
+      | _ => false
+    | _ => false),
+  ("entryStart with forwarding call", match entryStart entryForwarding emptyInput (fun _ => 10) with
+    | .ok c => decide (observeResult emptyInput (run entryForwarding 40 c) = some (observe emptyInput emptyMem 0 0 0))
+    | _ => false),
+  ("observation refuses excessive token count", (observeResult observationInput (reported 22 0 10)).isNone),
+  ("observation refuses excessive refusal count", (observeResult observationInput (reported 0 21 10)).isNone),
+  ("observation refuses excessive consumed count", (observeResult observationInput (reported 0 0 11)).isNone),
+  ("unwritten first token has no observation", (observeResult observationInput (reported 1 0 10 (fun _ => false))).isNone),
+  ("unwritten last byte of second token rejected", (observeResult observationInput (reported 2 0 10 (fun a => a != 131))).isNone),
+  ("unwritten last refusal byte rejected", (observeResult observationInput (reported 5 1 10 (fun a => a != 211))).isNone),
+  ("written selected token prefix observed", (observeResult observationInput (reported 1 0 10 (fun a => 100 ≤ a.toNat && a.toNat < 116))).isSome),
+  ("refusal hides unwritten tokens and tails", (observeResult observationInput (reported 5 1 10 (fun a => 200 ≤ a.toNat && a.toNat < 212))).isSome)]
+
+-- Kernel checks the review counterexamples as well as executing the test list.
+theorem review_regressions : reviewCases.all Prod.snd = true := by decide +kernel
+#print axioms review_regressions
+
 def tests : IO Unit := do
-  let cases := arithmeticCases ++ runCases ++ accessCases ++ extendedCases ++ finalCases ++ integrationCases
+  let cases := arithmeticCases ++ runCases ++ accessCases ++ extendedCases ++ finalCases ++ integrationCases ++ reviewCases
   let mut failures := 0
   for (name, passed) in cases do
     if !passed then

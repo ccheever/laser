@@ -145,13 +145,13 @@ theorem loopExit_prefix (prefix_ rest : List Task) (mode : Bool)
     cases task <;> simp_all [NotLoopMarker, loopExit]
 
 theorem break_nearest (prefix_ rest : List Task) (prep body : Stmt) (cond : Expr)
-    (ann : LoopAnn) (rank : Nat) (h : ∀ t ∈ prefix_, NotLoopMarker t) :
-    loopExit false (prefix_ ++ .loopNext prep cond ann body rank :: rest) = .ok rest := by
+    (ann : LoopAnn) (rank : List Nat) (h : ∀ t ∈ prefix_, NotLoopMarker t) :
+    loopExit false (prefix_ ++ .loopNext prep cond ann body rank :: rest) = .ok (.loopBreak ann :: rest) := by
   rw [loopExit_prefix prefix_ _ false h]
   rfl
 
 theorem continue_nearest (prefix_ rest : List Task) (prep body : Stmt) (cond : Expr)
-    (ann : LoopAnn) (rank : Nat) (h : ∀ t ∈ prefix_, NotLoopMarker t) :
+    (ann : LoopAnn) (rank : List Nat) (h : ∀ t ∈ prefix_, NotLoopMarker t) :
     loopExit true (prefix_ ++ .loopNext prep cond ann body rank :: rest) =
       .ok (.loopHead prep cond ann body (some rank) :: rest) := by
   rw [loopExit_prefix prefix_ _ true h]
@@ -159,11 +159,11 @@ theorem continue_nearest (prefix_ rest : List Task) (prep body : Stmt) (cond : E
 
 /-- A nested break removes the inner marker and leaves the outer marker intact. -/
 theorem nested_break (innerPrep innerBody outerPrep outerBody : Stmt)
-    (innerCond outerCond : Expr) (innerAnn outerAnn : LoopAnn) (innerRank outerRank : Nat)
+    (innerCond outerCond : Expr) (innerAnn outerAnn : LoopAnn) (innerRank outerRank : List Nat)
     (rest : List Task) :
     loopExit false (.loopNext innerPrep innerCond innerAnn innerBody innerRank ::
       .loopNext outerPrep outerCond outerAnn outerBody outerRank :: rest) =
-      .ok (.loopNext outerPrep outerCond outerAnn outerBody outerRank :: rest) := by rfl
+      .ok (.loopBreak innerAnn :: .loopNext outerPrep outerCond outerAnn outerBody outerRank :: rest) := by rfl
 
 /-- This finite witness includes nested-loop execution rather than imposing loopFree. -/
 def Completes (p : Program) (c : Config) : Prop :=

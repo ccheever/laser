@@ -1181,6 +1181,20 @@ impl<'t> Lower<'t> {
                 let inner = self.expr(b, expr)?;
                 match (op, &ty) {
                     (UnOp::Not, Ty::Bool) => ExprKind::Not(Box::new(inner)),
+                    // @ref LLP 0002.003#32-the-fragment-a-designed-systems-sub-dialect — keep the ordinary comparison path aligned with Pilot
+                    (UnOp::Not, Ty::Int(k)) => {
+                        let mask = if k.is_signed() { -1 } else { k.range().1 };
+                        return arith(
+                            BinOp::BitXor,
+                            *k,
+                            inner,
+                            Expr {
+                                ty: ty.clone(),
+                                kind: ExprKind::Int(mask),
+                            },
+                            e.span,
+                        );
+                    }
                     (UnOp::Neg, Ty::Int(k)) => ExprKind::Neg(*k, Box::new(inner)),
                     (UnOp::Neg, Ty::F64) => ExprKind::FloatNeg(Box::new(inner)),
                     _ => return refuse(e.span, "this unary operator"),
