@@ -27,7 +27,8 @@ theorem scalar_locals {p : Program} {candidate : AllocationCandidate} {image : I
   unfold S4Homes.emitImageRaw at rawRun
   cases entry : decide (EntryShape p) <;>
     cases lanes : p.functions.any (fun fn => fn.locals.any (fun decl => decl.ty == .lane128)) <;>
-    simp only [entry, lanes, Bool.not_true, Bool.not_false, Bool.false_eq_true,
+    cases prep : p.functions.all (fun fn => Certificate.loopPreparationsSupported fn.body) <;>
+    simp only [entry, lanes, prep, Bool.not_true, Bool.not_false, Bool.false_eq_true,
       ite_true, ite_false, bind, Except.bind] at rawRun
   all_goals first | rfl | cases rawRun
 
