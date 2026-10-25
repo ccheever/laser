@@ -1,5 +1,8 @@
 # S3D phase 2 handoff
 
+[observed] Historical session-3 receipt. [SPLIT.md](SPLIT.md) supersedes its
+remaining-work inventory with the session-4 parallel statements and assembly.
+
 [observed] `scan_line_summary` and `lex_spans_summary` remain unproved in
 [Composition.lean](Composition.lean). That tracked file and both public contract
 files are unchanged. Its two inherited `sorry`s remain and are excluded from

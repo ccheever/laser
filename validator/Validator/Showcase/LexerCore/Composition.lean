@@ -1,40 +1,51 @@
-import Validator.Showcase.LexerCore.Contracts
+import Validator.Showcase.LexerCore.ScanSplit.Assembly
+import Validator.Showcase.LexerCore.ScanCommit.Step
+import Validator.Showcase.LexerCore.ScanIdentPunct.Step
+import Validator.Showcase.LexerCore.ScanDecimal.Step
+import Validator.Showcase.LexerCore.ScanQuotedColor.Step
+
+import Validator.Showcase.LexerCore.RootSplit.Assembly
+import Validator.Showcase.LexerCore.RootInit.Step
+import Validator.Showcase.LexerCore.RootPhysical.Step
+import Validator.Showcase.LexerCore.RootSnapshot.Step
+import Validator.Showcase.LexerCore.RootIndentScan.Step
+import Validator.Showcase.LexerCore.RootRecovery.Step
+import Validator.Showcase.LexerCore.RootStructural.Step
+import Validator.Showcase.LexerCore.RootEof.Step
+import Validator.Showcase.LexerCore.RootObservation.Step
 
 /-!
-[inferred] (orchestrator) Exactly two phase-1 proof deferrals, assigned to D.
-All contract definitions are complete. Neither theorem claims proved totality
-until its phase-2 proof replaces the explicitly permitted `sorry`.
+[inferred] Session-4 compositions from independently owned source transitions.
+[observed] Both induction/assembly proofs are complete. The instantiated results
+still depend on sorryAx from the twelve explicit split lemmas in SPLIT.md;
+this file contains no admitted proof and makes no claim of completed totality.
 -- @ref LLP 0002.003#32-the-fragment-a-designed-systems-sub-dialect — compose exact frozen calls and checked exits.
 -/
 namespace Validator.Showcase.FragmentV1.Lexer
 
-/-- Plan: strengthen the outer loop with ScanInvariant and rank finish-cursor.
-Prepare actual callee frames and use Hoare.call_summary_rule at each frozen site.
-The decimal loops establish NumberSlice before :110; ident/vendor/punct give
-strict progress; string/color branches discharge their guards locally. The
-remaining-byte credit gives both emit's free slot and template_end's disjoint
-tail, including after refusal suppression. Prove bounds and initialized prefixes
-on every return, and all independent annotation checks on continue/break edges.
-The returned state supplies ScanReturned before the real return transition. -/
+/-- Outer scan induction, early returns and whole-function effect, composed from
+three route steps and the classification/emission callback. -/
 theorem scan_line_summary (a : EntryInput) (helpers : HelperSummaries a) :
     scan_line_contract a := by
-  sorry
+  have commit := ScanSplit.classification_emit_step a helpers
+  exact ScanSplit.scan_line_of_routes a helpers
+    (ScanSplit.identifier_punctuation_step a helpers commit)
+    (ScanSplit.decimal_step a helpers commit)
+    (ScanSplit.quoted_color_step a helpers commit)
 
-/-- Plan: establish RootInvariant from RootEntry, initializing only Level[0].
-Induct on n-base; the physical-line and trimming loops give base ≤ pos < end ≤ n
-on the nonblank path. Spend RootBudget credits for synthetic newline, indentation
-push/pop, scan_line and line-end emission. Charge each new strict indent to its
-line's leading bytes; indentation_slots_of_charge gives the next slot, and copy
-the initialized prefix into SavedSnapshot. On error restore that charged prefix,
-select depth by seen, initialize exactly one refusal, and break at twenty.
-On success pay newline/pending-newline debt, advance base strictly, and preserve
-the two-credit invariant. EOF pays all dedent debts and its one reserved slot.
-Execute the root's actual return, prove observeChecked succeeds (also n=0), and
-combine every access/footprint with Hoare.run_prefix and Hoare.loop_rule. -/
+/-- Root initialization, n-base induction, EOF and actual checked root return,
+composed without strengthening the public entry or helper contracts. -/
 theorem lex_spans_summary (a : EntryInput) (helpers : HelperSummaries a) :
     lex_spans_contract a := by
-  have scan := scan_line_summary a helpers
-  sorry
+  exact RootSplit.lex_spans_of_stages a
+    (RootSplit.root_initialization a)
+    (RootSplit.physical_line_step a helpers)
+    (RootSplit.snapshot_step a helpers)
+    (RootSplit.indentation_scan_step a helpers (scan_line_summary a helpers))
+    (RootSplit.refusal_recovery_step a)
+    (RootSplit.structural_success_step a helpers)
+    (RootSplit.eof_step a helpers)
+    (RootSplit.checked_observation_step a)
 
 #print axioms scan_line_summary
 #print axioms lex_spans_summary
