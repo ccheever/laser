@@ -2,9 +2,8 @@ import Validator.Lower.FragmentV1.Interface
 
 /-!
 [observed] entryBuffers includes a private .frames buffer (FragmentV1Relation)
-and start retains all supplied buffers (FragmentV1Exec). AllocationValid gives
-descriptors only to buffer parameters, whereas DescriptorRel includes .frames.
-This prevents the requested root entry relation for the actual entry frame.
+and start retains all supplied buffers (FragmentV1Exec). StateRel v2 excludes
+that buffer from DescriptorRel, so no private descriptor home is required.
 -- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — expose the missing raw-ingress interface clause.
 -/
 namespace Validator.Lower.FragmentV1
@@ -46,55 +45,27 @@ theorem entryStart_buffers (p : Program) (a : EntryInput) (mem : Mem) (ir : Conf
     simp only [entryStart, startChecked, hv, bind, Except.bind] at h
     exact start_buffers p p.entry.function _ _ mem _ ir h
 
-theorem absent (a : EntryInput) (frame : Frame) (layout : FunctionFrame)
-    (s : FragmentV1Machine.State) (buffer : Buffer) (hb : buffer ∈ frame.buffers)
-    (hr : buffer.role ≠ .constant) (hn : buffer.name ∉ layout.descriptors.map (·.name)) :
-    ¬ DescriptorRel a frame layout s := by
-  intro h
-  obtain ⟨home,hh,he,_⟩ := h buffer hb hr
-  exact hn (List.mem_map.mpr ⟨home,hh,he⟩)
+/-- A private buffer imposes no descriptor slot, even in an empty layout. -/
+theorem private_ignored (a : EntryInput) (frame : Frame) (layout : FunctionFrame)
+    (s : FragmentV1Machine.State) (buffer : Buffer) (h : buffer.role = .frames) :
+    DescriptorRel a {frame with buffers := [buffer]} layout s := by
+  intro actual hm hnot
+  have same : actual = buffer := List.mem_singleton.mp hm
+  subst actual
+  exact False.elim (hnot h)
 
-theorem allocation_absent (p : Program) (candidate : AllocationCandidate)
-    (hvalid : AllocationValid p candidate) (fn : Function) (hf : fn ∈ p.functions)
-    (layout : FunctionFrame) (hl : layout ∈ candidate.frames) (hname : fn.name = layout.function)
-    (hn : p.entry.frameArea ∉ fn.params.filterMap (fun param => match param with
-      | .buffer spec => some spec.name | _ => none)) :
-    p.entry.frameArea ∉ layout.descriptors.map (·.name) := by
-  obtain ⟨_,_,hframes,_⟩ := hvalid
-  obtain ⟨_,_,_,_,_,_,_,hfunctions,_,_⟩ := hframes layout hl
-  rw [(hfunctions fn hf hname).2.1]
-  exact hn
+/-- Constant buffers forwarded under a formal parameter name still require
+the parameter's descriptor. Only implicit pools can omit one. -/
+theorem parameter_descriptor (a : EntryInput) (frame : Frame) (layout : FunctionFrame)
+    (s : FragmentV1Machine.State) (buffer : Buffer)
+    (h : DescriptorRel a frame layout s) (hm : buffer ∈ frame.buffers)
+    (hprivate : buffer.role ≠ .frames) (hn : buffer.name ∈ layout.descriptors.map (·.name)) :
+    ∃ home ∈ layout.descriptors, home.name = buffer.name := by
+  obtain ⟨home, hh, he, _⟩ := h buffer hm hprivate (Or.inr hn)
+  exact ⟨home, hh, he⟩
 
-def privateBuffer (p : Program) (a : EntryInput) : Buffer :=
-  ⟨p.entry.frameArea,p.entry.frameArea,.frames,a.frames,p.entry.frameBytes,"u8",true⟩
-
-theorem private_member (p : Program) (a : EntryInput) : privateBuffer p a ∈ entryBuffers p a := by
-  simp [privateBuffer, entryBuffers]
-
-theorem no_root_relation (p : Program) (image : Image) (a : EntryInput) (ir : Config)
-    (s : FragmentV1Machine.State) (fn : Function) (hf : fn ∈ p.functions)
-    (hfn : fn.name = ir.frame.function) (hvalid : AllocationValid p image.allocation)
-    (hbuffers : ir.frame.buffers = entryBuffers p a)
-    (hn : p.entry.frameArea ∉ fn.params.filterMap (fun param => match param with
-      | .buffer spec => some spec.name | _ => none)) :
-    ¬ StateRel p image a ir s := by
-  intro h
-  obtain ⟨layout,hl,hname,_,hd⟩ := h.current
-  apply absent a ir.frame layout s (privateBuffer p a)
-    (hbuffers ▸ private_member p a) (by change BufferRole.frames ≠ .constant; decide) ?_ hd
-  exact allocation_absent p image.allocation hvalid fn hf layout hl (hfn.trans hname.symm) hn
-
-theorem no_entry_relation (p : Program) (image : Image) (a : EntryInput) (mem : Mem) (ir : Config)
-    (s : FragmentV1Machine.State) (fn : Function) (hf : fn ∈ p.functions)
-    (hfn : fn.name = ir.frame.function) (hvalid : AllocationValid p image.allocation)
-    (hstart : entryStart p a mem = .ok ir)
-    (hn : p.entry.frameArea ∉ fn.params.filterMap (fun param => match param with
-      | .buffer spec => some spec.name | _ => none)) :
-    ¬ StateRel p image a ir s :=
-  no_root_relation p image a ir s fn hf hfn hvalid (entryStart_buffers p a mem ir hstart) hn
-
-#print axioms no_root_relation
+#print axioms private_ignored
+#print axioms parameter_descriptor
 #print axioms start_buffers
-#print axioms no_entry_relation
 end DescriptorObstruction
 end Validator.Lower.FragmentV1

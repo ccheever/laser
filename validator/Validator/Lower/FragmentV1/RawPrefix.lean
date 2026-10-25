@@ -55,7 +55,7 @@ theorem raw_capture_prefix (p : Program) (image : Image) (a : EntryInput) (raw :
     (∀ r : Fin 31, final.machine.x r = raw.x r) := by
   have hb : raw.x 6 = a.frames := hentry.2.2.2.2.2.2.2.2
   have hs : Word.Safe (rawSave arguments link) (lift p a raw) :=
-    saveSlots_safe p a _ (lift p a raw) hb (by simp [frameRegion, lift, entryRegions])
+    saveSlots_safe p a _ (lift p a raw) hb (by simp [frameRegion, privateFrameRegion, lift, entryRegions])
       hartifact.frameNoWrap hbound
   have hl : Word.Located image (rawSave arguments link) (lift p a raw) := by
     apply Word.located_of_linear_prefix image _ rest _ (rawSave_linear arguments link) hcode

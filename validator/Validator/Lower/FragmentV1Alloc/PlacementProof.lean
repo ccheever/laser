@@ -74,7 +74,7 @@ def FastPlacement (p : Program) (image : Image) : Prop :=
     node.code.startByte + 4*node.code.wordLength ≤ 4*image.codeWords) ∧
   (∀ site ∈ image.calls, site.returnByte % 4 = 0 ∧ site.returnByte < 4*image.codeWords) ∧
   (∀ pool ∈ image.poolOffsets, 4*image.codeWords ≤ pool.offset) ∧
-  (∀ instruction ∈ image.intentions, Encode.reserved instruction = true)
+  (∀ instruction ∈ image.intentions, Encode.reserved instruction = true) ∧ Encode.PlacementLawsCheck image
 
 instance (p : Program) (image : Image) : Decidable (FastPlacement p image) := by
   unfold FastPlacement
@@ -82,8 +82,8 @@ instance (p : Program) (image : Image) : Decidable (FastPlacement p image) := by
 
 theorem fastPlacement_check (p : Program) (image : Image) (h : FastPlacement p image) :
     Encode.PlacementCheck p image := by
-  obtain ⟨hc, hi, hw, hf, ha, hb, hd, hn, hs, hp, hr⟩ := h
-  refine ⟨hc, hi, hw, hf, ha, ?_, ?_, hn, hs, hp, hr⟩
+  obtain ⟨hc, hi, hw, hf, ha, hb, hd, hn, hs, hp, hr, laws⟩ := h
+  refine ⟨hc, hi, hw, hf, ha, ?_, ?_, hn, hs, hp, hr, laws⟩
   · intro j
     have bound : j.val < image.codeBitmap.length := by rw [hc.2.2.1]; exact j.isLt
     simpa using bitmapPrefix_get image.codeWords 0 image.codeBitmap hb j.val bound

@@ -6,7 +6,7 @@ import Validator.Lower.FragmentV1.ZeroInit
 [inferred] Complete physical entry-prefix composition: capture, derive
 descriptors, zero nonparameter homes, reload assigned value parameters.
 All execution monitors follow from public entry facts and a static intention
-prefix. The separate DescriptorObstruction prevents claiming frozen StateRel.
+prefix. The remaining StateRel v2 obligation is Simulation.entry_stateRel.
 -- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — compose the entire physical prologue before body simulation.
 -/
 namespace Validator.Lower.FragmentV1
@@ -57,7 +57,7 @@ theorem EntryPreparation.safe (prep : EntryPreparation p) (a : EntryInput) (raw 
   let s1 := Word.execute (rawSave prep.arguments prep.link) s0
   let s2 := Word.execute (DescriptorInit.code prep.descriptors) s1
   let s3 := Word.execute (zeroHomes prep.zeroed) s2
-  have hregions : frameRegion p a ∈ s0.entry.regions := by simp [s0, frameRegion, lift, entryRegions]
+  have hregions : frameRegion p a ∈ s0.entry.regions := by simp [s0, frameRegion, privateFrameRegion, lift, entryRegions]
   have hbase1 : s1.machine.x 6 = a.frames := by
     rw [Word.execute_machine]
     exact (saveSlots_x _ raw 6).trans hb

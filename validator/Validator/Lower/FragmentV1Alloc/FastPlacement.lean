@@ -17,7 +17,7 @@ theorem lexer_decodePrefix : decodePrefix lexerImage.words lexerImage.intentions
     (encodeInstructions_decodePrefix lexerImage.intentions lexerCodeWords lexer_encoded)
 
 theorem lexer_fastPlacement : FastPlacement lexerS3 lexerImage := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, lexer_decodePrefix, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, lexer_decodePrefix, ?_, ?_, ?_, ?_, ?_⟩
   all_goals decide +kernel
 
 theorem lexer_placement : Encode.PlacementCheck lexerS3 lexerImage :=

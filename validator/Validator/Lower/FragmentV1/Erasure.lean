@@ -1,4 +1,5 @@
 import Validator.Lower.FragmentV1.Execution
+import Validator.Lower.FragmentV1.ControlContext
 
 /-!
 [inferred] Successful administrative and annotation transitions consume zero
@@ -10,15 +11,13 @@ namespace Validator.Lower.FragmentV1
 open Showcase.FragmentV1
 set_option backward.isDefEq.respectTransparency false
 
-def AtControl (image : Image) (a : EntryInput) (ir : Config)
+def AtControl (p : Program) (image : Image) (a : EntryInput) (ir : Config)
     (s : FragmentV1Machine.State) : Prop :=
-  ∃ node ∈ image.nodes, node.function = ir.frame.function ∧
-    node.source.matches ir.todo ∧
-    s.machine.pc = a.imageBase+BitVec.ofNat 64 node.code.startByte
+  ControlContext.Current p image a ir s
 
 theorem stateRel_relabel (p : Program) (image : Image) (a : EntryInput) (ir : Config)
     (s : FragmentV1Machine.State) (todo : List Task) (h : StateRel p image a ir s)
-    (hc : AtControl image a {ir with todo := todo} s) :
+    (hc : AtControl p image a {ir with todo := todo} s) :
     StateRel p image a {ir with todo := todo} s := by
   exact {
     entryContract := h.entryContract
@@ -31,7 +30,12 @@ theorem stateRel_relabel (p : Program) (image : Image) (a : EntryInput) (ir : Co
     publicInitialized := h.publicInitialized
     current := h.current
     callers := h.callers
-    control := hc
+    control := hc.head p image a _ s
+    completeControl := hc
+    suspendedControl := h.suspendedControl
+    frameShape := h.frameShape
+    cellShape := h.cellShape
+    homeStorage := h.homeStorage
     activeDistinct := h.activeDistinct
     savedLinks := h.savedLinks
     savedHost := h.savedHost
@@ -105,7 +109,7 @@ theorem continue_step (p : Program) (ir : Config) (rest next : List Task)
 it in the static guarantees or granting an execution assumption to callers. -/
 theorem zero_step (p : Program) (image : Image) (a : EntryInput) (ir : Config)
     (s : FragmentV1Machine.State) (todo : List Task)
-    (h : StateRel p image a ir s) (hc : AtControl image a {ir with todo := todo} s) :
+    (h : StateRel p image a ir s) (hc : AtControl p image a {ir with todo := todo} s) :
     ∃ t, FragmentV1Machine.run 0 s = some t ∧
       StateRel p image a {ir with todo := todo} t :=
   ⟨s, rfl, stateRel_relabel p image a ir s todo h hc⟩

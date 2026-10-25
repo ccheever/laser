@@ -85,6 +85,11 @@ theorem stateRel_withLink (p : Program) (image : Image) (a : EntryInput)
     current := ?_
     callers := ?_
     control := h.control
+    completeControl := h.completeControl
+    suspendedControl := h.suspendedControl
+    frameShape := h.frameShape
+    cellShape := h.cellShape
+    homeStorage := h.homeStorage
     activeDistinct := h.activeDistinct
     savedLinks := (savedLinkRel_withLink p image a s link _ _).symm ▸ h.savedLinks
     savedHost := h.savedHost

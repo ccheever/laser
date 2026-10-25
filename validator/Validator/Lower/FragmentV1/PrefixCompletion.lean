@@ -40,6 +40,7 @@ structure Prefix (image : Image) (a : EntryInput) (n : Nat)
   fetch : FetchedPCsValid image.words image.codeBitmap n s
   stack : SPConstant n s
   immutable : Immutable s body
+  reserved : ReservedConstant n s
 
 theorem Prefix.raw_run {image : Image} {a : EntryInput} {n : Nat}
     {s body : FragmentV1Machine.State} (h : Prefix image a n s body) :
@@ -75,6 +76,17 @@ theorem Prefix.stack_add {image : Image} {a : EntryInput} {n m : Nat}
   · exact h.stack k (by omega) t ht
   · exact (g (k-n) (by omega) t (raw_run_suffix h.raw_run (by omega) ht)).trans hsp
 
+theorem Prefix.reserved_add {image : Image} {a : EntryInput} {n m : Nat}
+    {s body : FragmentV1Machine.State} (h : Prefix image a n s body)
+    (g : ReservedConstant m body) : ReservedConstant (n+m) s := by
+  have first := h.reserved n (by omega) body.machine h.raw_run
+  intro k hk t ht
+  by_cases hn : k < n
+  · exact h.reserved k (by omega) t ht
+  · have tail := g (k-n) (by omega) t (raw_run_suffix h.raw_run (by omega) ht)
+    exact ⟨tail.1.trans first.1, tail.2.1.trans first.2.1,
+      fun r hl hu => (tail.2.2 r hl hu).trans (first.2.2 r hl hu)⟩
+
 theorem Prefix.external_add {image : Image} {a : EntryInput} {n m : Nat}
     {s body : FragmentV1Machine.State} (h : Prefix image a n s body)
     (g : ExternalReturnOnlyAtCompletion image.words m body) :
@@ -103,8 +115,9 @@ theorem prefix_of_path (p : Program) (image : Image) (a : EntryInput)
     (by simpa only [hsnap] using hn) (by simpa only [hsnap] using hx) hl hs
   exact ⟨run_of_decodes is s hf.1, dataSafe is s hsnap hf.1 hs,
     fetchedPCsValid image.toArtifact is s hf.1 hf.2,
-    spConstant is s hf.1 (fun i hi => hp.2.2.2.2.2.2.2.2.2.2 i (located_member image is s hl i hi)),
-    execute_immutable is s hcompat hs⟩
+    spConstant is s hf.1 (fun i hi => hp.2.2.2.2.2.2.2.2.2.2.1 i (located_member image is s hl i hi)),
+    execute_immutable is s hcompat hs,
+    reservedConstant is s hf.1 (fun i hi => hp.2.2.2.2.2.2.2.2.2.2.1 i (located_member image is s hl i hi))⟩
 
 #print axioms Prefix.external_add
 #print axioms prefix_of_path
@@ -116,10 +129,10 @@ theorem MachineCompletion.prepend {image : Image} {a : EntryInput} {n : Nat}
     (h : Word.Prefix image a n s body) (g : MachineCompletion image a body o) :
     MachineCompletion image a s o := by
   have he := Word.run_entry h.run
-  obtain ⟨m, final, hrun, hnormal, hobs, hdata, hfetch, hexit, hsp, hlr, himm, habi⟩ := g
+  obtain ⟨m, final, hrun, hnormal, hobs, hdata, hfetch, hexit, hsp, hlr, himm, habi, hreserved⟩ := g
   refine ⟨n+m, final, Word.run_trans h.run hrun, hnormal, hobs,
     h.data_add hdata, h.fetch_add hfetch, h.external_add hexit, h.stack_add hsp,
-    ?_, ?_, ?_⟩
+    ?_, ?_, ?_, h.reserved_add hreserved⟩
   · exact hlr.trans (congrArg (fun entry => entry.machine.x 30) he)
   · intro r hr hw addr ha
     have ht := himm r (by simpa only [he] using hr) hw addr ha

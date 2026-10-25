@@ -1,4 +1,4 @@
-# S3 first interface freeze
+# S3 runtime interfaces and parallel simulation
 
 [inferred] Lane A, 2026-10-25 UTC; interfaces only, integration-branch proof holes
 are explicitly enumerated below. Source: `showcase/LOWERING.md` §§1, 3, 5–7, 9.
@@ -86,21 +86,12 @@ identify artifacts, full equality checks all code/pool/padding bytes.
 E owns writer/extractor/adapter and full linked/loaded-image comparison in
 `showcase/lexer/arm-d/`, consuming B's independent literal serialization.
 
-## Deferred theorem proofs (`sorry` inventory)
+## Integrated foundation
 
-- A, phase 2: `FragmentV1Machine.universal_coverage` in
-  `Showcase/FragmentV1Machine.lean`. Covers arbitrary valid source/padding,
-  capacity and initial public writable bytes via overlay, plus every valid
-  UTF-8 content at every length, including zero. Frames are private placement;
-  `SameCaller` preserves source/tokens/refusals/scratch and their byte contents.
-- A, phase 2: `Hoare.lexerS3_transport` and `Hoare.lexerS3_triple_transport` in
-  `Showcase/FragmentV1Hoare.lean`.
-  Transport run/four-exit predicates, safety and immutable regions over the
-  proved identical step/run behavior. Entry predicates must ignore the unused
-  private descriptor; no equality of the two entry configurations is claimed.
-
-[observed] These are the only phase-1 proof holes; no definition contains one.
-B's guarantees and A's simulation are Prop signatures, not axiom declarations.
+[observed] The merged coverage and Hoare transport theorems are proved in
+`Showcase/FragmentV1Machine.lean` and `Showcase/FragmentV1Hoare.lean`.
+The remaining simulation proof holes are enumerated in the session-4 split
+below; no definition contains an admitted proof.
 
 ## Session 3 authorized repairs
 
@@ -132,3 +123,176 @@ no generic compile-implies-certificate theorem is required. Use
 their checked `ConcreteCertificate.lexer_certificate` supplies the predicate
 for B2's `lexerS3`, `lexerAllocation`, and `lexerImage`. The patch keeps this
 standalone worktree buildable until B2's modules are available here.
+
+## Session 4: runtime interface v2
+
+[inferred] (orchestrator brief, 2026-10-25) This lane may repair
+`Interface.lean`; public `FragmentV1Relation.lean` and
+`FragmentV1Machine.lean` remain owned elsewhere.
+
+[observed] `StateRel` now carries `completeControl`, `suspendedControl`, and
+`frameShape`/`cellShape`. `ControlContext`'s data definitions live in `Interface.lean`;
+`ControlContext.lean` proves the head projections. Current nodes match the
+complete rank-erased task list at their structural path. Suspended frames
+retain the call's destinations, callee, path and complete saved tail, and tie
+the saved LR slot to that same path's return byte. Frame shape identifies the declared locals/results and unique cells/buffer names.
+`cellShape` bounds every active binding below `nextCell`, forbids prefilled
+unallocated cells, and makes direct cell owners unique across the active stack;
+inout aliases retain an ancestor owner. [inferred] These are necessary for
+`allocateFrame`/`prepareCall` on arbitrary body states, since allocation neither
+clears old cell values nor checks the freshness counter.
+Private frame buffers retain the private arena's name, so an arbitrary
+runtime frame cannot disguise one as an executable parameter.
+
+[observed] `BindingRel`'s memory alternative requires both `Ty.read = value`
+and `mem.readLE target 8 = valueBits value`, with all eight bytes initialized.
+The canonical bits use the same home witness as the alias and type clauses.
+Active register homes already require canonical `valueBits`. This covers
+Boolean 0/1 and zero-extended narrow integers, including indirect homes.
+Indirect targets are memory-only ancestor homes of the same declared type.
+`olderCallers ir frame` restricts each frame to its own older ancestors; an
+inactive caller cannot borrow storage from a younger suspended frame.
+`homeStorage` requires every active home slot to be initialized;
+memory-only homes remain canonical even when their IR cell is undefined, so
+a first narrow assignment preserves canonical high bytes. Register spills for
+undefined cells may contain arbitrary bits.
+
+[observed] `DescriptorRel` excludes `.frames`. It still requires descriptors
+for every allocated buffer parameter, including an immutable pool forwarded
+under a parameter name; only implicit constant descriptors can omit a home.
+[inferred] The latter detail is needed because `prepareArg` preserves a
+forwarded constant's role while renaming it (`FragmentV1Exec.prepareArg`),
+and `Certificate.bufferPart` reads the renamed parameter's descriptor.
+For an original program-constant name, `StateRel.constants` also fixes that
+name to its own pool region, preventing substitution of a different pool;
+forwarded parameter aliases may still retain their original region name.
+
+[observed] `ImagePlacement` now includes
+`FragmentV1Machine.PlacementLaws image.toArtifact image.codeWords`, for the
+exact prefix consumed by simulation. `Encode.CompatibleCheck` checks
+`PoolBytes` for each zipped offset/declaration pair, using bounded byte
+indices; `placementCheck_sound` constructs `Compatible` with that same
+placement witness. `MachineCompletion` also retains `ReservedConstant fuel
+initial`. `Word.Prefix` and prepend composition preserve this monitor.
+`completed_run_abi` in `Refinement.lean` identifies the unique externally
+completed run and supplies the strengthened `Refines` ABI conjunct.
+
+[observed] The former tail-injection and private-descriptor impossibility
+claims were removed. The source injected-tail executions, observation
+uniqueness, and raw noncanonical Boolean recipe remain true. Regressions now
+prove `HomeObstructions.rejects_noncanonical_binding`,
+`DescriptorObstruction.private_ignored` and
+`DescriptorObstruction.parameter_descriptor`. Relabeling requires a complete
+`ControlContext.Current`, not a head match. The still-true
+`PrepExitObstruction` recipe regression remains; the certificate's
+`loopPreparationsSupported` clause excludes that case.
+
+## Session 4: parallel proof split
+
+[inferred] The split uses small source transitions, with a proved induction
+over arbitrary finite `run` fuel. This replaces mutually dependent statement
+and whole-callee summary proofs. Each call transition executes spill,
+argument setup, BL and the callee prologue; each nested return executes the
+callee egress, caller reload and result copies. Callee body transitions are
+handled by the same finite-run induction. A lane may use structured four-exit
+induction and `Calls.validated_DAG` internally, but cannot assume another
+lane's unfinished simulation theorem.
+
+[observed] All shared statements are in `Simulation/Contracts.lean`, namespace
+`Validator.Lower.FragmentV1.Simulation`. `Static p candidate image` contains
+validation, allocation identity/validity, exact image placement and the
+syntactic `Certificate.LoweringCertificate`. `DataRel` removes only the PC
+from `StateRel`. `ExpressionSlice` checks the actual builder execution,
+local labels at the actual image offset, pool-label resolution and exact
+instruction slice. These are syntactic hypotheses, not execution premises.
+`ExpressionCorrect` also requires `EvaluationFrame`: memory and initialization
+bits outside the current evaluation slots stay fixed, protecting prepared
+callee arguments and earlier return-result slots across later evaluations.
+`FrameTransfer` partitions calls, returns and empty task lists from other
+source transitions. `StatementSteps`, `FrameSteps`, and `TerminalCorrect`
+state the complete step and completion obligations in Lean.
+
+| Lane / owned files | Exact open lemma(s) | Allowed assumptions from other parts | Estimated remaining agent time |
+| --- | --- | --- | --- |
+| A: `Simulation/Expressions.lean` | `Simulation.expression_correct` | `Static` and the shared contracts; existing proved scalar/memory/Boolean recipe ingredients. No statement/call/boundary oracle. | 2–4 h |
+| A: `Simulation/Boundary.lean` | `Simulation.entry_stateRel`, `Simulation.terminal_completion` | Entry uses `Static`, raw `InputContract`, `MachineEntry`, `ArtifactEntryFor`, and `entryStart`; terminal may assume `ExpressionCorrect`. No statement/call oracle. | 1–2 h |
+| B: `Simulation/Statements.lean` | `Simulation.statement_steps` | `Static` and `ExpressionCorrect` only. Extract expression slices and structural labels from the certificate; prove loads/stores, assignments, erased steps, branches and all loop exits. | 2–4 h |
+| C: `Simulation/Frames.lean` | `Simulation.frame_steps` | `Static` and `ExpressionCorrect` only. Prove alias/frame preservation, setup and result copies. No callee summary or statement oracle; use validated DAG facts as needed. | 2–4 h |
+
+[inferred] Total remaining estimate: 7–14 agent-hours; three concurrent lanes
+have an estimated 3–6 hour critical path. These estimates are planning
+judgment, not measured proof times. Proof implementation is the next session's
+work; only the five named theorems above may contain `sorry`.
+
+[inferred] Keep `Simulation/Contracts.lean` and `Simulation/Assembly.lean`
+fixed during the parallel proof pass. Each lane may add helper modules under
+its owned `Simulation/Expressions/`, `Simulation/Boundary/`,
+`Simulation/Statements/`, or `Simulation/Frames/` prefix; shared statement
+changes need an exact interface request to the orchestrator.
+
+[observed] The concrete certificate's large conversions are serial modules
+`CertificateLexerParts/Base.lean` and `CertificateLexerParts/F00.lean` through
+`F17.lean`, imported in order by `CertificateLexerParts.lean`. They retain
+`ConcreteCertificate.lowered00` through `lowered17` and the unchanged
+`ConcreteCertificate.lexer_certificate` statement. This bounds peak memory
+without changing the image or the certificate predicate.
+
+[observed] `Simulation/Assembly.lean` owns no proof holes.
+`Simulation.static_of_compile` derives the static premises from compiler
+checks. `Simulation.segment_prefix` derives encoded prefix monitors from a
+located safe path and StateRel. `Simulation.finite_run` proves arbitrary
+finite-run assembly from `StatementSteps`, `FrameSteps` and `TerminalCorrect`.
+`Simulation.compileSimulation compiler` proves
+`CompileSimulation compiler Certificate.LoweringCertificate` by applying the
+split lemmas. `Simulation.raw_completion` prepends `entry_stateRel`'s actual
+ingress. The assembly proof itself is complete; the concrete assembled result
+still depends on `sorryAx` until the five split lemmas are proved. Its proof
+with explicit step interfaces (`finite_run`) has only the standard kernel
+axioms. No headline refinement or lexer termination is claimed here.
+
+[observed] The only B1/B2 compatibility edits are:
+
+- `FragmentV1Encode/Placement.lean`: zipped pool byte checks, a finite
+  `PlacementLawsCheck`, and their soundness construction. This repairs the
+  merged `introN` failure and supplies the exact shared placement laws.
+- `FragmentV1Alloc/PlacementProof.lean`: carry `PlacementLawsCheck` through
+  `FastPlacement` and `fastPlacement_check`.
+- `FragmentV1Alloc/FastPlacement.lean`: discharge the extra finite field by
+  kernel checking the unchanged image.
+
+[observed] No emitted image constructor, words, frozen IR body, or
+`lexer_compiles` statement is changed. No commit or index mutation is made.
+
+## Session 4 verification receipt
+
+[observed] 2026-10-25 UTC: the runtime/assembly modules, B2's
+`lexer_compiles`, `ConcreteCertificate.lexer_certificate`, C1's twelve-helper
+`LexerLeaf.Simple.All` bundle, and all 23 `FragmentV1Rules` modules passed
+scoped builds. The concrete compilation and certificate axiom reports contain
+only `propext`, `Classical.choice`, and `Quot.sound`. `finite_run` has those
+same three; the assembled simulation retains `sorryAx` from the five split
+lemmas, as explicitly intended for the parallel handoff.
+
+[observed] Cache qualification: the serial normal-build passes checked the
+static B2 chunks through `Encoded`. After the last runtime-only ancestry
+correction, `lake --old build <module>` reused those static artifacts and
+built the remaining layout/placement/compilation and independent certificate
+modules against the final interface. A complete transitive B2 rebuild after
+that last correction was not repeated. The compiler, encoder, image data and
+public relation/machine sources were unchanged by that correction.
+
+[observed] An integrated temporary Lean gate then re-added the actual proof
+bodies as theorem declarations with `Elab.async := false`, forcing kernel
+checks in the final environment for `checkerSound`, `encodeRoundTrip`,
+`placementSound`, `lexer_placement`, `lexer_compiles`, `lexer_certificate`,
+`finite_run`, and `completed_run_abi`. All eight passed. This gate ran with
+one Lean thread and a 38,000 MB Lean heap limit. The serial build monitor
+sampled process RSS through macOS libproc (`ps` was sandbox-denied); peak
+sampled RSS was 24,812,672 KiB, about 23.7 GiB. No process crossed 40 GiB.
+
+[observed] `npm run check` passed (22/22 regression tests; issue formatting;
+127 LLP documents, 1,100 references, zero reference/metadata errors).
+`git diff --check` passed, as did the explicit unchanged-file check for
+`FragmentV1Relation.lean`, `FragmentV1Machine.lean`, and the frozen IR.
+New files remain untracked under the lane's no-`git add` instruction; the
+orchestrator must rerun repository checks after staging them.

@@ -2,9 +2,9 @@ import Validator.Lower.FragmentV1.RecipeSyntax
 import Validator.Lower.FragmentV1.ControlContext
 
 /-!
-[observed] Original BindingRel accepts a noncanonical private bool byte, while
-B2's readHome loads it without boolean normalization. Reachable canonical
-homes solve this, but that invariant is absent from arbitrary StateRel.
+[observed] B2 loads a private Boolean home without normalization. StateRel v2
+rejects the noncanonical full-slot binding; the raw recipe counterexample
+remains a regression explaining why this canonicality clause is required.
 -- @ref LLP 0002.003#32-the-fragment-a-designed-systems-sub-dialect — scalar home bits must match their runtime representation.
 -/
 namespace Validator.Lower.FragmentV1.HomeObstructions
@@ -23,24 +23,16 @@ def machine (a : EntryInput) : FragmentV1Machine.State :=
 
 def ir : Config := ⟨⟨fun _ => some (.bool true),1,fun _ => 2,fun _ => true,[]⟩,frame,[],[]⟩
 
-theorem original_binding (image : Image) (a : EntryInput) :
-    BindingRel image a ir (machine a) frame layout true := by
-  intro binding hb
-  have he : binding = ⟨⟨"b",.bool,"b"⟩,0,0⟩ := List.mem_singleton.mp hb
-  subst binding
-  refine ⟨home, by simp [layout], rfl, rfl, ?_, ?_⟩
-  · simp [home]
-  · intro value hv
-    have he : value = .bool true := (Option.some.inj hv).symm
-    subst value
-    refine ⟨rfl, ?_⟩
-    change SlotInitialized (machine a) (homeAddress a layout home) ∧
-      Ty.read .bool (raw a).mem (homeAddress a layout home) = .bool true
-    constructor
-    · intro j hj
-      change true = true
-      rfl
-    · rfl
+theorem rejects_noncanonical_binding (image : Image) (a : EntryInput) :
+    ¬ BindingRel image a ir (machine a) frame layout true := by
+  intro h
+  obtain ⟨h, hm, _, _, _, hv⟩ := h ⟨⟨"b",.bool,"b"⟩,0,0⟩ (by simp [frame])
+  have he : h = home := List.mem_singleton.mp hm
+  subst h
+  have bits := (hv (.bool true) rfl).2.2.2
+  simp only [home, Bool.false_eq_true, ite_false, Bool.and_false] at bits
+  have byte := congrArg (fun v : BitVec 64 => v.extractLsb' 0 8) bits
+  simp [machine, raw, Mem.readLE, valueBits] at byte
 
 def read : List Arm64.Instr := compactMemoryAt true .b 0 6 80
 
@@ -67,7 +59,7 @@ theorem actual_boolNot (a : EntryInput) : (Lower.execList boolNotCode (raw a)).x
 theorem source_boolNot : Showcase.FragmentV1.eval frame ir.state (.boolNot (.local "b")) =
     .ok (.bool false) := by rfl
 
-#print axioms original_binding
+#print axioms rejects_noncanonical_binding
 #print axioms actual_boolNot
 #print axioms source_boolNot
 end Validator.Lower.FragmentV1.HomeObstructions

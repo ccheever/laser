@@ -126,7 +126,7 @@ theorem completion_of_located (p : Program) (image : Image) (a : EntryInput)
     (by simpa only [hsnap] using h.artifactEntry.aligned)
     (by simpa only [hsnap] using hn) (by simpa only [hsnap] using h.extent) hl hs
   apply completion_of_path image a s is o hd.1 hs hd.2
-    (fun i hi => hp.2.2.2.2.2.2.2.2.2.2 i (located_member image is s hl i hi))
+    (fun i hi => hp.2.2.2.2.2.2.2.2.2.2.1 i (located_member image is s hl i hi))
     (compatibleRegions_of_stateRel p image a ir s h) hsnap he
     h.artifactEntry.returnAligned ?_ ho habi
   simpa only [hsnap, FragmentV1Machine.lift] using h.artifactEntry.returnOutside

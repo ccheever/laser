@@ -28,7 +28,8 @@ import Validator.Lower.FragmentV1.CertificateParts
 
 /-!
 [observed] Axiom reports for this lane's proved word-composition ingredients
-and interface obstructions. No CompileSimulation instance is claimed.
+and runtime regressions. Simulation/Assembly reports the separately listed
+split-lemma dependencies of the generic CompileSimulation assembly.
 -- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — report actual theorem dependencies, not an assumed compiler theorem.
 -/
 namespace Validator.Lower.FragmentV1
@@ -38,6 +39,7 @@ namespace Validator.Lower.FragmentV1
 #print axioms Word.dataSafe
 #print axioms Word.fetchedPCsValid
 #print axioms Word.spConstant
+#print axioms Word.reservedConstant
 #print axioms Word.execute_immutable
 #print axioms Word.externalReturn
 #print axioms Word.completion_of_path
@@ -79,12 +81,12 @@ namespace Validator.Lower.FragmentV1
 #print axioms MachineCompletion.prepend
 #print axioms refinesAt_of_raw_completion
 #print axioms raw_run_of_completion
-#print axioms ContinuationObstruction.no_simulation
+#print axioms completed_run_abi
 #print axioms Certificate.lexer_loop_preparations_supported
 #print axioms PrepExitObstruction.validated
 #print axioms PrepExitObstruction.returned_outer
 #print axioms PrepExitObstruction.emitted_inner_break
-#print axioms HomeObstructions.original_binding
+#print axioms HomeObstructions.rejects_noncanonical_binding
 #print axioms HomeObstructions.actual_boolNot
 #print axioms Recipe.spills_safe_of_stateRel
 #print axioms Recipe.spill_reload_values
@@ -118,8 +120,7 @@ namespace Validator.Lower.FragmentV1
 #print axioms Recipe.zeroHomes_initialized
 #print axioms Recipe.zeroHomes_read_frame
 #print axioms Recipe.EntryPreparation.prefix
-#print axioms ContinuationObstruction.no_simulation_of_skip_node
-#print axioms DescriptorObstruction.no_entry_relation
+#print axioms DescriptorObstruction.private_ignored
 #print axioms Certificate.resolve_of_parts
 #print axioms Certificate.resolveItems_append
 end Validator.Lower.FragmentV1

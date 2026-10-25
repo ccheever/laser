@@ -13,15 +13,27 @@ def CompatibleCheck (p : Program) (image : Image) : Prop :=
   image.codeBitmap.length = image.words.length ∧ image.entryOffset % 4 = 0 ∧
   image.codeBitmap[image.entryOffset/4]? = some true ∧
   image.poolOffsets.map (·.name) = p.constants.map (·.name) ∧
-  ∀ pool ∈ p.constants, ∃ off ∈ image.poolOffsets, off.name = pool.name ∧
-    off.bytes = pool.bytes.length ∧ off.offset + off.bytes ≤ 4*image.words.length ∧
-    pool.alignment > 0 ∧ off.offset % pool.alignment = 0 ∧
-    ∀ j : Fin pool.bytes.length,
-      (image.words[(off.offset+j.val)/4]?.getD 0).extractLsb'
-        (8*((off.offset+j.val)%4)) 8 = pool.bytes[j.val]!
+  ∀ pair ∈ image.poolOffsets.zip p.constants,
+    pair.1.name = pair.2.name ∧ pair.1.bytes = pair.2.bytes.length ∧
+    pair.1.offset + pair.1.bytes ≤ 4*image.words.length ∧
+    pair.2.alignment > 0 ∧ pair.1.offset % pair.2.alignment = 0 ∧
+    ∀ j : Fin pair.2.bytes.length,
+      (image.words[(pair.1.offset+j.val)/4]?.getD 0).extractLsb'
+        (8*((pair.1.offset+j.val)%4)) 8 = pair.2.bytes[j.val]!
 
 instance (p : Program) (image : Image) : Decidable (CompatibleCheck p image) :=
   inferInstanceAs (Decidable (_ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _))
+
+/-- Finite remaining fields of the shared placement laws. -/
+def PlacementLawsCheck (image : Image) : Prop :=
+  0 < image.codeWords ∧
+  (∀ off ∈ image.poolOffsets,
+    off.offset < 4*image.words.length ∧ off.offset+off.bytes ≤ 4*image.words.length) ∧
+  image.poolOffsets.Pairwise (fun a b =>
+    a.offset+a.bytes ≤ b.offset ∨ b.offset+b.bytes ≤ a.offset)
+
+instance (image : Image) : Decidable (PlacementLawsCheck image) :=
+  inferInstanceAs (Decidable (_ ∧ _ ∧ _))
 
 def PlacementCheck (p : Program) (image : Image) : Prop :=
   CompatibleCheck p image ∧ image.codeWords = image.intentions.length ∧
@@ -32,20 +44,26 @@ def PlacementCheck (p : Program) (image : Image) : Prop :=
     node.code.startByte + 4*node.code.wordLength ≤ 4*image.codeWords) ∧
   (∀ site ∈ image.calls, site.returnByte % 4 = 0 ∧ site.returnByte < 4*image.codeWords) ∧
   (∀ pool ∈ image.poolOffsets, 4*image.codeWords ≤ pool.offset) ∧
-  (∀ instruction ∈ image.intentions, reserved instruction = true)
+  (∀ instruction ∈ image.intentions, reserved instruction = true) ∧ PlacementLawsCheck image
 
 instance (p : Program) (image : Image) : Decidable (PlacementCheck p image) :=
-  inferInstanceAs (Decidable (_ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _))
+  inferInstanceAs (Decidable (_ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _))
 
 theorem placementCheck_sound (p : Program) (image : Image) (h : PlacementCheck p image) :
     ImagePlacement p image := by
-  rcases h with ⟨hc, hi, hw, hf, ha, hb, hd, hn, hs, hp, hr⟩
-  refine ⟨?_, hi, hw, hf, ha, ?_, ?_, hn, hs, hp, ?_⟩
+  rcases h with ⟨hc, hi, hw, hf, ha, hb, hd, hn, hs, hp, hr, laws⟩
+  have shared : FragmentV1Machine.PlacementLaws image.toArtifact image.codeWords := {
+    codeNonempty := laws.1
+    codeBound := hw
+    bitmap := fun j hj => hb ⟨j,hj⟩
+    pools := fun off hm => ⟨hp off hm, laws.2.1 off hm⟩
+    disjoint := laws.2.2 }
+  refine ⟨?_, hi, hw, hf, ha, ?_, ?_, hn, hs, hp, ?_, shared⟩
   · rcases hc with ⟨h1, h2, h3, h4, h5, h6, pools⟩
-    refine ⟨h1, h2, h3, h4, h5, h6, ?_⟩
-    intro pool member
-    obtain ⟨off, hm, hname, hbytes, hext, halign, hoff, hdata⟩ := pools pool member
-    exact ⟨off, hm, hname, hbytes, hext, halign, hoff, fun j hj => hdata ⟨j, hj⟩⟩
+    refine ⟨h1, h2, h3, h4, h5, h6, ?_, image.codeWords, shared⟩
+    intro pair member
+    obtain ⟨hname, hbytes, hext, halign, hoff, hdata⟩ := pools pair member
+    exact ⟨hname, hbytes, hext, halign, hoff, fun j hj => hdata ⟨j, hj⟩⟩
   · intro j hj; exact hb ⟨j, hj⟩
   · intro j hj; exact hd ⟨j, hj⟩
   · intro instruction member; exact reserved_sound instruction (hr instruction member)

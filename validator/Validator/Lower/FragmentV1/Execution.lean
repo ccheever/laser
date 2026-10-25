@@ -183,6 +183,32 @@ theorem spConstant (is : List Arm64.Instr) (s : FragmentV1Machine.State)
       exact (ih (exec i s) hd.2 (fun j hj => hr j (by simp [hj])) k (by simpa using hk) ht').trans
         (hr i (by simp) s.machine).1
 
+/-- The completed-run ABI monitors reserved registers at every prefix. -/
+theorem reservedConstant (is : List Arm64.Instr) (s : FragmentV1Machine.State)
+    (hd : Decodes is s) (hr : ∀ i ∈ is, ReservedInstruction i) :
+    ReservedConstant is.length s := by
+  intro k hk t ht
+  induction is generalizing s k with
+  | nil =>
+    have : k = 0 := by simpa using hk
+    subst k
+    have he := (Option.some.inj ht).symm
+    exact ⟨congrArg (fun s => s.x 18) he, congrArg (fun s => s.x 29) he,
+      fun r _ _ => congrArg (fun s => s.v r) he⟩
+  | cons i is ih =>
+    cases k with
+    | zero =>
+      have he := (Option.some.inj ht).symm
+      exact ⟨congrArg (fun s => s.x 18) he, congrArg (fun s => s.x 29) he,
+        fun r _ _ => congrArg (fun s => s.v r) he⟩
+    | succ k =>
+      have ht' : Arm64.run k (exec i s).machine = some t := by
+        simpa [Arm64.run, Arm64.step, hd.1, exec] using ht
+      have tail := ih (exec i s) hd.2 (fun j hj => hr j (by simp [hj])) k (by simpa using hk) ht'
+      have first := hr i (by simp) s.machine
+      exact ⟨tail.1.trans first.2.2.1, tail.2.1.trans first.2.2.2.1,
+        fun r hl hu => (tail.2.2 r hl hu).trans (first.2.2.2.2 r hl hu)⟩
+
 set_option maxRecDepth 2048 in
 /-- Placement plus the image's decoder theorem supplies an actual next step. -/
 theorem placed_step (image : Image) (p : Program) (a : EntryInput)

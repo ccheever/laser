@@ -127,7 +127,7 @@ theorem spills_safe_of_stateRel (p : Program) (image : Image) (a : EntryInput)
   apply saveSlots_safe p a _ s hr.frameBase ?_ hr.artifactEntry.frameNoWrap
     (spillSlots_bound p image.allocation ha layout hl)
   rw [hr.snapshot.2]
-  simp [frameRegion, entryRegions]
+  simp [frameRegion, privateFrameRegion, entryRegions]
 
 /-- A callee may change arbitrary scratch registers. Only x6 and its caller's
 saved slot contents are needed to recover every allocated register. -/

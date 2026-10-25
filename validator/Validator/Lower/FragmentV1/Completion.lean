@@ -58,7 +58,7 @@ theorem completion_of_path (image : Image) (a : EntryInput) (s : FragmentV1Machi
   refine ⟨is.length, execute is s, run_of_decodes is s hd, ?_, hobs,
     dataSafe is s ha hd hs, fetchedPCsValid image.toArtifact is s hd hc,
     externalReturn image.toArtifact is s hd hc he halign hout, spConstant is s hd hr,
-    habi.2.1, execute_immutable is s hregions hs, habi⟩
+    habi.2.1, execute_immutable is s hregions hs, habi, reservedConstant is s hd hr⟩
   exact he.trans (congrArg (fun entry => entry.machine.x 30) (execute_entry is s)).symm
 
 /-- A projection needs no assumption about ghosts once an encoded path exists. -/
