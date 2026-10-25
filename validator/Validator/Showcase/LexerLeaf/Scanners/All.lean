@@ -17,6 +17,7 @@ import Validator.Showcase.LexerLeaf.Scanners.IdentPrep
 import Validator.Showcase.LexerLeaf.Scanners.IdentReady
 import Validator.Showcase.LexerLeaf.Scanners.NumberBounds
 import Validator.Showcase.LexerLeaf.Scanners.NumberGuards
+import Validator.Showcase.LexerLeaf.Scanners.NumberOverflows
 import Validator.Showcase.LexerLeaf.Scanners.NumberSyntax
 import Validator.Showcase.LexerLeaf.Scanners.ReadCall
 import Validator.Showcase.LexerLeaf.Scanners.ReadExec
@@ -83,10 +84,11 @@ import Validator.Showcase.LexerLeaf.Scanners.VendorParts
 import Validator.Showcase.LexerLeaf.Scanners.WriteCall
 
 /-!
-[observed] Three exact scanner summaries are proved; number_overflows remains open.
+[observed] All four exact scanner summaries are proved.
 -- @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — lane C2 proof entry point and axiom audit.
 -/
 #print axioms Validator.Showcase.FragmentV1.Lexer.Scanners.ident_end
 #print axioms Validator.Showcase.FragmentV1.Lexer.Scanners.vendor_end
 #print axioms Validator.Showcase.FragmentV1.Lexer.Scanners.template_end
+#print axioms Validator.Showcase.FragmentV1.Lexer.Scanners.number_overflows
 #print axioms Validator.Showcase.FragmentV1.Lexer.Scanners.call_threshold_digit

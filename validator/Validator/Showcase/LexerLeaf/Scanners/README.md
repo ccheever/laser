@@ -9,20 +9,22 @@ sets of the completed summaries. The namespace is
 | `ident_end_contract a` | `ident_end a` (`IdentEnd.lean`) | Proved |
 | `vendor_end_contract a` | `vendor_end a` (`VendorEnd.lean`) | Proved |
 | `template_end_contract a` | `template_end a` (`TemplateEnd.lean`) | Proved |
-| `number_overflows_contract a` | — | Open |
+| `number_overflows_contract a` | `number_overflows a` (`NumberOverflows.lean`) | Proved |
 
-[observed] The first three theorem statements use the unchanged contracts from
+[observed] All four theorem statements use the unchanged contracts from
 `../Contracts.lean`. Each prints exactly `propext`, `Classical.choice`, and
 `Quot.sound`. No completed theorem opens a callee body: `at`, `frame`, and
 `threshold_digit` use C1's `Simple` summaries through `Hoare.call_summary_rule`;
 `vendor_end` consumes the proved `ident_end` summary through the same rule.
 
-[inferred] Start a continuation of the numeric proof at `ThresholdReadExec.lean`, `ThresholdInvoke.lean`,
-`NumberBounds.lean`, `NumberGuards.lean`, and `NumberSyntax.lean`. Those provide
-checked threshold calls, decimal marker/exponent positions, mathematical counter
-bounds, and signed `.safe` arithmetic certificates. The mantissa, exponent, and
-padding loops, their annotation/rank checks, and the universal numeric summary
-still require proofs. None of these supporting files asserts that summary.
+[observed] `NumberMantissaLoop`, `NumberExponentLoop`, and `NumberPaddingLoop`
+prove `MantissaInv`, `ExponentInv`, and `PaddingInv` through actual checked
+execution. `NumberPost` proves the final counter bounds, including unassigned
+exponent/order on the early-zero path. `NumberOverflows` composes initialization,
+all three loops, signed exponent/order calculation, and every return branch.
+`ThresholdReadExec` and `ThresholdInvoke` consume the frozen threshold summary;
+`NumberBounds`, `NumberGuards`, and `NumberSyntax` discharge arithmetic and
+grammar-derived guard obligations. No execution-success premise is added.
 
 [observed] Build from `validator/`:
 
