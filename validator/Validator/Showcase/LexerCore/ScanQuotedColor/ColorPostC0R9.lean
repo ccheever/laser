@@ -1,0 +1,565 @@
+import Validator.Showcase.LexerCore.ScanQuotedColor.ColorPostCode
+import Validator.Showcase.LexerCore.ScanQuotedColor.ColorCode
+
+/-!
+[inferred] Bounded count and byte acceptance path, using the two allowed lookahead sites.
+-- @ref LLP 0002.003#32-the-fragment-a-designed-systems-sub-dialect — color acceptance continuation.
+-/
+namespace Validator.Showcase.FragmentV1.Lexer.ScanSplit.Quoted
+open Hoare.CoreRules Scan
+set_option maxRecDepth 16384
+set_option maxHeartbeats 4000000
+set_option backward.isDefEq.respectTransparency false
+set_option linter.unusedSimpArgs false
+
+def envPostC0R9 (a : EntryInput) (snapshot : Mem) (begin next finish count : Nat) : Symbolic.Env :=
+ [("$shortCircuitResult360",.bool false),
+  ("$shortCircuitLeft359",.bool false),
+  ("$shortCircuitResult327",.bool false),
+  ("$shortCircuitResult356",.bool true),
+  ("$shortCircuitLeft355",.bool true),
+  ("$shortCircuitResult347",.bool true),
+  ("$shortCircuitLeft346",.bool true),
+  ("$shortCircuitResult339",.bool true),
+  ("$shortCircuitResult343",.bool true),
+  ("$rhs345",u8 (122)),
+  ("$lhs344",u8 ((byteAt a snapshot next))),
+  ("$shortCircuitResult343",.bool true),
+  ("$shortCircuitLeft342",.bool true),
+  ("$rhs341",u8 (97)),
+  ("$lhs340",u8 ((byteAt a snapshot next))),
+  ("$shortCircuitResult339",.bool false),
+  ("$shortCircuitLeft338",.bool false),
+  ("$shortCircuitResult335",.bool false),
+  ("$rhs337",u8 (90)),
+  ("$lhs336",u8 ((byteAt a snapshot next))),
+  ("$shortCircuitResult335",.bool true),
+  ("$shortCircuitLeft334",.bool true),
+  ("$rhs333",u8 (65)),
+  ("$lhs332",u8 ((byteAt a snapshot next))),
+  ("$eagerPredicateArgument331",u8 ((byteAt a snapshot next))),
+  ("$eagerPredicateArgument330",u8 ((byteAt a snapshot next))),
+  ("$callResult329",u8 ((byteAt a snapshot next))),
+  ("$callArgument328",u64 (next)),
+  ("$shortCircuitResult327",.bool true),
+  ("$shortCircuitLeft326",.bool true),
+  ("$shortCircuitResult323",.bool true),
+  ("$shortCircuitLeft322",.bool true),
+  ("$shortCircuitResult319",.bool true),
+  ("$shortCircuitLeft318",.bool true),
+  ("$shortCircuitResult315",.bool true),
+  ("$shortCircuitLeft314",.bool true),
+  ("$equalityRight313",u64 (3)),
+  ("$equalityLeft312",u64 (count)),
+  ("count@3768",u64 (count)),
+  ("$initializer311",u64 (count)),
+  ("$rhs310",u64 (1)),
+  ("$lhs309",u64 ((next-begin))),
+  ("$lhs307",u64 (next)),
+  ("$rhs308",u64 (begin)),
+  ("i@1393",u64 (next)),
+  ("end@1289",u64 (finish))]
+
+theorem color_post_C0R9 (a : EntryInput) (snapshot : Mem) (begin next finish count : Nat)
+    (relation : next = begin+count+1) (bound : next ≤ finish) (limit : finish ≤ a.n)
+    (maxInput : a.n ≤ 16777214) (byteBound : byteAt a snapshot next < 256)
+    (countCase : count = 3) (byteRange : 97 ≤ byteAt a snapshot next ∧ byteAt a snapshot next ≤ 122) :
+    Symbolic.execControl (colorAtAtom a snapshot) LaserFragment.fn_934.locals routeKeep Symbolic.noLengths
+      (colorPostInput begin next finish) colorPost = .ok (envPostC0R9 a snapshot begin next finish count,.returned [u32 7]) := by
+  rw [color_post_code]
+  apply Symbolic.cert_seq
+  ·
+    apply Symbolic.cert_seq
+    ·
+      apply Symbolic.cert_seq
+      ·
+        apply Symbolic.cert_assign (value := u64 ((next-begin)))
+        ·
+          apply binary_expr (by rfl) (by rfl)
+          simpa only [show next-begin = (next-begin) from by omega] using sub_eval next begin (by omega) (by omega)
+        · exact post_decl_0
+        · decide
+        · rfl
+      ·
+        apply Symbolic.cert_assign (value := u64 (1))
+        ·
+          rfl
+        · exact post_decl_1
+        · decide
+        · rfl
+    ·
+      apply Symbolic.cert_seq
+      ·
+        apply Symbolic.cert_guard
+        exact safe_expr (by rfl) (by rfl) (safe_size_sub (next-begin) 1 (by omega) (by omega))
+      ·
+        apply Symbolic.cert_assign (value := u64 (count))
+        ·
+          apply binary_expr (by rfl) (by rfl)
+          simpa only [show (next-begin)-1 = count from by omega] using sub_eval (next-begin) 1 (by omega) (by omega)
+        · exact post_decl_2
+        · decide
+        · rfl
+  ·
+    apply control_seq_exit
+    ·
+      apply Symbolic.cert_seq
+      ·
+        apply Symbolic.cert_assign (value := u64 (count))
+        ·
+          rfl
+        · exact post_decl_3
+        · decide
+        · rfl
+      ·
+        apply control_ite (b := true)
+        ·
+          apply Symbolic.cert_seq
+          ·
+            apply Symbolic.cert_seq
+            ·
+              apply Symbolic.cert_seq
+              ·
+                apply Symbolic.cert_seq
+                ·
+                  apply Symbolic.cert_assign (value := u64 (count))
+                  ·
+                    rfl
+                  · exact post_decl_4
+                  · decide
+                  · rfl
+                ·
+                  apply Symbolic.cert_assign (value := u64 (3))
+                  ·
+                    rfl
+                  · exact post_decl_5
+                  · decide
+                  · rfl
+              ·
+                apply Symbolic.cert_seq
+                ·
+                  apply Symbolic.cert_assign (value := .bool true)
+                  ·
+                    apply and_expr (a := true) (b := true)
+                    ·
+                      rfl
+                    ·
+                      apply binary_expr (by rfl) (by rfl)
+                      simpa only [show count = 3 from by omega,decide_true] using size_eq count 3 (by omega) (by omega)
+                  · exact post_decl_6
+                  · decide
+                  · rfl
+                ·
+                  apply Symbolic.cert_assign (value := .bool true)
+                  ·
+                    rfl
+                  · exact post_decl_7
+                  · decide
+                  · rfl
+            ·
+              apply Symbolic.cert_seq
+              ·
+                apply Symbolic.cert_seq
+                ·
+                  apply control_ite (b := true)
+                  ·
+                    rfl
+                  ·
+                    rfl
+                  ·
+                    rfl
+                ·
+                  apply Symbolic.cert_assign (value := .bool true)
+                  ·
+                    rfl
+                  · exact post_decl_10
+                  · decide
+                  · rfl
+              ·
+                apply Symbolic.cert_seq
+                ·
+                  apply Symbolic.cert_assign (value := .bool true)
+                  ·
+                    rfl
+                  · exact post_decl_11
+                  · decide
+                  · rfl
+                ·
+                  apply control_ite (b := true)
+                  ·
+                    rfl
+                  ·
+                    rfl
+                  ·
+                    rfl
+          ·
+            apply Symbolic.cert_seq
+            ·
+              apply Symbolic.cert_seq
+              ·
+                apply Symbolic.cert_seq
+                ·
+                  apply Symbolic.cert_assign (value := .bool true)
+                  ·
+                    rfl
+                  · exact post_decl_14
+                  · decide
+                  · rfl
+                ·
+                  apply Symbolic.cert_assign (value := .bool true)
+                  ·
+                    rfl
+                  · exact post_decl_15
+                  · decide
+                  · rfl
+              ·
+                apply Symbolic.cert_seq
+                ·
+                  apply control_ite (b := true)
+                  ·
+                    rfl
+                  ·
+                    rfl
+                  ·
+                    rfl
+                ·
+                  apply Symbolic.cert_assign (value := .bool true)
+                  ·
+                    rfl
+                  · exact post_decl_18
+                  · decide
+                  · rfl
+            ·
+              apply Symbolic.cert_seq
+              ·
+                apply Symbolic.cert_seq
+                ·
+                  apply Symbolic.cert_assign (value := .bool true)
+                  ·
+                    rfl
+                  · exact post_decl_19
+                  · decide
+                  · rfl
+                ·
+                  apply control_ite (b := true)
+                  ·
+                    rfl
+                  ·
+                    rfl
+                  ·
+                    apply Symbolic.cert_seq
+                    ·
+                      apply Symbolic.cert_seq
+                      ·
+                        apply Symbolic.cert_seq
+                        ·
+                          apply Symbolic.cert_seq
+                          ·
+                            apply Symbolic.cert_assign (value := u64 (next))
+                            ·
+                              rfl
+                            · exact post_decl_20
+                            · decide
+                            · rfl
+                          ·
+                            exact color_word_call (by rfl) (by omega) (by omega)
+                        ·
+                          apply Symbolic.cert_seq
+                          ·
+                            apply Symbolic.cert_assign (value := u8 ((byteAt a snapshot next)))
+                            ·
+                              rfl
+                            · exact post_decl_21
+                            · decide
+                            · rfl
+                          ·
+                            apply Symbolic.cert_seq
+                            ·
+                              rfl
+                            ·
+                              apply Symbolic.cert_assign (value := u8 ((byteAt a snapshot next)))
+                              ·
+                                rfl
+                              · exact post_decl_22
+                              · decide
+                              · rfl
+                      ·
+                        apply Symbolic.cert_seq
+                        ·
+                          apply Symbolic.cert_seq
+                          ·
+                            rfl
+                          ·
+                            apply Symbolic.cert_assign (value := u8 ((byteAt a snapshot next)))
+                            ·
+                              rfl
+                            · exact post_decl_23
+                            · decide
+                            · rfl
+                        ·
+                          apply Symbolic.cert_seq
+                          ·
+                            apply Symbolic.cert_assign (value := u8 (65))
+                            ·
+                              rfl
+                            · exact post_decl_24
+                            · decide
+                            · rfl
+                          ·
+                            apply Symbolic.cert_seq
+                            ·
+                              apply Symbolic.cert_assign (value := .bool true)
+                              ·
+                                apply binary_expr (by rfl) (by rfl)
+                                simp only [unsigned_ge .w8,u8,Width.bits,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (show (byteAt a snapshot next) < 256 from by omega),Nat.mod_eq_of_lt (show 65 < 256 from by omega)]
+                                simp only [show ((byteAt a snapshot next) ≥ 65) from by omega,decide_true]
+                              · exact post_decl_25
+                              · decide
+                              · rfl
+                            ·
+                              apply Symbolic.cert_assign (value := .bool true)
+                              ·
+                                rfl
+                              · exact post_decl_26
+                              · decide
+                              · rfl
+                    ·
+                      apply Symbolic.cert_seq
+                      ·
+                        apply Symbolic.cert_seq
+                        ·
+                          apply Symbolic.cert_seq
+                          ·
+                            apply control_ite (b := true)
+                            ·
+                              rfl
+                            ·
+                              rfl
+                            ·
+                              apply Symbolic.cert_seq
+                              ·
+                                apply Symbolic.cert_assign (value := u8 ((byteAt a snapshot next)))
+                                ·
+                                  rfl
+                                · exact post_decl_27
+                                · decide
+                                · rfl
+                              ·
+                                apply Symbolic.cert_seq
+                                ·
+                                  apply Symbolic.cert_assign (value := u8 (90))
+                                  ·
+                                    rfl
+                                  · exact post_decl_28
+                                  · decide
+                                  · rfl
+                                ·
+                                  apply Symbolic.cert_assign (value := .bool false)
+                                  ·
+                                    apply binary_expr (by rfl) (by rfl)
+                                    simp only [unsigned_le .w8,u8,Width.bits,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (show (byteAt a snapshot next) < 256 from by omega),Nat.mod_eq_of_lt (show 90 < 256 from by omega)]
+                                    simp only [show ¬((byteAt a snapshot next) ≤ 90) from by omega,decide_false]
+                                  · exact post_decl_26
+                                  · decide
+                                  · rfl
+                          ·
+                            apply Symbolic.cert_assign (value := .bool false)
+                            ·
+                              rfl
+                            · exact post_decl_29
+                            · decide
+                            · rfl
+                        ·
+                          apply Symbolic.cert_seq
+                          ·
+                            apply Symbolic.cert_assign (value := .bool false)
+                            ·
+                              rfl
+                            · exact post_decl_30
+                            · decide
+                            · rfl
+                          ·
+                            apply Symbolic.cert_seq
+                            ·
+                              apply control_ite (b := false)
+                              ·
+                                rfl
+                              ·
+                                rfl
+                              ·
+                                apply Symbolic.cert_seq
+                                ·
+                                  apply Symbolic.cert_seq
+                                  ·
+                                    apply Symbolic.cert_assign (value := u8 ((byteAt a snapshot next)))
+                                    ·
+                                      rfl
+                                    · exact post_decl_31
+                                    · decide
+                                    · rfl
+                                  ·
+                                    apply Symbolic.cert_seq
+                                    ·
+                                      apply Symbolic.cert_assign (value := u8 (97))
+                                      ·
+                                        rfl
+                                      · exact post_decl_32
+                                      · decide
+                                      · rfl
+                                    ·
+                                      apply Symbolic.cert_assign (value := .bool true)
+                                      ·
+                                        apply binary_expr (by rfl) (by rfl)
+                                        simp only [unsigned_ge .w8,u8,Width.bits,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (show (byteAt a snapshot next) < 256 from by omega),Nat.mod_eq_of_lt (show 97 < 256 from by omega)]
+                                        simp only [show ((byteAt a snapshot next) ≥ 97) from by omega,decide_true]
+                                      · exact post_decl_33
+                                      · decide
+                                      · rfl
+                                ·
+                                  apply Symbolic.cert_seq
+                                  ·
+                                    apply Symbolic.cert_assign (value := .bool true)
+                                    ·
+                                      rfl
+                                    · exact post_decl_34
+                                    · decide
+                                    · rfl
+                                  ·
+                                    apply Symbolic.cert_seq
+                                    ·
+                                      apply control_ite (b := true)
+                                      ·
+                                        rfl
+                                      ·
+                                        rfl
+                                      ·
+                                        apply Symbolic.cert_seq
+                                        ·
+                                          apply Symbolic.cert_assign (value := u8 ((byteAt a snapshot next)))
+                                          ·
+                                            rfl
+                                          · exact post_decl_35
+                                          · decide
+                                          · rfl
+                                        ·
+                                          apply Symbolic.cert_seq
+                                          ·
+                                            apply Symbolic.cert_assign (value := u8 (122))
+                                            ·
+                                              rfl
+                                            · exact post_decl_36
+                                            · decide
+                                            · rfl
+                                          ·
+                                            apply Symbolic.cert_assign (value := .bool true)
+                                            ·
+                                              apply binary_expr (by rfl) (by rfl)
+                                              simp only [unsigned_le .w8,u8,Width.bits,BitVec.toNat_ofNat,Nat.mod_eq_of_lt (show (byteAt a snapshot next) < 256 from by omega),Nat.mod_eq_of_lt (show 122 < 256 from by omega)]
+                                              simp only [show ((byteAt a snapshot next) ≤ 122) from by omega,decide_true]
+                                            · exact post_decl_34
+                                            · decide
+                                            · rfl
+                                    ·
+                                      apply Symbolic.cert_assign (value := .bool true)
+                                      ·
+                                        rfl
+                                      · exact post_decl_30
+                                      · decide
+                                      · rfl
+                            ·
+                              apply Symbolic.cert_assign (value := .bool true)
+                              ·
+                                rfl
+                              · exact post_decl_37
+                              · decide
+                              · rfl
+                      ·
+                        apply Symbolic.cert_seq
+                        ·
+                          apply Symbolic.cert_seq
+                          ·
+                            apply Symbolic.cert_assign (value := .bool true)
+                            ·
+                              rfl
+                            · exact post_decl_38
+                            · decide
+                            · rfl
+                          ·
+                            apply Symbolic.cert_seq
+                            ·
+                              apply control_ite (b := true)
+                              ·
+                                rfl
+                              ·
+                                rfl
+                              ·
+                                rfl
+                            ·
+                              apply Symbolic.cert_assign (value := .bool true)
+                              ·
+                                rfl
+                              · exact post_decl_46
+                              · decide
+                              · rfl
+                        ·
+                          apply Symbolic.cert_seq
+                          ·
+                            apply Symbolic.cert_assign (value := .bool true)
+                            ·
+                              rfl
+                            · exact post_decl_47
+                            · decide
+                            · rfl
+                          ·
+                            apply Symbolic.cert_seq
+                            ·
+                              apply control_ite (b := true)
+                              ·
+                                rfl
+                              ·
+                                rfl
+                              ·
+                                rfl
+                            ·
+                              apply Symbolic.cert_assign (value := .bool false)
+                              ·
+                                apply not_expr (a := true)
+                                rfl
+                              · exact post_decl_19
+                              · decide
+                              · rfl
+              ·
+                apply Symbolic.cert_seq
+                ·
+                  apply Symbolic.cert_assign (value := .bool false)
+                  ·
+                    rfl
+                  · exact post_decl_50
+                  · decide
+                  · rfl
+                ·
+                  apply Symbolic.cert_seq
+                  ·
+                    apply Symbolic.cert_assign (value := .bool false)
+                    ·
+                      rfl
+                    · exact post_decl_51
+                    · decide
+                    · rfl
+                  ·
+                    apply control_ite (b := false)
+                    ·
+                      rfl
+                    ·
+                      rfl
+                    ·
+                      rfl
+        ·
+          apply not_expr (a := false)
+          rfl
+        ·
+          rfl
+    · intro impossible; cases impossible
+
+#print axioms color_post_C0R9
+end Validator.Showcase.FragmentV1.Lexer.ScanSplit.Quoted
