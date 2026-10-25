@@ -1,6 +1,6 @@
 import Validator.Lower.FragmentV1Alloc.Symbolic
 import Validator.Lower.FragmentV1Encode.Layout
-import Std.Data.TreeMap.Basic
+import Std.Data.TreeMap.Raw.Basic
 
 /-!
 [inferred] Resolve symbolic labels with a balanced map before invoking B1's
@@ -10,7 +10,7 @@ layout. Its instruction encoder, pool placement and image checker stay in use.
 namespace Validator.Lower.FragmentV1Alloc
 open Showcase.FragmentV1 Lower.FragmentV1
 
-abbrev Labels := Std.TreeMap String Nat Ord.compare
+abbrev Labels := Std.TreeMap.Raw String Nat Ord.compare
 
 def labelOffset (labels : Labels) (name : Encode.Label) : LowerM Nat :=
   requireSome (labels.get? name) ("missing label: " ++ name)
@@ -50,5 +50,45 @@ def resolveItems (code all : Labels) : List Encode.Item → Nat → LowerM (List
     match ← resolveItem code all pc item with
     | none => resolveItems code all rest pc
     | some instruction => return instruction :: (← resolveItems code all rest (pc+4))
+
+theorem gatherLabels_append (head tail : List Encode.Item) (pc : Nat) (labels : Labels) :
+    gatherLabels (head ++ tail) pc labels = (do
+      let (next, finish) ← gatherLabels head pc labels
+      gatherLabels tail finish next) := by
+  induction head generalizing pc labels with
+  | nil => rfl
+  | cons item head ih =>
+    cases item <;> simp only [List.cons_append, gatherLabels]
+    all_goals split <;> simp_all [bind, Except.bind]
+
+def itemBytes : List Encode.Item → Nat
+  | [] => 0
+  | .label _ :: rest => itemBytes rest
+  | _ :: rest => 4 + itemBytes rest
+
+theorem resolveItems_append (code all : Labels) (head tail : List Encode.Item) (pc : Nat) :
+    resolveItems code all (head ++ tail) pc = (do
+      let a ← resolveItems code all head pc
+      let b ← resolveItems code all tail (pc + itemBytes head)
+      return a ++ b) := by
+  induction head generalizing pc with
+  | nil => cases h : resolveItems code all tail pc <;> simp [resolveItems, itemBytes, h, bind, Except.bind, pure, Except.pure]
+  | cons item head ih =>
+    cases item with
+    | label name => simpa [resolveItems, resolveItem, itemBytes, bind, Except.bind, pure, Except.pure] using ih pc
+    | instruction instruction =>
+      cases hh : resolveItems code all head (pc+4) <;>
+        cases ht : resolveItems code all tail (pc+4+itemBytes head) <;>
+        simp_all [resolveItems, resolveItem, itemBytes, ih, hh, ht, Nat.add_assoc, Nat.add_comm 4, bind, Except.bind, pure, Except.pure]
+    | branch link target | branchCond cond target | compareBranch width nz reg target =>
+      cases hr : relativeLabel code pc target <;>
+        cases hh : resolveItems code all head (pc+4) <;>
+        cases ht : resolveItems code all tail (pc+4+itemBytes head) <;>
+        simp_all [resolveItems, resolveItem, itemBytes, ih, hr, hh, ht, Nat.add_assoc, Nat.add_comm 4, bind, Except.bind, pure, Except.pure]
+    | adr reg target =>
+      cases hr : relativeLabel all pc target <;>
+        cases hh : resolveItems code all head (pc+4) <;>
+        cases ht : resolveItems code all tail (pc+4+itemBytes head) <;>
+        simp_all [resolveItems, resolveItem, itemBytes, ih, hr, hh, ht, Nat.add_assoc, Nat.add_comm 4, bind, Except.bind, pure, Except.pure]
 
 end Validator.Lower.FragmentV1Alloc

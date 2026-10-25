@@ -1,9 +1,8 @@
-import Validator.Lower.FragmentV1Alloc.Lowered
-import Validator.Lower.FragmentV1Alloc.Compiler
+import Validator.Lower.FragmentV1Alloc.Resolution
 
 /-!
 [inferred] Quote candidate image data. Encoding blocks are checked separately;
-the full resolution/layout equality remains open (REPORT.md). Native evaluation
+per-function resolution is kernel checked separately. Native evaluation
 constructs data and never supplies a proof.
 -- @ref LLP 0002.003#34-producers — literal image data is bound by kernel evaluation.
 -/
@@ -14,11 +13,7 @@ deriving instance ToExpr for CodeBoundary
 deriving instance ToExpr for FragmentV1Machine.PoolOffset
 deriving instance ToExpr for FragmentV1Machine.Artifact
 
-def resolvedValue : Except CompileError Resolved → Resolved
-  | .ok value => value
-  | .error _ => ⟨[], [], []⟩
-
-def lexerResolutionData : Resolved := resolvedValue (resolveSymbolic lexerS3 lexerSymbolic)
+def lexerResolutionData : Resolved := lexerResolvedData
 
 syntax (name := imageSnapshot) "lexer_image%" : term
 

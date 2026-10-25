@@ -15,4 +15,12 @@ theorem lexerImage_frameBytes : lexerImage.frameBytes = 25904 := rfl
 theorem lexerImage_frameAlign : lexerImage.frameAlign = 16 := rfl
 theorem lexerImage_codeWords : lexerImage.codeWords = 17707 := rfl
 
+theorem lexerResolved_eq : lexerResolved = lexerResolvedData := by snapshot_rfl
+
+theorem lexer_resolved_image : resolveSymbolic lexerS3 lexerSymbolic = .ok lexerResolved := by
+  rewrite [lexerResolved_eq]
+  exact lexer_resolved
+
+theorem lexerImage_intentions_length : lexerImage.intentions.length = 17707 := by snapshot_rfl
+
 end Validator.Lower.FragmentV1Alloc
