@@ -35,16 +35,20 @@ fn main() {
         !force_standin || image.is_none(),
         "ARM_D_STANDIN conflicts with explicit exports"
     );
-    let real = here.join("image/lexer-image.json");
     let (image, words, standin) = if let (Some(image), Some(words)) = (image, words) {
         (PathBuf::from(image), PathBuf::from(words), false)
-    } else if !force_standin && real.exists() {
-        (real, here.join("image/lexer-image.words"), false)
-    } else {
+    } else if force_standin {
         (
             here.join("image/standin/lexer-image.json"),
             here.join("image/standin/lexer-image.words"),
             true,
+        )
+    } else {
+        // @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — a missing real export must fail, not select fixture words
+        (
+            here.join("image/lexer-image.json"),
+            here.join("image/lexer-image.words"),
+            false,
         )
     };
     let image = image.canonicalize().expect("image manifest");
@@ -54,9 +58,10 @@ fn main() {
     let text = fs::read_to_string(&image).expect("read manifest");
     let manifest = manifest::Manifest::parse(&text).expect("valid image manifest");
     let literal = fs::read_to_string(&words).expect("read literal words");
-    manifest
+    let extent = manifest
         .check_literal(&literal)
-        .expect("manifest equals independent literal export");
+        .expect("manifest equals independent literal export")
+        .len();
     let standin = standin || manifest.frozen_program_hash.starts_with("STANDIN");
     if standin {
         println!("cargo:warning=arm-d uses STANDIN ONLY, NOT THE LEXER (no theorem)");
@@ -75,7 +80,7 @@ pub const MANIFEST_TEXT: &str = include_str!({image:?});
 pub const LITERAL_TEXT: &str = include_str!({words:?});
 pub const IS_STANDIN: bool = {standin};
 extern "C" {{
-    #[link_name = "{symbol}"] pub static IMAGE_START: u8;
+    #[link_name = "{symbol}"] pub static IMAGE_START: [u8; {extent}];
     #[link_name = "{symbol}_end"] pub static IMAGE_END: u8;
 }}
 "#,

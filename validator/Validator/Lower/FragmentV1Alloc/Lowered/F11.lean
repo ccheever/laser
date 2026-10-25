@@ -1,0 +1,17 @@
+import Validator.Lower.FragmentV1Alloc.Snapshots
+import Validator.Lower.FragmentV1Alloc.Lowered.F10
+
+-- @ref LLP 0002.003#34-producers — independently kernel-check this function's emitted data.
+namespace Validator.Lower.FragmentV1Alloc
+open Showcase.FragmentV1 Lower.FragmentV1
+set_option maxRecDepth 100000
+set_option maxHeartbeats 0
+
+def lexerLowered11 : BuildState := lowered% LaserFragment.fn_937 from lexerLowered10.fresh
+
+theorem lexerLowered11_eq :
+    lowerFunctionState lexerS3 lexerAllocation LaserFragment.fn_937 lexerLowered10.fresh = .ok lexerLowered11 := by
+  snapshot_rfl
+
+#print axioms lexerLowered11_eq
+end Validator.Lower.FragmentV1Alloc

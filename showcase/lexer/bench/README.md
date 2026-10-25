@@ -85,12 +85,15 @@ node showcase/lexer/bench/compare-ladder.mjs /path/arm-a /path/ladder-rust
 ```
 
 [observed] `same-spans.mjs` defaults to `raw/dev` beside the script; `--corpus
-RAW_DIR` selects a copied corpus. Only `--split heldout` visits held-out
-files. It compares each arm's stdout byte for byte and reports every differing
-file and every failed arm. `compare-ladder.mjs` is dev-only (optional third
+RAW_DIR` selects a copied corpus. Directory discovery visits held-out files only
+with `--split heldout`. It compares each arm's stdout byte for byte and reports every differing
+file and every failed arm, including both headers and the first differing token/refusal.
+`compare-ladder.mjs` defaults to dev (optional third
 argument: copied raw directory). It derives span codes and offsets from the
 ladder binary's own JSONL and source bytes, compares all records/positions and
 consumed counts, then compares `--project` with that JSONL byte for byte.
+Both tools accept repeated `--input FILE`; explicit inputs replace directory
+discovery, allowing the test fixtures and `dev-accepted.cat` to use the same checks.
 
 [observed] The existing ladder manifest does not declare a standalone
 workspace. Its unchanged source can be compiled for this comparison without
@@ -119,6 +122,8 @@ are written immediately both to stdout and `--out` (default:
 Driver-added JSON fields are `round` (1-based), `binary`, `input`,
 `timestamp_utc`, `uptime`, and `load_avg`. Failed runs have those context
 fields plus `error`; later runs still execute, and the driver exits nonzero.
+`--unofficial` adds `official: false` to every row. Successful harness stderr is
+retained as `audit_stderr` when nonempty, including arm-d's file/loaded-image check.
 
 [observed] Summary rows group by binary and input. Time is the median of the
 per-round `ns_median`; MB/s uses decimal megabytes of `bytes_consumed` per
@@ -137,3 +142,33 @@ Arm (c)'s measured C objects use
 `clang -std=c11 -O0|-O3 -ffp-contract=off -mcpu=native -g -w
 -fno-strict-aliasing -DLSR_COUNT_ALLOC -c`, with only optimization varying.
 Source: `../arm-c/build.rs`. Arm (b)'s flags are coordinated by its owner.
+
+## S3 arm (d), testing before the end-to-end proof
+
+[observed] [`arm-d`](../arm-d/README.md) uses the real exported image by default
+and the common harness/projection. Its compilation and literal equalities do not
+finish the execution proof; all results here are testing, not a correctness claim.
+Each process checks the complete linked and loaded extent before calling or timing it.
+The shared timing driver accepts the `arm-d` name and rejects the stand-in fixture.
+
+```sh
+RUSTFLAGS="-C target-cpu=native" cargo build --release --manifest-path showcase/lexer/arm-d/Cargo.toml
+showcase/lexer/arm-d/target/release/arm-d --goldens ladder/02-lexer/fixtures
+node showcase/lexer/bench/same-spans.mjs \
+  showcase/lexer/arm-b/target/release/lexer_arm_b \
+  showcase/lexer/arm-c/target/release/arm-c-O3 \
+  showcase/lexer/arm-d/target/release/arm-d \
+  --input showcase/lexer/bench/raw/dev-accepted.cat
+node showcase/lexer/bench/run.mjs \
+  showcase/lexer/arm-b/target/release/lexer_arm_b \
+  showcase/lexer/arm-c/target/release/arm-c-O3 \
+  showcase/lexer/arm-d/target/release/arm-d \
+  --input showcase/lexer/bench/raw/dev-accepted.cat \
+  --rounds 9 --iters 100 --warmup 5 --unofficial \
+  --out showcase/lexer/bench/raw/session3-studio-b-unofficial.jsonl
+```
+
+[inferred] Session 3 uses only test fixtures and dev inputs. The held-out corpus
+is sealed until S5 (orchestrator brief); do not run the earlier held-out example
+during S3. Timings on shared Studio B are unofficial; official runs belong to the
+orchestrator on quiet Studio A.

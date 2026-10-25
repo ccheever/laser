@@ -1,6 +1,6 @@
 // [inferred] Portable interleaved timing; no repository or machine-specific paths.
 // @ref LLP 0002.003#36-benchmark-discipline — rotate arms each round; report consumed bytes
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { closeSync, openSync, writeSync } from 'node:fs';
 import { loadavg, uptime } from 'node:os';
 import { resolve } from 'node:path';
@@ -18,10 +18,12 @@ function main() {
   let rounds;
   let iters;
   let warmup = 5;
+  let unofficial = false;
   let output = resolve('bench-results.jsonl');
   for (let i = 0; i < args.length; i += 1) {
     const arg = args[i];
     if (!arg.startsWith('--')) { bins.push(resolve(arg)); continue; }
+    if (arg === '--unofficial') { unofficial = true; continue; }
     const value = args[++i];
     if (value === undefined) throw new Error(`missing value for ${arg}`);
     switch (arg) {
@@ -35,7 +37,7 @@ function main() {
     }
   }
   if (!bins.length || !inputs.length || !Number.isSafeInteger(rounds) || rounds < 1 || !Number.isSafeInteger(iters) || iters < 1 || !Number.isSafeInteger(warmup) || warmup < 0) {
-    throw new Error('usage: run.mjs <binA> [<binB> …] --input <file> [--input <file> …] --rounds R --iters N [--warmup W] [--out results.jsonl]');
+    throw new Error('usage: run.mjs <binA> [<binB> …] --input <file> [--input <file> …] --rounds R --iters N [--warmup W] [--unofficial] [--out results.jsonl]');
   }
   if (new Set(bins).size !== bins.length || new Set(inputs).size !== inputs.length) throw new Error('duplicate binary/input path');
   const fd = openSync(output, 'w');
@@ -51,12 +53,15 @@ function main() {
           try { uptimeText = execFileSync('uptime', [], { encoding: 'utf8' }).trim(); }
           catch { uptimeText = `${uptime().toFixed(0)} seconds up`; }
           const load_avg = loadavg();
-          const context = { round: round + 1, binary, input: file, timestamp_utc, uptime: uptimeText, load_avg };
+          const context = { round: round + 1, binary, input: file, timestamp_utc, uptime: uptimeText, load_avg, ...(unofficial ? { official: false } : {}) };
           console.error(`[${timestamp_utc}] round ${round + 1}/${rounds} ${binary} ${file}: ${uptimeText}; loadavg ${load_avg.join(' ')}`);
           let row;
           try {
-            const text = execFileSync(binary, ['--bench', file, '--iters', String(iters), '--warmup', String(warmup)], { encoding: 'utf8', maxBuffer: 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
-            row = JSON.parse(text);
+            const result = spawnSync(binary, ['--bench', file, '--iters', String(iters), '--warmup', String(warmup)], { encoding: 'utf8', maxBuffer: 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
+            if (result.error) throw result.error;
+            if (result.status !== 0) throw new Error(`${binary}: exit ${result.status}, signal ${result.signal}: ${result.stderr.trim()}`);
+            row = JSON.parse(result.stdout.trim());
+            if (row.arm === 'arm-d-STANDIN-NOT-LEXER') throw new Error('arm-d stand-in is not the lexer');
             if (typeof row.arm !== 'string' || row.file !== file || row.iters !== iters
                 || !Number.isSafeInteger(row.batch) || row.batch < 1 || row.batch > 2 ** 20
                 || !Number.isInteger(Math.log2(row.batch))
@@ -64,7 +69,8 @@ function main() {
                 || row.bytes_consumed > row.bytes || row.ns_median <= 0 || row.ns_min > row.ns_median || row.refusals > 20) {
               throw new Error('invalid harness result');
             }
-            row = { ...row, ...context };
+            // @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — retain arm-d's full file/loaded comparison for this timed executable
+            row = { ...row, ...context, ...(result.stderr.trim() ? { audit_stderr: result.stderr.trim() } : {}) };
             results.push(row);
           } catch (error) {
             failures += 1;

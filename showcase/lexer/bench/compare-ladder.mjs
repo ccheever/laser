@@ -1,4 +1,4 @@
-// [inferred] Frozen ladder oracle comparison; all dev files, all disagreements.
+// [inferred] Frozen ladder oracle comparison; dev by default or explicit test/cat inputs.
 // @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — compare spans and end-to-end projection separately
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -32,16 +32,27 @@ function expectedSpans(src, rows) {
 
 function main() {
   const args = process.argv.slice(2);
-  if (args.length < 2 || args.length > 3) throw new Error('usage: compare-ladder.mjs <arm-bin> <ladder-bin> [raw-dir]');
+  if (args.length < 2) throw new Error('usage: compare-ladder.mjs <arm-bin> <ladder-bin> [raw-dir] [--input FILE …]');
   const [arm, ladder] = args.slice(0, 2).map((p) => resolve(p));
-  const dir = join(args[2] ? resolve(args[2]) : fileURLToPath(new URL('./raw/', import.meta.url)), 'dev');
-  const files = readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name).sort();
+  let corpus = fileURLToPath(new URL('./raw/', import.meta.url));
+  let positionalCorpus = false;
+  const inputs = [];
+  for (let i = 2; i < args.length; i += 1) {
+    if (args[i] === '--input') {
+      if (!args[i + 1]) throw new Error('missing value for --input');
+      inputs.push(resolve(args[++i]));
+    } else if (!args[i].startsWith('--') && !positionalCorpus) {
+      corpus = resolve(args[i]);
+      positionalCorpus = true;
+    } else throw new Error(`unexpected argument ${args[i]}`);
+  }
+  const dir = join(corpus, 'dev');
+  const files = inputs.length ? inputs : readdirSync(dir, { withFileTypes: true }).filter((e) => e.isFile()).map((e) => join(dir, e.name)).sort();
   if (!files.length) throw new Error(`no dev corpus files in ${dir}`);
   let bad = 0;
   let accepted = 0;
   let refused = 0;
-  for (const name of files) {
-    const file = join(dir, name);
+  for (const file of files) {
     const differences = [];
     const run = (bin, args) => execFileSync(bin, args, { maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
     try {
@@ -58,7 +69,7 @@ function main() {
     } catch (e) { differences.push(`ladder: ${e.message}`); }
     if (differences.length) { bad += 1; console.error(`${file}: ${differences.join('; ')}`); }
   }
-  console.log(`dev: ${files.length} files (${accepted} accepted, ${refused} refused), ${bad} disagreements (spans + byte-for-byte projection)`);
+  console.log(`${inputs.length ? 'inputs' : 'dev'}: ${files.length} files (${accepted} accepted, ${refused} refused), ${bad} disagreements (spans + byte-for-byte projection)`);
   if (bad) process.exitCode = 1;
 }
 
