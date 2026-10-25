@@ -53,6 +53,15 @@ fn tool(c: &mut Command) {
 }
 
 #[test]
+fn deployed_exports_match_lean_theorem_literals() {
+    tool(
+        Command::new("python3")
+            .arg("-I")
+            .arg(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("test_check_literal.py")),
+    );
+}
+
+#[test]
 fn digest_known_vectors() {
     assert_eq!(
         sha256(b""),

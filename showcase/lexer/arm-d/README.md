@@ -8,8 +8,12 @@ SHA-256 of the LE image bytes
 [`lexer_compiles`](../../../validator/Validator/Lower/FragmentV1Alloc/Lexer.lean)
 states `compiler.compile lexerS3 = .ok lexerImage`;
 [`lexerImage_words_literal`](../../../validator/Validator/Lower/FragmentV1Alloc/Literal.lean)
-identifies its words. The S3 session brief supplies the kernel-check evidence;
-this packaging session did not rerun Lean. Neither export was regenerated or edited.
+identifies its words.
+[`MetadataLiteral.lean`](../../../validator/Validator/Lower/FragmentV1Alloc/MetadataLiteral.lean)
+pins entryOffset=0, codeWords=17707, the 17707-true/78-false bitmap,
+poolOffsets=[($threshold, 70828, 309)], frameBytes=25904 and frameAlign=16.
+The export-hardening pass kernel-checked all six metadata equalities and reran
+the exporter against the current sources; the words and image SHA-256 stayed unchanged.
 
 [observed] **These are tests, not a correctness claim.** The end-to-end execution
 refinement, simulation and IR proofs remain incomplete (S3 session brief;
@@ -23,10 +27,36 @@ build. Fixture builds should use a separate Cargo target directory.
 
 [inferred] Lane E implements [LOWERING §7](../../LOWERING.md#7-encoder-mach-o-writer-words-check-and-audit)
 and [LLP 0002.003 §3.3](../../../llp/0002.003-validated-native-backend.rfc.md#33-the-proved-boundary-and-the-timed-boundary).
-The bench tools accept this binary like the other arms. It adds no gate. The only Rust dependency is the repository's
+The bench tools accept this binary like the other arms. It adds no repository gate. The only Rust dependency is the repository's
 `lexer_common` path crate; the standalone Cargo crate has an empty `[workspace]`.
 
 ## Trust argument
+
+[observed] Before a real-image build writes an object, [`build.rs`](build.rs) runs
+`python3 -I check_literal.py` on the selected JSON and words files, including explicit
+`ARM_D_IMAGE`/`ARM_D_WORDS` overrides. [`check_literal.py`](check_literal.py) uses only
+the Python standard library. It reads the **theorem statements** in `Literal.lean`
+and `MetadataLiteral.lean`, independently of the exporter, and compares every word
+and every Image metadata field in each file against those literals. It checks the
+complete bitmap, pool names/order/offsets/lengths, and frame fields. Its narrow Lean
+parser ignores nested comments and fails on unsupported statement syntax. Missing,
+extra, duplicate or mistyped JSON fields fail. Fixed schema/ABI strings are checked
+against explicit schema constants; they are not Image projections proved by Lean.
+
+[observed] The same checker verifies wordsSha256 from the literal's complete LE
+bytes and all three provenance hashes against current source bytes. The frozen hash
+uses `Encode/Export.lean`'s convention: sort frozen IR `.lean` files by basename,
+append `basename:byteLength\n` and exact file bytes for each, then append the
+length-delimited `LexerS3.lean` adaptation. Relation and machine hashes cover their
+exact file bytes. Cargo tracks the checker, both literal sources and all provenance
+inputs, so changes rerun the check. Only explicit `ARM_D_STANDIN=1` skips this check
+for the separate packaging fixture. The successful check prints the image SHA-256.
+
+[inferred] Choosing the build hook keeps this check at the image consumer and covers
+direct Cargo invocations as well as bench-driven builds, without changing the shared
+bench driver. This source parser does not check Lean proofs: the two literal modules
+must also pass Lean's kernel, and source/proof correspondence remains an audit
+obligation. The checker is deployment evidence, not an execution-refinement theorem.
 
 [observed] [`writer.rs`](src/writer.rs) consumes the JSON manifest and serializes an
 ARM64_ALL little-endian `MH_OBJECT`, with two load commands: `LC_SEGMENT_64` and
@@ -79,9 +109,10 @@ every byte it reads. TLS setup and equality checks precede the common harness's 
 The adapter has the same five-argument `LexFn` interface as the other arms; common
 `Padded`, `project`, goldens and timing are reused unchanged.
 
-[inferred] The writer, assembler, compiler and linker remain untrusted producers.
-Acceptance depends on independent export provenance, full file equality and full loaded
-equality, rather than a matching hash or a checked first instruction. Reports on stderr
+[inferred] The exporter, writer, assembler, compiler and linker remain untrusted producers.
+Acceptance links the kernel-checked source literals to both exports, the full linked
+extent and the full loaded extent. Hashes identify the source revisions and image;
+word-by-word equality supplies the image check. Reports on stderr
 bind the executable SHA-256, image SHA-256, loaded/called addresses, offsets and manifest
 provenance hashes. The OS/dyld loader, mapped memory and the absence of subsequent text
 mutation remain trusted; a pre-call check cannot prove them. Neither this Rust reader nor
@@ -91,6 +122,11 @@ literal, the exporter, the theorem or its hypotheses. Hashes identify reports on
 ## Commands (from the repository root, on this machine)
 
 ```sh
+python3 -I showcase/lexer/arm-d/check_literal.py
+python3 -I showcase/lexer/arm-d/test_check_literal.py
+# Run these sequentially from validator/; no native_decide is used.
+# lake build Validator.Lower.FragmentV1Alloc.Literal
+# lake build Validator.Lower.FragmentV1Alloc.MetadataLiteral
 export RUSTFLAGS="-C target-cpu=native"
 cargo test --manifest-path showcase/lexer/arm-d/Cargo.toml
 cargo test --release --manifest-path showcase/lexer/arm-d/Cargo.toml
@@ -132,6 +168,12 @@ A separate generated 17,785-word (71,140-byte) fixture checks multi-page packagi
 both linker formats, and corruption at page boundaries and the final pool/padding.
 The linked fixture's size check derives its expected extent from its manifest.
 
+[observed] `test_check_literal.py`, also run by `cargo test`, rejects one-word
+mutations at code/pool/padding boundaries and one-field metadata mutations in either
+or both exports. Updating wordsSha256 to match corrupted words does not bypass it.
+It also covers stale provenance, schema fields, missing/extra/duplicate fields,
+types, truncation, and commented/duplicate Lean theorem declarations.
+
 ## Lane B export and orchestrator procedure
 
 [inferred] The JSON schema is the orchestrator's `laser-arm64-image-v1`. This lane
@@ -140,9 +182,11 @@ as `frameBytes=25904, frameAlign=16`. The optional `codeBitmap` is supported as 
 boolean per image word, with exactly `codeWords` true entries; absent means the code
 prefix. Pool intervals cannot overlap fetchable words or each other.
 
-[inferred] **Additional lane-E integration choice:** B writes the independent small
-text file `image/lexer-image.words` directly from its kernel-checked Lean literal,
-alongside `image/lexer-image.json`. Do not derive that text from the JSON. Its exact
+[observed] B writes the text file `image/lexer-image.words` from `image.words`,
+alongside `image/lexer-image.json`. Both serializers are unverified; agreement between
+them alone cannot authenticate the files. The build's independent Python check binds
+both files to the kernel-checked word and metadata literals. Do not derive the text
+from the JSON. Its exact
 format is below; numbers are decimal, words are eight-digit hex, pool lines retain
 manifest order, and bitmap entries are `0`/`1` for every word. Blank lines and full-line
 `#` comments are ignored. The size is the word count times four. Metadata duplication
@@ -166,16 +210,18 @@ words
 0x00000042
 ```
 
-[inferred] The numbers above describe only the packaging fixture. B substitutes the
-real data and supplies its Lean `decide`/`#eval` export-equals-literal check, kernel word
-equality and axiom report. These proof artifacts, the repaired relation, coverage,
+[inferred] The numbers above describe only the packaging fixture. For the real data,
+the literal modules supply kernel word/metadata equalities and axiom reports, and
+the independent Python check authenticates the deployed files. These proof artifacts,
+the repaired relation, coverage,
 whole-lexer theorem and ABI theorem must be audited by the orchestrator; this crate
 cannot infer them from the manifest's hash strings.
 
 1. Consume B's independently exported literal and manifest; never regenerate either
    from the other. Place the real files at the default
    paths above, or set **both** `ARM_D_IMAGE` and `ARM_D_WORDS` to absolute paths.
-   The build fails if one is missing or the independent export disagrees. When a
+   The build fails if one is missing, either file differs from the Lean literals,
+   or a provenance hash is stale. When a
    default real export is absent or invalid there is no fallback. To force
    the packaging fixture explicitly, set `ARM_D_STANDIN=1` instead of either path.
 2. Run both Cargo test commands and build release again. Inspect the object under
