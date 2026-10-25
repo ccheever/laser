@@ -39,6 +39,7 @@ struct Segment {
     size: usize,
     file: usize,
     file_size: usize,
+    maxprot: u32,
     prot: u32,
 }
 struct Section {
@@ -133,11 +134,19 @@ pub fn extract(data: &[u8], manifest: &Manifest, literal: &[u8]) -> Result<Extra
                 if add(72, mul(n, 80)?)? != c.size {
                     return Err("segment/section command size mismatch".into());
                 }
+                // [observed] SDK loader.h: HIGHVM shifts the file mapping;
+                // PROTECTED_VERSION_1 decrypts bytes. Only NORELOC and READ_ONLY
+                // preserve the ordinary file-to-VM mapping used below/chains.
+                // Unknown flags fail closed on every segment, not just __TEXT.
+                if r.u32(o + 68)? & !0x14 != 0 {
+                    return Err("unsupported segment mapping flags".into());
+                }
                 let seg = Segment {
                     addr: host(r.u64(o + 24)?)?,
                     size: host(r.u64(o + 32)?)?,
                     file: host(r.u64(o + 40)?)?,
                     file_size: host(r.u64(o + 48)?)?,
+                    maxprot: r.u32(o + 56)?,
                     prot: r.u32(o + 60)?,
                 };
                 add(seg.addr, seg.size)?;
@@ -268,6 +277,9 @@ pub fn extract(data: &[u8], manifest: &Manifest, literal: &[u8]) -> Result<Extra
     }
     if seg.prot & 5 != 5 || seg.prot & 2 != 0 {
         return Err("image segment must be readable, executable, nonwritable".into());
+    }
+    if filetype == 2 && (seg.maxprot & 5 != 5 || seg.maxprot & 2 != 0) {
+        return Err("image segment maximum protection must be RX without write".into());
     }
     if base < s.addr
         || limit > add(s.addr, s.size)?
@@ -491,6 +503,7 @@ fn check_chains(
     if r.u32(0)? != 0 {
         return Err("unknown chained-fixups version".into());
     }
+    check_chain_imports(&r)?;
     let starts = r.u32(4)? as usize;
     let count = r.u32(starts)? as usize;
     if count != segments.len() {
@@ -591,16 +604,68 @@ fn check_chains(
     Ok(())
 }
 
-/// # Safety
-/// `base..base+extent` must be readable for this call, including all pool and
-/// padding bytes. Production callers get it from linked start/end symbols.
-pub unsafe fn check_loaded(
-    base: *const u8,
-    extent: usize,
+// [observed] SDK fixup-chains.h: import records are 4, 8 or 16 bytes;
+// name_offset is relative to the uncompressed symbol pool, not the Mach-O.
+fn check_chain_imports(r: &Read<'_>) -> Result<(), String> {
+    let imports = r.u32(8)? as usize;
+    let symbols = r.u32(12)? as usize;
+    let count = r.u32(16)? as usize;
+    let format = r.u32(20)?;
+    let width = match format {
+        1 => 4,
+        2 => 8,
+        3 => 16,
+        _ => return Err("unsupported chained import format".into()),
+    };
+    if r.u32(24)? != 0 {
+        return Err("compressed/unknown chained symbol format unsupported".into());
+    }
+    let table_size = mul(count, width)?;
+    r.bytes(imports, table_size)?;
+    r.bytes(symbols, 0)?;
+    if count != 0 && (imports < 28 || symbols < add(imports, table_size)?) {
+        return Err("chained import/symbol tables overlap header or each other".into());
+    }
+    let pool = &r.0[symbols..];
+    for i in 0..count {
+        let at = add(imports, mul(i, width)?)?;
+        let name = if format == 3 {
+            host(r.u64(at)? >> 32)?
+        } else {
+            (r.u32(at)? >> 9) as usize
+        };
+        let suffix = pool.get(name..).ok_or("chained symbol name outside pool")?;
+        if !suffix.contains(&0) {
+            return Err("unterminated chained symbol name".into());
+        }
+    }
+    Ok(())
+}
+
+/// Checks a complete Rust image object and its exclusive linker end symbol.
+// @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — full loaded-object equality precedes calling
+pub fn check_loaded_image(
+    image: &[u8],
+    end: *const u8,
     entry_offset: usize,
     literal: &[u8],
 ) -> Result<usize, String> {
-    if extent != literal.len()
+    let base = image.as_ptr();
+    if (base as usize).checked_add(image.len()) != Some(end as usize) {
+        return Err("loaded end symbol differs from image object end".into());
+    }
+    let entry = loaded_entry(base, image.len(), entry_offset, literal.len())?;
+    compare(image, literal)?;
+    Ok(entry)
+}
+
+fn loaded_entry(
+    base: *const u8,
+    extent: usize,
+    entry_offset: usize,
+    literal_size: usize,
+) -> Result<usize, String> {
+    if extent != literal_size
         || extent > isize::MAX as usize
         || base.is_null()
         || !(base as usize).is_multiple_of(4)
@@ -615,6 +680,21 @@ pub unsafe fn check_loaded(
     (base as usize)
         .checked_add(extent)
         .ok_or("loaded extent overflow")?;
+    Ok(entry)
+}
+
+/// # Safety
+/// `base` must have provenance for one live allocation containing `extent`
+/// initialized readable bytes, including all pool and padding bytes, for this
+/// call. Used for separately allocated test mappings; linked images use the
+/// complete array object through `check_loaded_image` instead.
+pub unsafe fn check_loaded(
+    base: *const u8,
+    extent: usize,
+    entry_offset: usize,
+    literal: &[u8],
+) -> Result<usize, String> {
+    let entry = loaded_entry(base, extent, entry_offset, literal.len())?;
     compare(std::slice::from_raw_parts(base, extent), literal)?;
     Ok(entry)
 }
