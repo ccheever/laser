@@ -177,3 +177,7 @@ It is imported separately so producer terms need only the schema.
   reservation checks before argument hoisting, and exact EntryShape adaptation.
 - 2026-10-24T23:46:41Z: correction: allow read-only pool views inside the image;
   EntryContract checks unique placements and the selected descriptor’s exact bytes.
+- 2026-10-24T23:54:34Z: integration correction: static call argument checking
+  starts with constant descriptors only, accumulating parameter borrows once.
+  Repeated parameter names and mutable/shared aliases remain rejected.
+  The original 112 semantic cases and five integration regressions pass (117/117).

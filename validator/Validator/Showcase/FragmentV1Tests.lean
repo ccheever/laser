@@ -299,8 +299,38 @@ def finalCases : List (String × Bool) := [
   ("source padding readable, scratch uninitialized", entryInitialized entryProgram emptyInput 1063 &&
     !entryInitialized entryProgram emptyInput 1064 && !entryInitialized entryProgram emptyInput 4096)]
 
+-- [observed] The lexer forwards b through direct calls while constants remain global.
+def bufferForwarder : Function := {
+  name := "forward", declarationId := "forward", locals := []
+  params := [.buffer ⟨"b", "u8", false⟩], results := [], body := .ret [] }
+def bufferCall (callee : Function := bufferForwarder) (args : List CallArg := [.buffer "b"]) : Program :=
+  { program [callee, { bufferForwarder with name := "main", body := .call [] "forward" args site }] with
+    constants := [⟨"$digits", [1, 7, 9], 1⟩] }
+
+def staticBorrowCaller : Function := { bufferForwarder with
+  name := "main", params := [.buffer ⟨"b", "u8", true⟩]
+  body := .call [] "borrow" [.buffer "b", .buffer "b"] site }
+
+def integrationCases : List (String × Bool) := [
+  ("lexer buffer forwarding with global pool statically accepted", checked bufferCall),
+  ("checked buffer call executes", match startChecked bufferCall [] [sourceBuffer, poolBuffer] sourceMem (fun _ => true) with
+    | .ok c => (run bufferCall 40 c).outcome == .normal
+    | _ => false),
+  ("real repeated buffer parameter still rejected", match staticFrame bufferCall { bufferForwarder with name := "main" } with
+    | .ok f => match checkStmt (bufferCall { bufferForwarder with
+        params := [.buffer ⟨"b", "u8", false⟩, .buffer ⟨"b", "u8", false⟩] }
+        [.buffer "b", .buffer "b"]) f 0 (.call [] "forward" [.buffer "b", .buffer "b"] site) with
+      | .error message => message == "repeated buffer parameter"
+      | _ => false
+    | _ => false),
+  ("static mutable/shared alias still rejected", match (program [twoBorrows, staticBorrowCaller]).validate with
+    | .error message => message == "aliased buffer borrow"
+    | _ => false),
+  ("buffer parameter cannot shadow global pool", !checked (bufferCall
+    { bufferForwarder with params := [.buffer ⟨"$digits", "u8", false⟩] }))]
+
 def tests : IO Unit := do
-  let cases := arithmeticCases ++ runCases ++ accessCases ++ extendedCases ++ finalCases
+  let cases := arithmeticCases ++ runCases ++ accessCases ++ extendedCases ++ finalCases ++ integrationCases
   let mut failures := 0
   for (name, passed) in cases do
     if !passed then

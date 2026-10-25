@@ -1,5 +1,8 @@
 # Lane C: scalar fragment lexer
 
+[observed] The original lane-C record below is historical. The S2 integration
+record at the end supersedes its stack-scratch and pending-IR statements.
+
 [observed] This package implements the complete frozen span/refusal lexer
 through ordinary Laser, Pilot and the existing native C emitter. It adds no
 compiler/backend code and leaves arm (c) and shared projection unchanged.
@@ -174,3 +177,137 @@ Core source SHA-256:
 | lexer.lsr | `8ddb6d84400de83ddd7b38fffa14108927f65d654f64d66b1b8004776a157178` |
 | scan.lsr | `5d04197a682364f0ba92b02ef5d036b5d973e3d3f5947977f369de1d19400abb` |
 | number.lsr | `736a87c87caaadc1bbbbb63f8758348441d524073e1b68af8042e35330f67a81` |
+
+
+## S2 integration — sc-fragint, 2026-10-24
+
+[observed] Lane A's final schema/checker/interpreter/relation and lane B's
+producer/CLI are integrated over this scalar lexer. The static checker now
+removes placeholder parameter descriptors before accumulating call arguments,
+retaining global constants. It still rejects actual duplicate buffer names,
+mutable/shared aliases, and pool shadowing. A's original 112 cases plus five
+integration regressions pass (117/117). Sources:
+`validator/Validator/Showcase/FragmentV1Check.lean`, `FragmentV1Tests.lean`.
+
+[observed] The producer always prints the final `Stmt.checkAccess` before
+indexed assignment RHS preparation. Initial-schema detection/fallback is
+removed. Missing semantic source files now fail extraction instead of emitting
+`pending` fingerprints. All 18 functions / 19 modules elaborate against the
+final `Config`, `entryStart`, `run` and `observeResult` helpers. Two clean
+regenerations were byte-identical, and the checked-in snapshot matches them.
+Sources: `crates/laser-native/src/fragment/control.rs`,
+`crates/laser-cli/src/fragment.rs`, `fragment_verify.rs`, `fragment_runner.lean`.
+
+[observed] `laser verify showcase/lexer/fragment --fragment` passed **28/28
+projection ports** (72 lexer calls), including **40 benchmark calls / 1040
+tokens**, and **32/32 goldens** through the actual IR interpreter and shared
+`project`, byte for byte. Total: 60/60 test identities, 104/104 IR calls,
+zero divergent, unknown, missing or refused test identities. Refusal fixtures
+return normal lexical refusal observations. An additional direct comparison
+matched all 104 IR observations to arm (b)'s raw spans/refusals/consumed.
+Its `--spans` wrapper hides ntok on refusal; full ntok/nref/consumed agreement
+is checked independently between IR and Pilot. Sources:
+`/tmp/sc-fragint-verify.jsonl`, `/tmp/sc-fragint-ir-reference.log`; the runner,
+input bytes, Pilot and IR observations remain in
+`/var/folders/43/g10d3s6d5fqdg5_4nt4c9q7h0000gn/T/laser-fragment-30606-0/`.
+The unchanged original suite separately passes 28/28 under Pilot.
+
+[observed] The C adapter takes an explicit caller scratch pointer and byte
+extent, checks 8-byte alignment and the 185,376-byte minimum, and partitions
+it into two 5793-entry Level arrays. The five-argument Rust harness wrapper
+supplies a per-thread static `Scratch`; `lex_with_scratch` also exposes explicit
+caller ownership. `MaybeUninit` avoids clearing the region before lexing;
+`lex_spans` still initializes roots and performs recovery copies in the call.
+Allocation/growth counters and all descriptor-preservation checks remain
+unchanged and passed every directed/golden/dev call. Concurrent threads have
+separate storage; `RefCell` rejects reentry on one thread. Sources:
+`bridge.c.in`, `src/lib.rs`. Package `build.rs` now runs a clean `laser fragment`
+extraction of the complete closure before native compilation on every rebuild.
+
+[inferred] Integration choices beyond the brief: retain global constants
+while clearing static parameter placeholders; remove schema compatibility
+switches now the final schema is available; fail closed on missing semantic
+files; use per-thread static storage to keep the shared five-argument harness
+and allow concurrent test callers; check scratch alignment/extent at the C
+boundary; put the clean fragment check in the package build; copy only lane
+C's existing 310 dev files into ignored `bench/raw/dev`, without reading the
+sealed held-out split. No new dependency, blocker, tracker, or process gate.
+
+[observed] Final verification commands (repository root unless noted;
+`F=showcase/lexer/fragment`, `L=./target/debug/laser`). Cargo commands for
+standalone comparison crates used `RUSTFLAGS='-C target-cpu=native'`.
+
+| Command | Result |
+|---|---|
+| `cargo build -p laser-cli` | passed |
+| `(cd validator && lake build Validator.Showcase.FragmentV1Tests)` | 117/117; original 112 retained |
+| `L fragment F --entry lex_spans --contract lexer-v1 -o /tmp/sc-fragint-ir-first` and `-o /tmp/sc-fragint-ir-second`; `diff -qr` | both passed; 19 modules byte-identical, no pending markers |
+| `L fragment F --entry lex_spans --contract lexer-v1 --check F/ir` | passed, zero differences |
+| `L verify F --fragment` | 28/28 ports + 32/32 goldens; 104 calls; zero divergent/unknown |
+| `python3 /tmp/sc-fragint-compare-ir.py` | 104/104 raw IR calls match arm (b); benchmark 40/1040 |
+| `L check F` | zero errors/warnings |
+| `L test F` | 33/33 Pilot (28 ports + five directed) |
+| `L test F --target native --emitter c` | 33/33 |
+| `L test ladder/02-lexer/laser` | unchanged original 28/28 Pilot |
+| `cargo test --manifest-path F/Cargo.toml --release --lib -- --nocapture` | five passed, one dev-corpus test ignored; projected goldens 32/32, raw goldens 32/32 vs ladder Rust, 70 threshold literals, 70 adversarial, 11 recovery cases |
+| `cargo build --manifest-path F/Cargo.toml --release --bins` | passed; clean fragment extraction included |
+| `cargo build --manifest-path showcase/lexer/arm-b/Cargo.toml --release --bin lexer_arm_b` | passed |
+| `node showcase/lexer/bench/same-spans.mjs showcase/lexer/arm-b/target/release/lexer_arm_b F/target/release/fragment-c` | 310 files, zero differing files/execution failures |
+| `cargo test --manifest-path F/Cargo.toml --release --lib dev_identity_all_files -- --ignored --nocapture` | 310/310 vs ladder Rust; 309 accepted, one refused, zero mismatches |
+| `cargo build --workspace` | passed |
+| `cargo test --workspace` | 761 passed, zero failed, one ignored across 20 result summaries |
+| `(cd validator && lake build)` | passed, 289 jobs; S1 and S2 modules included |
+| `(cd validator && lake env lean Validator/Showcase/FragmentV1Lemmas.lean)` | all 11 printed lemma axiom sets within standard three; ten use only propext/Quot.sound, immutable_trans has none |
+| `L fmt F/*.lsr --check`; `cargo fmt --manifest-path F/Cargo.toml -- --check`; targeted `rustfmt --edition 2024 --check` | passed |
+
+| `npm run check` | passed; caps regressions 22/22, issues and 750 LLP references valid |
+| `git diff --check` | passed |
+
+[observed] Bring-up failures were confined to new test/harness code: a Lean
+list lookup required Inhabited Function (removed), the new void caller was
+expected to return rather than complete normally (corrected), and a strengthened
+static-alias case had invalid multiline structure syntax (corrected). The first
+whole `lake build` found that syntax error; the final whole build passes.
+The optional raw-comparison script initially omitted the harness's `ref` prefix
+and assumed the benchmark's input indices; it now uses the actual output format
+and identifies the forty equal inputs. No source behavior or golden was changed
+to satisfy these checks. All final commands above passed. No new timings were
+claimed; the earlier lane-C performance table remains historical.
+
+[observed] Snapshot provenance in `ir/Program.lean`:
+
+| Item | SHA-256 |
+|---|---|
+| sourceRevision | `dd0c69d98d7548c05091d4d86e41f65caf8ddb939479c9924f4c183dd8bdd236` |
+| semanticsHash | `a40bacb4d2eeb07efbffd7d5f8457b5f4ec0936471cbd0fb5470fc82a0d772e8` |
+| relationHash | `2d4bc206f6aa1d7ab33a7d355bda165bcf49a3f51c96ea119ab406a2399be90d` |
+| Program.lean bytes | `03bab12bce2b6f79c176a2921ebbc8904ba3137135d09cf8170145c5845c50df` |
+| sorted per-module SHA-256 manifest | `fb02c3b1294f0b47e0185333341e937f67a5f2405f60900d2abf3eb9369950fb` |
+
+[observed] The manifest is `/tmp/sc-fragint-ir-sha256.txt`; its rows use
+`<hex>  <basename>\n`, sorted by basename. CLI package revision for the gate
+is `sha256:4465b554f66c914a613f936f53a53160313c396db599e97cf7279a09a92471d2`;
+the root's sourceRevision additionally includes canonical module path labels.
+
+[inferred] **Remaining for freeze (lane E / orchestrator):** review the exact
+regenerated 19-module scalar snapshot and record the accepted revision and
+semantic/relation hashes; supply self-contained lane fallbacks and exact-term
+kernel-checked bridge lemmas plus producer bridge data, or retain the explicit
+`lanes unpinned` status. No bridge has been supplied, so no lane folding is
+claimed. Record the port/entry clarifications in LLP 0002.003 before declaring
+the stage frozen. S3 frameBytes remains an uninstantiated zero parameter;
+there is no lowering, allocation, word/image, safety/termination proof or
+performance claim in this integration. No S3 work was started. No commit,
+staging, stash, checkout/reset, push, subagent, or remote command was used.
+
+[observed] Milestone readings from `date -u`:
+
+| Milestone | UTC |
+|---|---|
+| Start | 2026-10-24T23:53:09Z |
+| Checker fix (117/117) | 2026-10-24T23:54:34Z |
+| Regenerated snapshot (two identical generations/check) | 2026-10-24T23:54:34Z |
+| Verify 28/28 | 2026-10-24T23:56:02Z |
+| Goldens 32/32 | 2026-10-24T23:56:02Z |
+| Adapter scratch (directed/dev checks complete) | 2026-10-24T23:56:50Z |
+| End | 2026-10-24T23:59:58Z |

@@ -229,7 +229,7 @@ pub(super) fn fresh_directory() -> Result<PathBuf, String> {
 
 pub(super) fn verify(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
     let c = crate::lean::load(path)?;
-    let Some(snapshot) = generate(&c, "lex_spans", out) else {
+    let Some(snapshot) = generate(&c, "lex_spans", out)? else {
         return Ok(2);
     };
     let goldens = fixture_paths()?;

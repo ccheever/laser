@@ -30,7 +30,6 @@ struct Printer<'a, 'b> {
     frames: Vec<String>,
     prefix: String,
     increments: Vec<Option<String>>,
-    check_access: bool,
     current: DefId,
 }
 
@@ -515,7 +514,6 @@ pub(super) fn print(
             frames: vec![],
             prefix: String::new(),
             increments: vec![],
-            check_access: provenance.check_access,
             current: *d,
         };
         for (_, _, ty) in &checked.tables.fn_sigs[d].params {

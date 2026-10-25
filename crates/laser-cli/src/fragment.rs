@@ -38,24 +38,17 @@ pub(crate) struct Refusal {
 fn validator() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../validator")
 }
-fn fingerprint(names: &[&str]) -> String {
-    let mut missing = vec![];
+fn fingerprint(names: &[&str]) -> Result<String, String> {
     let parts = names
         .iter()
         .map(|name| {
             let p = validator().join("Validator/Showcase").join(name);
-            fs::read(p).unwrap_or_else(|_| {
-                missing.push(*name);
-                format!("unavailable:{name}").into_bytes()
-            })
+            fs::read(&p).map_err(|e| format!("fragment semantic source {}: {e}", p.display()))
         })
-        .collect::<Vec<_>>();
-    let hash = laser_core::revision_of(&parts.iter().map(Vec::as_slice).collect::<Vec<_>>());
-    if missing.is_empty() {
-        hash
-    } else {
-        format!("pending:{}:{hash}", missing.join(","))
-    }
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(laser_core::revision_of(
+        &parts.iter().map(Vec::as_slice).collect::<Vec<_>>(),
+    ))
 }
 fn source_revision(c: &Compilation) -> String {
     let parts = c
@@ -74,41 +67,45 @@ fn source_revision(c: &Compilation) -> String {
         .collect::<Vec<_>>();
     laser_core::revision_of(&parts)
 }
-fn generate(c: &Compilation, entry: &str, out: &mut Output<'_>) -> Option<Snapshot> {
+fn generate(
+    c: &Compilation,
+    entry: &str,
+    out: &mut Output<'_>,
+) -> Result<Option<Snapshot>, String> {
     if c.errors() != 0 {
         c.diagnostics(out);
-        return None;
+        return Ok(None);
     }
-    let t = c.tables.as_ref()?;
+    let Some(t) = c.tables.as_ref() else {
+        return Ok(None);
+    };
+    let semantics = fingerprint(&[
+        "../Core.lean",
+        "Fragment.lean",
+        "FragmentV1.lean",
+        "FragmentV1Eval.lean",
+        "FragmentV1Exec.lean",
+        "FragmentV1Check.lean",
+    ])?;
+    let relation = fingerprint(&["FragmentV1Relation.lean"])?;
     let result = fragment::check(&c.files, t, entry).and_then(|checked| {
         checked.lexer_contract()?;
         checked.print(
             &c.inputs.sources,
             fragment::Provenance {
                 source: &source_revision(c),
-                semantics: &fingerprint(&[
-                    "../Core.lean",
-                    "Fragment.lean",
-                    "FragmentV1.lean",
-                    "FragmentV1Eval.lean",
-                    "FragmentV1Exec.lean",
-                    "FragmentV1Check.lean",
-                ]),
-                relation: &fingerprint(&["FragmentV1Relation.lean"]),
-                check_access: fs::read_to_string(
-                    validator().join("Validator/Showcase/FragmentV1.lean"),
-                )
-                .is_ok_and(|s| s.contains("| checkAccess")),
+                semantics: &semantics,
+                relation: &relation,
             },
         )
     });
     match result {
-        Ok(s) => Some(s),
+        Ok(s) => Ok(Some(s)),
         Err(ds) => {
             for d in ds {
                 out.diagnostic(&d, &c.inputs.sources, &c.inputs.revision);
             }
-            None
+            Ok(None)
         }
     }
 }
@@ -125,7 +122,7 @@ pub(crate) fn emit(
         return Err("fragment supports --contract lexer-v1 only".into());
     }
     let c = crate::lean::load(path)?;
-    let Some(snapshot) = generate(&c, entry, out) else {
+    let Some(snapshot) = generate(&c, entry, out)? else {
         return Ok(2);
     };
     let destination = Path::new(destination);

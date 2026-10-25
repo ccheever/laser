@@ -149,6 +149,8 @@ def checkStmt (p : Program) (f : Frame) (depth : Nat) : Stmt → EvalM Unit
     let targets ← dst.mapM f.binding
     for (b, ty) in targets.zip fn.results do requireShape b.decl.ty ty
     let callee ← staticFrame p fn
+    -- @ref LLP 0002.003#32-the-fragment-a-designed-systems-sub-dialect — accumulate actual borrows once; pools remain reserved.
+    let callee := { callee with buffers := callee.buffers.filter (·.role == .constant) }
     discard (staticArgs f { callee, state := { mem := fun _ => 0, initialized := fun _ => false } } fn.params args)
   | .ret es => do
     let ts ← inferList f es

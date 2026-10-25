@@ -42,6 +42,19 @@ fn main() {
         "build the CLI first: cargo build -p laser-cli (or set LASER_CLI)"
     );
     let mut log = String::new();
+    // @ref LLP 0002.003#4-sequence-gates-and-cost — package builds also check the complete fragment closure.
+    let snapshot = out.join("fragment-ir");
+    if snapshot.exists() {
+        fs::remove_dir_all(&snapshot).unwrap();
+    }
+    run(
+        Command::new(&cli)
+            .arg("fragment")
+            .arg(&here)
+            .args(["--entry", "lex_spans", "--contract", "lexer-v1", "-o"])
+            .arg(&snapshot),
+        &mut log,
+    );
     run(
         Command::new(&cli)
             .arg("build")

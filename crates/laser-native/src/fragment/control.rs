@@ -14,21 +14,19 @@ impl Printer<'_, '_> {
                 StmtKind::Assign { target, op, value } => {
                     // Target/index checks precede RHS work, including record field evaluation.
                     let place = self.place(target, out)?;
-                    if self.check_access {
-                        if let Place::Memory {
-                            buffer,
-                            index,
-                            fields,
-                        } = &place
-                        {
-                            out.push(format!(
-                                "(.checkAccess {} {} {} true {})",
-                                string(buffer),
-                                index.term,
-                                list(fields.iter().map(|(n, _)| string(n))),
-                                self.check(target.span)
-                            ));
-                        }
+                    if let Place::Memory {
+                        buffer,
+                        index,
+                        fields,
+                    } = &place
+                    {
+                        out.push(format!(
+                            "(.checkAccess {} {} {} true {})",
+                            string(buffer),
+                            index.term,
+                            list(fields.iter().map(|(n, _)| string(n))),
+                            self.check(target.span)
+                        ));
                     }
                     let prior = if op.is_some() {
                         let values = self.read_place(&place, target.span, out);

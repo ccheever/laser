@@ -154,7 +154,6 @@ fn lexer_closure_is_accepted() {
                     source: "source",
                     semantics: "pending",
                     relation: "pending",
-                    check_access: false,
                 },
             )
             .unwrap_or_else(|ds| panic!("{ds:?}"))

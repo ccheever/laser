@@ -30,7 +30,6 @@ pub struct Provenance<'a> {
     pub source: &'a str,
     pub semantics: &'a str,
     pub relation: &'a str,
-    pub check_access: bool,
 }
 
 pub fn check<'a>(

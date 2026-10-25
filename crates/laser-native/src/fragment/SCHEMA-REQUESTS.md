@@ -1,5 +1,16 @@
 # Producer schema integration
 
+[observed] Integrated on sc-fragint, 2026-10-24: the final local A schema,
+`Config`, `entryStart`, `run`, and `observeResult` elaborate and execute the
+regenerated lexer. `checkAccess` is now unconditional; the initial-schema
+fallback is removed. Static calls accumulate buffer parameters once while
+retaining constant descriptors; semantic tests pass 117/117. The scalar gate
+passes 28/28 ports and 32/32 projected goldens, zero unknown/divergent.
+Sources: `FragmentV1Check.lean`, `FragmentV1Tests.lean`,
+`showcase/lexer/fragment/NOTES.md` (S2 integration record).
+The initial integration findings below remain as history; the annotation
+preparation restriction and unpinned lanes remain current limitations.
+
 [observed] Initial schema snapshot: lane A's interface change log
 2026-10-24T23:09:41Z. The three supplied schema/example/interface files are
 unchanged by lane B. Governing source: `showcase/FRAGMENT.md` §§2–4, 6.
