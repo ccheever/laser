@@ -7,6 +7,7 @@ use std::{collections::BTreeMap, process::Command};
 
 struct Case {
     directed: bool,
+    expected_failure: Option<Json>,
     name: String,
     input: String,
     output: LexOut,
@@ -143,6 +144,7 @@ fn pilot(c: &Compilation, goldens: &BTreeMap<String, PathBuf>) -> Result<Vec<Cas
         if report.name == directed::SCALAR_TEST {
             cases.push(Case {
                 directed: true,
+                expected_failure: None,
                 name: report.name,
                 input: String::new(),
                 output: LexOut::default(),
@@ -163,6 +165,7 @@ fn pilot(c: &Compilation, goldens: &BTreeMap<String, PathBuf>) -> Result<Vec<Cas
                     }
                     active = Some(Case {
                         directed: false,
+                        expected_failure: None,
                         name: report.name.clone(),
                         input: v[1].as_str().ok_or("missing sample input")?.into(),
                         output: LexOut {
@@ -357,8 +360,11 @@ pub(super) fn verify(path: &str, out: &mut Output<'_>) -> Result<i32, String> {
 }
 
 fn observation(index: usize, case: &Case) -> Json {
-    let mut j = Json::object();
+    let mut j = case.expected_failure.clone().unwrap_or_else(Json::object);
     j.set("index", index);
+    if case.expected_failure.is_some() {
+        return j;
+    }
     j.set("status", "ok");
     if case.directed {
         return j;
@@ -402,10 +408,17 @@ fn observation(index: usize, case: &Case) -> Json {
 }
 
 fn same_observation(actual: &Json, expected: &Json) -> bool {
-    let (Json::Object(a), Json::Object(e)) = (actual, expected) else {
-        return false;
-    };
-    a.len() == e.len() && e.iter().all(|(k, v)| actual.get(k) == Some(v))
+    match (actual, expected) {
+        (Json::Object(a), Json::Object(e)) => {
+            a.len() == e.len()
+                && e.iter()
+                    .all(|(k, v)| actual.get(k).is_some_and(|a| same_observation(a, v)))
+        }
+        (Json::Array(a), Json::Array(e)) => {
+            a.len() == e.len() && a.iter().zip(e).all(|(a, e)| same_observation(a, e))
+        }
+        _ => actual == expected,
+    }
 }
 
 fn project_actual(input: &str, actual: &Json) -> Result<String, String> {
@@ -467,24 +480,30 @@ fn compare(
     out: &mut Output<'_>,
     revision: &str,
 ) -> Result<(usize, usize, usize), String> {
-    let mut statuses = BTreeMap::<&str, (usize, usize)>::new();
+    let mut statuses = BTreeMap::<&str, (usize, usize, Vec<Json>)>::new();
     for (i, case) in cases.iter().enumerate() {
         let expected = observation(i, case);
         let found = actual
             .iter()
             .filter(|j| j.get("index").and_then(Json::as_i64) == Some(i as i64))
             .collect::<Vec<_>>();
-        let status =
-            if found.len() != 1 || found[0].get("status").and_then(Json::as_str) != Some("ok") {
-                2
-            } else if !same_observation(found[0], &expected) {
-                1
-            } else {
-                0
-            };
+        let status = if found.len() != 1
+            || !matches!(
+                found[0].get("status").and_then(Json::as_str),
+                Some("ok" | "failure")
+            ) {
+            2
+        } else if !same_observation(found[0], &expected) {
+            1
+        } else {
+            0
+        };
         let entry = statuses.entry(&case.name).or_default();
         entry.0 = entry.0.max(status);
         entry.1 += 1;
+        if found.len() == 1 && found[0].get("status").and_then(Json::as_str) == Some("failure") {
+            entry.2.push(found[0].clone());
+        }
         if status == 0 {
             if let Some(path) = goldens.get(&case.name) {
                 let projected = project_actual(&case.input, found[0])?;
@@ -504,7 +523,7 @@ fn compare(
         ));
     }
     let (mut equal, mut divergent, mut unknown) = (0, 0, 0);
-    for (name, (status, calls)) in statuses {
+    for (name, (status, calls, failures)) in statuses {
         match status {
             0 => equal += 1,
             1 => divergent += 1,
@@ -513,6 +532,9 @@ fn compare(
         let mut r = record("fragment-test", revision);
         r.set("name", name);
         r.set("calls", calls);
+        if !failures.is_empty() {
+            r.set("failures", Json::Array(failures));
+        }
         r.set("status", ["equal", "divergent", "unknown"][status]);
         out.emit(r);
     }

@@ -421,12 +421,111 @@ def reviewCases : List (String × Bool) := [
   ("written selected token prefix observed", (observeResult observationInput (reported 1 0 10 (fun a => 100 ≤ a.toNat && a.toNat < 116))).isSome),
   ("refusal hides unwritten tokens and tails", (observeResult observationInput (reported 5 1 10 (fun a => 200 ≤ a.toNat && a.toNat < 212))).isSome)]
 
+-- @ref LLP 0002.003#32-the-fragment-a-designed-systems-sub-dialect — effectful preparation and observable field order
+-- [observed] expr.rs expands predicates only at the unary u8 -> bool signature.
+-- Two expanded predicate arguments to an ordinary call must still be eager,
+-- left to right, even if its body would ignore the second value.
+def byteLocal (name : Name) : Local := ⟨name, .int .w8 .unsigned, name⟩
+def boolLocal (name : Name) : Local := ⟨name, .bool, name⟩
+def prepSite (line : Nat) : Site := { site with line }
+def failingLoad (dst : Name) (i line : Nat) : Stmt :=
+  .load dst "b" (u64 i) "value" (.guard (prepSite line) "E_BOUNDS")
+def shortCircuitPrep (left isAnd : Bool) : Program := program [fn
+  (.ite .skip (.lit (.bool left))
+    (if isAnd then failingLoad "byte" 3 21 else .ret [])
+    (if isAnd then .ret [] else failingLoad "byte" 3 21)) [byteLocal "byte"]]
+
+def firstPredicate : Function := {
+  name := "first", declarationId := "first", locals := [boolLocal "a", boolLocal "b"]
+  params := [.value "a", .value "b"], results := [.bool], body := .ret [.local "a"] }
+def predicatePrep : Program := program [firstPredicate, fn (block [
+  failingLoad "first" 0 31,
+  .assign "arg1" (.binary .eq .unsigned (.local "first") (u .w8 65)),
+  failingLoad "second" 1 32,
+  .assign "arg2" (.binary .eq .unsigned (.local "second") (u .w8 66)),
+  .call ["r"] "first" [.value (.local "arg1"), .value (.local "arg2")] site,
+  .ret [.local "r"]])
+  [byteLocal "first", byteLocal "second", boolLocal "arg1", boolLocal "arg2", boolLocal "r"] [.bool]]
+
+def fieldStoreProgram : Program := { program [fn (block [
+  .checkAccess "t" (u64 0) ["start", "end", "line", "col_kind"] true (.guard site "target"),
+  .store "t" (u64 0) "start" (u .w32 0x04030201) (.guard (prepSite 41) "store"),
+  .store "t" (u64 0) "end" (u .w32 0x08070605) (.guard (prepSite 42) "store"),
+  .store "t" (u64 0) "line" (u .w32 0x0c0b0a09) (.guard (prepSite 43) "store"),
+  .store "t" (u64 0) "col_kind" (u .w32 0x100f0e0d) (.guard (prepSite 44) "store"), .ret []])]
+  with layouts := [tokenLayout] }
+def fieldStoreResult : EvalM Result := execute fieldStoreProgram "main" 100 []
+  [⟨"t", "tokens", .tokens, 256, 1, "Token", true⟩]
+
+def orderCases : List (String × Bool) := [
+  ("effectful and skips failing operand preparation", match execute (shortCircuitPrep false true) "main" 40 [] [sourceBuffer] with
+    | .ok r => r.outcome == .returned [] && r.config.state.accesses.isEmpty | _ => false),
+  ("effectful or skips failing operand preparation", match execute (shortCircuitPrep true false) "main" 40 [] [sourceBuffer] with
+    | .ok r => r.outcome == .returned [] && r.config.state.accesses.isEmpty | _ => false),
+  ("effectful and taken operand really fails", outcome (execute (shortCircuitPrep true true) "main" 40 [] [sourceBuffer]) == .guardFailure (prepSite 21) "E_BOUNDS"),
+  ("effectful or taken operand really fails", outcome (execute (shortCircuitPrep false false) "main" 40 [] [sourceBuffer]) == .guardFailure (prepSite 21) "E_BOUNDS"),
+  ("eager predicate arguments snapshot first before failing second", match execute predicatePrep "main" 80 [] [sourceBuffer] sourceMem (fun a => a == 100) with
+    | .ok r => r.outcome == .guardFailure (prepSite 32) "E_BOUNDS" &&
+      r.config.frame.read r.config.state "arg1" == .ok (.bool true) &&
+      r.config.state.accesses.reverse.map (·.addr) == [100]
+    | _ => false),
+  ("first predicate argument failure prevents second preparation", match execute predicatePrep "main" 80 [] [sourceBuffer] sourceMem with
+    | .ok r => r.outcome == .guardFailure (prepSite 31) "E_BOUNDS" && r.config.state.accesses.isEmpty
+    | _ => false),
+  ("record stores follow declaration order", match fieldStoreResult with
+    | .ok r => r.outcome == .returned [] &&
+      r.config.state.accesses.reverse.map (·.addr) == [256, 260, 264, 268] &&
+      r.config.state.accesses.reverse.map (·.site.line) == [41, 42, 43, 44] &&
+      r.config.state.accesses.all (fun a => a.write && a.bytes == 4) &&
+      (List.range 16).all (fun i => r.config.state.mem (BitVec.ofNat 64 (256+i)) == BitVec.ofNat 8 (i+1))
+    | _ => false)]
+
+-- [observed] Constructor-level counterpart of numeric.rs's printed modular loop.
+-- Pilot values are cross-checked using the actual producer in fragment_compare_tests.rs.
+def i53Local (name : Name) : Local := ⟨name, .int .w64 .signed .i53, name⟩
+def i53Modulus : Int := 2^54-1
+def i53Hi : Int := 2^53-1
+def i53Binary (op : BinOp) (a b : Expr) : Expr := .binary op .signed a b
+def i53Reduce (name : Name) : Stmt := .ite .skip
+  (i53Binary .ge (.local name) (signed .w64 i53Modulus))
+  (.assign name (i53Binary .sub (.local name) (signed .w64 i53Modulus))) .skip
+
+def i53Mul : Function := {
+  name := "main", declarationId := "i53Mul"
+  locals := ["a", "b", "x", "y", "acc"].map i53Local
+  params := [.value "a", .value "b"], results := [.int .w64 .signed .i53]
+  body := block [
+    .assign "x" (.local "a"), .assign "y" (.local "b"),
+    .ite .skip (i53Binary .lt (.local "x") (u64 0))
+      (.assign "x" (i53Binary .add (.local "x") (signed .w64 i53Modulus))) .skip,
+    .ite .skip (i53Binary .lt (.local "y") (u64 0))
+      (.assign "y" (i53Binary .add (.local "y") (signed .w64 i53Modulus))) .skip,
+    .assign "acc" (u64 0),
+    .while .skip (i53Binary .gt (.local "y") (u64 0))
+      ⟨"i53 modular multiplication", [⟨.inRange .signed (.local "y") 0 (i53Modulus-1), site⟩], .local "y", site, [], [], []⟩
+      (block [
+        .ite .skip (i53Binary .ne (i53Binary .and (.local "y") (u64 1)) (u64 0))
+          (block [.assign "acc" (i53Binary .add (.local "acc") (.local "x")), i53Reduce "acc"]) .skip,
+        .assign "x" (i53Binary .add (.local "x") (.local "x")), i53Reduce "x",
+        .assign "y" (i53Binary .shr (.local "y") (u64 1))]),
+    .ite .skip (i53Binary .gt (.local "acc") (signed .w64 i53Hi))
+      (.assign "acc" (i53Binary .sub (.local "acc") (signed .w64 i53Modulus))) .skip,
+    .ret [.local "acc"]] }
+
+def i53Operands : List Int := [-i53Hi, -i53Hi+1, -2, -1, 0, 1, 2, i53Hi-1, i53Hi]
+def i53MulCases : List (String × Bool) := i53Operands.flatMap fun a => i53Operands.map fun b =>
+  -- Pilot numbers.rs:132–134 multiplies reduced u128 residues, then rem_euclid.
+  let expected := (a*b+i53Hi) % i53Modulus - i53Hi
+  (s!"i53 wrapping multiply {a} * {b}", outcome (execute (program [i53Mul]) "main" 6000
+    [("a", .bits .w64 (BitVec.ofInt 64 a)), ("b", .bits .w64 (BitVec.ofInt 64 b))]) ==
+      .returned [.bits .w64 (BitVec.ofInt 64 expected)])
+
 -- Kernel checks the review counterexamples as well as executing the test list.
 theorem review_regressions : reviewCases.all Prod.snd = true := by decide +kernel
 #print axioms review_regressions
 
 def tests : IO Unit := do
-  let cases := arithmeticCases ++ runCases ++ accessCases ++ extendedCases ++ finalCases ++ integrationCases ++ reviewCases
+  let cases := arithmeticCases ++ runCases ++ accessCases ++ extendedCases ++ finalCases ++ integrationCases ++ reviewCases ++ orderCases ++ i53MulCases
   let mut failures := 0
   for (name, passed) in cases do
     if !passed then

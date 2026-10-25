@@ -49,6 +49,98 @@ fn directed_scalars(bytes: []u8) {
   let i53_zero: i53 = 0
   assert !size_zero == 9007199254740991
   assert !i53_zero == -1
+  // @ref LLP 0002.003#32-the-fragment-a-designed-systems-sub-dialect — modular multiplication boundary matrix
+  // [inferred] Fixed exact integer results, checked under both Pilot and printed IR.
+  let mul0: i53 = -9007199254740991
+  assert mul0.wrapping_mul(-9007199254740991) == 4503599627370496
+  assert mul0.wrapping_mul(-9007199254740990) == -4503599627370495
+  assert mul0.wrapping_mul(-2) == -1
+  assert mul0.wrapping_mul(-1) == 9007199254740991
+  assert mul0.wrapping_mul(0) == 0
+  assert mul0.wrapping_mul(1) == -9007199254740991
+  assert mul0.wrapping_mul(2) == 1
+  assert mul0.wrapping_mul(9007199254740990) == 4503599627370495
+  assert mul0.wrapping_mul(9007199254740991) == -4503599627370496
+  let mul1: i53 = -9007199254740990
+  assert mul1.wrapping_mul(-9007199254740991) == -4503599627370495
+  assert mul1.wrapping_mul(-9007199254740990) == 4503599627370498
+  assert mul1.wrapping_mul(-2) == -3
+  assert mul1.wrapping_mul(-1) == 9007199254740990
+  assert mul1.wrapping_mul(0) == 0
+  assert mul1.wrapping_mul(1) == -9007199254740990
+  assert mul1.wrapping_mul(2) == 3
+  assert mul1.wrapping_mul(9007199254740990) == -4503599627370498
+  assert mul1.wrapping_mul(9007199254740991) == 4503599627370495
+  let mul2: i53 = -2
+  assert mul2.wrapping_mul(-9007199254740991) == -1
+  assert mul2.wrapping_mul(-9007199254740990) == -3
+  assert mul2.wrapping_mul(-2) == 4
+  assert mul2.wrapping_mul(-1) == 2
+  assert mul2.wrapping_mul(0) == 0
+  assert mul2.wrapping_mul(1) == -2
+  assert mul2.wrapping_mul(2) == -4
+  assert mul2.wrapping_mul(9007199254740990) == 3
+  assert mul2.wrapping_mul(9007199254740991) == 1
+  let mul3: i53 = -1
+  assert mul3.wrapping_mul(-9007199254740991) == 9007199254740991
+  assert mul3.wrapping_mul(-9007199254740990) == 9007199254740990
+  assert mul3.wrapping_mul(-2) == 2
+  assert mul3.wrapping_mul(-1) == 1
+  assert mul3.wrapping_mul(0) == 0
+  assert mul3.wrapping_mul(1) == -1
+  assert mul3.wrapping_mul(2) == -2
+  assert mul3.wrapping_mul(9007199254740990) == -9007199254740990
+  assert mul3.wrapping_mul(9007199254740991) == -9007199254740991
+  let mul4: i53 = 0
+  assert mul4.wrapping_mul(-9007199254740991) == 0
+  assert mul4.wrapping_mul(-9007199254740990) == 0
+  assert mul4.wrapping_mul(-2) == 0
+  assert mul4.wrapping_mul(-1) == 0
+  assert mul4.wrapping_mul(0) == 0
+  assert mul4.wrapping_mul(1) == 0
+  assert mul4.wrapping_mul(2) == 0
+  assert mul4.wrapping_mul(9007199254740990) == 0
+  assert mul4.wrapping_mul(9007199254740991) == 0
+  let mul5: i53 = 1
+  assert mul5.wrapping_mul(-9007199254740991) == -9007199254740991
+  assert mul5.wrapping_mul(-9007199254740990) == -9007199254740990
+  assert mul5.wrapping_mul(-2) == -2
+  assert mul5.wrapping_mul(-1) == -1
+  assert mul5.wrapping_mul(0) == 0
+  assert mul5.wrapping_mul(1) == 1
+  assert mul5.wrapping_mul(2) == 2
+  assert mul5.wrapping_mul(9007199254740990) == 9007199254740990
+  assert mul5.wrapping_mul(9007199254740991) == 9007199254740991
+  let mul6: i53 = 2
+  assert mul6.wrapping_mul(-9007199254740991) == 1
+  assert mul6.wrapping_mul(-9007199254740990) == 3
+  assert mul6.wrapping_mul(-2) == -4
+  assert mul6.wrapping_mul(-1) == -2
+  assert mul6.wrapping_mul(0) == 0
+  assert mul6.wrapping_mul(1) == 2
+  assert mul6.wrapping_mul(2) == 4
+  assert mul6.wrapping_mul(9007199254740990) == -3
+  assert mul6.wrapping_mul(9007199254740991) == -1
+  let mul7: i53 = 9007199254740990
+  assert mul7.wrapping_mul(-9007199254740991) == 4503599627370495
+  assert mul7.wrapping_mul(-9007199254740990) == -4503599627370498
+  assert mul7.wrapping_mul(-2) == 3
+  assert mul7.wrapping_mul(-1) == -9007199254740990
+  assert mul7.wrapping_mul(0) == 0
+  assert mul7.wrapping_mul(1) == 9007199254740990
+  assert mul7.wrapping_mul(2) == -3
+  assert mul7.wrapping_mul(9007199254740990) == 4503599627370498
+  assert mul7.wrapping_mul(9007199254740991) == -4503599627370495
+  let mul8: i53 = 9007199254740991
+  assert mul8.wrapping_mul(-9007199254740991) == -4503599627370496
+  assert mul8.wrapping_mul(-9007199254740990) == 4503599627370495
+  assert mul8.wrapping_mul(-2) == 1
+  assert mul8.wrapping_mul(-1) == -9007199254740991
+  assert mul8.wrapping_mul(0) == 0
+  assert mul8.wrapping_mul(1) == 9007199254740991
+  assert mul8.wrapping_mul(2) == -1
+  assert mul8.wrapping_mul(9007199254740990) == -4503599627370495
+  assert mul8.wrapping_mul(9007199254740991) == 4503599627370496
   let mut sum: i53 = 0
   for i in 0..3 invariant i < 3 decreases 3 - i {
     sum += i

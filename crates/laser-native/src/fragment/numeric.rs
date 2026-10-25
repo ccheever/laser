@@ -142,6 +142,7 @@ impl Printer<'_, '_> {
             ));
             return Ok(dst);
         }
+        // @ref LLP 0002.003#32-the-fragment-a-designed-systems-sub-dialect — explicit modular loop uses the complete LoopAnn schema
         // Exact modular multiply in 64 bits: every intermediate is < 2*modulus.
         // This is the printed source-range adjustment, with a bounded scalar rank.
         let x = self.temp(a.ty.clone(), "wrapMultiplicand");
@@ -188,7 +189,7 @@ impl Printer<'_, '_> {
             &binary("shr", &y, &literal(1, &a.ty), a.ty.clone()),
         ));
         let ann = format!(
-            "⟨\"i53 modular multiplication\", [⟨(.inRange .signed {} 0 {}), {}⟩], {}, {}⟩",
+            "⟨\"i53 modular multiplication\", [⟨(.inRange .signed {} 0 {}), {}⟩], {}, {}, [], [], []⟩",
             y.term,
             modulus - 1,
             self.site(span),

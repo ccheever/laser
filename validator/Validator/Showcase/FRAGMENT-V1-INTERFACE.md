@@ -91,6 +91,17 @@ and a hidden cursor retain the generated bounding invariant/rank alongside
 the written clauses. Return exits the current function without exit checks.
 Annotations are evaluator diagnostics, not source traps or S3 proofs.
 
+[observed] The third review's stricter-than-Pilot false-header rank behavior
+was removed in fix round 1. `FragmentV1Exec.perform`'s `loopTest` evaluates
+the condition before rank safety, sign, or decrease; a false header skips all
+three. `FragmentV1Tests.reviewCases` executes false initial/final headers,
+a negative final rank, a stalled final rank, and skipped rank arithmetic.
+There is no surviving false-header rank discrepancy. The source range-for
+invariants still run at their Pilot admission/body-exit sites; the producer
+failure-parity test checks both invariant failure sites and a stalled written
+`decreases` against Pilot's diagnostic line/column.
+
+
 ## Calls and buffers
 
 `Param.value localName` ↔ `CallArg.value expr`.
@@ -162,6 +173,18 @@ observeResult input result returns Option Observation (Nat counts and visible
 prefix), rejecting out-of-range counts or any uninitialized selected byte.
 The result retains memory and the inspectable access log (newest first).
 
+[observed] `verify --fragment` reports a non-observation with status `failure`,
+`kind`, `code`, `message`, and `site`. Kinds distinguish `guardFailure`,
+`annotationFailure`, `exhausted`, `malformed`, `validateError`, `setupError`, `normal`
+(fallthrough), and `observationFailure` (returned invalid/uninitialized output).
+Annotation codes distinguish fact/invariant/rank/decrease. Sites retain file,
+line, column and inline frames; outcomes without a semantic Site explicitly
+use JSON null. Comparison reports include these diagnostics per failing call;
+a known unexpected failure is divergent, while missing/duplicate/unrecognized
+runner records remain unknown. Expected failures compare the exact kind,
+code and site, so one failure class cannot satisfy another's expectation.
+
+
 Observation: ntok/nref/consumed always agree. If nref=0 compare only token
 prefix [0,ntok); otherwise compare only refusal prefix [0,nref), in order.
 Hide token data on refusal, output tails, scratch/spills, locals/registers.
@@ -231,3 +254,17 @@ It is imported separately so producer terms need only the schema.
   28 ports, five directed, 32 goldens; 118 lexer IR calls plus one scalar
   assertion root. All 118 lexer observations also match arm (b). Workspace
   768 passed; whole lake build 289 jobs; headline axioms propext/Quot.sound.
+
+- 2026-10-25T00:52:13Z: round-2 review coverage: structured runner failures
+  preserve kinds/codes/sites and compare expected failures precisely; three
+  printed annotated-for failures agree with Pilot at the exact source site,
+  and two eager predicate argument-order failures agree too. Semantic tests
+  pass 231/231 (seven preparation/store-order checks plus an 81-pair i53
+  multiplication matrix). The same fixed arithmetic results are asserted in
+  directed_scalars for execution under Pilot and the actual printed loop.
+  Its newly exercised producer annotation now supplies all seven LoopAnn fields.
+- 2026-10-25T00:56:30Z: regenerated S2 gate passed 65/65 identities, 119 calls,
+  0 divergent, 0 unknown, including the 81-pair multiplication assertions under
+  Pilot and the actual producer loop. Whole lake build passed 289 jobs; Rust
+  workspace passed 769 tests (three opt-in tests ignored there; both fragment
+  opt-in tests were separately executed and passed).
