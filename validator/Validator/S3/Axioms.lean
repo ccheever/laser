@@ -42,8 +42,7 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 0
 set_option Elab.async false
 
-private def expectedOpen : Array Name := #[
-  ``Lower.FragmentV1.Simulation.Frames.call_entry]
+private def expectedOpen : Array Name := #[]
 
 /-- Match collectAxioms' kernel-environment traversal, including opaque bodies
 and inductive constructors. Quotient primitives have no dependencies there. -/

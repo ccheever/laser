@@ -1,5 +1,5 @@
 name = "laser-validator"
-defaultTargets = ["Validator", "arm64-tests", "Validator.Lower.FragmentV1.Interface"]
+defaultTargets = ["Validator", "arm64-tests", "Validator.Lower.FragmentV1.Interface", "Validator.S3.Axioms"]
 
 [[lean_lib]]
 name = "Validator"
