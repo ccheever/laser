@@ -78,6 +78,9 @@ theorem compiled_parts (p : Program) (candidate : AllocationCandidate) (image : 
   obtain ⟨shape, noLanes⟩ := compiled_shape p candidate _ compiled
   unfold emitImageRaw at emitted
   simp only [decide_eq_true shape, Bool.not_true, Bool.false_eq_true, ite_false, noLanes] at emitted
+  cases prep : p.functions.all (fun fn => Certificate.loopPreparationsSupported fn.body) <;>
+    simp only [prep, Bool.not_true, Bool.not_false, Bool.false_eq_true, ite_true, ite_false] at emitted
+  · cases emitted
   obtain ⟨symbolic, lowered, emitted⟩ := bind_ok _ _ _ emitted
   unfold layoutSymbolic at emitted
   obtain ⟨resolved, resolution, layout⟩ := bind_ok _ _ _ emitted

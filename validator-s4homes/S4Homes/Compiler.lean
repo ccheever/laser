@@ -1,5 +1,6 @@
 import S4Homes.Statements
 import Validator.Lower.FragmentV1Alloc.Compiler
+import Validator.Lower.FragmentV1.Certificate
 
 /-!
 [inferred] A parallel generic compiler configuration protects the exact S3
@@ -15,6 +16,10 @@ def emitImageRaw (options : LoweringOptions) (p : Program)
   if !(decide (EntryShape p)) then throw (.unsupported "entry ABI shape")
   if p.functions.any (fun fn => fn.locals.any (fun decl => decl.ty == .lane128)) then
     throw (.unsupported "lane128 local")
+  -- S3's certificate rejected escaping loop preparations; the configured
+  -- compiler has no certificate, so it refuses them here (R3 jump rows).
+  if !(p.functions.all (fun fn => Certificate.loopPreparationsSupported fn.body)) then
+    throw (.unsupported "escaping loop preparation")
   layoutSymbolic p candidate (← lowerProgram options p candidate)
 
 def emitImage (options : LoweringOptions) (p : Program)
