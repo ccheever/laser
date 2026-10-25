@@ -43,8 +43,7 @@ set_option maxHeartbeats 0
 set_option Elab.async false
 
 private def expectedOpen : Array Name := #[
-  ``Lower.FragmentV1.Simulation.Frames.call_entry,
-  ``Lower.FragmentV1.Simulation.Frames.return_resume]
+  ``Lower.FragmentV1.Simulation.Frames.call_entry]
 
 /-- Match collectAxioms' kernel-environment traversal, including opaque bodies
 and inductive constructors. Quotient primitives have no dependencies there. -/
