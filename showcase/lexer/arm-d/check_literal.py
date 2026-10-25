@@ -31,6 +31,15 @@ RECEIPT_SOURCES = ("validator/Validator/Lower/FragmentV1Alloc/Literal.lean",
 RECEIPT_ROOTS = ("showcase/lexer/fragment/ir", "validator")
 RECEIPT_WORDS = "showcase/lexer/arm-d/image/lexer-image.words"
 
+S4_ALLOC = ROOT / "validator-s4homes/S4Homes"
+S4_NAMESPACE = "Validator.Lower.FragmentV1.S4Homes"
+S4_RECEIPT_ROOTS = (*RECEIPT_ROOTS, "validator-s4homes")
+S4_RECEIPT_SOURCES = (*RECEIPT_SOURCES, "validator-s4homes/lean-toolchain",
+                      "validator-s4homes/lakefile.toml", "validator-s4homes/lake-manifest.json")
+S4_RECEIPT_WORDS = "showcase/lexer/arm-d/image/s4homes/lexer-image.words"
+S4_SHA256 = "650cbfbd6c967fe8af445653fd79959b78503bbc6c10f6a9ef59df9e1557252c"
+S4_PROOF = ["rw", "[", "R1.lexerImage_eq", "]", "snapshot_rfl"]
+
 
 class CheckError(ValueError):
     pass
@@ -72,7 +81,7 @@ def lean_tokens(text):
     return tokens
 
 
-def theorem_rhs(tokens, name, field):
+def theorem_rhs(tokens, name, field, proof=("snapshot_rfl",)):
     starts = [i for i, t in enumerate(tokens[:-1])
               if t == "theorem" and tokens[i + 1] == name]
     require(len(starts) == 1, f"expected exactly one Lean theorem {name}")
@@ -80,26 +89,27 @@ def theorem_rhs(tokens, name, field):
     header = ["theorem", name, ":", f"lexerImage.{field}", "="]
     require(tokens[start:start + 5] == header, f"unsupported statement for {name}")
     end = tokens.index(":=", start + 5)
-    require(tokens[end + 1:end + 3] == ["by", "snapshot_rfl"],
+    require(tokens[end + 1:end + 2 + len(proof)] == ["by", *proof],
             f"unsupported proof syntax for {name}")
     return tokens[start + 5:end]
 
 
-def generated_declarations(text, module, fields, options, printed):
+def generated_declarations(text, module, fields, options, printed,
+                           namespace=NAMESPACE, proof=("snapshot_rfl",)):
     """Consume every non-comment token; no enclosing decoys or extra declarations."""
     tokens = lean_tokens(text)
-    expected = ["import", module, "namespace", NAMESPACE]
+    expected = ["import", module, "namespace", namespace]
     for option, value in options:
         expected.extend(["set_option", option, value])
     result = {}
     for name, field in fields:
-        rhs = theorem_rhs(tokens, name, field)
+        rhs = theorem_rhs(tokens, name, field, proof)
         result[field] = rhs
         expected.extend(["theorem", name, ":", f"lexerImage.{field}", "=", *rhs,
-                         ":=", "by", "snapshot_rfl"])
+                         ":=", "by", *proof])
     for name in printed:
         expected.extend(["#", "print", "axioms", name])
-    expected.extend(["end", NAMESPACE])
+    expected.extend(["end", namespace])
     require(tokens == expected, f"{module}: unsupported whole-file skeleton")
     return result
 
@@ -138,20 +148,25 @@ def pool_item(tokens, i):
     return {"name": json.loads(row[1]), "offset": natural(row[3]), "bytes": natural(row[5])}, i + 7
 
 
-def source_literals():
+def source_literals(image="s3"):
+    require(image in ("s3", "s4homes"), "unknown proved image")
+    s4 = image == "s4homes"
+    alloc = S4_ALLOC if s4 else ALLOC
+    namespace = S4_NAMESPACE if s4 else NAMESPACE
+    proof = S4_PROOF if s4 else ["snapshot_rfl"]
     options = [("maxRecDepth", "1000000"), ("maxHeartbeats", "0")]
     words_source = generated_declarations(
-        (ALLOC / "Literal.lean").read_text(), f"{NAMESPACE}.Lexer",
+        (alloc / "Literal.lean").read_text(), "S4Homes.R1" if s4 else f"{NAMESPACE}.Lexer",
         [("lexerImage_words_literal", "words"), ("lexerImage_wordCount", "words.length")],
-        options, ["lexerImage_words_literal"])
+        options, ["lexerImage_words_literal"], namespace, proof)
     words = comma_list(words_source["words"], word_item)
     count = words_source["words.length"]
     require(len(count) == 1 and natural(count[0]) == len(words), "Lean word count differs from literal")
     fields = ("entryOffset", "codeWords", "codeBitmap", "poolOffsets", "frameBytes", "frameAlign")
     declarations = [(f"lexerImage_{field}_literal", field) for field in fields]
     metadata = generated_declarations(
-        (ALLOC / "MetadataLiteral.lean").read_text(), f"{NAMESPACE}.LexerData",
-        declarations, options + [("Elab.async", "false")], [name for name, _ in declarations])
+        (alloc / "MetadataLiteral.lean").read_text(), "S4Homes.R1" if s4 else f"{NAMESPACE}.LexerData",
+        declarations, options + [("Elab.async", "false")], [name for name, _ in declarations], namespace, proof)
     result = {"words": words}
     for field in SCALARS:
         rhs = metadata[field]
@@ -244,22 +259,30 @@ def differences(expected, actual, label):
     return errors
 
 
-def receipt_contents(words):
-    sources = set(RECEIPT_SOURCES)
-    for directory in RECEIPT_ROOTS:
+def receipt_contents(words, image="s3"):
+    require(image in ("s3", "s4homes"), "unknown proved image")
+    s4 = image == "s4homes"
+    roots = S4_RECEIPT_ROOTS if s4 else RECEIPT_ROOTS
+    sources = set(S4_RECEIPT_SOURCES if s4 else RECEIPT_SOURCES)
+    for directory in roots:
         base = ROOT / directory
         require(base.is_dir(), f"missing audited source root {directory}")
         sources.update(str(path.relative_to(ROOT)) for path in base.rglob("*.lean")
                        if not any(part.startswith(".") for part in path.relative_to(base).parts))
     hashes = {source: sha256((ROOT / source).read_bytes()) for source in sorted(sources)}
-    hashes[RECEIPT_WORDS] = sha256(words.read_bytes())
-    return {"format": "laser-literal-receipt-v2", "sourceRoots": list(RECEIPT_ROOTS), "sha256": hashes}
+    hashes[S4_RECEIPT_WORDS if s4 else RECEIPT_WORDS] = sha256(words.read_bytes())
+    return {"format": "laser-s4homes-literal-receipt-v1" if s4 else "laser-literal-receipt-v2",
+            "sourceRoots": list(roots), "sha256": hashes}
 
 
-def check(manifest, words, receipt=RECEIPT):
-    expected = source_literals()
+def check(manifest, words, receipt=None, image="s3"):
+    expected = source_literals(image)
+    if receipt is None:
+        receipt = ROOT / "showcase/lexer/arm-d/image" / ("s4homes" if image == "s4homes" else "") / "literal-receipt.json"
     image_bytes = b"".join(int(w, 16).to_bytes(4, "little") for w in expected["words"])
     digest = sha256(image_bytes)
+    if image == "s4homes":
+        require(digest == S4_SHA256, "S4 literal differs from session 1 export SHA-256")
     errors = differences(expected, literal_file(words), "words")
     # These fields describe the fixed export schema/ABI, not projections of Image.
     expected.update({"format": "laser-arm64-image-v1", "symbol": "laser_lex_spans_d",
@@ -269,22 +292,26 @@ def check(manifest, words, receipt=RECEIPT):
     actual = json.loads(manifest.read_text(), object_pairs_hook=unique_object)
     errors.extend(differences(expected, actual, "manifest"))
     actual_receipt = json.loads(receipt.read_text(), object_pairs_hook=unique_object)
-    errors.extend(differences(receipt_contents(words), actual_receipt, "receipt"))
+    errors.extend(differences(receipt_contents(words, image), actual_receipt, "receipt"))
     require(not errors, f"{len(errors)} difference(s):\n" + "\n".join(errors))
     return f"literal check passed: {len(expected['words'])} words, {len(image_bytes)} bytes; image SHA-256 {digest}"
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--manifest", type=Path, default=ROOT / "showcase/lexer/arm-d/image/lexer-image.json")
-    parser.add_argument("--words", type=Path, default=ROOT / "showcase/lexer/arm-d/image/lexer-image.words")
-    parser.add_argument("--receipt", type=Path, default=RECEIPT)
+    parser.add_argument("--image", choices=("s3", "s4homes"), default="s3")
+    parser.add_argument("--manifest", type=Path)
+    parser.add_argument("--words", type=Path)
+    parser.add_argument("--receipt", type=Path)
     args = parser.parse_args()
+    directory = ROOT / "showcase/lexer/arm-d/image" / ("s4homes" if args.image == "s4homes" else "")
     try:
-        print(check(args.manifest, args.words, args.receipt))
+        print(check(args.manifest or directory / "lexer-image.json",
+                    args.words or directory / "lexer-image.words", args.receipt, args.image))
     except (CheckError, OSError, ValueError, IndexError) as error:
         print(f"LITERAL CHECK FAILED: {error}", file=sys.stderr)
-        print("Regenerate with: (cd validator && lake exe literal-receipt)", file=sys.stderr)
+        package, command = ("validator-s4homes", "s4homes-receipt") if args.image == "s4homes" else ("validator", "literal-receipt")
+        print(f"Regenerate with: (cd {package} && lake exe {command})", file=sys.stderr)
         return 1
     return 0
 

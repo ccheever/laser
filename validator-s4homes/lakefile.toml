@@ -1,5 +1,5 @@
 name = "laser-s4homes"
-defaultTargets = ["S4Homes.Attempt"]
+defaultTargets = ["S4Homes.Attempt", "S4Homes.Axioms"]
 
 [[require]]
 name = "laser-validator"
@@ -8,3 +8,11 @@ path = "../validator"
 [[lean_lib]]
 name = "S4Homes"
 precompileModules = false
+
+[[lean_exe]]
+name = "s4homes-export"
+root = "S4Homes.DeployExport"
+
+[[lean_exe]]
+name = "s4homes-receipt"
+root = "S4Homes.LiteralReceipt"

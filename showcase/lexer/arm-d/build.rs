@@ -23,32 +23,47 @@ fn main() {
     );
     let here = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap());
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
-    let image = env::var_os("ARM_D_IMAGE");
+    let selection = env::var_os("ARM_D_IMAGE");
     let words = env::var_os("ARM_D_WORDS");
-    assert_eq!(
-        image.is_some(),
-        words.is_some(),
-        "set both ARM_D_IMAGE and ARM_D_WORDS"
-    );
     let force_standin = env::var_os("ARM_D_STANDIN").is_some();
     assert!(
-        !force_standin || image.is_none(),
+        !force_standin || (selection.is_none() && words.is_none()),
         "ARM_D_STANDIN conflicts with explicit exports"
     );
-    let (image, words, standin) = if let (Some(image), Some(words)) = (image, words) {
-        (PathBuf::from(image), PathBuf::from(words), false)
-    } else if force_standin {
+    let s4homes = selection.as_deref() == Some(std::ffi::OsStr::new("s4homes"));
+    let named = s4homes || selection.as_deref() == Some(std::ffi::OsStr::new("s3"));
+    let (image, words, standin) = if named {
+        assert!(
+            words.is_none(),
+            "named ARM_D_IMAGE must not set ARM_D_WORDS"
+        );
+        let directory = if s4homes {
+            here.join("image/s4homes")
+        } else {
+            here.join("image")
+        };
         (
-            here.join("image/standin/lexer-image.json"),
-            here.join("image/standin/lexer-image.words"),
-            true,
+            directory.join("lexer-image.json"),
+            directory.join("lexer-image.words"),
+            false,
+        )
+    } else if let Some(image) = selection {
+        (
+            PathBuf::from(image),
+            PathBuf::from(words.expect("set both ARM_D_IMAGE and ARM_D_WORDS")),
+            false,
         )
     } else {
-        // @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — a missing real export must fail, not select fixture words
+        assert!(words.is_none(), "set both ARM_D_IMAGE and ARM_D_WORDS");
+        let directory = if force_standin {
+            here.join("image/standin")
+        } else {
+            here.join("image")
+        };
         (
-            here.join("image/lexer-image.json"),
-            here.join("image/lexer-image.words"),
-            false,
+            directory.join("lexer-image.json"),
+            directory.join("lexer-image.words"),
+            force_standin,
         )
     };
     let image = image.canonicalize().expect("image manifest");
@@ -57,10 +72,15 @@ fn main() {
         .expect("independent literal words export");
     // @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — same-serializer agreement cannot authenticate the deployed files
     if !standin {
+        let (package, receipt) = if s4homes {
+            ("../../../validator-s4homes", "s4homes-receipt")
+        } else {
+            ("../../../validator", "literal-receipt")
+        };
         let validated = Command::new("lake")
-            .args(["exe", "literal-receipt"])
+            .args(["exe", receipt])
             .env("LEAN_NUM_THREADS", "1")
-            .current_dir(here.join("../../../validator"))
+            .current_dir(here.join(package))
             .output()
             .expect("run Lean audit and kernel replay through lake exe literal-receipt");
         assert!(
@@ -72,6 +92,7 @@ fn main() {
         let checked = Command::new("python3")
             .arg("-I")
             .arg(here.join("check_literal.py"))
+            .args(["--image", if s4homes { "s4homes" } else { "s3" }])
             .arg("--manifest")
             .arg(&image)
             .arg("--words")
@@ -143,6 +164,17 @@ extern "C" {{
         here.join("src/digest.rs"),
     ] {
         println!("cargo:rerun-if-changed={}", path.display());
+    }
+    if s4homes {
+        for path in [
+            "../../../validator-s4homes/S4Homes",
+            "../../../validator-s4homes/lean-toolchain",
+            "../../../validator-s4homes/lakefile.toml",
+            "../../../validator-s4homes/lake-manifest.json",
+            "image/s4homes/literal-receipt.json",
+        ] {
+            println!("cargo:rerun-if-changed={}", here.join(path).display());
+        }
     }
     for key in ["ARM_D_IMAGE", "ARM_D_WORDS", "ARM_D_STANDIN"] {
         println!("cargo:rerun-if-env-changed={key}");
