@@ -8,7 +8,7 @@ mod json;
 mod manifest;
 #[path = "src/writer.rs"]
 mod writer;
-use std::{env, fs, path::PathBuf};
+use std::{env, fs, path::PathBuf, process::Command};
 
 fn main() {
     assert_eq!(
@@ -55,6 +55,28 @@ fn main() {
     let words = words
         .canonicalize()
         .expect("independent literal words export");
+    // @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — same-serializer agreement cannot authenticate the deployed files
+    if !standin {
+        let checked = Command::new("python3")
+            .arg("-I")
+            .arg(here.join("check_literal.py"))
+            .arg("--manifest")
+            .arg(&image)
+            .arg("--words")
+            .arg(&words)
+            .output()
+            .expect("run independent Lean literal checker with Python 3");
+        assert!(
+            checked.status.success(),
+            "independent Lean literal check failed:\n{}{}",
+            String::from_utf8_lossy(&checked.stdout),
+            String::from_utf8_lossy(&checked.stderr)
+        );
+        println!(
+            "cargo:warning={}",
+            String::from_utf8_lossy(&checked.stdout).trim()
+        );
+    }
     let text = fs::read_to_string(&image).expect("read manifest");
     let manifest = manifest::Manifest::parse(&text).expect("valid image manifest");
     let literal = fs::read_to_string(&words).expect("read literal words");
@@ -94,6 +116,13 @@ extern "C" {{
     for path in [
         image,
         words,
+        here.join("check_literal.py"),
+        here.join("../../../validator/Validator/Lower/FragmentV1Alloc/Literal.lean"),
+        here.join("../../../validator/Validator/Lower/FragmentV1Alloc/MetadataLiteral.lean"),
+        here.join("../../../validator/Validator/Showcase/FragmentV1Relation.lean"),
+        here.join("../../../validator/Validator/Showcase/FragmentV1Machine.lean"),
+        here.join("../../../validator/Validator/Showcase/LexerS3.lean"),
+        here.join("../../../showcase/lexer/fragment/ir"),
         here.join("image"),
         here.join("src/writer.rs"),
         here.join("src/manifest.rs"),
