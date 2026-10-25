@@ -1,0 +1,10 @@
+{"sha256":
+ {"validator/Validator/S3/Axioms.lean":
+  "8eea1ed9b6ac1d4a6c60eaa4cbd67e7fcfc8f5bbe6b8d0d5b469e09c8d441cc6",
+  "validator/Validator/Lower/FragmentV1Alloc/MetadataLiteral.lean":
+  "5c75b0523b0e735adb3ea6f56968d42014640bb2cfb69d8b426fb78412faf441",
+  "validator/Validator/Lower/FragmentV1Alloc/Literal.lean":
+  "ff8b2a27afb1139652dbae135bf0de85d5f263d81f5b06a5d75e2bcd881d5f2b",
+  "showcase/lexer/arm-d/image/lexer-image.words":
+  "bf738f72a69daf796c14ac1ed4e58001dc3f95be45128337ce7bf58923002aa1"},
+ "format": "laser-literal-receipt-v1"}
