@@ -1,6 +1,7 @@
 import S4Homes.R4.TerminalReturn
 import S4Homes.Homes
 import S4Homes.R4.TerminalContext
+import S4Homes.R4.SyntaxReturnPlan
 
 /-!
 [inferred] Observable halts and the three source evaluations reuse S3's
@@ -27,7 +28,7 @@ def TerminalSyntaxCorrect (p : Program) (image : Image) : Prop :=
 theorem terminal_syntax (p : Program) (candidate : AllocationCandidate) (image : Image)
     (compiled : (compiler nozeroWide).compile_with p candidate = .ok image) :
     TerminalSyntaxCorrect p image := by
-  sorry
+  exact Syntax.return_plan p candidate image compiled
 
 /-- Wide-load expression transport. The metadata and evaluation footprint
 are exactly S3's; the data relation drops unconditional HomeStorage. -/
