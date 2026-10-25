@@ -40,8 +40,10 @@ open Lean Elab Command
 
 private def knownSplits : Array Name := #[
   ``Lower.FragmentV1.Simulation.entry_stateRel,
-  ``Lower.FragmentV1.Simulation.statement_steps,
-  ``Lower.FragmentV1.Simulation.frame_steps,
+  ``Lower.FragmentV1.Simulation.Statements.data_steps,
+  ``Lower.FragmentV1.Simulation.Frames.call_entry,
+  ``Lower.FragmentV1.Simulation.Frames.explicit_return,
+  ``Lower.FragmentV1.Simulation.Frames.return_resume,
   ``Lower.FragmentV1.Simulation.terminal_completion,
   ``Showcase.FragmentV1.Lexer.RootSplit.snapshot_step,
   ``Showcase.FragmentV1.Lexer.RootSplit.indentation_scan_step,
