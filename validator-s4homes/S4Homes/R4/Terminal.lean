@@ -1,3 +1,4 @@
+import S4Homes.R3.ExpressionBridge
 import S4Homes.R4.TerminalReturn
 import S4Homes.Homes
 import S4Homes.R4.TerminalContext
@@ -35,7 +36,8 @@ are exactly S3's; the data relation drops unconditional HomeStorage. -/
 theorem terminal_expressions (p : Program) (candidate : AllocationCandidate) (image : Image)
     (compiled : (compiler nozeroWide).compile_with p candidate = .ok image)
     (homes : HomeLaws) : ExpressionCorrect p candidate image := by
-  sorry
+  exact R3.expressionCorrect_to_r4 p candidate image
+    (R3.expression_correct p candidate image (R3.static_of_compile p candidate image compiled) homes)
 
 theorem terminal_of_rows (p : Program) (candidate : AllocationCandidate) (image : Image)
     (compiled : (compiler nozeroWide).compile_with p candidate = .ok image)
@@ -68,6 +70,7 @@ theorem terminal (p : Program) (candidate : AllocationCandidate) (image : Image)
   terminal_of_rows p candidate image compiled
     (terminal_syntax p candidate image compiled) (terminal_expressions p candidate image compiled homes)
 
+#print axioms terminal_expressions
 #print axioms return_results
 #print axioms terminal_return_plan
 #print axioms terminal_of_rows
