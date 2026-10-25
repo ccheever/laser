@@ -132,6 +132,7 @@ class LiteralCheckTests(unittest.TestCase):
         root = API["ROOT"]
         repository = self.directory / "repository"
         new_alloc = repository / alloc.relative_to(root)
+        (repository / "showcase/lexer/fragment/ir").mkdir(parents=True)
         for source in API["RECEIPT_SOURCES"]:
             destination = repository / source
             destination.parent.mkdir(parents=True, exist_ok=True)
@@ -198,16 +199,50 @@ class LiteralCheckTests(unittest.TestCase):
 
     def test_stale_receipt_for_every_source_and_words(self):
         receipt = json.loads(API["RECEIPT"].read_text())
-        path = self.directory / "literal-receipt.json"
+        expected = API["receipt_contents"](HERE / "image/lexer-image.words")
         for source in receipt["sha256"]:
             with self.subTest(source=source):
                 changed = copy.deepcopy(receipt)
                 changed["sha256"][source] = "0" * 64
-                path.write_text(json.dumps(changed))
-                result = self.run_check(receipt=path)
-                self.assertNotEqual(result.returncode, 0)
-                self.assertIn(f"receipt.sha256.{source}", result.stderr)
-                self.assertIn("lake exe literal-receipt", result.stderr)
+                errors = API["differences"](expected, changed, "receipt")
+                self.assertEqual(len(errors), 1)
+                self.assertIn(f"receipt.sha256.{source}", errors[0])
+
+    def test_proof_and_configuration_edits_make_receipt_stale(self):
+        # Mutate reads in a restored virtual filesystem, never the shared IR.
+        original = Path.read_bytes
+        sources = ("validator/Validator/S3.lean",
+                   "showcase/lexer/fragment/ir/F0000.lean",
+                   "showcase/lexer/fragment/ir/ZContract.lean",
+                   "validator/lean-toolchain", "validator/lakefile.toml",
+                   "validator/lake-manifest.json")
+        for source in sources:
+            with self.subTest(source=source):
+                target = API["ROOT"] / source
+                def changed(path):
+                    data = original(path)
+                    return data + b"\n-- stale-receipt regression\n" if path == target else data
+                with mock.patch.object(Path, "read_bytes", changed):
+                    with self.assertRaisesRegex(ValueError, "receipt.sha256." + source):
+                        API["check"](HERE / "image/lexer-image.json", HERE / "image/lexer-image.words")
+
+    def test_receipt_tracks_added_and_removed_lean_sources(self):
+        original_glob = Path.rglob
+        original_read = Path.read_bytes
+        added = API["ROOT"] / "validator/Validator/S3/AddedProbe.lean"
+        removed = API["ROOT"] / "showcase/lexer/fragment/ir/ZContract.lean"
+        for adding in (True, False):
+            with self.subTest(adding=adding):
+                def files(path, pattern):
+                    found = list(original_glob(path, pattern))
+                    if path == API["ROOT"] / "validator" and adding:
+                        found.append(added)
+                    return iter(p for p in found if adding or p != removed)
+                def contents(path):
+                    return b"def probe := true\n" if path == added else original_read(path)
+                with mock.patch.object(Path, "rglob", files), mock.patch.object(Path, "read_bytes", contents):
+                    with self.assertRaisesRegex(ValueError, "receipt.sha256.*(missing|unexpected) field"):
+                        API["check"](HERE / "image/lexer-image.json", HERE / "image/lexer-image.words")
 
     def test_missing_receipt(self):
         result = self.run_check(receipt=self.directory / "absent.json")

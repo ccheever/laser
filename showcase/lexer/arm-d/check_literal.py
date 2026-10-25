@@ -2,7 +2,8 @@
 """Compare deployed exports with Lean theorem literals, without running the exporter.
 
 The complete generated Lean skeleton is pinned, including imports and namespaces.
-The receipt binds these sources to a successful Lean audit build. All paths are
+The receipt records the full local Lean source tree and build configuration.
+The Cargo consumer runs Lean before checking this record. All paths are
 relative to this script, so python3 -I works.
 """
 # @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — authenticate every exported word and Image field.
@@ -24,7 +25,10 @@ NAMESPACE = "Validator.Lower.FragmentV1Alloc"
 RECEIPT = ROOT / "showcase/lexer/arm-d/image/literal-receipt.json"
 RECEIPT_SOURCES = ("validator/Validator/Lower/FragmentV1Alloc/Literal.lean",
                    "validator/Validator/Lower/FragmentV1Alloc/MetadataLiteral.lean",
-                   "validator/Validator/S3/Axioms.lean")
+                   "validator/Validator/S3/Axioms.lean",
+                   "validator/lean-toolchain", "validator/lakefile.toml",
+                   "validator/lake-manifest.json")
+RECEIPT_ROOTS = ("showcase/lexer/fragment/ir", "validator")
 RECEIPT_WORDS = "showcase/lexer/arm-d/image/lexer-image.words"
 
 
@@ -241,9 +245,15 @@ def differences(expected, actual, label):
 
 
 def receipt_contents(words):
-    hashes = {source: sha256((ROOT / source).read_bytes()) for source in RECEIPT_SOURCES}
+    sources = set(RECEIPT_SOURCES)
+    for directory in RECEIPT_ROOTS:
+        base = ROOT / directory
+        require(base.is_dir(), f"missing audited source root {directory}")
+        sources.update(str(path.relative_to(ROOT)) for path in base.rglob("*.lean")
+                       if not any(part.startswith(".") for part in path.relative_to(base).parts))
+    hashes = {source: sha256((ROOT / source).read_bytes()) for source in sorted(sources)}
     hashes[RECEIPT_WORDS] = sha256(words.read_bytes())
-    return {"format": "laser-literal-receipt-v1", "sha256": hashes}
+    return {"format": "laser-literal-receipt-v2", "sourceRoots": list(RECEIPT_ROOTS), "sha256": hashes}
 
 
 def check(manifest, words, receipt=RECEIPT):

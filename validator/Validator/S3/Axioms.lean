@@ -1,6 +1,9 @@
 import Validator.S3
 import Validator.Lower.FragmentV1Alloc.Literal
 import Validator.Lower.FragmentV1Alloc.MetadataLiteral
+import Validator.S3.LiteralPins
+import Validator.S3.StatementPins
+import Validator.S3.SourceAudit
 import Lean
 
 /-!
@@ -38,9 +41,11 @@ listed lemma or introducing an admission requires an explicit audit-list change.
 
 namespace Validator.S3.Audit
 open Lean Elab Command
-set_option maxRecDepth 16384
+set_option maxRecDepth 100000
 set_option maxHeartbeats 0
 set_option Elab.async false
+
+run_cmd checkKernelOptions (← getOptions)
 
 private def expectedOpen : Array Name := #[]
 
@@ -110,35 +115,6 @@ private def rejectOverrides (names : NameSet) : CommandElabM Unit := do
   unless violations.isEmpty do
     throwError "reachable project implementation overrides: {MessageData.joinSep violations.toList m!"; "}"
   logInfo m!"Implementation audit: {names.size} reachable declarations, no project overrides"
-
-private def literalPins : CommandElabM (Array (Name × Expr)) := do
-  let pins : Array (Name × TSyntax `term) := #[
-    (``_root_.Validator.Lower.FragmentV1Alloc.lexerImage_words_literal,
-      ← `(_root_.Validator.Lower.FragmentV1Alloc.lexerImage.words)),
-    (``_root_.Validator.Lower.FragmentV1Alloc.lexerImage_wordCount,
-      ← `(_root_.Validator.Lower.FragmentV1Alloc.lexerImage.words.length)),
-    (``_root_.Validator.Lower.FragmentV1Alloc.lexerImage_entryOffset_literal,
-      ← `(_root_.Validator.Lower.FragmentV1Alloc.lexerImage.entryOffset)),
-    (``_root_.Validator.Lower.FragmentV1Alloc.lexerImage_codeWords_literal,
-      ← `(_root_.Validator.Lower.FragmentV1Alloc.lexerImage.codeWords)),
-    (``_root_.Validator.Lower.FragmentV1Alloc.lexerImage_codeBitmap_literal,
-      ← `(_root_.Validator.Lower.FragmentV1Alloc.lexerImage.codeBitmap)),
-    (``_root_.Validator.Lower.FragmentV1Alloc.lexerImage_poolOffsets_literal,
-      ← `(_root_.Validator.Lower.FragmentV1Alloc.lexerImage.poolOffsets)),
-    (``_root_.Validator.Lower.FragmentV1Alloc.lexerImage_frameBytes_literal,
-      ← `(_root_.Validator.Lower.FragmentV1Alloc.lexerImage.frameBytes)),
-    (``_root_.Validator.Lower.FragmentV1Alloc.lexerImage_frameAlign_literal,
-      ← `(_root_.Validator.Lower.FragmentV1Alloc.lexerImage.frameAlign))]
-  pins.mapM fun (name, term) => do
-    let expected ← liftTermElabM do
-      instantiateMVars (← Term.elabTerm term none)
-    return (name, expected)
-
-private def checkLiteralPin (name : Name) (expected : Expr) : CommandElabM Unit := do
-  let type := (← checkedInfo name).type
-  -- Syntactic identity deliberately does not unfold a decoy image or an alias.
-  unless type.isAppOfArity ``Eq 3 && type.getAppArgs[1]! == expected do
-    throwError "{name}: literal theorem is not about the canonical lexerImage projection"
 
 private def expectRejection (label : String) (action : CommandElabM Unit) : CommandElabM Unit := do
   let rejected ← try action; pure false catch _ => pure true
@@ -210,7 +186,7 @@ run_cmd withoutModifyingEnv do
       value := mkConst ``Lower.FragmentV1Alloc.lexerImage
       hints := .abbrev
       safety := .safe })
-    let lhs := expected.replace fun e =>
+    let lhs := expected.getAppArgs[1]!.replace fun e =>
       if e.isConstOf ``Lower.FragmentV1Alloc.lexerImage then some (mkConst alias) else none
     addDecl (.thmDecl {
       name := decoy
@@ -220,21 +196,14 @@ run_cmd withoutModifyingEnv do
   expectRejection "definitionally equal image alias" (checkLiteralPin decoy expected)
   logInfo "Audit regressions: implemented_by, extern, and literal constant identity passed"
 
-/-- Conservative source ban, including mentions in comments. Build and receipt
-execution both run it, so an unrelated source file cannot hide a kernel bypass. -/
-partial def checkKernelSources (directory : System.FilePath) : IO Nat := do
-  let mut checked := 0
-  for entry in ← directory.readDir do
-    if (← entry.path.isDir) then
-      checked := checked + (← checkKernelSources entry.path)
-    else if entry.fileName.endsWith ".lean" then
-      let text ← IO.FS.readFile entry.path
-      let option := String.intercalate "." ["debug", "skipKernelTC"]
-      let normalized := text.replace "«" "" |>.replace "»" ""
-      if (normalized.splitOn option).length > 1 then
-        throw (IO.userError s!"kernel-check bypass option in {entry.path}")
-      checked := checked + 1
-  return checked
+run_cmd withoutModifyingEnv literalInstanceRegression
+
+-- Captured by the successful audit build and reused by receipt execution.
+def sourceRoots : Array String := audited_roots%
+def checkedSourceHashes : String := audited_hashes%
+
+run_cmd withoutModifyingEnv statementPinRegressions
+run_cmd kernelSourceRegressions
 
 run_cmd do
   let headlines := #[
@@ -244,6 +213,7 @@ run_cmd do
     ``S3.lexer_coverage, ``S3.run_initialized, ``S3.raw_data_safe,
     ``S3.lexer_completion, ``S3.lexer_encoded_refines, ``S3.lexer_encoded_refines_at,
     ``S3.lexer_arm64_run, ``S3.lexer_abi]
+  statementPins
   let literals ← literalPins
   for (name, expected) in literals do
     checkLiteralPin name expected
@@ -285,7 +255,7 @@ run_cmd do
       if let .axiomInfo _ := info then
         throwError "owned declaration adds an axiom: {name}"
   logInfo m!"Owned module audit: {checked} declarations, no direct admissions or added axioms"
-  let sources ← checkKernelSources "Validator"
-  logInfo m!"Kernel-option audit: {sources} Lean sources checked"
+  let sources ← checkKernelSources sourceRoots
+  logInfo m!"Kernel-source audit: {sources} Lean sources checked"
 
 end Validator.S3.Audit

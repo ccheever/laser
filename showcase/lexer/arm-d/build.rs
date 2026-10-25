@@ -57,6 +57,18 @@ fn main() {
         .expect("independent literal words export");
     // @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — same-serializer agreement cannot authenticate the deployed files
     if !standin {
+        let validated = Command::new("lake")
+            .args(["exe", "literal-receipt"])
+            .env("LEAN_NUM_THREADS", "1")
+            .current_dir(here.join("../../../validator"))
+            .output()
+            .expect("run Lean audit and kernel replay through lake exe literal-receipt");
+        assert!(
+            validated.status.success(),
+            "Lean literal receipt failed:\n{}{}",
+            String::from_utf8_lossy(&validated.stdout),
+            String::from_utf8_lossy(&validated.stderr)
+        );
         let checked = Command::new("python3")
             .arg("-I")
             .arg(here.join("check_literal.py"))
@@ -118,12 +130,11 @@ extern "C" {{
         words,
         here.join("check_literal.py"),
         here.join("image/literal-receipt.json"),
-        here.join("../../../validator/Validator/S3/Axioms.lean"),
-        here.join("../../../validator/Validator/Lower/FragmentV1Alloc/Literal.lean"),
-        here.join("../../../validator/Validator/Lower/FragmentV1Alloc/MetadataLiteral.lean"),
-        here.join("../../../validator/Validator/Showcase/FragmentV1Relation.lean"),
-        here.join("../../../validator/Validator/Showcase/FragmentV1Machine.lean"),
-        here.join("../../../validator/Validator/Showcase/LexerS3.lean"),
+        here.join("../../../validator/Validator"),
+        here.join("../../../validator/Validator.lean"),
+        here.join("../../../validator/lean-toolchain"),
+        here.join("../../../validator/lakefile.toml"),
+        here.join("../../../validator/lake-manifest.json"),
         here.join("../../../showcase/lexer/fragment/ir"),
         here.join("image"),
         here.join("src/writer.rs"),

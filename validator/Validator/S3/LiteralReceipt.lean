@@ -1,43 +1,50 @@
 import Validator.Lower.FragmentV1Alloc.Literal
 import Validator.Lower.FragmentV1Alloc.MetadataLiteral
 import Validator.S3.Axioms
+import Validator.S3.KernelReplay
 
 /-!
-[inferred] A receipt is issued only by an executable whose imports require the
-literal proofs and the failing S3 audit. It identifies exact source/file bytes;
-the Python gate still compares every exported word and metadata field.
--- @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — bind the kernel checks to the consumed words.
+[inferred] The consumer invokes this executable: its imports require the
+literal proofs and failing S3 audit, then it replays the kernel and records the
+entire local source tree. The checked-in JSON alone is not build evidence.
+-- @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — bind kernel checks to consumed words and all proof inputs.
 -/
 namespace Validator.S3.LiteralReceipt
 open Lean
 
-private def sources : Array String := #[
-  "validator/Validator/Lower/FragmentV1Alloc/Literal.lean",
-  "validator/Validator/Lower/FragmentV1Alloc/MetadataLiteral.lean",
-  "validator/Validator/S3/Axioms.lean",
-  "showcase/lexer/arm-d/image/lexer-image.words"]
+-- Capture this module too. An old executable may never bless modified inputs.
+private def compiledHashes : String := audited_hashes%
+private def processOptions : Options := Options.empty.set Audit.kernelCheckOption kernel_options%
+private def words : String := "showcase/lexer/arm-d/image/lexer-image.words"
 
-private def digestFile (path : System.FilePath) : IO String := do
-  let output ← IO.Process.output { cmd := "shasum", args := #["-a", "256", path.toString] }
-  unless output.exitCode == 0 do throw (IO.userError output.stderr)
-  let digest := (output.stdout.splitOn " ").head!
-  unless digest.length == 64 && digest.toList.all (fun c =>
-      ('0' ≤ c && c ≤ '9') || ('a' ≤ c && c ≤ 'f')) do
-    throw (IO.userError "invalid SHA-256 output")
-  return digest
+private def contents : IO Json := do
+  let files ← Audit.sourceFiles Audit.sourceRoots
+  let hashes ← Audit.sourceHashes (files ++ Audit.buildConfiguration ++ #[words])
+  return Json.mkObj [("format", toJson "laser-literal-receipt-v2"),
+    ("sourceRoots", toJson Audit.sourceRoots), ("sha256", hashes)]
 
-def write (root : System.FilePath) : IO Unit := do
-  let checked ← Audit.checkKernelSources (root / "validator/Validator")
-  let hashes ← sources.toList.mapM fun (source : String) => do
-    return (source, toJson (← digestFile (root / System.FilePath.mk source)))
-  let receipt := Json.mkObj [("format", toJson "laser-literal-receipt-v1"),
-    ("sha256", Json.mkObj hashes)]
-  let destination := root / "showcase/lexer/arm-d/image/literal-receipt.json"
-  IO.FS.writeFile destination (receipt.pretty ++ "\n")
-  IO.println s!"literal receipt written: {destination}; {sources.size} SHA-256 digests, {checked} Lean sources checked"
+def write : IO Unit := do
+  let cwd ← IO.FS.realPath (← IO.currentDir)
+  unless cwd == Audit.repositoryRoot / "validator" do
+    throw (IO.userError "run literal-receipt from the validator directory of its compiled repository")
+  Audit.checkKernelOptions processOptions
+  Audit.checkCompiledSources Audit.checkedSourceHashes
+  Audit.checkCompiledSources compiledHashes
+  let checked ← Audit.checkKernelSources Audit.sourceRoots
+  let before ← contents
+  Audit.replayKernel
+  Audit.checkCompiledSources compiledHashes
+  let receipt ← contents
+  unless before == receipt do throw (IO.userError "audited inputs changed during kernel replay")
+  let destination := Audit.repositoryRoot / "showcase/lexer/arm-d/image/literal-receipt.json"
+  -- A stable receipt keeps Cargo's cached build stable too.
+  let text := receipt.compress ++ "\n"
+  if !(← destination.pathExists) || (← IO.FS.readFile destination) != text then
+    IO.FS.writeFile destination text
+  IO.println s!"literal receipt current: {destination}; {checked} Lean sources and build configuration checked"
 
 end Validator.S3.LiteralReceipt
 
 def main (args : List String) : IO Unit := do
-  unless args.length ≤ 1 do throw (IO.userError "usage: lake exe literal-receipt [repository-root]")
-  Validator.S3.LiteralReceipt.write (args.headD "..")
+  unless args.isEmpty do throw (IO.userError "usage: lake exe literal-receipt (no arguments)")
+  Validator.S3.LiteralReceipt.write

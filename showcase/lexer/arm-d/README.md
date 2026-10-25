@@ -33,7 +33,9 @@ The bench tools accept this binary like the other arms. It adds no repository ga
 ## Trust argument
 
 [observed] Before a real-image build writes an object, [`build.rs`](build.rs) runs
-`python3 -I check_literal.py` on the selected JSON and words files, including explicit
+`lake exe literal-receipt` from this tree's `validator/` directory and fails if
+the Lean audit or kernel replay fails. It then runs `python3 -I check_literal.py`
+on the selected JSON and words files, including explicit
 `ARM_D_IMAGE`/`ARM_D_WORDS` overrides. [`check_literal.py`](check_literal.py) uses only
 the Python standard library. It reads the **theorem statements** in `Literal.lean`
 and `MetadataLiteral.lean`, independently of the exporter, and compares every word
@@ -49,15 +51,17 @@ bytes and all three provenance hashes against current source bytes. The frozen h
 uses `Encode/Export.lean`'s convention: sort frozen IR `.lean` files by basename,
 append `basename:byteLength\n` and exact file bytes for each, then append the
 length-delimited `LexerS3.lean` adaptation. Relation and machine hashes cover their
-exact file bytes. Cargo tracks the checker, both literal sources and all provenance
-inputs, the audit source and its receipt, so changes rerun the check. Only explicit `ARM_D_STANDIN=1` skips this check
+exact file bytes. Cargo tracks both complete source directories, the top-level
+Lean module, toolchain, Lake configuration/manifest, checker, exports and receipt,
+so edits, additions and deletions rerun the check. Only explicit `ARM_D_STANDIN=1` skips Lean and this check
 for the separate packaging fixture. The successful check prints the image SHA-256.
 
 [inferred] Choosing the build hook keeps this check at the image consumer and covers
 direct Cargo invocations as well as bench-driven builds, without changing the shared
 bench driver. The source parser requires a current receipt from `lake exe
 literal-receipt`, whose imports build both literal proofs and the failing S3 audit.
-The checker is deployment evidence, not an execution-refinement theorem.
+The checked-in receipt is a record; the consumer's Lean invocation supplies the
+build evidence. Python alone validates consistency and cannot prove Lean ran.
 
 [observed] [`writer.rs`](src/writer.rs) consumes the JSON manifest and serializes an
 ARM64_ALL little-endian `MH_OBJECT`, with two load commands: `LC_SEGMENT_64` and
@@ -150,22 +154,52 @@ showcase/lexer/arm-d/target/release/arm-d --spans ladder/02-lexer/bench/input_sm
 ```
 
 [observed] `literal-receipt` imports both literal modules and `Validator.S3.Axioms`.
-The audit pins all eight fully qualified theorem types to the canonical image,
-requires exactly the admissions in its single `expectedOpen` list, permits no
-admission in the literals, and rejects reachable project implementation overrides.
-It also scans every Lean source under `validator/Validator/` for the kernel-bypass
-option (conservatively rejecting mentions even in comments); receipt execution
-repeats that scan. Constructor traversal and admission-set regressions use a restored
-local environment and export no test admissions.
+The audit compares the entire type of each of the eight literal theorems with
+canonical projections and numeric data parsed from source. Expected numerals use
+fixed constructors and instances; imported numeral instances cannot redefine the
+expected words. It pins the headline's complete `Refines` statement and canonical
+program/image arguments in all three corollaries. It requires the exact admissions
+in `expectedOpen` (currently empty), and rejects reachable project implementation
+overrides. Constructor, numeral-instance, alias and statement-substitution probes
+run in restored local environments and export no probe declarations.
 
-[observed] [`image/literal-receipt.json`](image/literal-receipt.json) records SHA-256
-of `Literal.lean`, `MetadataLiteral.lean`, `S3/Axioms.lean`, and the words file.
-The Python gate requires these exact current bytes and the complete generated Lean
-file skeletons, and still compares both exports field by field. The Cargo build hook
-watches the receipt and all three sources, so changing one reruns the gate. A missing
-or stale receipt fails with the regeneration command above. [inferred] This is a
-local build receipt, not a signed attestation or a substitute for trusting Lean's
-build artifacts; source changes require regeneration through `lake exe`.
+[observed] The source scan covers both package roots contributing to the imported
+audit: `validator/` and `showcase/lexer/fragment/ir/`. Imports select these roots
+from the two source locations in `lakefile.toml`; the compiler need not supply
+`LEAN_SRC_PATH`. The scan rejects spelled or assembled unchecked kernel APIs,
+declaration insertion outside restored audit probes, and Boolean option setters
+or option scopes except the exact existing scheduling/warning lines. It also
+rejects Lake option/argument override fields and kernel-related `-D` settings.
+The audit checks its running kernel option, and the executable checks the options
+captured at its own elaboration; it accepts no runtime option arguments.
+`semantics/`, including its deliberate forge fixture, is outside this closure.
+Receipt execution repeats the source/configuration scan and runs the pinned
+toolchain's `leanchecker`; a replay failure prevents receipt generation.
+[observed] A fresh replay of the whole imported environment was stopped after
+900.659 seconds on 2026-10-25, with peak sampled RSS of 25,554,812,928 bytes
+(23.8 GiB). The receipt therefore uses a bounded replay: `Validator.S3`,
+`Validator.S3.Axioms` and both literal modules (about 13 s in all).
+`ZContract` alone exceeds 38 GB (its `decide +kernel` contract proof), so it
+and the rest of the closure are replayed once per merge to main, recorded in
+LLP 0002.003 §11.7. A single prefix invocation exceeded 40 GB, so each exact
+module is replayed in a separate process. Since `leanchecker` selects prefixes, the receipt makes
+temporary exact-byte copies of each object (including any server/private parts)
+under an isolated name; the objects' canonical import names remain unchanged.
+Declarations imported from other modules are trusted by this replay; the source,
+axiom, admission and override audits still cover their stated scopes. Each run
+prints elapsed time and `/usr/bin/time -l` memory statistics.
+
+[observed] [`image/literal-receipt.json`](image/literal-receipt.json), format v2,
+records SHA-256 for every Lean file under those roots, `lean-toolchain`,
+`lakefile.toml`, `lake-manifest.json`, and the words file. Python recomputes the
+same exact path set and hashes. Any source edit, addition or deletion makes the
+record stale. The executable also compares its elaboration-time imported-input
+hashes with this tree before and after replay, and refuses a changed tree or a
+different working directory. It has no optional repository-root argument.
+A missing/stale receipt fails Python with the regeneration command above; the
+Cargo hook regenerates it through Lean automatically. [inferred] This is a local
+build record, not a signed attestation; Lean, its pinned toolchain and the build
+machinery remain trusted.
 
 [observed] `arm-d-image extract MANIFEST WORDS MACHO OUTPUT` also writes the exact
 extracted raw extent. Put large raw outputs under a `raw/` directory or temporary storage.
@@ -190,7 +224,9 @@ The linked fixture's size check derives its expected extent from its manifest.
 mutations at code/pool/padding boundaries and one-field metadata mutations in either
 or both exports. Updating wordsSha256 to match corrupted words does not bypass it.
 It also covers stale provenance, schema fields, missing/extra/duplicate fields,
-types, truncation, and commented/duplicate Lean theorem declarations.
+types, truncation, and commented/duplicate Lean theorem declarations. Receipt
+regressions change `S3.lean`, frozen-IR files and all three configuration files,
+and cover source additions/deletions and every recorded hash.
 
 ## Lane B export and orchestrator procedure
 
