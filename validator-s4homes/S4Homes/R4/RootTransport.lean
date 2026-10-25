@@ -90,6 +90,7 @@ theorem root_data_transport (p : Program) (candidate : AllocationCandidate) (ima
     control := relation.control
     completeControl := relation.completeControl
     suspendedControl := by simp only [hc,ControlContext.Suspended]
+    suspendedRegisters := by simp only [hc,List.not_mem_nil,false_implies,implies_true]
     frameShape := relation.frameShape
     cellShape := relation.cellShape
     activeDistinct := relation.activeDistinct

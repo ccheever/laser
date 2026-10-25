@@ -35,6 +35,8 @@ theorem dataRel_readOnly (p : Program) (image : Image) (a : EntryInput) (ir : Co
     control := ?_
     completeControl := ?_
     suspendedControl := ?_
+    suspendedRegisters := by
+      simpa only [withPC, initialized, SlotInitialized] using related.suspendedRegisters
     frameShape := related.frameShape
     cellShape := related.cellShape
     activeDistinct := related.activeDistinct

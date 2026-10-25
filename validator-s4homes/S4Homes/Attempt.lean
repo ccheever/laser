@@ -2,6 +2,7 @@ import S4Homes.Compiler
 import S4Homes.Relation
 import S4Homes.Homes
 import S4Homes.R4Boundary
+import S4Homes.R3Steps
 import Validator.S3.Compilation
 import Validator.S3.Memory
 import Validator.Lower.FragmentV1.Refinement
@@ -52,7 +53,7 @@ def IngressCorrect (p : Program) (image : Image) : Prop :=
 theorem step_simulates (p : Program) (candidate : AllocationCandidate) (image : Image)
     (compiled : (compiler nozeroWide).compile_with p candidate = .ok image)
     (homes : HomeLaws) : NextCorrect p image := by
-  sorry
+  exact R3.step_simulates p candidate image compiled homes
 
 -- R4: raw ingress without eager initialization and the actual terminal run.
 theorem boundary_correct (p : Program) (candidate : AllocationCandidate) (image : Image)

@@ -35,6 +35,11 @@ structure StateRel (p : Program) (image : Image) (a : EntryInput)
     s.machine.pc = a.imageBase + BitVec.ofNat 64 node.code.startByte
   completeControl : ControlContext.Current p image a ir s
   suspendedControl : ControlContext.Suspended p image a s.machine.mem s.initialized ir.frame.function ir.callers
+  -- Spill-all calls initialize every register home's slot, and resumes reload all of them.
+  suspendedRegisters : ∀ caller ∈ ir.callers,
+    ∀ layout ∈ image.allocation.frames, layout.function = caller.frame.function →
+    ∀ home ∈ layout.homes, home.register.isSome = true →
+      SlotInitialized s (homeAddress a layout home)
   frameShape : ControlContext.FrameShape p ir.frame ∧
     ∀ caller ∈ ir.callers, ControlContext.FrameShape p caller.frame
   cellShape : ControlContext.CellShape p ir
@@ -58,7 +63,10 @@ structure StateRel (p : Program) (image : Image) (a : EntryInput)
 theorem of_s3 (p : Program) (image : Image) (a : EntryInput) (ir : Config)
     (s : FragmentV1Machine.State) (h : FragmentV1.StateRel p image a ir s) :
     StateRel p image a ir s := by
-  exact { h with }
+  refine { h with suspendedRegisters := ?_ }
+  intro caller hc layout hl hf home hh _
+  exact (h.homeStorage caller.frame
+    (List.mem_cons_of_mem _ (List.mem_map.mpr ⟨caller, hc, rfl⟩)) layout hl hf home hh).1
 
 theorem with_memory (p : Program) (image : Image) (a : EntryInput)
     (ir : Config) (s : FragmentV1Machine.State) (m : Mem)

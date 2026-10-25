@@ -57,7 +57,9 @@ theorem entry_stateRel_of_private (p : Program) (candidate : AllocationCandidate
     entryContract := ?_, rawEntry := ?_, artifactEntry := ?_, placed := ?_
     extent := ha.extent, snapshot := ?_, publicMemory := ?_, publicInitialized := ?_
     current := privateValues.current, callers := ?_, control := ?_, completeControl := complete
-    suspendedControl := ?_, frameShape := ?_, cellShape := entryStart_cellShape p a raw.mem ir hir
+    suspendedControl := ?_,
+    suspendedRegisters := by simp only [hcall,List.not_mem_nil,false_implies,implies_true]
+    frameShape := ?_, cellShape := entryStart_cellShape p a raw.mem ir hir
     activeDistinct := ?_, savedLinks := ?_, savedHost := privateValues.savedHost
     reserved := ?_, constants := ?_, frameBase := hbase, stack := ?_ }
   · simpa only [hsnapshot] using hc
