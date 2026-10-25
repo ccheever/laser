@@ -1,8 +1,8 @@
-import S4Homes.R3.Contracts
+import S4Homes.R3.Control.PreparationSupport
 /-!
-[observed] A small accepted program witnesses that S4 Static cannot supply
-S3's loop-preparation restriction. This is a counterexample to that proposed
-static implication, not a formal refutation of the entire simulation row.
+[observed] This valid program has escaping loop preparation and is rejected
+by the configured compiler's guard. It previously witnessed the missing
+restriction; now it checks the rejection and impossibility of S4 Static.
 -- @ref LLP 0002.003#118-s4-the-route — expose the remaining configured control boundary honestly.
 -/
 namespace Validator.Lower.FragmentV1.S4Homes.R3.Control.PreparationObstruction
@@ -38,21 +38,17 @@ theorem validates : program.validate = .ok () := by rfl
 
 theorem unsupported : Certificate.loopPreparationsSupported root.body = false := by decide
 
-theorem compiles : ∃ image,
-    (compiler nozeroWide).compile_with program (plan program) = .ok image := by
-  have success : (match (compiler nozeroWide).compile_with program (plan program) with
-    | .ok _ => true | .error _ => false) = true := by decide +kernel
-  cases run : (compiler nozeroWide).compile_with program (plan program) with
-  | error message => simp only [run, Bool.false_eq_true] at success
-  | ok image => exact ⟨image, rfl⟩
+theorem rejected :
+    (match (compiler nozeroWide).compile_with program (plan program) with
+    | .error (.unsupported message) => message == "escaping loop preparation"
+    | _ => false) = true := by
+  decide +kernel
 
-#print axioms compiles
-theorem static_without_support : ∃ image,
-    R3.Static program (plan program) image ∧
-      program.function root.name = .ok root ∧
-      Certificate.loopPreparationsSupported root.body = false := by
-  obtain ⟨image, compiled⟩ := compiles
-  exact ⟨image, static_of_compile _ _ _ compiled, rfl, unsupported⟩
+theorem static_impossible (image : Image) : ¬ R3.Static program (plan program) image := by
+  intro h
+  have supported := function_loop_preparations_supported h
+    (show program.function root.name = .ok root from rfl)
+  simp only [unsupported, Bool.false_eq_true] at supported
 
 /-- Source exits skip loopTest; the inner loop has no active body marker yet. -/
 theorem source_break_skips_preparation (p : Program) (ir : Config)
@@ -65,6 +61,7 @@ theorem source_break_skips_preparation (p : Program) (ir : Config)
       .next {ir with todo := .loopBreak outer :: rest} := by
   rfl
 
-#print axioms static_without_support
+#print axioms rejected
+#print axioms static_impossible
 #print axioms source_break_skips_preparation
 end Validator.Lower.FragmentV1.S4Homes.R3.Control.PreparationObstruction

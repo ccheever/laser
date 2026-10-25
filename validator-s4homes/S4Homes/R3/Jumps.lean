@@ -1,11 +1,11 @@
 import S4Homes.R3.Control.JumpExecution
+import S4Homes.R3.Control.PreparationSupport
 import Validator.Lower.FragmentV1.Simulation.Statements.ControlSource
 
 /-!
 [observed] S3's nearest-loop proof transports when the active function has
-non-escaping loop preparations. Successful S4 compilation does not enforce
-that syntactic restriction; PreparationObstruction exhibits an accepted
-counterexample to deriving it. The remaining row is isolated explicitly.
+non-escaping loop preparations. Successful S4 compilation enforces that
+syntactic restriction, so the escaping-preparation selector is empty.
 -- @ref LLP 0002.003#118-s4-the-route — preserve actual nearest-loop routing without assuming a legacy certificate.
 -/
 namespace Validator.Lower.FragmentV1.S4Homes.R3
@@ -36,15 +36,14 @@ theorem jump_steps_supported (p : Program) (candidate : AllocationCandidate) (im
   rw [successor]
   exact Control.jump_entry h related supported continue_ rest destination todo exited
 
-/-- Open only for jumps in an active function with escaping loop preparation.
-S4 currently hands inner-loop exit labels to its preparation although source
-loopExit skips the pending loopTest. Estimate: 10–20 minutes after the compiler
-rejects these preparations, or a separate correction of preparation routing;
-there is no justified proof estimate under the unchanged compiler. -/
+/-- The configured compiler rejects every function selected by this case. -/
 theorem jump_steps_escaping_preparation (p : Program) (candidate : AllocationCandidate) (image : Image)
     (h : Static p candidate image) (homes : HomeLaws) :
     CaseSteps p image (EscapingPreparationJumpCase p) := by
-  sorry
+  intro a ir next s related _ selected stepped safe
+  obtain ⟨_, fn, lookup, unsupported⟩ := selected
+  have supported := Control.function_loop_preparations_supported h lookup
+  simp only [unsupported, Bool.false_eq_true] at supported
 
 theorem jump_steps_of_cases (p : Program) (image : Image)
     (supportedRow : CaseSteps p image (SupportedJumpCase p))
@@ -72,6 +71,7 @@ theorem jump_steps (p : Program) (candidate : AllocationCandidate) (image : Imag
     (jump_steps_escaping_preparation p candidate image h homes)
 
 #print axioms jump_steps_supported
+#print axioms jump_steps_escaping_preparation
 #print axioms jump_steps_of_cases
 #print axioms jump_steps
 end Validator.Lower.FragmentV1.S4Homes.R3
