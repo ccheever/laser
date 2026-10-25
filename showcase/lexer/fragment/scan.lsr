@@ -1,0 +1,228 @@
+// [observed] Adapted from ladder/02-lexer/laser/lexer.lsr
+// [observed] Source bytes remain borrowed through []u8 parameters.
+// @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — spans and all refusals inside lex
+#[id("a3fc2b4958a8")]
+fn letter(c: u8) -> bool {
+  c >= 65 && c <= 90 || c >= 97 && c <= 122
+}
+
+#[id("3b963f8c22a5")]
+fn digit(c: u8) -> bool {
+  c >= 48 && c <= 57
+}
+
+#[id("f065771e86ab")]
+fn hex(c: u8) -> bool {
+  digit(c) || c >= 65 && c <= 70 || c >= 97 && c <= 102
+}
+
+#[id("30d5dc1557a6")]
+fn space(c: u8) -> bool {
+  c == 32 || c == 9
+}
+
+#[id("b0abd71ed059")]
+fn word(c: u8) -> bool {
+  letter(c) || digit(c) || c == 95
+}
+
+#[id("c345409adc67")]
+fn at(b: []u8, i: size) -> u8 {
+  if i < b.len() {
+    b[i]
+  } else {
+    0
+  }
+}
+
+#[id("92c5abe951ec")]
+fn ident_end(b: []u8, start: size, limit: size) -> size {
+  let mut i = start
+  while i < limit && (word(b[i]) || b[i] == 45 && letter(at(b, i + 1))) invariant i <= limit && limit <= b.len() decreases limit - i {
+    i += 1
+  }
+  i
+}
+
+// [observed] The explicit template stack follows ladder/02-lexer/rust/src/lib.rs.
+// @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — unused caller token records double as bounded scratch
+#[id("a44f499e2732")]
+fn frame(inout toks: List<Token>, at: size, depth: u32) {
+  toks[at].start = depth
+  toks[at].end = 0
+  toks[at].line = 0
+  toks[at].col_kind = 0
+}
+
+#[id("1fd1690210f2")]
+fn template_end(b: []u8, start: size, limit: size, scratch: size, inout toks: List<Token>) -> Option<size> {
+  let mut frames: size = 1
+  frame(toks, scratch, 0)
+  let mut i = start + 1
+  while i < limit invariant i <= limit + 1 && limit + 1 <= b.len() invariant frames >= 1 && frames <= limit - start decreases limit + 1 - i {
+    let c = b[i]
+    if c == 92 {
+      i += 2
+      continue
+    }
+    let depth = toks[scratch + frames - 1].start
+    if depth == 0 {
+      if c == 96 {
+        frames -= 1
+        if frames == 0 {
+          return Some(i + 1)
+        }
+      } else if c == 36 && at(b, i + 1) == 123 {
+        frame(toks, scratch + frames, 1)
+        frames += 1
+        i += 1
+      }
+    } else {
+      if c == 123 {
+        toks[scratch + frames - 1].start = depth + 1
+      } else if c == 125 {
+        if depth == 1 {
+          frames -= 1
+        } else {
+          toks[scratch + frames - 1].start = depth - 1
+        }
+      } else if c == 96 {
+        frame(toks, scratch + frames, 0)
+        frames += 1
+      } else if c == 34 {
+        i += 1
+        while i < limit && b[i] != 34 invariant i <= limit + 1 && limit + 1 <= b.len() decreases limit + 1 - i {
+          i += if b[i] == 92 {
+            2
+          } else {
+            1
+          }
+        }
+        if i >= limit {
+          return None
+        }
+      }
+    }
+    i += 1
+  }
+  None
+}
+
+#[id("37632399bc21")]
+fn declaration(b: []u8, start: size, limit: size) -> bool {
+  let mut end = start
+  while end < limit && (letter(b[end]) || digit(b[end])) invariant end <= limit && limit <= b.len() decreases limit - end {
+    end += 1
+  }
+  let count = end - start
+  count == 9 && b[start + 0] == 99 && b[start + 1] == 111 && b[start + 2] == 109 && b[start + 3] == 112 && b[start + 4] == 111 && b[start + 5] == 110 && b[start + 6] == 101 && b[start + 7] == 110 && b[start + 8] == 116 ||
+    count == 4 && b[start + 0] == 102 && b[start + 1] == 111 && b[start + 2] == 110 && b[start + 3] == 116 ||
+    count == 5 && b[start + 0] == 115 && b[start + 1] == 104 && b[start + 2] == 97 && b[start + 3] == 112 && b[start + 4] == 101 ||
+    count == 5 && b[start + 0] == 115 && b[start + 1] == 116 && b[start + 2] == 121 && b[start + 3] == 108 && b[start + 4] == 101 ||
+    count == 2 && b[start + 0] == 102 && b[start + 1] == 110 ||
+    count == 4 && b[start + 0] == 116 && b[start + 1] == 101 && b[start + 2] == 115 && b[start + 3] == 116
+}
+
+#[id("163cdea9f898")]
+fn vendor_end(b: []u8, start: size, limit: size) -> size {
+  let mut prefix: size = 0
+  if start + 8 < limit && b[start + 0] == 45 && b[start + 1] == 119 && b[start + 2] == 101 && b[start + 3] == 98 && b[start + 4] == 107 && b[start + 5] == 105 && b[start + 6] == 116 && b[start + 7] == 45 {
+    prefix = 8
+  }
+  if start + 7 < limit && b[start + 0] == 45 && b[start + 1] == 97 && b[start + 2] == 112 && b[start + 3] == 112 && b[start + 4] == 108 && b[start + 5] == 101 && b[start + 6] == 45 {
+    prefix = 7
+  }
+  if start + 7 < limit && b[start + 0] == 45 && b[start + 1] == 101 && b[start + 2] == 120 && b[start + 3] == 97 && b[start + 4] == 99 && b[start + 5] == 116 && b[start + 6] == 45 {
+    prefix = 7
+  }
+  if prefix == 0 || !letter(at(b, start + prefix)) {
+    return start
+  }
+  let end = ident_end(b, start + prefix, limit)
+  let mut j = end
+  while j < limit && space(b[j]) invariant j <= limit && limit <= b.len() decreases limit - j {
+    j += 1
+  }
+  if j < limit && b[j] == 61 && at(b, j + 1) != 61 {
+    end
+  } else {
+    start
+  }
+}
+
+#[id("15b122d0aea5")]
+fn trimmed_end(b: []u8, begin: size, finish: size) -> size {
+  let mut end = finish
+  while end > begin invariant begin <= end && end <= finish && finish <= b.len() decreases end - begin {
+    let c = b[end - 1]
+    if c == 32 || c >= 9 && c <= 13 {
+      end -= 1
+      continue
+    }
+    if end >= begin + 2 && b[end - 2] == 194 && (c == 133 || c == 160) {
+      end -= 2
+      continue
+    }
+    if end >= begin + 3 {
+      let a = b[end - 3]
+      let d = b[end - 2]
+      if a == 225 && d == 154 && c == 128 ||
+        a == 226 && d == 128 && (c >= 128 && c <= 138 || c == 168 || c == 169 || c == 175) ||
+        a == 226 && d == 129 && c == 159 || a == 227 && d == 128 && c == 128 {
+        end -= 3
+        continue
+      }
+    }
+    break
+  }
+  end
+}
+
+#[id("78a74ae6137e")]
+fn punct(c: u8, next: u8) -> u32 {
+  if next == 61 {
+    if c == 61 {
+      return 16
+    }
+    if c == 33 {
+      return 17
+    }
+    if c == 60 {
+      return 18
+    }
+    if c == 62 {
+      return 19
+    }
+  }
+  if c == 38 && next == 38 {
+    return 20
+  }
+  if c == 124 && next == 124 {
+    return 21
+  }
+  if c == 61 && next == 62 {
+    return 22
+  }
+  match c {
+    40 => 23,
+    41 => 24,
+    123 => 25,
+    125 => 26,
+    91 => 27,
+    93 => 28,
+    44 => 29,
+    58 => 30,
+    63 => 31,
+    46 => 32,
+    61 => 33,
+    43 => 34,
+    45 => 35,
+    42 => 36,
+    47 => 37,
+    37 => 38,
+    60 => 39,
+    62 => 40,
+    33 => 41,
+    _ => 0,
+  }
+}

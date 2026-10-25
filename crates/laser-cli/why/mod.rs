@@ -1,5 +1,11 @@
 //! @ref LLP 0001.003#21-the-diagnostic-record — every stable code has an embedded explanation
 pub const PAGES: &[(&str, &str)] = &[
+    ("E_FRAGMENT_TYPE", include_str!("E_FRAGMENT_TYPE.md")),
+    ("E_FRAGMENT_EFFECT", include_str!("E_FRAGMENT_EFFECT.md")),
+    ("E_FRAGMENT_CONSTRUCT", include_str!("E_FRAGMENT_CONSTRUCT.md")),
+    ("E_FRAGMENT_CALL", include_str!("E_FRAGMENT_CALL.md")),
+    ("E_FRAGMENT_BOUND", include_str!("E_FRAGMENT_BOUND.md")),
+    ("E_FRAGMENT_PRIMITIVE", include_str!("E_FRAGMENT_PRIMITIVE.md")),
     ("N_READ_SELF", include_str!("N_READ_SELF.md")),
     ("E_READ_WRITE", include_str!("E_READ_WRITE.md")),
     ("E_READ_ESCAPE", include_str!("E_READ_ESCAPE.md")),

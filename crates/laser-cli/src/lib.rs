@@ -6,6 +6,11 @@ mod context;
 mod divergences;
 mod format;
 mod format_read;
+mod fragment;
+// Compile the showcase's sole projection directly without adding a dependency.
+use fragment::{LexOut, Refusal, Token};
+#[path = "../../../showcase/lexer/common/src/project.rs"]
+mod fragment_projection;
 mod input;
 mod interface;
 mod lean;

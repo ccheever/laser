@@ -1,0 +1,43 @@
+/* [observed] This file supplies ABI descriptors and caller scratch only; scanning is emitted Laser. */
+/* @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — no projection/copy in the call */
+#define main laser_unused_main
+#include "main.c"
+#undef main
+#include <stddef.h>
+
+_Static_assert(sizeof(@TOKEN@) == 16, "token record layout");
+_Static_assert(_Alignof(@TOKEN@) == 4, "token record alignment");
+_Static_assert(offsetof(@TOKEN@, f0) == 0 && offsetof(@TOKEN@, f1) == 4 && offsetof(@TOKEN@, f2) == 8 && offsetof(@TOKEN@, f3) == 12, "token fields");
+_Static_assert(sizeof(@REFUSAL@) == 12 && _Alignof(@REFUSAL@) == 4, "refusal record layout");
+_Static_assert(offsetof(@REFUSAL@, f0) == 0 && offsetof(@REFUSAL@, f1) == 4 && offsetof(@REFUSAL@, f2) == 8, "refusal fields");
+_Static_assert(sizeof(@OUT@) == 24, "native output layout");
+_Static_assert(sizeof(@LEVEL@) == 16 && _Alignof(@LEVEL@) == 8, "scratch record layout");
+_Static_assert(offsetof(@LEVEL@, f0) == 0 && offsetof(@LEVEL@, f1) == 8, "scratch fields");
+
+struct arm_out { size_t ntok, nref, consumed; };
+
+struct arm_out ARM_LEX(const uint8_t *src, size_t n, @TOKEN@ *toks, size_t tok_cap, @REFUSAL@ *refs, void *scratch, size_t scratch_bytes) {
+    /* [inferred] Depth D needs at least 1+...+D source spaces; root plus 5792 slots cover n <= 16777214. */
+    if (!scratch || (uintptr_t)scratch % _Alignof(@LEVEL@) || scratch_bytes < 2 * 5793 * sizeof(@LEVEL@)) abort();
+    @LEVEL@ *level_storage = scratch;
+    @LEVEL@ *saved_storage = level_storage + 5793;
+    @LEVEL_LIST@ levels = {level_storage, 5793, 5793};
+    @LEVEL_LIST@ saved = {saved_storage, 5793, 5793};
+    @TOKEN_LIST@ tokens = {toks, tok_cap, tok_cap};
+    @REFUSAL_LIST@ refusals = {refs, 20, 20};
+    if (n > 16777214) abort();
+    uint64_t before = lsr_alloc_count;
+    uint64_t grows_before = lsr_grow_calls;
+    @OUT@ out = f_lex_spans((@VIEW@){(uint8_t *)src, n + 64}, n, &tokens, tok_cap, &refusals, &levels, &saved);
+    if (lsr_alloc_count != before || lsr_grow_calls != grows_before) abort();
+    if (tokens.ptr != toks || tokens.len != tok_cap || tokens.cap != tok_cap ||
+        refusals.ptr != refs || refusals.len != 20 || refusals.cap != 20 ||
+        levels.ptr != level_storage || levels.len != 5793 || levels.cap != 5793 ||
+        saved.ptr != saved_storage || saved.len != 5793 || saved.cap != 5793) abort();
+    return (struct arm_out){out.f0, out.f1, out.f2};
+}
+
+/* [inferred] Test-only direct access checks the Laser threshold independently of scanning/projection. */
+bool ARM_NUMBER(const uint8_t *src, size_t n) {
+    return f_number_overflows((@VIEW@){(uint8_t *)src, n}, 0, n);
+}

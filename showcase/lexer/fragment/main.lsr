@@ -1,0 +1,19 @@
+// @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — retain the borrowed entry for the C adapter
+// [inferred] Driver reachability scaffold is outside the fragment closure.
+#[id("d7410959ddf9")]
+fn main(caps: Caps) {
+  let src = "\n".repeat(64)
+  let mut toks = [Token {start: 0, end: 0, line: 0, col_kind: 0}]
+  let mut refs: List<Refusal> = []
+  for j in 0..20 {
+    refs.push(Refusal {id: 0, line: 0, col: 0})
+  }
+  let mut levels: List<Level> = []
+  let mut saved: List<Level> = []
+  for j in 0..5793 {
+    levels.push(Level {indent: 0, attributes: true})
+    saved.push(Level {indent: 0, attributes: true})
+  }
+  let out = lex_spans(src.view(), 0, toks, 1, refs, levels, saved)
+  assert out.ntok == 1
+}

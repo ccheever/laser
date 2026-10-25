@@ -1,0 +1,228 @@
+// [inferred] These tests extend, and are counted separately from, the 28 identity ports.
+// @ref LLP 0002.003#32-the-fragment-a-designed-systems-sub-dialect — typed scalar boundaries and short-circuit guards
+#[id("abc710a67575")]
+fn short_circuit_reads(b: []u8) -> bool {
+  !(false && b[0] == 1) && (true || b[0] == 1)
+}
+
+// [inferred] Host allocation stays in the test; the same scalar assertions are
+// extracted as a separate checked root and executed by verify --fragment.
+#[id("223027d5e335")]
+fn directed_scalars(bytes: []u8) {
+  let a: i8 = -128
+  let b: i16 = -32768
+  let c: i32 = -2147483648
+  let d: i64 = -9223372036854775808
+  let e: u8 = 255
+  let f: u16 = 65535
+  let g: u32 = 4294967295
+  let h: u64 = 18446744073709551615
+  let j: i53 = -9007199254740991
+  let k: size = 9007199254740991
+  assert a.wrapping_sub(1) == 127
+  assert b.wrapping_sub(1) == 32767
+  assert c.wrapping_sub(1) == 2147483647
+  assert d.wrapping_sub(1) == 9223372036854775807
+  assert e.wrapping_add(1) == 0
+  assert f.wrapping_add(1) == 0
+  assert g.wrapping_add(1) == 0
+  assert h.wrapping_add(1) == 0
+  assert j.wrapping_sub(1) == 9007199254740991
+  assert k.wrapping_add(1) == 0
+  assert a >> 7 == -1 && b >> 15 == -1 && c >> 31 == -1 && d >> 63 == -1
+  assert e & 15 == 15 && f ^ 255 == 65280
+  assert g >> 31 == 1 && h >> 63 == 1
+  assert u8.try_from(-1).is_none()
+  assert u16.try_from(65536).is_none()
+  assert u32.try_from(4294967296).is_none()
+  assert i8.try_from(128).is_none()
+  assert i16.try_from(32768).is_none()
+  assert i32.try_from(2147483648).is_none()
+  assert i64.try_from(h).is_none()
+  assert size.try_from(-1).is_none()
+  assert i53.try_from(h).is_none()
+  assert u64.try_from(g).unwrap() == 4294967295
+  assert a.clz() == 0 && e.clz() == 56 && e.ctz() == 0
+  let z: u16 = 0
+  assert z.clz() == 64 && z.ctz() == 64
+  let size_zero: size = 0
+  let i53_zero: i53 = 0
+  assert !size_zero == 9007199254740991
+  assert !i53_zero == -1
+  // @ref LLP 0002.003#32-the-fragment-a-designed-systems-sub-dialect — modular multiplication boundary matrix
+  // [inferred] Fixed exact integer results, checked under both Pilot and printed IR.
+  let mul0: i53 = -9007199254740991
+  assert mul0.wrapping_mul(-9007199254740991) == 4503599627370496
+  assert mul0.wrapping_mul(-9007199254740990) == -4503599627370495
+  assert mul0.wrapping_mul(-2) == -1
+  assert mul0.wrapping_mul(-1) == 9007199254740991
+  assert mul0.wrapping_mul(0) == 0
+  assert mul0.wrapping_mul(1) == -9007199254740991
+  assert mul0.wrapping_mul(2) == 1
+  assert mul0.wrapping_mul(9007199254740990) == 4503599627370495
+  assert mul0.wrapping_mul(9007199254740991) == -4503599627370496
+  let mul1: i53 = -9007199254740990
+  assert mul1.wrapping_mul(-9007199254740991) == -4503599627370495
+  assert mul1.wrapping_mul(-9007199254740990) == 4503599627370498
+  assert mul1.wrapping_mul(-2) == -3
+  assert mul1.wrapping_mul(-1) == 9007199254740990
+  assert mul1.wrapping_mul(0) == 0
+  assert mul1.wrapping_mul(1) == -9007199254740990
+  assert mul1.wrapping_mul(2) == 3
+  assert mul1.wrapping_mul(9007199254740990) == -4503599627370498
+  assert mul1.wrapping_mul(9007199254740991) == 4503599627370495
+  let mul2: i53 = -2
+  assert mul2.wrapping_mul(-9007199254740991) == -1
+  assert mul2.wrapping_mul(-9007199254740990) == -3
+  assert mul2.wrapping_mul(-2) == 4
+  assert mul2.wrapping_mul(-1) == 2
+  assert mul2.wrapping_mul(0) == 0
+  assert mul2.wrapping_mul(1) == -2
+  assert mul2.wrapping_mul(2) == -4
+  assert mul2.wrapping_mul(9007199254740990) == 3
+  assert mul2.wrapping_mul(9007199254740991) == 1
+  let mul3: i53 = -1
+  assert mul3.wrapping_mul(-9007199254740991) == 9007199254740991
+  assert mul3.wrapping_mul(-9007199254740990) == 9007199254740990
+  assert mul3.wrapping_mul(-2) == 2
+  assert mul3.wrapping_mul(-1) == 1
+  assert mul3.wrapping_mul(0) == 0
+  assert mul3.wrapping_mul(1) == -1
+  assert mul3.wrapping_mul(2) == -2
+  assert mul3.wrapping_mul(9007199254740990) == -9007199254740990
+  assert mul3.wrapping_mul(9007199254740991) == -9007199254740991
+  let mul4: i53 = 0
+  assert mul4.wrapping_mul(-9007199254740991) == 0
+  assert mul4.wrapping_mul(-9007199254740990) == 0
+  assert mul4.wrapping_mul(-2) == 0
+  assert mul4.wrapping_mul(-1) == 0
+  assert mul4.wrapping_mul(0) == 0
+  assert mul4.wrapping_mul(1) == 0
+  assert mul4.wrapping_mul(2) == 0
+  assert mul4.wrapping_mul(9007199254740990) == 0
+  assert mul4.wrapping_mul(9007199254740991) == 0
+  let mul5: i53 = 1
+  assert mul5.wrapping_mul(-9007199254740991) == -9007199254740991
+  assert mul5.wrapping_mul(-9007199254740990) == -9007199254740990
+  assert mul5.wrapping_mul(-2) == -2
+  assert mul5.wrapping_mul(-1) == -1
+  assert mul5.wrapping_mul(0) == 0
+  assert mul5.wrapping_mul(1) == 1
+  assert mul5.wrapping_mul(2) == 2
+  assert mul5.wrapping_mul(9007199254740990) == 9007199254740990
+  assert mul5.wrapping_mul(9007199254740991) == 9007199254740991
+  let mul6: i53 = 2
+  assert mul6.wrapping_mul(-9007199254740991) == 1
+  assert mul6.wrapping_mul(-9007199254740990) == 3
+  assert mul6.wrapping_mul(-2) == -4
+  assert mul6.wrapping_mul(-1) == -2
+  assert mul6.wrapping_mul(0) == 0
+  assert mul6.wrapping_mul(1) == 2
+  assert mul6.wrapping_mul(2) == 4
+  assert mul6.wrapping_mul(9007199254740990) == -3
+  assert mul6.wrapping_mul(9007199254740991) == -1
+  let mul7: i53 = 9007199254740990
+  assert mul7.wrapping_mul(-9007199254740991) == 4503599627370495
+  assert mul7.wrapping_mul(-9007199254740990) == -4503599627370498
+  assert mul7.wrapping_mul(-2) == 3
+  assert mul7.wrapping_mul(-1) == -9007199254740990
+  assert mul7.wrapping_mul(0) == 0
+  assert mul7.wrapping_mul(1) == 9007199254740990
+  assert mul7.wrapping_mul(2) == -3
+  assert mul7.wrapping_mul(9007199254740990) == 4503599627370498
+  assert mul7.wrapping_mul(9007199254740991) == -4503599627370495
+  let mul8: i53 = 9007199254740991
+  assert mul8.wrapping_mul(-9007199254740991) == -4503599627370496
+  assert mul8.wrapping_mul(-9007199254740990) == 4503599627370495
+  assert mul8.wrapping_mul(-2) == 1
+  assert mul8.wrapping_mul(-1) == -9007199254740991
+  assert mul8.wrapping_mul(0) == 0
+  assert mul8.wrapping_mul(1) == 9007199254740991
+  assert mul8.wrapping_mul(2) == -1
+  assert mul8.wrapping_mul(9007199254740990) == -4503599627370495
+  assert mul8.wrapping_mul(9007199254740991) == 4503599627370496
+  let mut sum: i53 = 0
+  for i in 0..3 invariant i < 3 decreases 3 - i {
+    sum += i
+  }
+  assert sum == 3
+  let mut skipped: size = 0
+  for i in 1..1 invariant i < 0 decreases -1 {
+    skipped += 1
+  }
+  assert skipped == 0
+  assert short_circuit_reads(bytes)
+  let absent: Option<u8> = None
+  assert absent.is_none() || absent.unwrap() == 1
+}
+
+#[id("cac7a92c9199")]
+test "directed: scalar widths and guarded operations" {
+  let empty = b""
+  directed_scalars(empty.view())
+}
+
+#[id("55d71328dd51")]
+test "directed: template escape endpoints and nested frames" {
+  let text = "`a${".repeat(32).concat("`x`").concat("}`".repeat(32))
+  let (out, toks, refs) = sample(text)
+  assert out.nref == 0 && out.ntok == 3
+  assert toks[0].start == 0
+  assert toks[0].end == u32.try_from(text.view().len()).unwrap()
+  let (bad, bs, br) = sample("`\\")
+  assert bad.nref == 1 && br[0].id == 6
+  let (quoted, qs, qr) = sample("`${\"x\\")
+  assert quoted.nref == 1 && qr[0].id == 6
+}
+
+#[id("bdfeb112c2d6")]
+test "directed: attribute replacement and refusal restoration" {
+  let (out, toks, refs) = sample("component A\n  child\n      x = 1\n    y = [ @\n\tz\n   q\nend\n")
+  // [observed] arm (b) restores the six-space attribute level after refusal;
+  // the three-space q legally replaces it, so it is not a third refusal.
+  assert out.nref == 2 && out.ntok == 0
+  assert refs[0] == Refusal {id: 7, line: 4, col: 11}
+  assert refs[1] == Refusal {id: 1, line: 5, col: 1}
+  let (inside, ts, rs) = sample("(\n@\n\tchild\n")
+  assert inside.nref == 1
+  assert rs[0] == Refusal {id: 7, line: 2, col: 1}
+}
+
+#[id("436ddfe91ce1")]
+test "directed: Unicode trim and unterminated twentieth refusal" {
+  let (out, toks, refs) = sample("a \r\nb　")
+  assert out.nref == 0 && out.ntok == 5
+  assert toks[1] == Token {start: 1, end: 1, line: 1, col_kind: 518}
+  // [observed] a(1) + NBSP(2) + CRLF(2) puts b at byte 5, its end at 6.
+  assert toks[3] == Token {start: 6, end: 6, line: 2, col_kind: 518}
+  let text = "@\n".repeat(19).concat("@")
+  let (bad, bs, br) = sample(text)
+  assert bad.nref == 20 && bad.consumed == 39
+  assert br[19] == Refusal {id: 7, line: 20, col: 1}
+}
+
+// @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — exact threshold and far tails, constructed independently as integers
+#[id("925587f78ea9")]
+test "directed: threshold equality and far significant tails" {
+  let n0 = "179769313486231580793728971405303415079934132710037826936173778980444968292764750946649017977587207096330286416692887910946555547851940402630657488671505820681908902000708383676273854845817711531764475730270069855571366959622842914819860834936475292719074168444365510704342711559699508093042880177904174497791e0"
+  let (out0, toks0, refs0) = sample(n0)
+  assert out0.nref == 0
+  let n1 = "179769313486231580793728971405303415079934132710037826936173778980444968292764750946649017977587207096330286416692887910946555547851940402630657488671505820681908902000708383676273854845817711531764475730270069855571366959622842914819860834936475292719074168444365510704342711559699508093042880177904174497792e0"
+  let (out1, toks1, refs1) = sample(n1)
+  assert out1.nref > 0
+  let n2 = "179769313486231580793728971405303415079934132710037826936173778980444968292764750946649017977587207096330286416692887910946555547851940402630657488671505820681908902000708383676273854845817711531764475730270069855571366959622842914819860834936475292719074168444365510704342711559699508093042880177904174497793e0"
+  let (out2, toks2, refs2) = sample(n2)
+  assert out2.nref > 0
+  let n3 = "179769313486231580793728971405303415079934132710037826936173778980444968292764750946649017977587207096330286416692887910946555547851940402630657488671505820681908902000708383676273854845817711531764475730270069855571366959622842914819860834936475292719074168444365510704342711559699508093042880177904174497792000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001e-801"
+  let (out3, toks3, refs3) = sample(n3)
+  assert out3.nref > 0
+  let n4 = "179769313486231580793728971405303415079934132710037826936173778980444968292764750946649017977587207096330286416692887910946555547851940402630657488671505820681908902000708383676273854845817711531764475730270069855571366959622842914819860834936475292719074168444365510704342711559699508093042880177904174497791999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999e-801"
+  let (out4, toks4, refs4) = sample(n4)
+  assert out4.nref == 0
+  let n5 = "0e999999999999999999999999"
+  let (out5, toks5, refs5) = sample(n5)
+  assert out5.nref == 0
+  let n6 = "1e-999999999999999999999999"
+  let (out6, toks6, refs6) = sample(n6)
+  assert out6.nref == 0
+}
