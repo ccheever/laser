@@ -19,9 +19,27 @@ API = runpy.run_path(str(CHECKER))
 
 
 class LiteralCheckTests(unittest.TestCase):
+    image = "s3"
+    image_directory = HERE / "image"
+    word_count = 17785
+    code_words = 17707
+    pool_offset = 70828
+    digest = "af972a8a11b41b749a3e1d48ffbc914c55ba2e3758b9de1dc07544c9f3bee9f9"
+
+    @property
+    def alloc(self):
+        return API["S4_ALLOC" if self.image == "s4homes" else "ALLOC"]
+
+    @property
+    def receipt(self):
+        return self.image_directory / "literal-receipt.json"
+
+    def check(self, *args):
+        return API["check"](*args, image=self.image)
+
     def setUp(self):
-        self.manifest = json.loads((HERE / "image/lexer-image.json").read_text())
-        self.words = (HERE / "image/lexer-image.words").read_text()
+        self.manifest = json.loads((self.image_directory / "lexer-image.json").read_text())
+        self.words = (self.image_directory / "lexer-image.words").read_text()
         self.temp = tempfile.TemporaryDirectory(prefix="laser-literal-")
         self.addCleanup(self.temp.cleanup)
         self.directory = Path(self.temp.name)
@@ -32,7 +50,7 @@ class LiteralCheckTests(unittest.TestCase):
         json_path.write_text(json.dumps(self.manifest if manifest is None else manifest))
         words_path.write_text(self.words if words is None else words)
         command = [sys.executable, "-I", str(CHECKER), "--manifest", str(json_path),
-                   "--words", str(words_path)]
+                   "--words", str(words_path), "--image", self.image]
         if receipt is not None:
             command.extend(["--receipt", str(receipt)])
         return subprocess.run(command, capture_output=True, text=True)
@@ -46,12 +64,12 @@ class LiteralCheckTests(unittest.TestCase):
     def test_real_export_and_sha256(self):
         result = self.run_check()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("17785 words, 71140 bytes", result.stdout)
-        self.assertIn("af972a8a11b41b749a3e1d48ffbc914c55ba2e3758b9de1dc07544c9f3bee9f9", result.stdout)
+        self.assertIn(f"{self.word_count} words, {4 * self.word_count} bytes", result.stdout)
+        self.assertIn(self.digest, result.stdout)
 
     def test_one_word_in_both_files_even_with_updated_hash(self):
         # First code word, final code word, first pool word and last padded word.
-        for index in (0, 17706, 17707, 17784):
+        for index in (0, self.code_words - 1, self.code_words, self.word_count - 1):
             for change_json, change_words in ((True, False), (False, True), (True, True)):
                 with self.subTest(index=index, json=change_json, words=change_words):
                     changed = copy.deepcopy(self.manifest)
@@ -81,12 +99,12 @@ class LiteralCheckTests(unittest.TestCase):
         changed = copy.deepcopy(self.manifest)
         changed["codeBitmap"][0] = False
         self.rejected(changed, self.words.replace("codeBitmap 1", "codeBitmap 0", 1), "codeBitmap[0]")
-        for field, value in (("name", "$wrong"), ("offset", 70832), ("bytes", 308)):
+        for field, value in (("name", "$wrong"), ("offset", self.pool_offset + 4), ("bytes", 308)):
             with self.subTest(field=field):
                 changed = copy.deepcopy(self.manifest)
                 changed["pools"][0][field] = value
                 pool = changed["pools"][0]
-                words = self.words.replace("pool $threshold 70828 309", f"pool {pool['name']} {pool['offset']} {pool['bytes']}")
+                words = self.words.replace(f"pool $threshold {self.pool_offset} 309", f"pool {pool['name']} {pool['offset']} {pool['bytes']}")
                 self.rejected(changed, words, f"pools[0].{field}")
 
     def test_every_other_manifest_field(self):
@@ -128,12 +146,13 @@ class LiteralCheckTests(unittest.TestCase):
                                "lexerImage_entryOffset_literal", "entryOffset")
 
     def test_namespace_shadowing_decoy(self):
-        alloc = API["ALLOC"]
+        alloc = self.alloc
         root = API["ROOT"]
         repository = self.directory / "repository"
         new_alloc = repository / alloc.relative_to(root)
+        new_alloc.mkdir(parents=True, exist_ok=True)
         (repository / "showcase/lexer/fragment/ir").mkdir(parents=True)
-        for source in API["RECEIPT_SOURCES"]:
+        for source in API["S4_RECEIPT_SOURCES" if self.image == "s4homes" else "RECEIPT_SOURCES"]:
             destination = repository / source
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_bytes((root / source).read_bytes())
@@ -141,7 +160,8 @@ class LiteralCheckTests(unittest.TestCase):
             with self.subTest(file=filename):
                 changed = copy.deepcopy(self.manifest)
                 words = self.words
-                canonical = f"{API['NAMESPACE']}.lexerImage"
+                namespace = API["S4_NAMESPACE" if self.image == "s4homes" else "NAMESPACE"]
+                canonical = f"{namespace}.lexerImage"
                 if filename == "Literal.lean":
                     old = changed["words"][0]
                     new = f"0x{int(old, 16) ^ 1:08x}"
@@ -163,10 +183,10 @@ class LiteralCheckTests(unittest.TestCase):
                             text = text.replace(old, new, 1)
                         else:
                             text = text.replace("lexerImage.frameAlign = 16", "lexerImage.frameAlign = 32")
-                        text = text.replace(f"namespace {API['NAMESPACE']}",
-                                            f"namespace {API['NAMESPACE']}\nnamespace Decoy\n{shadow}", 1)
-                        text = text.replace(f"end {API['NAMESPACE']}",
-                                            f"end Decoy\nend {API['NAMESPACE']}")
+                        text = text.replace(f"namespace {namespace}",
+                                            f"namespace {namespace}\nnamespace Decoy\n{shadow}", 1)
+                        text = text.replace(f"end {namespace}",
+                                            f"end Decoy\nend {namespace}")
                     (new_alloc / source).write_text(text)
                 manifest_path = self.directory / "lexer-image.json"
                 words_path = self.directory / "lexer-image.words"
@@ -174,15 +194,16 @@ class LiteralCheckTests(unittest.TestCase):
                 manifest_path.write_text(json.dumps(changed))
                 words_path.write_text(words)
                 provenance = {key: self.manifest[key] for key in API["provenance"]()}
-                with mock.patch.dict(API["check"].__globals__, ROOT=repository, ALLOC=new_alloc,
-                                     provenance=lambda: provenance):
+                with mock.patch.dict(API["check"].__globals__, {"ROOT": repository,
+                                     "S4_ALLOC" if self.image == "s4homes" else "ALLOC": new_alloc,
+                                     "provenance": lambda: provenance}):
                     # Even a matching receipt cannot authorize extra namespaces.
-                    receipt_path.write_text(json.dumps(API["receipt_contents"](words_path)))
+                    receipt_path.write_text(json.dumps(API["receipt_contents"](words_path, self.image)))
                     with self.assertRaisesRegex(ValueError, "whole-file skeleton"):
-                        API["check"](manifest_path, words_path, receipt_path)
+                        self.check(manifest_path, words_path, receipt_path)
 
     def test_complete_generated_skeleton(self):
-        alloc = API["ALLOC"]
+        alloc = self.alloc
         for original in ("Literal.lean", "MetadataLiteral.lean"):
             text = (alloc / original).read_text()
             mutations = (text.replace("import ", "import Decoy\nimport ", 1),
@@ -193,13 +214,14 @@ class LiteralCheckTests(unittest.TestCase):
                     for source in ("Literal.lean", "MetadataLiteral.lean"):
                         (self.directory / source).write_text(changed if source == original
                                                             else (alloc / source).read_text())
-                    with mock.patch.dict(API["source_literals"].__globals__, ALLOC=self.directory):
+                    with mock.patch.dict(API["source_literals"].__globals__,
+                                         {"S4_ALLOC" if self.image == "s4homes" else "ALLOC": self.directory}):
                         with self.assertRaisesRegex(ValueError, "whole-file skeleton"):
-                            API["source_literals"]()
+                            API["source_literals"](self.image)
 
     def test_stale_receipt_for_every_source_and_words(self):
-        receipt = json.loads(API["RECEIPT"].read_text())
-        expected = API["receipt_contents"](HERE / "image/lexer-image.words")
+        receipt = json.loads(self.receipt.read_text())
+        expected = API["receipt_contents"](self.image_directory / "lexer-image.words", self.image)
         for source in receipt["sha256"]:
             with self.subTest(source=source):
                 changed = copy.deepcopy(receipt)
@@ -216,6 +238,13 @@ class LiteralCheckTests(unittest.TestCase):
                    "showcase/lexer/fragment/ir/ZContract.lean",
                    "validator/lean-toolchain", "validator/lakefile.toml",
                    "validator/lake-manifest.json")
+        if self.image == "s4homes":
+            sources += ("validator-s4homes/S4Homes/Attempt.lean",
+                        "validator-s4homes/S4Homes/R1/Actual.lean",
+                        "validator-s4homes/S4Homes/R1/Snapshots.lean",
+                        "validator-s4homes/S4Homes/R1/ImageSnapshot.lean",
+                        "validator-s4homes/lean-toolchain", "validator-s4homes/lakefile.toml",
+                        "validator-s4homes/lake-manifest.json")
         for source in sources:
             with self.subTest(source=source):
                 target = API["ROOT"] / source
@@ -224,7 +253,7 @@ class LiteralCheckTests(unittest.TestCase):
                     return data + b"\n-- stale-receipt regression\n" if path == target else data
                 with mock.patch.object(Path, "read_bytes", changed):
                     with self.assertRaisesRegex(ValueError, "receipt.sha256." + source):
-                        API["check"](HERE / "image/lexer-image.json", HERE / "image/lexer-image.words")
+                        self.check(self.image_directory / "lexer-image.json", self.image_directory / "lexer-image.words")
 
     def test_receipt_tracks_added_and_removed_lean_sources(self):
         original_glob = Path.rglob
@@ -242,16 +271,16 @@ class LiteralCheckTests(unittest.TestCase):
                     return b"def probe := true\n" if path == added else original_read(path)
                 with mock.patch.object(Path, "rglob", files), mock.patch.object(Path, "read_bytes", contents):
                     with self.assertRaisesRegex(ValueError, "receipt.sha256.*(missing|unexpected) field"):
-                        API["check"](HERE / "image/lexer-image.json", HERE / "image/lexer-image.words")
+                        self.check(self.image_directory / "lexer-image.json", self.image_directory / "lexer-image.words")
 
     def test_missing_receipt(self):
         result = self.run_check(receipt=self.directory / "absent.json")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("LITERAL CHECK FAILED", result.stderr)
-        self.assertIn("lake exe literal-receipt", result.stderr)
+        self.assertIn("lake exe s4homes-receipt" if self.image == "s4homes" else "lake exe literal-receipt", result.stderr)
 
     def test_receipt_has_exact_schema(self):
-        receipt = json.loads(API["RECEIPT"].read_text())
+        receipt = json.loads(self.receipt.read_text())
         path = self.directory / "literal-receipt.json"
         for changed in ({}, {**receipt, "extra": 0}, {**receipt, "format": "wrong"},
                         {**receipt, "sha256": {}}):
@@ -260,6 +289,43 @@ class LiteralCheckTests(unittest.TestCase):
                 result = self.run_check(receipt=path)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("receipt.", result.stderr)
+
+
+class S4LiteralCheckTests(LiteralCheckTests):
+    image = "s4homes"
+    image_directory = HERE / "image/s4homes"
+    word_count = 11542
+    code_words = 11464
+    pool_offset = 45856
+    digest = "650cbfbd6c967fe8af445653fd79959b78503bbc6c10f6a9ef59df9e1557252c"
+
+    def test_s3_and_s4_receipts_and_exports_cannot_be_substituted(self):
+        for manifest, words, receipt, image in (
+            (HERE / "image/lexer-image.json", HERE / "image/lexer-image.words", self.receipt, self.image),
+            (self.image_directory / "lexer-image.json", self.image_directory / "lexer-image.words",
+             HERE / "image/literal-receipt.json", self.image),
+            (self.image_directory / "lexer-image.json", self.image_directory / "lexer-image.words",
+             self.receipt, "s3")):
+            with self.subTest(image=image, receipt=receipt):
+                with self.assertRaises(ValueError):
+                    API["check"](manifest, words, receipt, image)
+
+    def test_sibling_added_and_removed_sources_invalidate_receipt(self):
+        original_glob = Path.rglob
+        original_read = Path.read_bytes
+        added = API["ROOT"] / "validator-s4homes/S4Homes/AddedProbe.lean"
+        removed = API["ROOT"] / "validator-s4homes/S4Homes/Attempt.lean"
+        for adding in (True, False):
+            def files(path, pattern):
+                found = list(original_glob(path, pattern))
+                if path == API["ROOT"] / "validator-s4homes" and adding:
+                    found.append(added)
+                return iter(p for p in found if adding or p != removed)
+            def contents(path):
+                return b"def probe := true\n" if path == added else original_read(path)
+            with self.subTest(adding=adding), mock.patch.object(Path, "rglob", files), mock.patch.object(Path, "read_bytes", contents):
+                with self.assertRaisesRegex(ValueError, "receipt.sha256.*(missing|unexpected) field"):
+                    self.check(self.image_directory / "lexer-image.json", self.image_directory / "lexer-image.words")
 
 
 if __name__ == "__main__":

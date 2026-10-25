@@ -15,10 +15,11 @@ poolOffsets=[($threshold, 70828, 309)], frameBytes=25904 and frameAlign=16.
 The export-hardening pass kernel-checked all six metadata equalities and reran
 the exporter against the current sources; the words and image SHA-256 stayed unchanged.
 
-[observed] **These are tests, not a correctness claim.** The end-to-end execution
-refinement, simulation and IR proofs remain incomplete (S3 session brief;
-`Lexer.lean` also distinguishes compilation from execution refinement).
-File/loaded equality and the differential results below do not establish that theorem.
+[observed] The default S3 image has the proved refinement
+`Validator.S3.lexer_encoded_refines`; the opt-in S4 image has
+`Validator.Lower.FragmentV1.S4Homes.lexer_encoded_refines`. Both use the same
+`Refines`, frozen `lexerS3`, observation, safety monitors and ABI contract.
+File/loaded equality ties the deployed bytes to each theorem's image.
 
 [observed] The small packaging fixture remains under [`image/standin/`](image/standin/)
 and in the unit tests. It returns `ntok=0, nref=0, consumed=n` and is not the lexer.
@@ -29,6 +30,64 @@ build. Fixture builds should use a separate Cargo target directory.
 and [LLP 0002.003 §3.3](../../../llp/0002.003-validated-native-backend.rfc.md#33-the-proved-boundary-and-the-timed-boundary).
 The bench tools accept this binary like the other arms. It adds no repository gate. The only Rust dependency is the repository's
 `lexer_common` path crate; the standalone Cargo crate has an empty `[workspace]`.
+
+## Select the proved S4 homes image
+
+[observed] S3 remains the default. Select S4 explicitly:
+
+```sh
+ARM_D_IMAGE=s4homes RUSTFLAGS='-C target-cpu=native' \
+  CARGO_TARGET_DIR=showcase/lexer/arm-d/target/s4homes \
+  cargo build --release --manifest-path showcase/lexer/arm-d/Cargo.toml
+showcase/lexer/arm-d/target/s4homes/release/arm-d --image-info
+```
+
+[observed] This selects [`image/s4homes/`](image/s4homes/): **11,542 words /
+46,168 bytes**, SHA-256
+`650cbfbd6c967fe8af445653fd79959b78503bbc6c10f6a9ef59df9e1557252c`,
+exactly R1's session-1 export. It uses eight-byte scalar homes and omits the
+undefined-local zero prefix. The entry/ABI and frame size are unchanged;
+codeWords=11464 and poolOffsets=[($threshold, 45856, 309)].
+`ARM_D_IMAGE=s3` explicitly selects the default. Named selections reject
+`ARM_D_WORDS`; existing paired JSON-path/words-path overrides continue to use
+S3's gates. `ARM_D_STANDIN` conflicts with every explicit selection.
+
+[observed] The S4 build runs `lake exe s4homes-receipt` in
+[`validator-s4homes/`](../../../validator-s4homes/) and
+`python3 -I check_literal.py --image s4homes`. Its default audit target checks
+zero admissions, constructor dependencies, implementation overrides, the exact
+headline type and all eight literal theorem types. The source scan covers every
+Lean file in both packages and the frozen IR, both lakefiles and their options.
+R1's two exact checked declaration insertions are the sole additional source
+allowance; candidate-only unsafe snapshot elaborators receive no insertion or
+option exemption. Their kernel-checking argument is in
+[`SourceAudit.lean`](../../../validator-s4homes/S4Homes/SourceAudit.lean).
+
+[observed] The independent S4 receipt records all three source roots, both
+packages' toolchains, lakefiles and manifests, and the S4 words file. Before
+writing it, the executable compares the entire tree with its elaboration-time
+hashes and replays exactly `S4Homes.Attempt`, `S4Homes.Axioms`, `S4Homes.Literal`
+and `S4Homes.MetadataLiteral` with `leanchecker`, each in its own process with
+the same memory/time guard as S3. Imported modules remain trusted by this bounded
+replay. The orchestrator runs the full closure after merge:
+
+```sh
+(cd validator-s4homes && LEAN_NUM_THREADS=1 lake env leanchecker --fresh S4Homes.Axioms)
+```
+
+[observed] Regenerate the S4 exports/literals and receipt, or check them directly:
+
+```sh
+(cd validator-s4homes && LEAN_NUM_THREADS=1 lake exe s4homes-export)
+(cd validator-s4homes && LEAN_NUM_THREADS=1 lake exe s4homes-receipt)
+python3 -I showcase/lexer/arm-d/check_literal.py --image s4homes
+```
+
+[inferred] Use separate Cargo target directories when keeping both executables
+for comparisons. Both selections use the same Mach-O writer, complete linked and
+loaded extent checks, caller storage and harness. The S3 sources, literal files
+and receipt are unchanged. Studio B timings are unofficial; held-out inputs stay
+sealed until S5.
 
 ## Trust argument
 
