@@ -80,6 +80,11 @@ def poolRegions (p : Program) (a : EntryInput) : List Region := p.constants.filt
   (a.pools.find? (·.name == pool.name)).map fun placement =>
     ⟨pool.name, .constant, placement.base, pool.bytes.length, pool.alignment, false⟩
 
+/-- The source contract's private frame region; stronger machine ABI alignment
+is a separate placement obligation on the same base. -/
+def privateFrameRegion (p : Program) (a : EntryInput) : Region :=
+  ⟨p.entry.frameArea, .frames, a.frames, p.entry.frameBytes, p.entry.frameAlignment, true⟩
+
 def entryRegions (p : Program) (a : EntryInput) : List Region :=
   let e := p.entry
   [⟨e.source, .source, a.source, a.n + e.paddingBytes, 1, false⟩,
@@ -88,7 +93,7 @@ def entryRegions (p : Program) (a : EntryInput) : List Region :=
    ⟨e.levels, .levels, a.scratch, e.levelCount * e.levelStride, 8, true⟩,
    ⟨e.saved, .saved, a.scratch + BitVec.ofNat 64 (e.levelCount * e.levelStride),
       e.levelCount * e.levelStride, 8, true⟩,
-   ⟨e.frameArea, .frames, a.frames, e.frameBytes, e.frameAlignment, true⟩,
+   privateFrameRegion p a,
    ⟨"$image", .constant, a.imageBase, a.imageBytes, 4, false⟩] ++ poolRegions p a
 
 def entryBuffers (p : Program) (a : EntryInput) : List Buffer :=
@@ -170,6 +175,22 @@ def InputContract (p : Program) (a : EntryInput) (m : Mem) : Prop :=
   (∀ r ∈ entryRegions p a, ∀ s ∈ entryRegions p a, r ≠ s → r.Compatible s) ∧
   distinct ((entryRegions p a).map (·.name)) = true ∧
   poolsMatch p a m = true
+
+theorem privateFrameRegion_mem (p : Program) (a : EntryInput) :
+    privateFrameRegion p a ∈ entryRegions p a := by
+  simp [entryRegions]
+
+/-- Mutable frames cannot use the image/pool overlap exception. -/
+theorem privateFrameRegion_disjoint (h : InputContract p a m)
+    (hr : r ∈ entryRegions p a) (role : r.role ≠ .frames) :
+    (privateFrameRegion p a).Disjoint r := by
+  have ne : privateFrameRegion p a ≠ r := by
+    intro eq
+    exact role (congrArg Region.role eq.symm)
+  rcases h.2.2.2.2.2.2.2.1 _ (privateFrameRegion_mem p a) r hr ne with hd | hi | hi
+  · exact hd
+  · exact False.elim (by have := hi.2.1; contradiction)
+  · exact False.elim (by have := hi.2.2.1; contradiction)
 
 /-- Outputs and scratch begin uninitialized even when their raw bytes happen to be zero. -/
 def entryInitialized (p : Program) (a : EntryInput) (addr : Addr) : Bool :=
@@ -280,6 +301,8 @@ structure MachineModel (σ : Type) where
   mem : σ → Mem
   initialized : σ → Addr → Bool
   reg : σ → Fin 31 → BitVec 64
+  /-- Structural register/ghost coverage only. Combined non-vacuity of image,
+  caller memory and artifact entry is FragmentV1Machine.Coverage. -/
   entryCoverage : ∀ p a m, InputContract p a m → ∃ s, MachineEntry p mem initialized reg a m s
   normalReturn : σ → Prop
   dataSafe : EntryInput → Nat → σ → Prop
