@@ -1,0 +1,29 @@
+{
+  "format": "laser-arm64-image-v1",
+  "symbol": "laser_lex_spans_d",
+  "words": [
+    "0xaa0103e2",
+    "0xd2800000",
+    "0xd2800001",
+    "0xd65f03c0",
+    "0xefbeadde",
+    "0x00000042"
+  ],
+  "codeWords": 4,
+  "entryOffset": 0,
+  "pools": [
+    {
+      "name": "standin",
+      "offset": 16,
+      "bytes": 5
+    }
+  ],
+  "frameBytes": 25904,
+  "frameAlign": 16,
+  "entryRegisters": "x0=src x1=n x2=tokens x3=tokenCapacity x4=refusals x5=scratch x6=frames",
+  "resultRegisters": "x0=ntok x1=nref x2=consumed",
+  "frozenProgramHash": "STANDIN-NOT-THE-LEXER",
+  "relationHash": "STANDIN-NO-THEOREM",
+  "machineHash": "STANDIN-HAND-ASSEMBLED",
+  "wordsSha256": "737d8d3b60af83c75cd39da13846df7092689429b761f635c0818d8ad0864bc4"
+}

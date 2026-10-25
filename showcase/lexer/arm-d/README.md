@@ -1,0 +1,376 @@
+# Arm (d): image packaging and deployment checks
+
+[observed] The default build uses the real lexer exports,
+[`image/lexer-image.json`](image/lexer-image.json) and the independent
+[`image/lexer-image.words`](image/lexer-image.words): **17,785 words, 71,140 bytes**,
+SHA-256 of the LE image bytes
+`af972a8a11b41b749a3e1d48ffbc914c55ba2e3758b9de1dc07544c9f3bee9f9`.
+[`lexer_compiles`](../../../validator/Validator/Lower/FragmentV1Alloc/Lexer.lean)
+states `compiler.compile lexerS3 = .ok lexerImage`;
+[`lexerImage_words_literal`](../../../validator/Validator/Lower/FragmentV1Alloc/Literal.lean)
+identifies its words.
+[`MetadataLiteral.lean`](../../../validator/Validator/Lower/FragmentV1Alloc/MetadataLiteral.lean)
+pins entryOffset=0, codeWords=17707, the 17707-true/78-false bitmap,
+poolOffsets=[($threshold, 70828, 309)], frameBytes=25904 and frameAlign=16.
+The export-hardening pass kernel-checked all six metadata equalities and reran
+the exporter against the current sources; the words and image SHA-256 stayed unchanged.
+
+[observed] **These are tests, not a correctness claim.** The end-to-end execution
+refinement, simulation and IR proofs remain incomplete (S3 session brief;
+`Lexer.lean` also distinguishes compilation from execution refinement).
+File/loaded equality and the differential results below do not establish that theorem.
+
+[observed] The small packaging fixture remains under [`image/standin/`](image/standin/)
+and in the unit tests. It returns `ntok=0, nref=0, consumed=n` and is not the lexer.
+Select it explicitly with `ARM_D_STANDIN=1`; missing real exports now fail the default
+build. Fixture builds should use a separate Cargo target directory.
+
+[inferred] Lane E implements [LOWERING §7](../../LOWERING.md#7-encoder-mach-o-writer-words-check-and-audit)
+and [LLP 0002.003 §3.3](../../../llp/0002.003-validated-native-backend.rfc.md#33-the-proved-boundary-and-the-timed-boundary).
+The bench tools accept this binary like the other arms. It adds no repository gate. The only Rust dependency is the repository's
+`lexer_common` path crate; the standalone Cargo crate has an empty `[workspace]`.
+
+## Trust argument
+
+[observed] Before a real-image build writes an object, [`build.rs`](build.rs) runs
+`lake exe literal-receipt` from this tree's `validator/` directory and fails if
+the Lean audit or kernel replay fails. It then runs `python3 -I check_literal.py`
+on the selected JSON and words files, including explicit
+`ARM_D_IMAGE`/`ARM_D_WORDS` overrides. [`check_literal.py`](check_literal.py) uses only
+the Python standard library. It reads the **theorem statements** in `Literal.lean`
+and `MetadataLiteral.lean`, independently of the exporter, and compares every word
+and every Image metadata field in each file against those literals. It checks the
+complete bitmap, pool names/order/offsets/lengths, and frame fields. Its narrow Lean
+parser ignores nested comments and pins the complete file skeleton, including
+imports, namespace, options, declarations and trailing commands. Missing,
+extra, duplicate or mistyped JSON fields fail. Fixed schema/ABI strings are checked
+against explicit schema constants; they are not Image projections proved by Lean.
+
+[observed] The same checker verifies wordsSha256 from the literal's complete LE
+bytes and all three provenance hashes against current source bytes. The frozen hash
+uses `Encode/Export.lean`'s convention: sort frozen IR `.lean` files by basename,
+append `basename:byteLength\n` and exact file bytes for each, then append the
+length-delimited `LexerS3.lean` adaptation. Relation and machine hashes cover their
+exact file bytes. Cargo tracks both complete source directories, the top-level
+Lean module, toolchain, Lake configuration/manifest, checker, exports and receipt,
+so edits, additions and deletions rerun the check. Only explicit `ARM_D_STANDIN=1` skips Lean and this check
+for the separate packaging fixture. The successful check prints the image SHA-256.
+
+[inferred] Choosing the build hook keeps this check at the image consumer and covers
+direct Cargo invocations as well as bench-driven builds, without changing the shared
+bench driver. The source parser requires a current receipt from `lake exe
+literal-receipt`, whose imports build both literal proofs and the failing S3 audit.
+The checked-in receipt is a record; the consumer's Lean invocation supplies the
+build evidence. Python alone validates consistency and cannot prove Lean ran.
+
+[observed] [`writer.rs`](src/writer.rs) consumes the JSON manifest and serializes an
+ARM64_ALL little-endian `MH_OBJECT`, with two load commands: `LC_SEGMENT_64` and
+`LC_SYMTAB`. The unnamed object segment contains one `__TEXT,__text` section, including
+all code, pools, and padding without relocation entries. The mixed section has
+`S_ATTR_SOME_INSTRUCTIONS`, never `S_ATTR_PURE_INSTRUCTIONS`. There is no atom-splitting
+header flag. `_SYMBOL` denotes the image start; `_SYMBOL_end` denotes its exclusive end.
+The entry is `start + entryOffset`, including when that offset is nonzero.
+
+[observed] Field layouts were read locally from the installed SDK:
+
+- `/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/mach-o/loader.h`:
+  `mach_header_64`, `segment_command_64`, `section_64`, `symtab_command`, dyld opcodes.
+- `/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/mach-o/nlist.h`:
+  `nlist_64`, `N_EXT`, `N_SECT`.
+- `/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/mach-o/fixup-chains.h`:
+  chained-fixup headers, starts, pointer formats, and stride/next fields.
+
+[observed] [`extractor.rs`](src/extractor.rs) imports no writer code, layout constants,
+or parsing helpers. It bounds-checks the commands, tables, symbols, section and VM/file
+mapping independently, locates the two external section symbols, checks exact size and
+entry offset, and compares **every byte** of their extent with LE bytes of the independent
+literal export. It checks ordinary legacy rebase/bind/weak/lazy destinations and chained
+fixups. For conservative rejection it forbids all section relocations and
+dyld fixups anywhere in its `__TEXT` segment, including outside the
+image. Chained lists in other segments are walked with page, file, format, and destination
+bounds so they cannot escape into the image. Unsupported threaded binds, dynamic
+relocation tables, firmware chain-start sections, encrypted images, function-variant
+fixups, unknown pointer formats with chains, FAT images, ARM64E, and stripped symbols
+fail closed. Only thin ARM64_ALL objects/executables are supported.
+
+[observed] Every segment permits only `SG_NORELOC` and `SG_READ_ONLY` flags;
+`SG_HIGHVM`, protected segments, and other flags fail closed before any mapping
+or chain inspection. The image's initial protection must be RX without write;
+`MH_EXECUTE` additionally requires that of its maximum protection. Chained imports
+support formats 1–3 with bounded import tables and terminated names in the symbol
+pool. Compressed and unknown symbol formats fail closed.
+
+[observed] [`adapter.rs`](src/adapter.rs) repeats the file check, then compares the
+whole **actual loaded extent** as a generated `static IMAGE_START: [u8; N]`, where
+`N` is the independent literal's byte length, and requires the linker end symbol
+at exactly `start + N`. This supplies one complete Rust object for comparison.
+It calls exactly the returned
+`base + entryOffset` address using inline assembly: x0–x6 contain source, logical length,
+token pointer/capacity, refusal pointer, scratch, and frames; x0/x1/x2 become `LexOut`.
+Per-thread caller storage has two 5793-entry, 16-byte Level partitions (185,376 bytes)
+and a separate 25,904-byte, 16-aligned private frame region. Scratch and frame bytes use
+`MaybeUninit`; there is no per-call allocation or clearing. The image must initialize
+every byte it reads. TLS setup and equality checks precede the common harness's timing.
+The adapter has the same five-argument `LexFn` interface as the other arms; common
+`Padded`, `project`, goldens and timing are reused unchanged.
+
+[inferred] The exporter, writer, assembler, compiler and linker remain untrusted producers.
+Acceptance links the kernel-checked source literals to both exports, the full linked
+extent and the full loaded extent. Hashes identify the source revisions and image;
+word-by-word equality supplies the image check. Reports on stderr
+bind the executable SHA-256, image SHA-256, loaded/called addresses, offsets and manifest
+provenance hashes. The OS/dyld loader, mapped memory and the absence of subsequent text
+mutation remain trusted; a pre-call check cannot prove them. Neither this Rust reader nor
+the harness is kernel verified. A matching file alone does not authenticate the Lean
+literal, the exporter, the theorem or its hypotheses. Hashes identify reports only.
+
+## Commands (from the repository root, on this machine)
+
+```sh
+# Regenerate the receipt first; this builds both literal proofs and the S3 audit.
+(cd validator && LEAN_NUM_THREADS=1 lake exe literal-receipt)
+python3 -I showcase/lexer/arm-d/check_literal.py
+python3 -I showcase/lexer/arm-d/test_check_literal.py
+export RUSTFLAGS="-C target-cpu=native"
+cargo test --manifest-path showcase/lexer/arm-d/Cargo.toml
+cargo test --release --manifest-path showcase/lexer/arm-d/Cargo.toml
+cargo build --release --manifest-path showcase/lexer/arm-d/Cargo.toml
+
+ARM_D_STANDIN=1 CARGO_TARGET_DIR=showcase/lexer/arm-d/target/standin \
+  cargo test --release --manifest-path showcase/lexer/arm-d/Cargo.toml
+
+showcase/lexer/arm-d/target/release/arm-d-image write \
+  showcase/lexer/arm-d/image/lexer-image.json /tmp/arm-d-real.o
+otool -l /tmp/arm-d-real.o
+nm -n /tmp/arm-d-real.o
+
+showcase/lexer/arm-d/target/release/arm-d-image check \
+  showcase/lexer/arm-d/image/lexer-image.json \
+  showcase/lexer/arm-d/image/lexer-image.words \
+  showcase/lexer/arm-d/target/release/arm-d
+showcase/lexer/arm-d/target/release/arm-d-image loaded
+showcase/lexer/arm-d/target/release/arm-d --image-info
+showcase/lexer/arm-d/target/release/arm-d --spans ladder/02-lexer/bench/input_small.exact
+```
+
+[observed] `literal-receipt` imports both literal modules and `Validator.S3.Axioms`.
+The audit compares the entire type of each of the eight literal theorems with
+canonical projections and numeric data parsed from source. Expected numerals use
+fixed constructors and instances; imported numeral instances cannot redefine the
+expected words. It pins the headline's complete `Refines` statement and canonical
+program/image arguments in all three corollaries. It requires the exact admissions
+in `expectedOpen` (currently empty), and rejects reachable project implementation
+overrides. Constructor, numeral-instance, alias and statement-substitution probes
+run in restored local environments and export no probe declarations.
+
+[observed] The source scan covers both package roots contributing to the imported
+audit: `validator/` and `showcase/lexer/fragment/ir/`. Imports select these roots
+from the two source locations in `lakefile.toml`; the compiler need not supply
+`LEAN_SRC_PATH`. The scan rejects spelled or assembled unchecked kernel APIs,
+declaration insertion outside restored audit probes, and Boolean option setters
+or option scopes except the exact existing scheduling/warning lines. It also
+rejects Lake option/argument override fields and kernel-related `-D` settings.
+The audit checks its running kernel option, and the executable checks the options
+captured at its own elaboration; it accepts no runtime option arguments.
+`semantics/`, including its deliberate forge fixture, is outside this closure.
+Receipt execution repeats the source/configuration scan and runs the pinned
+toolchain's `leanchecker`; a replay failure prevents receipt generation.
+[observed] A fresh replay of the whole imported environment was stopped after
+900.659 seconds on 2026-10-25, with peak sampled RSS of 25,554,812,928 bytes
+(23.8 GiB). The receipt therefore uses a bounded replay: `Validator.S3`,
+`Validator.S3.Axioms` and both literal modules (about 13 s in all).
+`ZContract` alone exceeds 38 GB (its `decide +kernel` contract proof), so it
+and the rest of the closure are replayed once per merge to main, recorded in
+LLP 0002.003 §11.7. A single prefix invocation exceeded 40 GB, so each exact
+module is replayed in a separate process. Since `leanchecker` selects prefixes, the receipt makes
+temporary exact-byte copies of each object (including any server/private parts)
+under an isolated name; the objects' canonical import names remain unchanged.
+Declarations imported from other modules are trusted by this replay; the source,
+axiom, admission and override audits still cover their stated scopes. Each run
+prints elapsed time and `/usr/bin/time -l` memory statistics.
+
+[observed] [`image/literal-receipt.json`](image/literal-receipt.json), format v2,
+records SHA-256 for every Lean file under those roots, `lean-toolchain`,
+`lakefile.toml`, `lake-manifest.json`, and the words file. Python recomputes the
+same exact path set and hashes. Any source edit, addition or deletion makes the
+record stale. The executable also compares its elaboration-time imported-input
+hashes with this tree before and after replay, and refuses a changed tree or a
+different working directory. It has no optional repository-root argument.
+A missing/stale receipt fails Python with the regeneration command above; the
+Cargo hook regenerates it through Lean automatically. [inferred] This is a local
+build record, not a signed attestation; Lean, its pinned toolchain and the build
+machinery remain trusted.
+
+[observed] `arm-d-image extract MANIFEST WORDS MACHO OUTPUT` also writes the exact
+extracted raw extent. Put large raw outputs under a `raw/` directory or temporary storage.
+Apple ld warns that the minimal object has no platform load command and assumes macOS;
+this is expected for this intentionally two-command object.
+
+[observed] The tests cover writer → system link → final-executable extraction with
+both legacy dyld opcodes and chained fixups; every byte flipped in the object and each
+linked fixture; truncations and malformed metadata; relocation and fixup rejection in
+code/pool/padding; nonzero entry offsets; SHA-256 vectors; the actual test executable's
+loaded extent and ABI call. Another test copies the stand-in into a private mapped page,
+makes the page executable, checks it, and calls the very checked address. It then makes
+that mapping writable and detects a flip at **each** of its 24 byte positions with the
+production loaded checker. This avoids mutating signed executable text. No corrupted
+image is executed. Tests with real exports also retain the independent stand-in tests.
+The page-copy and exhaustive byte-flip tests always use the small stand-in fixture.
+A separate generated 17,785-word (71,140-byte) fixture checks multi-page packaging,
+both linker formats, and corruption at page boundaries and the final pool/padding.
+The linked fixture's size check derives its expected extent from its manifest.
+
+[observed] `test_check_literal.py`, also run by `cargo test`, rejects one-word
+mutations at code/pool/padding boundaries and one-field metadata mutations in either
+or both exports. Updating wordsSha256 to match corrupted words does not bypass it.
+It also covers stale provenance, schema fields, missing/extra/duplicate fields,
+types, truncation, and commented/duplicate Lean theorem declarations. Receipt
+regressions change `S3.lean`, frozen-IR files and all three configuration files,
+and cover source additions/deletions and every recorded hash.
+
+## Lane B export and orchestrator procedure
+
+[inferred] The JSON schema is the orchestrator's `laser-arm64-image-v1`. This lane
+uses SHA-256 of **LE image bytes** for `wordsSha256`. The S3 frame contract is checked
+as `frameBytes=25904, frameAlign=16`. The optional `codeBitmap` is supported as one
+boolean per image word, with exactly `codeWords` true entries; absent means the code
+prefix. Pool intervals cannot overlap fetchable words or each other.
+
+[observed] B writes the text file `image/lexer-image.words` from `image.words`,
+alongside `image/lexer-image.json`. Both serializers are unverified; agreement between
+them alone cannot authenticate the files. The build's independent Python check binds
+both files to the kernel-checked word and metadata literals. Do not derive the text
+from the JSON. Its exact
+format is below; numbers are decimal, words are eight-digit hex, pool lines retain
+manifest order, and bitmap entries are `0`/`1` for every word. Blank lines and full-line
+`#` comments are ignored. The size is the word count times four. Metadata duplication
+lets the checker reject changes to the entry, code bitmap, pool offsets and frame
+contract as well as changes to the words.
+
+```text
+laser-arm64-words-v1
+entryOffset 0
+codeWords 4
+frameBytes 25904
+frameAlign 16
+codeBitmap 1 1 1 1 0 0
+pool standin 16 5
+words
+0xaa0103e2
+0xd2800000
+0xd2800001
+0xd65f03c0
+0xefbeadde
+0x00000042
+```
+
+[inferred] The numbers above describe only the packaging fixture. For the real data,
+the literal modules supply kernel word/metadata equalities and axiom reports, and
+the independent Python check authenticates the deployed files. These proof artifacts,
+the repaired relation, coverage,
+whole-lexer theorem and ABI theorem must be audited by the orchestrator; this crate
+cannot infer them from the manifest's hash strings.
+
+1. Consume B's independently exported literal and manifest; never regenerate either
+   from the other. Place the real files at the default
+   paths above, or set **both** `ARM_D_IMAGE` and `ARM_D_WORDS` to absolute paths.
+   The build fails if one is missing, either file differs from the Lean literals,
+   or a provenance hash is stale. When a
+   default real export is absent or invalid there is no fallback. To force
+   the packaging fixture explicitly, set `ARM_D_STANDIN=1` instead of either path.
+2. Run both Cargo test commands and build release again. Inspect the object under
+   Cargo's `target/{debug,release}/build/lexer_arm_d-*/out/lexer-image.o` with the SDK
+   tools. Run `arm-d-image check` on the final `arm-d` executable using the **real**
+   manifest and independent words paths. Run `arm-d --image-info` and preserve stderr.
+3. Run `arm-d --goldens ladder/02-lexer/fixtures`. This invokes common `check_goldens`
+   over the 23 public and 9 withheld test fixtures; these are separate from the sealed
+   held-out corpus. The stand-in refuses this command.
+4. Build the normal arm (b) and arm (c) with the bench's documented flags. Use
+   [`same-spans.mjs`](../bench/same-spans.mjs) for span/refusal/consumption equality
+   and [`compare-ladder.mjs`](../bench/compare-ladder.mjs) for spans and byte-for-byte
+   projection against the ladder oracle. Both accept repeated `--input FILE`, which
+   bypasses corpus discovery, including for test fixtures and `dev-accepted.cat`.
+   Stop and report any mismatch; do not change the image or frozen IR to hide it.
+5. Use the normal [`run.mjs`](../bench/run.mjs) timing procedure, labelled unofficial
+   on shared Studio B. It rotates all three arms, retains d's full equality report
+   as `audit_stderr` on each row, and rejects the stand-in. The orchestrator records
+   official numbers on Studio A. Use **dev-accepted.cat**, never dev.cat, for timing.
+
+```sh
+node showcase/lexer/bench/same-spans.mjs \
+  showcase/lexer/arm-b/target/release/lexer_arm_b \
+  showcase/lexer/arm-d/target/release/arm-d \
+  --input showcase/lexer/bench/raw/dev-accepted.cat
+node showcase/lexer/bench/compare-ladder.mjs \
+  showcase/lexer/arm-d/target/release/arm-d /path/to/ladder-exact_lexer \
+  --input showcase/lexer/bench/raw/dev-accepted.cat
+node showcase/lexer/bench/run.mjs \
+  showcase/lexer/arm-b/target/release/lexer_arm_b \
+  showcase/lexer/arm-c/target/release/arm-c-O3 \
+  showcase/lexer/arm-d/target/release/arm-d \
+  --input showcase/lexer/bench/raw/dev-accepted.cat \
+  --rounds 9 --iters 100 --warmup 5 --unofficial \
+  --out showcase/lexer/bench/raw/session3-studio-b-unofficial.jsonl
+```
+
+[observed] `compare.py` remains available for legacy local b/d comparisons; the shared
+bench driver above is the session-3 timing path. The held-out corpus stays sealed until S5.
+
+## Session 3 observations (2026-10-25 UTC)
+
+[observed] The real default build passed all 15 packaging tests in debug and release.
+An explicit stand-in build also passed 15/15. The real `arm-d` file and the loaded
+extent in both binaries matched all 71,140 independent literal bytes, including pool
+and padding. The release `arm-d` executable SHA-256 is
+`1e9f22b99af918f865dbc6fff6d9d44f82b6aea638e115db97b0d84ae0a3b3dc`.
+Source: the Cargo commands and `arm-d-image check`, `arm-d-image loaded`,
+`arm-d --image-info` above, run in this worktree.
+
+[observed] Differential tests found zero mismatches:
+
+| Input | Counts | Comparisons |
+| --- | --- | --- |
+| 32 test goldens | 20 accepted, 12 refused; 379 tokens, 22 refusals; 1,686 bytes consumed | Common projected goldens; b/d spans; b and d vs ladder spans and byte-for-byte projection |
+| `dev-accepted.cat` | 259,741 tokens, 0 refusals; 1,451,061 bytes consumed | b/c/d spans; b and d vs ladder spans and byte-for-byte projection |
+| 310 individual dev files | 309 accepted, 1 refused | b/d spans; d vs ladder spans and byte-for-byte projection |
+
+[observed] Sources: `same-spans.mjs` and `compare-ladder.mjs` runs over the listed
+inputs, plus common `--spans` headers. Only `raw/dev/` and `dev-accepted.cat` were
+copied from the existing local corpus; the corpus generator was not run. Neither
+`dev.cat` nor the held-out corpus was read or executed. Bench CLI tests passed 6/6;
+their held-out isolation case uses synthetic temporary files.
+
+[observed] **Unofficial Studio B timing**, shared Apple M5 Ultra, 2026-10-25:
+process starts 09:32:32–09:33:05 UTC, nine rotating rounds, 100 samples per process, five warmups,
+normal common-harness calibration (batch 1 for all three arms). All 27 processes
+reported 259,741 tokens, zero refusals and 1,451,061 consumed bytes, with zero failures.
+The table uses the median of each arm's nine per-process medians.
+
+| Arm | Median time (ms) | MB/s | d time / arm time |
+| --- | ---: | ---: | ---: |
+| b (default features) | 1.4096045 | 1,029.41 | 21.21 |
+| c (`clang -O3`) | 2.7016250 | 537.11 | 11.07 |
+| d (real image) | 29.9005830 | 48.53 | 1.00 |
+
+[observed] Source: [`session3-studio-b-unofficial.jsonl`](../bench/raw/session3-studio-b-unofficial.jsonl)
+and `session3-timing.stderr` in ignored `bench/raw/`. Every row says `official: false`;
+each d row contains its exact executable/image digest and loaded/called addresses in
+`audit_stderr`. Input SHA-256:
+`eb0a89da0b4ae5c1847d8e9d2260e8cacfdbb8f00dab2a3fd031b54e087d470b`.
+Official Studio A measurements and the whole-lexer correctness theorem remain outstanding.
+
+[observed] Milestone timestamps from `date -u`, 2026-10-25:
+
+| Milestone | UTC | Agent-minutes since previous milestone |
+| --- | --- | ---: |
+| Start | 09:28:00 | 0.00 |
+| Real build checks pass | 09:29:17 | 1.28 |
+| Test goldens pass | 09:29:17 | 0.00 |
+| Dev equality | 09:30:00 | 0.72 |
+| Bench wiring checked | 09:32:22 | 2.37 |
+| Unofficial timing completion recorded | 09:34:10 | 1.80 |
+
+[inferred] Agent-minutes here use elapsed wall time for this single active lane;
+some checks overlapped. S3 A/B/D word-composition minutes contributed by this
+packaging session: **0**. The final handoff records end time and total agent-minutes.
+Interface requests: none. No new Lean proof obligations or `sorry` were introduced.
