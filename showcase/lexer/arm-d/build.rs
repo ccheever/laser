@@ -35,16 +35,20 @@ fn main() {
         !force_standin || image.is_none(),
         "ARM_D_STANDIN conflicts with explicit exports"
     );
-    let real = here.join("image/lexer-image.json");
     let (image, words, standin) = if let (Some(image), Some(words)) = (image, words) {
         (PathBuf::from(image), PathBuf::from(words), false)
-    } else if !force_standin && real.exists() {
-        (real, here.join("image/lexer-image.words"), false)
-    } else {
+    } else if force_standin {
         (
             here.join("image/standin/lexer-image.json"),
             here.join("image/standin/lexer-image.words"),
             true,
+        )
+    } else {
+        // @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — a missing real export must fail, not select fixture words
+        (
+            here.join("image/lexer-image.json"),
+            here.join("image/lexer-image.words"),
+            false,
         )
     };
     let image = image.canonicalize().expect("image manifest");

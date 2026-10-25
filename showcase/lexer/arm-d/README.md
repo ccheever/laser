@@ -1,14 +1,29 @@
 # Arm (d): image packaging and deployment checks
 
-[observed] This crate currently defaults to the **stand-in, which is not the lexer
-and has no Lean theorem**. It returns `ntok=0, nref=0, consumed=n`. Its four hand-assembled
-instructions, five pool bytes, and three padding bytes live in
-[`image/standin/`](image/standin/). `generate.py` reproducibly writes the small JSON
-manifest and independent words fixture. No real export or theorem is claimed here.
+[observed] The default build uses the real lexer exports,
+[`image/lexer-image.json`](image/lexer-image.json) and the independent
+[`image/lexer-image.words`](image/lexer-image.words): **17,785 words, 71,140 bytes**,
+SHA-256 of the LE image bytes
+`af972a8a11b41b749a3e1d48ffbc914c55ba2e3758b9de1dc07544c9f3bee9f9`.
+[`lexer_compiles`](../../../validator/Validator/Lower/FragmentV1Alloc/Lexer.lean)
+states `compiler.compile lexerS3 = .ok lexerImage`;
+[`lexerImage_words_literal`](../../../validator/Validator/Lower/FragmentV1Alloc/Literal.lean)
+identifies its words. The S3 session brief supplies the kernel-check evidence;
+this packaging session did not rerun Lean. Neither export was regenerated or edited.
+
+[observed] **These are tests, not a correctness claim.** The end-to-end execution
+refinement, simulation and IR proofs remain incomplete (S3 session brief;
+`Lexer.lean` also distinguishes compilation from execution refinement).
+File/loaded equality and the differential results below do not establish that theorem.
+
+[observed] The small packaging fixture remains under [`image/standin/`](image/standin/)
+and in the unit tests. It returns `ntok=0, nref=0, consumed=n` and is not the lexer.
+Select it explicitly with `ARM_D_STANDIN=1`; missing real exports now fail the default
+build. Fixture builds should use a separate Cargo target directory.
 
 [inferred] Lane E implements [LOWERING §7](../../LOWERING.md#7-encoder-mach-o-writer-words-check-and-audit)
 and [LLP 0002.003 §3.3](../../../llp/0002.003-validated-native-backend.rfc.md#33-the-proved-boundary-and-the-timed-boundary).
-It adds no gate or shared-harness changes. The only Rust dependency is the repository's
+The bench tools accept this binary like the other arms. It adds no gate. The only Rust dependency is the repository's
 `lexer_common` path crate; the standalone Cargo crate has an empty `[workspace]`.
 
 ## Trust argument
@@ -76,20 +91,22 @@ literal, the exporter, the theorem or its hypotheses. Hashes identify reports on
 ## Commands (from the repository root, on this machine)
 
 ```sh
-python3 showcase/lexer/arm-d/image/standin/generate.py
+export RUSTFLAGS="-C target-cpu=native"
 cargo test --manifest-path showcase/lexer/arm-d/Cargo.toml
 cargo test --release --manifest-path showcase/lexer/arm-d/Cargo.toml
 cargo build --release --manifest-path showcase/lexer/arm-d/Cargo.toml
 
+ARM_D_STANDIN=1 CARGO_TARGET_DIR=showcase/lexer/arm-d/target/standin \
+  cargo test --release --manifest-path showcase/lexer/arm-d/Cargo.toml
+
 showcase/lexer/arm-d/target/release/arm-d-image write \
-  showcase/lexer/arm-d/image/standin/lexer-image.json /tmp/arm-d-standin.o
-otool -l /tmp/arm-d-standin.o
-nm -n /tmp/arm-d-standin.o
-xcrun llvm-objdump --macho --disassemble --full-contents /tmp/arm-d-standin.o
+  showcase/lexer/arm-d/image/lexer-image.json /tmp/arm-d-real.o
+otool -l /tmp/arm-d-real.o
+nm -n /tmp/arm-d-real.o
 
 showcase/lexer/arm-d/target/release/arm-d-image check \
-  showcase/lexer/arm-d/image/standin/lexer-image.json \
-  showcase/lexer/arm-d/image/standin/lexer-image.words \
+  showcase/lexer/arm-d/image/lexer-image.json \
+  showcase/lexer/arm-d/image/lexer-image.words \
   showcase/lexer/arm-d/target/release/arm-d
 showcase/lexer/arm-d/target/release/arm-d-image loaded
 showcase/lexer/arm-d/target/release/arm-d --image-info
@@ -155,31 +172,105 @@ equality and axiom report. These proof artifacts, the repaired relation, coverag
 whole-lexer theorem and ABI theorem must be audited by the orchestrator; this crate
 cannot infer them from the manifest's hash strings.
 
-1. Export and check B's literal and both files. Place the real files at the default
+1. Consume B's independently exported literal and manifest; never regenerate either
+   from the other. Place the real files at the default
    paths above, or set **both** `ARM_D_IMAGE` and `ARM_D_WORDS` to absolute paths.
    The build fails if one is missing or the independent export disagrees. When a
-   default real manifest exists there is no fallback on parse/check failure. To force
+   default real export is absent or invalid there is no fallback. To force
    the packaging fixture explicitly, set `ARM_D_STANDIN=1` instead of either path.
 2. Run both Cargo test commands and build release again. Inspect the object under
    Cargo's `target/{debug,release}/build/lexer_arm_d-*/out/lexer-image.o` with the SDK
    tools. Run `arm-d-image check` on the final `arm-d` executable using the **real**
    manifest and independent words paths. Run `arm-d --image-info` and preserve stderr.
 3. Run `arm-d --goldens ladder/02-lexer/fixtures`. This invokes common `check_goldens`
-   over public and withheld projections; the stand-in refuses this command.
-4. Build the normal arm (b), then compare real dev files and obtain a **local unofficial**
-   ratio with the runner below. It checks goldens and both `--spans` and `--project`
-   equality on every dev file before timing. It interleaves b/d, reverses order each
-   round, reports consumed bytes, raw samples, median ratios and executable/input
-   digests, and rejects the stand-in. `throughput_d_over_b = b_ns/d_ns`; greater than
-   one means d is faster. Shared-machine numbers are not official Studio A evidence.
+   over the 23 public and 9 withheld test fixtures; these are separate from the sealed
+   held-out corpus. The stand-in refuses this command.
+4. Build the normal arm (b) and arm (c) with the bench's documented flags. Use
+   [`same-spans.mjs`](../bench/same-spans.mjs) for span/refusal/consumption equality
+   and [`compare-ladder.mjs`](../bench/compare-ladder.mjs) for spans and byte-for-byte
+   projection against the ladder oracle. Both accept repeated `--input FILE`, which
+   bypasses corpus discovery, including for test fixtures and `dev-accepted.cat`.
+   Stop and report any mismatch; do not change the image or frozen IR to hide it.
+5. Use the normal [`run.mjs`](../bench/run.mjs) timing procedure, labelled unofficial
+   on shared Studio B. It rotates all three arms, retains d's full equality report
+   as `audit_stderr` on each row, and rejects the stand-in. The orchestrator records
+   official numbers on Studio A. Use **dev-accepted.cat**, never dev.cat, for timing.
 
 ```sh
-cargo build --release --manifest-path showcase/lexer/arm-b/Cargo.toml
-python3 showcase/lexer/arm-d/compare.py \
-  --dev /absolute/path/to/held-out.exact --dev /absolute/path/to/another.exact \
-  --iters 15 --warmup 5 --rounds 3
+node showcase/lexer/bench/same-spans.mjs \
+  showcase/lexer/arm-b/target/release/lexer_arm_b \
+  showcase/lexer/arm-d/target/release/arm-d \
+  --input showcase/lexer/bench/raw/dev-accepted.cat
+node showcase/lexer/bench/compare-ladder.mjs \
+  showcase/lexer/arm-d/target/release/arm-d /path/to/ladder-exact_lexer \
+  --input showcase/lexer/bench/raw/dev-accepted.cat
+node showcase/lexer/bench/run.mjs \
+  showcase/lexer/arm-b/target/release/lexer_arm_b \
+  showcase/lexer/arm-c/target/release/arm-c-O3 \
+  showcase/lexer/arm-d/target/release/arm-d \
+  --input showcase/lexer/bench/raw/dev-accepted.cat \
+  --rounds 9 --iters 100 --warmup 5 --unofficial \
+  --out showcase/lexer/bench/raw/session3-studio-b-unofficial.jsonl
 ```
 
-[inferred] Use `--equality-only` to skip timing, and `--arm-b`, `--arm-d` or
-`--fixtures` to select existing local artifacts. The runner has no remote execution or
-build step. The orchestrator owns official measurements and shared benchmark integration.
+[observed] `compare.py` remains available for legacy local b/d comparisons; the shared
+bench driver above is the session-3 timing path. The held-out corpus stays sealed until S5.
+
+## Session 3 observations (2026-10-25 UTC)
+
+[observed] The real default build passed all 15 packaging tests in debug and release.
+An explicit stand-in build also passed 15/15. The real `arm-d` file and the loaded
+extent in both binaries matched all 71,140 independent literal bytes, including pool
+and padding. The release `arm-d` executable SHA-256 is
+`1e9f22b99af918f865dbc6fff6d9d44f82b6aea638e115db97b0d84ae0a3b3dc`.
+Source: the Cargo commands and `arm-d-image check`, `arm-d-image loaded`,
+`arm-d --image-info` above, run in this worktree.
+
+[observed] Differential tests found zero mismatches:
+
+| Input | Counts | Comparisons |
+| --- | --- | --- |
+| 32 test goldens | 20 accepted, 12 refused; 379 tokens, 22 refusals; 1,686 bytes consumed | Common projected goldens; b/d spans; b and d vs ladder spans and byte-for-byte projection |
+| `dev-accepted.cat` | 259,741 tokens, 0 refusals; 1,451,061 bytes consumed | b/c/d spans; b and d vs ladder spans and byte-for-byte projection |
+| 310 individual dev files | 309 accepted, 1 refused | b/d spans; d vs ladder spans and byte-for-byte projection |
+
+[observed] Sources: `same-spans.mjs` and `compare-ladder.mjs` runs over the listed
+inputs, plus common `--spans` headers. Only `raw/dev/` and `dev-accepted.cat` were
+copied from the existing local corpus; the corpus generator was not run. Neither
+`dev.cat` nor the held-out corpus was read or executed. Bench CLI tests passed 6/6;
+their held-out isolation case uses synthetic temporary files.
+
+[observed] **Unofficial Studio B timing**, shared Apple M5 Ultra, 2026-10-25:
+process starts 09:32:32–09:33:05 UTC, nine rotating rounds, 100 samples per process, five warmups,
+normal common-harness calibration (batch 1 for all three arms). All 27 processes
+reported 259,741 tokens, zero refusals and 1,451,061 consumed bytes, with zero failures.
+The table uses the median of each arm's nine per-process medians.
+
+| Arm | Median time (ms) | MB/s | d time / arm time |
+| --- | ---: | ---: | ---: |
+| b (default features) | 1.4096045 | 1,029.41 | 21.21 |
+| c (`clang -O3`) | 2.7016250 | 537.11 | 11.07 |
+| d (real image) | 29.9005830 | 48.53 | 1.00 |
+
+[observed] Source: [`session3-studio-b-unofficial.jsonl`](../bench/raw/session3-studio-b-unofficial.jsonl)
+and `session3-timing.stderr` in ignored `bench/raw/`. Every row says `official: false`;
+each d row contains its exact executable/image digest and loaded/called addresses in
+`audit_stderr`. Input SHA-256:
+`eb0a89da0b4ae5c1847d8e9d2260e8cacfdbb8f00dab2a3fd031b54e087d470b`.
+Official Studio A measurements and the whole-lexer correctness theorem remain outstanding.
+
+[observed] Milestone timestamps from `date -u`, 2026-10-25:
+
+| Milestone | UTC | Agent-minutes since previous milestone |
+| --- | --- | ---: |
+| Start | 09:28:00 | 0.00 |
+| Real build checks pass | 09:29:17 | 1.28 |
+| Test goldens pass | 09:29:17 | 0.00 |
+| Dev equality | 09:30:00 | 0.72 |
+| Bench wiring checked | 09:32:22 | 2.37 |
+| Unofficial timing completion recorded | 09:34:10 | 1.80 |
+
+[inferred] Agent-minutes here use elapsed wall time for this single active lane;
+some checks overlapped. S3 A/B/D word-composition minutes contributed by this
+packaging session: **0**. The final handoff records end time and total agent-minutes.
+Interface requests: none. No new Lean proof obligations or `sorry` were introduced.
