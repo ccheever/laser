@@ -35,7 +35,7 @@ theorem image_readOnly (j : Fin instructions.length) : Utf8Layer.ReadOnly instru
 theorem image_byte (base : Addr) (hn : (imageRegion base).NoWrap) (j : Nat) (hj : j < 976) :
     (imageRegion base).Contains (base+BitVec.ofNat 64 j) := by
   have h := Lower.add_toNat base j (by change base.toNat+976 < 2^64 at hn; omega)
-  simp only [Region.Contains, imageRegion, h]
+  simp only [Region.Contains, imageRegion, sizes.1, Nat.reduceMul, h]
   omega
 
 theorem source_byte (a : Args) (hn : a.src.toNat+a.n+64 ≤ 2^64)

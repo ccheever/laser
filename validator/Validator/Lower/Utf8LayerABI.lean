@@ -1,7 +1,7 @@
 import Validator.Lower.Utf8LayerPaths
 
 /-!
-[inferred] Preserve all of x19–x30 and all 128 bits of v8–v15, stronger than
+[inferred] Preserve Apple-reserved x18, all of x19–x30 and all 128 bits of v8–v15, stronger than
 the required low halves. The static predicate excludes SP destinations and stores.
 -- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — explicit calling convention frame.
 -/
@@ -11,19 +11,23 @@ set_option maxHeartbeats 4000000
 set_option backward.isDefEq.respectTransparency false
 
 def ABIFrame (s t : Arm64.State) : Prop :=
-  t.sp = s.sp ∧ (∀ r : Fin 31, 19 ≤ r.val → t.x r = s.x r) ∧
+  t.sp = s.sp ∧ (∀ r : Fin 31, 18 ≤ r.val → t.x r = s.x r) ∧
     (∀ r : Fin 32, 8 ≤ r.val → r.val < 16 → t.v r = s.v r)
 
 def vectorScratch (r : Arm64.Reg) : Bool := decide (r.toNat < 8 ∨ 16 ≤ r.toNat)
 
 def ABISafe : Arm64.Instr → Bool
-  | .addSub _ _ flags d _ _ => decide (d.toNat < 19 ∨ flags = true ∧ d.toNat = 31)
-  | .logical _ _ _ d _ _ | .vecToGP _ _ d _ _ | .select _ _ d _ _ _ => decide (d.toNat < 19)
+  | .addSub _ _ flags d _ _ => decide (d.toNat < 18 ∨ flags = true ∧ d.toNat = 31)
+  | .logical _ _ _ d _ _ | .vecToGP _ _ d _ _ | .select _ _ d _ _ _ => decide (d.toNat < 18)
   | .memory true .q d _ (.offset _) | .literal true d _ => vectorScratch d
   | .vecMovi d .. | .vecDup d .. | .vecTbl d .. | .vecCompare _ d .. |
     .vecLogical _ d .. | .vecShift _ _ d .. | .vecExt d .. | .vecReduce _ d .. => vectorScratch d
   | .branch false _ | .branchCond .. | .testBranch .. | .branchReg .. => true
   | _ => false
+
+/-- [observed] ADD X18,X18,#1 is excluded by the reserved-register policy. -/
+theorem x18_add_not_abiSafe :
+    ABISafe (.addSub .x64 false false 18 18 (.imm 1)) = false := by decide
 
 @[simp] theorem exec_reduce (s : Arm64.State) (op : Arm64.Reduction) (d a : Arm64.Reg) :
     Arm64.exec (.vecReduce op d a) s = {Arm64.execVecReduce s op d a with pc := s.pc+4} := rfl
@@ -53,7 +57,7 @@ theorem abiSafe_keeps (i : Arm64.Instr) (hi : ABISafe i = true) (s : Arm64.State
     · subst flags
       simp [ABIFrame, Arm64.execAdd, Arm64.State.write, Arm64.State.writeX, hd]
   | logical w op inv d r rhs =>
-    have hd : d.toNat < 19 := by simpa [ABISafe] using hi
+    have hd : d.toNat < 18 := by simpa [ABISafe] using hi
     have hlt : d.toNat < 31 := by omega
     cases op <;> simp [ABIFrame, Arm64.execLogical, Arm64.State.write, Arm64.State.writeX, hlt]
     all_goals intro r hr; intros <;> omega
@@ -63,7 +67,7 @@ theorem abiSafe_keeps (i : Arm64.Instr) (hi : ABISafe i = true) (s : Arm64.State
     intro r hr hlo
     intros <;> omega
   | select w op d a b c =>
-    have hd : d.toNat < 19 := by simpa [ABISafe] using hi
+    have hd : d.toNat < 18 := by simpa [ABISafe] using hi
     have hlt : d.toNat < 31 := by omega
     cases w <;> cases op <;> simp [ABIFrame, Arm64.State.write, Arm64.State.writeX, hlt]
     all_goals intro r hr; intros <;> omega
@@ -75,7 +79,7 @@ theorem abiSafe_keeps (i : Arm64.Instr) (hi : ABISafe i = true) (s : Arm64.State
     intro r hr hlo
     intros <;> omega
   | vecToGP w bits d a index =>
-    have hd : d.toNat < 19 := by simpa [ABISafe] using hi
+    have hd : d.toNat < 18 := by simpa [ABISafe] using hi
     have hlt : d.toNat < 31 := by omega
     simp [ABIFrame, Arm64.State.write, Arm64.State.writeX, hlt]
     intro r hr; intros <;> omega

@@ -105,18 +105,24 @@ def LegalRun (base ret : Addr) (s : Arm64.State) (n : Nat) : Prop :=
     (k < n → t.pc.toNat % 4 = 0 ∧ (codeRegion base).Contains t.pc ∧ t.pc ≠ ret) ∧
     (k = n → t.pc = ret ∧ t.pc.toNat % 4 = 0) ∧ t.sp = s.sp
 
-def MemorySafeRun (a : Args) (base : Addr) (s : Arm64.State) (n : Nat) : Prop :=
+/-- [inferred] Source loads satisfy the caller's readable predicate; literals use the image. -/
+def MemorySafeRun (readable : Addr → Prop) (a : Args) (base : Addr) (s : Arm64.State) (n : Nat) : Prop :=
   ∀ k, k < n → ∀ t i, Arm64.run k s = some t →
     Arm64.decode (t.mem.readLE t.pc 4) = some i →
     (∀ b, b < 4 → (imageRegion base).Contains (t.pc+BitVec.ofNat 64 b)) ∧
-      Utf8Layer.AccessSafe (sourceRegion a) (imageRegion base) i t
+      Utf8Layer.AccessSafe (sourceRegion a) (imageRegion base) i t ∧
+      (∀ e ∈ accesses i t, ∀ b, b < e.bytes →
+        match i with
+        | .literal .. => True
+        | _ => readable (e.addr+BitVec.ofNat 64 b))
 
-theorem path_safety (a : Args) (base ret : Addr) (s : Arm64.State)
+theorem path_safety (readable : Addr → Prop) (a : Args)
+    (hdata : Showcase.Utf8Program.Contract readable a) (base ret : Addr) (s : Arm64.State)
     (xs : List Arm64.Instr) (hp : Placed s.mem base)
     (ha : base.toNat % 4 = 0) (hr : ret.toNat % 4 = 0)
     (hn : (imageRegion base).NoWrap) (hout : ¬(imageRegion base).Contains ret)
     (hg : Utf8Layer.Certified (Good a base) xs s) (he : (execList xs s).pc = ret) :
-    LegalRun base ret s xs.length ∧ MemorySafeRun a base s xs.length := by
+    LegalRun base ret s xs.length ∧ MemorySafeRun readable a base s xs.length := by
   have hat := Utf8Layer.certified_mono _ _ xs s hg (by intros i t h; exact h.1)
   have hf := path_fetches base xs s hp hat
   refine ⟨?_,?_⟩
@@ -140,7 +146,10 @@ theorem path_safety (a : Args) (base ret : Addr) (s : Arm64.State)
     obtain ⟨i',hi,hgood⟩ := prefix_property _ xs s hf hg k hk t ht
     have hsame : i' = i := Option.some.inj (hi.symm.trans hd)
     subst i'
-    exact ⟨(at_location base i t ha hn hgood.1).2.2,hgood.2⟩
+    refine ⟨(at_location base i t ha hn hgood.1).2.2,hgood.2,?_⟩
+    intro e he b hb
+    have hs := (hgood.2 e he).2 b hb
+    cases i <;> first | trivial | exact source_contains_readable readable a hdata _ hs
 
 #print axioms path_safety
 end Validator.Lower.Utf8Lower

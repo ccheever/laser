@@ -111,6 +111,7 @@ open Showcase.Utf8Program (Args)
 set_option maxRecDepth 16384
 set_option maxHeartbeats 1000000
 
+-- The Boolean iff/canonical run are correctness corollaries; SP/x30 follow from ABIFrame.
 theorem encoded_refines_spec (readable : Addr → Prop) (a : Args)
     (base ret : Addr) (s : Arm64.State) (h : Entry readable a base ret s) :
     ∃ k u, k ≤ stepBound a ∧ Arm64.run k s = some u ∧ u.pc = ret ∧
@@ -118,7 +119,7 @@ theorem encoded_refines_spec (readable : Addr → Prop) (a : Args)
       (u.x 0 = 1 ↔ Validator.Utf8.Spec.valid (Showcase.Utf8Layer.bytes s.mem a.src a.n) = true) ∧
       Showcase.Utf8Program.run s.mem a = some (u.x 0 != 0) ∧
       u.sp = s.sp ∧ u.x 30 = s.x 30 ∧ Utf8Layer.ABIFrame s u ∧ u.mem = s.mem ∧
-      LegalRun base ret s k ∧ MemorySafeRun a base s k := by
+      LegalRun base ret s k ∧ MemorySafeRun readable a base s k := by
   obtain ⟨k,u,t,hk,hr,hpc,he,hv,hx,hsp,hlr,hab,hm,hl,hs⟩ := encoded_refines_fragment readable a base ret s h
   obtain ⟨t',he',_,hx'⟩ := Utf8Composition.arbitrary_correct (a.n/64+1) s.mem a
     (Utf8Layer.view s) rfl h.src h.length readable h.data (by omega)

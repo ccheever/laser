@@ -8,9 +8,13 @@ The source may overlap the image, and scratch, flags, and SP are arbitrary.
 namespace Validator.Lower.Utf8Lower
 open Showcase.Utf8Program (Args)
 
-def imageRegion (base : Addr) : Region := ⟨base, 976⟩
-def codeRegion (base : Addr) : Region := ⟨base, 784⟩
-def literalRegion (base : Addr) : Region := ⟨base + 784, 192⟩
+def imageRegion (base : Addr) : Region := ⟨base, 4 * words.length⟩
+def codeRegion (base : Addr) : Region := ⟨base, 4 * instructions.length⟩
+
+/-- [observed] List-derived bounds retain the frozen 976-byte image and 784-byte code. -/
+theorem region_sizes (base : Addr) :
+    (imageRegion base).bytes = 976 ∧ (codeRegion base).bytes = 784 := by
+  simp [imageRegion, codeRegion, sizes.1, sizes.2]
 def sourceRegion (a : Args) : Region := ⟨a.src, a.n + 64⟩
 
 def Placed (m : Mem) (base : Addr) : Prop :=
@@ -28,6 +32,18 @@ structure Entry (readable : Addr → Prop) (a : Args) (base ret : Addr)
   returnOutside : ¬(imageRegion base).Contains ret
   src : s.x 0 = a.src
   length : s.x 1 = BitVec.ofNat 64 a.n
+
+/-- [inferred] The caller's readable window covers every byte in the source region. -/
+theorem source_contains_readable (readable : Addr → Prop) (a : Args)
+    (h : Showcase.Utf8Program.Contract readable a) (addr : Addr)
+    (ha : (sourceRegion a).Contains addr) : readable addr := by
+  have hb : a.src.toNat ≤ addr.toNat ∧ addr.toNat < a.src.toNat + (a.n + 64) := ha
+  have hj : addr.toNat - a.src.toNat < a.n + 64 := by omega
+  have he : a.src + BitVec.ofNat 64 (addr.toNat - a.src.toNat) = addr := by
+    apply BitVec.eq_of_toNat_eq
+    rw [Lower.add_toNat a.src _ (by have := addr.isLt; omega)]
+    omega
+  exact he ▸ h.sourceReadable _ hj
 
 theorem placed_decode (m : Mem) (base : Addr) (hp : Placed m base)
     (j : Nat) (hj : j < instructions.length) :

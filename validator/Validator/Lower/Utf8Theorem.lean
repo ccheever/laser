@@ -19,7 +19,7 @@ theorem encoded_refines_fragment (readable : Addr → Prop) (a : Args)
       Showcase.FragmentExt.exec (a.n/64+1) Showcase.Utf8Program.program (Utf8Layer.view s) = some t ∧
       Utf8Layer.view u = t ∧ u.x 0 = t.x 0 ∧
       u.sp = s.sp ∧ u.x 30 = s.x 30 ∧ Utf8Layer.ABIFrame s u ∧ u.mem = s.mem ∧
-      LegalRun base ret s k ∧ MemorySafeRun a base s k := by
+      LegalRun base ret s k ∧ MemorySafeRun readable a base s k := by
   obtain ⟨t,he⟩ := source_terminates a (Utf8Layer.view s) h.data.noWrap h.src h.length
   obtain ⟨xs,hv,hpc,hlen,hg⟩ := function_path a base s t h.pc h.codeNoWrap h.data.noWrap
     (pool_placed s.mem base h.placed) h.src h.length he
@@ -46,7 +46,7 @@ theorem encoded_refines_fragment (readable : Addr → Prop) (a : Args)
     change Utf8Layer.view (execList (xs++[.branchReg 30 true]) s) = t
     rw [execList_append]
     exact hv
-  have hsafe := path_safety a base ret s path h.placed h.codeAligned h.returnAligned
+  have hsafe := path_safety readable a h.data base ret s path h.placed h.codeAligned h.returnAligned
     h.codeNoWrap h.returnOutside hp hfinal
   refine ⟨path.length,u,t,?_,run_of_fetches path s hf,hfinal,he,hview,?_,
     hkeeps.1.1,hkeeps.1.2.1 30 (by decide),hkeeps.1,hkeeps.2,hsafe.1,hsafe.2⟩

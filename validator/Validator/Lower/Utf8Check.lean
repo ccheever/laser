@@ -63,7 +63,7 @@ def check (imagePath replayPath : System.FilePath) : IO Unit := do
       | throw (IO.userError s!"run/safety failure {cases}, n={n}")
     if t.x 0 != BitVec.ofNat 64 data[p+5]!.toNat || t.sp != s.sp then
       throw (IO.userError s!"result/SP mismatch {cases}, n={n}")
-    for r in [19:31] do
+    for r in [18:31] do
       let reg : Fin 31 := ⟨r % 31, Nat.mod_lt r (by decide)⟩
       if t.x reg != s.x reg then throw (IO.userError s!"x{r} clobbered {cases}")
     for r in [8:16] do

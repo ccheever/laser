@@ -109,7 +109,8 @@ structure Args where
 
 /-- [inferred] Source plus 64 bytes is readable and does not wrap. Padding
 contents are unrestricted. Total Mem alone cannot express physical readability,
-so it is an explicit predicate, as needed by a later word-access theorem. -/
+so it is an explicit predicate; Utf8Lower.MemorySafeRun proves every source
+byte loaded satisfies it. -/
 structure Contract (readable : Addr → Prop) (a : Args) : Prop where
   noWrap : a.src.toNat + a.n + 64 ≤ 2^64
   sourceReadable : ∀ j, j < a.n + 64 → readable (a.src + BitVec.ofNat 64 j)
