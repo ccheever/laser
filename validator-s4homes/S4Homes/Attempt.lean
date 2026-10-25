@@ -1,6 +1,7 @@
 import S4Homes.Compiler
 import S4Homes.Relation
 import S4Homes.Homes
+import S4Homes.R4Boundary
 import Validator.S3.Compilation
 import Validator.S3.Memory
 import Validator.Lower.FragmentV1.Refinement
@@ -57,7 +58,7 @@ theorem step_simulates (p : Program) (candidate : AllocationCandidate) (image : 
 theorem boundary_correct (p : Program) (candidate : AllocationCandidate) (image : Image)
     (compiled : (compiler nozeroWide).compile_with p candidate = .ok image)
     (homes : HomeLaws) : IngressCorrect p image ∧ TerminalCorrect p image := by
-  sorry
+  exact R4.boundary_correct p candidate image compiled homes
 
 /-- R5 assembly: located paths supply all prefix monitors without HomeStorage. -/
 theorem segment_prefix (p : Program) (image : Image) (placement : ImagePlacement p image)
