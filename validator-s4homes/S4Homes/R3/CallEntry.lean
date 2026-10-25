@@ -1,10 +1,10 @@
-import S4Homes.R3.Contracts
+import S4Homes.R3.CallEntry.Complete
 
 /-!
-[inferred] Independent configured S4 row; R3-SPLIT.md records its transport
-boundary and remaining work. This temporary admission is the requested
-checkpoint, outside S3's audited source tree and theorem closure.
--- @ref LLP 0002.003#117-s3-the-generic-verified-lowering-proved — retain a named row for the next proof lane.
+[observed] S3's call-entry assembly transported to the actual configured
+builder and defined-only relation. All three parameter modes are proved;
+spill-all establishes suspended-register initialization and setup retains it.
+-- @ref LLP 0002.003#118-s4-the-route — assemble configured call entry while preserving suspended register homes.
 -/
 namespace Validator.Lower.FragmentV1.S4Homes.R3
 open Showcase.FragmentV1
@@ -12,6 +12,8 @@ open Showcase.FragmentV1
 theorem call_entry (p : Program) (candidate : AllocationCandidate) (image : Image)
     (h : Static p candidate image) (homes : HomeLaws) (expressions : ExpressionCorrect p image) :
     CallEntryCorrect p image := by
-  sorry
+  exact CallEntry.correct p candidate image h expressions
+
+#print axioms call_entry
 
 end Validator.Lower.FragmentV1.S4Homes.R3
