@@ -1,0 +1,160 @@
+--- a/validator/Validator/Lower/FragmentV1Encode/Encoder.lean
++++ b/validator/Validator/Lower/FragmentV1Encode/Encoder.lean
+@@ -117,9 +117,9 @@
+     (h : checkedEncode instruction = .ok word) : Arm64.decode word = some instruction := by
+   unfold checkedEncode at h
+   cases hc : encodeCandidate instruction with
+-  | error e => simp [hc] at h
++  | error e => simp [hc, bind, pure, Except.bind, Except.pure] at h
+   | ok candidate =>
+-    simp only [hc, Except.bind, Except.pure] at h
++    simp only [hc, bind, pure, Except.bind, Except.pure] at h
+     split at h
+     · rename_i decoded
+       cases h
+--- a/validator/Validator/Lower/FragmentV1Encode/Reserved.lean
++++ b/validator/Validator/Lower/FragmentV1Encode/Reserved.lean
+@@ -31,10 +31,16 @@
+     (hd : destination d = true) (hsp : sp = false ∨ d ≠ 31) :
+     Preserved s (s.writeX d value sp) := by
+   have hd' : d.toNat ≠ 6 ∧ d.toNat ≠ 18 ∧ d.toNat ≠ 29 := by
+-    simpa [destination] using hd
++    simpa [destination, and_assoc] using hd
+   simp only [State.writeX]
+   split
+-  · simp [Preserved, hd'.1.symm, hd'.2.1.symm, hd'.2.2.symm]
++  · refine ⟨rfl, ?_, ?_, ?_, by intros; rfl⟩
++    · change (if 6 = d.toNat then value else s.x 6) = s.x 6
++      rw [if_neg (Ne.symm hd'.1)]
++    · change (if 18 = d.toNat then value else s.x 18) = s.x 18
++      rw [if_neg (Ne.symm hd'.2.1)]
++    · change (if 29 = d.toNat then value else s.x 29) = s.x 29
++      rw [if_neg (Ne.symm hd'.2.2)]
+   · split
+     · rename_i h hs
+       rcases hsp with hsp | hsp
+@@ -51,29 +57,33 @@
+   change Preserved s (Arm64.exec instruction s)
+   cases instruction with
+   | addSub w sub flags d n rhs =>
+-    have hd : destination d = true := (Bool.and_eq_true.mp h).1
+-    have hs := (Bool.and_eq_true.mp h).2
++    have hd : destination d = true := (Bool.and_eq_true_iff.mp h).1
++    have hs := (Bool.and_eq_true_iff.mp h).2
++    change Preserved s (execAdd s w sub flags d n rhs)
+     cases rhs <;> cases flags <;>
+-      simp_all [reserved, Arm64.exec, Arm64.execData, execAdd, Preserved, State.write]
++      simp_all only [reserved, Bool.true_or, Bool.false_or, Bool.and_true, Bool.and_eq_true_iff,
++        execAdd, State.write]
+     all_goals first
+       | exact write_preserves _ _ _ _ hd (Or.inl rfl)
+       | apply write_preserves _ _ _ _ hd; right; simpa using hs
+   | logical w op inv d n rhs =>
+     cases rhs <;> simp_all [reserved]
+-    simp only [Arm64.exec, Arm64.execData, execLogical]
+-    cases op <;> simp only [Logic.ands.injEq, reduceCtorEq, ite_true, ite_false]
++    change Preserved s (execLogical s w op inv d n (.shifted _ _ _))
++    simp only [execLogical]
++    cases op <;> simp only [reduceCtorEq, ite_true, ite_false]
+     all_goals exact write_preserves _ _ _ false h (Or.inl rfl)
+   | memory load size t n addr =>
+     cases addr <;> simp_all [reserved]
+     all_goals
+-      obtain ⟨hq, hd⟩ := Bool.and_eq_true.mp h
+-      have hq' : size ≠ .q := by simpa using hq
+-      cases load <;> simp_all [Arm64.exec, Arm64.execData, execMemory, address, writeback, Preserved]
++      obtain ⟨hq, hd⟩ := h
++      have hq' : size ≠ .q := by intro eq; subst size; cases hq
++      change Preserved s (execMemory s load size t n _)
++      cases load <;> simp_all [execMemory, address, writeback, Preserved]
+       all_goals exact write_preserves _ _ _ false hd (Or.inl rfl)
+   | branch link off =>
+     cases link <;> simp [Arm64.exec, Preserved]
+     exact write_preserves _ _ _ false (by decide) (Or.inl rfl)
+-  | branchCond .. | compareBranch .. | testBranch .. | branchReg .. =>
++  | branchCond _ _ | compareBranch _ _ _ _ | testBranch _ _ _ _ | branchReg _ _ =>
+     exact ⟨rfl, rfl, rfl, rfl, by intros; rfl⟩
+   | moveWide w op d imm k =>
+     change Preserved s (execMoveWide s w op d imm k)
+@@ -81,8 +91,8 @@
+   | bitfield w signed d n r t =>
+     change Preserved s (execBitfield s w signed d n r t)
+     exact write_preserves _ _ _ false h (Or.inl rfl)
+-  | shiftVar .. | multiply .. | adr .. | select .. =>
+-    simp only [Arm64.exec, Arm64.execData]
++  | shiftVar _ _ _ _ _ | multiply _ _ _ _ _ _ | adr _ _ _ | select _ _ _ _ _ _ =>
++    change Preserved s (s.writeX _ _ false)
+     exact write_preserves _ _ _ false h (Or.inl rfl)
+   | bit w op d n =>
+     change Preserved s (execBit s w op d n)
+--- a/validator/Validator/Lower/FragmentV1Encode/Placement.lean
++++ b/validator/Validator/Lower/FragmentV1Encode/Placement.lean
+@@ -96,23 +96,23 @@
+       cases unit
+       simp only [hv] at h
+       cases hcheck : check p candidate with
+-      | error e => simp [hcheck] at h
++      | error e => simp [hcheck, bind, Except.bind] at h
+       | ok unit =>
+         cases unit
+         cases he : emit p candidate with
+-        | error e => simp [hcheck, he] at h
++        | error e => simp [hcheck, he, bind, Except.bind] at h
+         | ok raw =>
+-          simp only [hcheck, he, Except.bind] at h
++          simp only [hcheck, he, bind, Except.bind] at h
+           have hp := checkedImage_sound p { raw with allocation := candidate } image h
+           have eq : image = { raw with allocation := candidate } := by
+             unfold checkedImage at h
+             split at h <;> simp_all
+-          exact ⟨hv, hcheck, by rw [eq], hp⟩
++          exact ⟨rfl, hcheck, by rw [eq], hp⟩
+   · intro p image h
+     change (do compileWith check emit p (← allocate p)) = .ok image at h
+     cases ha : allocate p with
+-    | error e => simp [ha] at h
+-    | ok candidate => exact ⟨candidate, by simpa [ha, compiler] using h⟩
++    | error e => simp [ha, bind, Except.bind] at h
++    | ok candidate => exact ⟨candidate, by simpa [ha, compiler, bind, Except.bind] using h⟩
+ 
+ #print axioms placementCheck_sound
+ #print axioms PlacementSound
+--- a/validator/Validator/Lower/FragmentV1Encode/Layout.lean
++++ b/validator/Validator/Lower/FragmentV1Encode/Layout.lean
+@@ -116,8 +116,8 @@
+     (h : layout request = .ok image) : ImagePlacement request.program image := by
+   unfold layout at h
+   cases he : layoutRaw request with
+-  | error e => simp [he] at h
+-  | ok raw => exact checkedImage_sound request.program raw image (by simpa [he] using h)
++  | error e => simp [he, bind, Except.bind] at h
++  | ok raw => exact checkedImage_sound request.program raw image (by simpa [he, bind, Except.bind] using h)
+ 
+ def operations : Operations := ⟨checkedEncode, layout⟩
+ 
+--- a/validator/Validator/Lower/FragmentV1Encode/Export.lean
++++ b/validator/Validator/Lower/FragmentV1Encode/Export.lean
+@@ -9,6 +9,14 @@
+ -/
+ namespace Validator.Lower.FragmentV1.Encode
+ open Arm64 Showcase.FragmentV1 Lean
++
++private instance [DecidableEq ε] [DecidableEq α] : DecidableEq (Except ε α)
++  | .ok a, .ok b => if h : a = b then isTrue (congrArg Except.ok h)
++    else isFalse (fun e => h (Except.ok.inj e))
++  | .error a, .error b => if h : a = b then isTrue (congrArg Except.error h)
++    else isFalse (fun e => h (Except.error.inj e))
++  | .ok _, .error _ => isFalse (fun e => nomatch e)
++  | .error _, .ok _ => isFalse (fun e => nomatch e)
+ 
+ structure Provenance where
+   frozenProgramHash : String
+@@ -97,7 +105,7 @@
+ 
+ /-- The hash covers little-endian image bytes, including pools and padding. -/
+ def imageBytes (image : Image) : ByteArray := ByteArray.mk <|
+-  (image.words.flatMap fun word => (List.range 4).map fun k =>
++  (image.words.flatMap fun (word : BitVec 32) => (List.range 4).map fun k =>
+     UInt8.ofNat ((word >>> (8*k)).toNat % 256)).toArray
+ 
+ private def digestFile (path : System.FilePath) : IO String := do

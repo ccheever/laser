@@ -1,0 +1,26 @@
+{
+  "frames": {
+    "logged_modules": 18,
+    "elapsed_sum_s": 151.19799999999998,
+    "max_s": 51.311,
+    "max_rss_bytes": 20017561600
+  },
+  "lowered": {
+    "logged_modules": 17,
+    "elapsed_sum_s": 194.576,
+    "max_s": 73.639,
+    "max_rss_bytes": 24138874880
+  },
+  "encoded": {
+    "logged_modules": 34,
+    "elapsed_sum_s": 102.45299999999999,
+    "max_s": 3.81,
+    "max_rss_bytes": 2626879488
+  },
+  "source": {
+    "files": 92,
+    "lines": 6294,
+    "max_lines": 1130,
+    "image_specific_lines": 4894
+  }
+}
