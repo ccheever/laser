@@ -1,0 +1,22 @@
+[package]
+name = "lexer_arm_d"
+version = "0.1.0"
+edition = "2021"
+publish = false
+build = "build.rs"
+
+[dependencies]
+lexer_common = { path = "../common" }
+
+[[bin]]
+name = "arm-d"
+path = "src/main.rs"
+
+[[bin]]
+name = "arm-d-image"
+path = "src/bin/image.rs"
+
+[profile.release]
+debug = 1
+
+[workspace]
