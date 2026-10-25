@@ -1,9 +1,4 @@
-import Validator.Lower.FragmentV1.Simulation.Contracts
-import Validator.Lower.FragmentV1.ExpressionSyntax
-import Validator.Lower.FragmentV1.ExpressionLeaves
-import Validator.Lower.FragmentV1.BooleanPC
-import Validator.Lower.FragmentV1.Fields
-import Validator.Lower.FragmentV1.ScalarIR
+import Validator.Lower.FragmentV1.Simulation.Expressions.Complete
 
 /-!
 [inferred] Lane A: every successfully generated expression, including home and
@@ -16,6 +11,10 @@ open Showcase.FragmentV1
 
 theorem expression_correct (p : Program) (candidate : AllocationCandidate) (image : Image)
     (h : Static p candidate image) : ExpressionCorrect p candidate image := by
-  sorry
+  intro a ir s ctx depth expr start finish value hc hd hs hpc heval
+  exact Expressions.correct_for p candidate image h expr a ir s ctx depth start finish value hc hd
+    (Expressions.Slice.of_shared image ctx depth expr start finish hs) hpc heval
+
+#print axioms expression_correct
 
 end Validator.Lower.FragmentV1.Simulation
