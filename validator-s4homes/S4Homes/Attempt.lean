@@ -3,6 +3,7 @@ import S4Homes.Relation
 import S4Homes.Homes
 import S4Homes.R4Boundary
 import S4Homes.R3Steps
+import S4Homes.R1.Actual
 import Validator.S3.Compilation
 import Validator.S3.Memory
 import Validator.Lower.FragmentV1.Refinement
@@ -27,7 +28,7 @@ set_option maxHeartbeats 4000000
 -- R1: exact compiler instance, not an asserted externally generated word list.
 theorem lexer_compiles :
     (compiler nozeroWide).compile_with lexerS3 lexerAllocation = .ok lexerImage := by
-  sorry
+  exact configured_compiles% lexerImage
 
 def NextCorrect (p : Program) (image : Image) : Prop :=
   ∀ a ir next s, StateRel p image a ir s → step p ir = .next next →

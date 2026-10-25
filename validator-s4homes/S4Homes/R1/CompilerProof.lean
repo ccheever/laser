@@ -13,6 +13,7 @@ theorem emitImageRaw_lowered (options : LoweringOptions) (p : Program)
     (candidate : AllocationCandidate) (symbolic : BuildState)
     (he : EntryShape p)
     (hl : p.functions.any (fun fn => fn.locals.any (fun decl => decl.ty == .lane128)) = false)
+    (hprep : p.functions.all (fun fn => Certificate.loopPreparationsSupported fn.body) = true)
     (hs : S4Homes.lowerProgram options p candidate = .ok symbolic) :
     S4Homes.emitImageRaw options p candidate = layoutSymbolic p candidate symbolic := by
   have hd : decide (EntryShape p) = true := decide_eq_true he
@@ -21,6 +22,8 @@ theorem emitImageRaw_lowered (options : LoweringOptions) (p : Program)
   simp only [Bool.not_true, Bool.false_eq_true, ite_false]
   rw [hl]
   simp only [Bool.false_eq_true, ite_false]
+  rw [hprep]
+  simp only [Bool.not_true, Bool.false_eq_true, ite_false]
   rw [hs]
   rfl
 
@@ -29,12 +32,13 @@ theorem compileWith_from_raw (options : LoweringOptions) (p : Program)
     (hv : p.validate = .ok ()) (hc : check p candidate = .ok ())
     (he : EntryShape p)
     (hl : p.functions.any (fun fn => fn.locals.any (fun decl => decl.ty == .lane128)) = false)
+    (hprep : p.functions.all (fun fn => Certificate.loopPreparationsSupported fn.body) = true)
     (hs : S4Homes.lowerProgram options p candidate = .ok symbolic)
     (hr : layoutSymbolic p candidate symbolic = .ok image)
     (ha : image.allocation = candidate) (hp : Encode.PlacementCheck p image) :
     (S4Homes.compiler options).compile_with p candidate = .ok image := by
   have emitted : S4Homes.emitImage options p candidate = .ok image := by
-    rw [S4Homes.emitImage, emitImageRaw_lowered options p candidate symbolic he hl hs, hr]
+    rw [S4Homes.emitImage, emitImageRaw_lowered options p candidate symbolic he hl hprep hs, hr]
     exact checkedImage_of_placement p image hp
   change Encode.compileWith check (S4Homes.emitImage options) p candidate = .ok image
   unfold Encode.compileWith
