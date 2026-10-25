@@ -1,0 +1,321 @@
+import S4Homes.R3.Control.Extraction
+import S4Homes.R3.Control.Unique
+import S4Homes.R3.Control.Adjacent
+import S4Homes.R3.Control.Branch
+import S4Homes.R3.Control.EntryShapes
+import Validator.Lower.FragmentV1.Simulation.Statements.ControlOccurrences
+import Validator.Lower.FragmentV1.Simulation.Statements.LoopHeadSource
+import Validator.Lower.FragmentV1.Simulation.Statements.LoopNextSource
+
+/-!
+[observed] Adapted from S3 Simulation.Statements builder proofs, using the
+configured S4 recipes and executable allocator item representation.
+-- @ref LLP 0002.003#118-s4-the-route — reuse control structure while changing home recipes.
+-/
+namespace Validator.Lower.FragmentV1.S4Homes.R3.Control
+open Showcase.FragmentV1 FragmentV1Alloc
+open Encode (Item Label)
+open Simulation.Statements
+set_option backward.isDefEq.respectTransparency false
+
+theorem seq_entry {p : Program} {candidate : AllocationCandidate} {image : Image}
+    (h : R3.Static p candidate image) {a : EntryInput} {ir : Config} {s : FragmentV1Machine.State}
+    (related : S4Homes.StateRel p image a ir s) (first second : Stmt) (rest : List Task)
+    (todo : ir.todo = .stmt (.seq first second)::rest) :
+    ∃ t, Word.Segment image s t ∧
+      S4Homes.StateRel p image a {ir with todo := .stmt first :: .stmt second :: rest} t := by
+  obtain ⟨fn, lookup, source, sourceMember, current, currentMember, currentFunction,
+    currentPath, currentSource, matching, pc⟩ := related.completeControl
+  have head := source.head_matches ir.todo matching
+  rw [todo] at head
+  have point : source.source = .statement (.seq first second) :=
+    point_eq_head _ _ _ head
+  have atPath := function_at_node sourceMember point
+  obtain ⟨stream, ctx, exits, continuation, fresh, isolated, before, after,
+    context, run, items, included⟩ := statement_of_occurs h lookup atPath
+  obtain ⟨parentMember, childMember, trailing, shape⟩ := seq_roots run
+  obtain ⟨parent, parentInImage, parentResolved⟩ := mapM_source (resolveNode stream.labels) stream.nodes
+    (included _ parentMember)
+  obtain ⟨child, childInImage, childResolved⟩ := mapM_source (resolveNode stream.labels) stream.nodes
+    (included _ childMember)
+  have sameKey : resolvedKey current = resolvedKey parent := by
+    rw [resolveNode_key parentResolved]
+    simp only [resolvedKey, nodeKey, rootSymbolic, currentFunction, currentPath, currentSource,
+      context.2.2.2.2.1, point]
+  have parentEq := node_unique h currentMember parentInImage sameKey
+  have gathered : gatherLabels (before ++ .label (labelAt fresh) ::
+      .label (labelAt (fresh+2)) :: (trailing++after)) 0 {} = .ok (stream.labels, stream.endByte) := by
+    have sameItems : stream.symbolic.items = before ++ .label (labelAt fresh) ::
+        .label (labelAt (fresh+2)) :: (trailing++after) := by
+      simp only [items, shape, List.append_assoc, List.cons_append]
+    simpa only [sameItems] using stream.gathered
+  obtain ⟨prior, start, priorGathered, labelsGathered⟩ := gatherLabels_split (head := before) gathered
+  have priorWF := (gatherLabels_properties _ _ _ _ _ Std.TreeMap.Raw.WF.empty priorGathered).1
+  have sameLabels := gatherLabels_consecutive priorWF labelsGathered
+  have sameStart : parent.code.startByte = child.code.startByte := by
+    apply Option.some.inj
+    exact (resolveNode_start parentResolved).symm.trans (sameLabels.trans (resolveNode_start childResolved))
+  have childKey := resolveNode_key childResolved
+  have childFunction : child.function = ir.frame.function := by
+    have key := congrArg Prod.fst childKey
+    exact key.trans context.2.2.2.2.1
+  have childPath : child.path = source.path++[0] := congrArg (fun key : NodeKey => key.2.1) childKey
+  have childSource : child.source = .statement first := congrArg (fun key : NodeKey => key.2.2) childKey
+  have tail : rest.map ControlContext.point = source.tail := by
+    simp only [ControlContext.Node.matches, point, todo, List.map_cons, ControlContext.point] at matching
+    exact (List.cons.inj matching).2
+  have target : ControlContext.Current p image a {ir with todo := .stmt first :: .stmt second :: rest} s := by
+    refine ⟨fn, lookup, ⟨source.path++[0], .statement first, .statement second::source.tail⟩,
+      seq_source_child fn source first second sourceMember point, child, childInImage,
+      childFunction, childPath, childSource, ?_, ?_⟩
+    · simp only [ControlContext.Node.matches, List.map_cons, ControlContext.point, tail]
+    · rw [parentEq] at pc
+      exact pc.trans (congrArg (fun offset => a.imageBase + BitVec.ofNat 64 offset) sameStart)
+  exact ⟨s, Word.Segment.refl image s, R3.stateRel_relabel related _ target⟩
+
+#print axioms seq_entry
+end Validator.Lower.FragmentV1.S4Homes.R3.Control
+
+namespace Validator.Lower.FragmentV1.S4Homes.R3.Control
+open Showcase.FragmentV1 FragmentV1Alloc
+open Encode (Item Label)
+open Simulation.Statements
+set_option backward.isDefEq.respectTransparency false
+
+theorem ite_entry {p : Program} {candidate : AllocationCandidate} {image : Image}
+    (h : R3.Static p candidate image) {a : EntryInput} {ir : Config} {s : FragmentV1Machine.State}
+    (related : S4Homes.StateRel p image a ir s) (prep yes no : Stmt) (condition : Expr) (rest : List Task)
+    (todo : ir.todo = .stmt (.ite prep condition yes no)::rest) :
+    ∃ t, Word.Segment image s t ∧
+      S4Homes.StateRel p image a {ir with todo := .stmt prep :: .branch condition yes no :: rest} t := by
+  obtain ⟨fn, lookup, source, sourceMember, current, currentMember, currentFunction,
+    currentPath, currentSource, matching, pc⟩ := related.completeControl
+  have head := source.head_matches ir.todo matching
+  rw [todo] at head
+  have point : source.source = .statement (.ite prep condition yes no) :=
+    point_eq_head _ _ _ head
+  have atPath := function_at_node sourceMember point
+  obtain ⟨stream, ctx, exits, continuation, fresh, isolated, before, after,
+    context, run, items, included⟩ := statement_of_occurs h lookup atPath
+  obtain ⟨parentMember, childMember, trailing, shape⟩ := ite_roots run
+  have shapeItems : stream.symbolic.items = before ++
+      .label (rootSymbolic ctx source.path exits (.ite prep condition yes no) fresh).startLabel ::
+      .label (rootSymbolic ctx (source.path++[0]) exits prep (fresh+5)).startLabel :: (trailing++after) := by
+    simp only [rootSymbolic, items, shape, List.append_assoc, List.cons_append]
+  obtain ⟨parent, child, parentInImage, childInImage, parentResolved, childResolved, sameStart⟩ :=
+    adjacent_nodes stream (rootSymbolic ctx source.path exits (.ite prep condition yes no) fresh) (rootSymbolic ctx (source.path++[0]) exits prep (fresh+5))
+      (included _ parentMember) (included _ childMember) before (trailing++after) shapeItems
+  have sameKey : resolvedKey current = resolvedKey parent := by
+    rw [resolveNode_key parentResolved]
+    simp only [resolvedKey, nodeKey, rootSymbolic, currentFunction, currentPath, currentSource,
+      context.2.2.2.2.1, point]
+  have parentEq := node_unique h currentMember parentInImage sameKey
+  have childKey := resolveNode_key childResolved
+  have childFunction : child.function = ir.frame.function := by
+    have key := congrArg Prod.fst childKey
+    exact key.trans context.2.2.2.2.1
+  have childPath : child.path = source.path++[0] := congrArg (fun key : NodeKey => key.2.1) childKey
+  have childSource : child.source = .statement prep := congrArg (fun key : NodeKey => key.2.2) childKey
+  have tail : rest.map ControlContext.point = source.tail := by
+    simp only [ControlContext.Node.matches, point, todo, List.map_cons, ControlContext.point] at matching
+    exact (List.cons.inj matching).2
+  have target : ControlContext.Current p image a {ir with todo := .stmt prep :: .branch condition yes no :: rest} s := by
+    refine ⟨fn, lookup, ⟨source.path++[0], .statement prep, .branch condition yes no::source.tail⟩,
+      ite_source_child fn source prep condition yes no sourceMember point, child, childInImage,
+      childFunction, childPath, childSource, ?_, ?_⟩
+    · simp only [ControlContext.Node.matches, List.map_cons, ControlContext.point, tail]
+    · rw [parentEq] at pc
+      exact pc.trans (congrArg (fun offset => a.imageBase + BitVec.ofNat 64 offset) sameStart)
+  exact ⟨s, Word.Segment.refl image s, R3.stateRel_relabel related _ target⟩
+
+
+theorem while_entry {p : Program} {candidate : AllocationCandidate} {image : Image}
+    (h : R3.Static p candidate image) {a : EntryInput} {ir : Config} {s : FragmentV1Machine.State}
+    (related : S4Homes.StateRel p image a ir s) (prep body : Stmt) (condition : Expr) (ann : LoopAnn) (rest : List Task)
+    (todo : ir.todo = .stmt (.while prep condition ann body)::rest) :
+    ∃ t, Word.Segment image s t ∧
+      S4Homes.StateRel p image a {ir with todo := .loopHead prep condition ann body none :: rest} t := by
+  obtain ⟨fn, lookup, source, sourceMember, current, currentMember, currentFunction,
+    currentPath, currentSource, matching, pc⟩ := related.completeControl
+  have head := source.head_matches ir.todo matching
+  rw [todo] at head
+  have point : source.source = .statement (.while prep condition ann body) :=
+    point_eq_head _ _ _ head
+  have atPath := function_at_node sourceMember point
+  obtain ⟨stream, ctx, exits, continuation, fresh, isolated, before, after,
+    context, run, items, included⟩ := statement_of_occurs h lookup atPath
+  obtain ⟨parentMember, childMember, trailing, shape⟩ := while_roots run
+  have shapeItems : stream.symbolic.items = before ++
+      .label (rootSymbolic ctx source.path exits (.while prep condition ann body) fresh).startLabel ::
+      .label (headSymbolic ctx source.path exits prep condition ann body fresh).startLabel :: (trailing++after) := by
+    simp only [rootSymbolic, headSymbolic, items, shape, List.append_assoc, List.cons_append]
+  obtain ⟨parent, child, parentInImage, childInImage, parentResolved, childResolved, sameStart⟩ :=
+    adjacent_nodes stream (rootSymbolic ctx source.path exits (.while prep condition ann body) fresh) (headSymbolic ctx source.path exits prep condition ann body fresh)
+      (included _ parentMember) (included _ childMember) before (trailing++after) shapeItems
+  have sameKey : resolvedKey current = resolvedKey parent := by
+    rw [resolveNode_key parentResolved]
+    simp only [resolvedKey, nodeKey, rootSymbolic, currentFunction, currentPath, currentSource,
+      context.2.2.2.2.1, point]
+  have parentEq := node_unique h currentMember parentInImage sameKey
+  have childKey := resolveNode_key childResolved
+  have childFunction : child.function = ir.frame.function := by
+    have key := congrArg Prod.fst childKey
+    exact key.trans context.2.2.2.2.1
+  have childPath : child.path = source.path++[0] := congrArg (fun key : NodeKey => key.2.1) childKey
+  have childSource : child.source = .loopHead prep condition ann body := congrArg (fun key : NodeKey => key.2.2) childKey
+  have tail : rest.map ControlContext.point = source.tail := by
+    simp only [ControlContext.Node.matches, point, todo, List.map_cons, ControlContext.point] at matching
+    exact (List.cons.inj matching).2
+  have target : ControlContext.Current p image a {ir with todo := .loopHead prep condition ann body none :: rest} s := by
+    refine ⟨fn, lookup, ⟨source.path++[0], .loopHead prep condition ann body, source.tail⟩,
+      while_source_head fn source prep condition ann body sourceMember point, child, childInImage,
+      childFunction, childPath, childSource, ?_, ?_⟩
+    · simp only [ControlContext.Node.matches, List.map_cons, ControlContext.point, tail]
+    · rw [parentEq] at pc
+      exact pc.trans (congrArg (fun offset => a.imageBase + BitVec.ofNat 64 offset) sameStart)
+  exact ⟨s, Word.Segment.refl image s, R3.stateRel_relabel related _ target⟩
+
+
+#print axioms ite_entry
+#print axioms while_entry
+end Validator.Lower.FragmentV1.S4Homes.R3.Control
+
+namespace Validator.Lower.FragmentV1.S4Homes.R3.Control
+open Showcase.FragmentV1 FragmentV1Alloc
+open Encode (Item Label)
+open Simulation.Statements
+set_option backward.isDefEq.respectTransparency false
+
+theorem loop_head_entry {p : Program} {candidate : AllocationCandidate} {image : Image}
+    (h : R3.Static p candidate image) {a : EntryInput} {ir : Config} {s : FragmentV1Machine.State}
+    (related : S4Homes.StateRel p image a ir s) (prep body : Stmt) (condition : Expr) (ann : LoopAnn)
+    (previous : Option (List Nat)) (rest : List Task)
+    (todo : ir.todo = .loopHead prep condition ann body previous::rest) :
+    ∃ t, Word.Segment image s t ∧
+      S4Homes.StateRel p image a {ir with todo := .stmt prep :: .loopTest prep condition ann body previous :: rest} t := by
+  obtain ⟨fn, lookup, source, sourceMember, current, currentMember, currentFunction,
+    currentPath, currentSource, matching, pc⟩ := related.completeControl
+  have head := source.head_matches ir.todo matching
+  rw [todo] at head
+  have point : source.source = .loopHead prep condition ann body := point_eq_head _ _ _ head
+  obtain ⟨parentSource, parentSourceMember, parentPoint, parentPath, parentTail⟩ :=
+    loop_head_parent fn source prep body condition ann sourceMember point
+  have atPath := function_at_node parentSourceMember parentPoint
+  obtain ⟨stream, ctx, exits, continuation, fresh, isolated, before, after,
+    context, run, items, included⟩ := statement_of_occurs h lookup atPath
+  obtain ⟨headerMember, childMember, trailing, shape⟩ := while_prep_roots run
+  have shapeItems : stream.symbolic.items = (before++[.label (labelAt fresh)]) ++
+      .label (headSymbolic ctx parentSource.path exits prep condition ann body fresh).startLabel ::
+      .label (prepSymbolic ctx parentSource.path exits prep fresh).startLabel :: (trailing++after) := by
+    simp only [headSymbolic, prepSymbolic, rootSymbolic, items, shape, List.append_assoc, List.cons_append, List.nil_append]
+  obtain ⟨header, child, headerInImage, childInImage, headerResolved, childResolved, sameStart⟩ :=
+    adjacent_nodes stream (headSymbolic ctx parentSource.path exits prep condition ann body fresh)
+      (prepSymbolic ctx parentSource.path exits prep fresh) (included _ headerMember) (included _ childMember)
+      (before++[.label (labelAt fresh)]) (trailing++after) shapeItems
+  have sameKey : resolvedKey current = resolvedKey header := by
+    rw [resolveNode_key headerResolved]
+    simp only [resolvedKey, nodeKey, headSymbolic, currentFunction, currentPath, currentSource,
+      context.2.2.2.2.1, point, parentPath]
+  have headerEq := node_unique h currentMember headerInImage sameKey
+  have childKey := resolveNode_key childResolved
+  have childFunction : child.function = ir.frame.function := by
+    have key := congrArg Prod.fst childKey
+    exact key.trans context.2.2.2.2.1
+  have childPath : child.path = parentSource.path++[1] := congrArg (fun key : NodeKey => key.2.1) childKey
+  have childSource : child.source = .statement prep := congrArg (fun key : NodeKey => key.2.2) childKey
+  have tail : rest.map ControlContext.point = source.tail := by
+    simp only [ControlContext.Node.matches, point, todo, List.map_cons, ControlContext.point] at matching
+    exact (List.cons.inj matching).2
+  have target : ControlContext.Current p image a {ir with todo := .stmt prep :: .loopTest prep condition ann body previous :: rest} s := by
+    refine ⟨fn, lookup, ⟨parentSource.path++[1], .statement prep, .loopTest prep condition ann body::parentSource.tail⟩,
+      loop_head_prep fn parentSource prep body condition ann parentSourceMember parentPoint,
+      child, childInImage, childFunction, childPath, childSource, ?_, ?_⟩
+    · simp only [ControlContext.Node.matches, List.map_cons, ControlContext.point, tail, parentTail]
+    · rw [headerEq] at pc
+      exact pc.trans (congrArg (fun offset => a.imageBase + BitVec.ofNat 64 offset) sameStart)
+  exact ⟨s, Word.Segment.refl image s, R3.stateRel_relabel related _ target⟩
+
+#print axioms loop_head_entry
+end Validator.Lower.FragmentV1.S4Homes.R3.Control
+
+namespace Validator.Lower.FragmentV1.S4Homes.R3.Control
+open Showcase.FragmentV1 FragmentV1Alloc
+open Encode (Item Label)
+open Simulation.Statements
+set_option backward.isDefEq.respectTransparency false
+
+theorem loop_next_entry {p : Program} {candidate : AllocationCandidate} {image : Image}
+    (h : R3.Static p candidate image) {a : EntryInput} {ir : Config} {s : FragmentV1Machine.State}
+    (related : S4Homes.StateRel p image a ir s) (prep body : Stmt) (condition : Expr) (ann : LoopAnn)
+    (rank : List Nat) (rest : List Task)
+    (todo : ir.todo = .loopNext prep condition ann body rank::rest) :
+    ∃ t, Word.Segment image s t ∧
+      S4Homes.StateRel p image a {ir with todo := .loopHead prep condition ann body (some rank) :: rest} t := by
+  obtain ⟨fn, lookup, source, sourceMember, current, currentMember, currentFunction,
+    currentPath, currentSource, matching, pc⟩ := related.completeControl
+  have head := source.head_matches ir.todo matching
+  rw [todo] at head
+  have point : source.source = .loopNext prep condition ann body := point_eq_head _ _ _ head
+  obtain ⟨parentSource, parentSourceMember, parentPoint, parentPath, parentTail⟩ :=
+    loop_next_parent fn source prep body condition ann sourceMember point
+  have atPath := function_at_node parentSourceMember parentPoint
+  obtain ⟨stream, ctx, exits, continuation, fresh, output, before, after,
+    context, run, items, included⟩ := statement_of_occurs h lookup atPath
+  obtain ⟨headerMember, nextMember, prior, shape⟩ := while_next_roots run
+  obtain ⟨header, headerInImage, headerResolved⟩ :=
+    mapM_source (resolveNode stream.labels) stream.nodes (included _ headerMember)
+  obtain ⟨nextNode, nextInImage, nextResolved⟩ :=
+    mapM_source (resolveNode stream.labels) stream.nodes (included _ nextMember)
+  have sameKey : resolvedKey current = resolvedKey nextNode := by
+    rw [resolveNode_key nextResolved]
+    simp only [resolvedKey, nodeKey, nextSymbolic, currentFunction, currentPath, currentSource,
+      context.2.2.2.2.1, point, parentPath]
+  have nextEq := node_unique h currentMember nextInImage sameKey
+  have gathered : gatherLabels ((before++prior) ++ .label (labelAt (fresh+4)) ::
+      (.branch false (labelAt (fresh+2)) :: .label (labelAt (fresh+5)) :: .label (labelAt (fresh+1)) :: after)) 0 {} =
+      .ok (stream.labels, stream.endByte) := by
+    simpa only [items, shape, List.cons_append, List.nil_append, List.append_assoc] using stream.gathered
+  have located : stream.labels.get? (labelAt (fresh+4)) = some (itemBytes (before++prior)) := by
+    simpa only [Std.TreeMap.Raw.get?_eq_getElem?, Nat.zero_add] using gatherLabels_locates Std.TreeMap.Raw.WF.empty gathered
+  have nextStart : nextNode.code.startByte = itemBytes (before++prior) :=
+    Option.some.inj ((resolveNode_start nextResolved).symm.trans located)
+  have pcAt : s.machine.pc = a.imageBase + BitVec.ofNat 64 (itemBytes (before++prior)) := by
+    rwa [nextEq, nextStart] at pc
+  have branchItems : stream.symbolic.items = ((before++prior)++[.label (labelAt (fresh+4))]) ++
+      .branch false (labelAt (fresh+2)) :: (.label (labelAt (fresh+5)) :: .label (labelAt (fresh+1)) :: after) := by
+    simp only [items, shape, List.append_assoc, List.cons_append, List.nil_append]
+  obtain ⟨index, byteIndex, instruction⟩ := branch_at stream
+    ((before++prior)++[.label (labelAt (fresh+4))])
+    (.label (labelAt (fresh+5)) :: .label (labelAt (fresh+1)) :: after)
+    (labelAt (fresh+2)) header.code.startByte branchItems (resolveNode_start headerResolved)
+  have branchBytes : itemBytes ((before++prior)++[.label (labelAt (fresh+4))]) = itemBytes (before++prior) := by
+    rw [itemBytes_append]
+    simp only [itemBytes, Nat.add_zero]
+  rw [branchBytes] at byteIndex instruction
+  have data : R3.DataRel p image a ir s := ⟨s.machine.pc, by simpa only [withPC] using related⟩
+  obtain ⟨segment, nextData⟩ := R3.control_instruction data
+    (.branch (BitVec.ofInt 64 ((header.code.startByte : Int) - itemBytes (before++prior)))) index instruction
+    (by simpa only [byteIndex] using pcAt)
+  let t := Word.exec (.branch false (BitVec.ofInt 64 ((header.code.startByte : Int) - itemBytes (before++prior)))) s
+  have targetPC : t.machine.pc = a.imageBase + BitVec.ofNat 64 header.code.startByte := by
+    change s.machine.pc + BitVec.ofInt 64 ((header.code.startByte : Int) - itemBytes (before++prior)) = _
+    rw [pcAt]
+    exact relative_target a.imageBase _ _
+  have headerKey := resolveNode_key headerResolved
+  have headerFunction : header.function = ir.frame.function := by
+    have key := congrArg Prod.fst headerKey
+    exact key.trans context.2.2.2.2.1
+  have headerPath : header.path = parentSource.path++[0] := congrArg (fun key : NodeKey => key.2.1) headerKey
+  have headerSource : header.source = .loopHead prep condition ann body := congrArg (fun key : NodeKey => key.2.2) headerKey
+  have tail : rest.map ControlContext.point = source.tail := by
+    simp only [ControlContext.Node.matches, point, todo, List.map_cons, ControlContext.point] at matching
+    exact (List.cons.inj matching).2
+  have target : ControlContext.Current p image a {ir with todo := .loopHead prep condition ann body (some rank)::rest} t := by
+    refine ⟨fn, lookup, ⟨parentSource.path++[0], .loopHead prep condition ann body, parentSource.tail⟩,
+      while_source_head fn parentSource prep condition ann body parentSourceMember parentPoint,
+      header, headerInImage, headerFunction, headerPath, headerSource, ?_, targetPC⟩
+    simp only [ControlContext.Node.matches, List.map_cons, ControlContext.point, tail, parentTail]
+  exact ⟨t, segment, R3.dataRel_relabel nextData _ target⟩
+
+#print axioms loop_next_entry
+end Validator.Lower.FragmentV1.S4Homes.R3.Control
