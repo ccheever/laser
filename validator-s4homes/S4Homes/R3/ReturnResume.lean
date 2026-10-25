@@ -1,10 +1,9 @@
-import S4Homes.R3.Contracts
+import S4Homes.R3.ReturnResume.Complete
 
 /-!
-[inferred] Independent configured S4 row; R3-SPLIT.md records its transport
-boundary and remaining work. This temporary admission is the requested
-checkpoint, outside S3's audited source tree and theorem closure.
--- @ref LLP 0002.003#117-s3-the-generic-verified-lowering-proved — retain a named row for the next proof lane.
+[observed] Configured S4 return resumption reuses S3's egress/reload/copy/control
+assembly, with wide first-write effects and suspended-register initialization.
+-- @ref LLP 0002.003#118-s4-the-route — resume defined-only caller homes.
 -/
 namespace Validator.Lower.FragmentV1.S4Homes.R3
 open Showcase.FragmentV1
@@ -12,6 +11,7 @@ open Showcase.FragmentV1
 theorem return_resume (p : Program) (candidate : AllocationCandidate) (image : Image)
     (h : Static p candidate image) (homes : HomeLaws) :
     ReturnResumeCorrect p image := by
-  sorry
+  exact ReturnResume.complete p candidate image h homes
 
+#print axioms return_resume
 end Validator.Lower.FragmentV1.S4Homes.R3
