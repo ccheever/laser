@@ -7,7 +7,7 @@ mod digest;
 #[repr(C, align(16))]
 struct Scratch([MaybeUninit<u64>; 2 * 5793 * 2]);
 #[repr(C, align(16))]
-struct Frames([MaybeUninit<u8>; 25904]);
+struct Frames([MaybeUninit<u8>; EXPERIMENT_FRAME_BYTES]);
 struct Storage {
     scratch: Scratch,
     frames: Frames,
@@ -16,7 +16,7 @@ struct Storage {
 thread_local! {
     static STORAGE: RefCell<Storage> = RefCell::new(Storage {
         scratch: Scratch([MaybeUninit::uninit(); 2 * 5793 * 2]),
-        frames: Frames([MaybeUninit::uninit(); 25904]),
+        frames: Frames([MaybeUninit::uninit(); EXPERIMENT_FRAME_BYTES]),
         counts: vec![0; 20000],
     });
 }

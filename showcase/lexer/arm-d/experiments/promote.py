@@ -28,10 +28,13 @@ def candidate_slots(code, fs):
         for h in f['homes']:
             if not h['indirect'] and h['reg'] is None:
                 slots.add(h['offset'])
-        source = next(p for p in (image.ALLOC / 'Frames').glob('F*.lean')
-                      if f'function := "{f["name"]}"' in p.read_text()).read_text()
-        temps = [int(x) for x in re.search(r'temporaries := \[(.*?)\]', source, re.S)[1].split(',')]
-        slots.update(f['frame']+off for off in temps)
+        if 'temporaries' in f:
+            slots.update(f['temporaries'])
+        else:
+            source = next(p for p in (image.ALLOC / 'Frames').glob('F*.lean')
+                          if f'function := "{f["name"]}"' in p.read_text()).read_text()
+            temps = [int(x) for x in re.search(r'temporaries := \[(.*?)\]', source, re.S)[1].split(',')]
+            slots.update(f['frame']+off for off in temps)
     return slots-taken
 
 

@@ -27,7 +27,12 @@ fn main() {
         usize::from_str_radix(line.split_whitespace().next().unwrap(), 16).unwrap()
     };
     let extent = address("_experiment_image_end") - address("_experiment_image");
-    fs::write(out.join("image.rs"), format!("extern \"C\" {{ static experiment_image: [u8; {extent}]; static experiment_image_end: u8; }}")).unwrap();
+    // @ref LLP 0002.003#118-s4-the-route — inlining changes the separate experimental frame layout.
+    let frames: usize = env::var("EXPERIMENT_FRAME_BYTES")
+        .unwrap_or_else(|_| "25904".into())
+        .parse()
+        .expect("private frame extent");
+    fs::write(out.join("image.rs"), format!("const EXPERIMENT_FRAME_BYTES: usize = {frames};\nextern \"C\" {{ static experiment_image: [u8; {extent}]; static experiment_image_end: u8; }}")).unwrap();
     println!("cargo:rustc-link-arg={}", object.display());
     let profiler = out.join("profiler.o");
     assert!(Command::new("clang")
@@ -39,5 +44,6 @@ fn main() {
     println!("cargo:rustc-link-arg={}", profiler.display());
     println!("cargo:rerun-if-changed=profiler.c");
     println!("cargo:rerun-if-env-changed=EXPERIMENT_ASM");
+    println!("cargo:rerun-if-env-changed=EXPERIMENT_FRAME_BYTES");
     println!("cargo:rerun-if-changed={}", source.display());
 }

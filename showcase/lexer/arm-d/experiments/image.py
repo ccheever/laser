@@ -103,7 +103,9 @@ def blocks(code, fs):
             if pc+4 in code:
                 leaders.add(pc+4)
     leaders = sorted(leaders)
-    return [(start, leaders[i+1] if i+1 < len(leaders) else len(code)*4) for i, start in enumerate(leaders)]
+    return [(start, min(leaders[i+1] if i+1 < len(leaders) else max(code)+4,
+                        next(f['end'] for f in fs if f['start'] <= start < f['end'])))
+            for i, start in enumerate(leaders)]
 
 
 def emit(manifest, code, fs, mode, changes):
@@ -128,6 +130,11 @@ def emit(manifest, code, fs, mode, changes):
                     line = re.sub(r'0x[0-9a-f]+\s*$', f'L{t:x}', line)
             out.append(line)
     out.extend(['.globl _experiment_code_end', '_experiment_code_end:'])
+    # Shape experiments may add byte-aligned pools after the 309-byte pool.
+    for t in sorted({target(pc, text) for pc, text in code.items()
+                     if mnemonic(text) == 'adr'}):
+        if t >= 4*manifest['codeWords'] and t % 4:
+            out.append(f'.set L{t:x}, L{t-t%4:x}+{t%4}')
     for i in range(manifest['codeWords'], len(manifest['words'])):
         out.extend([f'L{4*i:x}:', f'.long {manifest["words"][i]}'])
     out.extend(['.globl _experiment_image_end', '_experiment_image_end:'])
