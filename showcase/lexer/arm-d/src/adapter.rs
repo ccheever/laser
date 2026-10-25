@@ -47,12 +47,17 @@ pub fn prepare() -> Result<String, String> {
     if extracted.entry_address - extracted.virtual_address != manifest.entry_offset {
         return Err("file entry offset mismatch".into());
     }
-    let base = std::ptr::addr_of!(linked::IMAGE_START);
-    let end = std::ptr::addr_of!(linked::IMAGE_END) as usize;
-    let size = end
-        .checked_sub(base as usize)
-        .ok_or("reversed loaded symbols")?;
-    let entry = unsafe { extractor::check_loaded(base, size, manifest.entry_offset, &literal)? };
+    // The generated extern array denotes the entire linked allocation. Borrow
+    // that object directly; never extend a slice from a one-byte start symbol.
+    let image = unsafe { &linked::IMAGE_START };
+    let base = image.as_ptr();
+    let size = image.len();
+    let entry = extractor::check_loaded_image(
+        image,
+        std::ptr::addr_of!(linked::IMAGE_END),
+        manifest.entry_offset,
+        &literal,
+    )?;
     // Force first-use TLS setup outside timing (writes remain in the image).
     STORAGE.with_borrow_mut(|s| {
         assert_eq!(s.frames.0.as_mut_ptr() as usize % manifest.frame_align, 0);

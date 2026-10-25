@@ -54,9 +54,10 @@ fn main() {
     let text = fs::read_to_string(&image).expect("read manifest");
     let manifest = manifest::Manifest::parse(&text).expect("valid image manifest");
     let literal = fs::read_to_string(&words).expect("read literal words");
-    manifest
+    let extent = manifest
         .check_literal(&literal)
-        .expect("manifest equals independent literal export");
+        .expect("manifest equals independent literal export")
+        .len();
     let standin = standin || manifest.frozen_program_hash.starts_with("STANDIN");
     if standin {
         println!("cargo:warning=arm-d uses STANDIN ONLY, NOT THE LEXER (no theorem)");
@@ -75,7 +76,7 @@ pub const MANIFEST_TEXT: &str = include_str!({image:?});
 pub const LITERAL_TEXT: &str = include_str!({words:?});
 pub const IS_STANDIN: bool = {standin};
 extern "C" {{
-    #[link_name = "{symbol}"] pub static IMAGE_START: u8;
+    #[link_name = "{symbol}"] pub static IMAGE_START: [u8; {extent}];
     #[link_name = "{symbol}_end"] pub static IMAGE_END: u8;
 }}
 "#,

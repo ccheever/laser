@@ -43,8 +43,18 @@ relocation tables, firmware chain-start sections, encrypted images, function-var
 fixups, unknown pointer formats with chains, FAT images, ARM64E, and stripped symbols
 fail closed. Only thin ARM64_ALL objects/executables are supported.
 
+[observed] Every segment permits only `SG_NORELOC` and `SG_READ_ONLY` flags;
+`SG_HIGHVM`, protected segments, and other flags fail closed before any mapping
+or chain inspection. The image's initial protection must be RX without write;
+`MH_EXECUTE` additionally requires that of its maximum protection. Chained imports
+support formats 1–3 with bounded import tables and terminated names in the symbol
+pool. Compressed and unknown symbol formats fail closed.
+
 [observed] [`adapter.rs`](src/adapter.rs) repeats the file check, then compares the
-whole **actual loaded extent** between linked symbols. It calls exactly the returned
+whole **actual loaded extent** as a generated `static IMAGE_START: [u8; N]`, where
+`N` is the independent literal's byte length, and requires the linker end symbol
+at exactly `start + N`. This supplies one complete Rust object for comparison.
+It calls exactly the returned
 `base + entryOffset` address using inline assembly: x0–x6 contain source, logical length,
 token pointer/capacity, refusal pointer, scratch, and frames; x0/x1/x2 become `LexOut`.
 Per-thread caller storage has two 5793-entry, 16-byte Level partitions (185,376 bytes)
@@ -100,6 +110,10 @@ makes the page executable, checks it, and calls the very checked address. It the
 that mapping writable and detects a flip at **each** of its 24 byte positions with the
 production loaded checker. This avoids mutating signed executable text. No corrupted
 image is executed. Tests with real exports also retain the independent stand-in tests.
+The page-copy and exhaustive byte-flip tests always use the small stand-in fixture.
+A separate generated 17,785-word (71,140-byte) fixture checks multi-page packaging,
+both linker formats, and corruption at page boundaries and the final pool/padding.
+The linked fixture's size check derives its expected extent from its manifest.
 
 ## Lane B export and orchestrator procedure
 

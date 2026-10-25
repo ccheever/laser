@@ -96,14 +96,16 @@ fn independent_export_and_contract_rejections() {
     assert!(Manifest::parse(&(STANDIN_JSON.to_owned() + "false")).is_err());
 }
 
-#[test]
-fn writer_link_extract_both_dyld_formats() {
-    let (m, literal) = fixture();
+fn link_both_dyld_formats(m: &Manifest) -> Vec<Vec<u8>> {
     let temp = Temp::new();
     let object = temp.0.join("image.o");
-    fs::write(&object, writer::object(&m).unwrap()).unwrap();
+    fs::write(&object, writer::object(m).unwrap()).unwrap();
     let source = temp.0.join("main.c");
-    fs::write(&source,"extern const unsigned char laser_lex_spans_d[], laser_lex_spans_d_end[];\nint main(void) { return laser_lex_spans_d_end - laser_lex_spans_d != 24; }\n").unwrap();
+    fs::write(&source, format!(
+        "extern const unsigned char {s}[], {s}_end[];\nint main(void) {{ return {s}_end - {s} != {n}; }}\n",
+        s = m.symbol, n = m.bytes().len()
+    )).unwrap();
+    let mut files = Vec::new();
     for flag in ["-Wl,-no_fixup_chains", "-Wl,-fixup_chains"] {
         let exe = temp.0.join(if flag.contains("no_") {
             "legacy"
@@ -119,7 +121,15 @@ fn writer_link_extract_both_dyld_formats() {
                 .arg(&exe),
         );
         tool(&mut Command::new(&exe));
-        let data = fs::read(&exe).unwrap();
+        files.push(fs::read(&exe).unwrap());
+    }
+    files
+}
+
+#[test]
+fn writer_link_extract_both_dyld_formats() {
+    let (m, literal) = fixture();
+    for data in link_both_dyld_formats(&m) {
         let got = extractor::extract(&data, &m, &literal).unwrap();
         assert_eq!(got.bytes, literal);
         assert_eq!(got.entry_address, got.virtual_address);
@@ -129,6 +139,42 @@ fn writer_link_extract_both_dyld_formats() {
             assert!(extractor::extract(&changed, &m, &literal)
                 .unwrap_err_string()
                 .contains("image byte"));
+        }
+    }
+}
+
+#[test]
+fn multi_page_image_at_lane_b2_extent() {
+    // [observed] Lane B2's export has 17,785 words (71,140 bytes).
+    // Generate a packaging fixture of that size without importing its image.
+    let (mut m, _) = fixture();
+    let pool = m.words[4..].to_vec();
+    m.words.resize(17785 - pool.len(), 0xd503201f);
+    m.code_words = m.words.len();
+    m.pools[0].offset = m.code_words * 4;
+    m.words.extend(pool);
+    m.code_bitmap = (0..m.words.len()).map(|i| i < m.code_words).collect();
+    let literal = m.bytes();
+    m.words_sha256 = sha256(&literal);
+    m.validate().unwrap();
+    assert_eq!(literal.len(), 71140);
+    let mut files = link_both_dyld_formats(&m);
+    files.push(writer::object(&m).unwrap());
+    for data in files {
+        let got = extractor::extract(&data, &m, &literal).unwrap();
+        assert_eq!(got.bytes, literal);
+        for at in [
+            0,
+            16383,
+            16384,
+            32768,
+            65536,
+            m.pools[0].offset,
+            literal.len() - 1,
+        ] {
+            let mut bad = data.clone();
+            bad[got.file_range.start + at] ^= 1;
+            assert!(extractor::extract(&bad, &m, &literal).is_err());
         }
     }
 }
@@ -257,6 +303,7 @@ fn chained_executable(start: u16) -> Vec<u8> {
     data.extend_from_slice(&[0; 16]);
     data.extend_from_slice(&original[208..]);
     put32(&mut data, 12, 2);
+    put32(&mut data, 88, 5); // Executables require RX maximum protection.
     put32(&mut data, 16, 3);
     put32(&mut data, 20, 192);
     data[40..46].copy_from_slice(b"__TEXT");
@@ -275,6 +322,7 @@ fn chained_executable(start: u16) -> Vec<u8> {
     put32(&mut data, 216, payload as u32);
     put32(&mut data, 220, 60);
     data.extend_from_slice(&[0; 60]);
+    put32(&mut data, payload + 20, 1);
     put32(&mut data, payload + 4, 28);
     put32(&mut data, payload + 28, 1);
     put32(&mut data, payload + 32, 8);
@@ -287,6 +335,157 @@ fn chained_executable(start: u16) -> Vec<u8> {
     put64(&mut data, 64, size);
     put64(&mut data, 80, size);
     data
+}
+
+#[test]
+fn segment_mapping_flags_fail_closed() {
+    let (m, literal) = fixture();
+    let clean = chained_executable(0xffff);
+    for flag in [1, 2, 8, 0x80000000] {
+        let mut bad = clean.clone();
+        // HIGHVM now places these bytes 0x4000 above the declared section.
+        put64(&mut bad, 64, clean.len() as u64 + 0x4000);
+        put32(&mut bad, 100, flag);
+        assert!(
+            extractor::extract(&bad, &m, &literal).is_err(),
+            "flag {flag:#x}"
+        );
+    }
+    for flag in [0, 4, 16, 20] {
+        let mut good = clean.clone();
+        put32(&mut good, 100, flag);
+        extractor::extract(&good, &m, &literal).unwrap();
+    }
+    // Also reject flags on another segment, independently of __TEXT checks.
+    let original = writer::object(&m).unwrap();
+    let mut other = original[..208].to_vec();
+    other.extend_from_slice(&[0; 72]);
+    other.extend_from_slice(&original[208..]);
+    put32(&mut other, 16, 3);
+    put32(&mut other, 20, 248);
+    put64(&mut other, 72, 280);
+    put32(&mut other, 152, 280);
+    put32(&mut other, 192, get32(&original, 192) as u32 + 72);
+    put32(&mut other, 200, get32(&original, 200) as u32 + 72);
+    put32(&mut other, 208, 0x19);
+    put32(&mut other, 212, 72);
+    put64(&mut other, 232, 0x10000);
+    put64(&mut other, 240, 0x4000);
+    extractor::extract(&other, &m, &literal).unwrap();
+    put32(&mut other, 276, 1);
+    assert!(extractor::extract(&other, &m, &literal).is_err());
+}
+
+fn chained_import(format: u32) -> Vec<u8> {
+    let mut data = chained_executable(0xffff);
+    let p = get32(&data, 216);
+    let size = match format {
+        1 => 4,
+        2 => 8,
+        3 => 16,
+        _ => unreachable!(),
+    };
+    put32(&mut data, p + 8, 60);
+    put32(&mut data, p + 12, 60 + size);
+    put32(&mut data, p + 16, 1);
+    put32(&mut data, p + 20, format);
+    data.extend(vec![0; size as usize]);
+    data.extend_from_slice(b"symbol\0");
+    put32(&mut data, 220, 60 + size + 7);
+    let len = data.len() as u64;
+    put64(&mut data, 64, len);
+    put64(&mut data, 80, len);
+    data
+}
+
+#[test]
+fn chained_import_tables_and_symbol_names_are_validated() {
+    let (m, literal) = fixture();
+    for format in [1, 2, 3] {
+        let clean = chained_import(format);
+        extractor::extract(&clean, &m, &literal).unwrap();
+        let p = get32(&clean, 216);
+        for (field, value) in [
+            (8, u32::MAX),
+            (12, u32::MAX),
+            (16, u32::MAX),
+            (20, 0),
+            (20, 4),
+            (24, 1),
+        ] {
+            let mut bad = clean.clone();
+            put32(&mut bad, p + field, value);
+            assert!(
+                extractor::extract(&bad, &m, &literal).is_err(),
+                "format {format}, field {field}"
+            );
+        }
+        let mut bad = clean.clone();
+        let imports = p + get32(&bad, p + 8);
+        if format == 3 {
+            put64(&mut bad, imports, 7u64 << 32);
+        } else {
+            put32(&mut bad, imports, 7 << 9);
+        }
+        assert!(
+            extractor::extract(&bad, &m, &literal).is_err(),
+            "name offset"
+        );
+        let mut bad = clean.clone();
+        *bad.last_mut().unwrap() = b'x';
+        assert!(
+            extractor::extract(&bad, &m, &literal).is_err(),
+            "terminator"
+        );
+        let mut bad = clean.clone();
+        // Bytes remain in the Mach-O, but are outside the advertised fixups blob.
+        put32(&mut bad, 220, 61);
+        assert!(
+            extractor::extract(&bad, &m, &literal).is_err(),
+            "table extent"
+        );
+    }
+    let mut reproduced = chained_executable(0xffff);
+    let p = get32(&reproduced, 216);
+    put32(&mut reproduced, p + 8, u32::MAX);
+    put32(&mut reproduced, p + 12, u32::MAX);
+    put32(&mut reproduced, p + 16, 1);
+    put32(&mut reproduced, p + 20, 1);
+    assert!(extractor::extract(&reproduced, &m, &literal).is_err());
+}
+
+#[test]
+fn executable_maximum_protection_is_rx_without_write() {
+    let (m, literal) = fixture();
+    let clean = chained_executable(0xffff);
+    extractor::extract(&clean, &m, &literal).unwrap();
+    for maxprot in [0, 1, 4, 7] {
+        let mut bad = clean.clone();
+        put32(&mut bad, 88, maxprot);
+        assert!(
+            extractor::extract(&bad, &m, &literal).is_err(),
+            "maxprot {maxprot}"
+        );
+    }
+    // MH_OBJECT has no final VM mapping; the writer may retain maxprot RWX.
+    extractor::extract(&writer::object(&m).unwrap(), &m, &literal).unwrap();
+}
+
+#[test]
+fn linked_image_has_a_complete_rust_object() {
+    let (_, literal) = adapter::exports().unwrap();
+    let image = unsafe { &linked::IMAGE_START };
+    assert_eq!(std::mem::size_of_val(image), literal.len());
+    assert_eq!(
+        std::ptr::addr_of!(linked::IMAGE_END) as usize,
+        std::ptr::addr_of!(linked::IMAGE_START) as usize + literal.len()
+    );
+    let (m, _) = adapter::exports().unwrap();
+    let end = std::ptr::addr_of!(linked::IMAGE_END);
+    assert!(extractor::check_loaded_image(image, end, m.entry_offset, &literal).is_ok());
+    for wrong_end in [image.as_ptr(), end.wrapping_add(1), end.wrapping_sub(1)] {
+        assert!(extractor::check_loaded_image(image, wrong_end, m.entry_offset, &literal).is_err());
+    }
 }
 
 #[test]
@@ -335,9 +534,15 @@ fn current_executable_and_loaded_mapping() {
     let file = fs::read(std::env::current_exe().unwrap()).unwrap();
     let got = extractor::extract(&file, &m, &literal).unwrap();
     assert_eq!(got.bytes, literal);
-    let base = std::ptr::addr_of!(linked::IMAGE_START);
-    let extent = std::ptr::addr_of!(linked::IMAGE_END) as usize - base as usize;
-    let entry = unsafe { extractor::check_loaded(base, extent, m.entry_offset, &literal) }.unwrap();
+    let image = unsafe { &linked::IMAGE_START };
+    let base = image.as_ptr();
+    let entry = extractor::check_loaded_image(
+        image,
+        std::ptr::addr_of!(linked::IMAGE_END),
+        m.entry_offset,
+        &literal,
+    )
+    .unwrap();
     assert_eq!(entry, base as usize + m.entry_offset);
     if linked::IS_STANDIN {
         let src = Padded::new(b"abc\n");
@@ -393,9 +598,15 @@ fn loaded_executable_copy_calls_checked_address_and_detects_every_flip() {
         );
         let base = map.cast::<u8>();
         let source = if linked::IS_STANDIN {
-            let loaded = std::ptr::addr_of!(linked::IMAGE_START);
-            extractor::check_loaded(loaded, literal.len(), m.entry_offset, &literal).unwrap();
-            loaded
+            let image = &linked::IMAGE_START;
+            extractor::check_loaded_image(
+                image,
+                std::ptr::addr_of!(linked::IMAGE_END),
+                m.entry_offset,
+                &literal,
+            )
+            .unwrap();
+            image.as_ptr()
         } else {
             literal.as_ptr()
         };
