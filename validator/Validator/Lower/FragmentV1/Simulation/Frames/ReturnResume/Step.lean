@@ -1,6 +1,4 @@
-import Validator.Lower.FragmentV1.Simulation.Frames.Split
-import Validator.Lower.FragmentV1.Simulation.Frames.VoidReturn
-import Validator.Lower.FragmentV1.Simulation.Frames.CellUpdate
+import Validator.Lower.FragmentV1.Simulation.Frames.ReturnResume.Complete
 
 /-!
 [inferred] Independent shared egress, reload and result-copy work unit.
@@ -11,6 +9,8 @@ open Showcase.FragmentV1
 
 theorem return_resume (p : Program) (candidate : AllocationCandidate) (image : Image)
     (static : Static p candidate image) : ReturnResumeCorrect p image := by
-  sorry
+  exact ReturnResume.complete p candidate image static
+
+#print axioms return_resume
 
 end Validator.Lower.FragmentV1.Simulation.Frames
