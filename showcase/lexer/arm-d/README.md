@@ -329,7 +329,7 @@ or parsing helpers with either writer. On Linux, `prepare()` reads
 sections, symbols, file and virtual ranges, and exact start/end size. The
 entire image section must map into exactly one file-backed, readable,
 executable, non-writable `PT_LOAD`, with the expected file/virtual translation.
-Overlapping load extents and writable file aliases fail. Every image byte,
+Overlapping load page ranges and writable file aliases fail. Every image byte,
 including pools and padding, must equal the independent literal.
 
 [observed] The reader checks RELA tables both through section headers and
@@ -349,6 +349,9 @@ are static `ET_EXEC` without a dynamic segment.
 checks. On Linux, the kernel's ELF loader and musl's startup replace dyld as
 trusted loading/startup components. The same adapter then compares the complete
 loaded Rust array and exclusive end symbol before calling `start + entryOffset`.
+The reader enforces `PT_LOAD` file/address congruence modulo both `p_align` and
+64 KiB, and excludes every segment except the image's own `PT_LOAD` from its
+64 KiB-rounded pages, conservatively covering 4 KiB, 16 KiB and 64 KiB kernels.
 The reader does not prove the kernel's actual page permissions, musl's behavior,
 ISA/hardware correspondence, or absence of subsequent text mutation. Linux
 execution and the span/golden checks must be completed in the VM; cross-building

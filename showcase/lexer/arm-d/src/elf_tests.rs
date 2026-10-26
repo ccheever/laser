@@ -62,10 +62,10 @@ fn executable(m: &Manifest, dynamic: bool) -> Vec<u8> {
         put16(&mut out, 60, 7);
     }
     let rx_size = out.len();
-    let data = out.len().div_ceil(4096) * 4096;
+    let data = out.len().div_ceil(65536) * 65536;
     out.resize(data + 512, 0);
-    program(&mut out, 64, 1, 5, 0, 0x400000, rx_size, 4096);
-    program(&mut out, 120, 1, 6, data, 0x600000, 512, 4096);
+    program(&mut out, 64, 1, 5, 0, 0x400000, rx_size, 65536);
+    program(&mut out, 120, 1, 6, data, 0x600000, 512, 65536);
     if dynamic {
         program(&mut out, 176, 2, 6, data + 64, 0x600040, 64, 8);
         // Repurpose the otherwise-empty GNU-stack section for a RELA table.
@@ -126,6 +126,124 @@ fn extra_dynamic_tag(bytes: &mut [u8], tag: u64, value: u64) {
     put64(bytes, 176 + 32, 80);
     put64(bytes, 176 + 40, 80);
     put64(bytes, shoff + 6 * 64 + 32, 80);
+}
+
+// Byte-disjoint, congruent file/VA extents still map the image's final page.
+// Keep the literal bytes intact: loaded-byte equality cannot detect this remap.
+fn image_tail_segment(m: &Manifest, kind: u32, flags: u32) -> Vec<u8> {
+    let mut bytes = executable(m, false);
+    let shoff = get64(&bytes, 40);
+    let image_file = get64(&bytes, shoff + 64 + 24);
+    let image_addr = get64(&bytes, shoff + 64 + 16);
+    let image_size = get64(&bytes, shoff + 64 + 32);
+    let end = image_file + image_size;
+    assert_eq!(&bytes[image_file..end], m.bytes());
+    for page in [4096, 16384, 65536] {
+        assert_eq!(
+            (image_addr + image_size - 1) / page,
+            (image_addr + image_size) / page
+        );
+    }
+    put64(&mut bytes, 64 + 32, end as u64);
+    put64(&mut bytes, 64 + 40, end as u64);
+    program(
+        &mut bytes,
+        120,
+        kind,
+        flags,
+        end,
+        (image_addr + image_size) as u64,
+        16,
+        65536,
+    );
+    bytes
+}
+
+#[test]
+fn elf_byte_disjoint_rw_load_cannot_remap_final_image_page() {
+    let (m, literal) = fixture();
+    let real = Manifest::parse(include_str!("../image/lexer-image.json")).unwrap();
+    for (m, literal) in [(m, literal), (real.clone(), real.bytes())] {
+        let bytes = image_tail_segment(&m, 1, 6);
+        rejected(&bytes, &m, &literal, "overlapping ELF PT_LOAD page ranges");
+    }
+}
+
+#[test]
+fn elf_byte_disjoint_rwx_load_cannot_remap_final_image_page() {
+    let (m, literal) = fixture();
+    let real = Manifest::parse(include_str!("../image/lexer-image.json")).unwrap();
+    for (m, literal) in [(m, literal), (real.clone(), real.bytes())] {
+        let bytes = image_tail_segment(&m, 1, 7);
+        rejected(&bytes, &m, &literal, "overlapping ELF PT_LOAD page ranges");
+    }
+}
+
+#[test]
+fn elf_every_other_segment_kind_is_excluded_from_image_pages() {
+    let (m, literal) = fixture();
+    for kind in [
+        0, 2, 4, 6, 7, 0x6474e550, 0x6474e551, 0x6474e552, 0x6474e553,
+    ] {
+        let bytes = image_tail_segment(&m, kind, 4);
+        rejected(&bytes, &m, &literal, "segment overlaps image pages");
+    }
+    // RX and R loads are excluded as well; header order does not grant an exemption.
+    for flags in [4, 5] {
+        let mut bytes = image_tail_segment(&m, 1, flags);
+        for i in 0..56 {
+            bytes.swap(64 + i, 120 + i);
+        }
+        rejected(&bytes, &m, &literal, "overlapping ELF PT_LOAD page ranges");
+    }
+}
+
+#[test]
+fn elf_64k_page_boundary_is_exclusive_and_smaller_page_gaps_are_rejected() {
+    let (m, literal) = fixture();
+    for gap in [4096, 16384, 65536] {
+        let mut bytes = image_tail_segment(&m, 1, 6);
+        program(
+            &mut bytes,
+            120,
+            1,
+            6,
+            gap,
+            (0x400000 + gap) as u64,
+            16,
+            65536,
+        );
+        if gap == 65536 {
+            elf_extractor::extract_executable(&bytes, &m, &literal).unwrap();
+        } else {
+            rejected(&bytes, &m, &literal, "overlapping ELF PT_LOAD page ranges");
+        }
+    }
+}
+
+#[test]
+fn elf_load_requires_both_page_and_declared_alignment_congruence() {
+    let (m, literal) = fixture();
+    let bytes = executable(&m, false);
+    // A small (or absent) p_align must not bypass deployment-page congruence.
+    for align in [0, 1, 4096, 16384] {
+        let mut changed = bytes.clone();
+        put64(&mut changed, 120 + 48, align);
+        elf_extractor::extract_executable(&changed, &m, &literal).unwrap();
+        put64(&mut changed, 120 + 16, 0x604000);
+        rejected(&changed, &m, &literal, "64 KiB page alignment");
+    }
+    // Matching 64K remainders is insufficient when p_align is larger.
+    let mut changed = bytes.clone();
+    put64(&mut changed, 120 + 48, 131072);
+    rejected(&changed, &m, &literal, "segment size/alignment");
+    // Rounding an otherwise bounded extent must also check for overflow.
+    let mut changed = bytes;
+    put64(&mut changed, 120 + 8, 65520);
+    put64(&mut changed, 120 + 16, u64::MAX - 15);
+    put64(&mut changed, 120 + 32, 1);
+    put64(&mut changed, 120 + 40, 1);
+    rejected(&changed, &m, &literal, "ELF offset overflow");
 }
 
 #[test]

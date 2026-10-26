@@ -5,6 +5,9 @@ use std::{collections::BTreeMap, ops::Range};
 
 // [observed] System V gABI chapters 2, 3, 5–8 and AAELF64 §§5.2, 5.7.15.
 // See README.md for primary sources and deliberately unsupported ELF features.
+// @ref LLP 0002.003#37-linux-on-arm64 — conservatively cover 4K/16K/64K Linux mappings
+const LINUX_PAGE_SIZE: usize = 65536;
+
 struct Read<'a>(&'a [u8]);
 fn add(a: usize, b: usize) -> Result<usize, String> {
     a.checked_add(b).ok_or_else(|| "ELF offset overflow".into())
@@ -86,6 +89,22 @@ fn contains(base: usize, size: usize, at: usize, len: usize) -> Result<bool, Str
 }
 fn overlaps(a: usize, n: usize, b: usize, m: usize) -> Result<bool, String> {
     Ok(n != 0 && m != 0 && a < add(b, m)? && b < add(a, n)?)
+}
+fn page_range(at: usize, size: usize) -> Result<Range<usize>, String> {
+    if size == 0 {
+        return Ok(at..at);
+    }
+    let end = add(at, size)?;
+    let end = add(
+        end,
+        (LINUX_PAGE_SIZE - end % LINUX_PAGE_SIZE) % LINUX_PAGE_SIZE,
+    )?;
+    Ok(at - at % LINUX_PAGE_SIZE..end)
+}
+fn overlapping_pages(a: usize, n: usize, b: usize, m: usize) -> Result<bool, String> {
+    let a = page_range(a, n)?;
+    let b = page_range(b, m)?;
+    Ok(!a.is_empty() && !b.is_empty() && a.start < b.end && b.start < a.end)
 }
 fn compare(actual: &[u8], expected: &[u8]) -> Result<(), String> {
     if actual.len() != expected.len() {
@@ -238,16 +257,21 @@ pub fn extract(data: &[u8], manifest: &Manifest, literal: &[u8]) -> Result<Extra
                 _ => return Err("unsupported ELF program segment (including PT_INTERP)".into()),
             }
             if s.kind == 1 {
+                // p_align can be smaller than a deployment page (or 0/1).
+                // Linux also requires file/VA congruence at the page size.
+                if s.addr % LINUX_PAGE_SIZE != s.file % LINUX_PAGE_SIZE {
+                    return Err("invalid ELF PT_LOAD 64 KiB page alignment".into());
+                }
                 for other in segments.iter().filter(|s| s.kind == 1) {
-                    if overlaps(s.addr, s.size, other.addr, other.size)? {
-                        return Err("overlapping ELF PT_LOAD virtual extents".into());
+                    if overlapping_pages(s.addr, s.size, other.addr, other.size)? {
+                        return Err("overlapping ELF PT_LOAD page ranges".into());
                     }
                 }
             }
             segments.push(s);
         }
-        let mut mapped = 0;
-        for s in segments.iter().filter(|s| s.kind == 1) {
+        let mut image_load = None;
+        for (i, s) in segments.iter().enumerate().filter(|(_, s)| s.kind == 1) {
             if overlaps(s.addr, s.size, image.addr, image.size)? {
                 if !contains(s.addr, s.file_size, image.addr, image.size)?
                     || add(s.file, image.addr - s.addr)? != image.file
@@ -257,14 +281,21 @@ pub fn extract(data: &[u8], manifest: &Manifest, literal: &[u8]) -> Result<Extra
                         "ELF image must be wholly file-backed by an RX non-writable PT_LOAD".into(),
                     );
                 }
-                mapped += 1;
+                if image_load.replace(i).is_some() {
+                    return Err("ELF image needs exactly one RX PT_LOAD".into());
+                }
             }
             if s.flags & 2 != 0 && overlaps(s.file, s.file_size, image.file, image.size)? {
                 return Err("writable ELF file alias of image".into());
             }
         }
-        if mapped != 1 {
-            return Err("ELF image needs exactly one RX PT_LOAD".into());
+        let image_load = image_load.ok_or("ELF image needs exactly one RX PT_LOAD")?;
+        // Byte equality survives a congruent remap of a partial final page.
+        // Exclude all other segment kinds too, including page permission metadata.
+        for (i, s) in segments.iter().enumerate() {
+            if i != image_load && overlapping_pages(s.addr, s.size, image.addr, image.size)? {
+                return Err("ELF segment overlaps image pages".into());
+            }
         }
         for s in sections.iter().filter(|s| s.kind != 8 && s.size != 0) {
             if overlaps(s.file, s.size, phoff, mul(phnum, 56)?)? {
