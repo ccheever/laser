@@ -137,7 +137,7 @@ apply to each selected image. See
 golden and unofficial Studio B timing evidence.
 
 
-## Select the conditional V2 and V2-lite recipe images
+## Select the proved V2 and V2-lite recipe images
 
 [observed] S3 remains the default. The two additional named selections export
 exactly the compiler images pinned in `validator-s4v2r/`:
@@ -149,9 +149,10 @@ exactly the compiler images pinned in `validator-s4v2r/`:
 
 [observed] Both have entry zero, frameBytes=25904, frameAlign=16, the original
 309-byte threshold pool and three padding bytes. Their canonical refinement
-headlines are **conditional**: V2 takes `S4Shape.V2.SemanticRows`; V2-lite takes
-`Callee.Lite.ScanRows`, a root relation and its `RootRows`. The receipt checks
-these complete assembly types and does not claim their premises are discharged.
+headlines are **unconditional**: `S4V2R.V2.lexer_shape_recipe_refines` and
+`S4V2R.Lite.lexer_lite_recipe_refines`
+([StatementPins.lean](../../../validator-s4v2r/S4V2R/StatementPins.lean)).
+The audit pins both complete types with no semantic premises.
 See [S4L-GATE-REPORT.md](../../../validator-s4v2r/S4L-GATE-REPORT.md).
 
 ```sh
@@ -194,10 +195,9 @@ LEAN
 (cd validator-s4v2r && LEAN_NUM_THREADS=1 lake exe s4lite-receipt)
 ```
 
-[inferred] When an unconditional theorem exists, change its one tuple in
-`S4V2R/StatementPins.lean` to that theorem's name and `shapeConclusion` or
-`liteConclusion`. The rest of the admission/literal audit and receipt stays the
-same. Full-closure replay after integration remains the orchestrator's check:
+[observed] The [audit command and captured V2 output](../AUDIT.md) publish the
+headline, axiom report, admission counts, source hashes and deployment boundary.
+Full-closure replay after integration remains the orchestrator's check:
 `(cd validator-s4v2r && LEAN_NUM_THREADS=1 lake env leanchecker --fresh S4V2R.Axioms)`.
 
 ## Trust argument

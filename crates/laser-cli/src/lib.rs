@@ -1,5 +1,7 @@
 //! @ref LLP 0001.003#1-the-laser-command — JSON lines and source revisions
 mod args;
+mod audit;
+mod audit_check;
 mod commands;
 pub mod conformance;
 mod context;

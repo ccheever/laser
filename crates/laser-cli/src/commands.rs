@@ -190,6 +190,7 @@ pub(crate) fn execute(
             out.emit(r);
             Ok(0)
         }
+        Command::Audit(image, mode) => crate::audit::execute(&image, mode.as_deref(), out),
         Command::Why(code) => {
             let text =
                 why::lookup(&code).ok_or_else(|| format!("unknown diagnostic code `{code}`"))?;
