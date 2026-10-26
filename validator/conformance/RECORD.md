@@ -226,3 +226,24 @@ ins.d: cases=256 passes=256 failures=0 coverage=pass rd=[0:yes,15:yes,28:yes,31:
 ext: cases=256 passes=256 failures=0 coverage=pass rd=[0:yes,15:yes,28:yes,31:yes] rn=[0:yes,15:yes,28:yes,31:yes] rm=[0:yes,15:yes,28:yes,31:yes] lane=[0:yes,7:yes,15:yes] distinct=256 outcomes=false/true pcOffsets=223 pcQuarters=4
 TOTAL forms=192 covered=192 cases=49152 passes=49152 failures=0 invalid=0 missing=0 coverage_failures=0 replay=0
 ```
+
+## Instruction-semantics source pins
+
+[observed] The SHA-256 pins below were computed on 2026-10-26 from
+`git show 29d316ed4b1b7a83fa24a5e411fd8b1b4b5f20d0:<path>` and compared
+byte-for-byte with the current files. They identify the instruction semantics
+at the revision recorded above, including its shared memory vocabulary.
+This adds source identification to the existing hardware evidence; no hardware
+run was repeated. `laser audit` checks these hashes directly, so it also works
+in a source archive or a shallow checkout without the recording commit.
+
+| Repository path | SHA-256 at the recorded revision |
+|---|---|
+| `validator/Validator/Core.lean` | `a26e3d31d5f4b98d7b26690bfe0c9104d928f25adb42d7d8e23143d62fa4f7af` |
+| `validator/Validator/Arm64.lean` | `73a435dd9767c959a2584398007bd6ece063c814f6ae607df74e0e4897fb896f` |
+| `validator/Validator/Arm64/Types.lean` | `45f074ebc773084d4ab3cebd81aa3d4814355fe5e827fff0074c3bac68485d7d` |
+| `validator/Validator/Arm64/Decode.lean` | `89fcdd8902d5dafa50ec3b0103ec600ed233771b62fb57e640661f28b1c76ca5` |
+| `validator/Validator/Arm64/ALU.lean` | `723ce0c180c5e39aad164880e9f7633d02235bd06e285a7ae70419391becb960` |
+| `validator/Validator/Arm64/Memory.lean` | `907417cc5846eeb70419af3ea38d08ee477edbeaed5de9e9d0ae7f89cd61e717` |
+| `validator/Validator/Arm64/Neon.lean` | `6b9eef42846b829f829442ae8aa1d3d9474f413d2544af542a8fddea4daae0bd` |
+| `validator/Validator/Arm64/Exec.lean` | `03d8a4d533df1115aa6e73ea49b24154956c0f5266ca280c617bc66f4727e7a4` |

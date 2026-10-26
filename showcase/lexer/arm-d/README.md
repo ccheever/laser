@@ -149,11 +149,14 @@ exactly the compiler images pinned in `validator-s4v2r/`:
 
 [observed] Both have entry zero, frameBytes=25904, frameAlign=16, the original
 309-byte threshold pool and three padding bytes. Their canonical refinement
-headlines are unconditional (gate round 4): `S4V2R.V2.lexer_shape_recipe_refines`
-and `S4V2R.Lite.lexer_lite_recipe_refines`, each `Refines lexerS3 ….toArtifact`
-with only the standard axioms. `S4V2R/StatementPins.lean` pins both exact types.
-See [S4L-GATE-REPORT.md](../../../validator-s4v2r/S4L-GATE-REPORT.md) and LLP
-0002.003.001 §4.
+headlines are now **unconditional**:
+`S4V2R.V2.lexer_shape_recipe_refines` and
+`S4V2R.Lite.lexer_lite_recipe_refines`. The whole-type pins in
+[`StatementPins.lean`](../../../validator-s4v2r/S4V2R/StatementPins.lean)
+reject added or missing premises. See
+[LLP 0002.003.001 §4](../../../llp/0002.003.001-s4-search-record.research.md#4-s4-result-v2-proved)
+for the completed S4 result and
+[S4L-GATE-REPORT.md](../../../validator-s4v2r/S4L-GATE-REPORT.md) for gate evidence.
 
 ```sh
 ARM_D_IMAGE=s4v2 RUSTFLAGS='-C target-cpu=native' \
@@ -195,9 +198,10 @@ LEAN
 (cd validator-s4v2r && LEAN_NUM_THREADS=1 lake exe s4lite-receipt)
 ```
 
-[observed] Both tuples in `S4V2R/StatementPins.lean` now name the
-unconditional theorems with `shapeConclusion` and `liteConclusion`. Full-closure
-replay remains the orchestrator's check:
+[observed] Both tuples in `S4V2R/StatementPins.lean` now name the unconditional
+headlines. The [audit command and captured V2 output](../AUDIT.md) publish the
+headline, axiom report, admission counts, source hashes and deployment boundary.
+Full-closure replay after integration remains the orchestrator's check:
 `(cd validator-s4v2r && LEAN_NUM_THREADS=1 lake env leanchecker --fresh S4V2R.Axioms)`.
 
 ## Trust argument
@@ -293,6 +297,139 @@ provenance hashes. The OS/dyld loader, mapped memory and the absence of subseque
 mutation remain trusted; a pre-call check cannot prove them. Neither this Rust reader nor
 the harness is kernel verified. A matching file alone does not authenticate the Lean
 literal, the exporter, the theorem or its hypotheses. Hashes identify reports only.
+
+## Linux Arm64
+
+[observed] Linux selects an ELF container for exactly the same image words,
+bitmap, pools, padding and entry offset. S3 remains the default; all five named
+images cross-build with the Linux path. [`elf_writer.rs`](src/elf_writer.rs)
+emits ELF64 little-endian AArch64 `ET_REL`, with one allocated executable
+`.laser_image` section (`SHF_ALLOC|SHF_EXECINSTR`), no relocations, and global
+start/end extent symbols. Local `$x`/`$d` mapping symbols describe code/data
+transitions. The empty, non-allocated `.note.GNU-stack` requests a non-executable
+process stack. The existing Mach-O writer is unchanged.
+
+[observed] Layouts were read from primary sources on 2026-10-26, rather than
+reconstructed from memory:
+
+- System V [gABI ELF Header](https://gabi.xinuos.com/elf/02-eheader.html),
+  [Sections](https://gabi.xinuos.com/elf/03-sheader.html),
+  [Symbol Table](https://gabi.xinuos.com/elf/05-symtab.html),
+  [Relocation](https://gabi.xinuos.com/elf/06-reloc.html),
+  [Program Loading](https://gabi.xinuos.com/elf/07-pheader.html) and
+  [Dynamic Linking](https://gabi.xinuos.com/elf/08-dynamic.html), online 4.3 draft:
+  `Elf64_Ehdr`, `Shdr`, `Sym`, `Rela`, `Phdr`, `Dyn` and their field meanings.
+- Arm [AAELF64](https://github.com/ARM-software/abi-aa/blob/main/aaelf64/aaelf64.rst),
+  §§5.2, 5.6.5, 5.7 and 5.7.15: machine 183, zero processor flags, mapping
+  symbols, relocation encodings and dynamic write footprints.
+- Arm [AAPCS64](https://github.com/ARM-software/abi-aa/blob/main/aapcs64/aapcs64.rst),
+  §§6.1.1–6.1.2 and 6.4.5: register preservation and 16-byte SP alignment.
+
+[observed] [`elf_extractor.rs`](src/elf_extractor.rs) shares no code, constants
+or parsing helpers with either writer. On Linux, `prepare()` reads
+`/proc/self/exe`, checks `ET_EXEC` or static PIE `ET_DYN`, bounded headers,
+sections, symbols, file and virtual ranges, and exact start/end size. The
+entire image section must map into exactly one file-backed, readable,
+executable, non-writable `PT_LOAD`, with the expected file/virtual translation.
+Overlapping load page ranges and writable file aliases fail. Every image byte,
+including pools and padding, must equal the independent literal.
+
+[observed] The reader checks RELA tables both through section headers and
+independently through `PT_DYNAMIC`, including `DT_JMPREL`; hiding a relocation
+section does not hide its dynamic table. Every supported linked relocation's
+whole write must lie in a writable, non-executable load segment. This also
+rejects writes that begin before the image and overlap it. `DT_RELACOUNT` is
+bounded and its prefix must consist of symbol-free `R_AARCH64_RELATIVE` entries.
+Unsupported relocations, REL/RELR, Android packed/authenticated encodings,
+text relocations, unknown dynamic tags, external interpreters/libraries,
+extended table numbering and stripped symbol tables fail closed. The supported
+deployment profile is a static musl executable or static PIE with ordinary
+RELA fixups. Byte-level fixtures exercise both forms on macOS; these cross-builds
+are static `ET_EXEC` without a dynamic segment.
+
+[inferred] The trust argument retains all build-time receipts and literal
+checks. On Linux, the kernel's ELF loader and musl's startup replace dyld as
+trusted loading/startup components. The same adapter then compares the complete
+loaded Rust array and exclusive end symbol before calling `start + entryOffset`.
+The reader enforces `PT_LOAD` file/address congruence modulo both `p_align` and
+64 KiB, and excludes every segment except the image's own `PT_LOAD` from its
+64 KiB-rounded pages, conservatively covering 4 KiB, 16 KiB and 64 KiB kernels.
+The reader does not prove the kernel's actual page permissions, musl's behavior,
+ISA/hardware correspondence, or absence of subsequent text mutation. Linux
+execution and the span/golden checks must be completed in the VM; cross-building
+and parsing the executable on macOS are not execution evidence.
+
+[observed] **Entry-contract finding.** In
+`validator/Validator/Showcase/FragmentV1Machine.lean:109`, `SPConstant` fixes SP
+at every prefix. `ReservedConstant` at `:114` fixes x18, x29 and full v8–v15 at
+every prefix; `ABIFrame` at `:124` restores SP, original LR/x30, x18, x19–x29
+and full v8–v15 on completion. `Refines` at `:671` includes these obligations
+alongside `RefinesAt` (`FragmentV1Relation.lean:321`), safety and termination.
+`MachineEntry` (`FragmentV1Relation.lean:287`) supplies x0–x6. The image and
+return PC are 4-aligned, private frames 16-aligned (`ArtifactEntryFor`,
+`FragmentV1Machine.lean:211`); the theorem does **not** assume or establish an
+initially 16-aligned host SP. It preserves whatever SP the caller supplies.
+
+[observed] [`scan_registers.py`](scan_registers.py) independently decodes each
+literal's fetchable words, excluding pools/padding by the literal bitmap. Its
+closed scalar opcode list fails on unknown instructions and reports read/write
+counts, implicit BL/LR use, every x18 access and forbidden register uses. All
+57,008 code words decode: S3 17,707; homes 11,464; recipe 9,946; V2 8,246;
+lite 9,645. There are zero x18 or x29 accesses, SP accesses, x6 writes, SIMD
+instructions or system instructions. x19–x28 are used temporarily; their
+restoration comes from the theorem, rather than the static scan. The scan is a
+stricter sufficient operand check, not a proof of arbitrary A64 ABI preservation.
+
+[inferred] These guarantees cover the base AAPCS64 preservation rules, with
+stronger x18 and vector preservation. Linux's caller supplies the aligned SP;
+the image never changes or accesses it. Apple/Linux differences in variadic or
+stack argument packing and signed `char` do not arise: seven fixed, pointer/size
+arguments occupy x0–x6 and source bytes are unsigned. The assembly bridge retains
+the explicit x0/x1/x2 result convention. This is **not** an ordinary C function
+returning a three-word `LexOut` aggregate (which would use AAPCS64's indirect
+result convention). There are no floating-point/control-state instructions or
+stack frame/unwind records in the image. Hardware/OS execution assumptions and
+this caller bridge remain outside the Lean theorem; no Lean proof was changed.
+
+[observed] Cross-build on this Apple Arm64 host (installed Rust musl target;
+no C cross toolchain or external crates required):
+
+```sh
+mkdir -p showcase/lexer/arm-d/raw/linux
+for image in s3 s4v2 s4homes s4recipe s4lite; do
+  ARM_D_IMAGE="$image" RUSTFLAGS='-C target-cpu=native -C linker=rust-lld' \
+    CARGO_TARGET_DIR="showcase/lexer/arm-d/target/linux-$image" \
+    cargo build --release --target aarch64-unknown-linux-musl \
+      --manifest-path showcase/lexer/arm-d/Cargo.toml --bin arm-d
+  cp "showcase/lexer/arm-d/target/linux-$image/aarch64-unknown-linux-musl/release/arm-d" \
+    "showcase/lexer/arm-d/raw/linux/arm-d-$image"
+done
+RUSTFLAGS='-C target-cpu=native -C linker=rust-lld' \
+  CARGO_TARGET_DIR=showcase/lexer/arm-d/target/linux-arm-b \
+  cargo build --release --target aarch64-unknown-linux-musl \
+    --manifest-path showcase/lexer/arm-b/Cargo.toml --bin lexer_arm_b
+cp showcase/lexer/arm-d/target/linux-arm-b/aarch64-unknown-linux-musl/release/lexer_arm_b \
+  showcase/lexer/arm-d/raw/linux/arm-b
+shasum -a 256 showcase/lexer/arm-d/raw/linux/arm-b showcase/lexer/arm-d/raw/linux/arm-d-*
+python3 -I showcase/lexer/arm-d/scan_registers.py --self-test
+python3 -I showcase/lexer/arm-d/scan_registers.py
+```
+
+[inferred] Arm (c) is skipped: its C emitter requires a C cross toolchain.
+`target-cpu=native` deliberately targets the same Apple hardware running the
+Linux VM; these executables are not a portable baseline for other Arm64 CPUs.
+
+[observed] Copy [`linux-check.sh`](linux-check.sh) with the six executables
+to a bundle directory. Add `dev/` containing the existing dev inputs and
+`goldens/` copied from `ladder/02-lexer/fixtures/` (including `public/` and
+`withheld/`). In the VM run `sh linux-check.sh /path/to/bundle`. The script
+requires S3, V2 and arm (b), checks any supplied optional images, runs each
+arm (d) binary's startup self-check and 32 projected goldens, rejects stand-ins,
+checks arm (b)'s `--project` against every golden, then compares every binary's
+`--spans` output against arm (b) with `cmp` on every dev and golden input.
+This is the same byte-equality convention as `bench/same-spans.mjs`, using only
+the shell and standard Unix tools; Node is unnecessary. All detected execution
+and equality failures are reported before a nonzero exit.
 
 ## Commands (from the repository root, on this machine)
 
