@@ -22,7 +22,7 @@ syntax (name := configuredCompilation) "configured_compiles% " ident (ppSpace id
   let .defnInfo info ← getConstInfo actualName | throwError "expected an image definition"
   let compiledProof ← match stx[2].getOptional? with
     | none => pure (Lean.mkConst ``candidate_compiles)
-    | some proof => elabTerm proof[0] none
+    | some proof => elabTerm proof none
   let compiledType ← inferType compiledProof
   let .app (.app (.app (.const ``Eq _) _) computation) _ := compiledType
     | throwError "expected the staged compilation equality"
