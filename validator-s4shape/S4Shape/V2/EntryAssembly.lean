@@ -12,7 +12,7 @@ theorem lexer_shape_refines_of_entry_rows
     (compiled : compiler.compile shapeProgram = .ok shapeImage)
     (certificate : Certificate.LoweringCertificate shapeProgram shapeAllocation shapeImage)
     (semantic : SemanticRows) : Refines lexerS3 shapeImage.toArtifact :=
-  lexer_shape_refines_of_rows ⟨compiled,certificate,entry_transport_of_compile compiled⟩ semantic
+  lexer_shape_refines_of_rows ⟨compiled,certificate⟩ semantic
 
 open Lean Elab Command in
 run_cmd do

@@ -8,6 +8,7 @@ import S4Shape.V2.Image
 import S4Shape.V2.Composition
 import S4Shape.V2.FunctionSplit
 import S4Shape.V2.RootSplit
+import S4Shape.V2.Entry
 import S4Shape.Effects
 import S4Shape.Assembly
 
@@ -30,7 +31,6 @@ structure SemanticRows : Prop where
 structure StaticRows : Prop where
   compiles : compiler.compile shapeProgram = .ok shapeImage
   certificate : Certificate.LoweringCertificate shapeProgram shapeAllocation shapeImage
-  entry : EntryTransport
 
 theorem scan_refines_of_rows (rows : SemanticRows) : ScanRefines :=
   function_assembly _ _ _ scanWritesFor scanMutable
@@ -47,7 +47,8 @@ are visible parameters, rather than axioms or admissions in its dependency cone.
 theorem lexer_shape_refines_of_rows (static : StaticRows) (semantic : SemanticRows) :
     Refines lexerS3 shapeImage.toArtifact := by
   have compiled := compiles_with_of_compile static.compiles
-  obtain ⟨complete,observations⟩ := substitution_and_composition static.entry (root_refines_of_rows semantic)
+  obtain ⟨complete,observations⟩ := substitution_and_composition (entry_transport_of_compile static.compiles)
+    (root_refines_of_rows semantic)
   exact canonical_transport shapeImage.toArtifact
     (lowering_assembly shapeProgram shapeAllocation shapeImage (program_contract_of_compile static.compiles) compiled
       static.certificate complete (shape_ingress static.compiles static.certificate) variant_coverage) observations

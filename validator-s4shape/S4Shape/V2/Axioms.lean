@@ -1,4 +1,5 @@
 import S4Shape.V2.Attempt
+import S4Shape.V2.EntryAssembly
 import S4Shape.V2.Frame
 import S4Shape.V2.Placement
 import Validator.S3
@@ -40,6 +41,8 @@ run_cmd do
     ``S4Shape.V2.shape_encoded,``S4Shape.V2.image_decode_prefix,
     ``S4Shape.V2.shape_placement,``S4Shape.V2.image_frame_bytes,
     ``S4Shape.V2.image_frame_align,``S4Shape.V2.lexer_shape_refines_of_rows,
+    ``S4Shape.V2.entry_transport,``S4Shape.V2.entry_transport_of_compile,
+    ``S4Shape.V2.lexer_shape_refines_of_entry_rows,
     ``Validator.S3.lexer_encoded_refines,``Validator.S3.lexer_arm64_run,``Validator.S3.lexer_abi]
   for name in closed do
     let axioms ← collectAxioms name

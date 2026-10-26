@@ -31,7 +31,11 @@ def AtRootEntries (Q : ∀ (af av : EntryInput) (c d : Config),
     FragmentV1Machine.SameCaller lexerS3 af av c.state.mem d.state.mem →
     InputContract shapeProgram av d.state.mem → PoolsReady av d → Q af av c d entries
 
-def RootCompletes : Prop := AtRootEntries fun af av c d _ => Nonempty (RootRuns af av c d)
+/-- Progress is owed only from the actual root body: `EntryPair` and
+`PoolsReady` do not constrain the pending task list (see
+`RootProgress.entry_transport_not_legacy_root_completes`). -/
+def RootCompletes : Prop := AtRootEntries fun af av c d _ =>
+  d.todo = [.stmt shapeRoot.body] → Nonempty (RootRuns af av c d)
 
 def RootValuesAgree : Prop := AtRootEntries fun af av c d entries => ∀ runs : RootRuns af av c d,
   runs.frozenValues = runs.variantValues ∧
@@ -49,8 +53,8 @@ def RootMemoryAgrees : Prop := AtRootEntries fun af av c d _ => ∀ runs : RootR
 
 theorem root_function_assembly (complete : RootCompletes) (values : RootValuesAgree)
     (memory : RootMemoryAgrees) : RootRefines := by
-  intro af av c d pre entries same contract pools
-  obtain ⟨runs⟩ := complete af av c d pre entries same contract pools
+  intro af av c d pre entries same contract pools started
+  obtain ⟨runs⟩ := complete af av c d pre entries same contract pools started
   obtain ⟨sameValues, formals, cells⟩ := values af av c d pre entries same contract pools runs
   obtain ⟨sameObservation, bytes, effectF, effectV⟩ := memory af av c d pre entries same contract pools runs
   refine ⟨runs.frozenValues,runs.frozenResult,runs.variantResult,runs.frozenFuel,runs.variantFuel,

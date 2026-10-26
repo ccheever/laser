@@ -94,8 +94,8 @@ theorem entry_transport (validated : shapeProgram.validate = .ok ()) : EntryTran
   exact ⟨c,d,⟨rfl,m,frozenContract,startF⟩,startF,startV,preparedF.memory,preparedV.memory,
     prepared_pair preparedF preparedV,prepared_pools preparedV frozenContract⟩
 
-/-- This discharges StaticRows.entry using StaticRows.compiles, removing an
-independent entry hypothesis from the canonical assembly. -/
+/-- Paired entry follows from StaticRows.compiles, so the canonical assembly
+carries no independent entry hypothesis. -/
 theorem entry_transport_of_compile
     (compiled : compiler.compile shapeProgram = .ok shapeImage) : EntryTransport :=
   entry_transport (program_contract_of_compile compiled).1

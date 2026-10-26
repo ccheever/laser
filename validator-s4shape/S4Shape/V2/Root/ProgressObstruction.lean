@@ -3,7 +3,7 @@ import S4Shape.V2.Composition
 import S4Shape.V2.Compatibility
 
 /-!
-[observed] RootCompletes currently places no restriction on the variant task
+[observed] The pre-repair RootCompletes placed no restriction on the variant task
 list. Frame/cell/memory entry facts survive replacing it with a failing guard.
 -- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — check the exact proposed row before attempting its proof.
 -/
@@ -11,6 +11,10 @@ namespace S4Shape.V2
 open Validator Showcase.FragmentV1 Showcase.FragmentV1.Lexer Hoare
 
 namespace RootProgress
+
+/-- The pre-repair root progress row, kept to record why `RootCompletes`
+now requires the variant to start at the root body. -/
+def LegacyRootCompletes : Prop := AtRootEntries fun af av c d _ => Nonempty (RootRuns af av c d)
 
 /-- Changing pending tasks changes none of the local entry relation's facts. -/
 def entryPair_todo (entries : EntryPair fn vn visible c d) (todo : List Task) :
@@ -54,7 +58,7 @@ theorem failing_run_not_returned (p : Program) (d : Config) (fuel : Nat)
 /-- Every admissible pair contradicts the current root progress interface.
 The frozen function, actual V2 body and callee refinements are immaterial:
 the quantified variant config can run a different task. -/
-theorem root_completes_excludes_entry (complete : RootCompletes)
+theorem legacy_root_completes_excludes_entry (complete : LegacyRootCompletes)
     (af av : EntryInput) (c d : Config) (pre : RootPre af c)
     (entries : EntryPair LaserFragment.fn_935 shapeRoot (Public af) c d)
     (same : FragmentV1Machine.SameCaller lexerS3 af av c.state.mem d.state.mem)
@@ -68,13 +72,13 @@ theorem root_completes_excludes_entry (complete : RootCompletes)
 /-- The planned entry row and root progress cannot both be discharged. Existing
 canonical coverage supplies a contractual empty-input entry, without execution
 premises or a new nonvacuity hypothesis. -/
-theorem entry_transport_not_root_completes (entries : EntryTransport) :
-    ¬ RootCompletes := by
+theorem entry_transport_not_legacy_root_completes (entries : EntryTransport) :
+    ¬ LegacyRootCompletes := by
   intro complete
   obtain ⟨a,m,_initial,_length,_source,contract,_machine,_artifact⟩ :=
     variant_coverage.2 0 (Nat.zero_le _) [] rfl (by decide)
   obtain ⟨c,d,pre,_startF,_startV,memF,memV,⟨pair⟩,pools⟩ := entries a m contract
-  apply root_completes_excludes_entry complete a a c d pre pair
+  apply legacy_root_completes_excludes_entry complete a a c d pre pair
   · exact ⟨rfl,rfl,rfl,rfl,rfl,rfl,by intros; rw [memF,memV]⟩
   · rw [memV]
     exact contract
@@ -82,8 +86,8 @@ theorem entry_transport_not_root_completes (entries : EntryTransport) :
 
 #print axioms entryPair_todo
 #print axioms failing_run_not_returned
-#print axioms root_completes_excludes_entry
-#print axioms entry_transport_not_root_completes
+#print axioms legacy_root_completes_excludes_entry
+#print axioms entry_transport_not_legacy_root_completes
 
 end RootProgress
 end S4Shape.V2

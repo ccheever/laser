@@ -1,6 +1,7 @@
 import S4Shape.V2.Local
 import S4Shape.V2.Boundary
 import S4Shape.Assembly
+import S4Shape.V2.Root.ProgressEntry
 
 -- @ref LLP 0002.003#115-for-ccheever — instantiate concrete composition on exactly the same frozen entry.
 namespace S4Shape.V2
@@ -27,7 +28,7 @@ private theorem paired_completion (entries : EntryTransport) (root : RootRefines
     ⟨rfl,rfl,rfl,rfl,rfl,rfl,by intros; rw [memF,memV]⟩
   have contractV : InputContract shapeProgram a d.state.mem := by rw [memV]; exact hc
   obtain ⟨vs,rf,rv,nf,nv,o,runF,runV,_returnF,_returnV,observedF,observedV,safeF,safeV,immutableF,immutableV,_exits⟩ :=
-    root a a c d pre pair same contractV pools
+    root a a c d pre pair same contractV pools (RootProgress.started_of_entry a m d startV).1
   exact ⟨c,d,nf,nv,rf,rv,o,startF,startV,runF,runV,observedF,observedV,
     safeF,safeV,immutableF,immutableV⟩
 

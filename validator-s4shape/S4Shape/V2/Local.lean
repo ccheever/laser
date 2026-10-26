@@ -50,6 +50,7 @@ def RootRefines : Prop :=
     ∀ entries : EntryPair LaserFragment.fn_935 shapeRoot (Public af) c d,
     FragmentV1Machine.SameCaller lexerS3 af av c.state.mem d.state.mem →
     InputContract shapeProgram av d.state.mem → PoolsReady av d →
+    d.todo = [.stmt shapeRoot.body] →
     ∃ vs t u nf nv observation,
       run lexerS3 nf c = t ∧ run shapeProgram nv d = u ∧
       t.outcome = .returned vs ∧ u.outcome = .returned vs ∧
