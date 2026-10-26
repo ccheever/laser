@@ -41,9 +41,16 @@ pub fn exports() -> Result<(Manifest, Vec<u8>), String> {
 /// Rechecks file and actual linked mapping before each harness/test session.
 pub fn prepare() -> Result<String, String> {
     let (manifest, literal) = exports()?;
+    #[cfg(target_os = "macos")]
     let path = std::env::current_exe().map_err(|e| e.to_string())?;
+    // @ref LLP 0002.003#37-linux-on-arm64 — procfs pins the executable inode even after rename/unlink
+    #[cfg(target_os = "linux")]
+    let path = std::path::PathBuf::from("/proc/self/exe");
     let file = std::fs::read(&path).map_err(|e| e.to_string())?;
+    #[cfg(target_os = "macos")]
     let extracted = extractor::extract(&file, &manifest, &literal)?;
+    #[cfg(target_os = "linux")]
+    let extracted = crate::elf_extractor::extract_executable(&file, &manifest, &literal)?;
     if extracted.entry_address - extracted.virtual_address != manifest.entry_offset {
         return Err("file entry offset mismatch".into());
     }

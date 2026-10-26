@@ -2,6 +2,8 @@
 #![allow(dead_code)]
 #[path = "src/digest.rs"]
 mod digest;
+#[path = "src/elf_writer.rs"]
+mod elf_writer;
 #[path = "src/json.rs"]
 mod json;
 #[path = "src/manifest.rs"]
@@ -11,10 +13,10 @@ mod writer;
 use std::{env, fs, path::PathBuf, process::Command};
 
 fn main() {
-    assert_eq!(
-        env::var("CARGO_CFG_TARGET_OS").unwrap(),
-        "macos",
-        "arm-d requires macOS"
+    let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap();
+    assert!(
+        matches!(target_os.as_str(), "macos" | "linux"),
+        "arm-d requires macOS or Linux"
     );
     assert_eq!(
         env::var("CARGO_CFG_TARGET_ARCH").unwrap(),
@@ -144,11 +146,13 @@ fn main() {
         println!("cargo:warning=arm-d uses STANDIN ONLY, NOT THE LEXER (no theorem)");
     }
     let object = out.join("lexer-image.o");
-    fs::write(
-        &object,
-        writer::object(&manifest).expect("serialize Mach-O"),
-    )
-    .expect("write object");
+    // @ref LLP 0002.003#37-linux-on-arm64 — only the container changes; every image byte stays literal
+    let packaged = if target_os == "linux" {
+        elf_writer::object(&manifest).expect("serialize ELF")
+    } else {
+        writer::object(&manifest).expect("serialize Mach-O")
+    };
+    fs::write(&object, packaged).expect("write object");
     fs::write(
         out.join("image.rs"),
         format!(
@@ -181,6 +185,7 @@ extern "C" {{
         here.join("../../../showcase/lexer/fragment/ir"),
         here.join("image"),
         here.join("src/writer.rs"),
+        here.join("src/elf_writer.rs"),
         here.join("src/manifest.rs"),
         here.join("src/json.rs"),
         here.join("src/digest.rs"),
