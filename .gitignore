@@ -3,3 +3,4 @@ target/
 .kiln/
 .DS_Store
 /raw/
+/showcase/lexer/arm-d/raw/
