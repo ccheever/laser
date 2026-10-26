@@ -9,6 +9,8 @@ permitted axioms are the standard three; the expected admission set is empty.
 -- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — audit the exact S4 headline and literal closure.
 -/
 #print axioms S4V2R.V2.lexer_shape_recipe_refines_of_rows
+#print axioms S4V2R.V2.lexer_shape_recipe_refines
+#print axioms S4Shape.V2.lexer_shape_refines
 #print axioms S4V2R.V2.shapeRecipeImage_words_literal
 #print axioms S4V2R.Lite.lexer_lite_recipe_refines_of_rows
 #print axioms S4V2R.Lite.lexer_lite_recipe_refines
@@ -186,6 +188,7 @@ run_cmd kernelSourceRegressions
 
 run_cmd do
   let headlines := headlinePins.map Prod.fst ++ #[``recipe_lowering,
+    ``S4Shape.V2.lexer_shape_refines,
     ``V2.lexer_recipe_refines, ``V2.recipe_compiles, ``V2.shapeRecipeImage_eq,
     ``Lite.Stage.validated, ``Lite.Stage.allocation_checked, ``Lite.Stage.preparations,
     ``Lite.entry_transport, ``Lite.substitution_and_composition, ``Lite.program_contract,
@@ -216,7 +219,7 @@ run_cmd do
   logInfo m!"Exact admission audit: {actualOpen.size} declarations match expectedOpen"
   rejectOverrides closure
   let modules := #[`S4V2R.Axioms, `S4V2R.StatementPins, `S4V2R.LiteralPins,
-    `S4V2R.V2.Assembly, `S4V2R.V2.DeployedImage, `S4V2R.V2.Literal,
+    `S4V2R.V2.Headline, `S4V2R.V2.Assembly, `S4V2R.V2.DeployedImage, `S4V2R.V2.Literal,
     `S4V2R.V2.MetadataLiteral, `S4V2R.Lite.Assembly, `S4V2R.Lite.DeployedImage,
     `S4V2R.Lite.Literal, `S4V2R.Lite.MetadataLiteral]
   let env ← getEnv

@@ -32,7 +32,7 @@ theorem push_replay (emits : PushEmit.Calls) (calls : Scan.Calls) (emit : EmitRe
     have baseBound := ctx1.current.2.2.2.1.2.2.2.2.1
     exact ⟨by omega,ledger.1.2.2.2.2⟩
   obtain ⟨m,n,emittedF,emittedV,pair3,ctx3,stack3,codes3F,codes3V,tailF3,tailV3⟩ :=
-    PushEmit.replay emits emit a r v l s (l.header.count+1) depth ctx2 stack2 credit pair2 arguments codesF tailF2 tailV2
+    PushEmit.replay emits a r v l s (l.header.count+1) depth ctx2 stack2 credit pair2 arguments codesF codesV tailF2 tailV2
   have balance : Balances (PushEmit.emitted s) l.header.count (l.header.count+1) l.pos :=
     balances_push a s l.header.count l.pos ledger originalStack.1 (push_leading originalStack larger) flat
   obtain ⟨t,u,⟨last⟩,after⟩ := clean_finish_pair calls scan a m n l (PushEmit.emitted s) depth (l.header.count+1)

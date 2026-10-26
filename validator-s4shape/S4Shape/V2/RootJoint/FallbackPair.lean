@@ -49,7 +49,7 @@ theorem fallback_pair (calls : EmitCalls) (emit : EmitRefines) (a : EntryInput) 
   have keptV := l1.trans (l2.trans l3)
   have cm3 := current_after_scalar current pureF (immutable_trans h1.immutable (immutable_trans h2.immutable h3.immutable)) (Keeps.state keptF)
   have sm3 := stack_after_pure pureF stack
-  obtain ⟨t,u,h4,g4,ef,ev,ct,st,paired,k4,l4⟩ := emit_call calls emit a
+  obtain ⟨t,u,h4,g4,ef,ev,ct,st,paired,k4,l4⟩ := emit_call calls a
     {m with todo := c.todo} {n with todo := d.todo} s count paid (current_todo cm3 _) sm3 credit
     (AttributeStep.pair_todo pair3 _ _) args
   have checkedF : Checked lexerS3 a fallbackNewline c .normal [] t := by

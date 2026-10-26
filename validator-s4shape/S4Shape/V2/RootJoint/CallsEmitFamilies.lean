@@ -8,9 +8,7 @@ set_option maxRecDepth 32768
 set_option maxHeartbeats 4000000
 set_option backward.isDefEq.respectTransparency false
 
-def Resumed (a : EntryInput) (c d : Config) (post : Config → Config → Prop)
-    (restF restV : List Task) : Prop := ∃ t u,
-  Path a c t ∧ VariantPath a shapeRoot (rootWrites a) [] d u ∧ post t u ∧ t.todo = restF ∧ u.todo = restV
+abbrev Resumed := DirectCalls.Resumed
 
 theorem state_inputs (current : Current a c s count) (pair : Stages.StatePair a stage c d)
     (core : ∀ name ∈ Stages.coreNames, name ∈ Stages.readNames stage) : Inputs d (s.values "s@5117") := by

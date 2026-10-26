@@ -62,7 +62,7 @@ theorem body_replay (calls : Calls) (emit : EmitRefines) (a : EntryInput) (c d :
     simp [dedentArgsEnv,Symbolic.read,Option.toExcept]
   have oneCredit : Credit a s.ntok 1 := ⟨by have := credit.1; omega,credit.2⟩
   obtain ⟨r,v,callF,callV,pair2,ctx2,stack2,readsF,readsV,rTodo,vTodo⟩ :=
-    call_replay calls emit a p q l s count depth (.stmt dedentIncrement :: restF) (.stmt incrementV :: restV)
+    call_replay calls a p q l s count depth (.stmt dedentIncrement :: restF) (.stmt incrementV :: restV)
       ctx1 stack1 pair1 oneCredit arguments pTodo qTodo
   have held2 : Inputs r (indentHeld (l.pos-s.base)) := by
     intro nv member

@@ -2,7 +2,7 @@ import S4Shape.V2.RootJoint.CallsObstruction
 import S4Shape.V2.RootJoint.CallsProjection
 
 -- @ref LLP 0002.003#118-s4-the-route — exercise the existing local trim interface on an admitted source state and an eighty-cell paired target.
-namespace S4Shape.V2.RootJoint
+namespace S4Shape.V2.RootJoint.Legacy
 open Validator Showcase.FragmentV1 Showcase.FragmentV1.Lexer Hoare Hoare.CoreRules
 open RootMemory
 set_option maxRecDepth 32768
@@ -92,4 +92,4 @@ theorem no_subrows_of_input (input : InputContract lexerS3 a memory) : ¬ Subrow
 
 #print axioms no_trimCalls_of_input
 #print axioms no_subrows_of_input
-end S4Shape.V2.RootJoint
+end S4Shape.V2.RootJoint.Legacy

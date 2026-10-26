@@ -1,4 +1,4 @@
-import S4Shape.V2.RootJoint.Canonical
+import S4Shape.V2.RootJoint.Legacy
 import S4Shape.V2.RootMemory.CallCellMap
 import S4Shape.V2.Prep.RootClosed
 
