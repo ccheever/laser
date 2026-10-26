@@ -1,6 +1,7 @@
 import S4Homes.Recipe.Assembly
 import S4Homes.Recipe.Image
-import S4Homes.Recipe.R1.Actual
+import S4Homes.R1.Actual
+import S4Homes.Recipe.R1.Compilation
 import S4Homes.Recipe.Unsupported
 
 /-!
@@ -16,7 +17,7 @@ set_option Elab.async false
 
 theorem lexer_compiles :
     (compiler atomicWide).compile_with lexerS3 lexerAllocation = .ok lexerImage := by
-  exact recipe_compiles% lexerImage
+  exact configured_compiles% lexerImage Recipe.R1.candidate_compiles
 
 theorem lexer_encoded_refines_of_rows (rows : Rows atomicWide lexerS3 lexerAllocation lexerImage) :
     Refines lexerS3 lexerImage.toArtifact :=
