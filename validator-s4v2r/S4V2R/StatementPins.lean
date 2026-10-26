@@ -1,5 +1,6 @@
 import S4V2R.V2.Assembly
 import S4V2R.Lite.Assembly
+import S4V2R.Lite.Headline
 import Lean
 
 -- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — pin the complete conditional assembly types without unfolding canonical constants.
@@ -29,7 +30,7 @@ private def liteConditional : Expr :=
 when its parameter-free theorem exists. Both name and entire type change here. -/
 def headlinePins : Array (Name × Expr) := #[
   (``V2.lexer_shape_recipe_refines_of_rows, shapeConditional),
-  (``Lite.lexer_lite_recipe_refines_of_rows, liteConditional)]
+  (``Lite.lexer_lite_recipe_refines, liteConclusion)]
 
 private def checkHeadlineType (actual expected : Expr) : CommandElabM Unit := do
   unless actual == expected do
@@ -50,10 +51,16 @@ def statementPinRegressions : CommandElabM Unit := do
       if changed != expected then
         let rejected ← try checkHeadlineType changed expected; pure false catch _ => pure true
         unless rejected do throwError "headline regression accepted a changed canonical constant"
-    -- Dropping a semantic binder must fail even though the conclusion is fixed.
-    let .forallE _ _ body _ := expected | throwError "expected conditional headline"
-    let rejected ← try checkHeadlineType body expected; pure false catch _ => pure true
-    unless rejected do throwError "headline regression accepted a missing semantic premise"
-  logInfo "Audit regressions: headline program/image substitutions and missing premises rejected"
+    match expected with
+    | .forallE _ _ body _ =>
+      -- Dropping a semantic binder must fail even though the conclusion is fixed.
+      let rejected ← try checkHeadlineType body expected; pure false catch _ => pure true
+      unless rejected do throwError "headline regression accepted a missing semantic premise"
+    | _ =>
+      -- An unconditional headline must reject any reintroduced premise.
+      let weakened := mkForall `premise .default (mkConst ``True) expected
+      let rejected ← try checkHeadlineType weakened expected; pure false catch _ => pure true
+      unless rejected do throwError "headline regression accepted an added premise"
+  logInfo "Audit regressions: headline program/image substitutions and missing or added premises rejected"
 
 end S4V2R.Audit

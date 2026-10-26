@@ -11,6 +11,7 @@ permitted axioms are the standard three; the expected admission set is empty.
 #print axioms S4V2R.V2.lexer_shape_recipe_refines_of_rows
 #print axioms S4V2R.V2.shapeRecipeImage_words_literal
 #print axioms S4V2R.Lite.lexer_lite_recipe_refines_of_rows
+#print axioms S4V2R.Lite.lexer_lite_recipe_refines
 #print axioms S4V2R.Lite.liteRecipeImage_words_literal
 
 namespace S4V2R.Audit
