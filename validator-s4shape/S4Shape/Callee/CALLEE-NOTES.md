@@ -276,3 +276,234 @@ No staging or commit was performed.
 [observed] End (`date -u`): `2026-10-26T04:03:53Z`. The final targeted audit was rebuilt
 after the last comment-only source clarification: pass, 3,989 jobs. All 30
 new files pass the independent whitespace/newline/source-cap inventory.
+
+## Round 2
+
+[observed] Start: `2026-10-26 04:09:44 UTC` (`date -u`), at `df8196a7`.
+Proof work stopped at `2026-10-26 04:59:40 UTC`. The two-hour cutoff from
+the lane rules is earlier than the opening brief's 2h15m cutoff; neither
+was reached. This round uses one agent and only foreground Lean execution.
+
+[inferred] **Partial delivery under the brief's fallback. InternalReplay is
+not closed outright.** Atomic memory and structured-control replay are proved,
+including target execution, safety, immutable memory and cumulative Effects.
+The remaining obligation is source coverage/provenance and confinement. The
+eight instances are assemblies over that named source-only obligation, not
+parameter-free InternalReplay results. No CallSites obligation was proved.
+
+### Closed work
+
+[observed] `MemoryAddress.lean` proves scalar and lane address transport from
+actual Sync-related states, including initialized-range tests. `FrameRead.lean`
+preserves declaration types and rank signs while cell identities differ.
+`MemorySafety.lean`, `MemorySteps.lean` and `MemoryAtoms.lean` prove actual scalar
+and lane loads/stores, equal loaded payloads, typed local updates, public bytes,
+logged access permission, immutable-region preservation and cumulative Effect.
+`MemoryChecks.lean` replays explicit access propositions and their initialization
+tests; these propositions do not themselves log accesses.
+
+[observed] `ControlEval.lean`, `ControlSteps.lean`, `ControlSupport.lean` and
+`ControlNext.lean` cover skip, sequencing, guards/facts/invariants, if preparation
+and branches, every loop task, invariant/rank/decrease checks, and nearest active
+break/continue markers. `sync_control_of_next` extracts its certificate from the
+actual frozen next transition. It retains explicit source conditions that exits
+find a marker inside the active prefix and that the resulting todo does not
+consume the entry continuation. Return-buffer support of the resulting active
+prefix is proved, rather than an additional replay assumption.
+
+[observed] `FrozenPrefixes.lean` derives source transition safety, actual event
+permission and every stored byte's write bound from a prefix strictly inside an
+existing FrozenRun. `MemoryFromFrozen.lean` uses S3's source inversions to replay
+actual scalar load/store transitions without separate assumed addresses, typed
+payloads or access permissions. These wrappers still require the prefix bound
+and the source head's syntax/support facts.
+
+[observed] `ScopeReturn.lean` proves that executing a pending return strictly
+lowers caller depth. A pending return without callers halts, so frozen next-step
+prefixes cannot pass it. Consequently `root_localPrefixBound` is closed for the
+original RootPre, conditional only on the FrozenRun quantified by that bound
+predicate. This does not construct a scope-local root FrozenRun from the terminal
+root summary and does not discharge RootBodyRows for the existing terminal R.
+
+[observed] `SupportInstances.lean` evaluates three kinds of certificates for all
+eight bodies: the original BodySupported; ordinary expression/descriptor and
+protected-formal syntax support; and local-return syntax. The bodies are
+`fn_951` punct, `fn_938` number, `fn_947` template, `fn_950` trimmed, `fn_948`
+declaration, `fn_949` vendor, `fn_934` scan and `fn_935` root. **No statement form
+is missing.** Number and template return computed expressions, so the earlier
+direct-return shortcut fails for them; their return buffer dependencies are
+instead simplified using the proved expression-dependency equations. The large
+scan/root syntax certificates unfold their existing `stmt_934_0`/`stmt_935_0`
+subterms separately. No execution evaluator or whole function is normalized.
+
+[observed] The used descriptor names are: none for punct; only `b` for number,
+trimmed, declaration and vendor; `b`/`toks` for template and scan; and the five
+caller buffers for root. `RegionInstances.lean` and `DescriptorInstances.lean`
+close UsedRegions and UsedDescriptors for every one, from its existing entry
+predicate. No equality of unrelated pool placements is required. The optional
+more general pool-region transport theorem is in `PublicRegions.lean`.
+
+### Exact assembly and remaining source rows
+
+[observed] `OrdinaryStep` in `Ordinary.lean` is a source-only certificate. Its
+constructors cover every ordinary statement form and assume no target step,
+target safety or target execution. `OrdinaryStep.actual`, `.supported` and
+`.replay` are proved. The exported assembly is:
+
+```lean
+internal_replay_of_source
+  (interface : SameInterface q)
+  (regions : UsedRegions i)
+  (source : OrdinarySource fn i.af i.frozen (writes i.af i.frozen) mutable) :
+  InternalReplay lexerS3 q i.av (Sync writes mutable i) (LocalStop i)
+```
+
+[observed] `OrdinarySource` quantifies the actual frozen prefix and suffix ending
+at the original LocalStop. For each related non-call next step it must produce
+an OrdinaryStep certificate for the current active prefix and show the resulting
+prefix remains nonempty. `OrdinarySources` in `OrdinaryRows.lean` quantifies this
+over the original Invocation. It is the remaining direct residual for each body.
+It includes source syntax provenance, locally confined exits, the source facts
+needed by explicit access propositions, and store footprints. The new primitive
+lemmas close the semantic replay after these facts are obtained.
+
+[observed] `BoundedSource.lean` splits this further into two precise hypotheses:
+
+1. `BoundedOrdinarySource fn i.af i.frozen (writes i.af i.frozen) mutable`:
+   the same source certificate/nonempty conclusion, restricted to prefixes with
+   `count < run.count` of a supplied FrozenRun. No target state occurs.
+2. `LocalPrefixBound writes mutable i` (`ScopeReturn.lean`): for a reachable
+   source c in the original frame/callers, a non-call `c → t` and an actual
+   suffix `t → final` ending at LocalStop imply `count < run.count` for the
+   supplied FrozenRun. This is closed for root; it remains open for live-caller
+   helper invocations. FrozenReturns is an explicit input to this alternate
+   assembly, and remains available from round 1 for the five helpers, vendor
+   and scan. The terminal root summary has not been converted here to that
+   scope-local interface.
+
+[observed] `internal_replay_of_bound_coverage` combines exactly those hypotheses,
+FrozenReturns, SameInterface and UsedRegions. `unchanged_refines_of_ordinary`
+then combines ordinary replay with the **unchanged existing CallSites** family.
+There is no call preparation, callee admission or resumed call-site proof in
+this round.
+
+[observed] `InternalInstances.lean` exports `<name>_ordinary_rows` and
+`<name>_internal` for all eight names above. Each body-row proof is one
+application of `body_rows_of_ordinary`, its evaluated BodySupported and its
+closed region instance, leaving only `OrdinarySources` explicit. For example,
+the orchestrator can fill the current Lite.ScanRows fields with
+`Round2.vendor_internal sourceVendor` and `Round2.scan_internal sourceScan`
+**once the corresponding source facts are proved**. No existing semantic
+residual field can be removed from the assembly on this delivery alone. The
+root result is a scope-local BodyRows instance; it is not a replacement for
+the terminal RootBodyRows/internal field with boundary Halted.
+
+[inferred] Revised estimates for closing the common source layer: 90–150 minutes
+for bounded syntax/provenance and access-proposition coverage; 45–90 minutes
+for live-caller confinement/no stale-frame re-entry and the prefix bound.
+The eight evaluations and target replay should then be reused directly, not
+reproved per helper. These estimates exclude the separate CallSites lane.
+
+### Interface requests and decisions
+
+[observed] The original BodySupported only constrains buffers in returns
+(`Support.lean`). It cannot alone imply the proposed generic theorem.
+`Obstructions.lean` proves `skip_internal_obstruction`: for an invocation whose
+body is skip and whose entry continuation is a pending return, BodySupported
+holds and the actual zero-length suffix satisfies LocalStop, but InternalReplay
+is impossible because Sync cannot consume its nonempty active prefix into the
+entry continuation. This is a conditional obstruction at such an Invocation,
+not a counterexample to refinement of any of the eight actual bodies.
+
+[inferred] The common source theorem needs a stronger syntax/confinement
+interface than return-buffer support. The existing broader syntax certificates
+are supplied here, but the theorem connecting them to source prefixes is open.
+Keep this as a source invariant; do not strengthen public helper preconditions
+or weaken Sync to hide it. No shared interface change was applied.
+
+[inferred] Decisions beyond the brief: keep all existing definitions intact;
+name source-only certificates and the bounded coverage/confinement split;
+restrict region transport to the descriptors actually used by a body; provide
+the conditional body instances and an honest obstruction instead of naming a
+conditional theorem `internal_replay_of_supported`. The source-only certificate
+intentionally excludes call statements; their obligations stay with CallSites.
+
+### Files and verification
+
+[observed] Only this notes file was changed. Twenty-four new Lean modules were
+added under `S4Shape/Callee/` (2,188 lines total, largest 181 lines):
+
+- Atomic replay: `MemoryAddress`, `FrameRead`, `MemorySafety`, `MemorySteps`,
+  `MemoryAtoms`, `MemoryChecks`, `FrozenPrefixes`, `MemoryFromFrozen`.
+- Structured control: `ControlEval`, `ControlSteps`, `ControlSupport`,
+  `ControlNext`, `ScopeReturn`.
+- Source and assembly: `Ordinary`, `BoundedSource`, `OrdinaryRows`,
+  `InternalInstances`, `Obstructions`.
+- Certificates/transport: `ReplaySyntax`, `SupportInstances`, `PublicRegions`,
+  `RegionInstances`, `DescriptorInstances`.
+- Audit: `Round2Axioms`.
+
+[observed] Lean commands ran sequentially with `LEAN_NUM_THREADS=1` and the
+package's 30,000 MB heap cap. The final ledger is:
+
+| Command / directory | Result |
+|---|---|
+| `lake build S4Shape.Callee.Round2Axioms --log-level=error`, `validator-s4shape/` | Pass, 4,013 jobs; imports all round-2 modules and the original audit. |
+| `lake env lean -M 30000 S4Shape/Callee/Round2Axioms.lean`, same directory, foreground Python resource wrapper | Pass, exit 0; **696 total Callee theorem cones**, including round 1, zero admissions. Printed headlines use only propext, Classical.choice, Quot.sound. PID 37097 recorded at launch; 1.11 s; child peak RSS 1,654,243,328 bytes (1.541 GiB). This measures the final direct audit, not every development build. |
+| `lake build --log-level=error`, `validator-s4shape/` | Pass, 4,454 jobs; default V2 package/audit unchanged. |
+| `lake build --log-level=error`, `validator/` | Pass, 4,394 jobs; frozen S3 default, zero-admission and literal audits unchanged. |
+| `npm run check`, repository root, initial final-check pass | Pass, 4.89 s; seven budget categories, 22/22 regressions, issue formatting, 127 LLP documents / 2,994 refs / 4,902 files, zero errors and unchecked refs. |
+| Foreground inline Python inventory over every new lane file | Pass, 24 files, 2,188 lines, largest 181, zero cap/newline/trailing-whitespace errors. |
+| `git diff --check`; protected-path `git diff --exit-code -- validator showcase/lexer/fragment/ir .../Calls.lean .../Family.lean .../RootCells.lean` | Pass; protected sources unchanged. |
+
+[observed] The repository gate sees tracked files. Staging was forbidden, so
+it did not inspect the 24 new modules. Their independent inventory and complete
+Lean admission audit above do cover them. The orchestrator must rerun the gate
+after adding the new files. No default audit target, source IR, compiler, image,
+shared V2 module, Calls.lean, Family.lean or RootCells.lean was changed.
+
+[observed] Development verification also ran `lake build` on these targets,
+all prefixed `S4Shape.Callee.` and all ultimately passing in the final audit:
+`MemoryAddress`, `FrameRead`, `MemorySafety`, `MemorySteps`, `MemoryAtoms`,
+`ControlEval`, `ControlSteps`, `Obstructions`, `MemoryChecks`, `SupportInstances`,
+`Ordinary`, `OrdinaryRows`, `PublicRegions`, `ControlSupport`, `RegionInstances`,
+`FrozenPrefixes`, `ScopeReturn`, `BoundedSource`, `InternalInstances`,
+`MemoryFromFrozen`, `DescriptorInstances`, `ControlNext`, `Round2Axioms`.
+One early invocation built FrameRead and MemorySafety together; the final
+versions were rebuilt individually and by the combined audit.
+
+[observed] Temporary direct probes used `lake env lean -M 30000` on
+`/tmp/sc-s4callee-control-probe.lean` (pass, constructor binder inspection),
+`/tmp/sc-s4callee-syntax-certificate.lean` (pass, three small certificates), and
+`/tmp/sc-s4callee-syntax-probe.lean` (exit 1: an incorrectly qualified print;
+its syntax-only executable evaluations returned true and empty return-buffer
+lists). The latter also showed why kernel reduction of the existing
+well-founded exprBuffers traversal gets stuck. The final certificates use its
+proved equations and small syntax evaluation instead.
+
+[observed] Initial development failures were ordinary elaboration fixes:
+implicit identifiers colliding with opened names, reserved identifiers,
+constructor binder order, monadic/Boolean simplification, record-update layout,
+missing list lemma names, and the unsupported direct-return shortcut for
+number/template. A root descriptor `simp` attempt hit recursion depth; it was
+replaced by projection reduction and small closed decisions. All corrected
+modules pass the full audit. No failed command is counted as passing evidence.
+
+[observed] Verification milestone clock readings: `04:30:47 UTC` after all
+eight syntax certificates first passed; `04:58:36 UTC` after the complete new
+audit build passed; `05:01:01 UTC` after both package defaults and the initial
+repository gate passed. All readings are on 2026-10-26 and were taken with
+`date -u`. No held-out inputs, timing runs, remote commands, detached processes,
+subagents, staging or commits were used.
+
+[observed] The repository gate was rerun after writing Round 2: pass in 4.69 s,
+with the same 22/22 regressions and 127 documents / 2,994 references / 4,902
+tracked files. The report will be finalized before the one-hour checkpoint
+(`05:09:44 UTC`); no one-hour or two-hour result is fabricated for an unreached
+milestone.
+
+[observed] Final repository-gate rerun: pass in 5.10 s, with unchanged counts
+and zero errors. Final scope inventory confirms exactly 24 new Lean modules
+and this notes file as the only tracked change. End (`date -u`):
+`2026-10-26 05:03:33 UTC`. One-hour and two-hour checkpoints were not reached.
+No staging or commit was performed.
