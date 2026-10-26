@@ -661,3 +661,291 @@ No required work remains open in this round. No one-hour checkpoint was reached.
 
 [observed] Target 4 report / end recorded with `date -u`: **2026-10-26T17:58:26Z**;
 13 minutes 37 seconds after start. No staging or commit.
+
+
+## Round 4: V2 and V2-lite unconditional
+
+[observed] Lane `sc-s4lgate`, clean base `23a3f32b190fc6e2da3bd202fef7a1c221f0a2a0`,
+started at `2026-10-26T18:41:12Z`. **The complete requested gate passes.**
+Both headline pins are now unconditional. This section supersedes the preceding
+rounds' conditional full V2 status. All five receipt generators ran successfully,
+all five release executables are ready for the orchestrator, and all 43 requested
+gate commands passed without retry. A subsequent supplementary inventory command
+failed on the five requested untracked binaries; verification stopped immediately.
+The full failure and its diagnostic are recorded below.
+
+[observed] Governing context: `llp-orient`; empty foundation; current/Draft
+LLP 0002.003 §§11.5, 11.7, 11.8 and the S4 search-record continuation;
+`showcase/{SEARCH,LOWERING}.md`; shape SPLIT/FACTS/report; arm-d README;
+the existing gate report and current StatementPins/Axioms/receipt sources.
+Scope is receipt regeneration, the requested verification, release copies and this report.
+
+[observed] The V2 build checked the current exact theorem:
+
+```lean
+S4V2R.V2.lexer_shape_recipe_refines : Refines lexerS3 shapeRecipeImage.toArtifact
+```
+
+[observed] `S4V2R.Audit.statementPins` reports two exact unconditional canonical
+headline types, including `S4V2R.Lite.lexer_lite_recipe_refines`.
+Both cones use only `propext`, `Classical.choice` and `Quot.sound`.
+S3/homes/V2R audits report zero admissions and respectively 26,632 / 30,655 /
+43,544 reachable declarations without project overrides, and 127 / 102 / 101
+owned declarations without direct admissions or added axioms. All sixteen S4
+literal pins remain checked. Sources: the three native receipt audit logs.
+
+### Receipts and coverage
+
+[observed] Initial independent digest discovery found S3, homes and recipe
+already current. Their native generators were nevertheless rerun; their JSON
+remains byte-identical. V2 and lite each had 20 stale existing source hashes and
+five missing, already-tracked sources from the V2 merge. Their native generators
+updated exactly those entries. Formats, source roots, configuration digests,
+all other existing digests, word exports and image manifests are unchanged.
+
+| Package / native command | Hashes | Lean sources | Bounded replays | UTC completion, 2026-10-26 |
+|---|---:|---:|---:|---|
+| `validator` / `lake exe literal-receipt` | 1,505 | 1,501 | 4/4 | 18:42:32Z |
+| `validator-s4homes` / `lake exe s4homes-receipt` | 2,423 | 2,416 | 4/4 | 18:43:55Z |
+| `validator-s4homes` / `lake exe s4recipe-receipt` | 2,423 | 2,416 | 5/5 | 18:44:17Z |
+| `validator-s4v2r` / `lake exe s4v2-receipt` | 3,876 | 3,863 | 5/5 | 19:06:28Z |
+| `validator-s4v2r` / `lake exe s4lite-receipt` | 3,876 | 3,863 | 5/5 | 19:06:53Z |
+
+[observed] Eight exact compiled-snapshot `.trace` files were invalidated, as
+in round 3; their prior contents and exact paths are retained in `raw/round4/`.
+No cache tree was cleaned or object substituted. V2's first receipt command
+rebuilt the merged proof dependencies and completed in 1,331.567 seconds.
+All 23 native bounded replays passed; largest reported replay peak: **2,148,827,136 bytes**.
+Largest outer sampled child RSS across the gate: **13,769,900,032 bytes**.
+Samples are not complete process peak measurements. No memory guard fired.
+
+[observed] Independent coverage at `19:07:01Z` checks every current hash
+and the exact discovered source sets for all five receipts. Both V2 receipts
+cover all 3,498 project modules in the union of both unconditional headline
+import closures. Their six roots contain 4 experiment, 22 frozen IR, 1,479
+validator, 915 homes, 1,150 shape and 293 V2R Lean files, plus twelve configuration
+files and the selected words export. Sources: `initial-inventory.json`,
+`all-receipts.json`, `coverage.json` and `receipt-source-coverage.log`.
+
+[observed] The existing bounded replay sets were used unchanged. The V2/lite
+drivers replay Assembly, Axioms, DeployedImage, Literal and MetadataLiteral.
+The unconditional headline modules were built and audited; imported objects
+remain trusted by the bounded replay. **No `leanchecker --fresh` was run.**
+
+### Gate commands and results
+
+[observed] Every gate command below ran serially in the foreground with
+`LEAN_NUM_THREADS=1`; workspace tests also used `RUST_TEST_THREADS=1`.
+The [command ledger](raw/round4/commands.jsonl) records exact argument arrays,
+working directories, start/end UTC from `date -u`, elapsed seconds, statuses
+and child memory samples. Complete unabridged outputs are the corresponding
+`raw/round4/<label>.log` files. The table abbreviates paths only.
+
+[observed] `D=showcase/lexer/arm-d`, `B=D/raw/bench-bin`; `T_s3=D/target`,
+`T_<image>=D/target/<image>` for other images. `M_s3=D/image` and
+`M_<image>=D/image/<image>` otherwise. `V` is `node showcase/lexer/bench/same-spans.mjs`
+with the existing `D/experiments/raw/s4lgate/bins/{arm-b,arm-c}` controls, then
+`B/d-{s3,s4homes,s4recipe,s4lite,s4v2}`. Golden explicit inputs are all 32 sorted
+`ladder/02-lexer/fixtures/**/*.exact` paths; their literal arguments are in the ledger.
+
+[observed] The S3 build uses the default selection; all image-related environment
+overrides are removed. Each other build adds its named `ARM_D_IMAGE` selection.
+All five use `RUSTFLAGS='-C target-cpu=native'` and separate targets:
+
+```sh
+env -u ARM_D_IMAGE -u ARM_D_WORDS -u ARM_D_STANDIN RUSTFLAGS='-C target-cpu=native' CARGO_TARGET_DIR=showcase/lexer/arm-d/target cargo build --release --manifest-path showcase/lexer/arm-d/Cargo.toml
+# For each IMAGE in s4homes s4recipe s4lite s4v2:
+env -u ARM_D_IMAGE -u ARM_D_WORDS -u ARM_D_STANDIN ARM_D_IMAGE="$IMAGE" RUSTFLAGS='-C target-cpu=native' CARGO_TARGET_DIR="showcase/lexer/arm-d/target/$IMAGE" cargo build --release --manifest-path showcase/lexer/arm-d/Cargo.toml
+```
+
+| Command | Result | Seconds | UTC completion, 2026-10-26 |
+|---|---|---:|---|
+| `(cd validator && lake exe literal-receipt)` | Pass; 1,505 hashes; 4/4 replays | 21.890 | 18:42:32Z |
+| `(cd validator-s4homes && lake exe s4homes-receipt)` | Pass; 2,423 hashes; 4/4 replays | 74.371 | 18:43:55Z |
+| `(cd validator-s4homes && lake exe s4recipe-receipt)` | Pass; 2,423 hashes; 5/5 replays | 21.917 | 18:44:17Z |
+| `(cd validator-s4v2r && lake exe s4v2-receipt)` | Pass; 3,876 hashes; 5/5 replays | 1331.567 | 19:06:28Z |
+| `(cd validator-s4v2r && lake exe s4lite-receipt)` | Pass; 3,876 hashes; 5/5 replays | 24.977 | 19:06:53Z |
+| `python3 -I validator-s4v2r/raw/round4/coverage.py` | Pass; exact source sets/digests; 3,498 headline modules covered | 7.653 | 19:07:01Z |
+| `npm run check` | Pass; 22/22 cap regressions; issues; 128 LLP docs / 4,566 refs / 6,870 files; zero errors | 6.625 | 19:07:08Z |
+| `(cd validator && lake build --log-level=error)` | Pass; 4,394 jobs | 1.537 | 19:07:09Z |
+| `(cd validator-s4homes && lake build --log-level=error)` | Pass; 5,043 jobs | 1.531 | 19:07:11Z |
+| `(cd validator-s4shape && lake build --log-level=error)` | Pass; 5,465 jobs | 3.063 | 19:07:14Z |
+| `(cd validator-s4v2r && lake build --log-level=error)` | Pass; 6,502 jobs | 2.042 | 19:07:16Z |
+| `(cd validator && lake build Validator.S3.Axioms --log-level=error)` | Pass; 4,382 jobs | 1.026 | 19:07:17Z |
+| `(cd validator-s4homes && lake build S4Homes.Axioms --log-level=error)` | Pass; 5,043 jobs | 1.538 | 19:07:19Z |
+| `(cd validator-s4v2r && lake build S4V2R.Axioms --log-level=error)` | Pass; 6,502 jobs | 2.047 | 19:07:21Z |
+| `python3 -I D/check_literal.py --image s3` | Pass; 17,785 words / 71,140 bytes | 0.516 | 19:07:21Z |
+| `python3 -I D/check_literal.py --image s4homes` | Pass; 11,542 words / 46,168 bytes | 0.513 | 19:07:22Z |
+| `python3 -I D/check_literal.py --image s4recipe` | Pass; 10,024 words / 40,096 bytes | 0.510 | 19:07:22Z |
+| `python3 -I D/check_literal.py --image s4lite` | Pass; 9,723 words / 38,892 bytes | 0.520 | 19:07:23Z |
+| `python3 -I D/check_literal.py --image s4v2` | Pass; 8,324 words / 33,296 bytes | 0.509 | 19:07:23Z |
+| `release build s3 (exact environment above)` | Pass | 13.764 | 19:07:37Z |
+| `T_s3/release/arm-d-image check M_s3/lexer-image.json M_s3/lexer-image.words B/d-s3` | Pass; complete 71,140-byte extent | 0.519 | 19:07:38Z |
+| `B/d-s3 --image-info` | Pass; complete 71,140-byte extent; loaded entry = called address | 0.515 | 19:07:38Z |
+| `B/d-s3 --goldens ladder/02-lexer/fixtures` | Pass; 32/32 projected goldens | 0.516 | 19:07:39Z |
+| `release build s4homes (exact environment above)` | Pass | 19.907 | 19:07:59Z |
+| `T_s4homes/release/arm-d-image check M_s4homes/lexer-image.json M_s4homes/lexer-image.words B/d-s4homes` | Pass; complete 46,168-byte extent | 0.519 | 19:07:59Z |
+| `B/d-s4homes --image-info` | Pass; complete 46,168-byte extent; loaded entry = called address | 0.516 | 19:08:00Z |
+| `B/d-s4homes --goldens ladder/02-lexer/fixtures` | Pass; 32/32 projected goldens | 0.508 | 19:08:00Z |
+| `release build s4recipe (exact environment above)` | Pass | 21.947 | 19:08:22Z |
+| `T_s4recipe/release/arm-d-image check M_s4recipe/lexer-image.json M_s4recipe/lexer-image.words B/d-s4recipe` | Pass; complete 40,096-byte extent | 0.516 | 19:08:23Z |
+| `B/d-s4recipe --image-info` | Pass; complete 40,096-byte extent; loaded entry = called address | 0.518 | 19:08:24Z |
+| `B/d-s4recipe --goldens ladder/02-lexer/fixtures` | Pass; 32/32 projected goldens | 0.520 | 19:08:24Z |
+| `release build s4lite (exact environment above)` | Pass | 23.452 | 19:08:48Z |
+| `T_s4lite/release/arm-d-image check M_s4lite/lexer-image.json M_s4lite/lexer-image.words B/d-s4lite` | Pass; complete 38,892-byte extent | 0.517 | 19:08:48Z |
+| `B/d-s4lite --image-info` | Pass; complete 38,892-byte extent; loaded entry = called address | 0.516 | 19:08:49Z |
+| `B/d-s4lite --goldens ladder/02-lexer/fixtures` | Pass; 32/32 projected goldens | 0.521 | 19:08:49Z |
+| `release build s4v2 (exact environment above)` | Pass | 24.470 | 19:09:14Z |
+| `T_s4v2/release/arm-d-image check M_s4v2/lexer-image.json M_s4v2/lexer-image.words B/d-s4v2` | Pass; complete 33,296-byte extent | 0.516 | 19:09:14Z |
+| `B/d-s4v2 --image-info` | Pass; complete 33,296-byte extent; loaded entry = called address | 0.518 | 19:09:15Z |
+| `B/d-s4v2 --goldens ladder/02-lexer/fixtures` | Pass; 32/32 projected goldens | 0.506 | 19:09:15Z |
+| `V` | Pass; dev: 310 files, 7 arms, 0 differing files, 0 execution failures | 13.237 | 19:09:29Z |
+| `V --input showcase/lexer/bench/raw/dev-accepted.cat --input ladder/02-lexer/bench/input.exact` | Pass; inputs: 2 files, 7 arms, 0 differing files, 0 execution failures | 0.520 | 19:09:29Z |
+| `V with 32 sorted fixture --input arguments` | Pass; inputs: 32 files, 7 arms, 0 differing files, 0 execution failures | 1.523 | 19:09:31Z |
+| `env RUST_TEST_THREADS=1 cargo test --workspace` | Pass; 769 passed / 0 failed / 3 ignored; 20 harnesses | 194.179 | 19:12:45Z |
+
+[observed] Both requested selections, `s4v2` and `s4lite`, and all three other
+proved images are span-equal across all **344 inputs / seven arms**, with zero
+differing files or execution failures. Each copied binary also passes 32/32
+projected goldens. Span comparisons used only the 310 dev files, accepted
+concatenation, `input.exact` and requested goldens. The nine withheld golden fixtures are
+part of those 32 goldens; the sealed held-out corpus was not read or executed.
+
+### Release executables for Studio A
+
+[observed] Each `T_<image>/release/arm-d` was copied byte-for-byte, retaining
+executable permissions, to the file below. The independent linked extent check
+and `--image-info` were run on the **copies themselves**. Every complete loaded
+extent equals its literal, including all pool/padding bytes, and loaded entry
+equals the address called. Entry is zero and private frame size is 25,904 bytes
+for every image. These are file SHA-256 values, distinct from image-word hashes.
+
+| File under `showcase/lexer/arm-d/raw/bench-bin/` | Executable bytes | File SHA-256 | UTC verified, 2026-10-26 |
+|---|---:|---|---|
+| `d-s3` | 1,363,368 | `e78c256eca159f4f278d53cc56d66af2cedd098d15f536af90524974c8a83041` | 19:07:39Z |
+| `d-s4homes` | 1,148,840 | `926c67df673e0962cae3fadbaa79b0ec72d3e21b0b8088008d1b446bffd49fbb` | 19:08:00Z |
+| `d-s4recipe` | 1,099,320 | `8ac149c9713346646e6f3f120d4ae2c90c936e00d80f8d30a120e14aa762fbb9` | 19:08:24Z |
+| `d-s4lite` | 1,082,776 | `b12c2fcda4bb5b74dd4fd275a9663f1cad6e5784296071b252c1943059645fd7` | 19:08:49Z |
+| `d-s4v2` | 1,033,208 | `7a310b977e4dfd05518b19a366989f54c3f3d8f67b4e8da18b7b81be185c5753` | 19:09:15Z |
+
+[observed] The independent literal checks and matching linked/loaded reports
+retain these unchanged SHA-256 values of the complete LE image words:
+
+| Image | Words / bytes | Image-word SHA-256 |
+|---|---:|---|
+| `s3` | 17,785 / 71,140 | `af972a8a11b41b749a3e1d48ffbc914c55ba2e3758b9de1dc07544c9f3bee9f9` |
+| `s4homes` | 11,542 / 46,168 | `650cbfbd6c967fe8af445653fd79959b78503bbc6c10f6a9ef59df9e1557252c` |
+| `s4recipe` | 10,024 / 40,096 | `b742be3db0651fb600eb3388f7c99a142d9135f0294977ee420f8d94e2478b42` |
+| `s4lite` | 9,723 / 38,892 | `027b3c9eca126162507c393cca3c3a2643a0320f2031a2336242ede4be08b41c` |
+| `s4v2` | 8,324 / 33,296 | `f2821ad4d1a0ba8bc2c304db3b90a34c610c00fdf5e5c9f6ee9ae92b56d7c7cf` |
+
+[observed] `raw/round4/binaries.json` binds each copy to its manifest and
+completion timestamp. Sources for full equality are `literal-<image>.log`,
+`linked-<image>.log` and `loaded-<image>.log`. No timing session was run.
+The orchestrator copies these binaries to Studio A for official timing.
+
+### Files, choices, open work and milestones
+
+[observed] Changed tracked files: this report and
+`showcase/lexer/arm-d/image/{s4v2,s4lite}/literal-receipt.json`.
+S3/homes/recipe receipts were regenerated without a content change. The five
+requested `D/raw/bench-bin/d-<image>` outputs are untracked, not ignored in this
+worktree. Operational drivers, inventories, full logs, memory samples and the
+command ledger under `raw/round4/` remain ignored.
+Proof modules, frozen IR, literal proofs/word exports, image manifests, package
+configuration and audit allowances remain unedited. No staging, commit, remote
+command or subagent was used.
+
+[inferred] Operational choices beyond the brief: reuse round 3's eight precise
+snapshot-trace invalidations and guarded command driver; retain a serial
+stop-on-failure ledger; independently traverse both headline import closures;
+reuse the existing arm-b/arm-c control executables; compare all five new release
+copies together against both controls; check linked/loaded equality and projected
+goldens on each handoff copy; serialize workspace tests. No design or semantic
+decision was made. Interface requests: none.
+
+[observed] All four requested targets are complete. The supplementary inventory
+helper stopped at its incorrect blanket untracked-file assertion; its remaining
+checks and final whitespace check were not reached. No requested build, audit,
+literal, loaded-image, span or workspace test failed. Official timing and any
+full-closure replay remain the orchestrator's separate work. The one-hour
+checkpoint was not reached.
+
+| Milestone | UTC from `date -u` / ledger, 2026-10-26 |
+|---|---|
+| Start | 18:41:12Z |
+| All five receipts complete | 19:06:53Z |
+| Target 1 independent coverage complete | 19:07:01Z |
+| Four default package builds complete | 19:07:16Z |
+| Three explicit audits complete | 19:07:21Z |
+| Five literal checks complete | 19:07:23Z |
+| Default S3 deployment build and checks complete | 19:07:39Z |
+| Target 3: all five binary copies built, linked/loaded/golden checked | 19:09:15Z |
+| All 344 span comparisons complete | 19:09:31Z |
+| Target 2: workspace tests / whole requested gate complete | 19:12:45Z |
+| Target 4 section written; final checks pending below | 19:13:08Z |
+
+### Supplementary checks, inventory failure, and stop
+
+[observed] The following commands ran after the 43 successful requested gate
+commands. Their exact arguments and complete outputs remain in the same ledger.
+
+| Command | Result | UTC completion, 2026-10-26 |
+|---|---|---|
+| `shasum -a 256 D/raw/bench-bin/d-{s3,s4homes,s4recipe,s4lite,s4v2}` (five explicit paths) | Pass; every executable digest equals the table above | 19:13:32Z |
+| `npm run check` after the report was written | Pass; 22/22 cap regressions, issues, 128 LLP docs / 4,629 refs / 7,106 files; zero errors or unchecked refs | 19:13:44Z |
+| `python3 -I validator-s4v2r/raw/round4/final_checks.py` | **Fail, exit 1** at line 32, blanket assertion that no untracked files exist | 19:14:02Z |
+
+[observed] The first failed command was invoked through the existing raw driver:
+
+```sh
+python3 -I validator-s4v2r/raw/round4/run.py final-checks . python3 -I validator-s4v2r/raw/round4/final_checks.py
+```
+
+[observed] Its complete child stdout/stderr, also preserved in
+[final-checks.log](raw/round4/final-checks.log), is:
+
+```text
+Traceback (most recent call last):
+  File "/Users/ccheever/projects/laser-lanes/sc-s4lgate/validator-s4v2r/raw/round4/final_checks.py", line 32, in <module>
+    assert not subprocess.check_output(['git','ls-files','--others','--exclude-standard'],cwd=root,text=True).strip()
+AssertionError
+```
+
+[observed] Read-only diagnosis at `19:14:14Z` (`git status --short` and
+`git ls-files --others --exclude-standard`) listed exactly these five untracked
+files, all required by target 3:
+
+```text
+showcase/lexer/arm-d/raw/bench-bin/d-s3
+showcase/lexer/arm-d/raw/bench-bin/d-s4homes
+showcase/lexer/arm-d/raw/bench-bin/d-s4lite
+showcase/lexer/arm-d/raw/bench-bin/d-s4recipe
+showcase/lexer/arm-d/raw/bench-bin/d-s4v2
+```
+
+[inferred] The extra helper's assumption was incorrect: it required no
+untracked files without allowing the expressly requested handoff binaries.
+This is a lane-authored inventory-guard mistake, not a failed proof, image,
+span comparison or workspace test. The diagnostic leaves no unexpected
+untracked path. The files were retained in place; no ignore rule, helper
+assertion or artifact was changed to make the check pass, and no retry ran.
+
+[observed] Before reaching line 32 the helper had independently confirmed every
+receipt digest, exact original stale/added path sets, unchanged schemas/roots,
+the three authorized tracked edits, and an empty staged diff. Its later
+whitespace and aggregate binary/log checks were not reached. The already-passed
+individual linked/loaded/literal/golden checks, direct SHA-256 command, and
+seven-arm span comparisons remain their recorded evidence. No verification ran
+after this failure; only read-only diagnosis and this report update followed.
+A planned final `git diff --check` was not run. No `final-checks.json` completion
+artifact was produced. The first 45 logged commands passed and command 46 failed.
+
+[observed] Open operational item: the orchestrator may correct the supplementary
+inventory guard to allow the five authorized outputs and run it later. No
+required target remains unperformed. This lane stops under the brief's explicit
+stop-on-failure rule. No staging or commit.
+
+[observed] Target 4 failure report / end (`date -u`): **2026-10-26T19:15:24Z**.
+The requested gate completed at `19:12:45Z`; supplementary verification stopped
+at `19:14:02Z`. Milestones and full command outputs are retained under `raw/round4/`.
