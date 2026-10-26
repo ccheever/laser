@@ -1,104 +1,88 @@
-import S4Shape.Callee.RegionInstances
+import S4Shape.Callee.ClosedInternal
 
--- @ref LLP 0002.003#118-s4-the-route — one common replay assembly per unchanged V2-lite body, with only its source-provenance row left explicit.
+-- @ref LLP 0002.003#118-s4-the-route — one common replay assembly per unchanged V2-lite body, with source coverage and the local prefix bound discharged.
 namespace S4Shape.Callee.Round2
 open Validator Showcase.FragmentV1 Showcase.FragmentV1.Lexer Hoare
 
-theorem punct_ordinary_rows
-    (source : OrdinarySources Lite.program LaserFragment.fn_951 PunctPre (fun _ _ _ => False) []) :
+theorem punct_ordinary_rows :
     BodyRows Lite.program LaserFragment.fn_951 LaserFragment.fn_951 PunctPre
       (fun _ _ _ => False) [] (Sync (fun _ _ _ => False) []) :=
-  body_rows_of_ordinary Lite.interface punct_supported punct_regions source
+  Round3.punct_ordinary_rows Lite.interface
 
-theorem punct_internal
-    (source : OrdinarySources Lite.program LaserFragment.fn_951 PunctPre (fun _ _ _ => False) []) :
+theorem punct_internal :
     ∀ i : Invocation Lite.program LaserFragment.fn_951 LaserFragment.fn_951 PunctPre,
       InternalReplay lexerS3 Lite.program i.av (Sync (fun _ _ _ => False) [] i) (LocalStop i) :=
-  (punct_ordinary_rows source).internal
+  punct_ordinary_rows.internal
 
-theorem number_ordinary_rows
-    (source : OrdinarySources Lite.program LaserFragment.fn_938 NumberPre (fun _ _ _ => False) []) :
+theorem number_ordinary_rows :
     BodyRows Lite.program LaserFragment.fn_938 LaserFragment.fn_938 NumberPre
       (fun _ _ _ => False) [] (Sync (fun _ _ _ => False) []) :=
-  body_rows_of_ordinary Lite.interface number_supported number_regions source
+  Round3.number_ordinary_rows Lite.interface
 
-theorem number_internal
-    (source : OrdinarySources Lite.program LaserFragment.fn_938 NumberPre (fun _ _ _ => False) []) :
+theorem number_internal :
     ∀ i : Invocation Lite.program LaserFragment.fn_938 LaserFragment.fn_938 NumberPre,
       InternalReplay lexerS3 Lite.program i.av (Sync (fun _ _ _ => False) [] i) (LocalStop i) :=
-  (number_ordinary_rows source).internal
+  number_ordinary_rows.internal
 
-theorem template_ordinary_rows
-    (source : OrdinarySources Lite.program LaserFragment.fn_947 TemplatePre templateWrites []) :
+theorem template_ordinary_rows :
     BodyRows Lite.program LaserFragment.fn_947 LaserFragment.fn_947 TemplatePre
       templateWrites [] (Sync templateWrites []) :=
-  body_rows_of_ordinary Lite.interface template_supported template_regions source
+  Round3.template_ordinary_rows Lite.interface
 
-theorem template_internal
-    (source : OrdinarySources Lite.program LaserFragment.fn_947 TemplatePre templateWrites []) :
+theorem template_internal :
     ∀ i : Invocation Lite.program LaserFragment.fn_947 LaserFragment.fn_947 TemplatePre,
       InternalReplay lexerS3 Lite.program i.av (Sync templateWrites [] i) (LocalStop i) :=
-  (template_ordinary_rows source).internal
+  template_ordinary_rows.internal
 
-theorem trimmed_ordinary_rows
-    (source : OrdinarySources Lite.program LaserFragment.fn_950 TrimmedPre (fun _ _ _ => False) []) :
+theorem trimmed_ordinary_rows :
     BodyRows Lite.program LaserFragment.fn_950 LaserFragment.fn_950 TrimmedPre
       (fun _ _ _ => False) [] (Sync (fun _ _ _ => False) []) :=
-  body_rows_of_ordinary Lite.interface trimmed_supported trimmed_regions source
+  Round3.trimmed_ordinary_rows Lite.interface
 
-theorem trimmed_internal
-    (source : OrdinarySources Lite.program LaserFragment.fn_950 TrimmedPre (fun _ _ _ => False) []) :
+theorem trimmed_internal :
     ∀ i : Invocation Lite.program LaserFragment.fn_950 LaserFragment.fn_950 TrimmedPre,
       InternalReplay lexerS3 Lite.program i.av (Sync (fun _ _ _ => False) [] i) (LocalStop i) :=
-  (trimmed_ordinary_rows source).internal
+  trimmed_ordinary_rows.internal
 
-theorem declaration_ordinary_rows
-    (source : OrdinarySources Lite.program LaserFragment.fn_948 DeclarationPre (fun _ _ _ => False) []) :
+theorem declaration_ordinary_rows :
     BodyRows Lite.program LaserFragment.fn_948 LaserFragment.fn_948 DeclarationPre
       (fun _ _ _ => False) [] (Sync (fun _ _ _ => False) []) :=
-  body_rows_of_ordinary Lite.interface declaration_supported declaration_regions source
+  Round3.declaration_ordinary_rows Lite.interface
 
-theorem declaration_internal
-    (source : OrdinarySources Lite.program LaserFragment.fn_948 DeclarationPre (fun _ _ _ => False) []) :
+theorem declaration_internal :
     ∀ i : Invocation Lite.program LaserFragment.fn_948 LaserFragment.fn_948 DeclarationPre,
       InternalReplay lexerS3 Lite.program i.av (Sync (fun _ _ _ => False) [] i) (LocalStop i) :=
-  (declaration_ordinary_rows source).internal
+  declaration_ordinary_rows.internal
 
-theorem vendor_ordinary_rows
-    (source : OrdinarySources Lite.program LaserFragment.fn_949 VendorPre (fun _ _ _ => False) []) :
+theorem vendor_ordinary_rows :
     BodyRows Lite.program LaserFragment.fn_949 LaserFragment.fn_949 VendorPre
       (fun _ _ _ => False) [] (Sync (fun _ _ _ => False) []) :=
-  body_rows_of_ordinary Lite.interface vendor_supported vendor_regions source
+  Round3.vendor_ordinary_rows Lite.interface
 
-theorem vendor_internal
-    (source : OrdinarySources Lite.program LaserFragment.fn_949 VendorPre (fun _ _ _ => False) []) :
+theorem vendor_internal :
     ∀ i : Invocation Lite.program LaserFragment.fn_949 LaserFragment.fn_949 VendorPre,
       InternalReplay lexerS3 Lite.program i.av (Sync (fun _ _ _ => False) [] i) (LocalStop i) :=
-  (vendor_ordinary_rows source).internal
+  vendor_ordinary_rows.internal
 
-theorem scan_ordinary_rows
-    (source : OrdinarySources Lite.program LaserFragment.fn_934 ScanPre scanWritesFor scanMutable) :
+theorem scan_ordinary_rows :
     BodyRows Lite.program LaserFragment.fn_934 LaserFragment.fn_934 ScanPre
       scanWritesFor scanMutable (Sync scanWritesFor scanMutable) :=
-  body_rows_of_ordinary Lite.interface scan_supported scan_regions source
+  Round3.scan_ordinary_rows Lite.interface
 
-theorem scan_internal
-    (source : OrdinarySources Lite.program LaserFragment.fn_934 ScanPre scanWritesFor scanMutable) :
+theorem scan_internal :
     ∀ i : Invocation Lite.program LaserFragment.fn_934 LaserFragment.fn_934 ScanPre,
       InternalReplay lexerS3 Lite.program i.av (Sync scanWritesFor scanMutable i) (LocalStop i) :=
-  (scan_ordinary_rows source).internal
+  scan_ordinary_rows.internal
 
-theorem root_ordinary_rows
-    (source : OrdinarySources Lite.program LaserFragment.fn_935 RootPre (fun a _ => rootWrites a) []) :
+theorem root_ordinary_rows :
     BodyRows Lite.program LaserFragment.fn_935 LaserFragment.fn_935 RootPre
       (fun a _ => rootWrites a) [] (Sync (fun a _ => rootWrites a) []) :=
-  body_rows_of_ordinary Lite.interface root_supported root_regions source
+  Round3.root_ordinary_rows Lite.interface
 
-theorem root_internal
-    (source : OrdinarySources Lite.program LaserFragment.fn_935 RootPre (fun a _ => rootWrites a) []) :
+theorem root_internal :
     ∀ i : Invocation Lite.program LaserFragment.fn_935 LaserFragment.fn_935 RootPre,
       InternalReplay lexerS3 Lite.program i.av (Sync (fun a _ => rootWrites a) [] i) (LocalStop i) :=
-  (root_ordinary_rows source).internal
+  root_ordinary_rows.internal
 
 #print axioms scan_internal
 #print axioms root_internal

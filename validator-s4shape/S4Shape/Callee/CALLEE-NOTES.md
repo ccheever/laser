@@ -507,3 +507,214 @@ and zero errors. Final scope inventory confirms exactly 24 new Lean modules
 and this notes file as the only tracked change. End (`date -u`):
 `2026-10-26 05:03:33 UTC`. One-hour and two-hour checkpoints were not reached.
 No staging or commit was performed.
+
+## Round 3: InternalReplay closed
+
+[observed] Start (`date -u`): `2026-10-26 06:14:28 UTC`, at `8e99e8bf`.
+All three requested targets are closed. The completed eight-instance assembly
+was built and clocked at `2026-10-26 06:49:05 UTC`. Proof construction ended
+before the one-hour checkpoint; subsequent work is verification and this report.
+
+### Governing context
+
+[observed] Read Round 2 above; `CLAUDE.md`, `rules/RULES.md`,
+`rules/NOT-DOING.md`; LLP 0000 and the empty foundation/current overlay;
+LLP 0002.003 §§11.5, 11.7, 11.8; SEARCH/LOWERING; and the current V2
+SPLIT/FACTS/S4SHAPE-REPORT. Decision 11 was read with
+`git show main:llp/0002.003.001-s4-search-record.research.md` (§3).
+The `llp-orient` and `style` skills supplied context and module organization.
+Scope is only `S4Shape/Callee/`; the frozen specification and canonical
+`Refines lexerS3 shapeImage.toArtifact` boundary are unchanged. No apparatus,
+new language decision, corpus access, timing claim, or LLP update is introduced.
+Context hand-off: none.
+
+### Closed source and confinement rows
+
+[observed] `boundedOrdinarySource_of_syntax` (`SourceCoverage.lean`) proves the exact
+existing `BoundedOrdinarySource` predicate. `ClosedSources.lean` exports
+`Round3.<name>_bounded_source` for punct, number, template, trimmed, declaration,
+vendor, scan, and root. These are program-parametric in the original Invocation;
+there is no source-coverage hypothesis in an instance.
+
+[observed] `SourceSyntax`, `SourceContinuation`, `SourceHead`, and `SourceReach`
+prove a source-machine invariant for the original activation and its suspended
+continuation. Every active task retains buffer/write provenance in the original
+body. Preparation is checked outside its loop and the body inside its marker;
+nearest break/continue cannot consume the entry tail. The final task retains a
+syntactic guaranteed return, so the active continuation remains nonempty.
+Nested calls save that continuation; returns restore it. A fresh call cannot
+create the original old frame. The invariant is proved over actual `Steps`,
+not assumed as another source row.
+
+[observed] `SourceAuthority` and `SourceAccess` prove that a descriptor forwarded
+from an entry buffer supplies the exact region, extent and writable permission
+for a successful scalar or lane address check. A read's successful check supplies
+its initialized-byte proposition. `SourceAtoms` also proves that every field in
+a successful access-proposition map has `ok = true`. This closes the unlogged
+`checkAccess` case, rather than trying to obtain its permission from AccessSafe.
+Logged store byte bounds still come from the supplied FrozenRun's actual log.
+
+[observed] `localPrefixBound_of_oldActivation` (`LocalBound.lean`) proves the existing
+`LocalPrefixBound`, including live callers. It reuses `PrepScope`/`PrepBudget`'s
+proved freshness and no-re-entry facts without editing those modules. Once the
+original pending return is executed, the old frame is absent forever; neither
+a same-frame prefix after that boundary nor a later original LocalStop is
+possible. `SourceInstances` supplies directly owned old cells for the five
+helpers and reuses the existing vendor/scan/root witnesses. All eight
+`Round3.<name>_bound` instances are closed.
+
+[observed] `TailExtension`/`TailSteps` prove that extending the outermost
+continuation commutes with every successful source transition, including calls,
+returns and loop exits. Nested callee task lists are unchanged; only the outer
+saved continuation is extended. State and frame are identical and finite-prefix
+safety transports. `root_frozen` (`RootFrozen.lean`) cuts S3's actual terminal root run
+at its checked pending return, extends its continuation, and recovers the exact
+scope-local FrozenReturns interface, including the existing root effect and
+immutability. This closes the root gap recorded in Round 2.
+
+### Exact assembly changes
+
+[observed] `ClosedInternal.lean` exports `Round3.<name>_ordinary_rows` and
+`Round3.<name>_internal` for every name above, taking only `SameInterface q`.
+The original `Round2.<name>_ordinary_rows` and `Round2.<name>_internal` exports
+in `InternalInstances.lean` now specialize these with `Lite.interface` and
+have **no OrdinarySources, BoundedOrdinarySource, or LocalPrefixBound premise**.
+`Round3Axioms.lean` checks each exact closed InternalReplay type explicitly.
+
+[observed] For V2 assembly use `Round3.vendor_body_v2` directly. The additional
+`Round3.vendor_refines_v2_of_callSites` consumes only this existing separate row:
+
+```lean
+CallSites V2.shapeProgram vendorRow (Sync (fun _ _ _ => False) [])
+  Bool (vendorCallees V2.shapeIdent) (fun _ => True)
+```
+
+[observed] It supplies the closed body, ident, and at results itself. For lite
+scan use `Round2.vendor_internal` and `Round2.scan_internal` without arguments.
+These statements retain `LocalStop i` and the original Sync; the separate
+terminal RootBodyRows relation/assembly has not been changed. This round proves
+all requested local InternalReplay rows, not the parameter-free whole lite/V2
+refinement pending the parallel CallSites integration.
+
+### Interface requests and decisions
+
+[observed] **No EntryPair or CellMap fact is left as a hypothesis.** No shared
+relation, Calls, Family, RootCells, or Prep module was edited. CallSites work is
+owned by the parallel lane and is not claimed here. No source/provenance/bound
+sub-row remains open against this brief.
+
+[inferred] Implementation choices beyond the brief: use a small final-return
+syntax certificate instead of a general completeness theorem for hasLocalReturn;
+track the original frame's current and suspended tasks rather than impose a
+program-wide syntax invariant on arbitrary callers; reuse the existing old-cell
+freshness theorem; prove descriptor authority separately from logged safety;
+extend the outer continuation to reuse S3's root completion; and generalize
+closed exports over the surrounding q so V2's vendor can use the same proof.
+No public entry predicate or replay relation was strengthened or weakened.
+
+### Files
+
+[observed] Changed existing files: `InternalInstances.lean`, `Round2Axioms.lean`
+(the audit prose/log now reflects closed instances), and `CALLEE-NOTES.md`.
+Eighteen new Lean modules, all under `S4Shape/Callee/`:
+
+- Source syntax/continuations: `SourceSyntax`, `SourceContinuation`, `SourceHead`,
+  `SourceReach`.
+- Authority and atoms: `SourceAuthority`, `SourceAccess`, `SourceAtoms`,
+  `SourceCoverage`.
+- Bounds and instances: `LocalBound`, `SourceInstances`,
+  `SourceDescriptorInstances`, `SourceRegionInstances`, `ClosedSources`.
+- Root reuse: `TailExtension`, `TailSteps`, `RootFrozen`.
+- Closed assembly/audit: `ClosedInternal`, `Round3Axioms`.
+
+### Verification and milestones
+
+[observed] Milestone clocks (`date -u`, 2026-10-26): `06:25:22 UTC` after
+source task tracking built; `06:39:09 UTC` after the first seven closed source
+instances built; `06:49:05 UTC` after all eight closed InternalReplay instances
+built; `06:50:09 UTC` after the full lane admission-audit target passed.
+The one-hour checkpoint is recorded below. The 2h15m checkpoint has not been
+reached. The brief's fallback was not used.
+
+[observed] Lean commands run sequentially, foreground, with
+`LEAN_NUM_THREADS=1` and a 30,000 MB heap cap. Development targeted builds were
+`lake build S4Shape.Callee.<Module> --log-level=error` for LocalBound,
+SourceSyntax, SourceContinuation, SourceHead, SourceReach, SourceAuthority,
+SourceAccess, SourceInstances, SourceAtoms, SourceCoverage, ClosedSources,
+TailExtension, TailSteps, RootFrozen, InternalInstances, and Round3Axioms.
+Every final module is imported by the passing lane audit. A temporary
+`lake env lean -M 30000 /tmp/sc-s4callee-round3-probe.lean` printed constructor
+binder order successfully; the access-probe file was only written, not executed.
+
+[observed] Development failures were ordinary elaboration corrections, not
+passing verification: two writes used a doubled package path; implicit Local
+inference and an inoutFormal namespace; reserved identifiers and constructor
+case syntax; list/evaluator universe and error-type inference; record-update
+layout; a higher-order any rewrite; pure/Bool simplification; and explicit
+Segment rest inference. Unbounded simp_all attempts at continuation extension
+hit recursion-depth limits and were replaced with small monadic inversions or
+target-only simplification. Kernel decisions reduce only syntax certificates; no execution or whole
+compilation was normalized. No admission, axiom or native_decide was introduced.
+
+[observed] Verification ledger (job counts include cached/replayed dependencies):
+
+| Command / directory | Result |
+|---|---|
+| `LEAN_NUM_THREADS=1 lake build S4Shape.Callee.InternalInstances --log-level=error`, `validator-s4shape/` | Pass, 4,028 jobs; all eight closed exports and the generic V2 vendor assembly. |
+| `LEAN_NUM_THREADS=1 lake build S4Shape.Callee.Round3Axioms --log-level=error`, same | Pass, 4,034 jobs; all 18 new modules imported. Foreground PID 42442, 5.56 s, child peak RSS 1,669,283,840 bytes. |
+| `LEAN_NUM_THREADS=1 lake env lean -M 30000 S4Shape/Callee/Round3Axioms.lean`, same | Pass, **1,068 total Callee theorem cones**, zero admissions; printed headlines use only propext, Classical.choice, Quot.sound. Foreground PID 42720, 1.10 s, child peak RSS 1,658,732,544 bytes. Includes eight explicit assignments to the exact closed InternalReplay types. |
+| `npm run check`, repository root (first final pass) | Pass, 5.13 s; seven budget categories, 22/22 caps regressions, issues, 127 LLP documents / 3,090 refs / 4,999 tracked files, zero errors or unchecked refs. |
+| Foreground Python new/changed-file inventory | Pass: 18 new Lean modules, 1,718 lines, largest 160 lines; zero source-cap, final-newline or trailing-whitespace errors. |
+| `git diff --check`; protected-path `git diff --exit-code` | Pass; frozen validator/IR, Calls, Family, RootCells and Prep modules unchanged. |
+
+[observed] The repository gate sees tracked files. Staging is forbidden, so it
+cannot inspect the 18 new modules until the orchestrator adds them. The complete
+Lean admission audit and independent inventory above cover them now; rerun the
+repository gate after adding. Nothing was staged or committed. The default
+package target and shared gate configuration are unchanged.
+
+### Round-3 one-hour checkpoint
+
+[observed] Clock (`date -u`): `2026-10-26 07:14:55 UTC`, 1h00m27s after start.
+Closed: bounded syntax/provenance, explicit access-proposition permission,
+nonempty active continuations, all eight live/root LocalPrefixBound instances,
+S3-to-scope-local root FrozenReturns, all eight closed BodyRows/InternalReplay
+exports, generic-q exports and the V2 vendor assembly over only CallSites.
+The complete lane audit has passed 1,068 theorem cones with zero admissions.
+There are **zero open proof goals against the three targets**.
+
+[observed] Verification is continuing. The first repository gate and independent
+scope/format inventory passed. The full S4 default is rebuilding its merged
+static proof modules sequentially and has passed validation, frame, lowering,
+labelled and certificate checks; resolution is in progress. The frozen S3
+default and the final rebuild after whitespace cleanup remain to run. No lane
+proof was abandoned or replaced by a fallback.
+
+[inferred] Remaining proof estimate: zero. Remaining verification estimate:
+20–40 minutes, depending on the shared machine's static resolution rebuilds.
+Continue the foreground checks; no new theorem hypothesis is needed.
+
+[observed] Full S4 default verification completed successfully:
+`LEAN_NUM_THREADS=1 lake build --log-level=error` in `validator-s4shape/`,
+**4,710 jobs**, exit 0. The foreground wrapper measured 2,063.03 s and
+25,017,679,872 bytes (23.300 GiB) peak child RSS while rebuilding the merged
+static modules. This includes the unchanged default V2 package audit. The
+recorded lake PID was 43082; libproc sampled only its own foreground children.
+No process was observed above 40 GB; the 30,000 MB heap cap remained in force.
+
+[observed] Final Lean checks after whitespace cleanup all pass:
+
+| Command / directory | Result |
+|---|---|
+| `LEAN_NUM_THREADS=1 lake build --log-level=error`, `validator/` | Pass, 4,394 jobs, 2.10 s; frozen S3 default, zero-admission and literal audits. Foreground PID 60296. |
+| `LEAN_NUM_THREADS=1 lake build S4Shape.Callee.Round3Axioms --log-level=error`, `validator-s4shape/` | Pass, 4,034 jobs, 16.20 s; rebuild after the final whitespace-only source cleanup. Foreground PID 60301. |
+| `LEAN_NUM_THREADS=1 lake env lean -M 30000 S4Shape/Callee/Round3Axioms.lean`, same | Pass, 0.99 s, 1,068 theorem cones / zero admissions; all eight exact closed types checked again. Foreground PID 60377. |
+
+[observed] The sequential final wrapper's cumulative peak child RSS was
+1,715,240,960 bytes; this is an aggregate for the three commands above,
+not a separate per-command peak. Verification completion was clocked at
+`2026-10-26 07:26:37 UTC`. The 2h15m cutoff was not reached.
+
+[observed] Final repository gate: `npm run check` passes in 4.81 s; 22/22 caps regressions, 127 LLP documents / 3,090 references / 4,999 tracked files, zero errors or unchecked references. Final inventory: exactly 21 changed/new files (18 new Lean modules and three existing files), all under `S4Shape/Callee/`; 1,718 new Lean lines, largest 160, zero formatting or cap errors. Protected-path diffs remain empty.
+
+[observed] All three targets are complete; no source sub-row or new EntryPair/CellMap hypothesis remains. CallSites and terminal root assembly remain separately owned integration work. No subagent, remote command, held-out input, index mutation, staging or commit was used. End (`date -u`): `2026-10-26 07:27:44 UTC`.

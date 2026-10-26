@@ -6,8 +6,9 @@ import S4Shape.Callee.ControlNext
 import S4Shape.Callee.Obstructions
 
 /-!
-[observed] Round-2 lane-local admission audit. Source coverage/confinement is
-still an explicit hypothesis; no default target or shared gate is changed.
+[observed] The Round-2 audit is retained for its conditional replay interfaces.
+InternalInstances now imports Round 3's closed source proofs; no default target
+or shared gate is changed.
 -- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — audit the full unchanged-body replay extension without admissions.
 -/
 namespace S4Shape.Callee.Round2Audit
@@ -30,7 +31,7 @@ run_cmd do
           throwError "{name}: nonstandard axioms/admissions {axioms.toList}"
         checked := checked+1
       | _ => pure ()
-  logInfo m!"Callee round 2 audit: {checked} theorem cones checked; zero admissions; source coverage/confinement remains explicit."
+  logInfo m!"Callee round 2 audit: {checked} theorem cones checked; zero admissions; includes the closed Round-3 instances."
 
 #print axioms internal_replay_of_source
 #print axioms internal_replay_of_bound_coverage
