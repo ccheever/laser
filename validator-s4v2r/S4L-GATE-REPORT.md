@@ -485,3 +485,179 @@ ledger), all on 2026-10-26:
 | Target 3 report updated / end of lane work | 2026-10-26T17:42:12Z |
 
 [observed] End: `2026-10-26T17:42:12Z`. Verification stayed stopped after the first failed gate; no final rerun was made after this documentation update.
+
+
+## Round 3: V2-lite gate complete
+
+[observed] Lane `sc-s4lgate`, clean base `37b20f20`, began at
+`2026-10-26T17:44:49Z`. The base includes probe fix `5a4a0e12`.
+**The requested resumed gate passes.** All five native receipts were regenerated;
+the default S3 deployment build, workspace tests, remaining S3 deployment checks,
+four package default builds and three audits pass. No probe failed and no gate
+command was retried. The unconditional V2-lite headline and the conditional full
+V2 headline remain as recorded in round 2.
+
+[observed] Governing context: `llp-orient`; empty foundation; current/Draft
+LLP 0002.003 §§11.5, 11.7, 11.8, its S4 search-record continuation,
+`showcase/{SEARCH,LOWERING}.md`, current shape SPLIT/FACTS/report, and the
+S3/homes/recipe/lite gate reports. Scope is receipt regeneration and verification.
+No proof module, probe, frozen IR, word export, manifest, package configuration,
+source-scanner allowance or theorem statement was edited.
+
+### Native receipts and coverage
+
+[observed] The initial digest inventory found the changed S3 probe in all five
+receipts, the changed homes probe in the four S4 receipts, and the changed V2R
+probe in V2/lite. All were refreshed by their own native Lake executables.
+Only eight precise compiled-snapshot `.trace` files were invalidated: S3
+LiteralReceipt; homes Axioms and both receipt modules; V2R Axioms, LiteralReceipt,
+V2Receipt and LiteReceipt. The exact list and prior traces are retained under
+`raw/round3/`; no cache tree was cleaned and no object was substituted.
+
+| Native command / package | Current hashes | Lean sources | Bounded replays | UTC completion, 2026-10-26 |
+|---|---:|---:|---:|---|
+| `lake exe literal-receipt` / `validator` | 1,505 | 1,501 | 4/4 | 17:46:42Z |
+| `lake exe s4homes-receipt` / `validator-s4homes` | 2,423 | 2,416 | 4/4 | 17:48:28Z |
+| `lake exe s4recipe-receipt` / `validator-s4homes` | 2,423 | 2,416 | 5/5 | 17:49:05Z |
+| `lake exe s4v2-receipt` / `validator-s4v2r` | 3,871 | 3,858 | 5/5 | 17:50:46Z |
+| `lake exe s4lite-receipt` / `validator-s4v2r` | 3,871 | 3,858 | 5/5 | 17:51:14Z |
+
+[observed] V2 and lite each add 49 source paths already tracked at this base,
+under shape's RootJoint work. Their source counts are now 4 experiment, 22 frozen
+IR, 1,479 validator, 915 homes, 1,146 shape and 292 V2R files. Their receipts also
+cover 12 configuration files and the selected words file. Existing digest changes
+are exactly the applicable probe files; source roots, receipt schemas, all other
+existing digests, and all exported words remain unchanged. No source was added
+by this lane.
+
+[observed] `python3 -I validator-s4v2r/raw/round3/coverage.py` passes at
+`17:51:33Z`: exact discovered source sets and every current digest for all five
+receipts; all 2,942 project modules in the unconditional lite headline's import
+closure covered by both V2 receipts. Sources: `all-receipts.json`, `coverage.json`
+and `receipt-source-coverage.log` in `raw/round3/`.
+
+[observed] All 23 native-receipt bounded replays pass. The largest reported replay
+peak is **2,091,581,440 bytes**. The S3 replay that failed in round 2 now passes
+in **1.490 seconds**, peak **1,481,015,296 bytes**. Imported objects remain trusted
+by these bounded replays. The existing 38-GB/900-second replay guards were used
+unchanged; no full-closure fresh replay ran.
+
+### Resumed gate commands and results
+
+[observed] Every command ran serially in the foreground. Lake and Lean children
+used `LEAN_NUM_THREADS=1`; workspace tests used `RUST_TEST_THREADS=1`.
+The exact arguments, working directory, UTC start/end, elapsed time and status
+of each gate command are in [`raw/round3/commands.jsonl`](raw/round3/commands.jsonl).
+The complete unabridged outputs are the matching `<label>.log` files.
+All 23 commands through the final literal check exited zero.
+
+[observed] The default S3 deployment build was:
+
+```sh
+env -u ARM_D_IMAGE -u ARM_D_WORDS -u ARM_D_STANDIN RUSTFLAGS='-C target-cpu=native' CARGO_TARGET_DIR=showcase/lexer/arm-d/target cargo build --release --manifest-path showcase/lexer/arm-d/Cargo.toml
+```
+
+[observed] In the table, `D=showcase/lexer/arm-d`, `S=D/target/release/arm-d`
+and `I=D/target/release/arm-d-image` abbreviate paths only. Package build job
+counts include cached dependencies. Audit modules were rebuilt by the native
+receipt commands above; the explicit default/audit commands below then confirmed
+the same current build graph.
+
+| Command | Result | UTC completion, 2026-10-26 |
+|---|---|---|
+| Default S3 deployment build above | Pass, 14.805 s including ordinary receipt/replay and independent checker hook | 17:51:47Z |
+| `env RUST_TEST_THREADS=1 cargo test --workspace` | Pass, 769 passed / 0 failed / 3 ignored across 20 harnesses, 227.700 s | 17:55:35Z |
+| `I check D/image/lexer-image.json D/image/lexer-image.words S` | Pass, complete 71,140-byte linked extent | 17:55:36Z |
+| `S --image-info` | Pass, complete loaded extent, exact called address equals loaded entry | 17:55:36Z |
+| `S --goldens ladder/02-lexer/fixtures` | Pass, 32/32 projected goldens | 17:55:37Z |
+| In `validator`: `lake build --log-level=error` | Pass, 4,394 jobs | 17:55:38Z |
+| In `validator-s4homes`: same default build | Pass, 5,043 jobs | 17:55:39Z |
+| In `validator-s4shape`: same default build | Pass, 4,789 jobs | 17:55:41Z |
+| In `validator-s4v2r`: same default build | Pass, 6,062 jobs | 17:55:43Z |
+| In `validator`: `lake build Validator.S3.Axioms --log-level=error` | Pass, 4,382 jobs | 17:55:44Z |
+| In `validator-s4homes`: `lake build S4Homes.Axioms --log-level=error` | Pass, 5,043 jobs; homes and recipe audit | 17:55:45Z |
+| In `validator-s4v2r`: `lake build S4V2R.Axioms --log-level=error` | Pass, 6,062 jobs | 17:55:46Z |
+| `python3 -I D/check_literal.py --image s3` | Pass, 17,785 words / 71,140 bytes | 17:55:47Z |
+| Same checker with `--image s4homes` | Pass, 11,542 words / 46,168 bytes | 17:55:47Z |
+| Same checker with `--image s4recipe` | Pass, 10,024 words / 40,096 bytes | 17:55:48Z |
+| Same checker with `--image s4v2` | Pass, 8,324 words / 33,296 bytes | 17:55:48Z |
+| Same checker with `--image s4lite` | Pass, 9,723 words / 38,892 bytes | 17:55:49Z |
+
+[observed] All three audits have zero admissions and only `propext`,
+`Classical.choice` and `Quot.sound` in the audited theorem cones. S3/homes/V2R
+check 26,632 / 30,655 / 33,287 reachable declarations without project overrides,
+and 127 / 102 / 102 owned declarations without direct admissions or added axioms.
+The S4 audits retain their sixteen complete literal pins and exact headline pins;
+lite remains premise-free. Full logs are `receipt-s3.log`, `receipt-s4homes.log`
+and `receipt-s4v2.log`.
+
+[observed] Fresh S3 image SHA-256 remains
+`af972a8a11b41b749a3e1d48ffbc914c55ba2e3758b9de1dc07544c9f3bee9f9`;
+frozen program hash remains
+`e571fb60f5c09c7fc292ba03197a2075456b7008b04d5a7cffbc46c0c0dbf824`.
+The freshly built executable SHA-256 is
+`e78c256eca159f4f278d53cc56d66af2cedd098d15f536af90524974c8a83041`.
+Lite's image SHA-256 remains
+`027b3c9eca126162507c393cca3c3a2643a0320f2031a2336242ede4be08b41c`.
+No new timing session or repeated lite span comparison was required; round 2's
+successful lite comparisons remain its recorded behavioral evidence.
+
+### Files, choices, limits and milestones
+
+[observed] Changed files are this report and the five native-generated
+`literal-receipt.json` files under `showcase/lexer/arm-d/image/`, at the root
+(S3) and in `s4homes/`, `s4recipe/`, `s4v2/`, `s4lite/`. Ignored evidence and
+operational drivers are under `validator-s4v2r/raw/round3/`. No tracked source or
+new tracked file was created. No staging, commit, remote command or subagent.
+
+[inferred] Operational choices beyond the brief: invalidate the eight exact
+snapshot traces so native commands recapture current source hashes; retain a
+stop-on-error command ledger and complete logs; repeat independent coverage and
+all five literal checks after regeneration; use serial workspace tests and an
+outer RSS sampler over only each launched command's child tree. No design or
+semantic decision was made. Interface requests: none.
+
+[observed] `ps` was sandbox-denied. The outer libproc monitor's initial homes
+child enumeration was corrected to use the API's PID count, and supplementary
+monitoring was attached to that running command. Therefore outer RSS readings
+are samples, not complete build peaks. Largest sampled child RSS for receipt
+work is 3,419,684,864 bytes; workspace tests reach 7,688,110,080 bytes. No process
+was stopped for memory and no probe failed. No failure log or failed-child
+runtime exists for round 3; every complete command log is retained.
+
+[observed] Targets 1 and 2 are complete; target 3's stop condition never fired.
+Target 4 is this section. The remaining final repository/whitespace/inventory
+results and end timestamp are appended below. Full V2's semantic premises,
+official quiet Studio A timing and any integration full-closure replay remain
+outside this gate assignment; no claim that full V2 is unconditional is made.
+
+| Milestone | UTC from `date -u` / command ledger, 2026-10-26 |
+|---|---|
+| Start | 17:44:49Z |
+| All five native receipts complete | 17:51:14Z |
+| Target 1 independent coverage complete | 17:51:33Z |
+| Default S3 deployment build passes | 17:51:47Z |
+| Workspace tests pass | 17:55:35Z |
+| Remaining S3 deployment checks complete | 17:55:37Z |
+| Four package defaults complete | 17:55:43Z |
+| Three audits complete | 17:55:46Z |
+| Five independent literal checks / resumed gate complete | 17:55:49Z |
+
+
+[observed] Final verification after writing this section:
+
+| Command | Result | UTC completion, 2026-10-26 |
+|---|---|---|
+| `npm run check` | Pass, 7.11 s; 22/22 cap regressions; issues; 128 LLP documents / 4,561 refs / 6,864 files, zero errors or unchecked refs | 17:57:36Z |
+| `python3 -I validator-s4v2r/raw/round3/final_checks.py` | Pass; every receipt hash current, exact probe digest changes, 49 pre-existing tracked additions per V2 receipt, six authorized changed files, no untracked files, protected sources/words/manifests/configuration unchanged; workspace totals and 23 replay results independently counted | 17:57:50Z |
+| `git diff --check` | Pass; report and all receipt changes have clean whitespace | Final handoff |
+
+[observed] All 25 logged gate/final commands passed. The final inventory is in
+`raw/round3/final-checks.json`; full outputs and UTC timings remain in the
+per-command logs and `commands.jsonl`. The source digest checks do not hash this
+report, so recording these final results leaves all five receipts current.
+Targets 1, 2 and 4 are complete, and target 3's conditional stop was not needed.
+No required work remains open in this round. No one-hour checkpoint was reached.
+
+[observed] Target 4 report / end recorded with `date -u`: **2026-10-26T17:58:26Z**;
+13 minutes 37 seconds after start. No staging or commit.
