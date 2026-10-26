@@ -7,7 +7,7 @@ open Validator Showcase.FragmentV1 Showcase.FragmentV1.Lexer Hoare
 def inoutNames (fn : Function) : List Name := fn.params.flatMap fun p =>
   match p with | .inout ns => ns | _ => []
 
-/-- Cells reachable by a suspended caller, and every formal inout cell/root,
+/-- Cells reachable by a suspended caller, and every formal inout cell,
 are visible. Fresh private cells need not have the same numbers or cardinality. -/
 structure CellMap (fn : Function) (c d : Config) where
   owns : Nat → Prop
@@ -16,12 +16,12 @@ structure CellMap (fn : Function) (c d : Config) where
   callers : ∀ caller ∈ c.callers, ∀ b ∈ caller.frame.bindings, owns b.cell
   inouts : ∀ ns, Param.inout ns ∈ fn.params → ∀ name ∈ ns,
     ∃ b e, c.frame.binding name = .ok b ∧ d.frame.binding name = .ok e ∧
-      owns b.cell ∧ owns b.root ∧ rename b.cell = e.cell ∧ rename b.root = e.root
+      owns b.cell ∧ rename b.cell = e.cell
   bounds : ∀ cell, owns cell → cell < c.state.nextCell ∧ rename cell < d.state.nextCell
   values : ∀ cell, owns cell → c.state.cells cell = d.state.cells (rename cell)
   publicOnly : ∀ cell, owns cell →
     (∃ caller ∈ c.callers, ∃ b ∈ caller.frame.bindings, b.cell = cell) ∨
-    (∃ name ∈ inoutNames fn, ∃ b, c.frame.binding name = .ok b ∧ (b.cell = cell ∨ b.root = cell))
+    (∃ name ∈ inoutNames fn, ∃ b, c.frame.binding name = .ok b ∧ b.cell = cell)
   frozenSeparation : ∀ b ∈ c.frame.bindings, owns b.cell → b.decl.name ∈ inoutNames fn
   variantSeparation : ∀ b ∈ d.frame.bindings, ∀ cell, owns cell → rename cell = b.cell →
     b.decl.name ∈ inoutNames fn
@@ -47,6 +47,10 @@ structure EntryPair (fn vn : Function) (visible : Addr → Prop) (c d : Config) 
   variantPrivateFresh : ∀ caller ∈ d.callers, ∀ owned ∈ caller.frame.bindings,
     ∀ privateCell ∈ d.frame.bindings, privateCell.decl.name ∉ inoutNames vn →
       privateCell.cell ≠ owned.cell
+  /-- Suspended target cells precede every nested allocation. Root identities
+  are tracked independently by AliasEqual. -/
+  variantCallerBounds : ∀ caller ∈ d.callers, ∀ b ∈ caller.frame.bindings,
+    b.cell < d.state.nextCell
   formals : ∀ name ∈ fn.params.flatMap paramNames,
     c.frame.read c.state name = d.frame.read d.state name
   buffers : ∀ spec, Param.buffer spec ∈ fn.params → c.frame.buffer spec.name = d.frame.buffer spec.name

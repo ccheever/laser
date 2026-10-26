@@ -52,5 +52,5 @@ run_cmd do
 #print axioms Lite.ident_refines
 #print axioms Lite.scan_refines
 #print axioms Lite.lex_spans_refines
-#print axioms inout_cell_root_coincidence
+#print axioms inout_alias_partitions
 end S4Shape.Callee.Audit

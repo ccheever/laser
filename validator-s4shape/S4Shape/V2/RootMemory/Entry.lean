@@ -11,7 +11,7 @@ def pair_variant_todo (entries : EntryPair fn vn visible c d) (todo : List Task)
     EntryPair fn vn visible c { d with todo := todo } := by
   exact ⟨entries.frozenReady, entries.variantReady, entries.parameterModes,
     entries.frozenBindings, entries.variantBindings, entries.variantBufferDistinct,
-    entries.variantPrivateFresh, entries.formals, entries.buffers, entries.constants,
+    entries.variantPrivateFresh, entries.variantCallerBounds, entries.formals, entries.buffers, entries.constants,
     ⟨entries.cells.owns, entries.cells.rename, entries.cells.injective,
       entries.cells.callers, entries.cells.inouts, entries.cells.bounds,
       entries.cells.values, entries.cells.publicOnly, entries.cells.frozenSeparation,

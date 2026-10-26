@@ -76,6 +76,7 @@ def entryPair_relabelPrivateRoots (entries : EntryPair fn fn visible c d)
     intro caller member b owned private_ here outside
     obtain ⟨original,originalHere,rfl⟩ := List.mem_map.mp here
     exact entries.variantPrivateFresh caller member b owned original originalHere outside
+  variantCallerBounds := entries.variantCallerBounds
   formals := by
     intro name member
     simpa only [relabelRoots,relabelRoots_read] using entries.formals name member

@@ -22,7 +22,7 @@ theorem mapped_binding (entries : EntryPair fn vn visible c d)
   | value n => simp at hn
   | buffer b => simp at hn
   | inout ns =>
-    obtain ⟨b, e, hb, he, own, _, mapped, _⟩ := entries.cells.inouts ns hp name hn
+    obtain ⟨b, e, hb, he, own, mapped⟩ := entries.cells.inouts ns hp name hn
     exact ⟨b, e, hb, he, own, mapped⟩
 
 private theorem cells_of_reads {f g : Frame} {sF sV : State} {b e : Binding} {name : Name} (hb : f.binding name = .ok b) (he : g.binding name = .ok e)

@@ -56,9 +56,8 @@ run_cmd do
 
 #print axioms preparedPair_of_entries
 #print axioms sync_normalize_private_root
-#print axioms root_scan_preparation_obstruction
-#print axioms no_root_callSites_of_scan_mismatch
-#print axioms at_preparation_caller_bound_obstruction
+#print axioms no_entryPair_padCallers
+#print axioms variant_caller_bounds_at_sync
 #print axioms call_bound_of_localStop
 #print axioms frozen_return_of_localStop
 #print axioms returnValues_related
