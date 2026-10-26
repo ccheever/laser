@@ -1,0 +1,19 @@
+name = "laser-s4v2r"
+defaultTargets = ["S4V2R.Axioms"]
+
+[[require]]
+name = "laser-validator"
+path = "../validator"
+
+[[require]]
+name = "laser-s4homes"
+path = "../validator-s4homes"
+
+[[require]]
+name = "laser-s4shape"
+path = "../validator-s4shape"
+
+[[lean_lib]]
+name = "S4V2R"
+precompileModules = false
+moreLeanArgs = ["-M", "30000"]
