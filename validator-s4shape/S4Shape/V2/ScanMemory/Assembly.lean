@@ -1,4 +1,5 @@
-import S4Shape.V2.ScanMemory.Frozen
+import S4Shape.V2.ScanMemory.FrozenReturn
+import S4Shape.V2.ScanMemory.ScopedCells
 
 -- @ref LLP 0002.003#118-s4-the-route — expose scan-only residuals over the same actual returned executions.
 namespace S4Shape.V2.ScanMemory
@@ -25,13 +26,6 @@ theorem CellEffect.with_bytes (cells : CellEffect fn c t mutable)
   ⟨cells.1,callers,counter,cells.2.1,
     bytes.1,bytes.2.1,cells.2.2.1,cells.2.2.2,bytes.2.2⟩
 
-/-- Identify the arbitrary frozen Segment in PairedRuns with an execution
-supplied by S3. This is a scope-local endpoint obligation, not a new contract. -/
-def FrozenReturnMatches : Prop :=
-  AtEntries LaserFragment.fn_934 shapeScan ScanPre
-    (fun af av c d _ => ∀ runs : PairedRuns LaserFragment.fn_934 shapeScan af av c d,
-      ∃ frozen : FrozenRun af c, runs.frozenExit = frozen.exit)
-
 /-- Align stores through scan's changed local/predicate preparation, all routes,
 emit, ident, and vendor_end's nested ident call. Reads and sites may differ. -/
 def StoreTracesMatch : Prop :=
@@ -46,10 +40,23 @@ def VariantCellFrame : Prop :=
     (fun af av c d _ => ∀ runs : PairedRuns LaserFragment.fn_934 shapeScan af av c d,
       CellEffect shapeScan d runs.variantExit scanMutable)
 
+/-- Only preservation of the five protected formals remains from the original
+cell row. Frame restoration, fresh cells and old external cells are proved. -/
+def VariantReadonly : Prop :=
+  AtEntries LaserFragment.fn_934 shapeScan ScanPre
+    (fun af av c d _ => ∀ runs : PairedRuns LaserFragment.fn_934 shapeScan af av c d,
+      ∀ name ∈ shapeScan.params.flatMap paramNames, name ∉ scanMutable →
+        runs.variantExit.frame.read runs.variantExit.state name = d.frame.read d.state name)
+
+theorem variant_cell_frame (readonly : VariantReadonly) : VariantCellFrame := by
+  intro af av c d pre entries same contract pools runs
+  obtain ⟨fresh,outside⟩ := variant_cells entries runs
+  exact ⟨variant_frame entries runs,fresh,outside,
+    readonly af av c d pre entries same contract pools runs⟩
+
 structure Rows : Prop where
-  frozenReturn : FrozenReturnMatches
   storeTraces : EmitRefines → IdentRefines → StoreTracesMatch
-  variantCells : EmitRefines → IdentRefines → VariantCellFrame
+  variantReadonly : EmitRefines → IdentRefines → VariantReadonly
 
 /-- Both safe runs have byte traces before any scan-specific matching lemma. -/
 theorem paired_traces (runs : PairedRuns LaserFragment.fn_934 shapeScan af av c d) :
@@ -77,7 +84,7 @@ identified frozen endpoint. None are asserted for a different execution. -/
 theorem assemble (rows : Rows) (emit : EmitRefines) (ident : IdentRefines) :
     MemoryAgrees LaserFragment.fn_934 shapeScan ScanPre scanWritesFor scanMutable := by
   intro af av c d pre entries same contract pools runs
-  obtain ⟨frozen,endpoint⟩ := rows.frozenReturn af av c d pre entries same contract pools runs
+  obtain ⟨frozen,endpoint⟩ := frozen_return_matches af av c d pre entries same contract pools runs
   have frozenEffect : Effect LaserFragment.fn_934 c runs.frozenExit (scanWritesFor af c) scanMutable :=
     endpoint ▸ frozen.effect
   obtain ⟨ws,frozenTrace,variantTrace⟩ :=
@@ -86,7 +93,7 @@ theorem assemble (rows : Rows) (emit : EmitRefines) (ident : IdentRefines) :
   obtain ⟨_,_,_,_,_,_,_,_,delta,accesses,bounded⟩ := frozenLog
   have within := frozenTrace.within_of_log accesses bounded
   have basic := paired_basic_effects runs
-  have variantEffect := (rows.variantCells emit ident af av c d pre entries same contract pools runs).with_bytes
+  have variantEffect := (variant_cell_frame (rows.variantReadonly emit ident) af av c d pre entries same contract pools runs).with_bytes
     basic.2.1 basic.2.2.2.1 (variantTrace.byteEffect within)
   refine ⟨?_,frozenEffect,variantEffect⟩
   intro addr visible
