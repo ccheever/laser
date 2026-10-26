@@ -147,7 +147,7 @@ V's public caller contract to require F's larger frame allocation.
 
 [observed] Start: 2026-10-25T22:06:09Z. One-hour reassessment due
 23:06:09Z; stop proving 2026-10-26T00:06:09Z; hard handoff deadline
-00:36:09Z. Timestamped progress and command outcomes are in REPORT.md.
+00:36:09Z. Timestamped progress and command outcomes are in S4SHAPE-REPORT.md.
 The package uses precompileModules=false and a 30,000 MB Lean heap limit;
 ps is denied by the sandbox, so no measured RSS is claimed.
 
