@@ -5,8 +5,8 @@ import S4Shape.V2.Root.ProgressEntry
 
 /-!
 [inferred] Repaired progress split for a variant config whose pending task is
-the actual root body. The shared row has not been changed: see the checked
-obstruction in ProgressObstruction. Frozen completion is reused from S3.
+the actual root body. RootCompletes now has this premise; ProgressObstruction
+records the legacy interface defect. Frozen completion is reused from S3.
 -- @ref LLP 0002.003#118-s4-the-route — replay the frozen root and expose the remaining execution/output obligations.
 -/
 namespace S4Shape.V2
@@ -56,7 +56,7 @@ structure VariantRun (a : EntryInput) (d : Config) where
   run : Showcase.FragmentV1.run shapeProgram fuel d = result
   returned : result.outcome = .returned values
 
-/-- The intended root row, with the missing task-list premise explicit. -/
+/-- The repaired root row, with the actual pending task explicit. -/
 def StartedRootCompletes : Prop :=
   AtRootEntries fun af av c d _ => Started d → Nonempty (RootRuns af av c d)
 
