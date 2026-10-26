@@ -39,6 +39,12 @@ S4_RECEIPT_SOURCES = (*RECEIPT_SOURCES, "validator-s4homes/lean-toolchain",
 S4_RECEIPT_WORDS = "showcase/lexer/arm-d/image/s4homes/lexer-image.words"
 S4_SHA256 = "650cbfbd6c967fe8af445653fd79959b78503bbc6c10f6a9ef59df9e1557252c"
 S4_PROOF = ["rw", "[", "R1.lexerImage_eq", "]", "snapshot_rfl"]
+RECIPE_ALLOC = S4_ALLOC / "Recipe"
+RECIPE_NAMESPACE = S4_NAMESPACE + ".Recipe"
+RECIPE_RECEIPT_WORDS = "showcase/lexer/arm-d/image/s4recipe/lexer-image.words"
+RECIPE_SHA256 = "b742be3db0651fb600eb3388f7c99a142d9135f0294977ee420f8d94e2478b42"
+RECIPE_PROOF = ["rw", "[", "lexerImage_eq", "]", "snapshot_rfl"]
+IMAGES = ("s3", "s4homes", "s4recipe")
 
 
 class CheckError(ValueError):
@@ -149,14 +155,16 @@ def pool_item(tokens, i):
 
 
 def source_literals(image="s3"):
-    require(image in ("s3", "s4homes"), "unknown proved image")
-    s4 = image == "s4homes"
-    alloc = S4_ALLOC if s4 else ALLOC
-    namespace = S4_NAMESPACE if s4 else NAMESPACE
-    proof = S4_PROOF if s4 else ["snapshot_rfl"]
+    require(image in IMAGES, "unknown proved image")
+    s4 = image != "s3"
+    recipe = image == "s4recipe"
+    alloc = RECIPE_ALLOC if recipe else S4_ALLOC if s4 else ALLOC
+    namespace = RECIPE_NAMESPACE if recipe else S4_NAMESPACE if s4 else NAMESPACE
+    proof = RECIPE_PROOF if recipe else S4_PROOF if s4 else ["snapshot_rfl"]
+    module = "S4Homes.Recipe.DeployedImage" if recipe else "S4Homes.R1"
     options = [("maxRecDepth", "1000000"), ("maxHeartbeats", "0")]
     words_source = generated_declarations(
-        (alloc / "Literal.lean").read_text(), "S4Homes.R1" if s4 else f"{NAMESPACE}.Lexer",
+        (alloc / "Literal.lean").read_text(), module if s4 else f"{NAMESPACE}.Lexer",
         [("lexerImage_words_literal", "words"), ("lexerImage_wordCount", "words.length")],
         options, ["lexerImage_words_literal"], namespace, proof)
     words = comma_list(words_source["words"], word_item)
@@ -165,7 +173,7 @@ def source_literals(image="s3"):
     fields = ("entryOffset", "codeWords", "codeBitmap", "poolOffsets", "frameBytes", "frameAlign")
     declarations = [(f"lexerImage_{field}_literal", field) for field in fields]
     metadata = generated_declarations(
-        (alloc / "MetadataLiteral.lean").read_text(), "S4Homes.R1" if s4 else f"{NAMESPACE}.LexerData",
+        (alloc / "MetadataLiteral.lean").read_text(), module if s4 else f"{NAMESPACE}.LexerData",
         declarations, options + [("Elab.async", "false")], [name for name, _ in declarations], namespace, proof)
     result = {"words": words}
     for field in SCALARS:
@@ -260,8 +268,9 @@ def differences(expected, actual, label):
 
 
 def receipt_contents(words, image="s3"):
-    require(image in ("s3", "s4homes"), "unknown proved image")
-    s4 = image == "s4homes"
+    require(image in IMAGES, "unknown proved image")
+    s4 = image != "s3"
+    recipe = image == "s4recipe"
     roots = S4_RECEIPT_ROOTS if s4 else RECEIPT_ROOTS
     sources = set(S4_RECEIPT_SOURCES if s4 else RECEIPT_SOURCES)
     for directory in roots:
@@ -270,19 +279,21 @@ def receipt_contents(words, image="s3"):
         sources.update(str(path.relative_to(ROOT)) for path in base.rglob("*.lean")
                        if not any(part.startswith(".") for part in path.relative_to(base).parts))
     hashes = {source: sha256((ROOT / source).read_bytes()) for source in sorted(sources)}
-    hashes[S4_RECEIPT_WORDS if s4 else RECEIPT_WORDS] = sha256(words.read_bytes())
-    return {"format": "laser-s4homes-literal-receipt-v1" if s4 else "laser-literal-receipt-v2",
+    hashes[RECIPE_RECEIPT_WORDS if recipe else S4_RECEIPT_WORDS if s4 else RECEIPT_WORDS] = sha256(words.read_bytes())
+    return {"format": f"laser-{image}-literal-receipt-v1" if s4 else "laser-literal-receipt-v2",
             "sourceRoots": list(roots), "sha256": hashes}
 
 
 def check(manifest, words, receipt=None, image="s3"):
     expected = source_literals(image)
     if receipt is None:
-        receipt = ROOT / "showcase/lexer/arm-d/image" / ("s4homes" if image == "s4homes" else "") / "literal-receipt.json"
+        receipt = ROOT / "showcase/lexer/arm-d/image" / (image if image != "s3" else "") / "literal-receipt.json"
     image_bytes = b"".join(int(w, 16).to_bytes(4, "little") for w in expected["words"])
     digest = sha256(image_bytes)
     if image == "s4homes":
         require(digest == S4_SHA256, "S4 literal differs from session 1 export SHA-256")
+    if image == "s4recipe":
+        require(digest == RECIPE_SHA256, "recipe literal differs from prototype export SHA-256")
     errors = differences(expected, literal_file(words), "words")
     # These fields describe the fixed export schema/ABI, not projections of Image.
     expected.update({"format": "laser-arm64-image-v1", "symbol": "laser_lex_spans_d",
@@ -299,18 +310,18 @@ def check(manifest, words, receipt=None, image="s3"):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--image", choices=("s3", "s4homes"), default="s3")
+    parser.add_argument("--image", choices=IMAGES, default="s3")
     parser.add_argument("--manifest", type=Path)
     parser.add_argument("--words", type=Path)
     parser.add_argument("--receipt", type=Path)
     args = parser.parse_args()
-    directory = ROOT / "showcase/lexer/arm-d/image" / ("s4homes" if args.image == "s4homes" else "")
+    directory = ROOT / "showcase/lexer/arm-d/image" / (args.image if args.image != "s3" else "")
     try:
         print(check(args.manifest or directory / "lexer-image.json",
                     args.words or directory / "lexer-image.words", args.receipt, args.image))
     except (CheckError, OSError, ValueError, IndexError) as error:
         print(f"LITERAL CHECK FAILED: {error}", file=sys.stderr)
-        package, command = ("validator-s4homes", "s4homes-receipt") if args.image == "s4homes" else ("validator", "literal-receipt")
+        package, command = ("validator-s4homes", f"{args.image}-receipt") if args.image != "s3" else ("validator", "literal-receipt")
         print(f"Regenerate with: (cd {package} && lake exe {command})", file=sys.stderr)
         return 1
     return 0

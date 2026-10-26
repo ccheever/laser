@@ -1,5 +1,7 @@
 import S4Homes.Literal
 import S4Homes.MetadataLiteral
+import S4Homes.Recipe.Literal
+import S4Homes.Recipe.MetadataLiteral
 import Lean
 
 /-!
@@ -67,32 +69,38 @@ private def rhsExpr (field : String) (term : TSyntax `term) : CommandElabM (Expr
     return (mkApp (mkConst ``List [.zero]) type, listExpr type values)
   return (mkConst ``Nat, natExpr (← numeral term))
 
-def literalPins : CommandElabM (Array (Name × Expr)) := do
-  let image := mkConst ``S4Homes.lexerImage
+private def imageLiteralPins (ns : Name) (directory : String) : CommandElabM (Array (Name × Expr)) := do
+  let image := mkConst (ns ++ `lexerImage)
   let artifact := mkApp (mkConst ``Lower.FragmentV1.Image.toArtifact) image
   let fields := #[
-    (``S4Homes.lexerImage_words_literal, "words",
+    ((ns ++ `lexerImage_words_literal), "words",
       mkApp (mkConst ``Showcase.FragmentV1.FragmentV1Machine.Artifact.words) artifact),
-    (``S4Homes.lexerImage_wordCount, "words.length",
+    ((ns ++ `lexerImage_wordCount), "words.length",
       mkApp2 (mkConst ``List.length [.zero]) wordType
         (mkApp (mkConst ``Showcase.FragmentV1.FragmentV1Machine.Artifact.words) artifact)),
-    (``S4Homes.lexerImage_entryOffset_literal, "entryOffset",
+    ((ns ++ `lexerImage_entryOffset_literal), "entryOffset",
       mkApp (mkConst ``Showcase.FragmentV1.FragmentV1Machine.Artifact.entryOffset) artifact),
-    (``S4Homes.lexerImage_codeWords_literal, "codeWords",
+    ((ns ++ `lexerImage_codeWords_literal), "codeWords",
       mkApp (mkConst ``Lower.FragmentV1.Image.codeWords) image),
-    (``S4Homes.lexerImage_codeBitmap_literal, "codeBitmap",
+    ((ns ++ `lexerImage_codeBitmap_literal), "codeBitmap",
       mkApp (mkConst ``Showcase.FragmentV1.FragmentV1Machine.Artifact.codeBitmap) artifact),
-    (``S4Homes.lexerImage_poolOffsets_literal, "poolOffsets",
+    ((ns ++ `lexerImage_poolOffsets_literal), "poolOffsets",
       mkApp (mkConst ``Showcase.FragmentV1.FragmentV1Machine.Artifact.poolOffsets) artifact),
-    (``S4Homes.lexerImage_frameBytes_literal, "frameBytes",
+    ((ns ++ `lexerImage_frameBytes_literal), "frameBytes",
       mkApp (mkConst ``Lower.FragmentV1.Image.frameBytes) image),
-    (``S4Homes.lexerImage_frameAlign_literal, "frameAlign",
+    ((ns ++ `lexerImage_frameAlign_literal), "frameAlign",
       mkApp (mkConst ``Lower.FragmentV1.Image.frameAlign) image)]
   fields.mapM fun (name, field, lhs) => do
     let file := if field == "words" || field == "words.length" then "Literal" else "MetadataLiteral"
-    let term ← literalRhs s!"S4Homes/{file}.lean" name
+    let term ← literalRhs s!"{directory}/{file}.lean" name
     let (type, rhs) ← rhsExpr field term
     return (name, mkApp3 (mkConst ``Eq [.succ .zero]) type lhs rhs)
+
+def literalPins : CommandElabM (Array (Name × Expr)) :=
+  imageLiteralPins `Validator.Lower.FragmentV1.S4Homes "S4Homes"
+
+def recipeLiteralPins : CommandElabM (Array (Name × Expr)) :=
+  imageLiteralPins `Validator.Lower.FragmentV1.S4Homes.Recipe "S4Homes/Recipe"
 
 /-- Only eliminate list notation's administrative lets. No constant, instance,
 alias, projection or numeral is unfolded before structural Expr comparison. -/

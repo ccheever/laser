@@ -20,6 +20,10 @@ API = runpy.run_path(str(CHECKER))
 
 class LiteralCheckTests(unittest.TestCase):
     image = "s3"
+    alloc_key = "ALLOC"
+    namespace_key = "NAMESPACE"
+    sources_key = "RECEIPT_SOURCES"
+    receipt_command = "literal-receipt"
     image_directory = HERE / "image"
     word_count = 17785
     code_words = 17707
@@ -28,7 +32,7 @@ class LiteralCheckTests(unittest.TestCase):
 
     @property
     def alloc(self):
-        return API["S4_ALLOC" if self.image == "s4homes" else "ALLOC"]
+        return API[self.alloc_key]
 
     @property
     def receipt(self):
@@ -152,7 +156,7 @@ class LiteralCheckTests(unittest.TestCase):
         new_alloc = repository / alloc.relative_to(root)
         new_alloc.mkdir(parents=True, exist_ok=True)
         (repository / "showcase/lexer/fragment/ir").mkdir(parents=True)
-        for source in API["S4_RECEIPT_SOURCES" if self.image == "s4homes" else "RECEIPT_SOURCES"]:
+        for source in API[self.sources_key]:
             destination = repository / source
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_bytes((root / source).read_bytes())
@@ -160,7 +164,7 @@ class LiteralCheckTests(unittest.TestCase):
             with self.subTest(file=filename):
                 changed = copy.deepcopy(self.manifest)
                 words = self.words
-                namespace = API["S4_NAMESPACE" if self.image == "s4homes" else "NAMESPACE"]
+                namespace = API[self.namespace_key]
                 canonical = f"{namespace}.lexerImage"
                 if filename == "Literal.lean":
                     old = changed["words"][0]
@@ -195,7 +199,7 @@ class LiteralCheckTests(unittest.TestCase):
                 words_path.write_text(words)
                 provenance = {key: self.manifest[key] for key in API["provenance"]()}
                 with mock.patch.dict(API["check"].__globals__, {"ROOT": repository,
-                                     "S4_ALLOC" if self.image == "s4homes" else "ALLOC": new_alloc,
+                                     self.alloc_key: new_alloc,
                                      "provenance": lambda: provenance}):
                     # Even a matching receipt cannot authorize extra namespaces.
                     receipt_path.write_text(json.dumps(API["receipt_contents"](words_path, self.image)))
@@ -215,7 +219,7 @@ class LiteralCheckTests(unittest.TestCase):
                         (self.directory / source).write_text(changed if source == original
                                                             else (alloc / source).read_text())
                     with mock.patch.dict(API["source_literals"].__globals__,
-                                         {"S4_ALLOC" if self.image == "s4homes" else "ALLOC": self.directory}):
+                                         {self.alloc_key: self.directory}):
                         with self.assertRaisesRegex(ValueError, "whole-file skeleton"):
                             API["source_literals"](self.image)
 
@@ -238,13 +242,18 @@ class LiteralCheckTests(unittest.TestCase):
                    "showcase/lexer/fragment/ir/ZContract.lean",
                    "validator/lean-toolchain", "validator/lakefile.toml",
                    "validator/lake-manifest.json")
-        if self.image == "s4homes":
+        if self.image != "s3":
             sources += ("validator-s4homes/S4Homes/Attempt.lean",
                         "validator-s4homes/S4Homes/R1/Actual.lean",
                         "validator-s4homes/S4Homes/R1/Snapshots.lean",
                         "validator-s4homes/S4Homes/R1/ImageSnapshot.lean",
                         "validator-s4homes/lean-toolchain", "validator-s4homes/lakefile.toml",
                         "validator-s4homes/lake-manifest.json")
+        if self.image == "s4recipe":
+            sources += ("validator-s4homes/S4Homes/Recipe/Headline.lean",
+                        "validator-s4homes/S4Homes/Recipe/Rows.lean",
+                        "validator-s4homes/S4Homes/Recipe/R1/Snapshots.lean",
+                        "validator-s4homes/S4Homes/Recipe/R1/ImageSnapshot.lean")
         for source in sources:
             with self.subTest(source=source):
                 target = API["ROOT"] / source
@@ -277,7 +286,7 @@ class LiteralCheckTests(unittest.TestCase):
         result = self.run_check(receipt=self.directory / "absent.json")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("LITERAL CHECK FAILED", result.stderr)
-        self.assertIn("lake exe s4homes-receipt" if self.image == "s4homes" else "lake exe literal-receipt", result.stderr)
+        self.assertIn("lake exe " + self.receipt_command, result.stderr)
 
     def test_receipt_has_exact_schema(self):
         receipt = json.loads(self.receipt.read_text())
@@ -293,6 +302,10 @@ class LiteralCheckTests(unittest.TestCase):
 
 class S4LiteralCheckTests(LiteralCheckTests):
     image = "s4homes"
+    alloc_key = "S4_ALLOC"
+    namespace_key = "S4_NAMESPACE"
+    sources_key = "S4_RECEIPT_SOURCES"
+    receipt_command = "s4homes-receipt"
     image_directory = HERE / "image/s4homes"
     word_count = 11542
     code_words = 11464
@@ -315,6 +328,48 @@ class S4LiteralCheckTests(LiteralCheckTests):
         original_read = Path.read_bytes
         added = API["ROOT"] / "validator-s4homes/S4Homes/AddedProbe.lean"
         removed = API["ROOT"] / "validator-s4homes/S4Homes/Attempt.lean"
+        for adding in (True, False):
+            def files(path, pattern):
+                found = list(original_glob(path, pattern))
+                if path == API["ROOT"] / "validator-s4homes" and adding:
+                    found.append(added)
+                return iter(p for p in found if adding or p != removed)
+            def contents(path):
+                return b"def probe := true\n" if path == added else original_read(path)
+            with self.subTest(adding=adding), mock.patch.object(Path, "rglob", files), mock.patch.object(Path, "read_bytes", contents):
+                with self.assertRaisesRegex(ValueError, "receipt.sha256.*(missing|unexpected) field"):
+                    self.check(self.image_directory / "lexer-image.json", self.image_directory / "lexer-image.words")
+
+
+class RecipeLiteralCheckTests(S4LiteralCheckTests):
+    image = "s4recipe"
+    alloc_key = "RECIPE_ALLOC"
+    namespace_key = "RECIPE_NAMESPACE"
+    receipt_command = "s4recipe-receipt"
+    image_directory = HERE / "image/s4recipe"
+    word_count = 10024
+    code_words = 9946
+    pool_offset = 39784
+    digest = "b742be3db0651fb600eb3388f7c99a142d9135f0294977ee420f8d94e2478b42"
+
+    def test_recipe_and_homes_exports_and_receipts_cannot_be_substituted(self):
+        for selected, other in (("s4recipe", "s4homes"), ("s4homes", "s4recipe")):
+            directory = HERE / "image" / selected
+            other_directory = HERE / "image" / other
+            for manifest, words, receipt in (
+                (other_directory / "lexer-image.json", other_directory / "lexer-image.words",
+                 directory / "literal-receipt.json"),
+                (directory / "lexer-image.json", directory / "lexer-image.words",
+                 other_directory / "literal-receipt.json")):
+                with self.subTest(selected=selected, manifest=manifest, receipt=receipt):
+                    with self.assertRaises(ValueError):
+                        API["check"](manifest, words, receipt, selected)
+
+    def test_recipe_added_and_removed_sources_invalidate_receipt(self):
+        original_glob = Path.rglob
+        original_read = Path.read_bytes
+        added = API["ROOT"] / "validator-s4homes/S4Homes/Recipe/AddedProbe.lean"
+        removed = API["ROOT"] / "validator-s4homes/S4Homes/Recipe/Rows.lean"
         for adding in (True, False):
             def files(path, pattern):
                 found = list(original_glob(path, pattern))
