@@ -1,0 +1,19 @@
+name = "laser-s4shape"
+defaultTargets = ["S4Shape.Attempt"]
+
+[[require]]
+name = "laser-validator"
+path = "../validator"
+
+[[lean_lib]]
+name = "ShapeExperiment"
+srcDir = "../showcase/lexer/arm-d/experiments"
+roots = ["ShapeRewrite"]
+globs = ["ShapeRewrite"]
+precompileModules = false
+moreLeanArgs = ["-M", "30000"]
+
+[[lean_lib]]
+name = "S4Shape"
+precompileModules = false
+moreLeanArgs = ["-M", "30000"]
