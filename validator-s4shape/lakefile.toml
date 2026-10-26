@@ -1,5 +1,5 @@
 name = "laser-s4shape"
-defaultTargets = ["S4Shape.Attempt"]
+defaultTargets = ["S4Shape.V2.Axioms"]
 
 [[require]]
 name = "laser-validator"

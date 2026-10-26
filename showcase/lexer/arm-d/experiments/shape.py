@@ -19,7 +19,8 @@ import postopt
 import splice
 
 HERE, ROOT, RAW = image.HERE, image.ROOT, image.RAW
-SHAPES = ['emit-flat', 'ident-table', 'inline', 'scan-locals', 'all', 'all-no-inline']
+SHAPES = ['emit-flat', 'ident-table', 'inline', 'scan-locals', 'all', 'all-no-inline',
+          'all-no-inline-range']
 LAYERS = ['base', 'combined', 'postopt']
 CONTROLS = ['arm-b', 'arm-c', 'arm-d-proved', 'combined', 'postopt', 'postopt-s1']
 ENV = {**os.environ, 'RUSTFLAGS': '-C target-cpu=native', 'LEAN_NUM_THREADS': '1',
@@ -36,8 +37,8 @@ def command(args, name, cwd=ROOT, env=ENV):
     print(f'{name}: PASS', flush=True)
 
 
-def variants(shapes):
-    return [f'shape-{s}-{layer}' for s in shapes for layer in LAYERS]
+def variants(shapes, layers=LAYERS):
+    return [f'shape-{s}-{layer}' for s in shapes for layer in layers]
 
 
 def load_shape(name, shape):
@@ -66,14 +67,20 @@ def build_binary(name, frame_bytes=25904):
     shutil.copy2(HERE / 'target/release/arm-d-experiment', RAW / 'bins' / name)
 
 
-def build(shapes):
+def build(shapes, layers=LAYERS):
     for shape in shapes:
         base = f'shape-{shape}-base'
         m, code, fs, data = load_shape(base, shape)
-        build_binary(base, data['frameBytes'])
-        changes = optimize.prototype('combined', code, fs)
-        image.emit(m, code, fs, f'shape-{shape}-combined', changes)
-        build_binary(f'shape-{shape}-combined', data['frameBytes'])
+        if 'base' in layers:
+            build_binary(base, data['frameBytes'])
+        if layers == ['base']:
+            continue
+        if 'combined' in layers:
+            changes = optimize.prototype('combined', code, fs)
+            image.emit(m, code, fs, f'shape-{shape}-combined', changes)
+            build_binary(f'shape-{shape}-combined', data['frameBytes'])
+        if 'postopt' not in layers:
+            continue
         # The postopt control starts with wide/no-zero + six recipe passes,
         # then register promotion and twelve cleanup passes; no call filtering.
         changes = {}
@@ -129,8 +136,8 @@ def verify(names, label='verify'):
     (RAW / f'shape-{label}-equal.json').write_text(json.dumps(receipt, indent=2)+'\n')
 
 
-def bench(shapes, session, rounds, iters):
-    names = CONTROLS + variants(shapes)
+def bench(shapes, session, rounds, iters, layers=LAYERS, controls_=CONTROLS):
+    names = controls_ + variants(shapes, layers)
     equal = json.loads((RAW / 'shape-verify-equal.json').read_text())
     for name in names:
         assert equal[name] == hashlib.sha256((RAW / 'bins' / name).read_bytes()).hexdigest(), name
@@ -183,6 +190,8 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('action', choices=['export', 'build', 'controls', 'verify', 'bench', 'counts', 'summary'])
     p.add_argument('--shapes', nargs='+', choices=SHAPES, default=SHAPES)
+    p.add_argument('--layers', nargs='+', choices=LAYERS, default=LAYERS)
+    p.add_argument('--controls', nargs='+', choices=CONTROLS + ['arm-d-s4homes'], default=CONTROLS)
     p.add_argument('--session', type=int, default=1)
     p.add_argument('--rounds', default='9')
     p.add_argument('--iters', default='50')
@@ -190,9 +199,10 @@ if __name__ == '__main__':
     if args.action == 'export':
         command(['lake', 'env', 'lean', '--run', '../showcase/lexer/arm-d/experiments/ShapeRewrite.lean',
                  *args.shapes], 'export', ROOT / 'validator')
-    elif args.action == 'build': build(args.shapes)
+    elif args.action == 'build': build(args.shapes, args.layers)
     elif args.action == 'controls': controls()
-    elif args.action == 'verify': verify(CONTROLS + variants(args.shapes))
-    elif args.action == 'bench': bench(args.shapes, args.session, args.rounds, args.iters)
+    elif args.action == 'verify': verify(args.controls + variants(args.shapes, args.layers))
+    elif args.action == 'bench': bench(args.shapes, args.session, args.rounds, args.iters,
+                                       args.layers, args.controls)
     elif args.action == 'counts': counts(args.shapes)
     else: summarize(args.session)

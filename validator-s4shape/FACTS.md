@@ -1,3 +1,34 @@
+# Session 2 update
+
+[observed] The obstruction below applies to historical table-based V only.
+V2 (`all-no-inline-range`) adds no pools, carries F's entire entry record, and
+has building proofs in `S4Shape.V2.Boundary` for every canonical entry conjunct.
+The new canonical assembly and remaining rows are recorded at the top of SPLIT.md.
+[inferred] RefinesVia is not adopted (orchestrator, session-2 brief).
+
+## Which frame equality is required
+
+[observed] Canonical `FragmentV1Machine.Artifact` has no frameBytes field, so
+`Compatible` does not itself equate a manifest frame numeral with F's. The
+canonical theorem does use F's footprint in `privateFrameRegion`,
+`InputContract`, `MachineEntry`, `ArtifactEntryFor` and the ghost lift/safety
+snapshot. `ImagePlacement`/`PlacementCheck` separately requires the compiled
+image's frameBytes to equal its own compiled program's entry.frameBytes.
+`FrameCheck` only requires each slot frame's end to be at most that extent.
+Sources: FragmentV1Machine.lean (Artifact, ArtifactEntryFor, Refines),
+FragmentV1Relation.lean (regions/entry), FragmentV1Encode/Placement.lean and
+FragmentV1Alloc/Allocation.lean.
+
+[inferred] For this proof route, carry F's entire entry record in V2, rather
+than introduce a new larger-frame simulation transport. This gives identical
+contract regions, ghost initialization/snapshots and raw contractual ingress;
+it adds no caller assumption beyond canonical F. The compiler reserves that
+IR extent in the manifest and emits the same V2 instructions, with no padding
+instructions or compiler modification. `V2.allocation_fits` proves the planned
+slots fit. `V2.image_frame_bytes` pins the actual image to 25,904 bytes.
+The distinct local-cell/root-entry preparation still requires `EntryTransport`;
+entry-predicate equality alone does not prove that row.
+
 # S4 shape: consumed facts, before proofs
 
 [observed] Analysis recorded at session start, before adding any proof. Sources:

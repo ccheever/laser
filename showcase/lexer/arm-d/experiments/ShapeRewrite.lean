@@ -281,6 +281,34 @@ def identTable (fn : Function) : Function :=
      ⟨"$shapeClass", .int .w8 .unsigned, "$shapeClass"⟩,
      ⟨"$shapeNext", .int .w8 .unsigned, "$shapeNext"⟩] }
 
+-- @ref LLP 0002.003#115-for-ccheever — canonical Compatible retains exactly the frozen pools.
+def identRange (fn : Function) : Function :=
+  let i := loc "i@857"
+  let limit := loc "limit@824"
+  let byte := loc "$shapeByte"
+  let letter := fun b => .orElse
+    (.andThen (bin .le (bits .w8 65) b) (bin .le b (bits .w8 90)))
+    (.andThen (bin .le (bits .w8 97) b) (bin .le b (bits .w8 122)))
+  let word := .orElse (letter byte) (.orElse
+    (.andThen (bin .le (bits .w8 48) byte) (bin .le byte (bits .w8 57)))
+    (eq byte (bits .w8 95)))
+  let check := Check.guard ⟨"scan.lsr", 41, 28, []⟩ "E_INDEX_OUT_OF_RANGE"
+  let step := bin .add i (bits .w64 1)
+  let ann : LoopAnn := ⟨"shape_ident", [⟨bin .le i limit, {}⟩], bin .sub limit i, {}, [], [], []⟩
+  let body := block [
+    .assign "i@857" (loc "start@811"),
+    .while .skip (bin .lt i limit) ann (block [
+      .load "$shapeByte" "b" i "value" check,
+      .ite .skip (.boolNot word) (block [
+        .ite .skip (eq byte (bits .w8 45)) (block [
+          .call ["$shapeNext"] "at" [.buffer "b", .value step] {},
+          .ite .skip (.boolNot (letter (loc "$shapeNext"))) .breakLoop .skip]) .breakLoop]) .skip,
+      .assign "i@857" step]),
+    .ret [i]]
+  compact { fn with body, locals := fn.locals ++
+    [⟨"$shapeByte", .int .w8 .unsigned, "$shapeByte"⟩,
+     ⟨"$shapeNext", .int .w8 .unsigned, "$shapeNext"⟩] }
+
 -- The selected callees have no return inside a loop. Continuation passing
 -- removes their function returns without changing the caller's loop exits.
 def returnsTo (dst : List Name) (s k : Stmt) : Stmt := match s with
@@ -337,9 +365,11 @@ def inlineFn (functions : List Function) (fn : Function) : Function :=
 
 def shape (mode : String) : Program := Id.run do
   let composed := mode.startsWith "all"
+  let ranges := mode == "all-no-inline-range"
   let mut functions := lexerS3.functions.map fun fn =>
     if (mode == "emit-flat" || composed) && fn.name == "emit" then emitFlat fn
-    else if (mode == "ident-table" || composed) && fn.name == "ident_end" then identTable fn
+    else if (mode == "ident-table" || composed) && fn.name == "ident_end" then
+      if ranges then identRange fn else identTable fn
     else fn
   if mode == "scan-locals" || composed then
     functions := functions.map fun fn => if ["scan_line", "lex_spans"].contains fn.name then scanLocals fn else fn
@@ -348,12 +378,14 @@ def shape (mode : String) : Program := Id.run do
   if composed then
     functions := functions.map fun fn => if ["scan_line", "lex_spans"].contains fn.name then scanLocals fn else fn
   let letter := fun n => (65 ≤ n && n ≤ 90) || (97 ≤ n && n ≤ 122)
-  let constants := if mode == "ident-table" || composed then lexerS3.constants ++
+  let constants := if (mode == "ident-table" || composed) && !ranges then lexerS3.constants ++
     [⟨"$shapeClassTable", (List.range 256).map (fun n => if letter n || (48 ≤ n && n ≤ 57) || n == 95 then 1 else 0), 1⟩,
      ⟨"$shapeLetterTable", (List.range 256).map (fun n => if letter n then 1 else 0), 1⟩]
     else lexerS3.constants
   let p := { lexerS3 with functions, constants }
-  return { p with entry := { p.entry with frameBytes := frameBytes (plan p) + 16 } }
+  -- Canonical entries allocate F's frame; unused tail bytes need no emitted padding.
+  return { p with entry := { p.entry with frameBytes :=
+    if ranges then lexerS3.entry.frameBytes else frameBytes (plan p) + 16 } }
 
 def exportShape (mode : String) (p : Program) : IO Unit := do
   match p.validate with
@@ -399,6 +431,7 @@ def exportShape (mode : String) (p : Program) : IO Unit := do
 
 def main (args : List String) : IO Unit := do
   for mode in (if args.isEmpty then ["emit-flat", "ident-table", "inline", "scan-locals", "all", "all-no-inline"] else args) do
-    unless ["emit-flat", "ident-table", "inline", "scan-locals", "all", "all-no-inline"].contains mode do
+    unless ["emit-flat", "ident-table", "inline", "scan-locals", "all", "all-no-inline",
+      "all-no-inline-range"].contains mode do
       throw (IO.userError s!"unknown shape: {mode}")
     exportShape mode (shape mode)

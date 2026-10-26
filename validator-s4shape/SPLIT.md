@@ -1,10 +1,147 @@
-# S4 shape session 1: exact proof split
+# S4 shape session 2: canonical V2 split
+
+[inferred] This section supersedes session 1 below. RefinesVia was rejected by
+orchestrator direction in the session-2 brief; it is retained only as historical
+evidence, outside the new default target. The intended final statement remains:
+
+```lean
+theorem lexer_shape_refines : Refines lexerS3 shapeImage.toArtifact
+```
+
+[observed] V2 lives in `S4Shape.V2`; `shapeProgram` is kernel-equal to experiment
+`shape "all-no-inline-range"`. It changes the same four functions as V, retains
+the original constant list byte-for-byte, and retains the complete frozen entry
+record. The fixed S2 IR, canonical predicates, compiler and S3 theorem are unchanged.
+
+## Frame answer
+
+[observed] `V2.entry_eq`, `regions_eq`, `initialized_eq`, `input_contract_eq`,
+`machine_entry_eq` and `artifact_entry_iff` prove equality/iff of every relevant
+canonical ingress field. The measured allocation ends at byte 19,872. V's
+19,888-byte private extent included 16 instrumenting bytes; these were never
+additional allocated homes. V2 carries F's 25,904-byte frame size in its IR.
+`V2.contractual_frame_bytes` proves that value.
+
+[observed] No compiler padding instructions are required. `FrameCheck` in
+`validator/Validator/Lower/FragmentV1Alloc/Allocation.lean` checks each frame's
+end **≤** the program's contractual frame extent, rather than equality.
+`FragmentV1Encode/Layout.lean` constructs image.frameBytes from
+request.program.entry.frameBytes. The unchanged compiler successfully compiled
+V2 with this larger extent. The remaining slot-allocation/certificate proof is
+part of the explicit static rows; no numerical allocation equality is assumed
+by the frame/entry transport proofs.
+
+## Canonical assembly
+
+[observed] `V2.canonical_transport` proves that canonical `Refines V2 image`
+and `SameEntryObservation` imply canonical `Refines lexerS3 image`. The frozen
+witness uses exactly the **same** `a,m`, without relocating F's frame or changing
+caller bytes. All actual machine runs, prefix safety, return, SP/link, immutability
+and ABI clauses are retained. Canonical coverage follows directly from F's
+unchanged `universal_coverage`; `coverage_of_compatible` also transports it to V2.
+There is no separate three-pool coverage row and no new public relation.
+
+[observed] `V2.substitution_and_composition` is the concrete session-1
+composition argument specialized to identical entries. It provides V2 completion
+without an execution hypothesis, and uses interpreter determinism to handle
+any successful V2 run. Local substitutions remain inside scan/root rows.
+`V2.lexer_shape_refines_of_rows` is a proved assembly over `StaticRows` (compilation, certificate, paired entry) and
+`SemanticRows` (six scan/root rows). The closed emit and ident proofs are instantiated inside it, not passed as open row hypotheses. Its conclusion has exactly the intended canonical form; its
+remaining row hypotheses are explicit. It is not the parameter-free headline.
+No new `sorry`, `axiom` or `native_decide` is used. The sibling default target is now `S4Shape.V2.Axioms`; the historical proposal is outside its closure.
+
+[observed] `V2.Compatibility` also closes compatibility and universal coverage
+directly for the actual V2 quoted image, independently of the compile row. It
+checks the retained threshold bytes and full bitmap/placement metadata in the
+kernel. These are positive canonical conjuncts, not merely pool-name equality.
+
+[observed] `V2.allocation_fits` in Frame.lean proves the actual
+planned allocation is at most 25,904 bytes without reducing optimizer output:
+compaction filters locals, preserving params/results, and frame-budget arithmetic
+is monotone. `V2.Placement` proves the actual image carries frameBytes=25904 and
+frameAlign=16. Thus both the IR and the image reserve F's frame; actual slots
+provably fit. Whole allocation validity remains part of compilation, not a frame
+size assumption.
+
+[observed] All 13,750 code instructions are kernel-checked in 27 encoding blocks;
+`shape_encoded` assembles exact code words. `words_code_pool`, decode-prefix,
+reserved registers, node/call extents and the full placement checker are closed.
+These are completed compilation subrows, not a claim that whole compilation is
+closed. The source-to-intentions lowering, allocation check and label resolution
+remain in `compiles`.
+
+[observed] `V2.EntryMemory` proves source entry is unchanged except for its memory
+function when the initial memory changes. `V2.shape_ingress` reuses S3's generic
+`Simulation.entry_stateRel`, the canonical same-region memory bridge, and restores
+the caller's exact IR memory. It takes only successful compilation and the
+existing lowering certificate; ingress is no longer an independent open row.
+`program_contract_of_compile` likewise derives validation from compiler soundness
+and combines it with the closed EntryShape/field transport. This removes a
+redundant contract hypothesis; proving compilation still requires actual validation.
+
+[observed] `V2.shape_layout_resolved` closes raw layout over the actual resolved
+instructions/nodes/calls; `shape_no_lanes` closes the executable scalar-subset
+check. `V2.CompilationRows` exposes the four remaining compilation subrows and
+`shape_compiles_of_rows` is a proved assembly using the unchanged compiler.
+Its symbolic state is shared by lowering and resolution, so witnesses cannot
+come from different programs or lowerings.
+
+| Exact compilation subrow | State | Remaining lane-minutes |
+|---|---|---:|
+| `validated : shapeProgram.validate = .ok ()` | open | 45–90 |
+| `allocationChecked : check shapeProgram shapeAllocation = .ok ()` | open; frame bound already proved | 10–30 |
+| `lowered : lowerProgram shapeProgram shapeAllocation = .ok symbolic` | open, 18 bounded function checks | 30–75 |
+| `resolved : resolveSymbolic shapeProgram symbolic = .ok shapeResolved` | open, bounded labels/instructions/nodes/calls | 30–75 |
+| `shape_layout_resolved`, `shape_encoded`, `shape_placement`, `shape_no_lanes` | closed | 0 |
+
+## Exact rows and estimates
+
+[inferred] Remaining estimates are lane-minutes. Statement abbreviations are
+defined in `V2/{Local,FunctionSplit,RootSplit,Composition,Attempt}.lean` and retain
+the exact frozen call-site predicates, cells, byte initialization and footprints.
+Every progress/value/memory family shares the same actual execution witnesses.
+The statuses below are updated only after a successful targeted build.
+
+| Row / precise statement | Status | Estimate |
+|---|---|---:|
+| `emit_refines : V2.EmitRefines` | closed; session-1 symbolic execution/models reused | 0 |
+| `ident_refines : V2.IdentRefines` | closed; actual range loop and frozen exact first-stop summary | 0 |
+| `scanProgress : EmitRefines → IdentRefines → Completes fn_934 shapeScan ScanPre` | open | 60–150 |
+| `scanValues : EmitRefines → IdentRefines → ValuesAgree fn_934 shapeScan ScanPre` | open | 60–150 |
+| `scanMemory : EmitRefines → IdentRefines → MemoryAgrees fn_934 shapeScan ScanPre scanWritesFor scanMutable` | open | 45–120 |
+| `rootProgress : EmitRefines → ScanRefines → RootCompletes` | open | 60–150 |
+| `rootValues : EmitRefines → ScanRefines → RootValuesAgree` | open | 60–150 |
+| `rootMemory : EmitRefines → ScanRefines → RootMemoryAgrees` | open | 45–120 |
+| `ProgramContract shapeProgram` | proved from successful compilation plus closed EntryShape | 0 |
+| `validated : shapeProgram.validate = .ok ()` | open compilation subrow; included in compile estimate | 45–90 |
+| `compiles : compiler.compile shapeProgram = .ok shapeImage` | open; validation/allocation/lowering/resolution remain, encoder/placement closed | 115–270 |
+| `certificate : LoweringCertificate shapeProgram shapeAllocation shapeImage` | open | 15–45 |
+| `entry : V2.EntryTransport` | open; same exact a,m, paired fresh private cells | 30–75 |
+| `shape_ingress (compiled) (certificate) : Ingress shapeProgram shapeImage` | closed from the existing compile/certificate rows | 0 |
+
+[observed] The old table ident is not asserted to refine V2 by constructor equality.
+Reusable pieces are frozen first-stop existence/uniqueness and exact frozen
+execution, generic source/at-call machinery, the read-only loop/annotation
+argument, flat emit's symbolic execution/models and concrete composition.
+V2's new byte comparisons and actual loop execution have their own closed proofs.
+Unchanged `vendor_end` still calls changed ident_end; scan/root substitution
+must cover that context and all frozen helper call-site predicates.
+
+[inferred] One-hour residual estimate: approximately 8–21 lane-hours across nine independent rows. Validation remains an explicit compilation subrow; it is not counted twice.
+The range measurements and same-frame/same-pool choice remove the known static
+obstruction; they do not by themselves close the source or compilation rows.
+
+---
+
+# Historical session 1: exact proof split
 
 [inferred] Draft, Codex lane sc-s4sp, 2026-10-25. The session brief authorizes
 this sibling package and explicitly permits named `sorry` rows on this branch.
 The canonical frozen program and S3's audited sources remain untouched.
 
 ## Boundary decision and identity
+
+[inferred] Historical session-1 permissions and proposals below do not apply to session 2. RefinesVia is rejected and no new admissions are permitted.
 
 [observed] `S4Shape.port_eq_export` kernel-checks the namespace-local
 port against the original `ShapeRewrite.shape "all-no-inline"` constructor.
@@ -117,7 +254,7 @@ therefore has no execution or callee-precondition hypothesis and no admission.
 Ident.lean closes the complete relation, including exact caller-cell and public
 initialization equality. The entire ident refinement is admission-free.
 
-## Compilation split: no monolithic reduction
+## Historical compilation split: no monolithic reduction
 
 [observed] Image.lean quotes untrusted raw-layout data using S3's snapshot
 pattern. This is not compilation correctness. No `decide` or `snapshot_rfl`

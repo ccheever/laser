@@ -25,8 +25,8 @@ def FrozenObservation (F V : Program) : Prop :=
       observeResult af rf = some observation ∧ AccessSafe F af ff cf ∧
       ImmutablePreserved F af cf.state.mem rf.config.state.mem
 
-/-- Proposed sibling boundary. Canonical Refines is neither edited nor shadowed.
-F determines the observation specification; V determines physical deployment. -/
+/-- RETIRED session-1 proposal. RefinesVia is not adopted. Retained solely to
+keep the historical session-1 split checkable; V2 uses canonical Refines. -/
 def RefinesVia (F V : Program) (image : FragmentV1Machine.Artifact) : Prop :=
   ProgramContract F ∧ Refines V image ∧ FrozenObservation F V
 
@@ -65,6 +65,7 @@ theorem lowering_assembly (p : Program) (candidate : AllocationCandidate) (image
     ha hr ho hs hi completion', ?_⟩
   exact fun n final hrun hexit => completed_run_abi p image a raw observation completion' n final hrun hexit
 
+/-- RETIRED: this assembly does not state the accepted public claim. -/
 theorem frozen_assembly (F V : Program) (candidate : AllocationCandidate) (image : Image)
     (frozenContract : ProgramContract F) (variantContract : ProgramContract V)
     (compiled : compiler.compile_with V candidate = .ok image)

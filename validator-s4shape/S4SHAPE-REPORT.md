@@ -318,3 +318,299 @@ substitution theorem remain unproved. No design is recorded as human-ratified.
 
 [observed] Session end: 2026-10-26T00:00:19Z. Proof work stopped at 23:56:17Z,
 before the two-hour cutoff. Total elapsed wall time: 1:54:10; within the 2.5-hour hard deadline.
+
+# Session 2 — canonical theorem over table-free V2
+
+[observed] Start `2026-10-26T00:03:39Z`; one-hour checkpoint due `01:03:39Z`,
+proof stop `02:03:39Z`, hard deadline `02:33:39Z`. This section supersedes
+session 1's proposed boundary. [inferred] (orchestrator, session-2 brief):
+RefinesVia is not adopted. The target is canonical
+`Refines lexerS3 shapeImage.toArtifact`; no extra pools are permitted.
+
+[observed] V2 is experiment shape `all-no-inline-range`: all-no-inline with a
+five-local range-comparison ident_end, no new pools, and the unchanged frozen
+entry record (including its 25,904-byte contractual frame). Export validation
+and base compilation passed. The allocation occupies 19,872 bytes; frame
+metadata reserves 25,904 bytes. It has 13,750 code words, versus V's 13,691.
+No compiler source or frozen IR was edited.
+
+[observed] Milestones: V2 built and span-equal `2026-10-26T00:09:26Z`;
+two-session timing complete `2026-10-26T00:11:06Z`. Five binaries passed
+310 dev files, accepted concatenation, 32 golden span comparisons; all four
+non-b binaries also passed 32 projected goldens. Timing source:
+`experiments/raw/shape-timing-{21,22}.jsonl`, nine rotated rounds per session,
+50 samples, five warmups, reverse starting order in session 22, all unofficial.
+Each run consumed 1,451,061 bytes, 259,741 tokens, zero refusals; 90/90 runs
+passed. The same binaries were hash-bound to the preceding equality checks.
+
+| Session | arm (b) ms | S3 ms | proved s4homes ms | V base ms | V2 base ms | V2's retained S3→V gain |
+|---|---:|---:|---:|---:|---:|---:|
+| 21 | 1.594 | 34.205 | 26.648 | 14.617 | 14.720 | 99.5% |
+| 22 | 1.713 | 34.073 | 26.812 | 14.356 | 14.619 | 98.7% |
+
+[inferred] V2 loses approximately 0.5–1.3% of V's base-path gain, below the
+brief's approximately 15% threshold. Continue with V2. These shared-machine
+measurements are not official performance claims or proof of correctness.
+
+[observed] Frame answer / canonical boundary closed `2026-10-26T00:13:43Z`:
+`lake build S4Shape.V2.Boundary` passes (2,636 cached/replayed/new jobs).
+Canonical entry equivalence and transport print only the standard three axioms.
+`FrameCheck` permits unused tail space; image frame metadata comes from the
+IR's entry extent. V2 therefore carries 25,904 bytes in IR, with no compiler edit
+and no machine padding instructions. Actual allocation/certificate proof remains
+in the static rows; the successful unchanged-compiler experiment is independent
+runtime evidence of the fit.
+
+[observed] Re-split building `2026-10-26T00:17:02Z`:
+`lake build S4Shape.V2.Attempt` passes (4,167 jobs), including candidate image
+quotation, exact row interfaces, entry/coverage transport, concrete composition,
+scan/root assemblies and `lexer_shape_refines_of_rows`. All printed closed
+proof cones use only propext, Classical.choice and Quot.sound. The assembly has
+explicit static and semantic hypotheses; the parameter-free headline is open.
+No new admission has been added. Historical RefinesVia comments and SPLIT/FACTS
+are explicitly retired; the new default will select only the canonical package.
+
+[observed] `emit_refines : V2.EmitRefines` closed `2026-10-26T00:18:31Z`.
+`lake build S4Shape.V2.Emit` passes (2,705 jobs); the actual V2 token-store
+execution, safety, exact values, caller/inout cells, public bytes and initialized
+bits are proved. Shared session-1 frozen execution and store models are reused.
+Printed axiom set is exactly the standard three; no table contract is assumed.
+
+[observed] Complete V2 `ident_refines` closed `2026-10-26T00:21:45Z`.
+`lake build S4Shape.V2.Ident` passes (2,659 jobs). The new range predicate,
+actual safe initialized source loads, direct lookahead call, invariant/rank and
+nearest break behavior, complete returned segment and exact first rejected cursor
+are proved. Frozen exact first-stop execution and uniqueness are reused from
+session 1. The full relation includes exact returned values, caller/inout cells,
+public bytes and initialized bits, safety, immutable bytes and footprint.
+The exact V2 execution and full refinement print only the standard three axioms.
+
+[observed] Additional static subrow: `V2.entry_shape` builds (616 jobs).
+It uses generic preservation of parameter modes, result types and scalar entry
+parameter declarations through compaction; it does not evaluate root execution.
+
+[inferred] RETIRED exploration (reverted at 00:40:42Z): replace the experiment's
+formatted-string expression comparison with a total recursive constructor
+comparison, shared by the independent port. This makes the constructed cleanup
+program kernel-reducible and changes no specified semantics or trusted predicate.
+[observed] Re-export plus `cmp` at `2026-10-26T00:26:29Z` found byte-for-byte
+identical V2 program serialization AND assembly, and identical V program
+serialization, before and after this choice. The timed binaries and their
+hash-bound span checks are unchanged. This is a constructor implementation choice,
+not a new search candidate or new performance claim.
+
+[observed] Static normalization exploration was reduced in scope at
+`2026-10-26T00:40:42Z`. Expr helpers' nested-list well-founded reduction blocked
+closed `decide +kernel` attempts; changing the helpers left V/V2 serializations
+and V2 assembly identical but made the old independent-port identity expand too
+far. One identity elaboration hit the 30,000 MB heap cap (last sampled RSS
+31.457 GB); a follow-up was interrupted through its recorded foreground session.
+The helper refactor and the unclosed normalization/allocation/validation modules
+were removed. Original constructor helpers are restored. Retained closed work:
+entry ABI shape, exact canonical entry transport, emit, complete range ident,
+concrete composition and the canonical row assembly. No 40-GB process was observed.
+
+[observed] Canonical compatibility and both coverage conjuncts closed on the
+actual quoted V2 image at `2026-10-26T00:42:14Z`.
+`lake build S4Shape.V2.Compatibility` passes (2,887 jobs). This directly checks
+all pool names and bytes, image extent, root entry bitmap, every bitmap position,
+pool bounds/disjointness and the shared placement laws. `shape_compatible`,
+`shape_coverage` (F) and `variant_coverage` (V2) print only the standard three
+axioms. They assume neither successful compilation nor an execution result.
+
+[observed] Bounded encoding row closed `2026-10-26T00:45:37Z`.
+`lake build S4Shape.V2.Encoding` passes (830 jobs): 27 independently checked
+blocks cover all 13,750 intended code instructions and exactly their 13,750
+words. `shape_encoded` assembles them using the unchanged checked encoder.
+Every block and the assembly print only the standard three axioms. This is
+encoding correctness for the candidate intentions, not yet IR-to-intentions
+lowering/whole-compilation correctness.
+
+[observed] Strengthened frame answer and full placement closed at
+`2026-10-26T00:48:20Z`. `lake build S4Shape.V2.Frame` passes (620 jobs):
+`allocation_fits` proves `frameBytes shapeAllocation ≤ 25904` from local filtering
+and monotone frame-budget arithmetic, avoiding optimizer reduction. The IR and
+actual image both reserve 25,904 bytes; the actual image alignment is 16.
+`lake build S4Shape.V2.Placement` passes (2,927 jobs): exact code/pool words,
+decode prefix, reserved instruction/register conditions, every node/call extent,
+bitmap and all placement fields. These proofs have only the standard three axioms.
+
+[observed] Canonical handoff audit passed at `2026-10-26T00:51:11Z`:
+`lake build S4Shape.V2.Axioms` passes (4,442 jobs), checking 38 result cones
+and 27 encoding blocks with zero admissions and only the standard three axioms.
+The exact canonical conditional theorem type is checked. The assembly instantiates
+closed emit and ident itself and leaves exactly eleven explicit residual row
+parameters (six scan/root rows; validation, compilation, certificate, entry,
+ingress). The sibling default target is now this V2 audit. The historical
+session-1 proposal still has its twelve old admissions outside this target;
+none is used to make the V2 result appear complete.
+
+[observed] Generic source-entry memory transport and V2 ingress closed at
+`2026-10-26T01:02:07Z`: `lake build S4Shape.V2.Ingress` passes (4,167 jobs).
+`entry_start_memory` proves arbitrary memories change only the entry config's
+memory field. `shape_ingress` consumes the existing compilation and certificate
+rows, reuses generic S3 ingress, and restores the exact caller IR memory without
+any new StateRel or whole-memory agreement assumption.
+
+[observed] Canonical assembly updated and audit passed at
+`2026-10-26T01:03:05Z`: `lake build S4Shape.V2.Axioms` passes (4,445 jobs),
+41 result cones plus 27 encoding blocks, zero admissions. Exactly nine explicit
+residual parameters remain. ProgramContract is derived from successful compilation
+and closed entry ABI shape; ingress is derived from compilation/certificate.
+Validation remains required inside the compilation row, not silently assumed.
+
+## Session-2 one-hour checkpoint
+
+[observed] Recorded `2026-10-26T01:03:56Z`, one hour and 17 seconds after start.
+Closed: V2 construction and exact exporter identity; 310 dev files, accepted cat
+and 32 goldens; two interleaved timing sessions; canonical entry/compatibility
+and universal coverage; complete emit and range ident; concrete composition;
+canonical conditional headline assembly; entry ABI shape; planned allocation
+fits F's frame; actual image frame metadata; 27 bounded encoding blocks and full
+placement; generic entry memory transport and ingress from existing static rows.
+The latest audit passes 41 result cones and 27 blocks with zero admissions.
+
+[observed] Nine independent goals remain: scan progress, values and memory;
+root progress, values and memory; successful exact compilation; the syntactic
+lowering certificate; paired root entry preparation. Validation and allocation
+checking plus IR→symbolic lowering/label resolution are open compilation subrows.
+There is no parameter-free `lexer_shape_refines`; the theorem is the explicit
+row assembly. Historical RefinesVia is retired and outside the default target.
+
+[inferred] Revised remaining estimate: approximately 8–21 lane-hours (six
+scan/root rows 330–840 minutes; compilation including validation/allocation
+115–270; certificate 15–45; paired entry 30–75). Encoding/placement and ingress
+no longer consume separate future budgets. Next: tighten the compilation split
+around the already closed blocks and use the remaining proof window on cheap
+entry/allocation facts; stop all proving by `02:03:39Z`.
+
+[observed] Resolved raw layout and scalar-subset check closed at
+`2026-10-26T01:10:40Z`: `lake build S4Shape.V2.Compilation` passes (3,044 jobs),
+including StaticLayout. `shape_layout_resolved`, `shape_no_lanes` and
+`shape_compiles_of_rows` print only the standard three axioms. The exact remaining
+compilation subrows are validation, allocation checking, 18-function symbolic
+lowering, and resolution against the SAME symbolic witness. The compiler itself,
+encoder and canonical theorem definitions remain unchanged.
+
+[observed] `lake env lean -M 30000 S4Shape/V2/Hash.lean` plus an independent
+Python LE-word comparison passed at `2026-10-26T00:54:04Z`: the independent port,
+exporter and measured-before-refactor program serializations agree, SHA-256
+`1d324bd2a502a2d562934965bbc7341d42c974e519059639246c1b278f28170e`.
+The quoted candidate and measured assembly agree on all 13,828 words / 55,312
+bytes, SHA-256
+`86e5a35a0284c0024c80ccc7f9a0826ba694dc67a3fe5fdf676a69974199d6ad`.
+All 90 timing rows retain the equality-checked binary digests, expected consumed
+counts, and V2's loaded-image digest. This is artifact identity evidence, not a
+claim that whole compilation or the parameter-free refinement is proved.
+
+## Session-2 final verification ledger
+
+[observed] Proof work stopped `2026-10-26T01:17:08Z`, before the
+`02:03:39Z` proof cutoff. The requested measurement, canonical re-split and
+cheap-row closure are delivered; the nine larger independent residual rows are
+not presented as solved. Final verification recorded `01:18:27Z`.
+Job counts below include cached/replayed dependencies, not new theorem counts.
+
+[observed] From repo root, `E=showcase/lexer/arm-d/experiments` below is a path
+abbreviation, not a shell variable required by the commands. All Lean commands
+used `LEAN_NUM_THREADS=1`, foreground execution, and the sibling's 30,000 MB
+heap limit. No clean/cache deletion, index mutation, commit, remote operation,
+subagent or held-out input was used.
+
+| Verification command | Final result |
+|---|---|
+| `python3 E/shape.py export --shapes all-no-inline-range` | Pass; Program.validate, unchanged compiler, 18 functions, 13,750 code words, frame 25,904 |
+| `python3 E/shape.py build --shapes all-no-inline-range --layers base` | Pass; separate experimental executable |
+| `ARM_D_IMAGE=s4homes RUSTFLAGS='-C target-cpu=native' CARGO_TARGET_DIR=showcase/lexer/arm-d/target/s4homes cargo build --release --manifest-path showcase/lexer/arm-d/Cargo.toml` | Pass; normal receipt/audit and literal checks, 11,542 words / 46,168 bytes |
+| `E/raw/bins/arm-d-proved --image-info`; `E/raw/bins/arm-d-s4homes --image-info` | Pass; expected S3 `af972a8a…f9` and s4homes `650cbfbd…2c` complete-image digests |
+| `python3 E/shape.py verify --shapes all-no-inline all-no-inline-range --layers base --controls arm-b arm-d-proved arm-d-s4homes` | Pass: 310 dev files, accepted cat, 32 golden files; five arms, zero differing files/execution failures; four non-b arms each pass 32 projected goldens |
+| `python3 E/shape.py bench --shapes all-no-inline all-no-inline-range --layers base --controls arm-b arm-d-proved arm-d-s4homes --session 21 --rounds 9 --iters 50` | Pass; 45/45 runs, unofficial |
+| Same bench command with `--session 22` | Pass; 45/45 runs, reversed starting order, unofficial |
+| `python3 E/shape.py summary --session 21`; same with 22 | Pass; every row has expected consumed bytes/tokens/refusals; medians above |
+| `lake build S4Shape.V2.Boundary` | Pass, 2,636 jobs; all canonical entry conjuncts and canonical transport |
+| `lake build S4Shape.V2.Attempt` | Pass, initially 4,167 jobs; final revised assembly also built by Axioms |
+| `lake build S4Shape.V2.Emit` | Pass, 2,705 jobs; complete exact local refinement |
+| `lake build S4Shape.V2.Ident` | Pass, 2,659 jobs; actual range loop and complete exact local refinement |
+| `lake build S4Shape.V2.EntryShape` | Pass, 616 jobs; final scalar-parameter preservation proof |
+| `lake build S4Shape.V2.Contract` | Pass, 548 jobs; contract assembly over validation/entry shape |
+| `lake build S4Shape.V2.Compatibility` | Pass, 2,887 jobs; actual image compatible with F, F/V2 coverage |
+| `lake build S4Shape.V2.Encoding` | Pass, 830 jobs; 27 blocks / 13,750 instructions |
+| `lake build S4Shape.V2.Frame` | Pass, 620 jobs; planned allocation fits F's frame |
+| `lake build S4Shape.V2.Placement` | Pass, 2,927 jobs; full placement and decode prefix |
+| `lake build S4Shape.V2.EntryMemory` | Pass as dependency of final Ingress build; arbitrary-memory entry transport |
+| `lake build S4Shape.V2.Ingress` | Pass, 4,167 jobs; ingress derived from compilation/certificate |
+| `lake build S4Shape.V2.Compilation` | Pass, 3,044 jobs; includes closed StaticLayout and four-subrow compile assembly |
+| `lake build S4Shape.V2.Axioms` | Pass, 4,446 jobs; 44 result cones + 27 blocks, zero admissions, nine explicit residual parameters |
+| `lake env lean -M 30000 S4Shape/V2/Hash.lean` in sibling | Pass; exact exporter/port program identity and candidate LE-byte export |
+| Inline Python independent `.long`/LE-byte, program serialization, binary digest and timing audit comparison | Pass; 13,828 words / 55,312 bytes, exact hashes above; all 90 timing rows bound to checked binaries and V2 loaded image |
+| Default `lake build --log-level=error` in `validator-s4shape/` | Pass, 4,446 jobs; canonical V2 target |
+| Default `lake build --log-level=error` in unchanged `validator/` | Pass, 4,394 jobs; S3 zero-admission gate and literal audits |
+| `PYTHONPYCACHEPREFIX=E/raw/pycache python3 -m py_compile E/shape.py`; `python3 E/shape.py --help` | Pass; syntax and CLI surface |
+| `npm run check` (two final runs) | Pass, 5.15 s / 4.79 s: 7 budget categories, 22/22 regressions, issues, 127 LLP docs / 2,733 refs / 4,839 files, zero errors/unchecked |
+| `git diff --check`; independent changed/new-source inventory | Pass; 68 changed/new source files, largest 437 lines; 63 V2 Lean modules, no new admission/axiom/native_decide source |
+| `git diff --exit-code -- validator showcase/lexer/fragment/ir validator-s4homes showcase/lexer/arm-d/image` | Pass; frozen IR, canonical definitions/compiler, S3, proved s4homes and deployed literals untouched |
+
+[observed] The gate sees tracked files. The 63 new V2 modules remain untracked
+because staging was forbidden; the orchestrator must rerun the gate after adding
+them. They were independently checked for source caps and whitespace. No gate
+or second tracker was added. The existing sibling default audit target was
+switched from the retired proposal to the canonical V2 package.
+
+[observed] Failed development commands are not counted as passing verification.
+Boundary initially tried numeric reduction through opaque constructor loops,
+then retained its proved entry/frame metadata facts instead. Emit required
+qualified helper names and alias unfolding. Ident required explicit comparison
+cases and a missing FirstStop namespace import. EntryShape's general parameter
+lookup attempt was reduced to the scalar-entry case after three rounds. Frame
+needed explicit reflexivity/qualified max and preserved results. EntryMemory
+needed explicit Except branches and the precise forIn action; ingress needed an
+explicit raw-memory projection. StaticLayout needed entry_eq before final kernel
+reduction. Hash needed explicit Program/Image/BitVec types. Two wrapper path
+errors were corrected before final checks. All new V2 modules are built by the
+final target, apart from Hash, which was directly Lean-checked.
+
+[observed] Ignored probes under raw/ tested Expr equality/recursion and constructor
+reduction. Deriving DecidableEq for nested Expr was unsupported; a total mutual
+comparison probe passed. Several reductions stayed stuck; a diagnostic pretty
+printer probe hit Lean's loose-bvar panic. The attempted normalization sources
+were removed after the memory-capped identity attempt and interruption already
+recorded. No probe is an admitted theorem or a dependency of the handoff target.
+`ps` was denied; libproc sampled only this lane's foreground Lean child for RSS.
+Largest recorded sample was 31.457 GB; heap limits remained 30,000 MB throughout.
+
+## Session-2 files and decisions
+
+[observed] Changed tracked files: experiment `ShapeRewrite.lean` and `shape.py`;
+`validator-s4shape/{FACTS.md,SPLIT.md,S4SHAPE-REPORT.md,lakefile.toml}`;
+legacy `S4Shape/{Rewrite,Assembly,Attempt}.lean`. The legacy assembly/attempt
+changes are retirement comments; Rewrite adds the independently constructed V2
+range shape while retaining historical V.
+
+[observed] Added 63 modules under `S4Shape/V2/`: Program, Image, Hash, Boundary,
+Local, FunctionSplit, RootSplit, Composition, Contract, EntryShape, Frame,
+Compatibility, Placement, StaticLayout, Compilation, EntryMemory, Ingress,
+Attempt, Axioms; EmitSafety/EmitRuns/Emit; IdentCode/IdentAt/IdentAtPrepare/
+IdentAtCall/IdentReadExec/IdentFetch/IdentBodyExec/IdentFrame/IdentLoop/
+IdentEntry/IdentRun/IdentVariant/Ident; Encoding and Encoding/B00–B26.
+Generated data, logs, timing JSONL, byte exports and temporary probes remain raw/.
+
+[inferred] Decisions beyond the brief, all revisable: name V2
+all-no-inline-range and use five locals with short-circuit byte comparisons;
+carry the complete frozen entry record rather than add a frame-extension
+simulation; retain old V as clearly retired evidence in a separate namespace;
+represent residual rows as explicit hypotheses rather than new admissions;
+use nine rotated rounds/50 samples and reverse starting order for the two
+sessions; expose base-only layers and selectable controls in the existing
+harness; use 512-instruction encoding blocks; prove frame fit by monotone local
+filtering; derive ingress and ProgramContract from existing compilation rows
+rather than duplicate them. The attempted constructor normalization was reverted.
+
+[observed] Against the brief: task 1 complete, task 2 complete as a canonical
+proved re-split, task 3 closes emit/ident plus the entry, frame, compatibility,
+coverage, encoding, placement, layout and ingress subrows above. The public
+parameter-free headline, scan/root equality, exact compilation and its syntactic
+certificate, and paired root preparation remain open. No current theorem is
+presented as a complete shape refinement. A deployed proved V2 option/receipt
+and official Studio A timing are not supplied by this session.
+
+[observed] Session-2 end: `2026-10-26T01:24:48Z`. No staging or commit.
