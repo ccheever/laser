@@ -4,9 +4,8 @@ import S4Shape.Callee.RootCells
 import Validator.Showcase.LexerCore.RootIndentScan.ScanMetadata
 
 /-!
-[observed] The obstruction concerns the actual prepared configurations, not
-just a possible choice of cell map. A root relabeling can preserve the parent
-relation while destroying the coincidence required by a borrowed scan field.
+[observed] Private root relabeling preserves scalar storage and the parent
+relation. The repaired CellMap imposes no root/cell coincidence at a nested call.
 -- @ref LLP 0002.003#118-s4-the-route — state the precise shared-interface obstruction before proposing a relation change.
 -/
 namespace S4Shape.Callee
@@ -34,8 +33,8 @@ theorem swapRootIds_bounded (ha : a < bound) (hb : b < bound) :
 
 /-- Explicit private-root normalization inside the original parent relation.
 The scalar cell and every read stay fixed. The normalized invocation is a
-different admissible target entry, so using it for the actual caller still
-requires execution transport or a shared callee-entry relation repair. -/
+different admissible target entry. The repaired relation permits the original
+root labels directly, so nested preparation needs no normalization. -/
 theorem sync_normalize_private_root
     {writes : EntryInput → Config → Addr → Prop}
     (i : Invocation q fn fn P) (noInouts : inoutNames fn = [])
@@ -88,50 +87,8 @@ theorem root_sync_relabel_separates
   · change e.cell ≠ ρ e.root
     simpa only [ρ,swapRootIds,ite_true] using different.symm
 
-/-- Any PreparedPair for these actual call steps has the same entry frames.
-It therefore cannot evade a root/cell mismatch by choosing another map. -/
-theorem preparedPair_inout_coincidence
-    (setup : PreparedPair q fn vn P c d)
-    (first : step lexerS3 c = .next enteredF) (second : step q d = .next enteredV)
-    (borrow : Param.inout names ∈ fn.params) (member : name ∈ names)
-    (source : enteredF.frame.binding name = .ok b)
-    (target : enteredV.frame.binding name = .ok e) :
-    (b.cell = b.root ↔ e.cell = e.root) := by
-  have equalF := Transition.next.inj (first.symm.trans setup.frozen.step)
-  have equalV := Transition.next.inj (second.symm.trans setup.variant.step)
-  have frameF := congrArg Config.frame equalF
-  have frameV := congrArg Config.frame equalV
-  apply inout_cell_root_coincidence setup.entry.entries borrow member
-  · simpa only [frameF] using source
-  · simpa only [frameV] using target
-
-theorem no_preparedPair_of_inout_mismatch
-    (first : step lexerS3 c = .next enteredF) (second : step q d = .next enteredV)
-    (borrow : Param.inout names ∈ fn.params) (member : name ∈ names)
-    (source : enteredF.frame.binding name = .ok b)
-    (target : enteredV.frame.binding name = .ok e)
-    (coincides : b.cell = b.root) (separate : e.cell ≠ e.root) :
-    ¬ Nonempty (PreparedPair q fn vn P c d) := by
-  rintro ⟨setup⟩
-  exact separate ((preparedPair_inout_coincidence setup first second borrow member source target).mp coincides)
-
-/-- Specialization to the unchanged scan and its real eight-field lexical
-state borrow. ScanMetadata leaves root identity abstract by design. -/
-theorem no_scan_preparedPair_of_root_mismatch (start finish : Nat)
-    (first : step lexerS3 c = .next
-      (RootSplit.IndentScan.scanCallee af parentF slotsF badF start finish))
-    (second : step q d = .next
-      (RootSplit.IndentScan.scanCallee av parentV slotsV badV start finish))
-    (coincides : slotsF.ntok = slotsF.root) (separate : slotsV.ntok ≠ slotsV.root) :
-    ¬ Nonempty (PreparedPair q LaserFragment.fn_934 LaserFragment.fn_934 ScanPre c d) := by
-  apply no_preparedPair_of_inout_mismatch first second
-    (names := LexState.names "s@1319") (name := "s@1319.ntok")
-    (by decide) (by decide) (by rfl) (by rfl)
-  · exact coincides
-  · exact separate
-
+-- The negative prepared-entry lemmas used the removed cross-kind root map.
+-- Root relabeling remains a positive transport of the repaired relation.
 #print axioms root_sync_relabel_separates
 #print axioms sync_normalize_private_root
-#print axioms preparedPair_inout_coincidence
-#print axioms no_scan_preparedPair_of_root_mismatch
 end S4Shape.Callee

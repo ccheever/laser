@@ -4,8 +4,8 @@ import S4Shape.Callee.PrepStorage
 [inferred] A smaller assembly than assuming CallSites: local preparation and
 footprint facts suffice. The call-cut budget and checked source/target returns
 are derived, as are resumed reads, memory, reachability and accumulated Effects.
-The root/cell obstruction still prevents unconditional preparation with the
-current shared EntryPair; this theorem keeps that residual explicit.
+Prepared entries and finite site policies remain explicit in this assembly;
+root identities and scalar ownership are independent in the shared EntryPair.
 -- @ref LLP 0002.003#118-s4-the-route — expose prepared-entry sub-rows while closing call-cut and resumed-state assembly.
 -/
 namespace S4Shape.Callee

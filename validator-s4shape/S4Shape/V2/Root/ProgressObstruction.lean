@@ -26,6 +26,7 @@ def entryPair_todo (entries : EntryPair fn vn visible c d) (todo : List Task) :
   variantBindings := entries.variantBindings
   variantBufferDistinct := entries.variantBufferDistinct
   variantPrivateFresh := entries.variantPrivateFresh
+  variantCallerBounds := entries.variantCallerBounds
   formals := entries.formals
   buffers := entries.buffers
   constants := entries.constants

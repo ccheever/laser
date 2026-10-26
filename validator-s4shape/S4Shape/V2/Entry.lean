@@ -57,10 +57,13 @@ theorem prepared_pair (frozen : RootPrepared LaserFragment.fn_935 a m c)
     publicOnly := by intros; contradiction
     frozenSeparation := by intros; contradiction
     variantSeparation := by intros; contradiction }
-  refine ⟨⟨frozen.ready,variant.ready,root_params,frozen.bindings,variant.bindings,?_,?_,?_,?_,?_,cellMap,?_,?_⟩⟩
+  refine ⟨⟨frozen.ready,variant.ready,root_params,frozen.bindings,variant.bindings,?_,?_,?_,?_,?_,?_,cellMap,?_,?_⟩⟩
   · rw [variant.buffers]
     exact Hoare.nodup_distinct (Simulation.Boundary.entryStart_distinct_buffers
       lexerS3 a m _ (Validator.S3.entry_start a m))
+  · intro caller member
+    rw [variant.callers] at member
+    contradiction
   · intro caller member
     rw [variant.callers] at member
     contradiction

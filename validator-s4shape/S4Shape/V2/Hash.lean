@@ -2,6 +2,7 @@ import S4Shape.V2.Program
 import S4Shape.V2.Image
 
 #eval do
+  IO.FS.createDirAll "raw"
   let p : Validator.Showcase.FragmentV1.Program := S4Shape.V2.shapeProgram
   let candidate : Validator.Lower.FragmentV1.Image := S4Shape.V2.shapeImage
   IO.FS.writeFile "raw/v2-port.ir.txt" (reprStr p)

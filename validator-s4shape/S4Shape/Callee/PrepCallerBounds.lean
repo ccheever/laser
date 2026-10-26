@@ -1,9 +1,8 @@
 import S4Shape.Callee.PrepResume
 
 /-!
-[observed] The parent EntryPair bounds mapped source caller cells, but does not
-bound every target caller cell. Adding an unallocated target-only caller binding
-preserves the parent relation. A fresh nested allocation may then collide with it.
+[observed] The repaired EntryPair bounds every target caller cell. The bound
+persists under Sync and excludes padding by a future allocation cell.
 -- @ref LLP 0002.003#118-s4-the-route — expose the target caller freshness condition needed by nested prepared entries.
 -/
 namespace S4Shape.Callee
@@ -25,58 +24,32 @@ theorem frameReady_padCallers (ready : FrameReady fn c) : FrameReady fn (padCall
   obtain ⟨old,oldMember,rfl⟩ := List.mem_map.mp member
   exact ranks old oldMember
 
-def entryPair_padCallers (entries : EntryPair fn vn visible c d)
-    (future : d.state.nextCell ≤ cell) : EntryPair fn vn visible c (padCallers cell d) where
-  frozenReady := entries.frozenReady
-  variantReady := frameReady_padCallers entries.variantReady
-  parameterModes := entries.parameterModes
-  frozenBindings := entries.frozenBindings
-  variantBindings := entries.variantBindings
-  variantBufferDistinct := entries.variantBufferDistinct
-  variantPrivateFresh := by
-    intro caller member owned ownedMember private_ privateMember outside
-    obtain ⟨old,oldMember,rfl⟩ := List.mem_map.mp member
-    rcases List.mem_append.mp ownedMember with original | extra
-    · exact entries.variantPrivateFresh old oldMember owned original private_ privateMember outside
-    · have same := List.mem_singleton.mp extra
-      subst owned
-      have bound := (entries.variantReady.2.2.2.2.1 private_ privateMember).1
-      change private_.cell ≠ cell
-      omega
-  formals := entries.formals
-  buffers := entries.buffers
-  constants := entries.constants
-  cells := {
-    owns := entries.cells.owns
-    rename := entries.cells.rename
-    injective := entries.cells.injective
-    callers := entries.cells.callers
-    inouts := entries.cells.inouts
-    bounds := entries.cells.bounds
-    values := entries.cells.values
-    publicOnly := entries.cells.publicOnly
-    frozenSeparation := entries.cells.frozenSeparation
-    variantSeparation := entries.cells.variantSeparation }
-  aliases := entries.aliases
-  memory := entries.memory
-
-def Invocation.padCallers (i : Invocation q fn fn P) (future : i.variant.state.nextCell ≤ cell) :
-    Invocation q fn fn P :=
-  ⟨i.af,i.av,i.frozen,Callee.padCallers cell i.variant,i.pre,entryPair_padCallers i.entries future,
-    i.same,i.contract,i.pools⟩
-
 theorem effect_padCallers {writes : Addr → Prop} (effect : Effect fn c d writes mutable) :
     Effect fn (padCallers cell c) (padCallers cell d) writes mutable := by
   obtain ⟨frame,callers,grows,fresh,outside,initialized,cells,params,delta,log,written⟩ := effect
   exact ⟨frame,congrArg (List.map (padCaller cell)) callers,grows,fresh,outside,initialized,
     cells,params,delta,log,written⟩
 
-theorem sync_padCallers {writes : EntryInput → Config → Addr → Prop}
-    (i : Invocation q fn fn P) (future : i.variant.state.nextCell ≤ cell)
-    (paired : Sync writes mutable i c d) :
-    Sync writes mutable (i.padCallers future) c (padCallers cell d) :=
-  ⟨paired.control,paired.reached,paired.reads,paired.memory,paired.frozenEffect,
-    effect_padCallers paired.variantEffect⟩
+theorem variant_caller_bounds_at_sync
+    {writes : EntryInput → Config → Addr → Prop}
+    (i : Invocation q fn fn P) (paired : Sync writes mutable i c d) :
+    ∀ caller ∈ d.callers, ∀ b ∈ caller.frame.bindings, b.cell < d.state.nextCell := by
+  intro caller member b owned
+  rw [paired.variantEffect.2.1] at member
+  exact Nat.lt_of_lt_of_le (i.entries.variantCallerBounds caller member b owned)
+    paired.variantEffect.2.2.1
+
+theorem no_entryPair_padCallers (future : d.state.nextCell ≤ cell)
+    (member : saved ∈ d.callers) :
+    ¬ Nonempty (EntryPair fn vn visible c (padCallers cell d)) := by
+  rintro ⟨entries⟩
+  have caller : padCaller cell saved ∈ (padCallers cell d).callers :=
+    List.mem_map.mpr ⟨saved,member,rfl⟩
+  have binding : futureBinding cell ∈ (padCaller cell saved).frame.bindings := by
+    simp [padCaller]
+  have bound := entries.variantCallerBounds _ caller _ binding
+  change cell < d.state.nextCell at bound
+  omega
 
 theorem no_preparedPair_of_variantCallerCollision
     (second : step q d = .next entered)
@@ -95,7 +68,7 @@ theorem no_preparedPair_of_variantCallerCollision
     private_ (Hoare.binding_member binding) (by simpa only [privateName] using notInout)
   exact different collision
 
-#print axioms entryPair_padCallers
-#print axioms sync_padCallers
+#print axioms variant_caller_bounds_at_sync
+#print axioms no_entryPair_padCallers
 #print axioms no_preparedPair_of_variantCallerCollision
 end S4Shape.Callee
