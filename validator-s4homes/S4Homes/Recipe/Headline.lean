@@ -3,11 +3,12 @@ import S4Homes.Recipe.Image
 import S4Homes.R1.Actual
 import S4Homes.Recipe.R1.Compilation
 import S4Homes.Recipe.Unsupported
+import S4Homes.Recipe.Rows
 
 /-!
-[inferred] The exact new image has a checked assembly, conditional on the
-listed semantic rows. This is not an unconditional refinement theorem.
--- @ref LLP 0002.003#115-for-ccheever — keep the proved incumbent until every row closes.
+[observed] The exact recipe image refines the frozen lexer. Every semantic row
+is closed (`rows_of_compile`); the headline has no hypotheses.
+-- @ref LLP 0002.003#115-for-ccheever — the recipe image replaces the incumbent only after its gate.
 -/
 namespace Validator.Lower.FragmentV1.S4Homes.Recipe
 open Showcase.FragmentV1 FragmentV1Alloc
@@ -25,6 +26,11 @@ theorem lexer_encoded_refines_of_rows (rows : Rows atomicWide lexerS3 lexerAlloc
     (unsupported_steps lexerS3 lexerAllocation lexerImage
       (static_of_compile atomicWide lexerS3 lexerAllocation lexerImage lexer_compiles) home_laws)
 
+theorem lexer_encoded_refines : Refines lexerS3 lexerImage.toArtifact :=
+  lexer_encoded_refines_of_rows
+    (rows_of_compile lexerS3 lexerAllocation lexerImage lexer_compiles)
+
 #print axioms lexer_compiles
 #print axioms lexer_encoded_refines_of_rows
+#print axioms lexer_encoded_refines
 end Validator.Lower.FragmentV1.S4Homes.Recipe
