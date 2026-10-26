@@ -1,47 +1,238 @@
-import S4V2R.V2.Assembly
-import S4V2R.V2.Literal
-import S4V2R.V2.MetadataLiteral
-import S4V2R.Lite.Assembly
-import S4V2R.Lite.Literal
-import S4V2R.Lite.MetadataLiteral
+import S4V2R.LiteralPins
+import S4V2R.StatementPins
+import S4V2R.SourceAudit
 import Lean
 
--- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — audit the exact conditional canonical claims and literal pins.
-namespace S4V2R
-open Validator Showcase.FragmentV1 Lower.FragmentV1
+/-!
+[inferred] Exact S4 gate, independent of the unchanged S3 gate. The only
+permitted axioms are the standard three; the expected admission set is empty.
+-- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — audit the exact S4 headline and literal closure.
+-/
+#print axioms S4V2R.V2.lexer_shape_recipe_refines_of_rows
+#print axioms S4V2R.V2.shapeRecipeImage_words_literal
+#print axioms S4V2R.Lite.lexer_lite_recipe_refines_of_rows
+#print axioms S4V2R.Lite.liteRecipeImage_words_literal
 
-open Lean Meta Elab Command in
-run_cmd do
-  let standard := #[``propext,``Classical.choice,``Quot.sound]
-  let checks := #[``recipe_lowering,``V2.lexer_recipe_refines,
-    ``V2.recipe_compiles,``V2.lexer_shape_recipe_refines_of_rows,
-    ``V2.shapeRecipeImage_eq,``V2.shapeRecipeImage_words_literal,``V2.shapeRecipeImage_wordCount,
-    ``V2.shapeRecipeImage_entryOffset_literal,``V2.shapeRecipeImage_codeWords_literal,
-    ``V2.shapeRecipeImage_codeBitmap_literal,``V2.shapeRecipeImage_poolOffsets_literal,
-    ``V2.shapeRecipeImage_frameBytes_literal,``V2.shapeRecipeImage_frameAlign_literal,
-    ``Lite.Stage.validated,``Lite.Stage.allocation_checked,``Lite.Stage.preparations,
-    ``Lite.entry_transport,``Lite.substitution_and_composition,``Lite.program_contract,
-    ``Lite.recipe_compiles,``Lite.lexer_lite_recipe_refines_of_rows,
-    ``Lite.liteRecipeImage_eq,``Lite.liteRecipeImage_words_literal,``Lite.liteRecipeImage_wordCount,
-    ``Lite.liteRecipeImage_entryOffset_literal,``Lite.liteRecipeImage_codeWords_literal,
-    ``Lite.liteRecipeImage_codeBitmap_literal,``Lite.liteRecipeImage_poolOffsets_literal,
-    ``Lite.liteRecipeImage_frameBytes_literal,``Lite.liteRecipeImage_frameAlign_literal]
-  for name in checks do
-    let axioms ← collectAxioms name
-    unless axioms.all standard.contains do
-      throwError "{name}: nonstandard axiom or admission {axioms.toList}"
+namespace S4V2R.Audit
+open Lean Elab Command
+set_option maxRecDepth 100000
+set_option maxHeartbeats 0
+set_option Elab.async false
+
+run_cmd checkKernelOptions (← getOptions)
+
+private def expectedOpen : Array Name := #[]
+
+/-- Match collectAxioms' kernel-environment traversal, including opaque bodies
+and inductive constructors. Quotient primitives have no dependencies there. -/
+private def expressions (info : ConstantInfo) : Array Expr :=
+  match info with
+  | .quotInfo _ => #[]
+  | _ => #[info.type] ++ (info.value? true).toArray
+
+private def dependencies (info : ConstantInfo) : Array Name :=
+  let names := (expressions info).foldl (fun names e => names ++ e.getUsedConstants) #[]
+  match info with
+  | .inductInfo value => names ++ value.ctors.toArray
+  | _ => names
+
+private def checkedInfo (name : Name) : CommandElabM ConstantInfo := do
+  let some info := (← getEnv).checked.get.find? name
+    | throwError "audit cannot inspect kernel declaration {name}"
+  return info
+
+/-- Prune the traversal using the kernel axiom report; inspect bodies only
+along dependencies that actually reach the admission axiom. -/
+private partial def admissions (name : Name) : StateRefT NameSet CommandElabM (Array Name) := do
+  if name == ``sorryAx || (← get).contains name then return #[]
+  modify (·.insert name)
+  if !(← collectAxioms name).contains ``sorryAx then return #[]
+  let info ← checkedInfo name
+  let mut found := if (expressions info).any (·.hasSorry) then #[name] else #[]
+  for dependency in dependencies info do
+    found := found ++ (← admissions dependency)
+  return found
+
+private def reachedAdmissions (name : Name) : CommandElabM (Array Name) := do
+  let reached ← (admissions name).run' {}
+  if (← collectAxioms name).contains ``sorryAx && reached.isEmpty then
+    throwError "{name}: reachable sorryAx cannot be attributed to a named declaration"
+  return reached
+
+private def checkExactAdmissions (expected actual : Array Name) : CommandElabM Unit := do
+  unless expected.qsort Name.lt == actual.qsort Name.lt do
+    throwError "admission mismatch: expected {expected.toList}, reached {actual.toList}; update expectedOpen only after reviewing the change"
+
+/-- Unlike admission search this walks the full closure: executable overrides
+can be present in otherwise axiom-free definitions. -/
+private partial def reachable (name : Name) : StateRefT NameSet CommandElabM Unit := do
+  if (← get).contains name then return
+  modify (·.insert name)
+  for dependency in dependencies (← checkedInfo name) do
+    reachable dependency
+
+private def projectDeclaration (env : Environment) (name : Name) : Bool :=
+  name.getRoot == `LaserFragment ||
+    match env.getModuleIdxFor? name with
+    | some index => (env.header.moduleNames[index.toNat]!.getRoot == `Validator ||
+      env.header.moduleNames[index.toNat]!.getRoot == `S4Homes ||
+      env.header.moduleNames[index.toNat]!.getRoot == `S4Shape ||
+      env.header.moduleNames[index.toNat]!.getRoot == `S4V2R ||
+      env.header.moduleNames[index.toNat]!.getRoot == `ShapeRewrite)
+    | none => name.getRoot == `Validator || name.getRoot == `S4V2R
+
+private def rejectOverrides (names : NameSet) : CommandElabM Unit := do
+  let env ← getEnv
+  let mut violations : Array MessageData := #[]
+  for name in names.toArray.qsort Name.lt do
+    if projectDeclaration env name then
+      if let some implementation := Compiler.getImplementedBy? env name then
+        violations := violations.push m!"{name}: implemented_by {implementation}"
+      if isExtern env name then
+        violations := violations.push m!"{name}: extern override"
+  unless violations.isEmpty do
+    throwError "reachable project implementation overrides: {MessageData.joinSep violations.toList m!"; "}"
+  logInfo m!"Implementation audit: {names.size} reachable declarations, no project overrides"
+
+private def expectRejection (label : String) (action : CommandElabM Unit) : CommandElabM Unit := do
+  let rejected ← try action; pure false catch _ => pure true
+  unless rejected do throwError "audit regression accepted {label}"
+
+-- The constructor admission exists only in this restored environment. No
+-- admission-bearing test declaration is exported or imported by the build.
+run_cmd withoutModifyingEnv do
+  let datatype := `S4V2R.Audit.ConstructorProbe
+  let identity := `S4V2R.Audit.constructorProbeIdentity
   liftTermElabM do
-    let shapeExpected ← Elab.Term.elabType (← `(S4Shape.V2.SemanticRows →
-      Refines lexerS3 V2.shapeRecipeImage.toArtifact))
-    let shapeActual ← inferType (mkConst ``V2.lexer_shape_recipe_refines_of_rows)
-    unless ← isDefEq shapeActual shapeExpected do throwError "V2 recipe headline type changed"
-    let liteExpected ← Elab.Term.elabType (← `(∀ (_ : S4Shape.Callee.Lite.ScanRows)
-      (R : S4Shape.Callee.RootRelated S4Shape.Callee.Lite.program LaserFragment.fn_935),
-      S4Shape.Callee.Lite.RootRows R → Refines lexerS3 Lite.liteRecipeImage.toArtifact))
-    let liteActual ← inferType (mkConst ``Lite.lexer_lite_recipe_refines_of_rows)
-    unless ← isDefEq liteActual liteExpected do throwError "V2-lite recipe headline type changed"
-  logInfo m!"V2R: {checks.size} audited proof cones; two exact canonical headline types; zero admissions."
+    withOptions (fun options => options.setBool `warn.sorry false) do
+      let witness := mkApp2 (mkConst ``sorryAx [.succ .zero]) (mkConst ``Nat) (mkConst ``Bool.true)
+      let premise := mkApp3 (mkConst ``Eq [.succ .zero]) (mkConst ``Nat) witness (mkNatLit 0)
+      let constructor : Constructor := {
+        name := datatype ++ `mk
+        type := mkForall `h .default premise (mkConst datatype) }
+      let inductiveType : InductiveType := {
+        name := datatype
+        type := mkSort .zero
+        ctors := [constructor] }
+      addDecl (.inductDecl [] 0 [inductiveType] false)
+      addDecl (.thmDecl {
+        name := identity
+        levelParams := []
+        type := mkForall `x .default (mkConst datatype) (mkConst datatype)
+        value := mkLambda `x .default (mkConst datatype) (mkBVar 0) })
+  unless (← collectAxioms identity).contains ``sorryAx do
+    throwError "constructor regression failed to reproduce the axiom dependency"
+  let reached ← reachedAdmissions identity
+  unless reached == #[datatype ++ `mk] do
+    throwError "constructor regression missed its named admission: {reached.toList}"
+  expectRejection "unlisted constructor admission" (checkExactAdmissions #[] reached)
+  expectRejection "closed expected admission" (checkExactAdmissions reached #[])
+  expectRejection "unattributed admission axiom" do
+    discard <| reachedAdmissions ``sorryAx
+  logInfo "Audit regressions: constructor attribution, unattributed admission rejection, and both admission-set directions passed"
 
-#print axioms V2.lexer_shape_recipe_refines_of_rows
-#print axioms Lite.lexer_lite_recipe_refines_of_rows
-end S4V2R
+run_cmd withoutModifyingEnv do
+  let logical := `S4V2R.Audit.overrideProbe
+  let implementation := `S4V2R.Audit.overrideImplementation
+  let external := `S4V2R.Audit.externProbe
+  liftTermElabM do
+    for (name, value) in #[(logical, ``Bool.false), (implementation, ``Bool.true),
+        (external, ``Bool.false)] do
+      addDecl (.defnDecl {
+        name := name
+        levelParams := []
+        type := mkConst ``Bool
+        value := mkConst value
+        hints := .abbrev
+        safety := .safe })
+  setImplementedBy logical implementation
+  let .ok env := externAttr.setParam (← getEnv) external
+      { entries := [.standard `all "laser_audit_extern_probe"] }
+    | throwError "could not construct extern regression"
+  setEnv env
+  for name in #[logical, external] do
+    let closure := (← (reachable name).run {}).2
+    expectRejection s!"implementation override {name}" (rejectOverrides closure)
+  let (_, expected) := (← literalPins)[0]!
+  let alias := `S4V2R.Audit.imageAlias
+  let decoy := `S4V2R.Audit.decoyLiteral
+  liftTermElabM do
+    addDecl (.defnDecl {
+      name := alias
+      levelParams := []
+      type := (← getConstInfo ``V2.shapeRecipeImage).type
+      value := mkConst ``V2.shapeRecipeImage
+      hints := .abbrev
+      safety := .safe })
+    let lhs := expected.getAppArgs[1]!.replace fun e =>
+      if e.isConstOf ``V2.shapeRecipeImage then some (mkConst alias) else none
+    addDecl (.thmDecl {
+      name := decoy
+      levelParams := []
+      type := ← Meta.mkEq lhs lhs
+      value := ← Meta.mkEqRefl lhs })
+  expectRejection "definitionally equal image alias" (checkLiteralPin decoy expected)
+  logInfo "Audit regressions: implemented_by, extern, and literal constant identity passed"
+
+run_cmd withoutModifyingEnv literalInstanceRegression
+
+-- Captured by the successful audit build and reused by receipt execution.
+def sourceRoots : Array String := v2r_audited_roots%
+def checkedSourceHashes : String := v2r_audited_hashes%
+
+run_cmd withoutModifyingEnv statementPinRegressions
+run_cmd kernelSourceRegressions
+
+run_cmd do
+  let headlines := headlinePins.map Prod.fst ++ #[``recipe_lowering,
+    ``V2.lexer_recipe_refines, ``V2.recipe_compiles, ``V2.shapeRecipeImage_eq,
+    ``Lite.Stage.validated, ``Lite.Stage.allocation_checked, ``Lite.Stage.preparations,
+    ``Lite.entry_transport, ``Lite.substitution_and_composition, ``Lite.program_contract,
+    ``Lite.recipe_compiles, ``Lite.liteRecipeImage_eq]
+  statementPins
+  let literals := (← literalPins) ++ (← liteLiteralPins)
+  for (name, expected) in literals do
+    checkLiteralPin name expected
+  logInfo m!"Literal identity audit: {literals.size} canonical lexerImage theorems"
+  let standard := #[``propext, ``Classical.choice, ``Quot.sound]
+  let mut actualOpen : NameSet := {}
+  let mut closure : NameSet := {}
+  for headline in headlines ++ literals.map Prod.fst do
+    let permitted := standard ++
+      (if expectedOpen.isEmpty || (literals.map Prod.fst).contains headline then #[] else #[``sorryAx])
+    let axioms ← collectAxioms headline
+    for axiomName in axioms do
+      unless permitted.contains axiomName do
+        throwError "{headline}: unexpected axiom {axiomName}"
+    let reached ← reachedAdmissions headline
+    for split in reached do
+      unless expectedOpen.contains split do
+        throwError "{headline}: unexpected admitted declaration {split}"
+      actualOpen := actualOpen.insert split
+    logInfo m!"{headline}: {reached.size} admitted declarations: {reached.toList}"
+    closure := (← (reachable headline).run closure).2
+  checkExactAdmissions expectedOpen actualOpen.toArray
+  logInfo m!"Exact admission audit: {actualOpen.size} declarations match expectedOpen"
+  rejectOverrides closure
+  let modules := #[`S4V2R.Axioms, `S4V2R.StatementPins, `S4V2R.LiteralPins,
+    `S4V2R.V2.Assembly, `S4V2R.V2.DeployedImage, `S4V2R.V2.Literal,
+    `S4V2R.V2.MetadataLiteral, `S4V2R.Lite.Assembly, `S4V2R.Lite.DeployedImage,
+    `S4V2R.Lite.Literal, `S4V2R.Lite.MetadataLiteral]
+  let env ← getEnv
+  let mut checked : Nat := 0
+  for (name, info) in env.checked.get.constants.toList do
+    let owner := match env.getModuleIdxFor? name with
+      | some index => env.header.moduleNames[index.toNat]!
+      | none => env.mainModule
+    if modules.contains owner then
+      checked := checked+1
+      if info.type.hasSorry || (info.value? true).any (·.hasSorry) then
+        throwError "owned declaration contains an admission: {name}"
+      if let .axiomInfo _ := info then
+        throwError "owned declaration adds an axiom: {name}"
+  logInfo m!"Owned module audit: {checked} declarations, no direct admissions or added axioms"
+  unless sourceRoots == receiptRoots do throwError "receipt roots differ from imported local source roots"
+  let sources ← checkKernelSources sourceRoots
+  logInfo m!"Kernel-source audit: {sources} Lean sources checked"
+
+end S4V2R.Audit

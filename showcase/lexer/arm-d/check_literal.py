@@ -44,7 +44,16 @@ RECIPE_NAMESPACE = S4_NAMESPACE + ".Recipe"
 RECIPE_RECEIPT_WORDS = "showcase/lexer/arm-d/image/s4recipe/lexer-image.words"
 RECIPE_SHA256 = "b742be3db0651fb600eb3388f7c99a142d9135f0294977ee420f8d94e2478b42"
 RECIPE_PROOF = ["rw", "[", "lexerImage_eq", "]", "snapshot_rfl"]
-IMAGES = ("s3", "s4homes", "s4recipe")
+V2R_ROOTS = ("showcase/lexer/arm-d/experiments", *S4_RECEIPT_ROOTS,
+              "validator-s4shape", "validator-s4v2r")
+V2R_SOURCES = (*S4_RECEIPT_SOURCES, *(
+    f"{package}/{name}" for package in ("validator-s4shape", "validator-s4v2r")
+    for name in ("lean-toolchain", "lakefile.toml", "lake-manifest.json")))
+V2R_IMAGES = {
+    "s4v2": ("V2", "shapeRecipeImage", "f2821ad4d1a0ba8bc2c304db3b90a34c610c00fdf5e5c9f6ee9ae92b56d7c7cf"),
+    "s4lite": ("Lite", "liteRecipeImage", "027b3c9eca126162507c393cca3c3a2643a0320f2031a2336242ede4be08b41c"),
+}
+IMAGES = ("s3", "s4homes", "s4recipe", *V2R_IMAGES)
 
 
 class CheckError(ValueError):
@@ -87,12 +96,12 @@ def lean_tokens(text):
     return tokens
 
 
-def theorem_rhs(tokens, name, field, proof=("snapshot_rfl",)):
+def theorem_rhs(tokens, name, field, proof=("snapshot_rfl",), image_name="lexerImage"):
     starts = [i for i, t in enumerate(tokens[:-1])
               if t == "theorem" and tokens[i + 1] == name]
     require(len(starts) == 1, f"expected exactly one Lean theorem {name}")
     start = starts[0]
-    header = ["theorem", name, ":", f"lexerImage.{field}", "="]
+    header = ["theorem", name, ":", f"{image_name}.{field}", "="]
     require(tokens[start:start + 5] == header, f"unsupported statement for {name}")
     end = tokens.index(":=", start + 5)
     require(tokens[end + 1:end + 2 + len(proof)] == ["by", *proof],
@@ -101,7 +110,7 @@ def theorem_rhs(tokens, name, field, proof=("snapshot_rfl",)):
 
 
 def generated_declarations(text, module, fields, options, printed,
-                           namespace=NAMESPACE, proof=("snapshot_rfl",)):
+                           namespace=NAMESPACE, proof=("snapshot_rfl",), image_name="lexerImage", interleaved_prints=False):
     """Consume every non-comment token; no enclosing decoys or extra declarations."""
     tokens = lean_tokens(text)
     expected = ["import", module, "namespace", namespace]
@@ -109,10 +118,12 @@ def generated_declarations(text, module, fields, options, printed,
         expected.extend(["set_option", option, value])
     result = {}
     for name, field in fields:
-        rhs = theorem_rhs(tokens, name, field, proof)
+        rhs = theorem_rhs(tokens, name, field, proof, image_name)
         result[field] = rhs
-        expected.extend(["theorem", name, ":", f"lexerImage.{field}", "=", *rhs,
+        expected.extend(["theorem", name, ":", f"{image_name}.{field}", "=", *rhs,
                          ":=", "by", *proof])
+        if interleaved_prints:
+            expected.extend(["#", "print", "axioms", name])
     for name in printed:
         expected.extend(["#", "print", "axioms", name])
     expected.extend(["end", namespace])
@@ -162,19 +173,31 @@ def source_literals(image="s3"):
     namespace = RECIPE_NAMESPACE if recipe else S4_NAMESPACE if s4 else NAMESPACE
     proof = RECIPE_PROOF if recipe else S4_PROOF if s4 else ["snapshot_rfl"]
     module = "S4Homes.Recipe.DeployedImage" if recipe else "S4Homes.R1"
+    image_name = "lexerImage"
     options = [("maxRecDepth", "1000000"), ("maxHeartbeats", "0")]
+    if image in V2R_IMAGES:
+        variant, image_name, _ = V2R_IMAGES[image]
+        alloc = ROOT / "validator-s4v2r/S4V2R" / variant
+        namespace = f"S4V2R.{variant}"
+        module = f"{namespace}.DeployedImage"
+        proof = ["rw", "[", f"{image_name}_eq", "]", "snapshot_rfl"]
+    word_options = options + ([("Elab.async", "false")] if image in V2R_IMAGES else [])
+    printed = [f"{image_name}_words_literal"]
+    if image in V2R_IMAGES:
+        printed.append(f"{image_name}_wordCount")
     words_source = generated_declarations(
         (alloc / "Literal.lean").read_text(), module if s4 else f"{NAMESPACE}.Lexer",
-        [("lexerImage_words_literal", "words"), ("lexerImage_wordCount", "words.length")],
-        options, ["lexerImage_words_literal"], namespace, proof)
+        [(f"{image_name}_words_literal", "words"), (f"{image_name}_wordCount", "words.length")],
+        word_options, printed, namespace, proof, image_name)
     words = comma_list(words_source["words"], word_item)
     count = words_source["words.length"]
     require(len(count) == 1 and natural(count[0]) == len(words), "Lean word count differs from literal")
     fields = ("entryOffset", "codeWords", "codeBitmap", "poolOffsets", "frameBytes", "frameAlign")
-    declarations = [(f"lexerImage_{field}_literal", field) for field in fields]
+    declarations = [(f"{image_name}_{field}_literal", field) for field in fields]
     metadata = generated_declarations(
         (alloc / "MetadataLiteral.lean").read_text(), module if s4 else f"{NAMESPACE}.LexerData",
-        declarations, options + [("Elab.async", "false")], [name for name, _ in declarations], namespace, proof)
+        declarations, options + [("Elab.async", "false")], [] if image in V2R_IMAGES else [name for name, _ in declarations],
+        namespace, proof, image_name, image in V2R_IMAGES)
     result = {"words": words}
     for field in SCALARS:
         rhs = metadata[field]
@@ -271,15 +294,15 @@ def receipt_contents(words, image="s3"):
     require(image in IMAGES, "unknown proved image")
     s4 = image != "s3"
     recipe = image == "s4recipe"
-    roots = S4_RECEIPT_ROOTS if s4 else RECEIPT_ROOTS
-    sources = set(S4_RECEIPT_SOURCES if s4 else RECEIPT_SOURCES)
+    roots = V2R_ROOTS if image in V2R_IMAGES else S4_RECEIPT_ROOTS if s4 else RECEIPT_ROOTS
+    sources = set(V2R_SOURCES if image in V2R_IMAGES else S4_RECEIPT_SOURCES if s4 else RECEIPT_SOURCES)
     for directory in roots:
         base = ROOT / directory
         require(base.is_dir(), f"missing audited source root {directory}")
         sources.update(str(path.relative_to(ROOT)) for path in base.rglob("*.lean")
                        if not any(part.startswith(".") for part in path.relative_to(base).parts))
     hashes = {source: sha256((ROOT / source).read_bytes()) for source in sorted(sources)}
-    hashes[RECIPE_RECEIPT_WORDS if recipe else S4_RECEIPT_WORDS if s4 else RECEIPT_WORDS] = sha256(words.read_bytes())
+    hashes[f"showcase/lexer/arm-d/image/{image}/lexer-image.words" if s4 else RECEIPT_WORDS] = sha256(words.read_bytes())
     return {"format": f"laser-{image}-literal-receipt-v1" if s4 else "laser-literal-receipt-v2",
             "sourceRoots": list(roots), "sha256": hashes}
 
@@ -294,6 +317,8 @@ def check(manifest, words, receipt=None, image="s3"):
         require(digest == S4_SHA256, "S4 literal differs from session 1 export SHA-256")
     if image == "s4recipe":
         require(digest == RECIPE_SHA256, "recipe literal differs from prototype export SHA-256")
+    if image in V2R_IMAGES:
+        require(digest == V2R_IMAGES[image][2], "V2 recipe literal differs from pinned prototype SHA-256")
     errors = differences(expected, literal_file(words), "words")
     # These fields describe the fixed export schema/ABI, not projections of Image.
     expected.update({"format": "laser-arm64-image-v1", "symbol": "laser_lex_spans_d",
@@ -321,7 +346,8 @@ def main():
                     args.words or directory / "lexer-image.words", args.receipt, args.image))
     except (CheckError, OSError, ValueError, IndexError) as error:
         print(f"LITERAL CHECK FAILED: {error}", file=sys.stderr)
-        package, command = ("validator-s4homes", f"{args.image}-receipt") if args.image != "s3" else ("validator", "literal-receipt")
+        package = "validator-s4v2r" if args.image in V2R_IMAGES else "validator-s4homes" if args.image != "s3" else "validator"
+        command = f"{args.image}-receipt" if args.image != "s3" else "literal-receipt"
         print(f"Regenerate with: (cd {package} && lake exe {command})", file=sys.stderr)
         return 1
     return 0

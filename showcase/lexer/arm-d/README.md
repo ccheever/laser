@@ -136,6 +136,70 @@ apply to each selected image. See
 [`S4R-GATE-REPORT.md`](../../../validator-s4homes/S4R-GATE-REPORT.md) for dev,
 golden and unofficial Studio B timing evidence.
 
+
+## Select the conditional V2 and V2-lite recipe images
+
+[observed] S3 remains the default. The two additional named selections export
+exactly the compiler images pinned in `validator-s4v2r/`:
+
+| Selection | Words / bytes | Code words | SHA-256 of all LE words |
+|---|---:|---:|---|
+| `s4v2` | 8,324 / 33,296 | 8,246 | `f2821ad4d1a0ba8bc2c304db3b90a34c610c00fdf5e5c9f6ee9ae92b56d7c7cf` |
+| `s4lite` | 9,723 / 38,892 | 9,645 | `027b3c9eca126162507c393cca3c3a2643a0320f2031a2336242ede4be08b41c` |
+
+[observed] Both have entry zero, frameBytes=25904, frameAlign=16, the original
+309-byte threshold pool and three padding bytes. Their canonical refinement
+headlines are **conditional**: V2 takes `S4Shape.V2.SemanticRows`; V2-lite takes
+`Callee.Lite.ScanRows`, a root relation and its `RootRows`. The receipt checks
+these complete assembly types and does not claim their premises are discharged.
+See [S4L-GATE-REPORT.md](../../../validator-s4v2r/S4L-GATE-REPORT.md).
+
+```sh
+ARM_D_IMAGE=s4v2 RUSTFLAGS='-C target-cpu=native' \
+  CARGO_TARGET_DIR=showcase/lexer/arm-d/target/s4v2 \
+  cargo build --release --manifest-path showcase/lexer/arm-d/Cargo.toml
+ARM_D_IMAGE=s4lite RUSTFLAGS='-C target-cpu=native' \
+  CARGO_TARGET_DIR=showcase/lexer/arm-d/target/s4lite \
+  cargo build --release --manifest-path showcase/lexer/arm-d/Cargo.toml
+python3 -I showcase/lexer/arm-d/check_literal.py --image s4v2
+python3 -I showcase/lexer/arm-d/check_literal.py --image s4lite
+```
+
+[observed] Each build runs its `s4v2-receipt` or `s4lite-receipt` executable in
+`validator-s4v2r/`, then the independent checker. The receipt requires the default
+`S4V2R.Axioms` build and replays the selected assembly, audit, deployed-image,
+word-literal and metadata-literal objects in five bounded serial kernel runs.
+Imported objects remain trusted by this per-build replay. The compiled receipt
+snapshot and independent Python check bind all Lean sources in six roots (the
+frozen IR, validator, homes, shape, V2R and the imported experiments source root),
+all four packages' configurations and the selected words file. The source scan
+retains homes' checked bridge allowance and permits only the existing exact
+memory-limit settings and bounded validation's `Elab.async false` scope.
+
+[observed] `S4V2R/{V2,Lite}/DeployExport.lean` exposes `DeployExport.write root`;
+these export the actual image directly without rewriting its literal proofs.
+To regenerate from the repository root:
+
+```sh
+mkdir -p validator-s4v2r/.lake
+cat > validator-s4v2r/.lake/DeployImages.lean <<'LEAN'
+import S4V2R.V2.DeployExport
+import S4V2R.Lite.DeployExport
+#eval S4V2R.V2.DeployExport.write ".."
+#eval S4V2R.Lite.DeployExport.write ".."
+LEAN
+(cd validator-s4v2r && LEAN_NUM_THREADS=1 lake build S4V2R.V2.DeployExport S4V2R.Lite.DeployExport)
+(cd validator-s4v2r && LEAN_NUM_THREADS=1 lake env lean -M 30000 .lake/DeployImages.lean)
+(cd validator-s4v2r && LEAN_NUM_THREADS=1 lake exe s4v2-receipt)
+(cd validator-s4v2r && LEAN_NUM_THREADS=1 lake exe s4lite-receipt)
+```
+
+[inferred] When an unconditional theorem exists, change its one tuple in
+`S4V2R/StatementPins.lean` to that theorem's name and `shapeConclusion` or
+`liteConclusion`. The rest of the admission/literal audit and receipt stays the
+same. Full-closure replay after integration remains the orchestrator's check:
+`(cd validator-s4v2r && LEAN_NUM_THREADS=1 lake env leanchecker --fresh S4V2R.Axioms)`.
+
 ## Trust argument
 
 [observed] Before a real-image build writes an object, [`build.rs`](build.rs) runs

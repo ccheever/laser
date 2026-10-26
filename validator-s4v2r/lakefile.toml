@@ -17,3 +17,13 @@ path = "../validator-s4shape"
 name = "S4V2R"
 precompileModules = false
 moreLeanArgs = ["-M", "30000"]
+
+[[lean_exe]]
+name = "s4v2-receipt"
+root = "S4V2R.V2Receipt"
+needs = ["+S4V2R.Axioms:olean"]
+
+[[lean_exe]]
+name = "s4lite-receipt"
+root = "S4V2R.LiteReceipt"
+needs = ["+S4V2R.Axioms:olean"]

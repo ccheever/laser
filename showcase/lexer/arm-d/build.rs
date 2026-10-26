@@ -32,20 +32,28 @@ fn main() {
     );
     let s4homes = selection.as_deref() == Some(std::ffi::OsStr::new("s4homes"));
     let s4recipe = selection.as_deref() == Some(std::ffi::OsStr::new("s4recipe"));
-    let selected_name = if s4recipe {
+    let s4v2 = selection.as_deref() == Some(std::ffi::OsStr::new("s4v2"));
+    let s4lite = selection.as_deref() == Some(std::ffi::OsStr::new("s4lite"));
+    let v2r = s4v2 || s4lite;
+    let selected_name = if s4v2 {
+        "s4v2"
+    } else if s4lite {
+        "s4lite"
+    } else if s4recipe {
         "s4recipe"
     } else if s4homes {
         "s4homes"
     } else {
         "s3"
     };
-    let named = s4homes || s4recipe || selection.as_deref() == Some(std::ffi::OsStr::new("s3"));
+    let named =
+        v2r || s4homes || s4recipe || selection.as_deref() == Some(std::ffi::OsStr::new("s3"));
     let (image, words, standin) = if named {
         assert!(
             words.is_none(),
             "named ARM_D_IMAGE must not set ARM_D_WORDS"
         );
-        let directory = if s4homes || s4recipe {
+        let directory = if v2r || s4homes || s4recipe {
             here.join("image").join(selected_name)
         } else {
             here.join("image")
@@ -80,7 +88,11 @@ fn main() {
         .expect("independent literal words export");
     // @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — same-serializer agreement cannot authenticate the deployed files
     if !standin {
-        let (package, receipt) = if s4recipe {
+        let (package, receipt) = if s4v2 {
+            ("../../../validator-s4v2r", "s4v2-receipt")
+        } else if s4lite {
+            ("../../../validator-s4v2r", "s4lite-receipt")
+        } else if s4recipe {
             ("../../../validator-s4homes", "s4recipe-receipt")
         } else if s4homes {
             ("../../../validator-s4homes", "s4homes-receipt")
@@ -175,7 +187,7 @@ extern "C" {{
     ] {
         println!("cargo:rerun-if-changed={}", path.display());
     }
-    if s4homes || s4recipe {
+    if v2r || s4homes || s4recipe {
         for path in [
             "../../../validator-s4homes/S4Homes",
             "../../../validator-s4homes/lean-toolchain",
@@ -183,6 +195,23 @@ extern "C" {{
             "../../../validator-s4homes/lake-manifest.json",
             "image/s4homes/literal-receipt.json",
             "image/s4recipe/literal-receipt.json",
+        ] {
+            println!("cargo:rerun-if-changed={}", here.join(path).display());
+        }
+    }
+    if v2r {
+        for path in [
+            "../../../validator-s4shape/S4Shape",
+            "../../../validator-s4shape/lean-toolchain",
+            "../../../validator-s4shape/lakefile.toml",
+            "../../../validator-s4shape/lake-manifest.json",
+            "../../../validator-s4v2r/S4V2R",
+            "../../../validator-s4v2r/lean-toolchain",
+            "../../../validator-s4v2r/lakefile.toml",
+            "../../../validator-s4v2r/lake-manifest.json",
+            "experiments",
+            "image/s4v2/literal-receipt.json",
+            "image/s4lite/literal-receipt.json",
         ] {
             println!("cargo:rerun-if-changed={}", here.join(path).display());
         }

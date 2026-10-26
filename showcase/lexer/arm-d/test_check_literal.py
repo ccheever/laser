@@ -383,5 +383,120 @@ class RecipeLiteralCheckTests(S4LiteralCheckTests):
                     self.check(self.image_directory / "lexer-image.json", self.image_directory / "lexer-image.words")
 
 
+class V2RecipeLiteralCheckTests(unittest.TestCase):
+    images = ("s4v2", "s4lite")
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="laser-v2-literal-")
+        self.addCleanup(self.temp.cleanup)
+        self.directory = Path(self.temp.name)
+
+    def paths(self, image):
+        directory = HERE / "image" / image
+        return tuple(directory / name for name in
+                     ("lexer-image.json", "lexer-image.words", "literal-receipt.json"))
+
+    def test_real_exports_and_pinned_hashes(self):
+        for image in self.images:
+            with self.subTest(image=image):
+                self.assertIn(API["V2R_IMAGES"][image][2], API["check"](*self.paths(image), image))
+
+    def test_code_pool_and_padding_corruption_in_concordant_exports(self):
+        for image in self.images:
+            manifest, words, receipt = self.paths(image)
+            original = json.loads(manifest.read_text())
+            for index in (0, original["codeWords"] - 1, original["codeWords"], len(original["words"]) - 1):
+                with self.subTest(image=image, index=index):
+                    changed = copy.deepcopy(original)
+                    changed["words"][index] = f"0x{int(changed['words'][index], 16) ^ 1:08x}"
+                    changed["wordsSha256"] = hashlib.sha256(b"".join(
+                        int(w, 16).to_bytes(4, "little") for w in changed["words"])).hexdigest()
+                    lines = words.read_text().splitlines()
+                    lines[lines.index("words") + 1 + index] = changed["words"][index]
+                    a, b = self.directory / "image.json", self.directory / "image.words"
+                    a.write_text(json.dumps(changed)); b.write_text("\n".join(lines) + "\n")
+                    with self.assertRaisesRegex(ValueError, f"words\\[{index}\\]"):
+                        API["check"](a, b, receipt, image)
+
+    def test_metadata_corruption(self):
+        for image in self.images:
+            manifest, words, receipt = self.paths(image)
+            for field in ("entryOffset", "codeWords", "frameBytes", "frameAlign", "codeBitmap", "pools"):
+                with self.subTest(image=image, field=field):
+                    changed = json.loads(manifest.read_text())
+                    if field == "codeBitmap": changed[field][0] = False
+                    elif field == "pools": changed[field][0]["offset"] += 4
+                    else: changed[field] += 4
+                    destination = self.directory / "image.json"
+                    destination.write_text(json.dumps(changed))
+                    with self.assertRaisesRegex(ValueError, "manifest." + field):
+                        API["check"](destination, words, receipt, image)
+
+    def test_pairwise_image_and_receipt_substitution(self):
+        for selected in self.images:
+            manifest, words, receipt = self.paths(selected)
+            for other in API["IMAGES"]:
+                if selected == other: continue
+                directory = HERE / "image" / (other if other != "s3" else "")
+                with self.subTest(selected=selected, other=other):
+                    with self.assertRaises(ValueError):
+                        API["check"](directory / "lexer-image.json", directory / "lexer-image.words", receipt, selected)
+                    with self.assertRaises(ValueError):
+                        API["check"](manifest, words, directory / "literal-receipt.json", selected)
+
+    def test_whole_file_skeleton_and_namespace_decoys(self):
+        original = Path.read_text
+        for image in self.images:
+            variant, name, _ = API["V2R_IMAGES"][image]
+            for filename in ("Literal.lean", "MetadataLiteral.lean"):
+                target = API["ROOT"] / "validator-s4v2r/S4V2R" / variant / filename
+                text = original(target)
+                for changed in (text + "\ndef extra := 0\n",
+                                text.replace(f"namespace S4V2R.{variant}", f"namespace S4V2R.{variant}.Decoy"),
+                                text.replace("set_option maxHeartbeats 0", "set_option maxHeartbeats 1"),
+                                text.replace(name + ".", "unrelated.", 1)):
+                    def read(path, *args, **kwargs):
+                        return changed if path == target else original(path, *args, **kwargs)
+                    with self.subTest(image=image, file=filename), mock.patch.object(Path, "read_text", read):
+                        with self.assertRaises(ValueError): API["source_literals"](image)
+
+    def test_all_additional_proof_roots_and_configurations_are_bound(self):
+        original = Path.read_bytes
+        sources = ("showcase/lexer/arm-d/experiments/ShapeRewrite.lean",
+                   "validator-s4shape/S4Shape/V2/Program.lean",
+                   "validator-s4v2r/S4V2R/Axioms.lean",
+                   "validator-s4v2r/S4V2R/Lite/Assembly.lean",
+                   "validator-s4shape/lakefile.toml", "validator-s4shape/lean-toolchain",
+                   "validator-s4shape/lake-manifest.json", "validator-s4v2r/lakefile.toml",
+                   "validator-s4v2r/lean-toolchain", "validator-s4v2r/lake-manifest.json")
+        for image in self.images:
+            for source in sources:
+                target = API["ROOT"] / source
+                def read(path):
+                    data = original(path)
+                    return data + b"\n-- stale receipt\n" if path == target else data
+                with self.subTest(image=image, source=source), mock.patch.object(Path, "read_bytes", read):
+                    with self.assertRaisesRegex(ValueError, "receipt.sha256." + source):
+                        API["check"](*self.paths(image), image)
+
+    def test_added_and_deleted_sources_in_each_new_root(self):
+        original_glob, original_read = Path.rglob, Path.read_bytes
+        for image in self.images:
+            for root in ("showcase/lexer/arm-d/experiments", "validator-s4shape", "validator-s4v2r"):
+                base = API["ROOT"] / root
+                removed = next(p for p in base.rglob("*.lean")
+                               if not any(part.startswith(".") for part in p.relative_to(base).parts))
+                added = base / "AddedProbe.lean"
+                for adding in (True, False):
+                    def files(path, pattern):
+                        found = list(original_glob(path, pattern))
+                        if path == base and adding: found.append(added)
+                        return iter(p for p in found if adding or p != removed)
+                    def read(path): return b"def probe := true\n" if path == added else original_read(path)
+                    with self.subTest(image=image, root=root, adding=adding), mock.patch.object(Path, "rglob", files), mock.patch.object(Path, "read_bytes", read):
+                        with self.assertRaisesRegex(ValueError, "receipt.sha256.*(missing|unexpected) field"):
+                            API["check"](*self.paths(image), image)
+
+
 if __name__ == "__main__":
     unittest.main()

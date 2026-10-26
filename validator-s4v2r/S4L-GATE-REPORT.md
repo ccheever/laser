@@ -1,0 +1,279 @@
+# V2 and V2-lite conditional deployment gate
+
+[observed] Lane `sc-s4lgate`, base `7319bc02`, starts at
+`2026-10-26T09:19:42Z`. One agent, no staging or commit. The assigned
+2h15 proof cutoff is `11:34:42Z`; deadline is `11:49:42Z`.
+
+[observed] Governing context: empty foundation; current/Draft LLP 0002.003
+§§3.1, 3.3, 3.4, 11.5, 11.7, 11.8; `showcase/SEARCH.md`, `LOWERING.md`,
+arm-d's README, `S4R-GATE-REPORT.md`, `V2R-NOTES.md` and shape's current
+SPLIT/FACTS/report. `llp-orient` and `style` were read. S3 remains the default.
+No frozen IR, S3 source, homes source, shape semantic module, lite assembly,
+LLP prose, or source-scanner allowance in an existing package was edited.
+
+[observed] Both deployment options are ready, but **neither semantic headline
+is unconditional**. The exact pins currently check:
+
+```lean
+S4V2R.V2.lexer_shape_recipe_refines_of_rows :
+  S4Shape.V2.SemanticRows → Refines lexerS3 S4V2R.V2.shapeRecipeImage.toArtifact
+
+S4V2R.Lite.lexer_lite_recipe_refines_of_rows :
+  ∀ (_ : S4Shape.Callee.Lite.ScanRows)
+    (R : S4Shape.Callee.RootRelated S4V2R.Lite.program LaserFragment.fn_935),
+    S4Shape.Callee.Lite.RootRows R →
+    Refines lexerS3 S4V2R.Lite.liteRecipeImage.toArtifact
+```
+
+[inferred] Integration is one line per headline: replace its tuple in
+`S4V2R/StatementPins.lean` with `(unconditionalTheoremName, shapeConclusion)`
+or `(unconditionalTheoremName, liteConclusion)`. The canonical conclusion is
+built from fixed constants, with structural expression equality. The literal
+pins similarly construct numeric expressions explicitly, without elaborating
+an imported numeral instance. No new admission, axiom or native proof evaluator
+was added. Restored regression environments are the existing audit pattern.
+
+## Images and deployment evidence
+
+[observed] `V2/DeployExport.lean` and `Lite/DeployExport.lean` export the actual
+compile-match images, check the existing checked snapshots and preserve all
+pre-existing literal/deployed-image proofs. Both serializers independently
+consume the image; full persisted equality is checked by the Lean exporter.
+The Python checker separately parses each complete literal module skeleton.
+
+| Selection | Words | Code words | Bytes | Complete LE-word SHA-256 |
+|---|---:|---:|---:|---|
+| `s4v2` | 8,324 | 8,246 | 33,296 | `f2821ad4d1a0ba8bc2c304db3b90a34c610c00fdf5e5c9f6ee9ae92b56d7c7cf` |
+| `s4lite` | 9,723 | 9,645 | 38,892 | `027b3c9eca126162507c393cca3c3a2643a0320f2031a2336242ede4be08b41c` |
+
+[observed] Entry offset zero, frame 25,904 bytes, alignment 16. Threshold pool
+length 309, at byte 32,984 / 38,580 respectively, followed by three padding
+bytes. No new pool. Independent check, complete linked extent, complete loaded
+extent and exact called address all agree. Timed executable SHA-256:
+
+- V2: `7a310b977e4dfd05518b19a366989f54c3f3d8f67b4e8da18b7b81be185c5753`.
+- V2-lite: `b12c2fcda4bb5b74dd4fd275a9663f1cad6e5784296071b252c1943059645fd7`.
+
+[observed] The six-arm comparison (b, c -O3, frozen S3 d, recipe d, V2 d,
+V2-lite d) passes all 310 dev files, the accepted concatenation, `input.exact`
+and 32 golden inputs: zero differing files and zero execution failures. All
+192 byte-for-byte golden JSONL projections agree. Each new d image also passes
+its supported `--goldens` command, 32/32. No held-out corpus was discovered,
+read or run; the nine withheld test goldens are part of the requested 32.
+Sources: ignored `raw/s4lgate/verification.json`, `verify-*.{stdout,stderr}`,
+`golden-verification.json` and the two image audit logs.
+
+## Audit and receipts
+
+[observed] The extended `S4V2R.Axioms` gate passes exact equality with an empty
+admission set, only `propext`, `Classical.choice`, `Quot.sound`, both complete
+conditional headline types, 16 whole-type literal pins, 30,297 reachable
+declarations without project implementation overrides, and 102 owned
+declarations without direct admissions or added axioms. Its source scanner
+covers six imported local source roots and checks all four lakefiles and
+running kernel options. Current source/hash counts and final builds are in
+the final verification ledger below.
+
+[inferred] The new scanner delegates unchanged base/homes rules to their
+existing scanners. For the new roots it reuses the same conservative scanner,
+adding only exact allowances for the existing shape/V2R `-M 30000` settings
+(two / one occurrences) and lite bounded validation's `Elab.async false`
+scheduling scope. Existing homes bridge and restored audit-probe allowances
+retain their exact paths. All imported shape/recipe proof sources are covered.
+
+[inferred] `ShapeRewrite` already exports global `main`, so a native receipt
+cannot directly import the proof assembly and define its own `main`. The two
+small native drivers therefore depend on the concrete `S4V2R.Axioms:olean`
+Lake target without importing it. Each captures the full source/configuration
+snapshot at compilation; the common receipt body requires the audit build
+again before replay, checks the snapshot before and after, scans current
+sources and compares before/after receipts. Using the concrete object facet
+also puts the audit's content hash in the driver's build trace. The module's
+default scheduling facet alone produces an empty trace and is insufficient.
+
+[observed] Each receipt replays exactly the selected assembly, shared audit,
+deployed-image equality, words literal and metadata literal, in five separate
+serial `leanchecker` processes. Imported objects remain trusted by this bounded
+replay. The memory/time guards are 38 GB and 900 seconds. An observed process-exit
+race in libproc was repaired only in the new replay helper: an unreadable child
+gets 100 ms to exit; a still-live unreadable child fails. Completed-child peak
+RSS is checked too. No full-closure fresh replay ran in this lane. The
+orchestrator's integration command is:
+
+```sh
+(cd validator-s4v2r && LEAN_NUM_THREADS=1 lake env leanchecker --fresh S4V2R.Axioms)
+```
+
+[observed] Both already-built native receipt executables reject an added source,
+an edited literal-pin source and a deleted literal-pin source **before replay**:
+6/6 negative cases pass. All source bytes are restored, and both independent
+checks pass afterward. The Python regression suite passes its 51 existing tests
+and 7 new V2 recipe tests (58 total). New cases cover code/pool/padding corruption,
+metadata, every image/receipt substitution, whole-file/namespace decoys, all
+additional source/configuration roots, and source additions/deletions.
+
+## Unofficial Studio B timing
+
+[observed] Shared Mac Studio / Apple M5 Ultra, nine rotated rounds, five arms,
+50 timed samples per process, five warmups, common calibration batch 1. No other
+work from this lane ran during timing. Controls are the exact release binaries
+from the recipe gate; all 34 arm-b/arm-c/common source and configuration files
+are byte-identical to their donor tree. Those Rust builds used
+`-C target-cpu=native`; arm (c) is the ordinary clang -O3 path. The two new
+release builds use the same Rust flag. Rust 1.99.1, Apple clang 21.0.0,
+Node 26.11.1, Python 3.9.6 and Lean 4.34.1.
+
+[observed] Every one of 45 rows has `official:false`, 1,451,061 consumed bytes,
+259,741 tokens, zero refusals, and matching executable/image/loaded-call digests
+where applicable. Median of the nine process medians, milliseconds:
+
+| Arm | Median ms | Across-round min–max ms |
+|---|---:|---:|
+| V2-lite recipe | 16.128750 | 15.881750–16.229417 |
+| V2 recipe | 8.314604 | 8.167458–8.372459 |
+| recipe control | 19.671605 | 19.484626–19.961646 |
+| arm (b) | 1.517750 | 1.492333–1.534021 |
+| arm (c), -O3 | 2.961813 | 2.922438–3.029751 |
+
+[observed] V2 / c = 2.8073; lite / c = 5.4456. Both miss parity with arm (c).
+These are unofficial shared-machine observations, with no official performance
+claim. Timing process starts span `09:31:04.672Z`–`09:31:29.235Z`, load-one
+13.8135–15.6357. Input SHA-256
+`eb0a89da0b4ae5c1847d8e9d2260e8cacfdbb8f00dab2a3fd031b54e087d470b`.
+Timing JSONL SHA-256
+`aa7ae2cda178aacef43139019a4e03f7de173f7e0ae6d51c75ba641e807c0e42`.
+`input.exact` was correctness-only; SHA-256
+`a3bbeec7dc71d938ad33dab925435cc58f785088b0e494b48e49229c6a5d3465`.
+
+## Files, decisions and verification
+
+[observed] Created nine Lean modules: `S4V2R/{LiteralPins,StatementPins,
+SourceAudit,KernelReplay,LiteralReceipt,V2Receipt,LiteReceipt}.lean` and
+`S4V2R/{V2,Lite}/DeployExport.lean`; six export/receipt files in
+`showcase/lexer/arm-d/image/{s4v2,s4lite}/`; this report. Changed
+`S4V2R/Axioms.lean`, `validator-s4v2r/lakefile.toml` and arm-d's
+`{build.rs,check_literal.py,test_check_literal.py,README.md}`. No other
+tracked source is changed. Bulk outputs and drivers stay in ignored raw/.lake
+paths. Staging is prohibited, so new files remain untracked; the orchestrator
+must rerun `npm run check` after adding them.
+
+[inferred] Choices beyond the brief: separate image-specific receipt schemas
+and native drivers with a shared receipt/replay body; structural conditional
+headline pins with one tuple per future switch; six-root source coverage and
+narrow scheduling/heap allowances; concrete audit-object build dependency to
+avoid the imported global-main collision; the exiting-child monitor repair;
+reuse source-identical control binaries and warm caches; use six comparison
+arms (including frozen S3), 50 samples and five warmups for the requested single
+nine-round timing session. No scope or semantic decision was made.
+
+[observed] Warm-cache source comparison found all 1,479 validator, 915 homes
+and 280 V2R Lean sources identical to sc-s4vint. Shape's common sources agree
+except the newer root-memory row already present at this branch base; this
+branch also contains its 79 added root-memory modules. Lake rebuilds changed
+inputs normally. Only the two copied path-capturing base/homes SourceAudit
+trace files were invalidated to rebuild those objects in this worktree;
+no cache tree was cleaned and no source allowance changed.
+
+[observed] Development failures: one export-generation command had the wrong
+working directory and wrote no source; a checker skeleton adaptation initially
+missed interleaved metadata axiom prints; a module-mode probe could not import the existing non-module assembly;
+source inspection also found its imported global `main`; one receipt record needed standard field layout;
+the original replay guard rejected the exiting-child measurement race. Old
+receipts correctly failed after source/configuration edits until regenerated.
+A control-only `--goldens` invocation reported usage (arm b supports `--project`);
+it was replaced with byte comparisons of all 192 supported projections. No span
+or golden mismatch occurred. Failed development commands are not claimed as
+passing checks.
+
+[observed] All four package defaults pass. The final receipts and exports pass
+at `09:43:08Z`; the default S3 arm-d build and its complete file/loaded checks
+pass at `09:44:36Z`. Final source/receipt inventory passes: six changed files,
+16 new files, 13 changed/new sources (maximum 502 lines), all references and
+whitespace valid. S3 retains 1,505 receipt hashes; homes/recipe retain 2,423
+each; V2/lite each have 3,275 current hashes covering 3,262 Lean sources,
+12 configuration files and the selected words file. The ten final bounded
+replays peak at 2,032,582,656 resident bytes. Protected paths and every timed
+executable digest remain unchanged. Export recorded `09:22:11Z`; first audit pass
+`09:24:07Z`; independent equality recorded `09:30:59Z`; timing completion
+recorded `09:31:36Z`, all `date -u` on 2026-10-26.
+
+[observed] Verification commands already completed (paths are relative to the
+repository root; `B` below denotes
+`showcase/lexer/arm-d/experiments/raw/s4lgate/bins`). Every Lake/Lean invocation
+used `LEAN_NUM_THREADS=1`, serially in the foreground. Logs are in
+`validator-s4v2r/raw/` or `experiments/raw/s4lgate/`.
+
+| Command | Result |
+|---|---|
+| `(cd validator-s4v2r && lake build S4V2R.V2.DeployExport S4V2R.Lite.DeployExport --log-level=error)` | Pass, 3,674 jobs; two actual-image exporters. |
+| `(cd validator-s4v2r && lake env lean -M 30000 raw/Export.lean)` (driver subsequently moved under `.lake/`) | Pass; 8,324 / 9,723 words, full serialized/persisted equality. |
+| `(cd validator-s4v2r && lake build S4V2R.Axioms --log-level=error)` | Pass, 5,691 jobs; exact conditional statements, 16 literals, zero admissions. |
+| `(cd validator-s4v2r && lake exe s4v2-receipt)`; `lake exe s4lite-receipt` | Pass on the checked snapshots; five bounded replays each. Final refresh recorded below. |
+| `python3 -I showcase/lexer/arm-d/check_literal.py` and with `--image s4homes`, `s4recipe`, `s4v2`, `s4lite` | All five image literals/exports checked; final current-receipt checks below. |
+| `python3 -I showcase/lexer/arm-d/test_check_literal.py LiteralCheckTests S4LiteralCheckTests RecipeLiteralCheckTests` | 51/51 pass in 60.119 s. |
+| `python3 -I showcase/lexer/arm-d/test_check_literal.py V2RecipeLiteralCheckTests` | 7/7 pass in 13.200 s. |
+| `ARM_D_IMAGE=s4v2 RUSTFLAGS='-C target-cpu=native' CARGO_TARGET_DIR=showcase/lexer/arm-d/target/s4v2 cargo build --release --manifest-path showcase/lexer/arm-d/Cargo.toml` | Pass, normal receipt/replay/checker hook; 20.87 s. |
+| Same build command with image and target `s4lite` | Pass, normal receipt/replay/checker hook; 25.19 s. |
+| Each selected build above with `cargo test --release … -- --skip deployed_exports_match_lean_theorem_literals` | 15/15 Rust tests pass per image; Python's 58 tests run separately. |
+| Each selected `arm-d-image check <its manifest> <its words> B/<image>` | Pass; complete 33,296 / 38,892-byte file extents. |
+| `B/s4v2 --image-info`; `B/s4lite --image-info` | Pass; full loaded extent at the exact called address; expected digests. |
+| `node showcase/lexer/bench/same-spans.mjs B/arm-b B/arm-c B/s3 B/s4recipe B/s4v2 B/s4lite` | 310 dev files, six arms, zero differences/failures. |
+| Same command with `--input showcase/lexer/bench/raw/dev-accepted.cat --input ladder/02-lexer/bench/input.exact` | Two inputs, six arms, zero differences/failures. |
+| Same command with repeated `--input` for all 32 sorted `fixtures/**/*.exact` | 32 inputs, six arms, zero differences/failures. Exact argument list is in `verification.json`. |
+| `B/s4v2 --goldens ladder/02-lexer/fixtures`; same with `s4lite` | 32/32 projected goldens each. |
+| Each of the six binaries with `--project <fixture.exact>`, byte-compared to its `.jsonl` | 192/192 projections equal. |
+| `node showcase/lexer/bench/run.mjs B/s4lite B/s4v2 B/s4recipe B/arm-b B/arm-c --input showcase/lexer/bench/raw/dev-accepted.cat --rounds 9 --iters 50 --warmup 5 --unofficial --out showcase/lexer/arm-d/experiments/raw/s4lgate/timing.jsonl` | 45/45 valid runs, zero failures; independent counts, digests, call addresses, rounds and median summary checked. |
+| Inline Python native receipt addition/edit/deletion probe | 6/6 rejected before replay; exact original source bytes restored. |
+| `rustfmt --edition 2021 --config skip_children=true --check showcase/lexer/arm-d/build.rs`; `git diff --check` | Pass. |
+| `git diff --exit-code -- validator validator-s4homes validator-s4shape showcase/lexer/fragment/ir validator-s4v2r/S4V2R/Lite/Assembly.lean showcase/lexer/arm-d/src` | Pass; protected sources unchanged. |
+| `npm run check` | Pass, 4.50 s; 22/22 cap regressions, issues, 128 LLP docs / 3,902 refs / 5,927 files, zero errors/unchecked refs. |
+
+[observed] Final commands:
+
+| Command | Result |
+|---|---|
+| `(cd validator && LEAN_NUM_THREADS=1 lake build --log-level=error)` | Pass, 4,394 jobs; local SourceAudit rebuild and S3 audit. |
+| `(cd validator-s4homes && LEAN_NUM_THREADS=1 lake build --log-level=error)` | Pass, 5,043 jobs; local SourceAudit rebuild and homes/recipe audit. |
+| `(cd validator-s4shape && LEAN_NUM_THREADS=1 lake build --log-level=error)` | Pass, 4,789 jobs; includes the branch's 79 newer root-memory modules. |
+| `(cd validator-s4v2r && LEAN_NUM_THREADS=1 lake build --log-level=error)` | Pass, 5,691 jobs; fresh downstream source audit and exact conditional gate. |
+| `(cd validator-s4v2r && LEAN_NUM_THREADS=1 lake exe s4v2-receipt)`; same with `s4lite-receipt` | Pass against final local objects/configuration; 5/5 bounded replays each, 3,275 hashes each. |
+| `(cd validator-s4v2r && LEAN_NUM_THREADS=1 lake env lean -M 30000 .lake/Export.lean)` | Pass again; both actual exports unchanged. |
+| `RUSTFLAGS='-C target-cpu=native' cargo build --release --manifest-path showcase/lexer/arm-d/Cargo.toml` | Pass, 18.13 s; S3 remains default, unchanged receipt/replay/checker path. |
+| `showcase/lexer/arm-d/target/release/arm-d --image-info`; its `arm-d-image check` on the default manifest/words/executable | Pass, unchanged 71,140-byte S3 image, `af972a8a…f9`; full linked and loaded equality. |
+| `python3 showcase/lexer/arm-d/experiments/raw/s4lgate/final-checks.py` | Pass; all five literal/receipt source sets and hashes, all timed/release binary digests, protected trees, new-source caps/refs/whitespace and exact input hash. |
+
+[observed] Default-build milestone completion timestamps from the serial driver:
+S3 `09:38:05.202Z`; homes `09:38:57.824Z`; shape `09:40:51.445Z`;
+V2R `09:41:52.123Z`, all 2026-10-26 UTC. Job counts include cached dependencies.
+The driver records start/end wall times; milestone readings below use `date -u`.
+
+[observed] Done against the brief: both exports/selectors, independent literal
+and full deployment checks, all requested span/golden comparisons, the single
+nine-round five-arm timing session, both complete conditional headline pins,
+16 literal pins, deployed-image/export equalities, exact admission/override/
+source audit, receipts and this report. No interface request. The semantic
+hypotheses remain open as assigned to other lanes; no unconditional headline
+is claimed. Staging/commit, integration full-closure replay and official quiet
+Studio A timings remain the orchestrator's work. No one-hour checkpoint was
+reached; no fallback or proof-budget extension was used.
+
+
+[observed] Final `npm run check` passes again in **5.16 s**: 22/22 cap
+regressions, issues, 128 LLP documents / 3,902 references / 5,957 files,
+zero errors and unchecked references. The independent final check, rustfmt and
+`git diff --check` pass again; all 22 changed/new files stay unstaged.
+
+| Milestone | UTC from `date -u`, 2026-10-26 |
+|---|---|
+| Start | 09:19:42Z |
+| Target 1: exports recorded | 09:22:11Z |
+| First exact conditional audit pass | 09:24:07Z |
+| Target 2: all independent span/golden comparisons recorded | 09:30:59Z |
+| Target 3: nine-round timing recorded | 09:31:36Z |
+| Target 4: final receipts, audit and reproduced exports recorded | 09:43:08Z |
+| Fresh default S3 build and complete deployment checks recorded | 09:44:36Z |
+| End / handoff | 09:46:36Z |
+
+[observed] End: `2026-10-26T09:46:36Z`; 26 minutes 54 seconds of wall
+clock for this single lane. No staging, commit, remote operation, subagent,
+held-out corpus use, or full-closure fresh replay.
