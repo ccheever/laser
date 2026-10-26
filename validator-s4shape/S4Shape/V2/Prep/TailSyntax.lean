@@ -78,7 +78,7 @@ theorem tailTasks_perform
   | cons task rest =>
     have good : taskHeads (fun _ => true) task = true ∧ rest.all (taskHeads (fun _ => true)) = true := by
       simpa only [TailTasks,List.all_cons,Bool.and_eq_true] using discipline.1.2
-    have returns : taskReturns task = true ∨ rest.any taskReturns = true := by
+    have returns : prepTaskReturns task = true ∨ rest.any prepTaskReturns = true := by
       simpa only [List.any_cons,Bool.or_eq_true_iff] using discipline.1.1
     have tails := discipline.2
     cases task with
@@ -95,9 +95,9 @@ theorem tailTasks_perform
       all_goals try contradiction
       all_goals cases actual
       all_goals first
-        | solve | refine ⟨rest,rfl,?_⟩ <;> simp_all [TailTasks,HeadTasks,tasksTails,taskTails,stmtTails,stmtTails_of_noTarget,stmtTails_of_future,List.any_cons,List.all_cons,taskReturns,stmtReturns,taskHeads,stmtHeads,Bool.or_eq_true_iff,Bool.and_eq_true] <;> grind [stmtTails_of_noTarget,stmtTails_of_future,taskHeads]
-        | solve | refine ⟨_ :: rest,rfl,?_⟩ <;> simp_all [TailTasks,HeadTasks,tasksTails,taskTails,stmtTails,stmtTails_of_noTarget,stmtTails_of_future,List.any_cons,List.all_cons,taskReturns,stmtReturns,taskHeads,stmtHeads,Bool.or_eq_true_iff,Bool.and_eq_true] <;> grind [stmtTails_of_noTarget,stmtTails_of_future,taskHeads]
-        | solve | refine ⟨_ :: _ :: rest,rfl,?_⟩ <;> simp_all [TailTasks,HeadTasks,tasksTails,taskTails,stmtTails,stmtTails_of_noTarget,stmtTails_of_future,List.any_cons,List.all_cons,taskReturns,stmtReturns,taskHeads,stmtHeads,Bool.or_eq_true_iff,Bool.and_eq_true]
+        | solve | refine ⟨rest,rfl,?_⟩ <;> simp_all [TailTasks,HeadTasks,tasksTails,taskTails,stmtTails,stmtTails_of_noTarget,stmtTails_of_future,List.any_cons,List.all_cons,prepTaskReturns,stmtReturns,taskHeads,stmtHeads,Bool.or_eq_true_iff,Bool.and_eq_true] <;> grind [stmtTails_of_noTarget,stmtTails_of_future,taskHeads]
+        | solve | refine ⟨_ :: rest,rfl,?_⟩ <;> simp_all [TailTasks,HeadTasks,tasksTails,taskTails,stmtTails,stmtTails_of_noTarget,stmtTails_of_future,List.any_cons,List.all_cons,prepTaskReturns,stmtReturns,taskHeads,stmtHeads,Bool.or_eq_true_iff,Bool.and_eq_true] <;> grind [stmtTails_of_noTarget,stmtTails_of_future,taskHeads]
+        | solve | refine ⟨_ :: _ :: rest,rfl,?_⟩ <;> simp_all [TailTasks,HeadTasks,tasksTails,taskTails,stmtTails,stmtTails_of_noTarget,stmtTails_of_future,List.any_cons,List.all_cons,prepTaskReturns,stmtReturns,taskHeads,stmtHeads,Bool.or_eq_true_iff,Bool.and_eq_true]
     | branch condition yes no | loopHead prep condition ann body previous
     | loopTest prep condition ann body previous | loopNext prep condition ann body rank | loopBreak ann =>
       all_goals simp only [perform,todo,List.cons_append,Bind.bind,Except.bind,Pure.pure,Except.pure] at actual
@@ -108,9 +108,9 @@ theorem tailTasks_perform
       all_goals try contradiction
       all_goals cases actual
       all_goals first
-        | solve | refine ⟨rest,rfl,?_⟩ <;> simp_all [TailTasks,HeadTasks,tasksTails,taskTails,stmtTails,stmtTails_of_noTarget,stmtTails_of_future,List.any_cons,List.all_cons,taskReturns,stmtReturns,taskHeads,stmtHeads,Bool.or_eq_true_iff,Bool.and_eq_true] <;> grind [stmtTails_of_noTarget,stmtTails_of_future,taskHeads]
-        | solve | refine ⟨_ :: rest,rfl,?_⟩ <;> simp_all [TailTasks,HeadTasks,tasksTails,taskTails,stmtTails,stmtTails_of_noTarget,stmtTails_of_future,List.any_cons,List.all_cons,taskReturns,stmtReturns,taskHeads,stmtHeads,Bool.or_eq_true_iff,Bool.and_eq_true] <;> grind [stmtTails_of_noTarget,stmtTails_of_future,taskHeads]
-        | solve | refine ⟨_ :: _ :: rest,rfl,?_⟩ <;> simp_all [TailTasks,HeadTasks,tasksTails,taskTails,stmtTails,stmtTails_of_noTarget,stmtTails_of_future,List.any_cons,List.all_cons,taskReturns,stmtReturns,taskHeads,stmtHeads,Bool.or_eq_true_iff,Bool.and_eq_true] <;> grind [stmtTails_of_noTarget,stmtTails_of_future,taskHeads]
+        | solve | refine ⟨rest,rfl,?_⟩ <;> simp_all [TailTasks,HeadTasks,tasksTails,taskTails,stmtTails,stmtTails_of_noTarget,stmtTails_of_future,List.any_cons,List.all_cons,prepTaskReturns,stmtReturns,taskHeads,stmtHeads,Bool.or_eq_true_iff,Bool.and_eq_true] <;> grind [stmtTails_of_noTarget,stmtTails_of_future,taskHeads]
+        | solve | refine ⟨_ :: rest,rfl,?_⟩ <;> simp_all [TailTasks,HeadTasks,tasksTails,taskTails,stmtTails,stmtTails_of_noTarget,stmtTails_of_future,List.any_cons,List.all_cons,prepTaskReturns,stmtReturns,taskHeads,stmtHeads,Bool.or_eq_true_iff,Bool.and_eq_true] <;> grind [stmtTails_of_noTarget,stmtTails_of_future,taskHeads]
+        | solve | refine ⟨_ :: _ :: rest,rfl,?_⟩ <;> simp_all [TailTasks,HeadTasks,tasksTails,taskTails,stmtTails,stmtTails_of_noTarget,stmtTails_of_future,List.any_cons,List.all_cons,prepTaskReturns,stmtReturns,taskHeads,stmtHeads,Bool.or_eq_true_iff,Bool.and_eq_true] <;> grind [stmtTails_of_noTarget,stmtTails_of_future,taskHeads]
 
 
 theorem tailSyntax_steps

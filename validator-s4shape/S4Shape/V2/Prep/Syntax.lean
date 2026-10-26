@@ -28,7 +28,7 @@ def stmtReturns : Stmt → Bool
   | .ite _ _ yes no => stmtReturns yes && stmtReturns no
   | _ => false
 
-def taskReturns : Task → Bool
+def prepTaskReturns : Task → Bool
   | .stmt stmt => stmtReturns stmt
   | .branch _ yes no => stmtReturns yes && stmtReturns no
   | _ => false
@@ -49,7 +49,7 @@ def taskCalls (allowed : CallSignature → Bool) : Task → Bool
   | .loopBreak _ => true
 
 def SyntaxTasks (allowed : CallSignature → Bool) (tasks : List Task) : Prop :=
-  tasks.any taskReturns = true ∧ tasks.all (taskCalls allowed) = true
+  tasks.any prepTaskReturns = true ∧ tasks.all (taskCalls allowed) = true
 
 theorem syntaxTasks_nonempty (discipline : SyntaxTasks allowed tasks) : tasks ≠ [] := by
   intro empty
@@ -57,7 +57,7 @@ theorem syntaxTasks_nonempty (discipline : SyntaxTasks allowed tasks) : tasks �
 
 theorem syntaxTasks_call_tail (discipline : SyntaxTasks allowed (.stmt (.call dst name args site) :: tail)) :
     SyntaxTasks allowed tail ∧ allowed ⟨dst,name,args,site⟩ = true := by
-  simpa [SyntaxTasks,List.any_cons,List.all_cons,taskReturns,stmtReturns,taskCalls,stmtCalls,and_comm,and_left_comm,and_assoc] using discipline
+  simpa [SyntaxTasks,List.any_cons,List.all_cons,prepTaskReturns,stmtReturns,taskCalls,stmtCalls,and_comm,and_left_comm,and_assoc] using discipline
 
 private theorem syntaxTasks_perform
     (discipline : SyntaxTasks allowed active) (todo : c.todo = active ++ suffix)
@@ -69,7 +69,7 @@ private theorem syntaxTasks_perform
   | cons task rest =>
     have good : taskCalls allowed task = true ∧ rest.all (taskCalls allowed) = true := by
       simpa only [SyntaxTasks,List.all_cons,Bool.and_eq_true] using discipline.2
-    have returns : taskReturns task = true ∨ rest.any taskReturns = true := by
+    have returns : prepTaskReturns task = true ∨ rest.any prepTaskReturns = true := by
       simpa only [List.any_cons,Bool.or_eq_true_iff] using discipline.1
     cases task with
     | stmt stmt =>
@@ -85,9 +85,9 @@ private theorem syntaxTasks_perform
       all_goals try contradiction
       all_goals cases actual
       all_goals first
-        | solve | refine ⟨rest,rfl,?_,?_⟩ <;> simp_all [SyntaxTasks,List.any_cons,List.all_cons,taskReturns,stmtReturns,taskCalls,stmtCalls,Bool.or_eq_true_iff,Bool.and_eq_true] <;> grind
-        | solve | refine ⟨_ :: rest,rfl,?_,?_⟩ <;> simp_all [SyntaxTasks,List.any_cons,List.all_cons,taskReturns,stmtReturns,taskCalls,stmtCalls,Bool.or_eq_true_iff,Bool.and_eq_true] <;> grind
-        | solve | refine ⟨_ :: _ :: rest,rfl,?_,?_⟩ <;> simp_all [SyntaxTasks,List.any_cons,List.all_cons,taskReturns,stmtReturns,taskCalls,stmtCalls,Bool.or_eq_true_iff,Bool.and_eq_true]
+        | solve | refine ⟨rest,rfl,?_,?_⟩ <;> simp_all [SyntaxTasks,List.any_cons,List.all_cons,prepTaskReturns,stmtReturns,taskCalls,stmtCalls,Bool.or_eq_true_iff,Bool.and_eq_true] <;> grind
+        | solve | refine ⟨_ :: rest,rfl,?_,?_⟩ <;> simp_all [SyntaxTasks,List.any_cons,List.all_cons,prepTaskReturns,stmtReturns,taskCalls,stmtCalls,Bool.or_eq_true_iff,Bool.and_eq_true] <;> grind
+        | solve | refine ⟨_ :: _ :: rest,rfl,?_,?_⟩ <;> simp_all [SyntaxTasks,List.any_cons,List.all_cons,prepTaskReturns,stmtReturns,taskCalls,stmtCalls,Bool.or_eq_true_iff,Bool.and_eq_true]
     | branch condition yes no | loopHead prep condition ann body previous
     | loopTest prep condition ann body previous | loopNext prep condition ann body rank | loopBreak ann =>
       all_goals simp only [perform,todo,List.cons_append,Bind.bind,Except.bind,Pure.pure,Except.pure] at actual
@@ -98,9 +98,9 @@ private theorem syntaxTasks_perform
       all_goals try contradiction
       all_goals cases actual
       all_goals first
-        | solve | refine ⟨rest,rfl,?_,?_⟩ <;> simp_all [SyntaxTasks,List.any_cons,List.all_cons,taskReturns,stmtReturns,taskCalls,stmtCalls,Bool.or_eq_true_iff,Bool.and_eq_true] <;> grind
-        | solve | refine ⟨_ :: rest,rfl,?_,?_⟩ <;> simp_all [SyntaxTasks,List.any_cons,List.all_cons,taskReturns,stmtReturns,taskCalls,stmtCalls,Bool.or_eq_true_iff,Bool.and_eq_true] <;> grind
-        | solve | refine ⟨_ :: _ :: rest,rfl,?_,?_⟩ <;> simp_all [SyntaxTasks,List.any_cons,List.all_cons,taskReturns,stmtReturns,taskCalls,stmtCalls,Bool.or_eq_true_iff,Bool.and_eq_true] <;> grind
+        | solve | refine ⟨rest,rfl,?_,?_⟩ <;> simp_all [SyntaxTasks,List.any_cons,List.all_cons,prepTaskReturns,stmtReturns,taskCalls,stmtCalls,Bool.or_eq_true_iff,Bool.and_eq_true] <;> grind
+        | solve | refine ⟨_ :: rest,rfl,?_,?_⟩ <;> simp_all [SyntaxTasks,List.any_cons,List.all_cons,prepTaskReturns,stmtReturns,taskCalls,stmtCalls,Bool.or_eq_true_iff,Bool.and_eq_true] <;> grind
+        | solve | refine ⟨_ :: _ :: rest,rfl,?_,?_⟩ <;> simp_all [SyntaxTasks,List.any_cons,List.all_cons,prepTaskReturns,stmtReturns,taskCalls,stmtCalls,Bool.or_eq_true_iff,Bool.and_eq_true] <;> grind
 structure ScopeSyntax (frame : Frame) (suffix : List Task) (allowed : CallSignature → Bool) (c : Config) : Prop where
   current : c.frame = frame → ∃ active, c.todo = active ++ suffix ∧ SyntaxTasks allowed active
   suspended : ∀ saved ∈ c.callers, saved.frame = frame →
@@ -159,7 +159,7 @@ theorem sync_call_syntax {writes : EntryInput → Config → Addr → Prop}
   have initial : ScopeSyntax i.frozen.frame i.frozen.todo allowed
       {i.frozen with todo := .stmt fn.body :: i.frozen.todo} := by
     refine ⟨fun _ => ⟨[.stmt fn.body],rfl,?_,?_⟩,?_⟩
-    · simpa only [List.any_cons,List.any_nil,Bool.or_false,taskReturns] using returns
+    · simpa only [List.any_cons,List.any_nil,Bool.or_false,prepTaskReturns] using returns
     · simpa only [List.all_cons,List.all_nil,Bool.and_true,taskCalls] using calls
     · intro saved member same
       exact False.elim (invocation_callers_exclude i saved member same)

@@ -252,7 +252,7 @@ run_cmd do
 #print axioms allocating_calls_same_no_allocation_epoch
 #print axioms lite_vendor_prepared_rows
 #print axioms lite_vendor_call_sites
-#print axioms lite_vendor_refines_of_ordinary_source
+#print axioms lite_vendor_refines
 #print axioms root_first_trim_original_prepared
 #print axioms root_first_trim_prepared_site
 #print axioms root_first_trim_callee_reachable

@@ -25,7 +25,7 @@ def taskHeads (allowed : Stmt → Bool) : Task → Bool
   | .loopBreak _ => true
 
 def HeadTasks (allowed : Stmt → Bool) (tasks : List Task) : Prop :=
-  tasks.any taskReturns = true ∧ tasks.all (taskHeads allowed) = true
+  tasks.any prepTaskReturns = true ∧ tasks.all (taskHeads allowed) = true
 
 theorem headTasks_nonempty (valid : HeadTasks allowed tasks) : tasks ≠ [] := by
   intro empty
@@ -33,8 +33,8 @@ theorem headTasks_nonempty (valid : HeadTasks allowed tasks) : tasks ≠ [] := b
 
 theorem headTasks_call_tail (valid : HeadTasks allowed (.stmt (.call dst name args site) :: tail)) :
     HeadTasks allowed tail := by
-  have returns : tail.any taskReturns = true := by
-    simpa only [List.any_cons,taskReturns,stmtReturns,Bool.false_or] using valid.1
+  have returns : tail.any prepTaskReturns = true := by
+    simpa only [List.any_cons,prepTaskReturns,stmtReturns,Bool.false_or] using valid.1
   have heads : taskHeads allowed (.stmt (.call dst name args site)) = true ∧
       tail.all (taskHeads allowed) = true := by
     simpa only [List.all_cons,Bool.and_eq_true] using valid.2
@@ -50,7 +50,7 @@ theorem headTasks_perform
   | cons task rest =>
     have good : taskHeads allowed task = true ∧ rest.all (taskHeads allowed) = true := by
       simpa only [HeadTasks,List.all_cons,Bool.and_eq_true] using discipline.2
-    have returns : taskReturns task = true ∨ rest.any taskReturns = true := by
+    have returns : prepTaskReturns task = true ∨ rest.any prepTaskReturns = true := by
       simpa only [List.any_cons,Bool.or_eq_true_iff] using discipline.1
     cases task with
     | stmt stmt =>
@@ -66,9 +66,9 @@ theorem headTasks_perform
       all_goals try contradiction
       all_goals cases actual
       all_goals first
-        | solve | refine ⟨rest,rfl,?_,?_⟩ <;> simp_all [HeadTasks,List.any_cons,List.all_cons,taskReturns,stmtReturns,taskHeads,stmtHeads,Bool.or_eq_true_iff,Bool.and_eq_true] <;> grind
-        | solve | refine ⟨_ :: rest,rfl,?_,?_⟩ <;> simp_all [HeadTasks,List.any_cons,List.all_cons,taskReturns,stmtReturns,taskHeads,stmtHeads,Bool.or_eq_true_iff,Bool.and_eq_true] <;> grind
-        | solve | refine ⟨_ :: _ :: rest,rfl,?_,?_⟩ <;> simp_all [HeadTasks,List.any_cons,List.all_cons,taskReturns,stmtReturns,taskHeads,stmtHeads,Bool.or_eq_true_iff,Bool.and_eq_true]
+        | solve | refine ⟨rest,rfl,?_,?_⟩ <;> simp_all [HeadTasks,List.any_cons,List.all_cons,prepTaskReturns,stmtReturns,taskHeads,stmtHeads,Bool.or_eq_true_iff,Bool.and_eq_true] <;> grind
+        | solve | refine ⟨_ :: rest,rfl,?_,?_⟩ <;> simp_all [HeadTasks,List.any_cons,List.all_cons,prepTaskReturns,stmtReturns,taskHeads,stmtHeads,Bool.or_eq_true_iff,Bool.and_eq_true] <;> grind
+        | solve | refine ⟨_ :: _ :: rest,rfl,?_,?_⟩ <;> simp_all [HeadTasks,List.any_cons,List.all_cons,prepTaskReturns,stmtReturns,taskHeads,stmtHeads,Bool.or_eq_true_iff,Bool.and_eq_true]
     | branch condition yes no | loopHead prep condition ann body previous
     | loopTest prep condition ann body previous | loopNext prep condition ann body rank | loopBreak ann =>
       all_goals simp only [perform,todo,List.cons_append,Bind.bind,Except.bind,Pure.pure,Except.pure] at actual
@@ -79,9 +79,9 @@ theorem headTasks_perform
       all_goals try contradiction
       all_goals cases actual
       all_goals first
-        | solve | refine ⟨rest,rfl,?_,?_⟩ <;> simp_all [HeadTasks,List.any_cons,List.all_cons,taskReturns,stmtReturns,taskHeads,stmtHeads,Bool.or_eq_true_iff,Bool.and_eq_true] <;> grind
-        | solve | refine ⟨_ :: rest,rfl,?_,?_⟩ <;> simp_all [HeadTasks,List.any_cons,List.all_cons,taskReturns,stmtReturns,taskHeads,stmtHeads,Bool.or_eq_true_iff,Bool.and_eq_true] <;> grind
-        | solve | refine ⟨_ :: _ :: rest,rfl,?_,?_⟩ <;> simp_all [HeadTasks,List.any_cons,List.all_cons,taskReturns,stmtReturns,taskHeads,stmtHeads,Bool.or_eq_true_iff,Bool.and_eq_true] <;> grind
+        | solve | refine ⟨rest,rfl,?_,?_⟩ <;> simp_all [HeadTasks,List.any_cons,List.all_cons,prepTaskReturns,stmtReturns,taskHeads,stmtHeads,Bool.or_eq_true_iff,Bool.and_eq_true] <;> grind
+        | solve | refine ⟨_ :: rest,rfl,?_,?_⟩ <;> simp_all [HeadTasks,List.any_cons,List.all_cons,prepTaskReturns,stmtReturns,taskHeads,stmtHeads,Bool.or_eq_true_iff,Bool.and_eq_true] <;> grind
+        | solve | refine ⟨_ :: _ :: rest,rfl,?_,?_⟩ <;> simp_all [HeadTasks,List.any_cons,List.all_cons,prepTaskReturns,stmtReturns,taskHeads,stmtHeads,Bool.or_eq_true_iff,Bool.and_eq_true] <;> grind
 
 theorem headSyntax_steps
     (old : OldActivation p frame limit) (bound : limit ≤ c.state.nextCell)

@@ -17,7 +17,7 @@ set_option maxRecDepth 16384
  theorem source_flow_call_syntax
     (ready : FrameReady fn entry) (old : OldActivation lexerS3 entry.frame entry.state.nextCell)
     (returns : stmtReturns fn.body = true) (calls : flowCalls allowed fn.body = true)
-    (scopeValid : stmtScoped 0 fn.body = true)
+    (scopeValid : prepStmtScoped 0 fn.body = true)
     (reached : Steps lexerS3 count {entry with todo := .stmt fn.body :: entry.todo} c)
     (same : c.frame = entry.frame)
     (pending : c.todo = .stmt (.call dst name args site) :: rest) :
@@ -25,7 +25,7 @@ set_option maxRecDepth 16384
   have initial : ScopeInvariant entry.frame entry.todo (FlowTasks allowed)
       {entry with todo := .stmt fn.body :: entry.todo} := by
     refine ⟨fun _ => ⟨[.stmt fn.body],rfl,?_⟩,?_⟩
-    · simpa [FlowTasks,List.any_cons,List.all_cons,taskReturns,flowTaskCalls,tasksScoped,taskScoped,loopDepth,loopReturns]
+    · simpa [FlowTasks,List.any_cons,List.all_cons,prepTaskReturns,flowTaskCalls,tasksScoped,prepTaskScoped,loopDepth,loopReturns]
         using And.intro returns (And.intro calls scopeValid)
     · intro saved member same
       exact False.elim (ready_callers_exclude ready saved member same)

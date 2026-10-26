@@ -32,8 +32,8 @@ theorem scan_call_policy_certificate :
 
 theorem root_returns_certificate : stmtReturns LaserFragment.fn_935.body = true := by decide +kernel
 theorem scan_returns_certificate : stmtReturns LaserFragment.fn_934.body = true := by decide +kernel
-theorem root_scoped_certificate : stmtScoped 0 LaserFragment.fn_935.body = true := by decide +kernel
-theorem scan_scoped_certificate : stmtScoped 0 LaserFragment.fn_934.body = true := by decide +kernel
+theorem root_scoped_certificate : prepStmtScoped 0 LaserFragment.fn_935.body = true := by decide +kernel
+theorem scan_scoped_certificate : prepStmtScoped 0 LaserFragment.fn_934.body = true := by decide +kernel
 
 theorem destinations_private_of_policy (allowed : callPolicyAllowed caller mutable names signature = true) :
     ∀ formal ∈ caller.params.flatMap paramNames, formal ∉ mutable → formal ∉ signature.destinations := by

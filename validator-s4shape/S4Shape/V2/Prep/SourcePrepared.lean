@@ -50,7 +50,7 @@ set_option maxRecDepth 16384
     (same : c.frame = entry.frame)
     (pending : c.todo = .stmt (.call dst name args site) :: rest) :
     ∃ entered, prepareCall lexerS3 {c with todo := rest} dst name args = .ok entered := by
-  obtain ⟨run⟩ := root_frozen a entry pre
+  obtain ⟨run⟩ := prep_root_frozen a entry pre
   have ready := root_pre_ready pre
   exact call_prepared_of_source ready (root_oldActivation ready) run reached same pending
 

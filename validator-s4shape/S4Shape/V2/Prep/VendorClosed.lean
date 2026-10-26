@@ -32,14 +32,13 @@ open Validator Showcase.FragmentV1 Showcase.FragmentV1.Lexer Hoare
     VendorRefines Lite.program :=
   vendor_refines_of_internal Lite.interface Lite.at_exact Lite.ident_exact Lite.ident_refines internal
 
- theorem lite_vendor_refines_of_ordinary_source
-    (source : OrdinarySources Lite.program LaserFragment.fn_949 VendorPre (fun _ _ _ => False) []) :
-    VendorRefines Lite.program :=
-  lite_vendor_refines_of_internal (Round2.vendor_internal source)
+ /-- Closed: round 3 discharged the vendor body's ordinary-source premise. -/
+theorem lite_vendor_refines : VendorRefines Lite.program :=
+  lite_vendor_refines_of_internal Round2.vendor_internal
 
 #print axioms vendor_refines_of_internal
 #print axioms lite_vendor_refines_of_internal
-#print axioms lite_vendor_refines_of_ordinary_source
+#print axioms lite_vendor_refines
 #print axioms lite_vendor_prepared_rows
 #print axioms lite_vendor_call_sites
 end S4Shape.Callee

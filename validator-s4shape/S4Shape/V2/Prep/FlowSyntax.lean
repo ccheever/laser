@@ -29,31 +29,31 @@ def loopDepth : List Task → Nat
   | .loopNext .. :: rest => loopDepth rest + 1
   | _ :: rest => loopDepth rest
 
-def stmtScoped (depth : Nat) : Stmt → Bool
+def prepStmtScoped (depth : Nat) : Stmt → Bool
   | .breakLoop | .continueLoop => decide (0 < depth)
-  | .seq a b => stmtScoped depth a && stmtScoped depth b
-  | .ite prep _ yes no => stmtScoped depth prep && stmtScoped depth yes && stmtScoped depth no
-  | .while prep _ _ body => stmtScoped depth prep && stmtScoped (depth+1) body
+  | .seq a b => prepStmtScoped depth a && prepStmtScoped depth b
+  | .ite prep _ yes no => prepStmtScoped depth prep && prepStmtScoped depth yes && prepStmtScoped depth no
+  | .while prep _ _ body => prepStmtScoped depth prep && prepStmtScoped (depth+1) body
   | _ => true
 
-def taskScoped (depth : Nat) : Task → Bool
-  | .stmt stmt => stmtScoped depth stmt
-  | .branch _ yes no => stmtScoped depth yes && stmtScoped depth no
+def prepTaskScoped (depth : Nat) : Task → Bool
+  | .stmt stmt => prepStmtScoped depth stmt
+  | .branch _ yes no => prepStmtScoped depth yes && prepStmtScoped depth no
   | .loopHead prep _ _ body _ | .loopTest prep _ _ body _ | .loopNext prep _ _ body _ =>
-    stmtScoped depth prep && stmtScoped (depth+1) body
+    prepStmtScoped depth prep && prepStmtScoped (depth+1) body
   | .loopBreak _ => true
 
 def tasksScoped : List Task → Bool
   | [] => true
-  | task :: rest => taskScoped (loopDepth rest) task && tasksScoped rest
+  | task :: rest => prepTaskScoped (loopDepth rest) task && tasksScoped rest
 
 def loopReturns : List Task → Bool
   | [] => true
-  | .loopNext .. :: rest => rest.any taskReturns && loopReturns rest
+  | .loopNext .. :: rest => rest.any prepTaskReturns && loopReturns rest
   | _ :: rest => loopReturns rest
 
 def FlowTasks (allowed : CallSignature → Bool) (tasks : List Task) : Prop :=
-  tasks.any taskReturns = true ∧ tasks.all (flowTaskCalls allowed) = true ∧ tasksScoped tasks = true ∧ loopReturns tasks = true
+  tasks.any prepTaskReturns = true ∧ tasks.all (flowTaskCalls allowed) = true ∧ tasksScoped tasks = true ∧ loopReturns tasks = true
 
 theorem flowTasks_nonempty (valid : FlowTasks allowed tasks) : tasks ≠ [] := by
   intro empty
@@ -61,18 +61,18 @@ theorem flowTasks_nonempty (valid : FlowTasks allowed tasks) : tasks ≠ [] := b
 
 theorem flowTasks_call_tail (valid : FlowTasks allowed (.stmt (.call dst name args site) :: tail)) :
     FlowTasks allowed tail ∧ allowed ⟨dst,name,args,site⟩ = true := by
-  simpa [FlowTasks,List.any_cons,List.all_cons,taskReturns,stmtReturns,flowTaskCalls,flowCalls,
-    tasksScoped,taskScoped,stmtScoped,loopReturns,and_comm,and_left_comm,and_assoc] using valid
+  simpa [FlowTasks,List.any_cons,List.all_cons,prepTaskReturns,stmtReturns,flowTaskCalls,flowCalls,
+    tasksScoped,prepTaskScoped,prepStmtScoped,loopReturns,and_comm,and_left_comm,and_assoc] using valid
 
 private theorem returns_of_loopTail (loops : loopReturns tasks = true) (depth : 0 < loopDepth tasks) :
-    tasks.any taskReturns = true := by
+    tasks.any prepTaskReturns = true := by
   induction tasks with
   | nil => simp [loopDepth] at depth
   | cons task rest ih =>
     cases task with
     | loopNext prep condition ann body rank =>
-      have parts : rest.any taskReturns = true ∧ loopReturns rest = true := by simpa only [loopReturns,Bool.and_eq_true] using loops
-      simpa only [List.any_cons,taskReturns,Bool.false_or] using parts.1
+      have parts : rest.any prepTaskReturns = true ∧ loopReturns rest = true := by simpa only [loopReturns,Bool.and_eq_true] using loops
+      simpa only [List.any_cons,prepTaskReturns,Bool.false_or] using parts.1
     | stmt stmt | branch condition yes no | loopHead prep condition ann body previous
     | loopTest prep condition ann body previous | loopBreak ann =>
       all_goals have tail := ih loops depth
@@ -86,14 +86,14 @@ private theorem loopExit_flow (mode : Bool) (suffix : List Task) (valid : FlowTa
     cases task with
     | loopNext prep condition ann body rank =>
       cases mode <;> refine ⟨_ :: rest,rfl,?_⟩
-      all_goals simp_all [FlowTasks,List.any_cons,List.all_cons,taskReturns,stmtReturns,flowTaskCalls,flowCalls,
-        tasksScoped,taskScoped,stmtScoped,loopReturns,loopDepth,Bool.and_eq_true,Bool.or_eq_true_iff]
+      all_goals simp_all [FlowTasks,List.any_cons,List.all_cons,prepTaskReturns,stmtReturns,flowTaskCalls,flowCalls,
+        tasksScoped,prepTaskScoped,prepStmtScoped,loopReturns,loopDepth,Bool.and_eq_true,Bool.or_eq_true_iff]
     | stmt stmt | branch condition yes no | loopHead prep condition ann body previous
     | loopTest prep condition ann body previous | loopBreak ann =>
       all_goals have restLoops : loopReturns rest = true := valid.2.2.2
       all_goals have restDepth : 0 < loopDepth rest := depth
       all_goals have calls : rest.all (flowTaskCalls allowed) = true := (show flowTaskCalls allowed _ = true ∧ rest.all (flowTaskCalls allowed) = true by simpa only [List.all_cons,Bool.and_eq_true] using valid.2.1).2
-      all_goals have scopeValid : tasksScoped rest = true := (show taskScoped (loopDepth rest) _ = true ∧ tasksScoped rest = true by simpa only [tasksScoped,Bool.and_eq_true] using valid.2.2.1).2
+      all_goals have scopeValid : tasksScoped rest = true := (show prepTaskScoped (loopDepth rest) _ = true ∧ tasksScoped rest = true by simpa only [tasksScoped,Bool.and_eq_true] using valid.2.2.1).2
       all_goals have restValid : FlowTasks allowed rest := ⟨returns_of_loopTail restLoops restDepth,calls,scopeValid,restLoops⟩
       all_goals obtain ⟨after_,exited,afterValid⟩ := ih restValid restDepth
       all_goals exact ⟨after_,exited,afterValid⟩
@@ -104,11 +104,11 @@ private theorem flow_exit_perform {p : Program} {c t : Config} {rest suffix : Li
     ∃ after_, t.todo = after_ ++ suffix ∧ FlowTasks allowed after_ := by
   have depth : 0 < loopDepth rest := by
     have check : 0 < loopDepth rest ∧ tasksScoped rest = true := by
-      cases mode <;> simpa [FlowTasks,tasksScoped,taskScoped,stmtScoped] using valid.2.2.1
+      cases mode <;> simpa [FlowTasks,tasksScoped,prepTaskScoped,prepStmtScoped] using valid.2.2.1
     exact check.1
   have restValid : FlowTasks allowed rest := by
-    cases mode <;> simp_all [FlowTasks,List.any_cons,List.all_cons,taskReturns,stmtReturns,flowTaskCalls,flowCalls,
-      tasksScoped,taskScoped,stmtScoped,loopReturns]
+    cases mode <;> simp_all [FlowTasks,List.any_cons,List.all_cons,prepTaskReturns,stmtReturns,flowTaskCalls,flowCalls,
+      tasksScoped,prepTaskScoped,prepStmtScoped,loopReturns]
   obtain ⟨after_,exited,afterValid⟩ := loopExit_flow mode suffix restValid depth
   cases mode <;> simp only [Bool.false_eq_true,ite_false,ite_true,perform,performStmt,exited,Bind.bind,Except.bind,Pure.pure,Except.pure] at actual
   all_goals cases actual; exact ⟨after_,rfl,afterValid⟩
@@ -144,9 +144,9 @@ theorem flowTasks_perform
       all_goals try contradiction
       all_goals cases actual
       all_goals first
-        | solve | refine ⟨rest,rfl,?_⟩; simp_all [FlowTasks,List.any_cons,List.all_cons,taskReturns,stmtReturns,flowTaskCalls,flowCalls,tasksScoped,taskScoped,stmtScoped,loopReturns,loopDepth,Bool.and_eq_true,Bool.or_eq_true_iff]
-        | solve | refine ⟨_ :: rest,rfl,?_⟩; simp_all [FlowTasks,List.any_cons,List.all_cons,taskReturns,stmtReturns,flowTaskCalls,flowCalls,tasksScoped,taskScoped,stmtScoped,loopReturns,loopDepth,Bool.and_eq_true,Bool.or_eq_true_iff] <;> grind
-        | solve | refine ⟨_ :: _ :: rest,rfl,?_⟩; simp_all [FlowTasks,List.any_cons,List.all_cons,taskReturns,stmtReturns,flowTaskCalls,flowCalls,tasksScoped,taskScoped,stmtScoped,loopReturns,loopDepth,Bool.and_eq_true,Bool.or_eq_true_iff] <;> grind
+        | solve | refine ⟨rest,rfl,?_⟩; simp_all [FlowTasks,List.any_cons,List.all_cons,prepTaskReturns,stmtReturns,flowTaskCalls,flowCalls,tasksScoped,prepTaskScoped,prepStmtScoped,loopReturns,loopDepth,Bool.and_eq_true,Bool.or_eq_true_iff]
+        | solve | refine ⟨_ :: rest,rfl,?_⟩; simp_all [FlowTasks,List.any_cons,List.all_cons,prepTaskReturns,stmtReturns,flowTaskCalls,flowCalls,tasksScoped,prepTaskScoped,prepStmtScoped,loopReturns,loopDepth,Bool.and_eq_true,Bool.or_eq_true_iff] <;> grind
+        | solve | refine ⟨_ :: _ :: rest,rfl,?_⟩; simp_all [FlowTasks,List.any_cons,List.all_cons,prepTaskReturns,stmtReturns,flowTaskCalls,flowCalls,tasksScoped,prepTaskScoped,prepStmtScoped,loopReturns,loopDepth,Bool.and_eq_true,Bool.or_eq_true_iff] <;> grind
     | branch condition yes no | loopHead prep condition ann body previous
     | loopTest prep condition ann body previous | loopNext prep condition ann body rank | loopBreak ann =>
       all_goals simp only [perform,todo,List.cons_append,Bind.bind,Except.bind,Pure.pure,Except.pure] at actual
@@ -157,21 +157,21 @@ theorem flowTasks_perform
       all_goals try contradiction
       all_goals cases actual
       all_goals first
-        | solve | refine ⟨rest,rfl,?_⟩; simp_all [FlowTasks,List.any_cons,List.all_cons,taskReturns,stmtReturns,flowTaskCalls,flowCalls,tasksScoped,taskScoped,stmtScoped,loopReturns,loopDepth,Bool.and_eq_true,Bool.or_eq_true_iff]
-        | solve | refine ⟨_ :: rest,rfl,?_⟩; simp_all [FlowTasks,List.any_cons,List.all_cons,taskReturns,stmtReturns,flowTaskCalls,flowCalls,tasksScoped,taskScoped,stmtScoped,loopReturns,loopDepth,Bool.and_eq_true,Bool.or_eq_true_iff] <;> grind
-        | solve | refine ⟨_ :: _ :: rest,rfl,?_⟩; simp_all [FlowTasks,List.any_cons,List.all_cons,taskReturns,stmtReturns,flowTaskCalls,flowCalls,tasksScoped,taskScoped,stmtScoped,loopReturns,loopDepth,Bool.and_eq_true,Bool.or_eq_true_iff] <;> grind
+        | solve | refine ⟨rest,rfl,?_⟩; simp_all [FlowTasks,List.any_cons,List.all_cons,prepTaskReturns,stmtReturns,flowTaskCalls,flowCalls,tasksScoped,prepTaskScoped,prepStmtScoped,loopReturns,loopDepth,Bool.and_eq_true,Bool.or_eq_true_iff]
+        | solve | refine ⟨_ :: rest,rfl,?_⟩; simp_all [FlowTasks,List.any_cons,List.all_cons,prepTaskReturns,stmtReturns,flowTaskCalls,flowCalls,tasksScoped,prepTaskScoped,prepStmtScoped,loopReturns,loopDepth,Bool.and_eq_true,Bool.or_eq_true_iff] <;> grind
+        | solve | refine ⟨_ :: _ :: rest,rfl,?_⟩; simp_all [FlowTasks,List.any_cons,List.all_cons,prepTaskReturns,stmtReturns,flowTaskCalls,flowCalls,tasksScoped,prepTaskScoped,prepStmtScoped,loopReturns,loopDepth,Bool.and_eq_true,Bool.or_eq_true_iff] <;> grind
 
 theorem sync_flow_call_syntax {writes : EntryInput → Config → Addr → Prop}
     (i : Invocation q fn fn P) (paired : Sync writes mutable i c d)
     (old : OldActivation lexerS3 i.frozen.frame i.frozen.state.nextCell)
     (returns : stmtReturns fn.body = true) (calls : flowCalls allowed fn.body = true)
-    (scopeValid : stmtScoped 0 fn.body = true)
+    (scopeValid : prepStmtScoped 0 fn.body = true)
     (pending : c.todo = .stmt (.call dst name args site) :: rest) :
     allowed ⟨dst,name,args,site⟩ = true ∧ ∃ tail, tail ≠ [] ∧ rest = tail ++ i.frozen.todo := by
   have initial : ScopeInvariant i.frozen.frame i.frozen.todo (FlowTasks allowed)
       {i.frozen with todo := .stmt fn.body :: i.frozen.todo} := by
     refine ⟨fun _ => ⟨[.stmt fn.body],rfl,?_⟩,?_⟩
-    · simpa [FlowTasks,List.any_cons,List.all_cons,taskReturns,flowTaskCalls,tasksScoped,taskScoped,loopDepth,loopReturns] using And.intro returns (And.intro calls scopeValid)
+    · simpa [FlowTasks,List.any_cons,List.all_cons,prepTaskReturns,flowTaskCalls,tasksScoped,prepTaskScoped,loopDepth,loopReturns] using And.intro returns (And.intro calls scopeValid)
     · intro saved member same
       exact False.elim (invocation_callers_exclude i saved member same)
   obtain ⟨count,reached⟩ := paired.reached

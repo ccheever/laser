@@ -36,7 +36,7 @@ def FlowTailTasks (target future : Stmt → Bool) (tasks : List Task) : Prop :=
     ∃ after_, t.todo = after_ ++ suffix ∧ tasksTails target future after_ = true := by
   have depth : 0 < loopDepth rest := by
     have check : 0 < loopDepth rest ∧ tasksScoped rest = true := by
-      cases mode <;> simpa [tasksScoped,taskScoped,stmtScoped] using valid.2.2.1
+      cases mode <;> simpa [tasksScoped,prepTaskScoped,prepStmtScoped] using valid.2.2.1
     exact check.1
   have tailCheck : tasksTails target future rest = true := by
     cases mode <;> simpa [tasksTails,taskTails,stmtTails] using tails

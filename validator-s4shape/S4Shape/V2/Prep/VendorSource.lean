@@ -35,7 +35,7 @@ theorem vendor_source_discipline (pre : VendorPre a entry)
   have initial : ScopeInvariant entry.frame entry.todo (TailTasks vendorIdentTarget vendorAfterAllowed)
       {entry with todo := .stmt LaserFragment.fn_949.body :: entry.todo} := by
     refine ⟨fun _ => ⟨[.stmt LaserFragment.fn_949.body],rfl,?_,vendor_tail_certificate⟩,?_⟩
-    · exact ⟨by simpa only [List.any_cons,List.any_nil,Bool.or_false,taskReturns] using vendor_returns_certificate,by decide +kernel⟩
+    · exact ⟨by simpa only [List.any_cons,List.any_nil,Bool.or_false,prepTaskReturns] using vendor_returns_certificate,by decide +kernel⟩
     · intro saved member same
       exact False.elim (ready_callers_exclude entryReady.2 saved member same)
   exact tailSyntax_steps (c := {entry with todo := .stmt LaserFragment.fn_949.body :: entry.todo}) (vendor_oldActivation entryReady.2) (Nat.le_refl _) initial reached

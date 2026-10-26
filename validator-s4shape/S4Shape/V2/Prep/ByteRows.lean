@@ -17,7 +17,7 @@ set_option maxRecDepth 16384
   have arguments := root_at_arguments (root_call_shape i paired pending) pending
   have policy : SourceCallPolicy LaserFragment.fn_935 [] rootCallNames i.frozen c := fun _ _ _ _ _ => root_call_policy_syntax i paired
   have facts := atSiteFacts_of_arguments policy arguments
-  exact at_site_data_of_syntax interface lookup i paired (root_oldActivation i.entries.frozenReady) root_frozen
+  exact at_site_data_of_syntax interface lookup i paired (root_oldActivation i.entries.frozenReady) prep_root_frozen
     (sync_root_resources i paired).2.1 (by decide) (by decide) (root_variant_footprint interface i) facts
 
  theorem scan_at_prepared_site

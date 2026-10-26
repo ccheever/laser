@@ -28,7 +28,7 @@ set_option linter.unusedSimpArgs false
   have initial : ScopeInvariant entry.frame entry.todo (FlowTailTasks rootEofDedentTarget rootEofDedentAfter)
       {entry with todo := .stmt LaserFragment.fn_935.body :: entry.todo} := by
     refine ⟨fun _ => ⟨[.stmt LaserFragment.fn_935.body],rfl,?_,root_eof_dedent_tail_certificate⟩,?_⟩
-    · simpa [FlowTasks,List.any_cons,List.all_cons,taskReturns,flowTaskCalls,flowCalls,tasksScoped,taskScoped,loopDepth,loopReturns]
+    · simpa [FlowTasks,List.any_cons,List.all_cons,prepTaskReturns,flowTaskCalls,flowCalls,tasksScoped,prepTaskScoped,loopDepth,loopReturns]
         using And.intro root_returns_certificate (And.intro
           (show flowCalls (fun _ => true) LaserFragment.fn_935.body = true from by decide +kernel) root_scoped_certificate)
     · intro saved member same

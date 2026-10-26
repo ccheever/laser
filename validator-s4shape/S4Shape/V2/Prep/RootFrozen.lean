@@ -11,7 +11,7 @@ set_option maxHeartbeats 3000000
 set_option maxRecDepth 16384
 set_option linter.unusedSimpArgs false
 
- theorem root_frozen : FrozenReturns LaserFragment.fn_935 RootPre (fun a _ => rootWrites a) [] := by
+ theorem prep_root_frozen : FrozenReturns LaserFragment.fn_935 RootPre (fun a _ => rootWrites a) [] := by
   intro a c pre
   obtain ⟨frozen⟩ := V2.RootProgress.frozen_completion a c pre
   have complete : (run lexerS3 frozen.fuel c).outcome ≠ .exhausted := by
@@ -53,5 +53,5 @@ set_option linter.unusedSimpArgs false
   · rw [←initial]
     exact safe_outerSuffix path (by omega) frozen.safe
 
-#print axioms root_frozen
+#print axioms prep_root_frozen
 end S4Shape.Callee
