@@ -277,3 +277,211 @@ zero errors and unchecked references. The independent final check, rustfmt and
 [observed] End: `2026-10-26T09:46:36Z`; 26 minutes 54 seconds of wall
 clock for this single lane. No staging, commit, remote operation, subagent,
 held-out corpus use, or full-closure fresh replay.
+
+
+## Round 2: unconditional V2-lite
+
+[observed] Lane `sc-s4lgate`, clean base `833fa9da`, began at
+`2026-10-26T15:47:54Z`. **The full gate is not closed:** verification stopped
+at its first failure, the default S3 deployment build, at `17:39:32Z`.
+Both new receipts, the unconditional lite audit, all four package defaults,
+all requested audits, all five literal checks, and every requested lite
+span/golden comparison passed before that failure. No gate was retried.
+
+[observed] The current pin is the premise-free theorem:
+
+```lean
+S4V2R.Lite.lexer_lite_recipe_refines :
+  Refines lexerS3 S4V2R.Lite.liteRecipeImage.toArtifact
+```
+
+[observed] The rebuilt headline and audit print only `propext`,
+`Classical.choice`, and `Quot.sound`. The statement regression rejects an
+added premise; program/image substitutions and the conditional V2 pin's
+missing-premise regression also pass. Sixteen complete literal types pass.
+The audit finds zero admissions, 33,287 reachable declarations without project
+implementation overrides, and 102 owned declarations without direct admissions
+or added axioms. The existing word "conditional" in receipt/audit messages is
+legacy text; full V2's pin remains conditional, while lite's pin is unconditional.
+Source: `raw/round2/receipt-s4v2.log` and `receipt-s4lite.log`.
+
+### Receipts and source coverage
+
+[observed] Invalidated only the three existing compiled snapshot traces under
+`.lake/build/lib/lean/S4V2R/`: `LiteralReceipt`, `V2Receipt`, and `LiteReceipt`.
+Their native modules rebuilt at `17:34:10Z`, `17:34:12Z`, and `17:34:53Z`
+respectively. No proof source was edited and no cache tree was cleaned.
+Both native receipt executables passed their current-source checks and all
+five bounded, serial kernel replays apiece. The largest of these ten measured
+replay peaks was 2,090,582,016 resident bytes. Imported objects remain trusted
+by this bounded replay; no full-closure fresh replay ran.
+
+[observed] Both image receipts now contain **3,822 hashes**, up from 3,275:
+3,809 Lean sources, 12 package configuration files, and one selected words file.
+There are 547 added source paths: 544 in shape and three in V2R.
+The independent coverage driver checks the exact source path sets, every digest,
+and every one of the unconditional headline's **2,942 project import modules**,
+including `VendorClosed`, `ScanLiteClosed`, and `RootLiteClosed`. The audit also
+checks equality between the discovered imported roots and receipt roots.
+Sources: `raw/round2/receipt-source-coverage.log` and `coverage.json`.
+
+| Source root | Current Lean sources |
+|---|---:|
+| `showcase/lexer/arm-d/experiments` | 4 |
+| `showcase/lexer/fragment/ir` | 22 |
+| `validator` | 1,479 |
+| `validator-s4homes` | 915 |
+| `validator-s4shape` | 1,097 |
+| `validator-s4v2r` | 292 |
+
+### Commands and results
+
+[observed] All commands ran serially in the foreground. Lake commands used
+`LEAN_NUM_THREADS=1`. The command, working directory, UTC start/end and exit
+status for every executed gate command are in `raw/round2/commands.jsonl`;
+individual complete outputs are in the matching `<label>.log` files.
+The full gate driver stops on a nonzero exit. No command after the failed
+S3 deployment build ran.
+
+[observed] Shorthand below: `D=showcase/lexer/arm-d`,
+`B=D/experiments/raw/s4lgate/bins`,
+`L=D/target/s4lite/release/arm-d`, and
+`LI=D/target/s4lite/release/arm-d-image`.
+The six span-comparison binaries were `B/arm-b`, `B/arm-c`, `B/s3`,
+`B/s4recipe`, `B/s4v2`, and the freshly built `L`. All paths are relative to
+the repository root unless a package working directory is named.
+
+| Command | Result | UTC completion, 2026-10-26 |
+|---|---|---|
+| In `validator-s4v2r`: `lake exe s4v2-receipt` | Pass; 3,809 sources, 5/5 bounded replays; 6,320.964 s including dependency rebuilds | 17:34:36Z |
+| In `validator-s4v2r`: `lake exe s4lite-receipt` | Pass; 3,809 sources, 5/5 bounded replays; 24.940 s | 17:35:15Z |
+| `python3 -I validator-s4v2r/raw/round2/coverage.py` | Pass; 3,822 current hashes each; all 2,942 headline project modules covered | 17:35:25Z |
+| `npm run check` | Pass; 22/22 cap regressions; issues; 128 LLP docs / 4,449 refs / 6,510 files, zero errors or unchecked refs | 17:35:57Z |
+| In `validator`: `lake build --log-level=error` | Pass, 4,394 jobs | 17:35:59Z |
+| In `validator-s4homes`: `lake build --log-level=error` | Pass, 5,043 jobs | 17:36:00Z |
+| In `validator-s4shape`: `lake build --log-level=error` | Pass, 4,789 jobs, including additional root-memory rebuilds | 17:38:39Z |
+| In `validator-s4v2r`: `lake build --log-level=error` | Pass, 6,062 jobs | 17:38:41Z |
+| In `validator`: `lake build Validator.S3.Axioms --log-level=error` | Pass, 4,382 jobs | 17:38:42Z |
+| In `validator-s4homes`: `lake build S4Homes.Axioms --log-level=error` | Pass, 5,043 jobs; homes and recipe audit | 17:38:43Z |
+| In `validator-s4v2r`: `lake build S4V2R.Axioms --log-level=error` | Pass, 6,062 jobs | 17:38:45Z |
+| `python3 -I D/check_literal.py --image s3` | Pass, 17,785 words / 71,140 bytes | 17:38:45Z |
+| Same checker with `--image s4homes` | Pass, 11,542 words / 46,168 bytes | 17:38:46Z |
+| Same checker with `--image s4recipe` | Pass, 10,024 words / 40,096 bytes | 17:38:46Z |
+| Same checker with `--image s4v2` | Pass, 8,324 words / 33,296 bytes | 17:38:46Z |
+| Same checker with `--image s4lite` | Pass, 9,723 words / 38,892 bytes | 17:38:47Z |
+| `ARM_D_IMAGE=s4lite RUSTFLAGS='-C target-cpu=native' CARGO_TARGET_DIR=showcase/lexer/arm-d/target/s4lite cargo build --release --manifest-path showcase/lexer/arm-d/Cargo.toml` | Pass, normal receipt and literal-check hooks; 25.379 s | 17:39:12Z |
+| `LI check D/image/s4lite/lexer-image.json D/image/s4lite/lexer-image.words L` | Pass, complete 38,892-byte linked extent | 17:39:12Z |
+| `L --image-info` | Pass, complete loaded extent; loaded and called address equal | 17:39:12Z |
+| `node showcase/lexer/bench/same-spans.mjs B/arm-b B/arm-c B/s3 B/s4recipe B/s4v2 L` | Pass, 310 dev files, six arms, zero differing files or execution failures | 17:39:23Z |
+| Same span command with `--input showcase/lexer/bench/raw/dev-accepted.cat --input ladder/02-lexer/bench/input.exact` | Pass, both inputs, six arms, zero differences/failures | 17:39:24Z |
+| Same span command with repeated `--input` for the 32 sorted `ladder/02-lexer/fixtures/**/*.exact` files | Pass, 32 inputs, six arms, zero differences/failures; full argument list in command ledger | 17:39:25Z |
+| `L --goldens ladder/02-lexer/fixtures` | Pass, 32 projected goldens | 17:39:25Z |
+| Default S3 deployment build, exact command below | **Fail, exit 101**; receipt memory-measurement guard failed during `Validator.S3` replay | 17:39:32Z |
+| Default S3 linked/loaded/golden checks | **Not run**, stopped after failed build | — |
+| `cargo test --workspace` | **Not run**, stopped after failed S3 build; planned environment was `RUST_TEST_THREADS=1` | — |
+
+[observed] Lite image SHA-256 remains
+`027b3c9eca126162507c393cca3c3a2643a0320f2031a2336242ede4be08b41c`.
+The freshly built executable SHA-256 remains
+`b12c2fcda4bb5b74dd4fd275a9663f1cad6e5784296071b252c1943059645fd7`.
+All 344 requested input comparisons across six arms passed. Entry is zero;
+the private frame remains 25,904 bytes. No held-out corpus was read or run;
+the nine withheld test fixtures belong to the requested 32 goldens.
+No new timing session ran.
+
+### Full failure and stop
+
+[observed] The first failed gate command, started `17:39:25Z` and exited
+101 at `17:39:32Z`, was:
+
+```sh
+env -u ARM_D_IMAGE -u ARM_D_WORDS -u ARM_D_STANDIN \
+  RUSTFLAGS='-C target-cpu=native' \
+  CARGO_TARGET_DIR=showcase/lexer/arm-d/target \
+  cargo build --release --manifest-path showcase/lexer/arm-d/Cargo.toml
+```
+
+[observed] The complete unabridged Cargo/Lean output is preserved in
+[`raw/round2/build-default-s3.log`](raw/round2/build-default-s3.log)
+(9,066 lines, 695,031 bytes). Its complete error chain, excluding the intervening
+normal Lake replay/linter output, is:
+
+```text
+error: failed to run custom build command for `lexer_arm_d v0.1.0 (/Users/ccheever/projects/laser-lanes/sc-s4lgate/showcase/lexer/arm-d)`
+
+Caused by:
+  process didn't exit successfully: `/Users/ccheever/projects/laser-lanes/sc-s4lgate/showcase/lexer/arm-d/target/release/build/lexer_arm_d-307229f3cf81383d/build-script-build` (exit status: 101)
+  --- stderr
+
+  thread 'main' (41043836) panicked at build.rs:108:9:
+  Lean literal receipt failed:
+  uncaught exception: kernel replay failed for Validator.S3:
+  replay seconds=1.229 peak_rss_bytes=1479327744
+  cannot measure kernel replay memory
+
+  note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+```
+
+[observed] The same build hook had just passed the S3 audit: zero admissions,
+26,632 reachable declarations without project overrides, 127 owned declarations
+without direct admissions or added axioms, and 1,501 source files checked.
+The receipt then failed during its first bounded replay. No retry, guard change,
+proof edit, additional gate, or use of an old S3 executable followed the failure.
+No cause beyond the reported inability to measure replay memory is asserted.
+
+### Checkpoint, files, decisions, and handoff
+
+[observed] The one-hour checkpoint was recorded with `date -u` at
+`16:48:12Z` in `raw/round2/V2-GATE-NOTES.md`. Orientation, the source inventory,
+and targeted receipt trace invalidation were complete; the first receipt was
+still rebuilding dependencies. Both receipts, source coverage, all full-gate
+commands, and this report were open. The revised estimate was 45–75 further
+minutes; verification continued. No new proof row or fallback was attempted.
+Sampled active-process RSS stayed between about 1.1 and 24.6 GB; these are
+samples rather than a complete build peak measurement.
+
+[observed] Changed tracked files: this report and
+`showcase/lexer/arm-d/image/{s4v2,s4lite}/literal-receipt.json`.
+Compiled receipts and proof dependencies were regenerated under existing
+`.lake/build/` directories. New ignored evidence/drivers are under
+`validator-s4v2r/raw/round2/`: `run.py`, `coverage.py`, `full_gate.py`,
+`V2-GATE-NOTES.md`, `commands.jsonl`, `coverage.json`, and per-command logs.
+All proof modules, frozen IR, literal words, image manifests, and source audit
+allowances remain unedited. No staging, commit, remote command, or subagent.
+
+[inferred] Operational choices beyond the requested commands: invalidate the
+three precise receipt traces to refresh compiled source snapshots; use the
+five existing round-1 control binaries with the newly built lite binary;
+independently traverse the headline's import headers and recompute all receipt
+hashes; retain a stop-on-failure command ledger under ignored `raw/`; plan serial
+Rust tests with `RUST_TEST_THREADS=1` to keep any Lean subprocesses serial.
+No design or semantic decision was made.
+
+[observed] Targets: receipt regeneration and source coverage are complete;
+the full gate remains incomplete at the failed default S3 deployment check,
+and workspace tests were not reached. The report records the failure.
+The open problem for integration is the S3 per-build replay memory guard.
+Full V2's semantic premises remain outside this lite-gate assignment.
+The orchestrator owns the expressly deferred full-closure replay. **Not run:**
+
+```sh
+(cd validator-s4v2r && LEAN_NUM_THREADS=1 lake env leanchecker --fresh S4V2R.Axioms)
+```
+
+[observed] UTC milestone record (`date -u` readings and the per-command UTC
+ledger), all on 2026-10-26:
+
+| Milestone | UTC |
+|---|---|
+| Start | 15:47:54Z |
+| One-hour checkpoint | 16:48:12Z |
+| V2 receipt complete | 17:34:36Z |
+| Lite receipt complete | 17:35:15Z |
+| Target 1 source coverage complete / recorded | 17:35:25Z / 17:35:51Z |
+| All package defaults and requested audits complete | 17:38:45Z |
+| All five image literal checks complete | 17:38:47Z |
+| Lite linked/loaded and all span/golden checks complete | 17:39:25Z |
+| First failure; full gate stopped | 17:39:32Z |
+| Target 3 report updated / end of lane work | 2026-10-26T17:42:12Z |
+
+[observed] End: `2026-10-26T17:42:12Z`. Verification stayed stopped after the first failed gate; no final rerun was made after this documentation update.
