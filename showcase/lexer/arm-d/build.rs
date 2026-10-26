@@ -31,14 +31,22 @@ fn main() {
         "ARM_D_STANDIN conflicts with explicit exports"
     );
     let s4homes = selection.as_deref() == Some(std::ffi::OsStr::new("s4homes"));
-    let named = s4homes || selection.as_deref() == Some(std::ffi::OsStr::new("s3"));
+    let s4recipe = selection.as_deref() == Some(std::ffi::OsStr::new("s4recipe"));
+    let selected_name = if s4recipe {
+        "s4recipe"
+    } else if s4homes {
+        "s4homes"
+    } else {
+        "s3"
+    };
+    let named = s4homes || s4recipe || selection.as_deref() == Some(std::ffi::OsStr::new("s3"));
     let (image, words, standin) = if named {
         assert!(
             words.is_none(),
             "named ARM_D_IMAGE must not set ARM_D_WORDS"
         );
-        let directory = if s4homes {
-            here.join("image/s4homes")
+        let directory = if s4homes || s4recipe {
+            here.join("image").join(selected_name)
         } else {
             here.join("image")
         };
@@ -72,7 +80,9 @@ fn main() {
         .expect("independent literal words export");
     // @ref LLP 0002.003#33-the-proved-boundary-and-the-timed-boundary — same-serializer agreement cannot authenticate the deployed files
     if !standin {
-        let (package, receipt) = if s4homes {
+        let (package, receipt) = if s4recipe {
+            ("../../../validator-s4homes", "s4recipe-receipt")
+        } else if s4homes {
             ("../../../validator-s4homes", "s4homes-receipt")
         } else {
             ("../../../validator", "literal-receipt")
@@ -92,7 +102,7 @@ fn main() {
         let checked = Command::new("python3")
             .arg("-I")
             .arg(here.join("check_literal.py"))
-            .args(["--image", if s4homes { "s4homes" } else { "s3" }])
+            .args(["--image", selected_name])
             .arg("--manifest")
             .arg(&image)
             .arg("--words")
@@ -165,13 +175,14 @@ extern "C" {{
     ] {
         println!("cargo:rerun-if-changed={}", path.display());
     }
-    if s4homes {
+    if s4homes || s4recipe {
         for path in [
             "../../../validator-s4homes/S4Homes",
             "../../../validator-s4homes/lean-toolchain",
             "../../../validator-s4homes/lakefile.toml",
             "../../../validator-s4homes/lake-manifest.json",
             "image/s4homes/literal-receipt.json",
+            "image/s4recipe/literal-receipt.json",
         ] {
             println!("cargo:rerun-if-changed={}", here.join(path).display());
         }

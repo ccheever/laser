@@ -89,6 +89,53 @@ loaded extent checks, caller storage and harness. The S3 sources, literal files
 and receipt are unchanged. Studio B timings are unofficial; held-out inputs stay
 sealed until S5.
 
+## Select the proved S4 recipe image
+
+[observed] `ARM_D_IMAGE=s4recipe` selects the `compiler atomicWide` image,
+which adds atomic expression and operand recipes to the homes configuration.
+S3 remains the default; the existing homes selection retains its checks.
+
+```sh
+ARM_D_IMAGE=s4recipe RUSTFLAGS='-C target-cpu=native' \
+  CARGO_TARGET_DIR=showcase/lexer/arm-d/target/s4recipe \
+  cargo build --release --manifest-path showcase/lexer/arm-d/Cargo.toml
+showcase/lexer/arm-d/target/s4recipe/release/arm-d --image-info
+```
+
+[observed] [`image/s4recipe/`](image/s4recipe/) contains 10,024 words /
+40,096 bytes, SHA-256
+`b742be3db0651fb600eb3388f7c99a142d9135f0294977ee420f8d94e2478b42`.
+All words equal the original atomic recipe prototype. There are 9,946 code
+words, followed by the 309-byte threshold pool at byte 39,784 and zero padding.
+Entry offset is zero; the frame is 25,904 bytes aligned to 16.
+The canonical theorem is
+`Validator.Lower.FragmentV1.S4Homes.Recipe.lexer_encoded_refines`.
+
+[observed] The real build runs `lake exe s4recipe-receipt` and
+`python3 -I check_literal.py --image s4recipe`. The default S4 audit checks
+both headlines, exact empty admission equality and all sixteen literal theorem
+types. Its source scanner covers every recipe Lean source with no new allowance.
+The separate recipe receipt covers all three source roots, both package
+configurations and the recipe words file. It rejects changed, added and deleted
+sources against the compiled audit snapshot, before and after kernel replay.
+The recipe replay checks exactly `S4Homes.Recipe.Headline`, `S4Homes.Axioms`,
+`S4Homes.Recipe.DeployedImage`, `S4Homes.Recipe.Literal` and
+`S4Homes.Recipe.MetadataLiteral`, serially with the existing memory/time guard.
+Imported declarations are trusted during this bounded replay; the full-closure
+command above remains the orchestrator's after-merge check.
+
+```sh
+(cd validator-s4homes && LEAN_NUM_THREADS=1 lake exe s4recipe-export)
+(cd validator-s4homes && LEAN_NUM_THREADS=1 lake exe s4recipe-receipt)
+python3 -I showcase/lexer/arm-d/check_literal.py --image s4recipe
+```
+
+[observed] Named selections reject `ARM_D_WORDS` and conflict with
+`ARM_D_STANDIN`. The same writer and complete linked/loaded byte comparisons
+apply to each selected image. See
+[`S4R-GATE-REPORT.md`](../../../validator-s4homes/S4R-GATE-REPORT.md) for dev,
+golden and unofficial Studio B timing evidence.
+
 ## Trust argument
 
 [observed] Before a real-image build writes an object, [`build.rs`](build.rs) runs

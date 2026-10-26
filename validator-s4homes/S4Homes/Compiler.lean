@@ -20,7 +20,7 @@ def emitImageRaw (options : LoweringOptions) (p : Program)
   -- compiler has no certificate, so it refuses them here (R3 jump rows).
   if !(p.functions.all (fun fn => Certificate.loopPreparationsSupported fn.body)) then
     throw (.unsupported "escaping loop preparation")
-  layoutSymbolic p candidate (← lowerProgram options p candidate)
+  layoutSymbolic p candidate (← configuredProgram options p candidate)
 
 def emitImage (options : LoweringOptions) (p : Program)
     (candidate : AllocationCandidate) : LowerM Image := do

@@ -1,0 +1,195 @@
+import S4Homes.R3.Data.ExpressionTrace
+import S4Homes.Recipe.Data.BinarySyntax
+import S4Homes.Recipe.Data.Trace
+
+/-!
+[observed] Port of the recursive writer law in `R3/Data/ExpressionTrace.lean`.
+The unchanged primitive laws are reused directly; `binary_factor` shares the
+existing operator suffix across the direct RHS cases.
+-- @ref LLP 0002.003#118-s4-the-route — transport the proved writer law through the atomic operand syntax.
+-/
+namespace Validator.Lower.FragmentV1.S4Homes.Recipe.Data
+open R3 Showcase.FragmentV1 FragmentV1Alloc
+open R3.ExpressionProof (binaryAction)
+export R3.Data (produces_constant produces_memoryAt produces_slot produces_normalize produces_signedExtend produces_readHome produces_bufferPart)
+set_option Elab.async false
+set_option backward.isDefEq.respectTransparency false
+set_option maxHeartbeats 3000000
+
+theorem produces_binaryAction (allowed : List Encode.Label)
+    (pools : List FragmentV1Machine.PoolOffset) (ty : Ty) (op : BinOp) (sign : Signedness) :
+    Produces (binaryAction ty op sign) allowed pools := by
+  cases op <;> unfold binaryAction
+  all_goals (repeat' (first
+    | exact produces_pure _ _ _
+    | exact produces_instruction _ _ _
+    | exact produces_signedExtend _ _ _ _ _
+    | exact produces_normalize _ _ _ _
+    | apply produces_if
+    | (dsimp only; split)
+    | (refine produces_bind _ _ _ _ ?_ (fun _ => ?_))
+    | (intro input value output h; cases h)))
+
+theorem produces_operand (ctx : Context) (depth : Nat) (rhs : Expr)
+    (allowed : List Encode.Label) (pools : List FragmentV1Machine.PoolOffset)
+    (names : pools.map (·.name) = ctx.program.constants.map (·.name))
+    (hb : Produces (recipeExpression ctx (depth+1) rhs) allowed pools) :
+    Produces (binaryOperand ctx depth rhs) allowed pools := by
+  unfold binaryOperand
+  split
+  all_goals try simp only [binaryOperand.fallback]
+  all_goals (repeat' (first
+    | assumption
+    | exact produces_pure _ _ _
+    | exact produces_instruction _ _ _
+    | exact produces_lift _ _ _
+    | exact produces_constant _ _ _ _
+    | exact produces_readHome _ _ _ _ _ _
+    | exact produces_bufferPart _ _ _ _ _ _ names
+    | exact produces_slot _ _ _ _ _ _
+    | apply produces_if
+    | (dsimp only; split)
+    | (refine produces_bind _ _ _ _ ?_ (fun _ => ?_))))
+
+private theorem builder_bind_if (condition : Prop) [Decidable condition] (yes no : Build α)
+    (next : α → Build β) :
+    (if condition then yes else no) >>= next =
+      if condition then yes >>= next else no >>= next := by split <;> rfl
+
+attribute [local irreducible] recipeExpression binaryOperand binaryAction
+
+theorem expression_produces (ctx : Context) (depth : Nat) (expr : Expr)
+    (allowed : List Encode.Label) (pools : List FragmentV1Machine.PoolOffset)
+    (names : pools.map (·.name) = ctx.program.constants.map (·.name)) :
+    Produces (recipeExpression ctx depth expr) allowed pools := by
+  cases expr with
+  | «local» name =>
+    rw [recipeExpression]
+    split
+    · intro input value output h; cases h
+    · exact produces_bind _ _ _ _ (produces_lift _ _ _) (fun _ => produces_readHome _ _ _ _ _ _)
+  | lit value =>
+    cases value <;> rw [recipeExpression] <;> split <;>
+      first | exact produces_constant _ _ _ _ | (intro input value output h; cases h)
+  | len buffer =>
+    rw [recipeExpression]
+    split
+    · intro input value output h; cases h
+    · exact produces_bufferPart _ _ _ _ _ _ names
+  | unary op sign arg =>
+    have ha := expression_produces ctx (depth+1) arg allowed pools names
+    rw [recipeExpression]
+    split
+    · intro input value output h; cases h
+    · cases op
+      all_goals (repeat' (first
+        | assumption
+        | exact produces_pure _ _ _
+        | exact produces_instruction _ _ _
+        | exact produces_lift _ _ _
+        | exact produces_normalize _ _ _ _
+        | exact produces_signedExtend _ _ _ _ _
+        | (refine produces_bind _ _ _ _ ?_ (fun value => ?_))
+        | apply produces_if
+        | (dsimp only; split)))
+  | binary op sign lhs rhs =>
+    have ha := expression_produces ctx (depth+1) lhs allowed pools names
+    have hb := expression_produces ctx (depth+1) rhs allowed pools names
+    rw [binary_factor]
+    repeat' (first
+      | assumption
+      | exact produces_pure _ _ _
+      | exact produces_lift _ _ _
+      | exact produces_operand ctx depth rhs allowed pools names hb
+      | exact produces_binaryAction allowed pools _ _ _
+      | apply produces_if
+      | (refine produces_bind _ _ _ _ ?_ (fun _ => ?_))
+      | (intro input value output h; cases h))
+  | andThen lhs rhs | orElse lhs rhs =>
+    all_goals rw [recipeExpression]
+    all_goals split
+    all_goals try (intro input value output h; cases h)
+    all_goals apply produces_bind _ _ _ _ (produces_fresh _ _)
+    all_goals intro doneLabel
+    all_goals have ha := expression_produces ctx (depth+1) lhs (doneLabel::allowed) pools names
+    all_goals have hb := expression_produces ctx (depth+1) rhs (doneLabel::allowed) pools names
+    all_goals have hc : ∀ nonzero, Produces (emit (.compareBranch .x64 nonzero 0 doneLabel)) (doneLabel::allowed) pools := by intro nonzero; apply produces_emit <;> simp [Scoped, CodeRef, PoolReferences, PoolRef]
+    all_goals have rangePrefix (nonzero : Bool) := produces_bind _ _ _ _ ha (fun _ => produces_bind _ _ _ _ (hc nonzero) (fun _ => hb))
+    all_goals have closed (nonzero : Bool) := produces_close_mark _ doneLabel allowed pools (rangePrefix nonzero)
+    all_goals (first | simpa only [bind_assoc] using closed false | simpa only [bind_assoc] using closed true)
+  | boolNot arg | cast width sign arg =>
+    all_goals have ha := expression_produces ctx (depth+1) arg allowed pools names
+    all_goals rw [recipeExpression]
+    all_goals split
+    all_goals try (intro input value output h; cases h)
+    all_goals (repeat' (first
+      | assumption
+      | exact produces_pure _ _ _
+      | exact produces_instruction _ _ _
+      | exact produces_lift _ _ _
+      | exact produces_constant _ _ _ _
+      | exact produces_normalize _ _ _ _
+      | exact produces_signedExtend _ _ _ _ _
+      | (refine produces_bind _ _ _ _ ?_ (fun value => ?_))))
+  | inRange sign arg lo hi =>
+    have ha := expression_produces ctx (depth+1) arg allowed pools names
+    rw [recipeExpression]
+    split
+    · intro input value output h; cases h
+    · apply produces_bind _ _ _ _ ha
+      intro _
+      apply produces_bind _ _ _ _ (produces_lift _ _ _)
+      intro ty
+      dsimp only
+      apply produces_if
+      · exact produces_constant _ _ _ _
+      · apply produces_bind _ _ _ _ (produces_signedExtend _ _ _ _ _)
+        intro _
+        apply produces_bind _ _ _ _ (produces_fresh _ _)
+        intro failed
+        apply produces_bind _ _ _ _ (produces_fresh _ _)
+        intro doneLabel
+        let bits := bitsOf ty
+        let domainLo : Int := if sign == .signed then -(2^(bits-1) : Nat) else 0
+        let domainHi : Int := if sign == .signed then (2^(bits-1) : Nat)-1 else (2^bits : Nat)-1
+        let rangePrefix : Build Unit := do
+          if domainLo < lo then
+            constant 1 (BitVec.ofInt 64 lo)
+            S4Homes.compare 0 1
+            emit (.branchCond (BitVec.ofNat 4 (comparisonCondition .lt sign)) failed)
+          if hi < domainHi then
+            constant 1 (BitVec.ofInt 64 hi)
+            S4Homes.compare 0 1
+            emit (.branchCond (BitVec.ofNat 4 (comparisonCondition .gt sign)) failed)
+          constant 0 1
+          emit (.branch false doneLabel)
+        have hp : Produces rangePrefix (failed::doneLabel::allowed) pools := by
+          dsimp only [rangePrefix]
+          repeat' (first
+            | exact produces_pure _ _ _
+            | exact produces_instruction _ _ _
+            | exact produces_constant _ _ _ _
+            | (exact produces_emit _ _ _ (by simp [Scoped, CodeRef]) (by simp [PoolReferences, PoolRef]))
+            | (refine produces_bind _ _ _ _ ?_ (fun value => ?_))
+            | apply produces_if)
+        have markedFailed := produces_close_mark rangePrefix failed (doneLabel::allowed) pools hp
+        have zero := produces_bind _ _ _ _ markedFailed
+          (fun _ => produces_constant (doneLabel::allowed) pools 0 0)
+        have closed := produces_close_mark _ doneLabel allowed pools zero
+        simpa only [rangePrefix, bits, domainLo, domainHi, bind_assoc, builder_bind_if] using closed
+  | safe op sign lhs rhs lo hi | lane op values =>
+    all_goals rw [recipeExpression]
+    all_goals split <;> (intro input value output h; cases h)
+termination_by structural expr
+
+theorem expression_references (ctx : Context) (depth : Nat) (expr : Expr)
+    (pools : List FragmentV1Machine.PoolOffset)
+    (names : pools.map (·.name) = ctx.program.constants.map (·.name))
+    {fresh : Nat} {output : BuildState}
+    (h : (recipeExpression ctx depth expr).run {fresh} = .ok ((), output)) :
+    LocalBranches output.items.reverse ∧ PoolReferences output.items.reverse pools :=
+  produces_scoped_empty (expression_produces ctx depth expr [] pools names) h
+
+
+#print axioms expression_produces
+end Validator.Lower.FragmentV1.S4Homes.Recipe.Data

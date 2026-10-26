@@ -14,7 +14,7 @@ theorem emitImageRaw_lowered (options : LoweringOptions) (p : Program)
     (he : EntryShape p)
     (hl : p.functions.any (fun fn => fn.locals.any (fun decl => decl.ty == .lane128)) = false)
     (hprep : p.functions.all (fun fn => Certificate.loopPreparationsSupported fn.body) = true)
-    (hs : S4Homes.lowerProgram options p candidate = .ok symbolic) :
+    (hs : S4Homes.configuredProgram options p candidate = .ok symbolic) :
     S4Homes.emitImageRaw options p candidate = layoutSymbolic p candidate symbolic := by
   have hd : decide (EntryShape p) = true := decide_eq_true he
   unfold S4Homes.emitImageRaw
@@ -33,7 +33,7 @@ theorem compileWith_from_raw (options : LoweringOptions) (p : Program)
     (he : EntryShape p)
     (hl : p.functions.any (fun fn => fn.locals.any (fun decl => decl.ty == .lane128)) = false)
     (hprep : p.functions.all (fun fn => Certificate.loopPreparationsSupported fn.body) = true)
-    (hs : S4Homes.lowerProgram options p candidate = .ok symbolic)
+    (hs : S4Homes.configuredProgram options p candidate = .ok symbolic)
     (hr : layoutSymbolic p candidate symbolic = .ok image)
     (ha : image.allocation = candidate) (hp : Encode.PlacementCheck p image) :
     (S4Homes.compiler options).compile_with p candidate = .ok image := by

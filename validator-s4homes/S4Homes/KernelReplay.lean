@@ -101,4 +101,10 @@ def replayKernel : IO Unit := do
       `S4Homes.Literal, `S4Homes.MetadataLiteral] do
     replayModule name
 
+def replayRecipeKernel : IO Unit := do
+  for name in #[`S4Homes.Recipe.Headline, `S4Homes.Axioms,
+      `S4Homes.Recipe.DeployedImage, `S4Homes.Recipe.Literal,
+      `S4Homes.Recipe.MetadataLiteral] do
+    replayModule name
+
 end Validator.Lower.FragmentV1.S4Homes.Audit

@@ -11,13 +11,18 @@ through the ordinary kernel; candidate success is the staged theorem above.
 namespace Validator.Lower.FragmentV1.S4Homes.R1
 open Lean Meta Elab Term
 
-syntax (name := configuredCompilation) "configured_compiles% " ident : term
+/-- `configured_compiles% image` uses R1's staged `candidate_compiles`;
+`configured_compiles% image proof` takes another staged compilation equality,
+so later configurations reuse these two checked insertions instead of copying them. -/
+syntax (name := configuredCompilation) "configured_compiles% " ident (ppSpace ident)? : term
 
 @[term_elab configuredCompilation] def elabConfiguredCompilation : TermElab := fun stx _ => do
   let actual ← elabTerm stx[1] none
   let .const actualName [] := actual | throwError "expected a closed image definition"
   let .defnInfo info ← getConstInfo actualName | throwError "expected an image definition"
-  let compiledProof := Lean.mkConst ``candidate_compiles
+  let compiledProof ← match stx[2].getOptional? with
+    | none => pure (Lean.mkConst ``candidate_compiles)
+    | some proof => elabTerm proof none
   let compiledType ← inferType compiledProof
   let .app (.app (.app (.const ``Eq _) _) computation) _ := compiledType
     | throwError "expected the staged compilation equality"

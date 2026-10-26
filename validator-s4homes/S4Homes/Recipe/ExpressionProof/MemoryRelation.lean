@@ -1,0 +1,103 @@
+import S4Homes.Recipe.ExpressionProof.Configured
+import S4Homes.Recipe.ExpressionProof.StorageFrame
+
+import S4Homes.R3.ExpressionProof.MemoryRelation
+/-!
+[observed] Syntax/static port of `S4Homes/R3/ExpressionProof/MemoryRelation.lean`.
+The nozeroWide arithmetic and representation lemmas are reused unchanged.
+[inferred] Preserve the full runtime relation under changes confined to
+nonpermanent evaluation storage. Suspended controls, aliases and saved links
+are transported from byte-frame proofs rather than assumed after execution.
+-- @ref LLP 0002.003#34-producers — evaluation spills preserve every runtime relation field.
+-/
+namespace Validator.Lower.FragmentV1.S4Homes.Recipe.ExpressionProof
+open R3 R3.ExpressionProof
+open Showcase.FragmentV1 FragmentV1.Recipe
+open Encode (Item Label)
+set_option Elab.async false
+set_option backward.isDefEq.respectTransparency false
+
+theorem stateRel_memoryFrame (p : Program) (candidate : AllocationCandidate) (image : Image)
+    (h : Static p candidate image) (a : EntryInput) (ir : Config) (s t : FragmentV1Machine.State)
+    (hs : StateRel p image a ir s) (hm : MemoryFrame p image a s t)
+    (he : t.entry = s.entry) (hpc : t.machine.pc = s.machine.pc)
+    (hsp : t.machine.sp = s.machine.sp) (hv : t.machine.v = s.machine.v)
+    (hr : ∀ r : Fin 31, r ≠ 0 → r ≠ 1 → r ≠ 16 → r ≠ 17 → t.machine.x r = s.machine.x r) :
+    StateRel p image a ir t := by
+  have regs (layout : FunctionFrame) (hl : layout ∈ image.allocation.frames)
+      (home : Home) (hh : home ∈ layout.homes) (r : Fin 31) (he : home.register = some r) :
+      t.machine.x r = s.machine.x r := by
+    have bounds := ((h.allocation.2.2.1 layout hl).2.2.2.2.2.2.2.2.1 home hh r he).1
+    apply hr r
+    · intro eq; subst r; change (9 ≤ 0 ∧ 0 ≤ 15 ∨ 19 ≤ 0 ∧ 0 ≤ 28) at bounds; omega
+    · intro eq; subst r; change (9 ≤ 1 ∧ 1 ≤ 15 ∨ 19 ≤ 1 ∧ 1 ≤ 28) at bounds; omega
+    · intro eq; subst r; change (9 ≤ 16 ∧ 16 ≤ 15 ∨ 19 ≤ 16 ∧ 16 ≤ 28) at bounds; omega
+    · intro eq; subst r; change (9 ≤ 17 ∧ 17 ≤ 15 ∨ 19 ≤ 17 ∧ 17 ≤ 28) at bounds; omega
+  refine {
+    entryContract := by simpa only [he] using hs.entryContract
+    rawEntry := by simpa only [he] using hs.rawEntry
+    artifactEntry := by simpa only [he] using hs.artifactEntry
+    placed := ?_
+    extent := hs.extent
+    snapshot := by simpa only [he] using hs.snapshot
+    publicMemory := fun r hmem hrole addr haddr =>
+      (hm.publicMemory r hmem hrole addr haddr).trans (hs.publicMemory r hmem hrole addr haddr)
+    publicInitialized := fun r hmem hrole addr haddr =>
+      (hm.publicInitialized r hmem hrole addr haddr).trans (hs.publicInitialized r hmem hrole addr haddr)
+    current := ?_
+    callers := ?_
+    control := by simpa only [hpc] using hs.control
+    completeControl := by simpa only [ControlContext.Current,hpc] using hs.completeControl
+    suspendedControl := suspended_memoryFrame p image a s t hm _ _ hs.suspendedControl
+    frameShape := hs.frameShape
+    cellShape := hs.cellShape
+    suspendedRegisters := ?_
+    activeDistinct := hs.activeDistinct
+    savedLinks := savedLinks_memoryFrame p image a s t hm he _ _ hs.savedLinks
+    savedHost := ?_
+    reserved := by
+      simpa only [he,hv,hr 18 (by decide) (by decide) (by decide) (by decide),
+        hr 29 (by decide) (by decide) (by decide) (by decide)] using hs.reserved
+    constants := hs.constants
+    frameBase := (hr 6 (by decide) (by decide) (by decide) (by decide)).trans hs.frameBase
+    stack := by simpa only [he,hsp] using hs.stack }
+  · apply Word.placed_of_memory_frame _ _ _ _ hs.placed
+    intro j hj k hk
+    apply hm.publicMemory ⟨"$image",.constant,a.imageBase,a.imageBytes,4,false⟩
+      (by simp [entryRegions]) (by change BufferRole.constant ≠ .frames; decide)
+    have hn := hs.artifactEntry.noWrap
+    rw [hs.extent] at hn
+    change a.imageBase.toNat ≤ (a.imageBase+BitVec.ofNat 64 (4*j)+BitVec.ofNat 64 k).toNat ∧
+      (a.imageBase+BitVec.ofNat 64 (4*j)+BitVec.ofNat 64 k).toNat < a.imageBase.toNat+a.imageBytes
+    rw [BitVec.add_assoc,← BitVec.ofNat_add,Lower.add_toNat _ (4*j+k) (by omega),hs.extent]
+    omega
+  · obtain ⟨layout,hl,hfn,hbind,hdesc⟩ := hs.current
+    exact ⟨layout,hl,hfn,binding_memoryFrame p candidate image h a ir s t ir.frame layout true hl hm
+      (regs layout hl) hbind,descriptor_memoryFrame p image a s t ir.frame layout hl hm hdesc⟩
+  · intro caller hc
+    obtain ⟨layout,hl,hfn,hbind,hdesc⟩ := hs.callers caller hc
+    exact ⟨layout,hl,hfn,binding_memoryFrame p candidate image h a ir s t caller.frame layout false hl hm
+      (regs layout hl) hbind,descriptor_memoryFrame p image a s t caller.frame layout hl hm hdesc⟩
+  · intro caller hc layout hl hfn home hh hreg
+    have hslot := hm.slots layout hl home.offset (home_permanent layout home hh)
+    exact hslot.initialized s t _ (hs.suspendedRegisters caller hc layout hl hfn home hh hreg)
+  · intro j hj
+    obtain ⟨hi,hvalue⟩ := hs.savedHost j hj
+    have hslot := hm.host j hj
+    refine ⟨hslot.initialized s t _ hi,?_⟩
+    rw [he]
+    exact (hslot.read s t _).trans hvalue
+
+theorem dataRel_memoryFrame (p : Program) (candidate : AllocationCandidate) (image : Image)
+    (h : Static p candidate image) (a : EntryInput) (ir : Config) (s t : FragmentV1Machine.State)
+    (hs : DataRel p image a ir s) (hm : MemoryFrame p image a s t)
+    (he : t.entry = s.entry) (hsp : t.machine.sp = s.machine.sp) (hv : t.machine.v = s.machine.v)
+    (hr : ∀ r : Fin 31, r ≠ 0 → r ≠ 1 → r ≠ 16 → r ≠ 17 → t.machine.x r = s.machine.x r) :
+    DataRel p image a ir t := by
+  obtain ⟨pc,hs⟩ := hs
+  have hm' : MemoryFrame p image a (withPC s pc) (withPC t pc) := {
+    slots := hm.slots, host := hm.host, publicMemory := hm.publicMemory, publicInitialized := hm.publicInitialized }
+  exact ⟨pc,stateRel_memoryFrame p candidate image h a ir _ _ hs hm' he rfl hsp hv hr⟩
+
+#print axioms dataRel_memoryFrame
+end Validator.Lower.FragmentV1.S4Homes.Recipe.ExpressionProof

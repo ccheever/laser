@@ -1,4 +1,5 @@
 import S4Homes.Attempt
+import S4Homes.Recipe.Headline
 import S4Homes.Literal
 import S4Homes.MetadataLiteral
 import S4Homes.LiteralPins
@@ -13,6 +14,8 @@ permitted axioms are the standard three; the expected admission set is empty.
 -/
 #print axioms Validator.Lower.FragmentV1.S4Homes.lexer_encoded_refines
 #print axioms Validator.Lower.FragmentV1.S4Homes.lexerImage_words_literal
+#print axioms Validator.Lower.FragmentV1.S4Homes.Recipe.lexer_encoded_refines
+#print axioms Validator.Lower.FragmentV1.S4Homes.Recipe.lexerImage_words_literal
 
 namespace Validator.Lower.FragmentV1.S4Homes.Audit
 open Lean Elab Command
@@ -182,9 +185,10 @@ run_cmd withoutModifyingEnv statementPinRegressions
 run_cmd kernelSourceRegressions
 
 run_cmd do
-  let headlines := #[``S4Homes.lexer_encoded_refines, ``S4Homes.lexer_compiles]
+  let headlines := #[``S4Homes.lexer_encoded_refines, ``S4Homes.lexer_compiles,
+    ``S4Homes.Recipe.lexer_encoded_refines, ``S4Homes.Recipe.lexer_compiles]
   statementPins
-  let literals ← literalPins
+  let literals := (← literalPins) ++ (← recipeLiteralPins)
   for (name, expected) in literals do
     checkLiteralPin name expected
   logInfo m!"Literal identity audit: {literals.size} canonical lexerImage theorems"
@@ -209,7 +213,9 @@ run_cmd do
   logInfo m!"Exact admission audit: {actualOpen.size} declarations match expectedOpen"
   rejectOverrides closure
   let modules := #[`S4Homes.Attempt, `S4Homes.Axioms, `S4Homes.Literal,
-    `S4Homes.MetadataLiteral, `S4Homes.StatementPins, `S4Homes.LiteralPins]
+    `S4Homes.MetadataLiteral, `S4Homes.StatementPins, `S4Homes.LiteralPins,
+    `S4Homes.Recipe.Headline, `S4Homes.Recipe.DeployedImage,
+    `S4Homes.Recipe.Literal, `S4Homes.Recipe.MetadataLiteral]
   let env ← getEnv
   let mut checked : Nat := 0
   for (name, info) in env.checked.get.constants.toList do
