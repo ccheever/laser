@@ -110,6 +110,7 @@ not. This corpus proposes experiments, not a compiler implementation schedule.
 | 0003.045 | Foundational libraries: Cap’n Proto, simdjson, and zstd | [0003.045](0003.045-foundational-libraries.research.md) |
 | 0003.046 | Text and documents: HarfBuzz, ICU, and Typst | [0003.046](0003.046-text-document-infrastructure.research.md) |
 | 0003.047 | Verification infrastructure, target semantics, and specification fidelity | [0003.047](0003.047-verification-infrastructure.research.md) |
+| 0003.048 | Bend 2: laws, proofs, and an affine parallel runtime | [0003.048](0003.048-bend.research.md) |
 
 ## Method
 

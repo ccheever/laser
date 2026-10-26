@@ -655,6 +655,189 @@ test "an unreserved object cursor keeps indexed reads and bounds" {
     }
 }
 
+// A lowering may drop a copy the source semantics makes, never add one
+// (BendRT §2). Laser's copies are Pilot's snapshots and copying operations;
+// P50–P54 drop some, and every deep copy left in the IR is pinned here. A
+// count above its pin is a copy the lowering added, unless the program
+// itself changed; a count below it is an elision to record by lowering the pin.
+// @ref LLP 0007#q3-parser-native-performance--2026-10-23 — P50: preserve snapshots only where later operands can change them
+// @ref LLP 0003.048#3-affinity-buys-consistency-a-collector-free-runtime-and-free-parallel-safety — the rule this pins
+#[test]
+fn deep_copies_stay_at_their_pinned_counts() {
+    let ladder = |step: &str| {
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../ladder")
+            .join(step)
+            .join("laser");
+        let mut paths: Vec<_> = std::fs::read_dir(dir)
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| p.extension().is_some_and(|e| e == "lsr"))
+            .collect();
+        paths.sort();
+        paths
+            .iter()
+            .map(|p| std::fs::read_to_string(p).unwrap())
+            .collect::<Vec<_>>()
+    };
+    let records = vec![
+        std::fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/native/records.lsr"),
+        )
+        .unwrap(),
+    ];
+    // (fixture, sources, lowered from `main`, pinned deep copies)
+    let pins = [
+        ("key_encoder", example("key_encoder"), false, 2),
+        ("tests/native/records.lsr", records, false, 8),
+        ("ladder/02-lexer", ladder("02-lexer"), true, 17),
+        ("ladder/04-parser", ladder("04-parser"), true, 89),
+    ];
+    for (fixture, sources, main, pinned) in pins {
+        let (files, tables) = checked(&sources);
+        let selected;
+        let files = if main {
+            selected = lower::reachable::from_main(&files, &tables);
+            &selected
+        } else {
+            &files
+        };
+        let p = lower::lower_with_host(files, &tables, main).unwrap();
+        let mut per_item: Vec<(&str, usize)> = vec![];
+        let bodies = p
+            .functions
+            .iter()
+            .map(|f| (f.name.as_str(), &f.body))
+            .chain(p.tests.iter().map(|t| (t.name.as_str(), &t.body)));
+        for (name, body) in bodies {
+            let mut n = 0;
+            deep_copies_in_block(body, &mut n);
+            if n > 0 {
+                per_item.push((name, n));
+            }
+        }
+        let total: usize = per_item.iter().map(|(_, n)| n).sum();
+        assert!(
+            total <= pinned,
+            "{fixture}: {total} deep copies, pinned at {pinned}; the lowering added a copy unless the program changed: {per_item:?}"
+        );
+        assert!(
+            total == pinned,
+            "{fixture}: {total} deep copies, pinned at {pinned}; lower the pin to record the elision: {per_item:?}"
+        );
+    }
+}
+
+/// Counts `Use::Clone` reads. An explicit `.clone()` is `Builtin::Clone` over
+/// a borrow, so it is not counted: the source spelled it.
+fn deep_copies_in_block(b: &ir::Block, n: &mut usize) {
+    for stmt in &b.stmts {
+        match stmt {
+            ir::Stmt::Let(_, e) | ir::Stmt::Expr(e) | ir::Stmt::Assert(e) => deep_copies(e, n),
+            ir::Stmt::Assign(p, e, _) => {
+                deep_copies_in_place(p, n);
+                deep_copies(e, n);
+            }
+        }
+    }
+    if let Some(e) = &b.tail {
+        deep_copies(e, n);
+    }
+}
+
+fn deep_copies_in_place(p: &ir::Place, n: &mut usize) {
+    for proj in &p.proj {
+        if let ir::Proj::Index(i) = proj {
+            deep_copies(i, n);
+        }
+    }
+}
+
+// Exhaustive on purpose: a new expression form must say where its copies are.
+fn deep_copies(e: &ir::Expr, n: &mut usize) {
+    use ir::ExprKind as K;
+    match &e.kind {
+        K::Read(p, use_) => {
+            *n += usize::from(*use_ == ir::Use::Clone);
+            deep_copies_in_place(p, n);
+        }
+        K::Borrow(p) | K::BorrowMut(p) => deep_copies_in_place(p, n),
+        K::Call(_, xs) | K::Builtin(_, xs) | K::Variant(_, xs) | K::Tuple(xs) | K::List(xs) => {
+            xs.iter().for_each(|x| deep_copies(x, n))
+        }
+        K::Arith(_, _, a, b)
+        | K::FloatArith(_, a, b)
+        | K::Compare(_, a, b)
+        | K::And(a, b)
+        | K::Or(a, b) => {
+            deep_copies(a, n);
+            deep_copies(b, n);
+        }
+        K::BorrowTemp(a)
+        | K::ViewOf(a)
+        | K::FloatNeg(a)
+        | K::FloatCast(a)
+        | K::Not(a)
+        | K::Neg(_, a)
+        | K::Cast(_, a)
+        | K::Reserved(_, a)
+        | K::Trapped(_, _, a) => deep_copies(a, n),
+        K::If(c, a, b) => {
+            deep_copies(c, n);
+            deep_copies_in_block(a, n);
+            if let Some(b) = b {
+                deep_copies_in_block(b, n);
+            }
+        }
+        K::Match(s, arms) => {
+            deep_copies(s, n);
+            for arm in arms {
+                if let Some(g) = &arm.guard {
+                    deep_copies(g, n);
+                }
+                deep_copies(&arm.body, n);
+            }
+        }
+        K::Block(b) | K::Loop(_, b) => deep_copies_in_block(b, n),
+        K::While(_, c, b) => {
+            deep_copies(c, n);
+            deep_copies_in_block(b, n);
+        }
+        K::ForRange(_, _, a, b, _, body) => {
+            deep_copies(a, n);
+            deep_copies(b, n);
+            deep_copies_in_block(body, n);
+        }
+        K::ForEach(_, _, xs, _, body) => {
+            deep_copies(xs, n);
+            deep_copies_in_block(body, n);
+        }
+        K::Return(x) => {
+            if let Some(x) = x {
+                deep_copies(x, n);
+            }
+        }
+        K::Guard(_, handle, path, inner) => {
+            deep_copies_in_place(handle, n);
+            for proj in path {
+                if let ir::Proj::Index(i) = proj {
+                    deep_copies(i, n);
+                }
+            }
+            deep_copies(inner, n);
+        }
+        K::Int(_)
+        | K::Float(_)
+        | K::Bool(_)
+        | K::Str(_)
+        | K::Bytes(_)
+        | K::Unit
+        | K::Break(_)
+        | K::Continue(_)
+        | K::Trap(..) => {}
+    }
+}
+
 mod host {
     //! Host-only race regression: both shims swap `sub` immediately AFTER its
     //! no-follow open returns a descriptor, BEFORE the runtime opens `secret`.
