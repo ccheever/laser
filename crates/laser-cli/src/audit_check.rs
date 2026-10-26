@@ -211,6 +211,7 @@ pub(crate) fn fresh(root: &Path, image: &Image, refresh: bool) -> Result<(), Str
     let receipt_path = format!("{directory}/audit-receipt.json");
     let literal_path = format!("{directory}/literal-receipt.json");
     let before = read(root, &literal_path)?;
+    audit::check_toolchains(root, image, &json(root, &literal_path)?)?;
     // Do not use --fresh on the huge import closure; package receipt executables
     // replay their selected modules serially and state the imported-object limit.
     lean(root, image, &["--no-cache", "build", image.audit])?;

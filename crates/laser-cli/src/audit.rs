@@ -5,6 +5,7 @@ use laser_core::{
     sha256::{Sha256, sha256_hex},
 };
 use std::{
+    collections::BTreeSet,
     fmt::Write,
     fs,
     path::{Path, PathBuf},
@@ -27,6 +28,7 @@ const ISA_FILES: &[&str] = &[
     "Arm64/Neon.lean",
     "Arm64/Exec.lean",
 ];
+const LINUX_VM_RECORD: &str = "showcase/lexer/bench/recorded/2026-10-26-studio-a-linux-vm-s5.md";
 
 pub(crate) struct Image {
     pub name: &'static str,
@@ -166,7 +168,57 @@ pub(crate) fn read(root: &Path, path: &str) -> Result<Vec<u8>, String> {
 pub(crate) fn json(root: &Path, path: &str) -> Result<Json, String> {
     let bytes = read(root, path)?;
     let text = std::str::from_utf8(&bytes).map_err(|e| format!("{path}: {e}"))?;
-    Json::parse(text).map_err(|e| format!("{path}: {e:?}"))
+    let value = Json::parse(text).map_err(|e| format!("{path}: {e:?}"))?;
+    unique_keys(&value).map_err(|e| format!("{path}: {e}"))?;
+    Ok(value)
+}
+
+// Check every object, including objects in arrays and fields we do not consume.
+// Different JSON readers must not be able to disagree on receipt field values.
+fn unique_keys(value: &Json) -> Result<(), String> {
+    match value {
+        Json::Object(entries) => {
+            let mut keys = BTreeSet::new();
+            for (key, value) in entries {
+                require(keys.insert(key), &format!("duplicate JSON field {key:?}"))?;
+                unique_keys(value)?;
+            }
+        }
+        Json::Array(values) => {
+            for value in values {
+                unique_keys(value)?;
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
+pub(crate) fn check_toolchains(
+    root: &Path,
+    image: &Image,
+    source_receipt: &Json,
+) -> Result<Vec<u8>, String> {
+    unique_keys(source_receipt)?;
+    let selected = format!("{}/lean-toolchain", image.package);
+    let bytes = read(root, &selected)?;
+    let hashes = source_receipt
+        .get("sha256")
+        .and_then(Json::as_object)
+        .ok_or("literal receipt lacks hashes")?;
+    require(
+        hashes.iter().any(|(path, _)| path == &selected),
+        "literal receipt lacks selected package toolchain",
+    )?;
+    for (path, _) in hashes {
+        if Path::new(path).file_name().and_then(|s| s.to_str()) == Some("lean-toolchain") {
+            require(
+                read(root, path)? == bytes,
+                &format!("{path} differs from selected package toolchain {selected}"),
+            )?;
+        }
+    }
+    Ok(bytes)
 }
 pub(crate) fn string<'a>(value: &'a Json, key: &str) -> Result<&'a str, String> {
     value
@@ -220,6 +272,10 @@ fn file_line(root: &Path, path: &str, text: &mut String) -> Result<(), String> {
     writeln!(text, "  {path} sha256={}", sha256_hex(&read(root, path)?)).unwrap();
     Ok(())
 }
+fn utf8_path(path: &Path) -> Result<&str, String> {
+    path.to_str()
+        .ok_or_else(|| "directory hash requires UTF-8 paths".into())
+}
 fn files(root: &Path, directory: &str, extension: &str) -> Result<Vec<String>, String> {
     fn walk(
         root: &Path,
@@ -227,23 +283,31 @@ fn files(root: &Path, directory: &str, extension: &str) -> Result<Vec<String>, S
         extension: &str,
         result: &mut Vec<String>,
     ) -> Result<(), String> {
+        require(
+            !fs::symlink_metadata(directory)
+                .map_err(|e| format!("{}: {e}", directory.display()))?
+                .file_type()
+                .is_symlink(),
+            &format!("directory hash rejects symlink {}", directory.display()),
+        )?;
         for entry in fs::read_dir(directory).map_err(|e| format!("{}: {e}", directory.display()))? {
             let entry = entry.map_err(|e| e.to_string())?;
-            if entry.file_name().to_string_lossy().starts_with('.')
-                || matches!(entry.file_name().to_str(), Some("target" | "raw"))
-            {
-                continue;
-            }
             let path = entry.path();
             let ty = entry.file_type().map_err(|e| e.to_string())?;
+            require(
+                !ty.is_symlink(),
+                &format!("directory hash rejects symlink {}", path.display()),
+            )?;
+            let name = entry.file_name();
+            let name = utf8_path(Path::new(&name))?;
+            if name.starts_with('.') || matches!(name, "target" | "raw") {
+                continue;
+            }
             if ty.is_dir() {
                 walk(root, &path, extension, result)?;
             } else if ty.is_file() && path.extension().is_some_and(|e| e == extension) {
                 result.push(
-                    path.strip_prefix(root)
-                        .map_err(|e| e.to_string())?
-                        .to_string_lossy()
-                        .into_owned(),
+                    utf8_path(path.strip_prefix(root).map_err(|e| e.to_string())?)?.to_owned(),
                 );
             }
         }
@@ -254,6 +318,14 @@ fn files(root: &Path, directory: &str, extension: &str) -> Result<Vec<String>, S
     result.sort();
     Ok(result)
 }
+
+fn hash_tree_entry(hash: &mut Sha256, path: &str, bytes: &[u8]) {
+    hash.update(&(path.len() as u64).to_be_bytes());
+    hash.update(path.as_bytes());
+    hash.update(&(bytes.len() as u64).to_be_bytes());
+    hash.update(bytes);
+}
+
 fn tree_line(
     root: &Path,
     directory: &str,
@@ -264,17 +336,13 @@ fn tree_line(
     let mut hash = Sha256::new();
     for path in &paths {
         let bytes = read(root, path)?;
-        hash.update(
-            format!(
-                "{}:{}\n",
-                path.strip_prefix(directory)
-                    .unwrap()
-                    .trim_start_matches('/'),
-                bytes.len()
-            )
-            .as_bytes(),
+        hash_tree_entry(
+            &mut hash,
+            path.strip_prefix(directory)
+                .unwrap()
+                .trim_start_matches('/'),
+            &bytes,
         );
-        hash.update(&bytes);
     }
     writeln!(
         text,
@@ -300,6 +368,7 @@ pub(crate) fn validate_receipt(
     receipt: &Json,
     literal: &[u8],
 ) -> Result<(), String> {
+    unique_keys(receipt)?;
     require(
         receipt.get("evidenceSha256") == Some(&evidence_hashes(root)?),
         "audit evidence changed; review it and run --refresh",
@@ -421,7 +490,6 @@ fn check_isa_revision(root: &Path, record: &str, revision: &str) -> Result<(), S
 }
 
 fn report(root: &Path, image: &Image, fresh: bool) -> Result<String, String> {
-    let checked = literal_check(root, image)?;
     let directory = image.directory();
     let literal_path = format!("{directory}/literal-receipt.json");
     let audit_path = format!("{directory}/audit-receipt.json");
@@ -429,6 +497,8 @@ fn report(root: &Path, image: &Image, fresh: bool) -> Result<String, String> {
     let receipt = json(root, &audit_path)?;
     validate_receipt(root, image, &receipt, &literal)?;
     let source_receipt = json(root, &literal_path)?;
+    let toolchain = check_toolchains(root, image, &source_receipt)?;
+    let checked = literal_check(root, image)?;
     let conformance = String::from_utf8(read(root, "validator/conformance/RECORD.md")?)
         .map_err(|e| e.to_string())?;
     let revision = conformance
@@ -509,10 +579,12 @@ fn report(root: &Path, image: &Image, fresh: bool) -> Result<String, String> {
     writeln!(
         text,
         "1. Lean kernel: {} (external toolchain; kernel source is not vendored).",
-        String::from_utf8_lossy(&read(root, "validator/lean-toolchain")?).trim()
+        String::from_utf8_lossy(&toolchain).trim()
     )
     .unwrap();
-    file_line(root, "validator/lean-toolchain", &mut text)?;
+    let toolchain_path = format!("{}/lean-toolchain", image.package);
+    file_line(root, &toolchain_path, &mut text)?;
+    writeln!(text, "  [now] Every lean-toolchain in the receipt source set is byte-identical to {toolchain_path}.").unwrap();
     writeln!(text, "2. Arm64 instruction semantics: current content revision is pinned by these file hashes; the conformance record is finite hardware evidence.").unwrap();
     writeln!(
         text,
@@ -584,8 +656,8 @@ fn report(root: &Path, image: &Image, fresh: bool) -> Result<String, String> {
         string(&manifest, "resultRegisters")?
     )
     .unwrap();
-    writeln!(text, "  Valid UTF-8; n <= 16777214; 64 LF padding bytes; tokenCapacity >= 2*n+1 and < 2^53; contractual alignment/disjointness/no-wrap; private frame {} bytes, alignment {}.", manifest.get("frameBytes").ok_or("no frameBytes")?.to_string_compact(), manifest.get("frameAlign").ok_or("no frameAlign")?.to_string_compact()).unwrap();
-    writeln!(text, "  LE layouts: Token 16 bytes/alignment 4 (start@0, end@4, line@8, col_kind@12: u32); 20 Refusals, each 12 bytes/alignment 4 (id@0, line@4, col@8: u32); two 5793-element Level arrays, stride 16/alignment 8 (indent@0: u64, attributes@8: bool).").unwrap();
+    writeln!(text, "  [recorded] Entry-contract summary: valid UTF-8; n <= 16777214; 64 LF padding bytes; tokenCapacity >= 2*n+1 and < 2^53; contractual alignment/disjointness/no-wrap; private frame {} bytes, alignment {}.", manifest.get("frameBytes").ok_or("no frameBytes")?.to_string_compact(), manifest.get("frameAlign").ok_or("no frameAlign")?.to_string_compact()).unwrap();
+    writeln!(text, "  [recorded] Layout summary: Token 16 bytes/alignment 4 (start@0, end@4, line@8, col_kind@12: u32); 20 Refusals, each 12 bytes/alignment 4 (id@0, line@4, col@8: u32); two 5793-element Level arrays, stride 16/alignment 8 (indent@0: u64, attributes@8: bool).").unwrap();
     writeln!(
         text,
         "6. Laser front end is trusted until S6 (source -> IR is not proved):"
@@ -607,8 +679,13 @@ fn report(root: &Path, image: &Image, fresh: bool) -> Result<String, String> {
     ] {
         file_line(root, path, &mut text)?;
     }
-    writeln!(text, "7. Loader: macOS dyld maps the Mach-O image (external OS component, not vendored or authenticated by this audit).").unwrap();
-    writeln!(text, "  Linux kernel ELF loader is trusted when the ELF deployment port is used; this checkout's audit makes no Linux deployment or hardware-conformance claim.").unwrap();
+    writeln!(
+        text,
+        "7. Loader: macOS deployment trusts dyld to map the Mach-O image."
+    )
+    .unwrap();
+    writeln!(text, "  Linux deployment trusts the Linux kernel's ELF loader and static musl startup (rcrt1 / __dls2) to map the ELF image; see showcase/lexer/arm-d/README.md, Linux Arm64.").unwrap();
+    writeln!(text, "  Each loader/startup is trusted only for its deployment; external components are not vendored or authenticated by this audit.").unwrap();
     writeln!(text, "[now] Image and mandatory literal equality:").unwrap();
     file_line(root, &format!("{directory}/lexer-image.words"), &mut text)?;
     let count = array(&manifest, "words")?.len();
@@ -637,9 +714,21 @@ fn report(root: &Path, image: &Image, fresh: bool) -> Result<String, String> {
     writeln!(text, "[evidence] Deployment: complete file extent and complete loaded extent (including pool/padding) must equal the literal at the exact address called; hashes alone do not establish equality.").unwrap();
     file_line(root, "showcase/lexer/arm-d/src/adapter.rs", &mut text)?;
     file_line(root, "showcase/lexer/arm-d/src/extractor.rs", &mut text)?;
+    file_line(root, "showcase/lexer/arm-d/src/elf_extractor.rs", &mut text)?;
     file_line(root, "validator-s4v2r/S4L-GATE-REPORT.md", &mut text)?;
-    writeln!(text, "  That report records all five file/loaded checks. They are recorded deployment evidence, not a proof of the OS, harness or benchmark; deployment checks were not rerun by this command.").unwrap();
-    writeln!(text, "[now] Directory hashes: sorted relative UTF-8 filename:size\\n followed by exact file bytes, recursively, excluding dot paths, target/ and raw/.").unwrap();
+    writeln!(
+        text,
+        "  That report records all five macOS file/loaded checks."
+    )
+    .unwrap();
+    writeln!(text, "  [recorded] Linux VM on Studio A (orchestrator report): all five images passed ELF file/loaded equality, 32 goldens and span equality on 310 dev + 310 held-out inputs; record: {LINUX_VM_RECORD}.").unwrap();
+    if root.join(LINUX_VM_RECORD).is_file() {
+        file_line(root, LINUX_VM_RECORD, &mut text)?;
+    } else {
+        writeln!(text, "  Linux VM record is pending integration in this checkout; the result above is supplied by the orchestrator.").unwrap();
+    }
+    writeln!(text, "  These are recorded deployment evidence, not a proof of the OS, harness or benchmark; deployment checks were not rerun by this command. Linux hardware conformance of the ISA semantics is not recorded.").unwrap();
+    writeln!(text, "[now] Directory hashes: sorted relative UTF-8 paths; each entry is u64 big-endian path byte length, path bytes, u64 big-endian content byte length, exact file bytes; recursive, excluding dot paths, target/ and raw/; encountered symlinks and non-UTF-8 paths fail.").unwrap();
     Ok(text.trim_end().into())
 }
 

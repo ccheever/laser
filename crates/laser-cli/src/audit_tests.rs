@@ -32,11 +32,225 @@ fn s4v2_and_s3_audits_run_against_current_tree() {
             format!("{count} words; {} bytes; LE image sha256={digest}", count * 4),
             "zero admissions;".into(), "reachable declarations;".into(), "owned declarations;".into(),
             "Lean not rerun; use --check".into(), "Laser front end is trusted until S6".into(),
-            "Loader: macOS dyld".into(), "Linux kernel ELF loader".into(),
+            "Loader: macOS deployment trusts dyld".into(),
+            "Linux kernel's ELF loader and static musl startup (rcrt1 / __dls2)".into(),
+            "Each loader/startup is trusted only for its deployment".into(),
+            format!("{}/lean-toolchain sha256=", Image::select(image).unwrap().package),
+            "Every lean-toolchain in the receipt source set is byte-identical".into(),
+            "[recorded] Entry-contract summary:".into(),
+            "[recorded] Layout summary:".into(),
+            "showcase/lexer/arm-d/src/elf_extractor.rs sha256=".into(),
+            LINUX_VM_RECORD.into(),
+            "Linux hardware conformance of the ISA semantics is not recorded".into(),
+            "u64 big-endian path byte length".into(),
+            "encountered symlinks and non-UTF-8 paths fail".into(),
             "Not trusted: compiler, allocator, encoder, writer, C compiler, LLVM, rustc, assembler, linker.".into(),
             "recorded deployment evidence, not a proof".into(),
         ] { assert!(text.contains(&expected), "missing {expected}\n{text}"); }
     }
+}
+
+struct TestDirectory(PathBuf);
+impl TestDirectory {
+    fn new() -> Self {
+        let nonce = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let path =
+            std::env::temp_dir().join(format!("laser-audit-test-{}-{nonce}", std::process::id()));
+        fs::create_dir(&path).unwrap();
+        Self(path)
+    }
+    fn write(&self, path: &str, bytes: impl AsRef<[u8]>) {
+        let path = self.0.join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, bytes).unwrap();
+    }
+}
+impl Drop for TestDirectory {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+#[test]
+fn duplicate_keys_cannot_hide_admissions_or_axioms_in_a_valid_receipt() {
+    let root = repository_root().unwrap();
+    let image = Image::select("s4v2").unwrap();
+    let receipt = json(&root, &format!("{}/audit-receipt.json", image.directory())).unwrap();
+    let literal = read(
+        &root,
+        &format!("{}/literal-receipt.json", image.directory()),
+    )
+    .unwrap();
+    validate_receipt(&root, &image, &receipt, &literal).unwrap();
+
+    let mut changed = receipt.clone();
+    let Json::Object(entries) = &mut changed else {
+        panic!("expected receipt object")
+    };
+    entries.push(("admissions".into(), Json::from(1i64)));
+    let error = validate_receipt(&root, &image, &changed, &literal).unwrap_err();
+    assert!(
+        error.contains("duplicate JSON field \"admissions\""),
+        "{error}"
+    );
+
+    let mut reports = array(&receipt, "axiomReports").unwrap().to_vec();
+    let Json::Object(entries) = &mut reports[0] else {
+        panic!("expected axiom report object")
+    };
+    entries.push(("axioms".into(), Json::Array(vec![Json::from("sorryAx")])));
+    changed = receipt;
+    changed.set("axiomReports", Json::Array(reports));
+    let error = validate_receipt(&root, &image, &changed, &literal).unwrap_err();
+    assert!(error.contains("duplicate JSON field \"axioms\""), "{error}");
+}
+
+#[test]
+fn audit_and_literal_json_readers_reject_duplicates_in_every_object() {
+    let directory = TestDirectory::new();
+    for path in ["audit-receipt.json", "literal-receipt.json"] {
+        for text in [
+            r#"{"admissions":0,"admissions":1}"#,
+            r#"{"admissions":0,"\u0061dmissions":1}"#,
+            r#"{"sha256":{"path":"first","path":"last"}}"#,
+            r#"{"axiomReports":[{"name":"T","axioms":[],"axioms":["sorryAx"]}]}"#,
+            r#"{"unconsumed":[{"deep":{"key":1,"key":2}}]}"#,
+        ] {
+            directory.write(path, text);
+            let error = json(&directory.0, path).unwrap_err();
+            assert!(
+                error.contains("duplicate JSON field"),
+                "{path}: {text}: {error}"
+            );
+        }
+        directory.write(path, r#"{"left":{"key":1},"right":{"key":2}}"#);
+        json(&directory.0, path).unwrap();
+    }
+}
+
+#[test]
+fn length_prefixed_tree_entries_distinguish_filename_content_collisions() {
+    let digest = |path, bytes: &[u8]| {
+        let mut hash = Sha256::new();
+        hash_tree_entry(&mut hash, path, bytes);
+        hash.finish_hex()
+    };
+    assert_ne!(digest("a", b"b:1\nX"), digest("a:6\nb", b"X"));
+    // Five content bytes make the old filename:size\n encoding collide exactly.
+    assert_eq!(format!("a:{}\nb:1\nX", b"b:1\nX".len()), "a:5\nb:1\nX");
+    assert_ne!(digest("a", b"b:1\nX"), digest("a:5\nb", b"X"));
+
+    // Exercise the actual walker/printer too, using matching .rs extensions.
+    let directory = TestDirectory::new();
+    directory.write("left/a.rs", b"b.rs:1\nX");
+    directory.write("right/a.rs:8\nb.rs", b"X");
+    let mut left = String::new();
+    let mut right = String::new();
+    tree_line(&directory.0, "left", "rs", &mut left).unwrap();
+    tree_line(&directory.0, "right", "rs", &mut right).unwrap();
+    assert_ne!(
+        left.split_once("root-sha256=").unwrap().1,
+        right.split_once("root-sha256=").unwrap().1
+    );
+}
+
+#[cfg(unix)]
+#[test]
+fn directory_hash_rejects_file_directory_and_root_symlinks() {
+    use std::os::unix::fs::symlink;
+    let directory = TestDirectory::new();
+    directory.write("outside/file.rs", b"source");
+    fs::create_dir(directory.0.join("src")).unwrap();
+    for (name, target) in [
+        ("link.rs", "../outside/file.rs"),
+        ("linked-dir", "../outside"),
+        ("dangling.rs", "../absent"),
+        (".hidden", "../outside"),
+        ("raw", "../outside"),
+        ("target", "../outside"),
+    ] {
+        let link = directory.0.join("src").join(name);
+        symlink(target, &link).unwrap();
+        let error = tree_line(&directory.0, "src", "rs", &mut String::new()).unwrap_err();
+        assert!(error.contains("rejects symlink"), "{name}: {error}");
+        fs::remove_file(link).unwrap();
+    }
+    symlink("src", directory.0.join("root-link")).unwrap();
+    let error = tree_line(&directory.0, "root-link", "rs", &mut String::new()).unwrap_err();
+    assert!(error.contains("rejects symlink"), "{error}");
+}
+
+#[cfg(unix)]
+#[test]
+fn directory_hash_path_encoding_rejects_non_utf8() {
+    use std::{ffi::OsString, os::unix::ffi::OsStringExt};
+    let path = PathBuf::from(OsString::from_vec(b"bad-\xff.rs".to_vec()));
+    let error = utf8_path(&path).unwrap_err();
+    assert!(error.contains("requires UTF-8 paths"), "{error}");
+}
+
+#[test]
+fn toolchains_must_match_the_selected_package_byte_for_byte() {
+    let directory = TestDirectory::new();
+    let image = Image::select("s4v2").unwrap();
+    let selected = "validator-s4v2r/lean-toolchain";
+    let dependency = "validator/lean-toolchain";
+    let pin = b"leanprover/lean4:v4.34.1\n";
+    directory.write(selected, pin);
+    directory.write(dependency, pin);
+    let mut hashes = Json::object();
+    hashes.set(selected, sha256_hex(pin));
+    hashes.set(dependency, sha256_hex(pin));
+    let mut receipt = Json::object();
+    receipt.set("sha256", hashes.clone());
+    assert_eq!(
+        check_toolchains(&directory.0, &image, &receipt).unwrap(),
+        pin
+    );
+
+    // Both hashes match current bytes; the cross-package disagreement must fail.
+    let changed_pin = b"leanprover/lean4:v4.34.1";
+    directory.write(dependency, changed_pin);
+    hashes.set(dependency, sha256_hex(changed_pin));
+    receipt.set("sha256", hashes.clone());
+    let error = check_toolchains(&directory.0, &image, &receipt).unwrap_err();
+    assert!(
+        error.contains(&format!(
+            "{dependency} differs from selected package toolchain {selected}"
+        )),
+        "{error}"
+    );
+    directory.write(
+        &format!("{}/literal-receipt.json", image.directory()),
+        receipt.to_string_compact(),
+    );
+    // Both modes must reject this before attempting any Lake/Lean command.
+    for refresh in [false, true] {
+        let error = crate::audit_check::fresh(&directory.0, &image, refresh).unwrap_err();
+        assert!(
+            error.contains("differs from selected package toolchain"),
+            "{error}"
+        );
+    }
+    directory.write(selected, changed_pin);
+    hashes.set(selected, sha256_hex(changed_pin));
+    receipt.set("sha256", hashes);
+    assert_eq!(
+        check_toolchains(&directory.0, &image, &receipt).unwrap(),
+        changed_pin
+    );
+
+    let mut hashes = Json::object();
+    hashes.set(dependency, sha256_hex(changed_pin));
+    receipt.set("sha256", hashes);
+    let error = check_toolchains(&directory.0, &image, &receipt).unwrap_err();
+    assert!(
+        error.contains("lacks selected package toolchain"),
+        "{error}"
+    );
 }
 
 #[test]
