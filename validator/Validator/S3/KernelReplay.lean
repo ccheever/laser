@@ -32,14 +32,20 @@ started = time.monotonic()
 child = subprocess.Popen([sys.argv[1], 'LaserReplay'],
                          stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 peak = 0
+misses = 0
 failure = None
 while child.poll() is None:
     info = ctypes.create_string_buffer(96)
     size = libproc.proc_pidinfo(child.pid, 4, 0, info, 96)
     if size:
+        misses = 0
         peak = max(peak, int.from_bytes(info.raw[8:16], sys.byteorder))
     elif child.poll() is None:
-        failure = 'cannot measure kernel replay memory'
+        # libproc loses a child while it tears down its heap, before poll sees
+        # the exit; fail only after about 2 s of consecutive lost samples.
+        misses += 1
+        if misses >= 20:
+            failure = 'cannot measure kernel replay memory'
     if peak > 38_000_000_000:
         failure = 'kernel replay exceeded 38 GB guard (40 GB lane limit)'
     if time.monotonic() - started > 900:
