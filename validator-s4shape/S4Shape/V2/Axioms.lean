@@ -1,4 +1,4 @@
-import S4Shape.V2.Attempt
+import S4Shape.V2.Headline
 import S4Shape.V2.QuoteChecks
 import S4Shape.V2.Scan.Axioms
 import S4Shape.V2.ScanMemory.Axioms
@@ -15,7 +15,7 @@ import Lean
 
 /-!
 [observed] The canonical literal program has closed compilation/certificate
-proofs. The headline assembly has five explicit semantic row families. This
+proofs. The headline closes all five semantic row families. This
 extends the existing package audit with static and merged row results.
 -- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — audit canonical theorem types and actual dependency cones.
 -/
@@ -42,7 +42,9 @@ run_cmd do
       | throwError "{name}: expected a literal function definition"
     unless info.value.isAppOf ``Validator.Showcase.FragmentV1.Function.mk do
       throwError "{name}: expected a quoted Function constructor"
-  let closed := #[``S4Shape.V2.caller_normal_forms,``S4Shape.V2.compilation_program_eq,
+  let closed := #[``S4Shape.V2.lexer_shape_refines,``S4Shape.V2.semantic_rows,
+    ``S4Shape.V2.RootJoint.root_progress,``S4Shape.V2.RootJoint.root_memory,
+    ``S4Shape.V2.RootJoint.direct_rows,``S4Shape.V2.caller_normal_forms,``S4Shape.V2.compilation_program_eq,
     ``S4Shape.V2.compilation_allocation_eq,``S4Shape.V2.shape_validated,
     ``S4Shape.V2.shape_allocation_checked,``S4Shape.V2.shape_lowered_exact,
     ``S4Shape.V2.shape_resolved_exact,``S4Shape.V2.shape_compilation_rows,
@@ -90,8 +92,9 @@ run_cmd do
     let axioms ← collectAxioms name
     unless axioms.all standard.contains do
       throwError "{name}: nonstandard axioms/admissions {axioms.toList}"
-  logInfo m!"V2 canonical audit: {closed.size} result cones and 27 encoding blocks; zero admissions; 5 explicit semantic row families; all static rows closed."
+  logInfo m!"V2 canonical audit: {closed.size} result cones and 27 encoding blocks; zero admissions; unconditional headline; all semantic and static rows closed."
 
+#print axioms S4Shape.V2.lexer_shape_refines
 #print axioms S4Shape.V2.lexer_shape_refines_of_rows
 #print axioms S4Shape.V2.emit_refines
 #print axioms S4Shape.V2.ident_refines

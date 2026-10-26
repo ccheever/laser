@@ -34,14 +34,9 @@ theorem trim_normal (calls : TrimCalls) (ordered : s.base ≤ physical) (bound :
   intro c d ⟨ready,pair,inputs⟩
   let cf := {c with todo := .stmt RootPhysical.trimCall :: c.todo}
   let dv := {d with todo := .stmt trimCall :: d.todo}
-  obtain ⟨setup,inputF,inputV,resume⟩ := calls a s count physical next previous cf dv ordered bound
-    (RootPhysical.ready_stable _ _ ready) (pair_todo pair _ _) inputs c.todo d.todo rfl rfl
-  obtain ⟨t,u,⟨pathF⟩,⟨pathV⟩,⟨finish,lower,upper,afterF,afterPair,afterV,effectF,effectV⟩,tailF,tailV⟩ :=
-    read_call trimmed_refines setup inputF inputV resume
-  have restF : setup.frozen.rest = c.todo := (List.cons.inj setup.frozen.todo.symm).2
-  have restV : setup.variant.rest = d.todo := (List.cons.inj setup.variant.todo.symm).2
-  have tailF' := tailF.trans restF
-  have tailV' := tailV.trans restV
+  obtain ⟨t,u,⟨pathF⟩,⟨pathV⟩,⟨finish,lower,upper,afterF,afterPair,afterV,effectF,effectV⟩,tailF',tailV'⟩ :=
+    calls a s count physical next previous cf dv ordered bound
+      (RootPhysical.ready_stable _ _ ready) (pair_todo pair _ _) inputs rfl rfl
   have checkedF : Checked lexerS3 a RootPhysical.trimCall c .normal [] t :=
     ⟨pathF.count,.normal pathF.steps tailF' effectF.2.1,pathF.safe,pathF.immutable⟩
   have checkedV : Checked shapeProgram a trimCall d .normal [] u :=

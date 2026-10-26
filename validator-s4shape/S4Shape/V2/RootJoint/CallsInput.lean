@@ -38,7 +38,7 @@ theorem contract : InputContract lexerS3 input memory := by
 
 end S4Shape.V2.RootJoint.CallsInput
 
-namespace S4Shape.V2.RootJoint
+namespace S4Shape.V2.RootJoint.Legacy
 
 theorem no_trimCalls : ¬ Physical.TrimCalls := no_trimCalls_of_input CallsInput.contract
 
@@ -47,4 +47,4 @@ theorem no_subrows : ¬ Subrows := no_subrows_of_input CallsInput.contract
 #print axioms CallsInput.contract
 #print axioms no_trimCalls
 #print axioms no_subrows
-end S4Shape.V2.RootJoint
+end S4Shape.V2.RootJoint.Legacy
