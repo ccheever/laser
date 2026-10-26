@@ -4,7 +4,7 @@ import S4Shape.V2.Scan.Rows
 /-!
 [inferred] Proved scan-progress assembly: two real entry prefixes, paired
 checked loop admissions, decreasing frozen cursors, and scope-local returns.
-Unclosed token-route simulations and the finite syntax frontier are parameters.
+Token-route simulations remain parameters; the literal syntax certificates are closed.
 -- @ref LLP 0002.003#115-for-ccheever — a bounded proof attempt reports exact smaller residuals without admissions.
 -/
 namespace S4Shape.V2.ScanProgress
@@ -63,16 +63,16 @@ end S4Shape.V2.ScanProgress
 namespace S4Shape.V2
 open Validator Showcase.FragmentV1 Showcase.FragmentV1.Lexer
 
-/-- Exact replacement for the open SemanticRows.scanProgress field once the
-finite syntax certificates and five body-transport subrows have been supplied. -/
-theorem scan_progress_of_rows (code : ScanProgress.CodeRows) (rows : ScanProgress.BodyRows)
+/-- Exact replacement for SemanticRows.scanProgress from the five remaining
+body-transport subrows, using the closed literal syntax certificates. -/
+theorem scan_progress_of_rows (rows : ScanProgress.BodyRows)
     (emit : EmitRefines) (ident : IdentRefines) :
     Completes LaserFragment.fn_934 shapeScan ScanPre := by
   intro af av c d pre entries same contract pools
   obtain ⟨s,start,finish,available,_,ready,inputs⟩ := pre
   let o : ScanProgress.Origin := ⟨af,av,c,d,s,start,finish,available,ready,inputs,entries,same,contract,pools⟩
-  obtain ⟨h,initialF,initialV⟩ := ScanProgress.initialization_pair code o
-  obtain ⟨f,v,pathF,pathV,returnedF,returnedV⟩ := ScanProgress.loop_pair code rows emit ident o h
+  obtain ⟨h,initialF,initialV⟩ := ScanProgress.initialization_pair ScanProgress.code_rows o
+  obtain ⟨f,v,pathF,pathV,returnedF,returnedV⟩ := ScanProgress.loop_pair ScanProgress.code_rows rows emit ident o h
   exact ScanProgress.paired_runs_of_paths (initialF.trans pathF) (initialV.trans pathV) returnedF returnedV
 
 #print axioms scan_progress_of_rows

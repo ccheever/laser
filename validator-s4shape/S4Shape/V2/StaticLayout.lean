@@ -34,30 +34,7 @@ theorem shape_layout_resolved : layoutResolved shapeProgram shapeAllocation shap
   simp only [entry_eq]
   rfl
 
-private theorem scan_no_lanes (fn : Function)
-    (h : fn.locals.any (fun d => d.ty == .lane128) = false) :
-    (Rewrite.scanLocals fn).locals.any (fun d => d.ty == .lane128) = false := by
-  simp only [List.any_eq_false] at h ⊢
-  intro d member
-  exact h d (scan_locals_sublist fn |>.subset member)
-
 theorem shape_no_lanes : shapeProgram.functions.any (fun fn => fn.locals.any (fun d => d.ty == .lane128)) = false := by
-  have emit : shapeEmit.locals.any (fun d => d.ty == .lane128) = false := by
-    rw [shapeEmit,EmitProof.flat_locals]
-    decide +kernel
-  have ident : shapeIdent.locals.any (fun d => d.ty == .lane128) = false := by
-    rw [IdentProof.ident_locals]
-    decide +kernel
-  have scan : shapeScan.locals.any (fun d => d.ty == .lane128) = false := by
-    apply scan_no_lanes
-    apply scan_no_lanes
-    decide +kernel
-  have root : shapeRoot.locals.any (fun d => d.ty == .lane128) = false := by
-    apply scan_no_lanes
-    apply scan_no_lanes
-    decide +kernel
-  rw [functions_exact]
-  simp only [List.any_cons,List.any_nil,emit,ident,scan,root,Bool.false_or,Bool.or_false]
   decide +kernel
 
 #print axioms shape_layout_resolved

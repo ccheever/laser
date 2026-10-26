@@ -1,6 +1,6 @@
 import S4Shape.V2.Program
 
--- @ref LLP 0002.003#118-s4-the-route — certify the scan's memory surface through cleanup, without normalizing the optimized function.
+-- @ref LLP 0002.003#118-s4-the-route — certify the literal scan's memory surface; retain generic cleanup lemmas for reuse.
 namespace S4Shape.V2.ScanMemory
 open Validator Showcase.FragmentV1
 set_option maxRecDepth 16384
@@ -182,9 +182,8 @@ def scanCallees : List Name :=
 
 theorem frozen_surface : Surface scanCallees LaserFragment.fn_934.body := by decide +kernel
 
-/-- Both cleanup passes retain the no-store/callee whitelist certificate. -/
-theorem scan_surface : Surface scanCallees shapeScan.body :=
-  scan_locals_surface _ (scan_locals_surface _ frozen_surface)
+/-- The literal itself has no stores and only the listed callees. -/
+theorem scan_surface : Surface scanCallees shapeScan.body := by decide +kernel
 
 #print axioms scan_surface
 end S4Shape.V2.ScanMemory

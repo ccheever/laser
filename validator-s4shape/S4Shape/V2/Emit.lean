@@ -52,7 +52,7 @@ theorem emit_refines : EmitRefines := by
     · obtain ⟨_,_,_,_,_,_,_,formalF,_⟩ := frozen.effect
       obtain ⟨_,_,_,_,_,_,_,formalV,_⟩ := variant.effect
       have unmodified : name ∉ ["s@989.ntok"] := by simpa using sameName
-      have hpv : name ∈ shapeEmit.params.flatMap paramNames := by rw [V2.shapeEmit,flat_params]; exact hp
+      have hpv : name ∈ shapeEmit.params.flatMap paramNames := by rw [emit_params]; exact hp
       exact (formalF name hp unmodified).trans
         ((entries.formals name hp).trans (formalV name hpv unmodified).symm)
   have cells := caller_cells_equal entries frozen.effect effectV formals

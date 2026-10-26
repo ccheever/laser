@@ -45,18 +45,18 @@ def compilationResolved : Resolved :=
 
 theorem image_for_actual : imageFor shapeAllocation shapeFunction = shapeImage := by snapshot_rfl
 
-theorem compilation_image_eq (forms : CallerNormalForms) : shapeImage = compilationImage := by
+theorem compilation_image_eq : shapeImage = compilationImage := by
   have lookup : shapeFunction = compilationFunction :=
     congrArg (fun (p : Program) (name : String) =>
-      (p.functions.find? (fun (fn : Function) => fn.name == name)).getD LaserFragment.fn_933) (compilation_program_eq forms)
+      (p.functions.find? (fun (fn : Function) => fn.name == name)).getD LaserFragment.fn_933) (compilation_program_eq)
   have allocation : shapeAllocation = checkedAllocation :=
-    (compilation_allocation_eq forms).trans compilation_allocation_plan
+    (compilation_allocation_eq).trans compilation_allocation_plan
   exact image_for_actual.symm.trans
     ((congrArg (fun a => imageFor a shapeFunction) allocation).trans
       (congrArg (imageFor checkedAllocation) lookup))
 
-theorem compilation_resolved_eq (forms : CallerNormalForms) : shapeResolved = compilationResolved := by
+theorem compilation_resolved_eq : shapeResolved = compilationResolved := by
   exact congrArg (fun image : Image => (⟨image.intentions,image.nodes,image.calls⟩ : Resolved))
-    (compilation_image_eq forms)
+    (compilation_image_eq)
 
 end S4Shape.V2

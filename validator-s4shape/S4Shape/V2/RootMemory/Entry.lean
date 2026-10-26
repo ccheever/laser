@@ -67,9 +67,7 @@ theorem variant_entry_level_uninitialized (pre : RootPre a c)
   rw [← (entries.memory _ (level_zero_public a)).2]
   exact frozen_entry_level_uninitialized pre
 
-theorem shape_root_results : shapeRoot.results = List.replicate 3 (.int .w64 .unsigned .size) := by
-  simp only [shapeRoot, S4Shape.shapeRoot, scan_results]
-  rfl
+theorem shape_root_results : shapeRoot.results = List.replicate 3 (.int .w64 .unsigned .size) := rfl
 
 theorem compact_name (fn : Function) : (Rewrite.compact fn).name = fn.name := by
   simp only [Rewrite.compact, Std.Legacy.Range.forIn_eq_forIn_range', List.forIn_pure_yield_eq_foldl]
@@ -80,9 +78,7 @@ theorem scan_name (fn : Function) : (Rewrite.scanLocals fn).name = fn.name := by
   simp only [Id.run, Pure.pure, compact_name]
 
 theorem root_callers_nil (ready : FrameReady shapeRoot d) : d.callers = [] := by
-  have name : shapeRoot.name = "lex_spans" := by
-    simp only [shapeRoot, S4Shape.shapeRoot, scan_name]
-    rfl
+  have name : shapeRoot.name = "lex_spans" := rfl
   have ranks := ready.2.2.2.2.2.2.2.2.2
   cases callers : d.callers with
   | nil => rfl

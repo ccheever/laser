@@ -1,3 +1,19 @@
+# Literal V2 integration update
+
+[observed] V2 now uses quoted literals for all four changed functions and the
+same fourteen frozen functions, constant list and complete entry/frame.
+`CallerNormalForms` is proved by reflexivity. Compilation and the lowering
+certificate are unconditional; the canonical assembly has the exact type
+`SemanticRows → Refines lexerS3 shapeImage.toArtifact` (five semantic fields).
+The three `ScanProgress.CodeRows` syntax certificates are closed. Generator
+identity, the fixed IR hash and the measured base-image words are build checks,
+not theorem premises. The abandoned table-variant admission scaffolds and their
+exclusive wrappers are deleted. See
+[S4Shape/V2/V2-QUOTE-NOTES.md](S4Shape/V2/V2-QUOTE-NOTES.md) for current statements,
+remaining smaller rows, provenance, verification and API changes. The session
+records below describe their historical definitions/status, including retired
+`port_eq_export`, static hypotheses and now-deleted table scaffolds.
+
 # S4 shape session 2: canonical V2 split
 
 [inferred] This section supersedes session 1 below. RefinesVia was rejected by
