@@ -1,10 +1,18 @@
 import S4Shape.V2.RootMemory.Zero
 
--- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — the exact current root row admits unrelated tasks.
+-- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — the pre-repair root row admitted unrelated tasks.
 namespace S4Shape.V2.RootMemory
 open Validator Showcase.FragmentV1 Showcase.FragmentV1.Lexer Hoare
 set_option maxHeartbeats 400000
 set_option maxRecDepth 16384
+
+/-- The pre-repair memory row, kept to record why `RootMemoryAgrees` now
+requires the variant to start at the root body. -/
+def LegacyRootMemoryAgrees : Prop := AtRootEntries fun af av c d _ => ∀ runs : RootRuns af av c d,
+  runs.frozenObservation = runs.variantObservation ∧
+  PublicEqual (Public af) runs.frozenResult.config runs.variantResult.config ∧
+  Effect LaserFragment.fn_935 c runs.frozenResult.config (rootWrites af) [] ∧
+  Effect shapeRoot d runs.variantResult.config (rootWrites af) []
 
 /-- Every viable root entry defeats the current universal row: its V2 task list
 can be replaced by a safe, read-free return. The frozen root initializes Level[0]. -/
@@ -17,7 +25,7 @@ theorem root_memory_run_obstruction (af av : EntryInput) (c d : Config)
     (executed : run lexerS3 n c = result) (observed : observeResult af result = some observation)
     (returned : result.outcome = .returned values) (safe : AccessSafe lexerS3 af n c)
     (immutable : ImmutablePreserved lexerS3 af c.state.mem result.config.state.mem) :
-    ¬ RootMemoryAgrees := by
+    ¬ LegacyRootMemoryAgrees := by
   intro memory
   let runs : RootRuns af av c (zeroEntry d) := {
     frozenFuel := n
@@ -52,7 +60,7 @@ theorem root_memory_entry_obstruction (af av : EntryInput) (c d : Config)
     (entries : EntryPair LaserFragment.fn_935 shapeRoot (Public af) c d)
     (same : FragmentV1Machine.SameCaller lexerS3 af av c.state.mem d.state.mem)
     (contract : InputContract shapeProgram av d.state.mem) (pools : PoolsReady av d) :
-    ¬ RootMemoryAgrees := by
+    ¬ LegacyRootMemoryAgrees := by
   have original := pre
   obtain ⟨_, m, hc, start⟩ := original
   obtain ⟨ir, n, result, observation, start', executed, observed, safe, immutable⟩ :=

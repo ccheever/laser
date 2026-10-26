@@ -33,11 +33,14 @@ def AtRootEntries (Q : ∀ (af av : EntryInput) (c d : Config),
 
 /-- Progress is owed only from the actual root body: `EntryPair` and
 `PoolsReady` do not constrain the pending task list (see
-`RootProgress.entry_transport_not_legacy_root_completes`). -/
+`RootProgress.entry_transport_not_legacy_root_completes` and
+`RootMemory.entry_memory_inconsistent`). The value and memory rows carry the
+same premise. -/
 def RootCompletes : Prop := AtRootEntries fun af av c d _ =>
   d.todo = [.stmt shapeRoot.body] → Nonempty (RootRuns af av c d)
 
-def RootValuesAgree : Prop := AtRootEntries fun af av c d entries => ∀ runs : RootRuns af av c d,
+def RootValuesAgree : Prop := AtRootEntries fun af av c d entries =>
+  d.todo = [.stmt shapeRoot.body] → ∀ runs : RootRuns af av c d,
   runs.frozenValues = runs.variantValues ∧
   (∀ name ∈ LaserFragment.fn_935.params.flatMap paramNames,
     runs.frozenResult.config.frame.read runs.frozenResult.config.state name =
@@ -45,7 +48,8 @@ def RootValuesAgree : Prop := AtRootEntries fun af av c d entries => ∀ runs : 
   ∀ cell, entries.cells.owns cell → runs.frozenResult.config.state.cells cell =
     runs.variantResult.config.state.cells (entries.cells.rename cell)
 
-def RootMemoryAgrees : Prop := AtRootEntries fun af av c d _ => ∀ runs : RootRuns af av c d,
+def RootMemoryAgrees : Prop := AtRootEntries fun af av c d _ =>
+  d.todo = [.stmt shapeRoot.body] → ∀ runs : RootRuns af av c d,
   runs.frozenObservation = runs.variantObservation ∧
   PublicEqual (Public af) runs.frozenResult.config runs.variantResult.config ∧
   Effect LaserFragment.fn_935 c runs.frozenResult.config (rootWrites af) [] ∧
@@ -55,8 +59,8 @@ theorem root_function_assembly (complete : RootCompletes) (values : RootValuesAg
     (memory : RootMemoryAgrees) : RootRefines := by
   intro af av c d pre entries same contract pools started
   obtain ⟨runs⟩ := complete af av c d pre entries same contract pools started
-  obtain ⟨sameValues, formals, cells⟩ := values af av c d pre entries same contract pools runs
-  obtain ⟨sameObservation, bytes, effectF, effectV⟩ := memory af av c d pre entries same contract pools runs
+  obtain ⟨sameValues, formals, cells⟩ := values af av c d pre entries same contract pools started runs
+  obtain ⟨sameObservation, bytes, effectF, effectV⟩ := memory af av c d pre entries same contract pools started runs
   refine ⟨runs.frozenValues,runs.frozenResult,runs.variantResult,runs.frozenFuel,runs.variantFuel,
     runs.frozenObservation,runs.frozenRun,runs.variantRun,runs.frozenReturn,?_,runs.frozenObserved,?_,
     runs.frozenSafe,runs.variantSafe,runs.frozenImmutable,runs.variantImmutable,

@@ -19,8 +19,8 @@ def VariantEffectRow (admit : Config → Prop) : Prop :=
   AtRootEntries fun af av c d _ => admit d → ∀ runs : RootRuns af av c d,
     Effect shapeRoot d runs.variantResult.config (rootWrites af) []
 
-/-- `admit` is explicit: `True` gives the existing row; the actual root task list
-gives the useful repaired entry domain. No completion or safety premise is added. -/
+/-- `admit` is explicit: `Prepared` (the actual root task list) gives the shared
+repaired row; `True` gives the pre-repair one. No completion or safety premise is added. -/
 structure Rows (admit : Config → Prop) : Prop where
   returned : ReturnedRow admit
   tokens : ByteRow admit (fun a => TokenRange a 0 (2*a.n+1))
@@ -75,21 +75,17 @@ theorem agrees_on_of_rows (rows : Rows admit) : AgreesOn admit := by
   exact ⟨result_observation_equal valid caller _ _ bytes outcomes _ _
     runs.frozenObserved runs.variantObserved, bytes, frozen, variant⟩
 
-theorem root_memory_of_rows (rows : Rows (fun _ => True)) : RootMemoryAgrees := by
-  intro af av c d pre entries caller contract pools runs
-  exact agrees_on_of_rows rows af av c d pre entries caller contract pools trivial runs
-
-theorem returned_of_root_values (values : RootValuesAgree) : ReturnedRow admit := by
-  intro af av c d pre entries caller contract pools _ runs
-  exact (values af av c d pre entries caller contract pools runs).1
-
 def Prepared (d : Config) : Prop := d.todo = [.stmt shapeRoot.body]
 
-theorem prepared_root_memory_of_rows (rows : Rows Prepared) : AgreesOn Prepared :=
+/-- The repaired shared row is exactly agreement on prepared entries. -/
+theorem root_memory_of_rows (rows : Rows Prepared) : RootMemoryAgrees :=
   agrees_on_of_rows rows
+
+theorem returned_of_root_values (values : RootValuesAgree) : ReturnedRow Prepared := by
+  intro af av c d pre entries caller contract pools started runs
+  exact (values af av c d pre entries caller contract pools started runs).1
 
 #print axioms agrees_on_of_rows
 #print axioms root_memory_of_rows
 #print axioms returned_of_root_values
-#print axioms prepared_root_memory_of_rows
 end S4Shape.V2.RootMemory
