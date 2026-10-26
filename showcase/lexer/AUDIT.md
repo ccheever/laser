@@ -78,7 +78,7 @@ separate from hardware conformance of the ISA semantics.
 structure and reuses the repository's JSON/SHA-256 code and literal checker,
 without an external crate or a new CI check.
 
-[observed] Full current `s4v2` output, captured at 2026-10-26T21:35:13Z by running
+[observed] Full current `s4v2` output, captured at 2026-10-26T21:37:22Z by running
 `./target/debug/laser audit s4v2 --human`:
 
 ```text
@@ -177,7 +177,7 @@ S4V2R.V2.lexer_shape_recipe_refines : Validator.Showcase.FragmentV1.Refines Vali
   validator-s4v2r/S4L-GATE-REPORT.md sha256=c4ac86179bf44d91fe907b8f70fe642f15e76ca808143ef9ce370446a8924b3d
   That report records all five macOS file/loaded checks.
   [recorded] Linux VM on Studio A (orchestrator report): all five images passed ELF file/loaded equality, 32 goldens and span equality on 310 dev + 310 held-out inputs; record: showcase/lexer/bench/recorded/2026-10-26-studio-a-linux-vm-s5.md.
-  Linux VM record is pending integration in this checkout; the result above is supplied by the orchestrator.
+  showcase/lexer/bench/recorded/2026-10-26-studio-a-linux-vm-s5.md sha256=079b7f5e6ef8b6825b696955b9862cfca3fd3c3fd5ad9da35d001a780e7ac221
   These are recorded deployment evidence, not a proof of the OS, harness or benchmark; deployment checks were not rerun by this command. Linux hardware conformance of the ISA semantics is not recorded.
 [now] Directory hashes: sorted relative UTF-8 paths; each entry is u64 big-endian path byte length, path bytes, u64 big-endian content byte length, exact file bytes; recursive, excluding dot paths, target/ and raw/; encountered symlinks and non-UTF-8 paths fail.
 ```
