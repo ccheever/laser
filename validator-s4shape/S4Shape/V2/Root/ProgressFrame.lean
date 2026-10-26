@@ -20,9 +20,7 @@ theorem scan_name (fn : Function) : (Rewrite.scanLocals fn).name = fn.name := by
   unfold Rewrite.scanLocals
   simp only [Id.run,Pure.pure,compact_name]
 
-theorem shape_root_name : shapeRoot.name = "lex_spans" := by
-  simp only [shapeRoot,S4Shape.shapeRoot,scan_name]
-  rfl
+theorem shape_root_name : shapeRoot.name = "lex_spans" := rfl
 
 theorem call_rank_le_four (name : Name) : callRank name ≤ 4 := by
   unfold callRank

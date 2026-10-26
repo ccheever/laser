@@ -37,36 +37,15 @@ theorem frame_budget_mono (f v : Function) (locals : v.locals.length ≤ f.local
   simp only [frameBudget,params,results,align16]
   omega
 
-private theorem emit_budget : frameBudget shapeEmit ≤ frameBudget LaserFragment.fn_933 := by
-  apply frame_budget_mono
-  · rw [shapeEmit,EmitProof.flat_locals]
-    simp only [EmitProof.flatLocals,List.length_take]
-    omega
-  · exact EmitProof.flat_params
-  · rw [shapeEmit,S4Shape.shapeEmit,EmitProof.flat_raw,compact_results]
+private theorem emit_budget : frameBudget shapeEmit ≤ frameBudget LaserFragment.fn_933 := by decide +kernel
 
-private theorem ident_budget : frameBudget shapeIdent ≤ frameBudget LaserFragment.fn_945 := by
-  apply frame_budget_mono
-  · rw [IdentProof.ident_locals]
-    decide +kernel
-  · exact IdentProof.ident_params
-  · rw [shapeIdent,IdentProof.ident_raw,compact_results]
-    rfl
+private theorem ident_budget : frameBudget shapeIdent ≤ frameBudget LaserFragment.fn_945 := by decide +kernel
 
-private theorem scan_budget : frameBudget shapeScan ≤ frameBudget LaserFragment.fn_934 := by
-  apply frame_budget_mono
-  · exact ((scan_locals_sublist _).trans (scan_locals_sublist _)).length_le
-  · simp only [shapeScan,S4Shape.shapeScan,scan_params]
-  · simp only [shapeScan,S4Shape.shapeScan,scan_results]
+private theorem scan_budget : frameBudget shapeScan ≤ frameBudget LaserFragment.fn_934 := by decide +kernel
 
-private theorem root_budget : frameBudget shapeRoot ≤ frameBudget LaserFragment.fn_935 := by
-  apply frame_budget_mono
-  · exact ((scan_locals_sublist _).trans (scan_locals_sublist _)).length_le
-  · simp only [shapeRoot,S4Shape.shapeRoot,scan_params]
-  · simp only [shapeRoot,S4Shape.shapeRoot,scan_results]
+private theorem root_budget : frameBudget shapeRoot ≤ frameBudget LaserFragment.fn_935 := by decide +kernel
 
-/-- This avoids evaluating the optimizer: local filtering is enough to bound
-both whole-caller cleanup frames by the corresponding frozen frames. -/
+/-- Only local/parameter/result metadata is reduced, never whole execution. -/
 theorem allocation_fits : frameBytes shapeAllocation ≤ 25904 := by
   have frozen : 80 + (lexerS3.functions.map frameBudget).sum = 25904 := by
     rw [← frame_bytes_plan,lexerAllocation_plan,lexer_frameBytes]

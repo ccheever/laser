@@ -2,8 +2,8 @@ import S4Shape.V2.FunctionSplit
 import Validator.Showcase.LexerCore.ScanSplit.Contracts
 
 /-!
-[observed] Projections of the actual twice-cleaned V2 scan, not a replacement
-body. Only the small outer-control certificates are normalized here.
+[observed] Projections of the canonical V2 scan literal. Only the small
+outer-control certificates are reduced here.
 -- @ref LLP 0002.003#118-s4-the-route — function-local shape refinement of the frozen scan.
 -/
 namespace S4Shape.V2.ScanProgress
@@ -43,18 +43,18 @@ def expectedAnnotation : LoopAnn :=
     .binary .sub .unsigned e i,⟨"lexer.lsr",62,3,[]⟩,
     [⟨.safe .sub .unsigned e i 0 9007199254740991,⟨"lexer.lsr",62,54,[]⟩⟩],[],[]⟩
 
-/-- The finite syntax frontier is explicit because `Rewrite.same` invokes
-an opaque pretty printer. No equality justified only by runtime evaluation is
-accepted here. The remaining fields certify just cursor initialization and condition preparation. -/
+/-- Small syntax certificates for the canonical scan literal. -/
 structure CodeRows : Prop where
   initialization_shape : initialization = .seq .skip (.assign "i@1393" (.local "start@1300"))
   prep_shape : prep = .seq .skip .skip
   condition_shape : condition =
     .binary .lt .unsigned (.local "i@1393") (.local "end@1289")
 
-theorem params_eq : shapeScan.params = LaserFragment.fn_934.params := by snapshot_rfl
+theorem code_rows : CodeRows := ⟨rfl,rfl,rfl⟩
 
-theorem name_eq : shapeScan.name = "scan_line" := by snapshot_rfl
+theorem params_eq : shapeScan.params = LaserFragment.fn_934.params := by rfl
+
+theorem name_eq : shapeScan.name = "scan_line" := by rfl
 
 def headTasks (previous : Option (List Nat)) (tail : List Task) : List Task :=
   .loopHead prep condition annotation body previous :: tail

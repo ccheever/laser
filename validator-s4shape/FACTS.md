@@ -1,3 +1,12 @@
+# Literal V2 update
+
+[observed] The current V2 definition is literal IR. Its exact checked compilation
+and certificate need no `CallerNormalForms` premise; generator/hash agreement
+is checked only during elaboration. The canonical assembly needs only five
+semantic row families. Current provenance, proof boundary and residuals are in
+[S4Shape/V2/V2-QUOTE-NOTES.md](S4Shape/V2/V2-QUOTE-NOTES.md); session evidence below
+retains its original construction context.
+
 # Session 2 update
 
 [observed] The obstruction below applies to historical table-based V only.

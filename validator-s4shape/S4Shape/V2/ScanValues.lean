@@ -95,12 +95,10 @@ theorem scan_values
     ValuesAgree LaserFragment.fn_934 shapeScan ScanPre :=
   scan_values_of_memory (returned emit ident) (mutable emit ident) (memory emit ident)
 
-/-- Metadata is proved through the constructor, avoiding optimizer evaluation. -/
-theorem scan_parameter_modes : shapeScan.params = LaserFragment.fn_934.params := by
-  simp only [shapeScan,S4Shape.shapeScan,scan_params]
+/-- Metadata is a direct projection of the canonical literal. -/
+theorem scan_parameter_modes : shapeScan.params = LaserFragment.fn_934.params := rfl
 
-theorem scan_result_types : shapeScan.results = LaserFragment.fn_934.results := by
-  simp only [shapeScan,S4Shape.shapeScan,scan_results]
+theorem scan_result_types : shapeScan.results = LaserFragment.fn_934.results := rfl
 
 #print axioms scan_value_effects_of_memory
 #print axioms scan_readonly_values

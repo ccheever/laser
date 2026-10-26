@@ -17,12 +17,12 @@ theorem variant_run (a : EntryInput) (c : Config) (s : LexState) (kind begin fin
   rcases bounds with ⟨hn,hcap,bounded,credit,hkind,hbegin,hfinish,hcol,hroom,havailable⟩
   obtain ⟨env,run,envInputs⟩ := flat_exec a c.state s kind begin finish col available hn hcap bounded credit
     hkind hbegin hfinish hcol hroom havailable
-  have shape : c.frame.bindings.map (·.decl) = flatLocals := ready.2.2.1.trans flat_locals
+  have shape : c.frame.bindings.map (·.decl) = flatLocals := ready.2.2.1.trans emit_locals
   obtain ⟨t,path,_,rel,agree⟩ := execStores_sound shapeProgram a c (tokenLookup a)
     (token_lookup_v tokens) c shape ready.2.2.2.1 (Simple.agrees_of_inputs inputs)
     (storeRelation_refl c emitProtected) (token_lengths_v tokens) run
   have checked : Checked shapeProgram a shapeEmit.body c .returned [] t := by
-    simpa only [V2.shapeEmit,flat_body, exitOf, valuesOf] using path
+    simpa only [emit_body, exitOf, valuesOf] using path
   have byte : ByteEffect (TokenRange a s.ntok (if s.nref = 0 then 1 else 0)) c.state
       (flatModel a c.state s kind begin finish col) := by
     by_cases hz : s.nref = 0
@@ -34,7 +34,7 @@ theorem variant_run (a : EntryInput) (c : Config) (s : LexState) (kind begin fin
     (by
       intro name hn hm
       have ne : name ≠ "s@989.ntok" := by simpa only [List.mem_singleton] using hm
-      rw [V2.shapeEmit,flat_params] at hn
+      rw [emit_params] at hn
       simpa [LaserFragment.fn_933,paramNames,emitProtected,ne] using hn)
   refine ⟨⟨t,checked,effect,?_,rel.2.2.1,rel.2.2.2.1⟩⟩
   intro pair hp

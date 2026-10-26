@@ -4,8 +4,8 @@ import S4Shape.V2.Scan.Resources
 import Lean
 
 /-!
-[observed] Lane-local audit, independent of the package's unchanged default
-audit. All residuals are explicit theorem parameters; no admitted row is imported.
+[observed] Scan-progress audit, included by the package default audit. The
+literal syntax certificates are closed; body transports remain explicit.
 -- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — inspect the actual dependency cones and canonical row type.
 -/
 namespace S4Shape.V2.ScanProgress.Audit
@@ -14,12 +14,12 @@ set_option maxRecDepth 32768
 set_option maxHeartbeats 0
 set_option Elab.async false
 
-example : CodeRows → BodyRows → EmitRefines → IdentRefines →
+example : BodyRows → EmitRefines → IdentRefines →
     Completes LaserFragment.fn_934 shapeScan S4Shape.ScanPre := scan_progress_of_rows
 
 run_cmd do
   let standard := #[``propext,``Classical.choice,``Quot.sound]
-  let closed := #[``params_eq,``name_eq,``scan_spine,``body_shape,``outer_shape,``annotation_eq,``cursor_decl,
+  let closed := #[``code_rows,``params_eq,``name_eq,``scan_spine,``body_shape,``outer_shape,``annotation_eq,``cursor_decl,
     ``Path.refl,``Path.trans,``Path.todoStep,``Path.of_checked,``paired_runs_of_paths,
     ``origin_of_entries,``Sync.with_todo,``Sync.variant_source,``Sync.header_inputs,
     ``target_checks,``target_rank_checks,``target_rank,``target_condition,``target_prep,
@@ -33,7 +33,7 @@ run_cmd do
     let axioms ← collectAxioms name
     unless axioms.all standard.contains do
       throwError "{name}: nonstandard axioms/admissions {axioms.toList}"
-  logInfo m!"V2 scan_progress: {closed.size} checked result cones; zero admissions. Syntax and five body transports remain explicit parameters."
+  logInfo m!"V2 scan_progress: {closed.size} checked result cones; zero admissions. Literal syntax is closed; five body transports remain explicit parameters."
 
 #print axioms S4Shape.V2.scan_progress_of_rows
 #print axioms frozen_scan_complete

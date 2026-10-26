@@ -1,3 +1,4 @@
+import S4Shape.V2.CheckedCompilation
 import S4Shape.V2.Ingress
 import S4Shape.V2.Emit
 import S4Shape.V2.Ident
@@ -44,7 +45,7 @@ theorem root_refines_of_rows (rows : SemanticRows) : RootRefines :=
 
 /-- Proved assembly for the requested canonical headline. All remaining goals
 are visible parameters, rather than axioms or admissions in its dependency cone. -/
-theorem lexer_shape_refines_of_rows (static : StaticRows) (semantic : SemanticRows) :
+theorem lexer_shape_refines_of_static_rows (static : StaticRows) (semantic : SemanticRows) :
     Refines lexerS3 shapeImage.toArtifact := by
   have compiled := compiles_with_of_compile static.compiles
   obtain ⟨complete,observations⟩ := substitution_and_composition (entry_transport_of_compile static.compiles)
@@ -52,6 +53,14 @@ theorem lexer_shape_refines_of_rows (static : StaticRows) (semantic : SemanticRo
   exact canonical_transport shapeImage.toArtifact
     (lowering_assembly shapeProgram shapeAllocation shapeImage (program_contract_of_compile static.compiles) compiled
       static.certificate complete (shape_ingress static.compiles static.certificate) variant_coverage) observations
+
+/-- All static evidence is closed on the canonical literal program/image. -/
+theorem static_rows : StaticRows := ⟨shape_compiles,shape_certificate⟩
+
+/-- The canonical assembly now has only the five semantic row families. -/
+theorem lexer_shape_refines_of_rows (semantic : SemanticRows) :
+    Refines lexerS3 shapeImage.toArtifact :=
+  lexer_shape_refines_of_static_rows static_rows semantic
 
 #print axioms scan_refines_of_rows
 #print axioms root_refines_of_rows

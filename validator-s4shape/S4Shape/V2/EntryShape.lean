@@ -69,12 +69,7 @@ theorem entry_shape : EntryShape shapeProgram := by
       (fn.locals.find? (·.name == "n@4773")).map (·.ty) = some (.int .w64 .unsigned .size) ∧
       (fn.locals.find? (·.name == "tok_cap@4807")).map (·.ty) = some (.int .w64 .unsigned .size))
   rw [root_exact]
-  simp only [shapeRoot,S4Shape.shapeRoot,scan_params,scan_results]
-  have hn : Param.value "n@4773" ∈ LaserFragment.fn_935.params := by decide
-  have hc : Param.value "tok_cap@4807" ∈ LaserFragment.fn_935.params := by decide
-  rw [scan_lookup_value _ _ (by simpa only [scan_params] using hn),scan_lookup_value _ _ hn,
-    scan_lookup_value _ _ (by simpa only [scan_params] using hc),scan_lookup_value _ _ hc]
-  exact ⟨trivial,trivial,rfl,rfl⟩
+  exact ⟨rfl,rfl,rfl,rfl⟩
 
 #print axioms entry_shape
 end S4Shape.V2

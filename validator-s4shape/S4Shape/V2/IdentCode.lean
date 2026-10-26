@@ -51,52 +51,13 @@ def identLocals : List Local :=
 
 theorem ident_raw : Rewrite.identRange LaserFragment.fn_945 = Rewrite.compact identRaw := by rfl
 
-private theorem prune_ident :
-    Rewrite.prune (Rewrite.reads identCode ++ compactParams identRaw) identCode = identCode := by
-  apply prune_preserved
-  intro name member
-  simp only [identCode,identBody,letterExpr,wordExpr,block,List.foldr,Rewrite.writes,List.mem_append,
-    List.mem_cons,List.mem_nil_iff,or_false,false_or,or_assoc] at member
-  rcases member with rfl | rfl | rfl | rfl <;>
-    simp [identCode,identBody,identAnn,letterExpr,wordExpr,block,Rewrite.reads,Rewrite.exprNames,
-      Rewrite.eq,Rewrite.bin,Rewrite.bits,compactParams,identRaw,LaserFragment.fn_945]
+theorem ident_body : shapeIdent.body = identCode := rfl
 
-private theorem fold_ident (xs : List Nat) :
-    xs.foldl (fun b _ => Rewrite.prune (Rewrite.reads b ++ compactParams identRaw) b) identCode = identCode := by
-  induction xs with
-  | nil => rfl
-  | cons head tail ih => rw [List.foldl,prune_ident]; exact ih
+theorem ident_locals : shapeIdent.locals = identLocals := rfl
 
-theorem ident_body : shapeIdent.body = identCode := by
-  rw [shapeIdent,ident_raw]
-  simp only [Rewrite.compact,Std.Legacy.Range.forIn_eq_forIn_range',List.forIn_pure_yield_eq_foldl]
-  change ((List.range' 0 8 1).foldl
-    (fun b _ => Rewrite.prune (Rewrite.reads b ++ compactParams identRaw) b) identCode) = identCode
-  exact fold_ident _
+theorem ident_params : shapeIdent.params = LaserFragment.fn_945.params := rfl
 
-theorem ident_locals : shapeIdent.locals = identLocals := by
-  rw [shapeIdent,ident_raw]
-  simp only [Rewrite.compact,Std.Legacy.Range.forIn_eq_forIn_range',List.forIn_pure_yield_eq_foldl]
-  change (identRaw.locals.filter (fun d =>
-    (Rewrite.reads ((List.range' 0 8 1).foldl
-      (fun b _ => Rewrite.prune (Rewrite.reads b ++ compactParams identRaw) b) identCode) ++
-     Rewrite.writes ((List.range' 0 8 1).foldl
-      (fun b _ => Rewrite.prune (Rewrite.reads b ++ compactParams identRaw) b) identCode) ++
-     compactParams identRaw).contains d.name)) = identLocals
-  rw [fold_ident]
-  simp (maxSteps := 50000) [identCode,identBody,identAnn,letterExpr,wordExpr,identRaw,identLocals,addedLocals,
-    block,Rewrite.reads,Rewrite.exprNames,Rewrite.writes,Rewrite.eq,Rewrite.bin,Rewrite.bits,
-    compactParams,LaserFragment.fn_945]
-
-theorem ident_params : shapeIdent.params = LaserFragment.fn_945.params := by
-  rw [shapeIdent,ident_raw]
-  simp only [Rewrite.compact,Std.Legacy.Range.forIn_eq_forIn_range',List.forIn_pure_yield_eq_foldl]
-  rfl
-
-theorem ident_name : shapeIdent.name = "ident_end" := by
-  rw [shapeIdent,ident_raw]
-  simp only [Rewrite.compact,Std.Legacy.Range.forIn_eq_forIn_range',List.forIn_pure_yield_eq_foldl]
-  rfl
+theorem ident_name : shapeIdent.name = "ident_end" := rfl
 
 theorem ident_local_count : shapeIdent.locals.length = 5 := by rw [ident_locals]; rfl
 

@@ -1,3 +1,13 @@
+# Integration update: literal V2
+
+[observed] The quote integration replaces the caller construction hypotheses
+below with literal definitions. `caller_normal_forms` proves the retained
+interface by `rfl`; `shape_compiles`, `shape_certificate` and all four compilation
+rows now have no hypotheses. The current assembly needs only `SemanticRows`.
+See [V2-QUOTE-NOTES.md](V2-QUOTE-NOTES.md) for the exact boundary, checks and
+verification. The construction-repair request and conditional handoff below
+are historical; generator equality is now a build check, not a theorem.
+
 # V2 exact compilation lane
 
 [inferred] Scope: new modules under `S4Shape/V2/`; LLP 0002.003 §11.5,

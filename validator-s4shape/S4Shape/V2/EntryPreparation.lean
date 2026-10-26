@@ -115,19 +115,17 @@ theorem prepared_start (p : Program) (fn : Function) (name : Name)
       subst nv
       exact read1
 
-theorem root_params : shapeRoot.params = LaserFragment.fn_935.params := by
-  simp only [shapeRoot,S4Shape.shapeRoot,scan_params]
+theorem root_params : shapeRoot.params = LaserFragment.fn_935.params := rfl
 
-theorem root_results : shapeRoot.results = LaserFragment.fn_935.results := by
-  simp only [shapeRoot,S4Shape.shapeRoot,scan_results]
+theorem root_results : shapeRoot.results = LaserFragment.fn_935.results := rfl
 
-theorem root_locals_sublist : shapeRoot.locals.Sublist LaserFragment.fn_935.locals :=
-  (scan_locals_sublist _).trans (scan_locals_sublist _)
+theorem root_locals_sublist : shapeRoot.locals.Sublist LaserFragment.fn_935.locals := by decide +kernel
 
 theorem root_local (name : Name) (member : Param.value name ∈ LaserFragment.fn_935.params) :
     shapeRoot.locals.find? (·.name == name) = LaserFragment.fn_935.locals.find? (·.name == name) := by
-  change (Rewrite.scanLocals (Rewrite.scanLocals LaserFragment.fn_935)).locals.find? _ = _
-  rw [scan_lookup_value _ _ (by simpa only [scan_params] using member),scan_lookup_value _ _ member]
+  have alternatives : name = "n@4773" ∨ name = "tok_cap@4807" := by
+    simpa [LaserFragment.fn_935] using member
+  rcases alternatives with rfl | rfl <;> rfl
 
 theorem root_local_checks : distinct (shapeRoot.locals.map (·.name)) = true ∧
     shapeRoot.locals.all (·.ty.valid) = true ∧ shapeRoot.results.all Ty.valid = true := by

@@ -17,21 +17,13 @@ private theorem scan_name (fn : Function) : (Rewrite.scanLocals fn).name = fn.na
   unfold Rewrite.scanLocals
   simp only [Id.run,Pure.pure,compact_name]
 
-private theorem emit_name : shapeEmit.name = "emit" := by
-  simp only [shapeEmit,S4Shape.shapeEmit,Rewrite.emitFlat,compact_name]
-  rfl
+private theorem emit_name : shapeEmit.name = "emit" := rfl
 
-private theorem ident_name : shapeIdent.name = "ident_end" := by
-  simp only [shapeIdent,Rewrite.identRange,compact_name]
-  rfl
+private theorem ident_name : shapeIdent.name = "ident_end" := rfl
 
-private theorem scan_line_name : shapeScan.name = "scan_line" := by
-  simp only [shapeScan,S4Shape.shapeScan,scan_name]
-  rfl
+private theorem scan_line_name : shapeScan.name = "scan_line" := rfl
 
-private theorem root_name : shapeRoot.name = "lex_spans" := by
-  simp only [shapeRoot,S4Shape.shapeRoot,scan_name]
-  rfl
+private theorem root_name : shapeRoot.name = "lex_spans" := rfl
 
 /-- Constructor equality of an unchanged helper proves only its lookup. In
 particular vendor_end is included here, but its ident_end transition still
