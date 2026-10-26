@@ -18,8 +18,8 @@ structure ReturnedData {o : ScanProgress.Origin} {b : BodyPoint o} {r : LoadedPo
   frozenTodo : f.todo = .stmt (copies false) :: .stmt (post false) :: Identifier.commitRest false o b
   variantTodo : v.todo = .stmt (copies true) :: .stmt (post true) :: Identifier.commitRest true o b
 
-/-- An additional open callee obligation: the path contains the actual call,
-its ordered writes, and its resumed caller. No EntryPair is constructed here. -/
+/-- The actual call, its ordered writes, and its resumed caller. Derived in
+TemplateCalls from prepared calls and nested CallSites; no EntryPair is constructed. -/
 def Invocation : Prop :=
   ∀ (o : ScanProgress.Origin) (b : BodyPoint o) (r : LoadedPoint o b)
     (q : Point o b r .template (arm false .template) (arm true .template)) (tp : CallPoint q),

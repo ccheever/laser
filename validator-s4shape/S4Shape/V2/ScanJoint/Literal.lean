@@ -6,8 +6,8 @@ import S4Shape.V2.ScanJoint.QuotedResidual
 namespace S4Shape.V2.ScanJoint
 open Validator Showcase.FragmentV1 Showcase.FragmentV1.Lexer
 
-/-- The remaining obligations are prepared calls, actual number/template
-invocations, and the literal return classification of string escape failures. -/
+/-- Internal route assembly data. CalleeRows constructs this from prepared
+calls and nested helper CallSites, closing the string return classification. -/
 structure LiteralRows : Prop where
   calls : PreparedCalls
   number : Decimal.NumberInvocation

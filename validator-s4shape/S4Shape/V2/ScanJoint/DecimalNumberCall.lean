@@ -17,9 +17,8 @@ structure ReturnedData (cp : CallPoint o b r entry np) (f v : Config) (result : 
   frozenTodo : f.todo = callRest false o b
   variantTodo : v.todo = callRest true o b
 
-/-- An explicit residual execution row, not one of the brief's permitted
-emit/ident/vendor preparation assumptions. It is reduced to the unchanged
-number helper and its actual preparation/resumption below. -/
+/-- The actual paired number call, derived in NumberRefinement from the
+unchanged-body replay, threshold CallSites and prepared call/resumption data. -/
 def NumberInvocation : Prop :=
   ∀ (o : ScanProgress.Origin) (b : BodyPoint o) (r : LoadedPoint o b)
     (entry : EntryPoint o b r) (np : NumberPoint o b r entry) (cp : CallPoint o b r entry np),

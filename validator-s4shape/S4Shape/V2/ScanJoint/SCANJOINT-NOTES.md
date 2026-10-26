@@ -468,3 +468,10 @@ independent inspection: 125 Lean sources, complete audit import coverage,
 tracked diff empty. All new sources are within the 1,500-line cap.
 
 [observed] End checkpoint (`date -u`): **2026-10-26 10:23:21 UTC**. No commit made.
+
+## Round 2
+
+[observed] Round 2 closes the number and template execution rows over actual
+prepared calls and their nested CallSites, and closes string literal return
+classification. Exact interfaces, proof decisions, files, timestamps and
+verification are in [V2-SCANJOINT-ROUND2-NOTES.md](V2-SCANJOINT-ROUND2-NOTES.md).

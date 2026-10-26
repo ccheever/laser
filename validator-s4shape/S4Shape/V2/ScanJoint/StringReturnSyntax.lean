@@ -1,6 +1,6 @@
-import S4Shape.V2.ScanJoint.StringFailure
+import S4Shape.V2.ScanJoint.StringFailureCode
 
--- @ref LLP 0002.003#118-s4-the-route — certify the literal return syntax separately from the still-open pending-task classification.
+-- @ref LLP 0002.003#118-s4-the-route — certify the literal return syntax used by the finite execution wrapper.
 namespace S4Shape.V2.ScanJoint.Quoted.StringLiteral
 open Validator Showcase.FragmentV1 Showcase.FragmentV1.Lexer
 set_option backward.isDefEq.respectTransparency false
@@ -74,7 +74,7 @@ theorem frozen_body_shape : bodyFor false = ScanSplit.Quoted.quoteBody := rfl
 theorem variant_body_shape : bodyFor true = body := rfl
 
 /-- A check of the finite statement tree, not execution or normalization of
-the function. The open sites row must still connect this tree to the given
+the function. The finite execution wrapper connects this tree to the actual
 returned Segment's pending task. -/
 theorem body_returns_literal_four (variant : Bool) : returnsFour (bodyFor variant) = true := by
   cases variant <;> rfl

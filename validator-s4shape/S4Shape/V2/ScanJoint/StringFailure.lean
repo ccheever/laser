@@ -1,6 +1,7 @@
-import S4Shape.V2.ScanJoint.StringFailureCode
+import S4Shape.V2.ScanJoint.StringLiteralExec
+import S4Shape.V2.ScanJoint.StringFrozenLiteralExec
 
--- @ref LLP 0002.003#115-for-ccheever — execute both refusal bodies; isolate only their literal pending-return classification.
+-- @ref LLP 0002.003#115-for-ccheever — execute both refusal bodies with their literal pending-return tasks.
 namespace S4Shape.V2.ScanJoint.Quoted.StringLiteral
 open Validator Showcase.FragmentV1 Showcase.FragmentV1.Lexer Hoare.CoreRules
 set_option maxRecDepth 32768
@@ -22,6 +23,8 @@ structure RefusalPoint (o : ScanProgress.Origin) (f v : Config) (pos : Nat) (tai
     .returned [u32 4] frozen
   variantRun : Hoare.Checked shapeProgram o.av body
     {v with todo := .loopNext prep condition annotation body [o.finish-pos] :: tailV} .returned [u32 4] variant
+  frozenLiteral : ∃ rest, frozen.todo = .stmt (.ret [.lit (u32 4)]) :: rest
+  variantLiteral : ∃ rest, variant.todo = .stmt (.ret [.lit (u32 4)]) :: rest
 
 def RefusalReturnSites : Prop :=
   ∀ (o : ScanProgress.Origin) (f v : Config) (pos : Nat) (tailF tailV : List Task),
@@ -49,11 +52,16 @@ theorem refusal_point_of_runs (o : ScanProgress.Origin) (f v : Config) (pos : Na
     Nonempty (RefusalPoint o f v pos tailF tailV) := by
   let nextF := .loopNext ScanSplit.Quoted.quotePrep ScanSplit.Quoted.quoteCondition ScanSplit.Quoted.quoteAnnotation ScanSplit.Quoted.quoteBody [o.finish-pos] :: tailF
   let nextV := .loopNext prep condition annotation body [o.finish-pos] :: tailV
-  obtain ⟨t,checkedF,frameF,readF,agreeF,_⟩ := ScanSplit.Quoted.quote_exec
-    (c := {f with todo := nextF}) (facts.quoteFrame.todo _) facts.frozenInputs runF
-  obtain ⟨u,checkedV,frameV,readV,agreeV,_⟩ := Hoare.Symbolic.execControlRead_sound shapeProgram o.av body {v with todo := nextV}
+  obtain ⟨t,checkedF,frameF,readF,agreeF,pendingF⟩ := Frozen.literal_read_exec lexerS3 o.af
+    ScanSplit.Quoted.quoteBody {f with todo := nextF}
+    facts.color.frozen.live.shape facts.color.frozen.live.distinct
+    (Simple.agrees_of_inputs facts.frozenInputs)
+    (Scan.source_lengths facts.color.frozen.source) (Scan.source_fetch facts.color.frozen.source)
+    (body_returns_literal_four false) runF
+  obtain ⟨u,checkedV,frameV,readV,agreeV,pendingV⟩ := literal_read_exec shapeProgram o.av body {v with todo := nextV}
     facts.color.variant.shape facts.color.variant.distinct (Simple.agrees_of_inputs facts.variantInputs)
-    (IdentProof.v_source_lengths facts.color.variant.source) (IdentProof.v_source_fetch facts.color.variant.source) runV
+    (IdentProof.v_source_lengths facts.color.variant.source) (IdentProof.v_source_fetch facts.color.variant.source)
+    (body_returns_literal_four true) runV
   have pf := checked_path todoF checkedF frameF
   have pv := checked_path todoV checkedV frameV
   have names (name : Name) (member : name ∈ LaserFragment.fn_934.params.flatMap paramNames) : name ∈ Color.keep :=
@@ -62,7 +70,7 @@ theorem refusal_point_of_runs (o : ScanProgress.Origin) (f v : Config) (pos : Na
   have effV := effect_of_read facts.color.variantLive frameV pv.callers
     (ScanSplit.Quoted.read_restrict readV (by intro name member; apply names name; rwa [ScanProgress.params_eq] at member))
   have after_ := facts.color.after frameF frameV readF readV pf.callers pv.callers effV (agreeF _ _ cursorF) (agreeV _ _ cursorV)
-  exact ⟨⟨t,u,next,paired_read pf pv effF effV,after_,readF,readV,advance,upper,checkedF,checkedV⟩⟩
+  exact ⟨⟨t,u,next,paired_read pf pv effF effV,after_,readF,readV,advance,upper,checkedF,checkedV,pendingF,pendingV⟩⟩
 
 theorem refusal_point (o : ScanProgress.Origin) (f v : Config) (pos : Nat) (tailF tailV : List Task)
     (facts : Facts o f v pos) (inside : pos < o.finish) (bound : o.finish ≤ o.af.n)
@@ -101,6 +109,12 @@ theorem refusal_point (o : ScanProgress.Origin) (f v : Config) (pos : Nat) (tail
     exact refusal_point_of_runs o f v pos tailF tailV facts (by omega) (by omega) todoF todoV runF runV
       (ScanSplit.Quoted.quote_case_Invalid_reads o.af f.state.mem pos o.finish).1 cursorV
 
+theorem refusal_return_sites : RefusalReturnSites := by
+  intro o f v pos tailF tailV facts inside bound todoF todoV slash refusal rp
+  obtain ⟨restF,pendingF⟩ := rp.frozenLiteral
+  obtain ⟨restV,pendingV⟩ := rp.variantLiteral
+  exact ⟨restF,restV,pendingF,pendingV⟩
+
 theorem refusal_of_sites (sites : RefusalReturnSites) : RefusalBodyReplay := by
   intro o f v pos tailF tailV facts inside bound todoF todoV slash refusal
   obtain ⟨rp⟩ := refusal_point o f v pos tailF tailV facts inside bound todoF todoV slash refusal
@@ -109,5 +123,6 @@ theorem refusal_of_sites (sites : RefusalReturnSites) : RefusalBodyReplay := by
     Or.inr (Or.inl ⟨restF,restV,pendingF,pendingV⟩)⟩⟩
 
 #print axioms refusal_point
+#print axioms refusal_return_sites
 #print axioms refusal_of_sites
 end S4Shape.V2.ScanJoint.Quoted.StringLiteral

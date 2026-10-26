@@ -1,4 +1,4 @@
-import S4Shape.V2.ScanJoint.CalleeRows
+import S4Shape.V2.ScanJoint.Canonical
 import S4Shape.V2.ScanJoint.StringReturnSyntax
 import Lean
 
@@ -24,6 +24,18 @@ example : S4Shape.Callee.VendorRefines shapeProgram → LiteralRows → EmitRefi
     ValuesAgree LaserFragment.fn_934 shapeScan ScanPre := scanValues_of_subrows
 example : S4Shape.Callee.VendorRefines shapeProgram → LiteralRows → EmitRefines → IdentRefines →
     MemoryAgrees LaserFragment.fn_934 shapeScan ScanPre scanWritesFor scanMutable := scanMemory_of_subrows
+example : S4Shape.Callee.VendorRefines shapeProgram → PreparedCalls → Decimal.NumberCallSites →
+    Decimal.NumberCalls → Quoted.Template.CallSites → Quoted.Template.Calls → ScanRefines := scan_refines_of_calls
+example : S4Shape.Callee.VendorRefines shapeProgram → PreparedCalls → Decimal.NumberCallSites →
+    Decimal.NumberCalls → Quoted.Template.CallSites → Quoted.Template.Calls →
+    (EmitRefines → ScanRefines → RootCompletes) →
+    (EmitRefines → ScanRefines → RootMemoryAgrees) → Refines lexerS3 shapeImage.toArtifact :=
+  canonical_refines_of_joint
+example : Quoted.StringLiteral.RefusalReturnSites := Quoted.StringLiteral.refusal_return_sites
+example : Quoted.Template.CallSites → Quoted.Template.Calls → Quoted.Template.Invocation :=
+  Quoted.Template.invocation_of_callSites
+example : Decimal.NumberCallSites → Decimal.NumberCalls → Decimal.NumberInvocation :=
+  Decimal.number_invocation_of_callSites
 
 run_cmd do
   let standard := #[``propext,``Classical.choice,``Quot.sound]
@@ -44,6 +56,12 @@ run_cmd do
 #print axioms S4Shape.V2.ScanJoint.canonical_refines_of_joint
 #print axioms S4Shape.V2.ScanJoint.literal_rows_of_callee_calls
 #print axioms S4Shape.V2.ScanJoint.Quoted.Template.invocation_of_calls
+#print axioms S4Shape.V2.ScanJoint.Quoted.Template.invocation_of_callSites
+#print axioms S4Shape.V2.ScanJoint.Quoted.Template.template_traced
+#print axioms S4Shape.V2.ScanJoint.Decimal.number_invocation_of_callSites
+#print axioms S4Shape.V2.ScanJoint.Quoted.StringLiteral.refusal_return_sites
+#print axioms S4Shape.V2.ScanJoint.scan_refines_of_calls
+#print axioms S4Shape.V2.ScanJoint.canonical_refines_of_calls
 #print axioms S4Shape.V2.ScanJoint.whitespace
 #print axioms S4Shape.V2.ScanJoint.comment
 #print axioms S4Shape.V2.ScanJoint.scanProgress_of_subrows
