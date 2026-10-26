@@ -12,9 +12,9 @@ open Validator Showcase.FragmentV1 Showcase.FragmentV1.Lexer
 /-- This uses the same RootRuns witness as the memory row. No execution,
 termination, syntax, or extra call-site hypothesis is added. -/
 theorem root_values_of_memory (memory : RootMemoryAgrees) : RootValuesAgree := by
-  intro af av c d pre entries same contract pools runs
+  intro af av c d pre entries same contract pools started runs
   obtain ⟨observations,_bytes,effectF,effectV⟩ :=
-    memory af av c d pre entries same contract pools runs
+    memory af av c d pre entries same contract pools started runs
   have values := RootValues.observed_returns_equal af av
     runs.frozenResult runs.variantResult runs.frozenValues runs.variantValues
     runs.frozenObservation runs.variantObservation

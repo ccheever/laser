@@ -108,15 +108,15 @@ The statuses below are updated only after a successful targeted build.
 | `ident_refines : V2.IdentRefines` | closed; actual range loop and frozen exact first-stop summary | 0 |
 | `scanProgress : EmitRefines → IdentRefines → Completes fn_934 shapeScan ScanPre` | open | 60–150 |
 | `scanValues : EmitRefines → IdentRefines → ValuesAgree fn_934 shapeScan ScanPre` | open | 60–150 |
-| `scanMemory : EmitRefines → IdentRefines → MemoryAgrees fn_934 shapeScan ScanPre scanWritesFor scanMutable` | open | 45–120 |
-| `rootProgress : EmitRefines → ScanRefines → RootCompletes` | open | 60–150 |
-| `rootValues : EmitRefines → ScanRefines → RootValuesAgree` | open | 60–150 |
-| `rootMemory : EmitRefines → ScanRefines → RootMemoryAgrees` | open | 45–120 |
+| `scanMemory : EmitRefines → IdentRefines → MemoryAgrees fn_934 shapeScan ScanPre scanWritesFor scanMutable` | conditional on three subrows (`ScanMemory/Assembly.lean`) | 110–285 |
+| `rootProgress : EmitRefines → ScanRefines → RootCompletes` | interface repaired (started root); conditional on three replay subrows (`Root/Progress.lean`) | 120–255 |
+| `rootValues` | removed; derived from rootMemory (`RootValues.lean`) | 0 |
+| `rootMemory : EmitRefines → ScanRefines → RootMemoryAgrees` | interface repaired (started root); conditional on six subrows (`RootMemory/Assembly.lean`) | 115–240 |
 | `ProgramContract shapeProgram` | proved from successful compilation plus closed EntryShape | 0 |
 | `validated : shapeProgram.validate = .ok ()` | open compilation subrow; included in compile estimate | 45–90 |
 | `compiles : compiler.compile shapeProgram = .ok shapeImage` | open; validation/allocation/lowering/resolution remain, encoder/placement closed | 115–270 |
 | `certificate : LoweringCertificate shapeProgram shapeAllocation shapeImage` | open | 15–45 |
-| `entry : V2.EntryTransport` | open; same exact a,m, paired fresh private cells | 30–75 |
+| `entry : V2.EntryTransport` | closed from compilation (`Entry.lean`); field removed from `StaticRows` | 0 |
 | `shape_ingress (compiled) (certificate) : Ingress shapeProgram shapeImage` | closed from the existing compile/certificate rows | 0 |
 
 [observed] The old table ident is not asserted to refine V2 by constructor equality.
@@ -127,7 +127,7 @@ V2's new byte comparisons and actual loop execution have their own closed proofs
 Unchanged `vendor_end` still calls changed ident_end; scan/root substitution
 must cover that context and all frozen helper call-site predicates.
 
-[inferred] One-hour residual estimate: approximately 8–21 lane-hours across nine independent rows. Validation remains an explicit compilation subrow; it is not counted twice.
+[inferred] One-hour residual estimate: approximately 8–21 lane-hours across nine independent rows (session 2). After the session-3 row lanes, seven rows remain open or conditional; root values and entry are closed. Validation remains an explicit compilation subrow; it is not counted twice.
 The range measurements and same-frame/same-pool choice remove the known static
 obstruction; they do not by themselves close the source or compilation rows.
 

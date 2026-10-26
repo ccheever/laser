@@ -9,6 +9,7 @@ import S4Shape.V2.Composition
 import S4Shape.V2.FunctionSplit
 import S4Shape.V2.RootSplit
 import S4Shape.V2.Entry
+import S4Shape.V2.RootValues
 import S4Shape.Effects
 import S4Shape.Assembly
 
@@ -25,7 +26,6 @@ structure SemanticRows : Prop where
   scanValues : EmitRefines → IdentRefines → ValuesAgree LaserFragment.fn_934 shapeScan ScanPre
   scanMemory : EmitRefines → IdentRefines → MemoryAgrees LaserFragment.fn_934 shapeScan ScanPre scanWritesFor scanMutable
   rootProgress : EmitRefines → ScanRefines → RootCompletes
-  rootValues : EmitRefines → ScanRefines → RootValuesAgree
   rootMemory : EmitRefines → ScanRefines → RootMemoryAgrees
 
 structure StaticRows : Prop where
@@ -38,8 +38,8 @@ theorem scan_refines_of_rows (rows : SemanticRows) : ScanRefines :=
     (rows.scanMemory emit_refines ident_refines)
 
 theorem root_refines_of_rows (rows : SemanticRows) : RootRefines :=
-  root_function_assembly (rows.rootProgress emit_refines (scan_refines_of_rows rows))
-    (rows.rootValues emit_refines (scan_refines_of_rows rows))
+  root_function_assembly_of_progress_memory
+    (rows.rootProgress emit_refines (scan_refines_of_rows rows))
     (rows.rootMemory emit_refines (scan_refines_of_rows rows))
 
 /-- Proved assembly for the requested canonical headline. All remaining goals
