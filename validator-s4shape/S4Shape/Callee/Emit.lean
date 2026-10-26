@@ -33,12 +33,12 @@ theorem variant_run (q : Program) (interface : SameInterface q) (a : EntryInput)
   rcases bounds with ⟨hn,hcap,bounded,credit,hkind,hbegin,hfinish,hcol,hroom,havailable⟩
   obtain ⟨env,run,envInputs⟩ := flat_exec a c.state s kind begin finish col available hn hcap bounded credit
     hkind hbegin hfinish hcol hroom havailable
-  have shape : c.frame.bindings.map (·.decl) = flatLocals := ready.2.2.1.trans flat_locals
+  have shape : c.frame.bindings.map (·.decl) = flatLocals := ready.2.2.1.trans V2.emit_locals
   obtain ⟨t,path,_,rel,agree⟩ := execStores_sound q a c (tokenLookup a)
     (token_lookup q interface tokens) c shape ready.2.2.2.1 (Simple.agrees_of_inputs inputs)
     (storeRelation_refl c emitProtected) (token_lengths_v tokens) run
   have checked : Checked q a V2.shapeEmit.body c .returned [] t := by
-    simpa only [V2.shapeEmit,flat_body, exitOf, valuesOf] using path
+    simpa only [V2.emit_body, exitOf, valuesOf] using path
   have byte : ByteEffect (TokenRange a s.ntok (if s.nref = 0 then 1 else 0)) c.state
       (flatModel a c.state s kind begin finish col) := by
     by_cases hz : s.nref = 0
@@ -50,7 +50,7 @@ theorem variant_run (q : Program) (interface : SameInterface q) (a : EntryInput)
     (by
       intro name hn hm
       have ne : name ≠ "s@989.ntok" := by simpa only [List.mem_singleton] using hm
-      rw [V2.shapeEmit,flat_params] at hn
+      rw [V2.emit_params] at hn
       simpa [LaserFragment.fn_933,paramNames,emitProtected,ne] using hn)
   refine ⟨⟨t,checked,effect,?_,rel.2.2.1,rel.2.2.2.1⟩⟩
   intro pair hp
@@ -101,7 +101,7 @@ theorem emit_refines (q : Program) (interface : SameInterface q) : Callee.EmitRe
     · obtain ⟨_,_,_,_,_,_,_,formalF,_⟩ := frozen.effect
       obtain ⟨_,_,_,_,_,_,_,formalV,_⟩ := variant.effect
       have unmodified : name ∉ ["s@989.ntok"] := by simpa using sameName
-      have hpv : name ∈ V2.shapeEmit.params.flatMap paramNames := by rw [V2.shapeEmit,flat_params]; exact hp
+      have hpv : name ∈ V2.shapeEmit.params.flatMap paramNames := by rw [V2.emit_params]; exact hp
       exact (formalF name hp unmodified).trans
         ((entries.formals name hp).trans (formalV name hpv unmodified).symm)
   have cells := caller_cells_equal entries frozen.effect effectV formals
