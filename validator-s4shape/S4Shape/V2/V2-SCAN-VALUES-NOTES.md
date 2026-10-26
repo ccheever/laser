@@ -193,3 +193,306 @@ cone audit, not this textual scan, establishes the admission result.
 [observed] Final repository-gate rerun passed in 6.26 s with the same counts; final
 formatting/cap check passed for all 13 new files. End UTC: `2026-10-26T02:22:07Z`.
 No commit or staging.
+
+## Literal round
+
+[inferred] Codex lane `sc-s4vsv`, 2026-10-26 UTC, over `90970c29`.
+This round uses the quoted `shapeScan` and the frozen `fn_934` directly.
+Decision 10 in the orchestrator's brief is [inferred] (orchestrator), not a
+statement attributed to ccheever. No generator correctness checker is built.
+Foundation remains empty; governing references are LLP 0002.003
+§§11.5/11.7/11.8, `V2-QUOTE-NOTES.md`, and the lane brief.
+
+[observed] Start (`date -u`): **2026-10-26 04:30:04 UTC**. One-hour checkpoint
+is due 05:30:04. The stricter proof stop in the supplied lane context is
+06:30:04 (two hours); the top-level 2h15 instruction would allow longer, so
+this lane uses the earlier stop. Hard deadline: 07:00:04 UTC.
+
+### Closed literal replay components
+
+[observed] `ScanValues/ReturnSites.lean` kernel-pins the same eight actual
+return coordinates in both bodies: success 0, number overflow 3, two escape
+failures 4, unclosed string 5, template failure 6, and color/punctuation failures
+7. `scan_return_values_of_sites` derives exact result-list equality for the
+**given** `PairedRuns` from the smaller control-location row
+`ScanReturnSitesMatch`. It does not assume or claim that the executions reach
+the same site.
+
+[observed] `ScanValues/LockstepScope{,Return}.lean` closes same-frame returned
+endpoint uniqueness for both programs. A private cell absent from every live
+frame remains absent through fresh allocation, forwarded inouts, returns and
+ordinary steps. Executing the enclosing return removes the cursor cell from
+all frames, so a later invocation cannot have the original frame.
+`Lockstep.scoped_endpoints : Replay.ScopedEndpoints` uses the existing
+`EntryPair` cell separation and `variantPrivateFresh`; the actual endpoint
+frame equalities come from `ScanValueEffects`. No new entry restriction,
+first-return assumption, budget bound or scope hypothesis remains.
+
+[observed] `ScanValues/Replay.lean` reuses the existing `ScanProgress.Origin`,
+`Sync`, `Header`, initialization and checked outer admission. Its finite
+induction preserves exact return-site and mutable-read agreement at exits.
+The natural success return is closed. The replayed runs are identified with
+arbitrary supplied runs using the proved scope lemma and the supplied effects;
+constructing a convenient execution alone is never used to establish the row.
+
+[observed] `ScanValues/White{Code,}.lean` closes the whole whitespace route:
+literal source load, collapsed preparation/fact, whitespace test, checked cursor
+increment, actual continue transfer and synchronized decreasing header.
+`ScanValues/Comment{Code,}.lean` closes the whole comment route: source load,
+whitespace rejection, direct-expression `at` call, result comparison, break,
+actual target/frozen annotation checks and the literal success return. All six
+mutable reads agree. `Comment` uses the existing proved V2 `at` preparation and
+call theorem through `IdentProof.range_read_exec_sound`; source contracts are
+reused, not re-derived.
+
+[observed] `ScanValues/Scalar.lean` closes the literal first/second assignment
+cases and seen guard/increment. `classification_pair` supplies actual checked
+executions in the independently allocated frozen and V2 frames with identical
+post-state bundles, including seen counts greater than one.
+`ScanValues/Column.lean` closes the full common diagnostic-column prefix,
+including subtraction/addition, u32 conversion and unwrap. `column_pair`
+executes both actual blocks and proves the same `bad_col` read.
+
+[observed] `ScanValues/Commit{Code,}.lean` closes the whole shared scalar
+continuation up to the actual pending emit call. `Commit.prepare_pair` reuses
+S3's `ScanSplit.Commit.prepare` and evaluates the literal continuation to get
+the same first/second/seen/state bundle. `Commit.prepared_arguments_equal`
+proves equality of actual `evalList` scalar snapshots for the frozen argument
+temporaries and V2's direct arguments. Callee entry/resumption is not asserted
+by that theorem.
+
+[inferred] Generic finite-path/control tools are isolated in modules whose
+names say `Lockstep`: `Control`, `Endpoints`, `ReadEffect`, `Scope`,
+`ScopeReturn`, and `Spine`. `Spine` reuses S3's syntactic spine relation and
+only generalizes its path theorem. These tools reason about actual steps and
+small literal certificates, not `Rewrite.scanLocals`.
+
+### Exact remaining row interface
+
+[observed] `ScanValues/Literal.lean` proves both scalar assemblies:
+
+```lean
+literal_scalar_rows (rows : ScanValues.TokenRows) (effects : ScanValueEffects)
+  (emit : EmitRefines) (ident : IdentRefines) :
+  ScanReturnValues ∧ ScanMutableValues
+
+scan_values_literal (rows : ScanValues.TokenRows)
+  (effects : EmitRefines → IdentRefines → ScanValueEffects)
+  (emit : EmitRefines) (ident : IdentRefines) :
+  ValuesAgree LaserFragment.fn_934 shapeScan ScanPre
+```
+
+[observed] `ScanValues.TokenRows` now has only these three residual callbacks:
+
+```lean
+identifier : EmitRefines → IdentRefines → Replay.Route ScanProgress.Identifier
+decimal : EmitRefines → Replay.Route ScanProgress.Decimal
+quoted : EmitRefines → Replay.Route ScanProgress.Quoted
+```
+
+[observed] Precisely, `Replay.Route select` quantifies over every existing
+`ScanProgress.Origin o` and actual synchronized `BodyPoint o b`. On the selected
+source byte/next-byte case it supplies either:
+
+1. Two real finite safe paths to pending returns at one of the same eight
+   literal sites, with equal reads of every `name ∈ scanMutable`; or
+2. Two real finite safe paths to an existing synchronized `Header o`, with
+   `b.cursor < next.cursor`.
+
+[observed] The back-edge `Sync` retains the original exact formals, cell aliases,
+public bytes/initialization, source resources, effects, pools and caller scopes.
+The callbacks are local body transports, not renamed whole-function value
+hypotheses. They are stronger than progress-only routes at early returns;
+`Replay.Route.progress` forgets the extra scalar/site information, retaining
+exactly the same execution witnesses.
+
+[inferred] Remaining work estimates after the closed common prefixes/suffixes:
+
+| Residual | Concrete remaining work | Lane-minutes |
+|---|---|---:|
+| `TokenRows.identifier` | Vendor/ident call preparation and resumed-state alignment, punctuation lookahead/result, branch joins and emit resumption | 45–90 |
+| `TokenRows.decimal` | Numeric loop lockstep, number-overflow call, failure selector and commit/emit join | 60–120 |
+| `TokenRows.quoted` | String escape loop, template call, color loop/refusal and commit/emit joins | 60–150 |
+
+[inferred] These estimates overlap shared call-site infrastructure. A joint
+remaining attempt is approximately **150–300 lane-minutes**, with substantial
+uncertainty. The unconditional `scanValues` row, `ScanReturnValues` and
+`ScanMutableValues` are **not closed**. No parameter-free refinement is claimed.
+
+### Interface requests
+
+[observed] No shared source has been edited. The orchestrator can use the
+following exact replacement once the three token rows close:
+
+```lean
+import S4Shape.V2.ScanValues.Literal
+scanValues := ScanValues.scan_values_literal rows
+  (fun emit ident => scan_value_effects_of_memory (scanMemory emit ident))
+```
+
+[observed] The memory callback is the same one used for `scanMemory`.
+Besides the three displayed token-route residuals, `ScanValueEffects` is the
+only external premise; it comes from the memory lane, as requested.
+`ScanValues.scan_progress_literal rows` also fills `scanProgress` using the
+same witnesses. Independently, the progress lane can reuse
+`White.whitespace.progress` and `Comment.comment.progress` to close its two
+corresponding `BodyRows` fields without assuming the other token callbacks.
+
+[inferred] Common call-site work should reuse `Commit.prepare_pair`,
+`Commit.prepared_arguments_equal`, the diagnostic-column pair and the existing
+emit/ident refinements. The remaining alias-sensitive obligations are prepared
+callee `EntryPair`/admission, actual return assignment and resumed caller
+alignment; neither lookup equality nor scalar argument equality supplies those
+facts. No shared callee module was changed.
+
+[inferred] Decisions beyond the brief: reuse the already integrated outer
+`Sync` rather than duplicate a checkpoint relation; prove generic no-reentry
+from one private marker cell; share the stronger route proofs with progress by
+forgetting scalar/site conjuncts; lift the existing V2 at-call executor for the
+comment route; isolate kernel certificates with the existing symbolic executor
+and small control composition lemmas. All are implementation choices, not
+human-ratified language decisions.
+
+### Verification and UTC ledger
+
+[observed] At **2026-10-26 05:14:13 UTC**, the literal row assembly, both complete
+whitespace/comment routes, same-scope uniqueness, diagnostic-column replay,
+classification/seen and common pre-emit replay/argument equality had passed
+targeted builds. Punctuation depth certificates had also passed; their paired
+execution wrappers were being checked. The three token-route residuals above
+remain open. Final verification and milestone records follow below.
+
+[observed] Proof-source cutoff (`date -u`): **2026-10-26 05:19:01 UTC**.
+This is an early reassessment, before the one-hour milestone. All intended
+local components build; `Depth.opening_pair` and `Depth.closing_pair` now
+execute the real frozen and literal guarded depth blocks with the same result,
+including a close at zero. Final targeted build of the complete new cone:
+`lake build S4Shape.V2.ScanValues.Literal`, **PASS, 2,741 jobs**, completed
+05:19:15 UTC. It imports all eighteen new modules.
+
+[inferred] The joint remaining three token-route estimate (150–300 minutes)
+exceeds the 71 proof-minutes then available before the stricter two-hour stop.
+The lane therefore switches to the brief's proved-assembly fallback and final
+verification instead of starting another incomplete route. This is a lane
+scope decision, not a claim that either original scalar residual is closed.
+
+[observed] A site tag certifies the endpoint's pending return literal; the two
+escape-4 sites and the two refusal-7 sites share their respective pending-task
+predicates. `AtReturnSite` does **not** recover unique trace ancestry from two
+syntactically identical returns. Only the exact pending literal/evaluation
+agreement is used by the scalar theorem.
+
+### File inventory and completed checks
+
+[observed] Eighteen new Lean modules under `S4Shape/V2/ScanValues/`:
+`ReturnSites`, `Replay`, `Literal`, `WhiteCode`, `White`, `CommentCode`,
+`Comment`, `Scalar`, `Column`, `Depth`, `CommitCode`, `Commit`,
+`LockstepControl`, `LockstepEndpoints`, `LockstepScope`,
+`LockstepScopeReturn`, `LockstepReadEffect`, and `LockstepSpine` (all `.lean`).
+The only modified pre-existing file is this notes file. New Lean sources total
+**2,012 lines**, maximum **206 lines/file**. No shared assembly, other family's
+source, frozen IR, lowering/compiler, S3 image or repository configuration was
+edited. HEAD was independently read as `90970c29`.
+
+[observed] Positive verification:
+
+| Command | Result |
+|---|---|
+| `lake env lean -M 30000 S4Shape/V2/raw/ScanLiteralProbe.lean` | PASS; two ignored literal/frozen syntax dumps, one unused-variable warning |
+| Targeted `lake build --log-level=error S4Shape.V2.ScanValues.<Module>` for the delivered components | PASS in the final `Literal` import cone; all eighteen new modules included |
+| `lake build S4Shape.V2.ScanValues.Literal` | PASS, 2,741 jobs; all final-source replay/assembly proofs |
+| `lake env lean -M 30000 S4Shape/V2/raw/LiteralValuesAudit.lean` | PASS at 05:20:13 UTC; 287 theorem cones, zero admissions, only `propext`, `Classical.choice`, `Quot.sound`; exact scalar/progress assembly signatures checked |
+| `npm run check` | PASS, 5.96 s; seven budget categories, 22/22 regressions, issues valid, 127 LLP docs / 2,973 refs / 4,881 tracked files, zero errors/unchecked |
+| Independent Python inventory/import/cap/whitespace/construct checks | PASS; all 18 new module dependencies resolve, each under cap; no added `sorry`, `axiom`, `native_decide`, unsafe declaration or trailing whitespace |
+| `git diff --check` | PASS |
+| `git diff --exit-code -- validator validator-s4homes showcase/lexer/fragment/ir showcase/lexer/arm-d/image` | PASS; protected trees unchanged |
+
+[observed] Development failures were corrected before the final positive checks:
+initial namespace/Env ambiguities, record-update inference, Bool simplification,
+function-symbol lookup certificates and exact `u64`/singleton conversion; two
+large simplifier terms reached kernel recursion limits. Increasing one recursion
+limit did not fix the latter, so the proofs were restructured into bounded
+control certificates. The corrected whitespace certificate checks in about
+1.3 seconds. No whole-function normalization or generator theorem was attempted.
+The scratch audit initially had ambiguous unqualified names and an untyped
+counter; its corrected exact-type/cone audit passes. No failing result is
+counted as positive evidence.
+
+[observed] `ps` was sandbox-denied. The ignored foreground runner instead
+sampled its launched process tree with `libproc` once per second. During proof
+development it recorded a maximum sampled resident size of **6,821,675,008 bytes (6.82 GB)** in the failed
+recursion-limit attempt. It interrupts at 38 GB; no interruption triggered.
+All Lean commands use `LEAN_NUM_THREADS=1` and the existing 30,000 MB heap cap;
+direct Lean commands explicitly use `-M 30000`. No detached job, cache deletion,
+subagent, remote command, held-out input, staging/index mutation or commit was
+used. Temporary probes, logs and the monitoring runner remain under ignored
+`S4Shape/V2/raw/`.
+
+[observed] Repository checks see tracked files. The new modules remain
+untracked because the lane must not stage; the orchestrator must rerun the gate
+after adding them. The standalone cone/type audit and independent source checks
+above include the new files now.
+
+### One-hour checkpoint
+
+[observed] Recorded with `date -u` at **2026-10-26 05:30:13 UTC** (start +
+1h00m09s), during final serial verification. Closed: return-literal certificates,
+same-frame endpoint uniqueness, outer entry/admission/natural return,
+whitespace/comment routes, diagnostic column, first/second/seen, paired guarded
+punctuation depth updates, shared pre-emit continuation and scalar argument
+snapshots, both scalar-row assemblies, and the progress-forgetting assembly.
+All eighteen new modules are kernel-checked; 287 theorem cones have only the
+permitted axioms and no admission. Repository and independent source checks
+pass. Open: the three `TokenRows` callbacks and therefore both unconditional
+scalar rows/the requested `SemanticRows.scanValues` field.
+
+[inferred] Revised remaining proof estimate is unchanged at **150–300
+lane-minutes jointly** (per-callback estimates above); no smaller estimate is
+inferred from passing syntax certificates. Final verification estimate:
+**5–15 minutes** for the existing default static-proof graph and unchanged S3
+audit, with source already stable. The default V2 build has passed validation
+and allocation and is checking bounded lowering. Proof work stopped at
+05:19:01; it will not resume during verification. The two-hour proof-stop and
+2h15 milestones have not been reached.
+
+### Final package verification
+
+[observed] The default V2 package command `lake build` passed **4,657 jobs**,
+from **2026-10-26 05:20:22 UTC** to **05:58:12 UTC**. Its canonical audit checked
+**79 result cones and 27 encoding blocks**, with zero admissions and five
+explicit semantic row families. This default target does not import the new
+literal-value cone, which was separately built and audited above. The default
+build took 37m50s, exceeding the one-hour checkpoint's inferred 5–15 minute
+verification estimate; existing lowering/resolution certificates were rebuilt.
+No source change or failure resulted from that longer verification.
+
+[observed] The unchanged S3 package default `lake build`, run in `validator/`,
+passed **4,394 jobs** from **05:58:15 UTC** to **05:58:17 UTC**. The replayed S3
+audit reports zero admitted declarations, **26,632 reachable declarations** with
+no project overrides, **127 owned declarations** with no direct admissions or
+added axioms, and **1,501 Lean sources** checked. The frozen specification,
+S3 implementation/image and arm-(d) sources remain unchanged.
+
+[observed] The largest sampled resident size across completed monitored
+commands is now **24,991,973,376 bytes (24.99 GB)**, in the successful V2 default
+build. No 38 GB interrupt triggered. The proof-development maximum remains
+6.82 GB, as recorded above. The S3 default check reused its existing cache.
+
+[observed] Outcome: the fallback assembly is proved over exactly the three
+named token-route residuals and the memory-supplied effects premise. Both
+unconditional scalar rows and the requested unconditional `scanValues` field
+remain open. The shared canonical assembly was not edited. There is no commit
+or staging operation. The orchestrator must add the eighteen new files before
+rerunning the tracked-file repository gate.
+
+[observed] Final repository gate `npm run check`: **PASS, 4.80 seconds**;
+seven budget categories, **22/22 regressions**, valid issues, **127 LLP docs /
+2,973 references / 4,881 tracked files**, zero errors and unchecked references.
+Final `git diff --check` and the protected-tree `git diff --exit-code` both
+pass. Independent source checks still cover all eighteen untracked modules.
+The tracked-file gate will need another run after the orchestrator adds them.
+
+[observed] End/handoff timestamp (`date -u`): **2026-10-26 06:00:02 UTC**.
+One-hour checkpoint: **05:30:13 UTC**; proof-source cutoff: **05:19:01 UTC**.
+The two-hour (06:30:04) and 2h15 (06:45:04) milestones were not reached:
+this lane ended earlier with the proved fallback and completed verification.
