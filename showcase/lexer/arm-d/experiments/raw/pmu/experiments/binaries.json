@@ -1,0 +1,122 @@
+[
+  {
+    "name": "arm-c-align16",
+    "base": "arm-c",
+    "sha256": "a5c517781300a95db93ea4634f0ade37b05a8af1ab3ec03a3a37633493f9b4d0",
+    "binary": "showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/arm-c-align16",
+    "command": "test ! -e showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-arm-c-align16.jsonl && test ! -L showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-arm-c-align16.jsonl && node showcase/lexer/bench/run.mjs showcase/lexer/arm-d/experiments/raw/regstate/bins/arm-c showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/arm-c-align16 --input showcase/lexer/bench/raw/dev-accepted.cat --rounds 9 --iters 50 --warmup 5 --out showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-arm-c-align16.jsonl",
+    "kind": "UNPROVED measurement; no receipt"
+  },
+  {
+    "name": "arm-c-align32",
+    "base": "arm-c",
+    "sha256": "43c2d1260235109200c4743a45fe1e6468bc19737f02217b32dd9b74d7f1fbe8",
+    "binary": "showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/arm-c-align32",
+    "command": "test ! -e showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-arm-c-align32.jsonl && test ! -L showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-arm-c-align32.jsonl && node showcase/lexer/bench/run.mjs showcase/lexer/arm-d/experiments/raw/regstate/bins/arm-c showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/arm-c-align32 --input showcase/lexer/bench/raw/dev-accepted.cat --rounds 9 --iters 50 --warmup 5 --out showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-arm-c-align32.jsonl",
+    "kind": "UNPROVED measurement; no receipt"
+  },
+  {
+    "name": "arm-c-align64",
+    "base": "arm-c",
+    "sha256": "76f10e06e7644d1f713b1ca819ba56de0337a154de12bf4c4bba2967a797be26",
+    "binary": "showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/arm-c-align64",
+    "command": "test ! -e showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-arm-c-align64.jsonl && test ! -L showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-arm-c-align64.jsonl && node showcase/lexer/bench/run.mjs showcase/lexer/arm-d/experiments/raw/regstate/bins/arm-c showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/arm-c-align64 --input showcase/lexer/bench/raw/dev-accepted.cat --rounds 9 --iters 50 --warmup 5 --out showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-arm-c-align64.jsonl",
+    "kind": "UNPROVED measurement; no receipt"
+  },
+  {
+    "name": "tables-scavenge-align16",
+    "base": "tables-scavenge",
+    "sha256": "bbf6737e994db3c886568bec0e3c3321b046102f3ae90503585b34d6a20d9c3a",
+    "binary": "showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/tables-scavenge-align16",
+    "command": "test ! -e showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-tables-scavenge-align16.jsonl && test ! -L showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-tables-scavenge-align16.jsonl && node showcase/lexer/bench/run.mjs showcase/lexer/arm-d/experiments/raw/regstate/bins/arm-c showcase/lexer/arm-d/experiments/raw/regstate/bins/tables-scavenge showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/tables-scavenge-align16 --input showcase/lexer/bench/raw/dev-accepted.cat --rounds 9 --iters 50 --warmup 5 --out showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-tables-scavenge-align16.jsonl",
+    "kind": "UNPROVED measurement; no receipt"
+  },
+  {
+    "name": "tables-scavenge-align32",
+    "base": "tables-scavenge",
+    "sha256": "bdc126f5e56407ea6f366df13a7d03a1b35463fdfa5bed033298568caab59a88",
+    "binary": "showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/tables-scavenge-align32",
+    "command": "test ! -e showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-tables-scavenge-align32.jsonl && test ! -L showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-tables-scavenge-align32.jsonl && node showcase/lexer/bench/run.mjs showcase/lexer/arm-d/experiments/raw/regstate/bins/arm-c showcase/lexer/arm-d/experiments/raw/regstate/bins/tables-scavenge showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/tables-scavenge-align32 --input showcase/lexer/bench/raw/dev-accepted.cat --rounds 9 --iters 50 --warmup 5 --out showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-tables-scavenge-align32.jsonl",
+    "kind": "UNPROVED measurement; no receipt"
+  },
+  {
+    "name": "tables-scavenge-align64",
+    "base": "tables-scavenge",
+    "sha256": "f7245d2245ffab1e3ccf545da74b726acbd046f66dc9a1d08b110a58e1e25297",
+    "binary": "showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/tables-scavenge-align64",
+    "command": "test ! -e showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-tables-scavenge-align64.jsonl && test ! -L showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-tables-scavenge-align64.jsonl && node showcase/lexer/bench/run.mjs showcase/lexer/arm-d/experiments/raw/regstate/bins/arm-c showcase/lexer/arm-d/experiments/raw/regstate/bins/tables-scavenge showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/tables-scavenge-align64 --input showcase/lexer/bench/raw/dev-accepted.cat --rounds 9 --iters 50 --warmup 5 --out showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-tables-scavenge-align64.jsonl",
+    "kind": "UNPROVED measurement; no receipt"
+  },
+  {
+    "name": "ranges-predicates-align16",
+    "base": "ranges-predicates",
+    "sha256": "be09d9b259e5cee738ac26410339f072d96c6c7c88b712261e7c64483e1ef9e1",
+    "binary": "showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/ranges-predicates-align16",
+    "command": "test ! -e showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-ranges-predicates-align16.jsonl && test ! -L showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-ranges-predicates-align16.jsonl && node showcase/lexer/bench/run.mjs showcase/lexer/arm-d/experiments/raw/regstate/bins/arm-c showcase/lexer/arm-d/experiments/raw/regstate/bins/ranges-predicates showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/ranges-predicates-align16 --input showcase/lexer/bench/raw/dev-accepted.cat --rounds 9 --iters 50 --warmup 5 --out showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-ranges-predicates-align16.jsonl",
+    "kind": "UNPROVED measurement; no receipt"
+  },
+  {
+    "name": "ranges-predicates-align32",
+    "base": "ranges-predicates",
+    "sha256": "c435c257fb61c8bd3b45e78b2e20c5b4d5c3d007eedc25d811f870007397b2c7",
+    "binary": "showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/ranges-predicates-align32",
+    "command": "test ! -e showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-ranges-predicates-align32.jsonl && test ! -L showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-ranges-predicates-align32.jsonl && node showcase/lexer/bench/run.mjs showcase/lexer/arm-d/experiments/raw/regstate/bins/arm-c showcase/lexer/arm-d/experiments/raw/regstate/bins/ranges-predicates showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/ranges-predicates-align32 --input showcase/lexer/bench/raw/dev-accepted.cat --rounds 9 --iters 50 --warmup 5 --out showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-ranges-predicates-align32.jsonl",
+    "kind": "UNPROVED measurement; no receipt"
+  },
+  {
+    "name": "ranges-predicates-align64",
+    "base": "ranges-predicates",
+    "sha256": "6eae50b585963aaf68d267246b12997bd4189f97529c7cd386694015a07d01f5",
+    "binary": "showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/ranges-predicates-align64",
+    "command": "test ! -e showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-ranges-predicates-align64.jsonl && test ! -L showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-ranges-predicates-align64.jsonl && node showcase/lexer/bench/run.mjs showcase/lexer/arm-d/experiments/raw/regstate/bins/arm-c showcase/lexer/arm-d/experiments/raw/regstate/bins/ranges-predicates showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/ranges-predicates-align64 --input showcase/lexer/bench/raw/dev-accepted.cat --rounds 9 --iters 50 --warmup 5 --out showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-ranges-predicates-align64.jsonl",
+    "kind": "UNPROVED measurement; no receipt"
+  },
+  {
+    "name": "tables-scavenge-ident-layout",
+    "base": "tables-scavenge",
+    "sha256": "21d91535be44a65dc9c303aa42bfb097c72dd89c27fd8b5eee322180d11b9c37",
+    "binary": "showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/tables-scavenge-ident-layout",
+    "command": "test ! -e showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-tables-scavenge-ident-layout.jsonl && test ! -L showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-tables-scavenge-ident-layout.jsonl && node showcase/lexer/bench/run.mjs showcase/lexer/arm-d/experiments/raw/regstate/bins/arm-c showcase/lexer/arm-d/experiments/raw/regstate/bins/tables-scavenge showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/tables-scavenge-ident-layout --input showcase/lexer/bench/raw/dev-accepted.cat --rounds 9 --iters 50 --warmup 5 --out showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-tables-scavenge-ident-layout.jsonl",
+    "kind": "UNPROVED measurement; no receipt"
+  },
+  {
+    "name": "ranges-predicates-ident-layout",
+    "base": "ranges-predicates",
+    "sha256": "7e304eaac415c93a0ab300a9a4d76bfa751e6b2aab44e9dab173b767a5eb23bd",
+    "binary": "showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/ranges-predicates-ident-layout",
+    "command": "test ! -e showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-ranges-predicates-ident-layout.jsonl && test ! -L showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-ranges-predicates-ident-layout.jsonl && node showcase/lexer/bench/run.mjs showcase/lexer/arm-d/experiments/raw/regstate/bins/arm-c showcase/lexer/arm-d/experiments/raw/regstate/bins/ranges-predicates showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/ranges-predicates-ident-layout --input showcase/lexer/bench/raw/dev-accepted.cat --rounds 9 --iters 50 --warmup 5 --out showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-ranges-predicates-ident-layout.jsonl",
+    "kind": "UNPROVED measurement; no receipt"
+  },
+  {
+    "name": "ranges-predicates-ccmp",
+    "base": "ranges-predicates",
+    "sha256": "3c4962e5e624b3fa38767405360e2306d7cec54d637b4d803200e17915270698",
+    "binary": "showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/ranges-predicates-ccmp",
+    "command": "test ! -e showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-ranges-predicates-ccmp.jsonl && test ! -L showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-ranges-predicates-ccmp.jsonl && node showcase/lexer/bench/run.mjs showcase/lexer/arm-d/experiments/raw/regstate/bins/arm-c showcase/lexer/arm-d/experiments/raw/regstate/bins/ranges-predicates showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/ranges-predicates-ccmp --input showcase/lexer/bench/raw/dev-accepted.cat --rounds 9 --iters 50 --warmup 5 --out showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-ranges-predicates-ccmp.jsonl",
+    "kind": "UNPROVED measurement; no receipt"
+  },
+  {
+    "name": "ranges-predicates-ident-layout-ccmp",
+    "base": "ranges-predicates",
+    "sha256": "ae0124f86d2e6f12e5c13a4aa46b15f713c5f9ffec06c8420cdb07de6e03823e",
+    "binary": "showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/ranges-predicates-ident-layout-ccmp",
+    "command": "test ! -e showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-ranges-predicates-ident-layout-ccmp.jsonl && test ! -L showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-ranges-predicates-ident-layout-ccmp.jsonl && node showcase/lexer/bench/run.mjs showcase/lexer/arm-d/experiments/raw/regstate/bins/arm-c showcase/lexer/arm-d/experiments/raw/regstate/bins/ranges-predicates showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/ranges-predicates-ident-layout-ccmp --input showcase/lexer/bench/raw/dev-accepted.cat --rounds 9 --iters 50 --warmup 5 --out showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-ranges-predicates-ident-layout-ccmp.jsonl",
+    "kind": "UNPROVED measurement; no receipt"
+  },
+  {
+    "name": "tables-scavenge-trace-layout",
+    "base": "tables-scavenge",
+    "sha256": "b4448931a47cc85cfdd5c0df060fa0ab9918a2365475689b5e5b0ad2cc5e8cc9",
+    "binary": "showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/tables-scavenge-trace-layout",
+    "command": "test ! -e showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-tables-scavenge-trace-layout.jsonl && test ! -L showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-tables-scavenge-trace-layout.jsonl && node showcase/lexer/bench/run.mjs showcase/lexer/arm-d/experiments/raw/regstate/bins/arm-c showcase/lexer/arm-d/experiments/raw/regstate/bins/tables-scavenge showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/tables-scavenge-trace-layout --input showcase/lexer/bench/raw/dev-accepted.cat --rounds 9 --iters 50 --warmup 5 --out showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-tables-scavenge-trace-layout.jsonl",
+    "kind": "UNPROVED measurement; no receipt"
+  },
+  {
+    "name": "ranges-predicates-trace-layout",
+    "base": "ranges-predicates",
+    "sha256": "82e38aabebe827ac37244bbef8ab7f608dd70e1323111c06d9f8a843df45e04c",
+    "binary": "showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/ranges-predicates-trace-layout",
+    "command": "test ! -e showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-ranges-predicates-trace-layout.jsonl && test ! -L showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-ranges-predicates-trace-layout.jsonl && node showcase/lexer/bench/run.mjs showcase/lexer/arm-d/experiments/raw/regstate/bins/arm-c showcase/lexer/arm-d/experiments/raw/regstate/bins/ranges-predicates showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/ranges-predicates-trace-layout --input showcase/lexer/bench/raw/dev-accepted.cat --rounds 9 --iters 50 --warmup 5 --out showcase/lexer/arm-d/experiments/raw/pmu/experiments/studio-a-ranges-predicates-trace-layout.jsonl",
+    "kind": "UNPROVED measurement; no receipt"
+  }
+]

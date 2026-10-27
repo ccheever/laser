@@ -1,0 +1,13 @@
+e6f004fb52716c74f7b6f2708cf04d05caab101d14aa1ce29928e6cd91e8f87c  showcase/lexer/arm-d/experiments/raw/pmu/block-maps.json
+e563f8bffcc8db069d959b7e218789e8b4fe733211306d36511d058a36451919  showcase/lexer/arm-d/experiments/raw/pmu/experiments.py
+82e38aabebe827ac37244bbef8ab7f608dd70e1323111c06d9f8a843df45e04c  showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/ranges-predicates-trace-layout
+b4448931a47cc85cfdd5c0df060fa0ab9918a2365475689b5e5b0ad2cc5e8cc9  showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/tables-scavenge-trace-layout
+d775aa909abe8bfee8c9883868affc9618ebd5306241d095039d5eb95ef3eb22  showcase/lexer/arm-d/experiments/raw/pmu/experiments/ranges-predicates-trace-layout.o
+194838c1710cee144d3d8bebfe9d625c49b786283a7584c7fc0684d568481168  showcase/lexer/arm-d/experiments/raw/pmu/experiments/ranges-predicates-trace-layout.s
+4d8186417980628d278ecd35071ac4f884a738aeecd4d98d3a05cb0f6ce0b837  showcase/lexer/arm-d/experiments/raw/pmu/experiments/tables-scavenge-trace-layout.o
+dde3d15012f81333acf00084c03a35f48543cc5420540168c18b9050dabfb259  showcase/lexer/arm-d/experiments/raw/pmu/experiments/tables-scavenge-trace-layout.s
+0e26a2c146117dbb4666726bc2b8adbc1e5aef1d8eb9d17082217e293cdfdcf0  showcase/lexer/arm-d/experiments/raw/pmu/layout-accounting.json
+9a9bb17c56a4b900ea3b860fb91e6cd4c5b796d7b8930459ceb5b51193c395a6  showcase/lexer/arm-d/experiments/raw/regstate/bins/arm-c
+47fd7a911e4dd56e31acb23c8c1ed1c3a5db2e4d5aa5e6806b9f8dfeca4ce585  showcase/lexer/arm-d/experiments/raw/regstate/bins/ranges-predicates
+330e7a970c4444dbb669e83c516ef9cd986cf4170dc2b2a6931716b795e029a1  showcase/lexer/arm-d/experiments/raw/regstate/bins/tables-scavenge
+eb0a89da0b4ae5c1847d8e9d2260e8cacfdbb8f00dab2a3fd031b54e087d470b  showcase/lexer/bench/raw/dev-accepted.cat
