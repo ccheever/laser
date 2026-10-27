@@ -17,7 +17,7 @@ theorem u32_shift8_range (n : Nat) (hn : n < 2^32) :
     checkedBinary .shl (Val.nat .u32 n) (Val.nat .i53 8) =
       if n*256 ≤ 4294967295 then .ok (Val.nat .u32 (256*n)) else .error (.trap "E_OVERFLOW") := by
   by_cases h : n*256 ≤ 4294967295
-  all_goals simp [h,checkedBinary,Val.nat,Value.asNat,Surface.lift,Except.mapError,
+  all_goals simp [h,checkedBinary,IntTy.signed,Val.nat,Value.asNat,Surface.lift,Except.mapError,
     Bind.bind,Except.bind,Pure.pure,Except.pure,IntTy.width,IntTy.shiftBits,IntTy.max,Width.bits,
     Nat.mod_eq_of_lt hn,Nat.mul_comm,show (Op.shl != .shl) = false from rfl]
   all_goals rfl
@@ -53,7 +53,7 @@ theorem packed_eval (a : EntryInput) (heap : State) (s : LexState) (kind begin f
   have hpack' : 256*col % 4294967296 ||| kind % 4294967296 ≤ 4294967295 := by
     simp only [BitVec.toNat_or,BitVec.toNat_ofNat,Nat.reducePow] at hpack
     omega
-  simp [Surface.eval,ctx,emitContext,Surface.Context.read,checkedBinary,Val.nat,Value.asNat,
+  simp [Surface.eval,ctx,emitContext,Surface.Context.read,checkedBinary,IntTy.signed,Val.nat,Value.asNat,
     Surface.lift,Except.mapError,Bind.bind,Except.bind,Pure.pure,Except.pure,
     IntTy.width,IntTy.max,Width.bits,Option.toExcept,List.find?,unsigned_or32,hpack',
     show (IntTy.u32 != .u32) = false from rfl]

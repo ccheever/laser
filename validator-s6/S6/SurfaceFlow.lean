@@ -17,6 +17,14 @@ theorem exec_append (first : Exec layouts p pre c .normal middle)
   generalize hf : Flow.normal = f at first
   induction first generalizing suffix flow final with
   | nil => exact last
+  | invokeRoots args body copy _ _ ih => exact .invokeRoots args body copy (ih last hf)
+  | invokeRootsReturn args body copy _ _ ih => exact .invokeRootsReturn args body copy (ih last hf)
+  | bindingCall args body copy _ _ ih => exact .bindingCall args body copy (ih last hf)
+  | letMutCall args body copy _ _ ih => exact .letMutCall args body copy (ih last hf)
+  | setLocalCall args body copy _ _ ih => exact .setLocalCall args body copy (ih last hf)
+  | machineNormal run _ ih =>
+    simpa only [List.append_assoc] using Exec.machineNormal run (ih last hf)
+  | machineExit _ exit_ => exact False.elim (exit_ hf.symm)
   | letMut value _ ih => exact .letMut value (ih last hf)
   | set target value write _ ih => exact .set target value write (ih last hf)
   | addAssign target lhs rhs sum write _ ih => exact .addAssign target lhs rhs sum write (ih last hf)
@@ -34,6 +42,7 @@ theorem exec_append (first : Exec layouts p pre c .normal middle)
   | loopContinue test body _ _ ih => exact .loopContinue test body (ih last hf)
   | loopBreak test body _ _ ih => exact .loopBreak test body (ih last hf)
   | loopReturn _ _ => cases hf
+  | eraseLoopAnnotations _ ih => exact .eraseLoopAnnotations (ih last hf)
   | annotatedLoop _ ih => exact .annotatedLoop (ih last hf)
   | elseIf _ ih => exact .elseIf (ih last hf)
   | invoke lookup args body _ _ ih => exact .invoke lookup args body (ih last hf)
@@ -108,6 +117,80 @@ theorem call_effect (caller callee : Context) :
     (callExit caller callee).heap.initialized = callee.heap.initialized ∧
     (callExit caller callee).locals = caller.locals ∧
     (callExit caller callee).reservations = caller.reservations := ⟨rfl,rfl,rfl,rfl⟩
+
+theorem machine_steps_trans (first : MachineSteps layouts p a b)
+    (last : MachineSteps layouts p b c) : MachineSteps layouts p a c := by
+  induction first with
+  | refl => exact last
+  | next step _ ih => exact .next step (ih last)
+
+/-- Already-proved helper bodies compose without running a bounded body search.
+Only the ordered argument prefix needs a preparation certificate. -/
+theorem call_statement (arguments : CallReady layouts p fn args c caller bindings copies)
+    (body : Exec layouts p fn.body (callEntry caller bindings) .normal middle)
+    (copy : copyOut caller middle copies = .ok afterCall)
+    (rest : Exec layouts p ss afterCall flow final) :
+    Exec layouts p (.invoke fn.name args :: ss) c flow final :=
+  .invokeRoots arguments body copy rest
+
+theorem call_binding (arguments : CallReady layouts p fn args c caller bindings copies)
+    (body : Exec layouts p fn.body (callEntry caller bindings) (.returned v) middle)
+    (copy : copyOut caller middle copies = .ok afterCall)
+    (rest : Exec layouts p ss (afterCall.set n v) flow final) :
+    Exec layouts p (.binding mutable_ n ty (.call fn.name args) :: ss) c flow final :=
+  .bindingCall arguments body copy rest
+
+private theorem copy_fold_heap (copies : List (String × String)) (caller callee final : Context)
+    (run : copies.foldlM (fun c (param,root) => do
+      let v ← callee.read param
+      pure (c.set root v)) caller = (Except.ok final : EvalM Context)) :
+    final.heap = caller.heap := by
+  induction copies generalizing caller with
+  | nil => cases run; rfl
+  | cons pair rest ih =>
+    rcases pair with ⟨param,root⟩
+    cases hr : callee.read param with
+    | error e => simp [List.foldlM,hr,Bind.bind,Except.bind] at run
+    | ok v =>
+      simp only [List.foldlM,hr,Bind.bind,Except.bind,Pure.pure,Except.pure] at run
+      exact ih (caller.set root v) run
+
+theorem copy_out_heap (copy : copyOut caller callee copies = .ok final) :
+    final.heap = callee.heap := copy_fold_heap copies (callExit caller callee) callee final copy
+
+theorem copy_out_effect (copy : copyOut caller callee copies = .ok final) :
+    final.heap.mem = callee.heap.mem ∧ final.heap.initialized = callee.heap.initialized := by
+  have h := copy_out_heap copy
+  exact ⟨congrArg State.mem h,congrArg State.initialized h⟩
+
+theorem option_size_unwrap (value : eval layouts p fuel c e = .ok (.optionSize (some n))) :
+    eval layouts p (fuel+1) c (.unwrap e) = .ok (.scalar .size (.bits .w64 n)) := by
+  simp [eval,value,Bind.bind,Except.bind,Pure.pure,Except.pure]
+
+theorem option_size_is_none (value : eval layouts p fuel c e = .ok (.optionSize n)) :
+    eval layouts p (fuel+1) c (.isNone e) = .ok (.bool n.isNone) := by
+  simp [eval,value,isNoneValue,Bind.bind,Except.bind,Pure.pure,Except.pure]
+
+/-- Numeric arms are tested in source order, including the wildcard. -/
+theorem match_nat_selected {arms : List (Option Nat × Expr)} {pattern : Option Nat} {rhs : Expr}
+    (value : eval layouts p fuel c e = .ok v)
+    (integer : v.asNat = .ok n)
+    (selected : arms.find? (fun a => a.1.isNone || a.1 == some n) = some (pattern,rhs)) :
+    eval layouts p (fuel+1) c (.matchNat e arms) = eval layouts p fuel c rhs := by
+  simp [eval,value,integer,selected,lift,Except.mapError,Bind.bind,Except.bind,Pure.pure,Except.pure]
+
+theorem boolean_not (value : eval layouts p fuel c e = .ok (.bool b)) :
+    eval layouts p (fuel+1) c (.unary .not e) = .ok (.bool (!b)) := by
+  simp [eval,value,unaryValue,Bind.bind,Except.bind,Pure.pure,Except.pure]
+
+theorem cast_checked (value : eval layouts p fuel c e = .ok v) (integer : v.asInt = .ok n) :
+    eval layouts p (fuel+1) c (.cast e k) = checkedInt k n := by
+  simp [eval,value,integer,Bind.bind,Except.bind]
+
+theorem checked_int_range : checkedInt k n =
+    if k.min ≤ n ∧ n ≤ k.max then
+      .ok (.scalar k (.bits k.width (BitVec.ofInt k.width.bits n)))
+    else .error (.trap "E_OVERFLOW") := rfl
 
 #print axioms exec_append
 #print axioms replay_loop

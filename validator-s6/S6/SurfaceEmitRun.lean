@@ -58,7 +58,7 @@ theorem emit_source_completion (a : EntryInput) (heap : State) (s : LexState) (k
         {s with ntok := s.ntok+(if s.nref = 0 then 1 else 0)} kind begin finish col) := by
   have test : Surface.eval layouts predicates 3 (emitContext a heap s kind begin finish col)
       (.binary .eq (.field "s" "nref") (.num .size 0)) = .ok (.bool (s.nref == 0)) := by
-    simp [Surface.eval,emitContext,stateFields,Surface.Context.read,getField,checkedBinary,
+    simp [Surface.eval,emitContext,stateFields,Surface.Context.read,getField,checkedBinary,IntTy.signed,
       Val.nat,Value.asNat,IntTy.width,IntTy.max,Width.bits,Surface.lift,Except.mapError,
       Bind.bind,Except.bind,Pure.pure,Except.pure,Option.toExcept,List.find?,
       show (IntTy.size != .size) = false from rfl,Nat.mod_eq_of_lt hnref]

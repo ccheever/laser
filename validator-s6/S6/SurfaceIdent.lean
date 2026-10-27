@@ -58,7 +58,7 @@ theorem letter_body_eval (ctx : Surface.Context) (n fuel : Nat) (hn : n < 256) :
       (.binary .andThen (.binary .ge (.var "c") (.num .u8 97)) (.binary .le (.var "c") (.num .u8 122)))) = _
   by_cases h0 : 65 ≤ n <;> by_cases h1 : n ≤ 90 <;>
     by_cases h2 : 97 ≤ n <;> by_cases h3 : n ≤ 122 <;>
-    simp [Surface.eval,Surface.Context.read,checkedBinary,Val.nat,Value.asNat,
+    simp [Surface.eval,Surface.Context.read,checkedBinary,IntTy.signed,Val.nat,Value.asNat,
       Surface.lift,Bind.bind,Except.bind,Pure.pure,Except.pure,Except.mapError,
       IntTy.width,IntTy.max,Width.bits,Option.toExcept,List.find?,Val.asBool,
       show (IntTy.u8 != .u8) = false from rfl,Nat.mod_eq_of_lt hn,letterByte,h0,h1,h2,h3]
@@ -71,7 +71,7 @@ theorem digit_body_eval (ctx : Surface.Context) (n fuel : Nat) (hn : n < 256) :
     (.binary .andThen (.binary .ge (.var "c") (.num .u8 48))
       (.binary .le (.var "c") (.num .u8 57))) = _
   by_cases h0 : 48 ≤ n <;> by_cases h1 : n ≤ 57 <;>
-    simp [Surface.eval,Surface.Context.read,checkedBinary,Val.nat,Value.asNat,
+    simp [Surface.eval,Surface.Context.read,checkedBinary,IntTy.signed,Val.nat,Value.asNat,
       Surface.lift,Bind.bind,Except.bind,Pure.pure,Except.pure,Except.mapError,
       IntTy.width,IntTy.max,Width.bits,Option.toExcept,List.find?,Val.asBool,
       show (IntTy.u8 != .u8) = false from rfl,Nat.mod_eq_of_lt hn,digitByte,h0,h1]
@@ -120,7 +120,7 @@ theorem word_body_eval (ctx : Surface.Context) (n fuel : Nat) (hn : n < 256) :
       simp [h,hd,Surface.lift,Val.asBool,Bind.bind,Except.bind,Pure.pure,Except.pure,Except.mapError]
   have heq : Surface.eval layouts predicates (fuel+15) bound
       (.binary .eq (.var "c") (.num .u8 95)) = .ok (.bool (n == 95)) := by
-    simp [Surface.eval,bound,Surface.Context.read,checkedBinary,Val.nat,Value.asNat,
+    simp [Surface.eval,bound,Surface.Context.read,checkedBinary,IntTy.signed,Val.nat,Value.asNat,
       Surface.lift,Bind.bind,Except.bind,Pure.pure,Except.pure,Except.mapError,
       IntTy.width,IntTy.max,Width.bits,Option.toExcept,List.find?,Val.asBool,
       show (IntTy.u8 != .u8) = false from rfl,Nat.mod_eq_of_lt hn]
@@ -159,7 +159,7 @@ theorem at_call_eval (a : EntryInput) (ctx : Surface.Context) (barg iarg : Surfa
   rw [show fuel+9 = (fuel+8)+1 by omega,call]
   have test : Surface.eval layouts predicates (fuel+8) callee
       (.binary .lt (.var "i") (.len "b")) = .ok (.bool (n < a.n+64)) := by
-    simp [Surface.eval,callee,Surface.Context.read,Surface.Context.buffer,checkedBinary,
+    simp [Surface.eval,callee,Surface.Context.read,Surface.Context.buffer,checkedBinary,IntTy.signed,
       Val.nat,Value.asNat,Surface.lift,Bind.bind,Except.bind,Pure.pure,Except.pure,
       Except.mapError,IntTy.width,IntTy.max,Width.bits,Option.toExcept,List.find?,
       sourceBuffer,unreserved,show (IntTy.size != .size) = false from rfl,Nat.mod_eq_of_lt hn,

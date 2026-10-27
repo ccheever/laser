@@ -29,6 +29,7 @@ inductive StmtTrap (layouts : List Layout) (p : Program) (fuel : Nat) (c : Conte
   | result (bad : eval layouts p fuel c e = .error (.trap code)) : StmtTrap layouts p fuel c (.result e) code
 
 inductive Traps (layouts : List Layout) (p : Program) : List Stmt → Context → String → Context → Prop where
+  | machine (path : MachineTraps layouts p ss c code final) : Traps layouts p ss c code final
   | head (failure : StmtTrap layouts p fuel c stmt code) : Traps layouts p (stmt :: rest) c code c
   | after (done : Exec layouts p [stmt] c .normal middle) (bad : Traps layouts p rest middle code final) :
       Traps layouts p (stmt :: rest) c code final

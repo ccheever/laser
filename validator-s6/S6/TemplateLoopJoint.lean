@@ -135,11 +135,10 @@ theorem template_header_joint (source : Source a before) (tokens : Tokens a befo
           ih (limit+1-next) nextRank nextConfig sourceLast lastFacts lastHeader rfl previous rfl
         refine ⟨result,t,final,prefix_.trans (testPath.trans ((body.safePath lastFrame).trans (transfer.trans path))),post,ret,rel,?_,mem,init⟩
         apply Exec.annotatedLoop
-        cases sourceRest with
-        | annotatedLoop rest =>
-          cases continues with
-          | false => exact Exec.loopTrue stest sourceBody rest
-          | true => exact Exec.loopContinue stest sourceBody rest
+        have rest := Exec.eraseLoopAnnotations sourceRest
+        cases continues with
+        | false => exact Exec.loopTrue stest sourceBody rest
+        | true => exact Exec.loopContinue stest sourceBody rest
     · have htest : evalBool middle.frame middle.state templateCondCode = .ok false := by simpa [more] using test
       have stepFalse := step_loopTest_false (prep := templatePrepCode) (ann := templateAnnCode) (body := templateBodyCode)
         (previous := previous) lexerS3 {middle with todo := tail} htest

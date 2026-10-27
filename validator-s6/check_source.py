@@ -12,7 +12,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TOKEN = re.compile(r'[A-Za-z_][A-Za-z_0-9]*|[0-9]+|->|<=|>=|==|!=|&&|\|\||<<|>>|\+=|-=|[#(){}\[\],.:+\-<>=|]')
+TOKEN = re.compile(r'[A-Za-z_][A-Za-z_0-9]*|[0-9]+|=>|\.\.|->|<=|>=|==|!=|&&|\|\||<<|>>|\+=|-=|[#(){}\[\],.:+\-*!<>=|]')
 BINDINGS = [
     ('letter', 'letterText', 'scan.lsr', 'a3fc2b4958a8'),
     ('digit', 'digitText', 'scan.lsr', '3b963f8c22a5'),
@@ -24,6 +24,19 @@ BINDINGS = [
     ('emit', 'emitText', 'lexer.lsr', '96948153ebe9'),
     ('Token', 'tokenDeclText', 'lexer.lsr', '3503ec920536'),
     ('State', 'stateDeclText', 'lexer.lsr', '3a35038c7670'),
+    ('hex', 'hexFnText', 'scan.lsr', 'f065771e86ab'),
+    ('space', 'spaceFnText', 'scan.lsr', '30d5dc1557a6'),
+    ('declaration', 'declarationText', 'scan.lsr', '37632399bc21'),
+    ('vendor_end', 'vendorEndText', 'scan.lsr', '163cdea9f898'),
+    ('trimmed_end', 'trimmedEndText', 'scan.lsr', '15b122d0aea5'),
+    ('punct', 'punctText', 'scan.lsr', '78a74ae6137e'),
+    ('threshold_digit', 'thresholdDigitText', 'number.lsr', '8bfb2be56eb8'),
+    ('number_overflows', 'numberOverflowsText', 'number.lsr', '0a00023dbd7e'),
+    ('scan_line', 'scanLineText', 'lexer.lsr', '0471490ad8e7'),
+    ('lex_spans', 'lexSpansText', 'lexer.lsr', '29fdd7acc573'),
+    ('Refusal', 'refusalDeclText', 'lexer.lsr', '2efcc59c88f5'),
+    ('Level', 'levelDeclText', 'lexer.lsr', '6ed51380518b'),
+    ('LexOut', 'lexOutDeclText', 'lexer.lsr', '7245425d956b'),
 ]
 
 
@@ -91,7 +104,7 @@ def source_lexemes(text):
     """Opaque literals and comment skipping follow laser-syntax/src/lexer.rs.
 
     This only locates declarations; tokens() still rejects literals and syntax
-    outside the ten printed terms. Laser has no character literals or block comments:
+    outside the printed terms. Laser has no character literals or block comments:
     reject apostrophe forms and /* rather than inventing lexical hiding rules.
     """
     result = []
@@ -142,7 +155,8 @@ def tokens(text):
             # Laser's number lexer absorbs adjacent letters, digits, `_` and `.`
             # into one literal (`34invariant` is E_BAD_LITERAL): fail closed.
             if match.group()[0].isdigit() and match.end() < len(text) and \
-                    (text[match.end()].isalnum() or text[match.end()] in '_.'):
+                    (text[match.end()].isalnum() or text[match.end()] in '_.') and \
+                    not text.startswith('..', match.end()):
                 raise ValueError(f'numeric literal continuation at {pos}: {text[pos:pos+20]!r}')
             result.append(match.group())
             pos = match.end()
@@ -180,13 +194,13 @@ def definition(text, name, declaration_id):
     if marker_start and not (words[marker_start-1] == '}' and depths[marker_start-1] == 1):
         raise ValueError(f'{name}: id is not at a top-level declaration boundary')
     start = marker_start + len(marker)
-    if name in ('Token', 'State'):
+    if name in ('Token', 'State', 'Refusal', 'Level', 'LexOut'):
         prefix = ['#', '[', 'derive', '(', 'Eq', ',', 'Clone', ',', 'Debug', ')', ']']
         if words[start+len(prefix):start+len(prefix)+1] == ['pub']:
             prefix += ['pub']
         prefix += ['value', 'type', name, '=', '{']
     else:
-        prefix = ['fn', name, '(']
+        prefix = (['pub'] if words[start] == 'pub' else []) + ['fn', name, '(']
     if words[start:start+len(prefix)] != prefix or depths[start] != 0:
         raise ValueError(f'{name}: id/name/attributes mismatch')
     # All supported top-level named declarations share the file's name space.
@@ -195,6 +209,11 @@ def definition(text, name, declaration_id):
     if declarations.count(name) != 1:
         raise ValueError(f'{name}: duplicate top-level declaration name')
     begin = next((i for i in range(start, len(words)) if words[i] == '{' and depths[i] == 0), None)
+    if begin is not None and words[begin-1] == '!':
+        # The effect row has its own top-level braces before the function body.
+        begin = closing[begin] + 1
+        if begin >= len(words) or words[begin] != '{' or depths[begin] != 0:
+            raise ValueError(f'{name}: effect row is not followed by a body')
     if begin is None:
         raise ValueError(f'{name}: missing declaration body')
     return text[lexemes[start][1]:lexemes[closing[begin]][2]]
@@ -237,7 +256,8 @@ def free_names(root, printed_terms):
 
 
 def check(root):
-    lean = read_utf8(root / 'validator-s6/S6/SurfaceTerms.lean')
+    term_files = sorted((root / 'validator-s6/S6').glob('SurfaceTerms*.lean'))
+    lean = '\n'.join(read_utf8(path) for path in term_files)
     failures = []
     printed_terms = []
     for name, literal, file, declaration_id in BINDINGS:
@@ -295,9 +315,10 @@ def self_test(root):
     # evidence, and do not exercise a Rust parser or formatter even in tests.
     with tempfile.TemporaryDirectory(prefix='s6-source-') as tmp:
         copied = Path(tmp)
-        for file in ['validator-s6/S6/SurfaceTerms.lean',
-                     'showcase/lexer/fragment/scan.lsr',
-                     'showcase/lexer/fragment/lexer.lsr']:
+        files = list((root / 'validator-s6/S6').glob('SurfaceTerms*.lean')) + \
+            list((root / 'showcase/lexer/fragment').glob('*.lsr'))
+        for path in files:
+            file = path.relative_to(root)
             dst = copied / file
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(root / file, dst)
@@ -394,6 +415,66 @@ def self_test(root):
                 cases += 1
             else:
                 raise AssertionError(f'accepted schema mutation {old!r}')
+        # Every newly admitted construct is bound, including public/effect
+        # signatures and each added declaration. Exercise actual full checks.
+        lexer.write_text(lexer_original)
+        scan.write_text(original)
+        construct_mutations = {
+            'scan.lsr': [
+                ('!letter', 'letter'),
+                ('end > begin', 'end >= begin'),
+                ('40 => 23,', '40 => 24,'),
+                ('_ => 0,', '_ => 1,'),
+                ('digit(c) || c >= 65', 'digit(c) && c >= 65'),
+            ],
+            'number.lsr': [
+                ('pub fn number_overflows', 'fn number_overflows'),
+                (' ! {trap}', ''),
+                ('integer_digits: i64', 'integer_digits: i53'),
+                ('comparison = -1', 'comparison = 1'),
+                ('exponent * 10', 'exponent + 10'),
+                ('as i64', 'as i53'),
+                ('exponent = -exponent', 'exponent = exponent'),
+                ('308 => 50,', '308 => 51,'),
+            ],
+            'lexer.lsr': [
+                ('inout bad_col: u32', 'bad_col: u32'),
+                ('inout s: State', 's: State'),
+                ('template.is_none()', 'template.unwrap()'),
+                ('i = template.unwrap()', 'i = template'),
+                ('if !closed', 'if closed'),
+                ('punct(c, if i + 1 < end', 'punct(c, if i < end'),
+                ('begin - s.base + 1, s)', 'begin - s.base + 1, bad_col)'),
+                ('assert n <= 16777214', 'assert n < 16777214'),
+                ('n * 2 + 1', 'n * 3 + 1'),
+                ('let mut s = State {ntok: 0', 'let mut s = State {ntok: 1'),
+                ('let last = toks[s.ntok - 1]', 'let last = toks[s.ntok]'),
+                ('last.col_kind >> 8', 'last.col_kind << 8'),
+                ('for j in 0..count', 'for j in 1..count'),
+                ('levels[0].attributes = true', 'levels[0].attributes = false'),
+                ('saved[j].indent = levels[j].indent', 'saved[j].indent = levels[j].attributes'),
+                ('}, nref: s.nref, consumed}', '}, nref: s.nref, consumed: n}'),
+                ('id: u32,', 'id: size,'),
+                ('attributes: bool,', 'attributes: u8,'),
+                ('consumed: size,', 'consumed: u32,'),
+                (' ! {trap}', ' ! {}'),
+            ],
+        }
+        for filename, mutations in construct_mutations.items():
+            path = copied / 'showcase/lexer/fragment' / filename
+            baseline = read_utf8(root / 'showcase/lexer/fragment' / filename)
+            for old, new in mutations:
+                if old not in baseline:
+                    raise AssertionError(f'missing construct mutation target {old!r}')
+                path.write_bytes(baseline.replace(old, new, 1).encode('utf-8'))
+                try:
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        check(copied)
+                except (SystemExit, ValueError):
+                    cases += 1
+                else:
+                    raise AssertionError(f'accepted construct mutation {old!r}')
+            path.write_bytes(baseline.encode('utf-8'))
         lexer.write_text(lexer_original)
         scan.write_text(original.replace('i += 1', 'i  +=  1 // harmless comment', 1))
         with contextlib.redirect_stdout(io.StringIO()):

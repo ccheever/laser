@@ -632,3 +632,306 @@ with valid or near-valid Laser source that left 10/10 comparisons passing:
 enum variant `None`, a duplicate `fn letter`); the self-test is **56/56**.
 Grok's only finding was the stale 51/51 count above. Fable was unavailable
 (weekly limit until 2026-10-31), so this Lean diff had two families, not three.
+
+## Full S6 stage 1: surface completion
+
+[inferred] Lane `sc-s6surf` follows the orchestrator's full-S6 stage-1 brief;
+this is not a new human ratification. Scope is `validator-s6/` only. The clock
+started **2026-10-27T14:55:32Z**, with a hard deadline of **20:55:32Z**.
+No staging or commits are authorized. Existing headline statements must remain
+byte-identical. Foundation is empty; the governing in-flight design is
+LLP 0002.003 §§3.1–3.3,4 and LLP 0002.003.001 §§6,8.1.
+
+### M1: construct and declaration inventory
+
+[observed] Inventory completed at **2026-10-27T15:06:17Z**, by reading every
+function in `showcase/lexer/fragment/{scan,lexer,number}.lsr` against the starting
+`S6/SurfaceSyntax.lean` and `S6/SurfaceEval.lean`. "None" below means the
+starting syntax/evaluator already covered the constructs, not that a refinement
+was already proved. Calls to multi-statement callees were not expressible by
+the starting pure expression-call evaluator even where a function term existed.
+
+| Frozen function | Missing source constructs at lane entry |
+|---|---|
+| `letter` | None |
+| `digit` | None |
+| `hex` | None; missing term and binding |
+| `space` | None; missing term and binding |
+| `word` | None |
+| `at` | None |
+| `ident_end` | None |
+| `frame` | None |
+| `template_end` | None in its direct proof; expression calls to this mutating multi-statement function were missing |
+| `declaration` | Multi-statement expression call; retained newline continuations in its final boolean expression |
+| `vendor_end` | Boolean `!`; multi-statement expression calls (`ident_end`); retained multiline expression layout |
+| `trimmed_end` | `>`; otherwise existing control and byte operations |
+| `punct` | Numeric literal/wildcard `match` with ordered first-match selection |
+| `emit` | Scalar/record inout call preparation and copy-out, alongside the buffer root |
+| `scan_line` | Record/scalar inout roots; mixed/multiple inout roots; nested effectful expression calls; `!`, `>`; `Option<size>.is_none/unwrap`; boolean literals; conditional call arguments; calls of multi-statement helpers |
+| `lex_spans` | Public/effect-row signature; assertions; `*`, `>`, `>>`; record construction and field punning; whole-record indexed copies; boolean memory fields; range `for` with saved bounds; scalar/record copy-out and nested calls; conditional record fields |
+| `threshold_digit` | Numeric literal/wildcard `match` |
+| `number_overflows` | Public/effect-row signature; `i64`; signed subtraction/comparison/negation and negative literals; `*`, `>`; checked integer cast; boolean literals and `!`; multi-statement expression calls |
+
+[observed] The complete declaration closure is **Token, State, Refusal, Level,
+LexOut**, all in `lexer.lsr`. Their fields are primitive `u32`, `size`, and
+`bool`. Parameter/type vocabulary additionally uses `u8`, `i64`, `[]u8`,
+`List<Token>`, `List<Refusal>`, `List<Level>`, and prelude `Option<size>`
+(`Some`/`None`). There are no additional package-defined record/value types in
+these 18 definitions. Prelude names are protected by the existing shadow check.
+
+### M2: generic meaning and implementation citations
+
+[observed] The complete surface is implemented by a generic small-step machine
+in `S6/SurfaceMachine.lean`, with finite `MachineSteps` derivations independent
+of search fuel. `SurfaceRuntime.lean` retains the pure expression certificates
+used by existing proofs. `SurfaceEval.lean` imports the complete machine and
+provides both the original construct rules and generic machine/call composition
+rules. No execution rule recognizes any of the eighteen function names.
+`execute_sound` retains its original statement and now extracts finite machine
+paths. `execute_traps` preserves the actual context at failure, including earlier
+stores and scalar/record updates across calls.
+
+[observed] Each addition follows the implementation below. Line numbers are
+for the checked-in Rust sources read in this lane; the implementation locations
+are in `S6/` unless otherwise stated.
+
+| Construct | Defining Laser implementation | Surface implementation |
+|---|---|---|
+| `i64`, negative literals, signed arithmetic/comparisons, `*`, `>`, `>>` | `crates/laser-sema/src/types.rs:10–83`; `crates/laser-sema/src/check/expr.rs:207–322`; `crates/laser-pilot/src/numbers.rs:8–65`; `crates/laser-pilot/src/eval/expr.rs:296–330,644–683` | `SurfaceSyntax.lean:11–49`; `SurfaceRuntime.lean:37–163` (`checkedInt`, `signedBinary`, `checkedBinary`) |
+| Checked integer cast | `crates/laser-pilot/src/eval/expr.rs:565–586`; `crates/laser-sema/src/check/expr.rs:373–401` | `SurfaceRuntime.lean:225` (`eval`); `SurfaceMachine.lean` (`applyUnary`, expression continuations); `SurfaceFlow.lean` (`cast_checked`, `checked_int_range`) |
+| Boolean literals and `!` | `crates/laser-pilot/src/eval/expr.rs:313–330,603–629`; `crates/laser-sema/src/check/expr.rs:207–249` | `SurfaceSyntax.lean:51–80`; `SurfaceRuntime.lean:109` (`unaryValue`); `SurfaceFlow.lean` (`boolean_not`) |
+| Numeric/wildcard match | `crates/laser-pilot/src/eval/expr.rs:377–414`; `crates/laser-sema/src/check/expr.rs:434–471` | `SurfaceSyntax.lean:55–80`; `SurfaceMachine.lean` (`matchNat`); `SurfaceFlow.lean` (`match_nat_selected`) |
+| Whole-record indexed read, construction, field punning, bool memory fields | `crates/laser-pilot/src/eval/expr.rs:260–274,712–790`; `crates/laser-sema/src/check/expr.rs:205–206`; `crates/laser-sema/src/copyable.rs:11–85` | `SurfaceRuntime.lean:200–221` (`fieldValue`, `readRecord`); `SurfaceMachine.lean` (`recordField`); source declarations in the term modules |
+| Scalar/record inout, mixed/multiple roots, nested expression calls, conditional arguments | `crates/laser-pilot/src/eval/call.rs:360–587,625–719`; `crates/laser-pilot/src/eval/expr.rs:367–376`; `crates/laser-sema/src/check/calls.rs:691–716` | `SurfaceMachine.lean:64–134` (`machineRead`, `prepareArgument`, `copyOut`, `beginArguments`), `CallReady`; `SurfaceEval.lean` and `SurfaceFlow.lean` call rules |
+| Option<size> `is_none` and `unwrap` | `crates/laser-pilot/src/builtins/mod.rs:147–158`; constructor handling at `eval/call.rs:435–444` | `SurfaceRuntime.lean` (`unwrapValue`, `isNoneValue`); `SurfaceFlow.lean` (`option_size_unwrap`, `option_size_is_none`) |
+| Assertions | `crates/laser-pilot/src/eval/stmt.rs:273–289`; `crates/laser-sema/src/check/blocks.rs:344–348` | `SurfaceSyntax.lean:148–166`; `SurfaceMachine.lean` (`assertion`) |
+| Range for, captured endpoints, hidden cursor and loop exits | `crates/laser-pilot/src/eval/expr.rs:793–911`; `crates/laser-sema/src/check/expr.rs:477–536` | `SurfaceSyntax.lean:148–166`; `SurfaceMachine.lean` (`rangeLo`, `rangeHi`, `rangeBody`, `beginRange`) |
+| Target/index evaluation before the RHS, compound old-value capture | `crates/laser-pilot/src/eval/stmt.rs:213–262` | `SurfaceMachine.lean` (`placeIndex`, `prepareAssignment`, `assignment`) |
+| Public signature and `! {trap}` row | `crates/laser-sema/src/effects.rs:55–102`; `crates/laser-sema/src/types.rs:91–123` | `SurfaceSyntax.lean` (`Function.public_`, `effects`, printer); `check_source.py` body extraction |
+| Retained multiline expression continuations | Existing source continuation syntax in `scan.lsr:119–124,177–179` | `Expr.newline`, character-list printer, newline-preserving checker; evaluation erases only the layout wrapper |
+
+[inferred] Semantic choices and boundaries, including decisions not dictated
+by the brief:
+
+1. **Retain the existing bounded semantics and proof interface.** The machine
+   completes the checked, first-order frozen fragment; it is not a general
+   adequacy theorem for every Laser program. Inout arguments are named whole
+   roots, with transparent parentheses. Arbitrary projection inout, objects,
+   higher-order calls and labelled/value breaks remain outside this fragment.
+2. **Model shared scalar/record places by copy-in/copy-out.** Pilot actually
+   lends shared places (`call.rs:661–680`). Arguments are evaluated left to
+   right. Scalar and primitive-record defaults are value snapshots; buffers
+   are read borrows. Each inout reservation precedes the next argument.
+   Copy-out follows parameter order and also runs while unwinding a trap.
+   Callee locals stay private; every shared heap byte/init bit crosses the call.
+   This models the frozen functions' non-shadowed whole roots, not arbitrary
+   lexical-shadowing programs.
+3. **Keep local-root loans and buffer-region reservations separate.** Renamed
+   buffer descriptors alias by region identity; scalar/record roots alias by
+   binding identity in their call frame. Equal local and region *strings* do
+   not create an alias. Repeated mutable roots, reads after mutable reservation,
+   mutation after a buffer read borrow, and read-only mutable arguments trap
+   with `E_ACCESS_CONFLICT`. A scalar value copied before a later mutable borrow
+   remains its old value.
+4. **Check mathematical results before encoding bits.** Signed i64/i53 values
+   use mathematical `Int`; negative literals include the i64 minimum without
+   first requiring its positive magnitude to fit. Multiplication, subtraction,
+   negation, casts and shifts never silently wrap. Shift counts follow the
+   source kind. Old natural-arithmetic lemmas now explicitly require
+   `Unsigned kind`; their previous unrestricted kind parameter could not be
+   retained after adding signed interpretations. All original headlines still
+   have their exact statements.
+5. **Treat a trap effect row as permission, not a handler.** The two public
+   rows are retained, printed and bound. They neither suppress overflow or
+   assertion checks nor turn a trap into a return. Public visibility is also
+   retained as signature metadata in this closed package.
+6. **Preserve the inherited annotation-erasure policy.** Invariant/decreases
+   text remains printed and bound. Source `Exec` still erases its evaluation on
+   the admitted normal-completion domain; no equivalence on annotation-failing
+   entries is claimed. `Exec.eraseLoopAnnotations` makes that existing
+   conversion available without invalid inversion of the extended inductive
+   relation. The old template proof's two inversions were repaired mechanically.
+   Follow-on proofs still owe the inherited entry/progress facts; this lane
+   does not broaden the claimed domain.
+7. **Capture range endpoints once.** The cursor is private, uses mathematical
+   arithmetic and restores the previous loop binding on exit. Break/continue
+   are consumed by the nearest loop, and returns cross loops and calls with
+   their actual effects. Successful source derivations have no search bound.
+8. **Prepare targets before RHS evaluation.** A target index may itself call a
+   helper; its effects precede target checking. The old compound value and
+   prepared address are retained across the RHS. An initial fixed-depth place
+   adapter was replaced with machine continuations, so even a 1,100-group index
+   is not limited by a semantic expression-depth constant. Clarification of
+   older prose: Pilot's ordinary assignment uses `check_write` and `hold_place`,
+   not a new exclusive whole-buffer call reservation (`stmt.rs:213–262`).
+9. **Field punning reads the written field name.** The AST's printing flag does
+   not allow an erased expression to change the value: a pun reads `.var name`
+   in both evaluators. Whole-record reads copy every declared field, while
+   padding and unused slots remain in the shared memory model. Bool fields
+   write their one-byte representation and exactly their initialized bit.
+10. **Assemble printer characters before encoding the final string.** Direct
+    String concatenation made a large kernel equality approach 40 GiB. The
+    character-list printer preserves every existing literal and checks the two
+    lexer functions in about five seconds with about 1.2 GiB observed peak RSS.
+    This is local checking-cost evidence, not an official runtime benchmark.
+    Terms were split by source file even though each file is below the cap.
+
+### M3: terms and independent binding
+
+[observed] `SurfaceTerms.lean` retains the original eight Function terms and
+Token/State declarations. `SurfaceTermsScan.lean` adds six functions;
+`SurfaceTermsNumber.lean` adds two; `SurfaceTermsLexer.lean` adds scan_line,
+lex_spans, Refusal, Level and LexOut. Every term has a kernel-checked printer
+literal equality. `SurfaceProgram.lean` assembles all **18 functions and five
+declarations**, with declaration/layout schema facts. The source terms do not
+read or decompile the frozen IR.
+
+[observed] `check_source.py` now reads every `SurfaceTerms*.lean` file. It binds
+**23/23 declarations: 18/18 functions plus 5/5 value types**. Its selector handles
+public functions and skips the signature effect-row braces before selecting the
+body. Its lexer handles `=>`, `..`, `*` and `!`, while preserving numeric-literal
+continuation rejection and newline boundaries. All original 56 regressions
+remain; 33 new mutations give **89/89**. Mutations cover each added construct,
+signed kind/cast/negation, match arms/defaults, both scalar and record inout
+modes, root forwarding, Option operations, conditional arguments, assertions,
+range endpoints, record construction/punning/copies, bool fields, shifts,
+effect rows, public signatures and all three added schemas.
+
+[observed] Differential testing caught an actual transcription defect:
+`scan_line`'s `i - begin - 1` initially gave the final literal the default i53
+kind. Nested type inference was corrected to retain the inner size operand's
+kind; colour-token and mixed-punctuation executions then passed. No source,
+frozen IR, expected output or regression acceptance condition was changed to
+make that comparison pass.
+
+### M4: executable evidence
+
+[observed] `S6/SurfaceEvidence.lean` passes **2,282/2,282** source/frozen-IR
+executions. It makes **2,477,024 byte/init pairs** of comparisons: every byte
+and initialized bit of every passed buffer, plus 16-byte red zones on both sides
+and the complete read-only threshold pool. Returns and every scalarized inout
+field are compared separately. On nested traps, the comparison reads the
+original entry frame's aliased cells, not the current callee's differently named
+frame. Five cases require matching runtime traps and their partial effects.
+
+| Direct entry | Cases |
+|---|---:|
+| letter, digit, hex, space, word | 256 each (1,280 total) |
+| at | 2 |
+| declaration | 8 |
+| vendor_end | 5 |
+| trimmed_end | 3 |
+| punct | 640 |
+| threshold_digit | 312 |
+| number_overflows | 11 |
+| scan_line | 11 |
+| lex_spans | 9 |
+| emit (additional already-proved helper trap case) | 1 |
+| **Total** | **2,282** |
+
+[observed] All fourteen functions lacking headlines have direct entries in this
+suite. Inputs are synthetic dev inputs in the test source, not held-out corpus
+inputs. The line/file cases cover ordinary tokens, exponent overflow and its
+binary64 boundary neighbours, escapes, templates including a missing close,
+colours, comments, declaration recovery using a whole previous Token record,
+indentation, EOF dedents, saved-Level rollback, tabs and stopping after twenty
+refusals. Traps cover malformed exponent subtraction, column subtraction,
+nested emit bounds, an emit shift after three completed stores, and a root
+assertion. Comparisons include unused output slots and Level padding, not only
+published prefixes.
+
+[observed] `S6/SurfaceConstructTests.lean` passes **26/26** generic construct
+executions, plus its kernel examples and a source-call composition certificate.
+It tests scalar/record snapshots before later mutable borrowing; mutable-root
+aliases; read-after-mutable and mutable-after-read buffer conflicts; read-only
+roots; separate local/region namespaces; parenthesized roots; nested effectful
+arguments; copy-out on traps; captured range bounds and exits; Option traps;
+short circuiting; name-based field puns; target/RHS order; and a 1,100-group
+index. Kernel examples check signed endpoints, multiplication overflow, casts,
+shift bounds, Option operations and field-kind preservation. The existing
+`TemplateTests.lean` still passes its **14/14** differential comparisons and
+eight kernel examples. The original atomic SurfaceTests also remain building.
+
+### M5: files, verification and freeze
+
+[observed] New files are `INTERFACE.md` and eight Lean modules:
+
+| New file | Responsibility |
+|---|---|
+| `S6/SurfaceRuntime.lean:1` | Existing expression/heap model extracted from SurfaceEval; checked signed operations, Option and record reads |
+| `S6/SurfaceMachine.lean:1` | Construct-based continuations, ordered roots, copy-out, finite paths and call preparation |
+| `S6/SurfaceProgram.lean:1` | Complete eighteen-function/five-declaration source closure and schemas |
+| `S6/SurfaceTermsScan.lean:1` | Remaining six scan helpers and printer equalities |
+| `S6/SurfaceTermsNumber.lean:1` | Both numeric functions, including the complete threshold match |
+| `S6/SurfaceTermsLexer.lean:1` | scan_line, lex_spans and three additional declarations |
+| `S6/SurfaceEvidence.lean:1` | Complete-buffer, inout and trap differential evidence |
+| `S6/SurfaceConstructTests.lean:1` | Generic execution regressions and kernel examples |
+
+[observed] Existing semantic/interface changes are in `SurfaceSyntax.lean:11`,
+`SurfaceEval.lean:8`, `SurfaceExecute.lean:11`, `SurfaceFlow.lean:14`,
+`SurfaceScalar.lean:25` and `SurfaceTraps.lean:32`; binding changes are in
+`SurfaceTerms.lean:25` and `check_source.py:15`. `Axioms.lean:1` imports the
+complete closure and reports its new public certificates. Mechanical proof
+repairs are in SurfaceLemmas, SurfaceIdent, SurfaceCondition, SurfaceEmitFacts,
+SurfaceEmitRun, SurfaceTemplateFacts, SurfaceTemplateQuote and TemplateLoopJoint.
+The latter two use annotation conversion instead of invalid inductive inversion.
+All four headline **files**, not just their statements, are byte-identical to
+this worktree's starting HEAD. Only `validator-s6/` changed. No file was staged,
+committed, stashed or reset.
+
+[observed] Final verification, with Lean invocations run sequentially and
+`LEAN_NUM_THREADS=1`:
+
+| Command | Final result |
+|---|---|
+| `lake build` from `validator-s6/` | Pass, **835 jobs**; 58 Lean files including all original/new modules. Warm final run under one second; observed peak about 0.9 GiB. |
+| `lake env lean S6/Axioms.lean` | Pass, **72 reports**. Every report uses only permitted axioms; each of the four existing headlines has exactly `propext`, `Classical.choice`, `Quot.sound`. |
+| `lake build S6.SurfaceEvidence` (serial dependency build) | Pass, **2,282/2,282**, **2,477,024** byte/init comparisons, five matching traps; fourteen unproved functions covered directly. Final evidence-module build took **176.5 seconds** locally. |
+| `lake build S6.SurfaceConstructTests` (serial dependency build) | Pass, **26/26** executions and every kernel example/composition certificate. |
+| `lake build S6.TemplateTests` (serial dependency build) | Pass, **14/14** and all eight existing kernel examples. |
+| `lake env lean /tmp/s6-counts.lean` | Pass; independent coverage enumeration confirmed all fourteen remaining entries and five traps. The temporary file is not part of the package. |
+| `python3 validator-s6/check_source.py --self-test` | Pass, **23/23** bindings and **89/89** regressions. |
+| `npm run check` | Pass in **6.27 s**: budgets, **22/22** caps regressions, issue format; **129 LLP docs / 4,718 refs / 7,427 files**, zero reference/metadata errors. |
+| Headline byte comparison, scope/staging and new-file checks | Pass; four unchanged headline files, 18 changed and nine new files, all within scope; new sources below 1,500 lines and without trailing whitespace. |
+
+[observed] Construction used scoped `lake build S6.<module>` and temporary
+`lake env lean` diagnostics. Initial elaboration/transcription failures were
+repaired before the results above. A build launched from the repository root
+failed for lack of a lakefile; all actual package checks used validator-s6's
+pinned Lean 4.34.1. Two early incremental build invocations briefly overlapped;
+this was corrected with a topological serial build driver for subsequent builds
+and final checks. The first large String-printer check was stopped near the
+memory ceiling (about 39.2 GiB observed RSS); the successful character-list
+printer stayed around 1.2 GiB. Process memory was inspected with libproc for
+this lane's recorded child processes; cancellation used the tool session when
+cross-command signalling was denied. `.lake` was preserved; no clean or deletion
+was run. There were no subagents or remote commands.
+
+[inferred] The interface is frozen for the next lanes. `INTERFACE.md` gives the
+exact headline pattern and all eighteen names, result/inout observations, call
+preparation/body/effect lemmas, environment-adapter obligations, and disjoint
+locations for new helper and scan-line proof files. The remaining helper,
+scan_line, lex_spans and root-composition proofs are the follow-on work, not
+unfinished stage-1 semantics. Full S6 and general Laser adequacy are not claimed.
+The inherited annotation-failure boundary above remains explicit. The repository
+gate only sees tracked files: the orchestrator must rerun it after adding the
+new files. No additional gate, dependency or tracker was introduced.
+
+[observed] `git diff --check` passes. The final source-cap/scope audit includes
+untracked files, which the repository gate cannot yet see. No `sorry`, added
+axiom or `native_decide` is needed by the checked closure. The source checker,
+all printer equalities and all final axiom reports are part of the package.
+
+[observed] UTC checkpoints were read with `date -u`; times below are recorded
+post-verification checkpoints, not official runtime timings. The six-hour hard
+stop remains 2026-10-27T20:55:32Z. Stage 1 finished early because M5 was complete.
+
+| Event | UTC |
+|---|---|
+| Start | 2026-10-27T14:55:32Z |
+| M1: complete inventory | 2026-10-27T15:06:17Z |
+| M2: complete generic semantics, construct tests and repaired original proofs | 2026-10-27T16:26:28Z |
+| M3: 23 kernel/binding checks and 89 regressions | 2026-10-27T16:32:10Z |
+| M4: final 2,282 executions, full-buffer comparisons and coverage audit | 2026-10-27T16:32:10Z |
+| M5: report, interface and all required commands pass | 2026-10-27T16:36:32Z |
+| End | 2026-10-27T16:37:48Z |

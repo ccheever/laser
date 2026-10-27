@@ -1,7 +1,7 @@
 import Validator.Showcase.FragmentV1Relation
 
 /-!
-[inferred] A deliberately bounded source language for the S6 pilot. Names,
+[inferred] A deliberately bounded source language for the frozen S6 fragment. Names,
 parameter modes and source integer kinds are retained independently of the IR.
 -- @ref LLP 0002.003#4-sequence-gates-and-cost — S6 source correspondence.
 -/
@@ -9,44 +9,59 @@ namespace S6.Surface
 open Validator.Showcase.FragmentV1
 
 inductive IntTy where
-  | u8 | u32 | size | i53
+  | u8 | u32 | size | i53 | i64
   deriving Repr, BEq
 
 def IntTy.width : IntTy → Width
-  | .u8 => .w8 | .u32 => .w32 | .size | .i53 => .w64
+  | .u8 => .w8 | .u32 => .w32 | .size | .i53 | .i64 => .w64
 
 def IntTy.max : IntTy → Nat
-  | .u8 => 255 | .u32 => 4294967295 | .size | .i53 => 9007199254740991
+  | .u8 => 255 | .u32 => 4294967295 | .size | .i53 => 9007199254740991 | .i64 => 9223372036854775807
 
 /-- Pilot shift counts use the source kind, not its storage width (numbers.rs). -/
 def IntTy.shiftBits : IntTy → Nat
-  | .u8 => 8 | .u32 => 32 | .size => 53 | .i53 => 54
+  | .u8 => 8 | .u32 => 32 | .size => 53 | .i53 => 54 | .i64 => 64
 
 def IntTy.text : IntTy → String
-  | .u8 => "u8" | .u32 => "u32" | .size => "size" | .i53 => "i53"
+  | .u8 => "u8" | .u32 => "u32" | .size => "size" | .i53 => "i53" | .i64 => "i64"
 
 inductive STy where
   | int (kind : IntTy) | bool | bytes | tokens | state | optionSize
+  | named (name : String) | list (element : String)
   deriving Repr
 
 def STy.text : STy → String
   | .int k => k.text | .bool => "bool" | .bytes => "[]u8"
   | .tokens => "List<Token>" | .state => "State" | .optionSize => "Option<size>"
+  | .named n => n | .list n => "List<" ++ n ++ ">"
 
 inductive Op where
-  | add | sub | eq | ne | lt | le | ge | shl | bitOr | andThen | orElse
+  | add | sub | mul | eq | ne | lt | le | gt | ge | shl | shr | bitOr | andThen | orElse
   deriving Repr, BEq
 
 def Op.text : Op → String
-  | .add => "+" | .sub => "-" | .eq => "==" | .ne => "!=" | .lt => "<"
-  | .le => "<=" | .ge => ">=" | .shl => "<<" | .bitOr => "|"
+  | .add => "+" | .sub => "-" | .mul => "*" | .eq => "==" | .ne => "!=" | .lt => "<"
+  | .le => "<=" | .gt => ">" | .ge => ">=" | .shl => "<<" | .shr => ">>" | .bitOr => "|"
   | .andThen => "&&" | .orElse => "||"
 
 def Op.precedence : Op → Nat
-  | .orElse => 1 | .andThen => 2 | .eq | .ne => 3 | .lt | .le | .ge => 4
-  | .bitOr => 5 | .shl => 6 | .add | .sub => 7
+  | .orElse => 1 | .andThen => 2 | .eq | .ne => 3 | .lt | .le | .gt | .ge => 4
+  | .bitOr => 5 | .shl | .shr => 6 | .add | .sub => 7 | .mul => 8
+
+inductive Unary where
+  | not | neg
+  deriving Repr, BEq
 
 inductive Expr where
+  | boolean (value : Bool)
+  | unary (op : Unary) (value : Expr)
+  | cast (value : Expr) (kind : IntTy)
+  | isNone (value : Expr)
+  | record (name : String) (fields : List (String × Expr × Bool))
+  | recordIndex (buffer : String) (index : Expr)
+  | select (value : Expr) (field : String)
+  | matchNat (value : Expr) (arms : List (Option Nat × Expr))
+  | newline (value : Expr)
   | var (name : String)
   | num (kind : IntTy) (n : Nat)
   | field (record field : String)
@@ -63,30 +78,62 @@ inductive Expr where
   | group (arg : Expr)
   deriving Repr
 
+/-- Parentheses preserve whole-root place identity, just as they preserve value
+meaning. Projection inout places remain outside the frozen fragment. -/
+def Expr.root? : Expr → Option String
+  | .var n => some n | .group e | .newline e => e.root? | _ => none
+
+/-- Assemble characters, then encode once. Repeated String.append forces large
+ByteArray reductions in the kernel for full-function printer equalities. -/
+def chars (s : String) : List Char := s.toList
+
+def joinChars (separator : List Char) : List (List Char) → List Char
+  | [] => [] | [s] => s | s :: ss => s ++ separator ++ joinChars separator ss
+
 mutual
- def Expr.printAt (prec : Nat) : Expr → String
-  | .var n => n
-  | .num _ n => toString n
-  | .field r f => r ++ "." ++ f
-  | .len b => b ++ ".len()"
-  | .index b i => b ++ "[" ++ i.printAt 0 ++ "]"
-  | .element b i f => b ++ "[" ++ i.printAt 0 ++ "]." ++ f
-  | .someSize v => "Some(" ++ v.printAt 0 ++ ")"
-  | .noneSize => "None"
-  | .conditional c y n => "if " ++ c.printAt 0 ++ " {\n" ++ y.printAt 0 ++
-      "\n} else {\n" ++ n.printAt 0 ++ "\n}"
+ def Expr.printCharsAt (prec : Nat) : Expr → List Char
+  | .boolean b => chars (if b then "true" else "false")
+  | .unary op e => chars (if op == .not then "!" else "-") ++ e.printCharsAt 9
+  | .cast e k => e.printCharsAt 9 ++ chars " as " ++ chars k.text
+  | .isNone e => e.printCharsAt 9 ++ chars ".is_none()"
+  | .record n fs => chars n ++ chars " {" ++ joinChars (chars ", ") (printFieldsChars fs) ++ chars "}"
+  | .recordIndex b i => chars b ++ chars "[" ++ i.printCharsAt 0 ++ chars "]"
+  | .select e f => e.printCharsAt 9 ++ chars "." ++ chars f
+  | .matchNat e arms => chars "match " ++ e.printCharsAt 0 ++ chars " {\n" ++
+      joinChars (chars "\n") (printArmsChars arms) ++ chars "\n}"
+  | .newline e => chars "\n" ++ e.printCharsAt prec
+  | .var n => chars n
+  | .num _ n => chars (toString n)
+  | .field r f => chars r ++ chars "." ++ chars f
+  | .len b => chars b ++ chars ".len()"
+  | .index b i => chars b ++ chars "[" ++ i.printCharsAt 0 ++ chars "]"
+  | .element b i f => chars b ++ chars "[" ++ i.printCharsAt 0 ++ chars "]." ++ chars f
+  | .someSize v => chars "Some(" ++ v.printCharsAt 0 ++ chars ")"
+  | .noneSize => chars "None"
+  | .conditional c y n => chars "if " ++ c.printCharsAt 0 ++ chars " {\n" ++ y.printCharsAt 0 ++
+      chars "\n} else {\n" ++ n.printCharsAt 0 ++ chars "\n}"
   | .binary op l r =>
-    let text := l.printAt op.precedence ++ " " ++ op.text ++ " " ++ r.printAt (op.precedence+1)
-    if prec > op.precedence then "(" ++ text ++ ")" else text
-  | .call n args => n ++ "(" ++ String.intercalate ", " (printArgs args) ++ ")"
-  | .tryU32 a => "u32.try_from(" ++ a.printAt 0 ++ ")"
-  | .unwrap a => a.printAt 9 ++ ".unwrap()"
-  | .group a => "(" ++ a.printAt 0 ++ ")"
- def printArgs : List Expr → List String
-  | [] => [] | e :: es => e.printAt 0 :: printArgs es
+    let text := l.printCharsAt op.precedence ++ chars " " ++ chars op.text ++
+      (match r with | .newline _ => [] | _ => chars " ") ++ r.printCharsAt (op.precedence+1)
+    if prec > op.precedence then chars "(" ++ text ++ chars ")" else text
+  | .call n args => chars n ++ chars "(" ++ joinChars (chars ", ") (printArgsChars args) ++ chars ")"
+  | .tryU32 a => chars "u32.try_from(" ++ a.printCharsAt 0 ++ chars ")"
+  | .unwrap a => a.printCharsAt 9 ++ chars ".unwrap()"
+  | .group a => chars "(" ++ a.printCharsAt 0 ++ chars ")"
+ def printFieldsChars : List (String × Expr × Bool) → List (List Char)
+  | [] => []
+  | (n,e,pun) :: fs => (if pun then chars n else chars n ++ chars ": " ++ e.printCharsAt 0) :: printFieldsChars fs
+ def printArmsChars : List (Option Nat × Expr) → List (List Char)
+  | [] => []
+  | (n,e) :: arms => (chars (match n with | none => "_" | some n => toString n) ++
+      chars " => " ++ e.printCharsAt 0 ++ chars ",") :: printArmsChars arms
+ def printArgsChars : List Expr → List (List Char)
+  | [] => [] | e :: es => e.printCharsAt 0 :: printArgsChars es
 end
 
+def Expr.printAt (prec : Nat) (e : Expr) : String := String.ofList (e.printCharsAt prec)
 def Expr.print (e : Expr) : String := e.printAt 0
+def printArgs (args : List Expr) : List String := (printArgsChars args).map String.ofList
 
 inductive Place where
   | local (name : String)
@@ -99,6 +146,8 @@ def Place.print : Place → String
   | .element b i f => b ++ "[" ++ i.print ++ "]." ++ f
 
 inductive Stmt where
+  | assert_ (condition : Expr)
+  | forRange (name : String) (begin end_ : Expr) (body : List Stmt)
   | letMut (name : String) (value : Expr)
   | binding (mutable_ : Bool) (name : String) (type : Option STy) (value : Expr)
   | invoke (name : String) (args : List Expr)
@@ -115,29 +164,36 @@ inductive Stmt where
   deriving Repr
 
 mutual
- def Stmt.print : Stmt → String
-  | .letMut n v => "let mut " ++ n ++ " = " ++ v.print
-  | .binding m n ty v => "let " ++ (if m then "mut " else "") ++ n ++
-      (match ty with | none => "" | some t => ": " ++ t.text) ++ " = " ++ v.print
-  | .invoke n args => Expr.print (.call n args)
-  | .earlyReturn v => "return " ++ v.print
-  | .breakLoop => "break"
-  | .continueLoop => "continue"
-  | .subAssign p v => p.print ++ " -= " ++ v.print
-  | .annotatedLoop c inv rank body => "while " ++ c.print ++
-      String.join (inv.map (fun e => " invariant " ++ e.print)) ++
-      " decreases " ++ rank.print ++ " {\n" ++ printStmts body ++ "\n}"
-  | .elseIf c y n => "if " ++ c.print ++ " {\n" ++ printStmts y ++ "\n} else " ++ n.print
-  | .set p v => p.print ++ " = " ++ v.print
-  | .addAssign p v => p.print ++ " += " ++ v.print
-  | .branch c y n => "if " ++ c.print ++ " {\n" ++ printStmts y ++ "\n}" ++
-      (if n.isEmpty then "" else " else {\n" ++ printStmts n ++ "\n}")
-  | .loop c inv rank body => "while " ++ c.print ++ " invariant " ++ inv.print ++
-      " decreases " ++ rank.print ++ " {\n" ++ printStmts body ++ "\n}"
-  | .result v => v.print
- def printStmts : List Stmt → String
-  | [] => "" | [s] => s.print | s :: ss => s.print ++ "\n" ++ printStmts ss
+ def Stmt.printChars : Stmt → List Char
+  | .assert_ e => chars "assert " ++ e.printCharsAt 0
+  | .forRange n lo hi body => chars "for " ++ chars n ++ chars " in " ++ lo.printCharsAt 0 ++
+      chars ".." ++ hi.printCharsAt 0 ++ chars " {\n" ++ printStmtsChars body ++ chars "\n}"
+  | .letMut n v => chars "let mut " ++ chars n ++ chars " = " ++ v.printCharsAt 0
+  | .binding m n ty v => chars "let " ++ chars (if m then "mut " else "") ++ chars n ++
+      (match ty with | none => [] | some t => chars ": " ++ chars t.text) ++ chars " = " ++ v.printCharsAt 0
+  | .invoke n args => Expr.printCharsAt 0 (.call n args)
+  | .earlyReturn v => chars "return " ++ v.printCharsAt 0
+  | .breakLoop => chars "break"
+  | .continueLoop => chars "continue"
+  | .subAssign p v => chars p.print ++ chars " -= " ++ v.printCharsAt 0
+  | .annotatedLoop c inv rank body => chars "while " ++ c.printCharsAt 0 ++
+      (inv.flatMap (fun e => chars " invariant " ++ e.printCharsAt 0)) ++
+      chars " decreases " ++ rank.printCharsAt 0 ++ chars " {\n" ++ printStmtsChars body ++ chars "\n}"
+  | .elseIf c y n => chars "if " ++ c.printCharsAt 0 ++ chars " {\n" ++ printStmtsChars y ++
+      chars "\n} else " ++ n.printChars
+  | .set p v => chars p.print ++ chars " = " ++ v.printCharsAt 0
+  | .addAssign p v => chars p.print ++ chars " += " ++ v.printCharsAt 0
+  | .branch c y n => chars "if " ++ c.printCharsAt 0 ++ chars " {\n" ++ printStmtsChars y ++ chars "\n}" ++
+      (if n.isEmpty then [] else chars " else {\n" ++ printStmtsChars n ++ chars "\n}")
+  | .loop c inv rank body => chars "while " ++ c.printCharsAt 0 ++ chars " invariant " ++ inv.printCharsAt 0 ++
+      chars " decreases " ++ rank.printCharsAt 0 ++ chars " {\n" ++ printStmtsChars body ++ chars "\n}"
+  | .result v => v.printCharsAt 0
+ def printStmtsChars : List Stmt → List Char
+  | [] => [] | [s] => s.printChars | s :: ss => s.printChars ++ chars "\n" ++ printStmtsChars ss
 end
+
+def Stmt.print (s : Stmt) : String := String.ofList s.printChars
+def printStmts (ss : List Stmt) : String := String.ofList (printStmtsChars ss)
 
 structure Param where
   name : String
@@ -153,12 +209,16 @@ structure Function where
   params : List Param
   result : Option STy
   body : List Stmt
+  public_ : Bool := false
+  effects : List String := []
   deriving Repr
 
-def Function.print (f : Function) : String :=
-  "fn " ++ f.name ++ "(" ++ String.intercalate ", " (f.params.map Param.print) ++ ")" ++
-  (match f.result with | none => "" | some t => " -> " ++ t.text) ++
-  " {\n" ++ printStmts f.body ++ "\n}"
+def Function.print (f : Function) : String := String.ofList (
+  chars (if f.public_ then "pub " else "") ++ chars "fn " ++ chars f.name ++ chars "(" ++
+  joinChars (chars ", ") (f.params.map (fun p => chars p.print)) ++ chars ")" ++
+  (match f.result with | none => [] | some t => chars " -> " ++ chars t.text) ++
+  (if f.effects.isEmpty then [] else chars " ! {" ++ joinChars (chars ", ") (f.effects.map chars) ++ chars "}") ++
+  chars " {\n" ++ printStmtsChars f.body ++ chars "\n}")
 
 structure RecordDecl where
   name : String

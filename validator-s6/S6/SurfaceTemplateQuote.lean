@@ -97,7 +97,7 @@ theorem template_quote_loop_source (source : Source a ir)
       · apply Exec.annotatedLoop
         apply Exec.loopTrue (fuel := 4) (by simpa only [show decide (cursor < limit ∧ byteAt a snapshot cursor ≠ 34) = true from decide_eq_true more] using test)
           (template_quote_body_source source h same more.1 hl)
-        cases loop with | annotatedLoop run => exact run
+        exact Exec.eraseLoopAnnotations loop
       · rw [quoteEnd_more more]
         exact bindings
     · refine ⟨ctx,?_,?_,rfl⟩

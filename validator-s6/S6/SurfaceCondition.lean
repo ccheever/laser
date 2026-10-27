@@ -34,7 +34,7 @@ theorem ident_add_eval (source : Source a ir) (hc : cursor ≤ a.n) (fuel : Nat)
     Surface.eval layouts predicates (fuel+3) (identContext a ir.state start limit cursor)
       (.binary .add (.var "i") (.num .size 1)) = .ok (Val.nat .size (cursor+1)) := by
   have hn : a.n ≤ 16777214 := source.1.1.1
-  simp [Surface.eval,identContext,Surface.Context.read,checkedBinary,Val.nat,Value.asNat,
+  simp [Surface.eval,identContext,Surface.Context.read,checkedBinary,IntTy.signed,Val.nat,Value.asNat,
     Surface.lift,Bind.bind,Except.bind,Pure.pure,Except.pure,Except.mapError,
     IntTy.width,IntTy.max,Width.bits,Option.toExcept,List.find?,Val.asBool,
     show (IntTy.size != .size) = false from rfl,
@@ -57,7 +57,7 @@ theorem ident_condition_eval (source : Source a ir) (hc : cursor ≤ limit) (hl 
       (.binary .eq (.index "b" (.var "i")) (.num .u8 45)) =
       .ok (.bool (byteAt a ir.state.mem cursor == 45)) := by
     rw [Surface.eval,ident_index_eval source (by omega) (fuel+33)]
-    simp [Surface.eval,checkedBinary,Val.nat,Value.asNat,Surface.lift,
+    simp [Surface.eval,checkedBinary,IntTy.signed,Val.nat,Value.asNat,Surface.lift,
       Bind.bind,Except.bind,Pure.pure,Except.pure,Except.mapError,IntTy.width,IntTy.max,
       Width.bits,show (IntTy.u8 != .u8) = false from rfl,Nat.mod_eq_of_lt hbyte]
     all_goals intro impossible; cases impossible
@@ -91,7 +91,7 @@ theorem ident_condition_eval (source : Source a ir) (hc : cursor ≤ limit) (hl 
       simp [h,hand,Surface.lift,Val.asBool,Bind.bind,Except.bind,Pure.pure,Except.pure,Except.mapError]
   have hleft : Surface.eval layouts predicates (fuel+39) ctx
       (.binary .lt (.var "i") (.var "limit")) = .ok (.bool (cursor < limit)) := by
-    simp [Surface.eval,ctx,identContext,Surface.Context.read,checkedBinary,Val.nat,Value.asNat,
+    simp [Surface.eval,ctx,identContext,Surface.Context.read,checkedBinary,IntTy.signed,Val.nat,Value.asNat,
       Surface.lift,Bind.bind,Except.bind,Pure.pure,Except.pure,Except.mapError,
       IntTy.width,IntTy.max,Width.bits,Option.toExcept,List.find?,
       show (IntTy.size != .size) = false from rfl,Nat.mod_eq_of_lt hc64,Nat.mod_eq_of_lt hl64]
