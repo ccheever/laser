@@ -1,0 +1,22 @@
+[
+  {
+    "name": "tables-scavenge-trace-layout",
+    "base": "tables-scavenge",
+    "binary": "showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/tables-scavenge-trace-layout",
+    "sha256": "b4448931a47cc85cfdd5c0df060fa0ab9918a2365475689b5e5b0ad2cc5e8cc9",
+    "source": "showcase/lexer/arm-d/experiments/raw/pmu/experiments/tables-scavenge-trace-layout.s",
+    "sourceSha256": "dde3d15012f81333acf00084c03a35f48543cc5420540168c18b9050dabfb259",
+    "command": "test ! -e showcase/lexer/arm-d/experiments/raw/pmu/studio-a-tables-scavenge-trace-layout.jsonl && test ! -L showcase/lexer/arm-d/experiments/raw/pmu/studio-a-tables-scavenge-trace-layout.jsonl && node showcase/lexer/bench/run.mjs showcase/lexer/arm-d/experiments/raw/regstate/bins/arm-c showcase/lexer/arm-d/experiments/raw/regstate/bins/tables-scavenge showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/tables-scavenge-trace-layout --input showcase/lexer/bench/raw/dev-accepted.cat --rounds 9 --iters 50 --warmup 5 --out showcase/lexer/arm-d/experiments/raw/pmu/studio-a-tables-scavenge-trace-layout.jsonl",
+    "kind": "UNPROVED ordinary image; no receipt"
+  },
+  {
+    "name": "ranges-predicates-trace-layout",
+    "base": "ranges-predicates",
+    "binary": "showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/ranges-predicates-trace-layout",
+    "sha256": "82e38aabebe827ac37244bbef8ab7f608dd70e1323111c06d9f8a843df45e04c",
+    "source": "showcase/lexer/arm-d/experiments/raw/pmu/experiments/ranges-predicates-trace-layout.s",
+    "sourceSha256": "194838c1710cee144d3d8bebfe9d625c49b786283a7584c7fc0684d568481168",
+    "command": "test ! -e showcase/lexer/arm-d/experiments/raw/pmu/studio-a-ranges-predicates-trace-layout.jsonl && test ! -L showcase/lexer/arm-d/experiments/raw/pmu/studio-a-ranges-predicates-trace-layout.jsonl && node showcase/lexer/bench/run.mjs showcase/lexer/arm-d/experiments/raw/regstate/bins/arm-c showcase/lexer/arm-d/experiments/raw/regstate/bins/ranges-predicates showcase/lexer/arm-d/experiments/raw/pmu/experiments/bins/ranges-predicates-trace-layout --input showcase/lexer/bench/raw/dev-accepted.cat --rounds 9 --iters 50 --warmup 5 --out showcase/lexer/arm-d/experiments/raw/pmu/studio-a-ranges-predicates-trace-layout.jsonl",
+    "kind": "UNPROVED ordinary image; no receipt"
+  }
+]

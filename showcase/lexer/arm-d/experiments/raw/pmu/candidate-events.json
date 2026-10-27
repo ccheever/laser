@@ -1,0 +1,629 @@
+{
+  "status": "database inventory; active CPU family unverified in sandbox",
+  "databases": [
+    {
+      "path": "/usr/share/kpep/cpu_100000c_2_7db56df1.plist",
+      "sha256": "b6373e857962c780a1479ef3d8aeb829ce8b973b6305122fef424b8bc624b722",
+      "name": "as12",
+      "events": {
+        "ARM_STALL_BACKEND": {
+          "mnemonic": "ARM_STALL_BACKEND",
+          "number": 36,
+          "description": "No operation issued due to the backend"
+        },
+        "ARM_STALL_FRONTEND": {
+          "mnemonic": "ARM_STALL_FRONTEND",
+          "number": 35,
+          "description": "No operation issued due to the frontend"
+        },
+        "BRANCH_BR_INDIR_MISPRED_NONSPEC": {
+          "mnemonic": "BRANCH_BR_INDIR_MISPRED_NONSPEC",
+          "number": 2247,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired indirect branch instructions, excluding call and return instructions, that mispredicted."
+        },
+        "BRANCH_CALL_INDIR_MISPRED_NONSPEC": {
+          "mnemonic": "BRANCH_CALL_INDIR_MISPRED_NONSPEC",
+          "number": 2250,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired indirect call instructions mispredicted"
+        },
+        "BRANCH_COND_MISPRED_NONSPEC": {
+          "mnemonic": "BRANCH_COND_MISPRED_NONSPEC",
+          "number": 2245,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired conditional branch instructions that mispredicted"
+        },
+        "BRANCH_INDIR_MISPRED_NONSPEC": {
+          "mnemonic": "BRANCH_INDIR_MISPRED_NONSPEC",
+          "number": 2246,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired indirect branch instructions including calls and returns that mispredicted"
+        },
+        "BRANCH_MISPRED_NONSPEC": {
+          "mnemonic": "BRANCH_MISPRED_NONSPEC",
+          "number": 34,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Instruction architecturally executed, mispredicted branch"
+        },
+        "BRANCH_RET_INDIR_MISPRED_NONSPEC": {
+          "mnemonic": "BRANCH_RET_INDIR_MISPRED_NONSPEC",
+          "number": 2248,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired return instructions that mispredicted"
+        },
+        "Cycles": {
+          "mnemonic": "FIXED_CYCLES",
+          "counters_mask": 1,
+          "fixed_counter": 0
+        },
+        "FETCH_RESTART": {
+          "mnemonic": "FETCH_RESTART",
+          "number": 478,
+          "description": "Fetch Unit internal restarts for any reason. Does not include branch mispredicts"
+        },
+        "Instructions": {
+          "mnemonic": "FIXED_INSTRUCTIONS",
+          "counters_mask": 2,
+          "fallback": "INST_ALL",
+          "fixed_counter": 1
+        },
+        "L1D_CACHE_MISS_LD_NONSPEC": {
+          "mnemonic": "L1D_CACHE_MISS_LD_NONSPEC",
+          "number": 2239,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired loads that missed in the L1 Data Cache"
+        },
+        "L1D_CACHE_MISS_ST_NONSPEC": {
+          "mnemonic": "L1D_CACHE_MISS_ST_NONSPEC",
+          "number": 2240,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired stores that missed in the L1 Data Cache"
+        },
+        "L1I_CACHE_MISS_DEMAND": {
+          "mnemonic": "L1I_CACHE_MISS_DEMAND",
+          "number": 16390,
+          "description": "Demand fetch misses that require a new cache line fill of the L1 Instruction Cache"
+        },
+        "LDST_UNIT_OLD_L1D_CACHE_MISS": {
+          "mnemonic": "LDST_UNIT_OLD_L1D_CACHE_MISS",
+          "number": 656,
+          "description": "Cycles while an old load or store uop is waiting for data after an L1 Data Cache miss"
+        },
+        "LDST_UNIT_WAITING_OLD_L1D_CACHE_MISS": {
+          "mnemonic": "LDST_UNIT_WAITING_OLD_L1D_CACHE_MISS",
+          "number": 657,
+          "description": "Cycles while an old load or store uop is waiting for data after an L1 Data Cache miss, and no uop was issued by the scheduler, prioritized"
+        },
+        "LD_UNIT_WAITING_YOUNG_L1D_CACHE_MISS": {
+          "mnemonic": "LD_UNIT_WAITING_YOUNG_L1D_CACHE_MISS",
+          "number": 660,
+          "description": "Cycles while a younger load uop is waiting for data after an L1 Data Cache miss, and no uop was issued by the scheduler with no critical miss, prioritized"
+        },
+        "MAP_DISPATCH_BUBBLE": {
+          "mnemonic": "MAP_DISPATCH_BUBBLE",
+          "number": 470,
+          "description": "Cycles while the Map Unit had no uops to process and was not stalled"
+        },
+        "MAP_DISPATCH_BUBBLE_IC": {
+          "mnemonic": "MAP_DISPATCH_BUBBLE_IC",
+          "number": 386,
+          "description": "Cycles while the Map Unit had no uops to process due to L1 Instruction Cache and was not stalled"
+        },
+        "MAP_DISPATCH_BUBBLE_ITLB": {
+          "mnemonic": "MAP_DISPATCH_BUBBLE_ITLB",
+          "number": 387,
+          "description": "Cycles while the Map Unit had no uops to process due to L1 Instruction TLB and was not stalled"
+        },
+        "MAP_STALL": {
+          "mnemonic": "MAP_STALL",
+          "number": 630,
+          "description": "Cycles while the Map Unit was stalled for any reason"
+        },
+        "MAP_STALL_DISPATCH": {
+          "mnemonic": "MAP_STALL_DISPATCH",
+          "number": 624,
+          "description": "Cycles while the Map Unit was stalled because of Dispatch back pressure"
+        },
+        "MAP_STALL_NONRECOVERY": {
+          "mnemonic": "MAP_STALL_NONRECOVERY",
+          "number": 686,
+          "description": "Cycles while the Map Unit was stalled for any reason other than recovery"
+        },
+        "SCHEDULE_EMPTY": {
+          "mnemonic": "SCHEDULE_EMPTY",
+          "number": 849,
+          "description": "Cycles while the uop scheduler is empty"
+        },
+        "SCHEDULE_UOP_ANY": {
+          "mnemonic": "SCHEDULE_UOP_ANY",
+          "number": 643,
+          "description": "Cycles while the uop scheduler issued at least 1 uop to any execution unit"
+        },
+        "ST_MEM_ORDER_VIOL_LD_NONSPEC": {
+          "mnemonic": "ST_MEM_ORDER_VIOL_LD_NONSPEC",
+          "number": 2244,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired core store uops that triggered memory order violations with core load uops"
+        }
+      }
+    },
+    {
+      "path": "/usr/share/kpep/cpu_100000c_2_8d264dca.plist",
+      "sha256": "b6373e857962c780a1479ef3d8aeb829ce8b973b6305122fef424b8bc624b722",
+      "name": "as12",
+      "events": {
+        "ARM_STALL_BACKEND": {
+          "mnemonic": "ARM_STALL_BACKEND",
+          "number": 36,
+          "description": "No operation issued due to the backend"
+        },
+        "ARM_STALL_FRONTEND": {
+          "mnemonic": "ARM_STALL_FRONTEND",
+          "number": 35,
+          "description": "No operation issued due to the frontend"
+        },
+        "BRANCH_BR_INDIR_MISPRED_NONSPEC": {
+          "mnemonic": "BRANCH_BR_INDIR_MISPRED_NONSPEC",
+          "number": 2247,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired indirect branch instructions, excluding call and return instructions, that mispredicted."
+        },
+        "BRANCH_CALL_INDIR_MISPRED_NONSPEC": {
+          "mnemonic": "BRANCH_CALL_INDIR_MISPRED_NONSPEC",
+          "number": 2250,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired indirect call instructions mispredicted"
+        },
+        "BRANCH_COND_MISPRED_NONSPEC": {
+          "mnemonic": "BRANCH_COND_MISPRED_NONSPEC",
+          "number": 2245,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired conditional branch instructions that mispredicted"
+        },
+        "BRANCH_INDIR_MISPRED_NONSPEC": {
+          "mnemonic": "BRANCH_INDIR_MISPRED_NONSPEC",
+          "number": 2246,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired indirect branch instructions including calls and returns that mispredicted"
+        },
+        "BRANCH_MISPRED_NONSPEC": {
+          "mnemonic": "BRANCH_MISPRED_NONSPEC",
+          "number": 34,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Instruction architecturally executed, mispredicted branch"
+        },
+        "BRANCH_RET_INDIR_MISPRED_NONSPEC": {
+          "mnemonic": "BRANCH_RET_INDIR_MISPRED_NONSPEC",
+          "number": 2248,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired return instructions that mispredicted"
+        },
+        "Cycles": {
+          "mnemonic": "FIXED_CYCLES",
+          "counters_mask": 1,
+          "fixed_counter": 0
+        },
+        "FETCH_RESTART": {
+          "mnemonic": "FETCH_RESTART",
+          "number": 478,
+          "description": "Fetch Unit internal restarts for any reason. Does not include branch mispredicts"
+        },
+        "Instructions": {
+          "mnemonic": "FIXED_INSTRUCTIONS",
+          "counters_mask": 2,
+          "fallback": "INST_ALL",
+          "fixed_counter": 1
+        },
+        "L1D_CACHE_MISS_LD_NONSPEC": {
+          "mnemonic": "L1D_CACHE_MISS_LD_NONSPEC",
+          "number": 2239,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired loads that missed in the L1 Data Cache"
+        },
+        "L1D_CACHE_MISS_ST_NONSPEC": {
+          "mnemonic": "L1D_CACHE_MISS_ST_NONSPEC",
+          "number": 2240,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired stores that missed in the L1 Data Cache"
+        },
+        "L1I_CACHE_MISS_DEMAND": {
+          "mnemonic": "L1I_CACHE_MISS_DEMAND",
+          "number": 16390,
+          "description": "Demand fetch misses that require a new cache line fill of the L1 Instruction Cache"
+        },
+        "LDST_UNIT_OLD_L1D_CACHE_MISS": {
+          "mnemonic": "LDST_UNIT_OLD_L1D_CACHE_MISS",
+          "number": 656,
+          "description": "Cycles while an old load or store uop is waiting for data after an L1 Data Cache miss"
+        },
+        "LDST_UNIT_WAITING_OLD_L1D_CACHE_MISS": {
+          "mnemonic": "LDST_UNIT_WAITING_OLD_L1D_CACHE_MISS",
+          "number": 657,
+          "description": "Cycles while an old load or store uop is waiting for data after an L1 Data Cache miss, and no uop was issued by the scheduler, prioritized"
+        },
+        "LD_UNIT_WAITING_YOUNG_L1D_CACHE_MISS": {
+          "mnemonic": "LD_UNIT_WAITING_YOUNG_L1D_CACHE_MISS",
+          "number": 660,
+          "description": "Cycles while a younger load uop is waiting for data after an L1 Data Cache miss, and no uop was issued by the scheduler with no critical miss, prioritized"
+        },
+        "MAP_DISPATCH_BUBBLE": {
+          "mnemonic": "MAP_DISPATCH_BUBBLE",
+          "number": 470,
+          "description": "Cycles while the Map Unit had no uops to process and was not stalled"
+        },
+        "MAP_DISPATCH_BUBBLE_IC": {
+          "mnemonic": "MAP_DISPATCH_BUBBLE_IC",
+          "number": 386,
+          "description": "Cycles while the Map Unit had no uops to process due to L1 Instruction Cache and was not stalled"
+        },
+        "MAP_DISPATCH_BUBBLE_ITLB": {
+          "mnemonic": "MAP_DISPATCH_BUBBLE_ITLB",
+          "number": 387,
+          "description": "Cycles while the Map Unit had no uops to process due to L1 Instruction TLB and was not stalled"
+        },
+        "MAP_STALL": {
+          "mnemonic": "MAP_STALL",
+          "number": 630,
+          "description": "Cycles while the Map Unit was stalled for any reason"
+        },
+        "MAP_STALL_DISPATCH": {
+          "mnemonic": "MAP_STALL_DISPATCH",
+          "number": 624,
+          "description": "Cycles while the Map Unit was stalled because of Dispatch back pressure"
+        },
+        "MAP_STALL_NONRECOVERY": {
+          "mnemonic": "MAP_STALL_NONRECOVERY",
+          "number": 686,
+          "description": "Cycles while the Map Unit was stalled for any reason other than recovery"
+        },
+        "SCHEDULE_EMPTY": {
+          "mnemonic": "SCHEDULE_EMPTY",
+          "number": 849,
+          "description": "Cycles while the uop scheduler is empty"
+        },
+        "SCHEDULE_UOP_ANY": {
+          "mnemonic": "SCHEDULE_UOP_ANY",
+          "number": 643,
+          "description": "Cycles while the uop scheduler issued at least 1 uop to any execution unit"
+        },
+        "ST_MEM_ORDER_VIOL_LD_NONSPEC": {
+          "mnemonic": "ST_MEM_ORDER_VIOL_LD_NONSPEC",
+          "number": 2244,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired core store uops that triggered memory order violations with core load uops"
+        }
+      }
+    },
+    {
+      "path": "/usr/share/kpep/cpu_100000c_c_7db56df1.plist",
+      "sha256": "b6373e857962c780a1479ef3d8aeb829ce8b973b6305122fef424b8bc624b722",
+      "name": "as12",
+      "events": {
+        "ARM_STALL_BACKEND": {
+          "mnemonic": "ARM_STALL_BACKEND",
+          "number": 36,
+          "description": "No operation issued due to the backend"
+        },
+        "ARM_STALL_FRONTEND": {
+          "mnemonic": "ARM_STALL_FRONTEND",
+          "number": 35,
+          "description": "No operation issued due to the frontend"
+        },
+        "BRANCH_BR_INDIR_MISPRED_NONSPEC": {
+          "mnemonic": "BRANCH_BR_INDIR_MISPRED_NONSPEC",
+          "number": 2247,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired indirect branch instructions, excluding call and return instructions, that mispredicted."
+        },
+        "BRANCH_CALL_INDIR_MISPRED_NONSPEC": {
+          "mnemonic": "BRANCH_CALL_INDIR_MISPRED_NONSPEC",
+          "number": 2250,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired indirect call instructions mispredicted"
+        },
+        "BRANCH_COND_MISPRED_NONSPEC": {
+          "mnemonic": "BRANCH_COND_MISPRED_NONSPEC",
+          "number": 2245,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired conditional branch instructions that mispredicted"
+        },
+        "BRANCH_INDIR_MISPRED_NONSPEC": {
+          "mnemonic": "BRANCH_INDIR_MISPRED_NONSPEC",
+          "number": 2246,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired indirect branch instructions including calls and returns that mispredicted"
+        },
+        "BRANCH_MISPRED_NONSPEC": {
+          "mnemonic": "BRANCH_MISPRED_NONSPEC",
+          "number": 34,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Instruction architecturally executed, mispredicted branch"
+        },
+        "BRANCH_RET_INDIR_MISPRED_NONSPEC": {
+          "mnemonic": "BRANCH_RET_INDIR_MISPRED_NONSPEC",
+          "number": 2248,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired return instructions that mispredicted"
+        },
+        "Cycles": {
+          "mnemonic": "FIXED_CYCLES",
+          "counters_mask": 1,
+          "fixed_counter": 0
+        },
+        "FETCH_RESTART": {
+          "mnemonic": "FETCH_RESTART",
+          "number": 478,
+          "description": "Fetch Unit internal restarts for any reason. Does not include branch mispredicts"
+        },
+        "Instructions": {
+          "mnemonic": "FIXED_INSTRUCTIONS",
+          "counters_mask": 2,
+          "fallback": "INST_ALL",
+          "fixed_counter": 1
+        },
+        "L1D_CACHE_MISS_LD_NONSPEC": {
+          "mnemonic": "L1D_CACHE_MISS_LD_NONSPEC",
+          "number": 2239,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired loads that missed in the L1 Data Cache"
+        },
+        "L1D_CACHE_MISS_ST_NONSPEC": {
+          "mnemonic": "L1D_CACHE_MISS_ST_NONSPEC",
+          "number": 2240,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired stores that missed in the L1 Data Cache"
+        },
+        "L1I_CACHE_MISS_DEMAND": {
+          "mnemonic": "L1I_CACHE_MISS_DEMAND",
+          "number": 16390,
+          "description": "Demand fetch misses that require a new cache line fill of the L1 Instruction Cache"
+        },
+        "LDST_UNIT_OLD_L1D_CACHE_MISS": {
+          "mnemonic": "LDST_UNIT_OLD_L1D_CACHE_MISS",
+          "number": 656,
+          "description": "Cycles while an old load or store uop is waiting for data after an L1 Data Cache miss"
+        },
+        "LDST_UNIT_WAITING_OLD_L1D_CACHE_MISS": {
+          "mnemonic": "LDST_UNIT_WAITING_OLD_L1D_CACHE_MISS",
+          "number": 657,
+          "description": "Cycles while an old load or store uop is waiting for data after an L1 Data Cache miss, and no uop was issued by the scheduler, prioritized"
+        },
+        "LD_UNIT_WAITING_YOUNG_L1D_CACHE_MISS": {
+          "mnemonic": "LD_UNIT_WAITING_YOUNG_L1D_CACHE_MISS",
+          "number": 660,
+          "description": "Cycles while a younger load uop is waiting for data after an L1 Data Cache miss, and no uop was issued by the scheduler with no critical miss, prioritized"
+        },
+        "MAP_DISPATCH_BUBBLE": {
+          "mnemonic": "MAP_DISPATCH_BUBBLE",
+          "number": 470,
+          "description": "Cycles while the Map Unit had no uops to process and was not stalled"
+        },
+        "MAP_DISPATCH_BUBBLE_IC": {
+          "mnemonic": "MAP_DISPATCH_BUBBLE_IC",
+          "number": 386,
+          "description": "Cycles while the Map Unit had no uops to process due to L1 Instruction Cache and was not stalled"
+        },
+        "MAP_DISPATCH_BUBBLE_ITLB": {
+          "mnemonic": "MAP_DISPATCH_BUBBLE_ITLB",
+          "number": 387,
+          "description": "Cycles while the Map Unit had no uops to process due to L1 Instruction TLB and was not stalled"
+        },
+        "MAP_STALL": {
+          "mnemonic": "MAP_STALL",
+          "number": 630,
+          "description": "Cycles while the Map Unit was stalled for any reason"
+        },
+        "MAP_STALL_DISPATCH": {
+          "mnemonic": "MAP_STALL_DISPATCH",
+          "number": 624,
+          "description": "Cycles while the Map Unit was stalled because of Dispatch back pressure"
+        },
+        "MAP_STALL_NONRECOVERY": {
+          "mnemonic": "MAP_STALL_NONRECOVERY",
+          "number": 686,
+          "description": "Cycles while the Map Unit was stalled for any reason other than recovery"
+        },
+        "SCHEDULE_EMPTY": {
+          "mnemonic": "SCHEDULE_EMPTY",
+          "number": 849,
+          "description": "Cycles while the uop scheduler is empty"
+        },
+        "SCHEDULE_UOP_ANY": {
+          "mnemonic": "SCHEDULE_UOP_ANY",
+          "number": 643,
+          "description": "Cycles while the uop scheduler issued at least 1 uop to any execution unit"
+        },
+        "ST_MEM_ORDER_VIOL_LD_NONSPEC": {
+          "mnemonic": "ST_MEM_ORDER_VIOL_LD_NONSPEC",
+          "number": 2244,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired core store uops that triggered memory order violations with core load uops"
+        }
+      }
+    },
+    {
+      "path": "/usr/share/kpep/cpu_100000c_c_8d264dca.plist",
+      "sha256": "b6373e857962c780a1479ef3d8aeb829ce8b973b6305122fef424b8bc624b722",
+      "name": "as12",
+      "events": {
+        "ARM_STALL_BACKEND": {
+          "mnemonic": "ARM_STALL_BACKEND",
+          "number": 36,
+          "description": "No operation issued due to the backend"
+        },
+        "ARM_STALL_FRONTEND": {
+          "mnemonic": "ARM_STALL_FRONTEND",
+          "number": 35,
+          "description": "No operation issued due to the frontend"
+        },
+        "BRANCH_BR_INDIR_MISPRED_NONSPEC": {
+          "mnemonic": "BRANCH_BR_INDIR_MISPRED_NONSPEC",
+          "number": 2247,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired indirect branch instructions, excluding call and return instructions, that mispredicted."
+        },
+        "BRANCH_CALL_INDIR_MISPRED_NONSPEC": {
+          "mnemonic": "BRANCH_CALL_INDIR_MISPRED_NONSPEC",
+          "number": 2250,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired indirect call instructions mispredicted"
+        },
+        "BRANCH_COND_MISPRED_NONSPEC": {
+          "mnemonic": "BRANCH_COND_MISPRED_NONSPEC",
+          "number": 2245,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired conditional branch instructions that mispredicted"
+        },
+        "BRANCH_INDIR_MISPRED_NONSPEC": {
+          "mnemonic": "BRANCH_INDIR_MISPRED_NONSPEC",
+          "number": 2246,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired indirect branch instructions including calls and returns that mispredicted"
+        },
+        "BRANCH_MISPRED_NONSPEC": {
+          "mnemonic": "BRANCH_MISPRED_NONSPEC",
+          "number": 34,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Instruction architecturally executed, mispredicted branch"
+        },
+        "BRANCH_RET_INDIR_MISPRED_NONSPEC": {
+          "mnemonic": "BRANCH_RET_INDIR_MISPRED_NONSPEC",
+          "number": 2248,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired return instructions that mispredicted"
+        },
+        "Cycles": {
+          "mnemonic": "FIXED_CYCLES",
+          "counters_mask": 1,
+          "fixed_counter": 0
+        },
+        "FETCH_RESTART": {
+          "mnemonic": "FETCH_RESTART",
+          "number": 478,
+          "description": "Fetch Unit internal restarts for any reason. Does not include branch mispredicts"
+        },
+        "Instructions": {
+          "mnemonic": "FIXED_INSTRUCTIONS",
+          "counters_mask": 2,
+          "fallback": "INST_ALL",
+          "fixed_counter": 1
+        },
+        "L1D_CACHE_MISS_LD_NONSPEC": {
+          "mnemonic": "L1D_CACHE_MISS_LD_NONSPEC",
+          "number": 2239,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired loads that missed in the L1 Data Cache"
+        },
+        "L1D_CACHE_MISS_ST_NONSPEC": {
+          "mnemonic": "L1D_CACHE_MISS_ST_NONSPEC",
+          "number": 2240,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired stores that missed in the L1 Data Cache"
+        },
+        "L1I_CACHE_MISS_DEMAND": {
+          "mnemonic": "L1I_CACHE_MISS_DEMAND",
+          "number": 16390,
+          "description": "Demand fetch misses that require a new cache line fill of the L1 Instruction Cache"
+        },
+        "LDST_UNIT_OLD_L1D_CACHE_MISS": {
+          "mnemonic": "LDST_UNIT_OLD_L1D_CACHE_MISS",
+          "number": 656,
+          "description": "Cycles while an old load or store uop is waiting for data after an L1 Data Cache miss"
+        },
+        "LDST_UNIT_WAITING_OLD_L1D_CACHE_MISS": {
+          "mnemonic": "LDST_UNIT_WAITING_OLD_L1D_CACHE_MISS",
+          "number": 657,
+          "description": "Cycles while an old load or store uop is waiting for data after an L1 Data Cache miss, and no uop was issued by the scheduler, prioritized"
+        },
+        "LD_UNIT_WAITING_YOUNG_L1D_CACHE_MISS": {
+          "mnemonic": "LD_UNIT_WAITING_YOUNG_L1D_CACHE_MISS",
+          "number": 660,
+          "description": "Cycles while a younger load uop is waiting for data after an L1 Data Cache miss, and no uop was issued by the scheduler with no critical miss, prioritized"
+        },
+        "MAP_DISPATCH_BUBBLE": {
+          "mnemonic": "MAP_DISPATCH_BUBBLE",
+          "number": 470,
+          "description": "Cycles while the Map Unit had no uops to process and was not stalled"
+        },
+        "MAP_DISPATCH_BUBBLE_IC": {
+          "mnemonic": "MAP_DISPATCH_BUBBLE_IC",
+          "number": 386,
+          "description": "Cycles while the Map Unit had no uops to process due to L1 Instruction Cache and was not stalled"
+        },
+        "MAP_DISPATCH_BUBBLE_ITLB": {
+          "mnemonic": "MAP_DISPATCH_BUBBLE_ITLB",
+          "number": 387,
+          "description": "Cycles while the Map Unit had no uops to process due to L1 Instruction TLB and was not stalled"
+        },
+        "MAP_STALL": {
+          "mnemonic": "MAP_STALL",
+          "number": 630,
+          "description": "Cycles while the Map Unit was stalled for any reason"
+        },
+        "MAP_STALL_DISPATCH": {
+          "mnemonic": "MAP_STALL_DISPATCH",
+          "number": 624,
+          "description": "Cycles while the Map Unit was stalled because of Dispatch back pressure"
+        },
+        "MAP_STALL_NONRECOVERY": {
+          "mnemonic": "MAP_STALL_NONRECOVERY",
+          "number": 686,
+          "description": "Cycles while the Map Unit was stalled for any reason other than recovery"
+        },
+        "SCHEDULE_EMPTY": {
+          "mnemonic": "SCHEDULE_EMPTY",
+          "number": 849,
+          "description": "Cycles while the uop scheduler is empty"
+        },
+        "SCHEDULE_UOP_ANY": {
+          "mnemonic": "SCHEDULE_UOP_ANY",
+          "number": 643,
+          "description": "Cycles while the uop scheduler issued at least 1 uop to any execution unit"
+        },
+        "ST_MEM_ORDER_VIOL_LD_NONSPEC": {
+          "mnemonic": "ST_MEM_ORDER_VIOL_LD_NONSPEC",
+          "number": 2244,
+          "pc_capture_counters_mask": 224,
+          "counters_mask": 252,
+          "description": "Retired core store uops that triggered memory order violations with core load uops"
+        }
+      }
+    }
+  ]
+}

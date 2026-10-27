@@ -1,0 +1,29 @@
+{
+  "status": "UNPROVED; manifest only; no receipt",
+  "input": "showcase/lexer/bench/raw/dev-accepted.cat",
+  "images": {
+    "arm-c": "showcase/lexer/arm-d/experiments/raw/regstate/bins/arm-c",
+    "tables-scavenge": "showcase/lexer/arm-d/experiments/raw/regstate/bins/tables-scavenge",
+    "ranges-predicates": "showcase/lexer/arm-d/experiments/raw/regstate/bins/ranges-predicates",
+    "parity-ranges": "showcase/lexer/arm-d/experiments/raw/regstate/bins/parity-ranges"
+  },
+  "files": {
+    "showcase/lexer/arm-d/experiments/raw/regstate/bins/arm-c": "9a9bb17c56a4b900ea3b860fb91e6cd4c5b796d7b8930459ceb5b51193c395a6",
+    "showcase/lexer/arm-d/experiments/raw/regstate/bins/tables-scavenge": "330e7a970c4444dbb669e83c516ef9cd986cf4170dc2b2a6931716b795e029a1",
+    "showcase/lexer/arm-d/experiments/raw/regstate/bins/ranges-predicates": "47fd7a911e4dd56e31acb23c8c1ed1c3a5db2e4d5aa5e6806b9f8dfeca4ce585",
+    "showcase/lexer/arm-d/experiments/raw/regstate/bins/parity-ranges": "6ae69307e99aa60585fac7fd3449afd8295f1d2620b1e356fa34d2039008a2ba",
+    "showcase/lexer/bench/raw/dev-accepted.cat": "eb0a89da0b4ae5c1847d8e9d2260e8cacfdbb8f00dab2a3fd031b54e087d470b",
+    "/Applications/Xcode.app/Contents/Applications/Instruments.app/Contents/Resources/templates/CPU Counters.tracetemplate": "d21b291c2e5eb591277b362be75435616b73f0442180716f9964a96c635e3e3a",
+    "showcase/lexer/arm-d/experiments/raw/pmu/collect.py": "eca9266011d147bec4d4068221a95420864dc4a3c1ba27a60f7564e6731201dc",
+    "showcase/lexer/arm-d/experiments/raw/pmu/collect.sh": "cbd7799e92d6cb3e8d8434a3e2678e7323e4f7644a2f9c14dee3c0aa35a6f572",
+    "showcase/lexer/arm-d/experiments/raw/pmu/plans.json": "891665fa8f8058fab0caf0be38ae144438c73f112bdcaf6e493cebf1cd3ed51e",
+    "showcase/lexer/arm-d/experiments/raw/pmu/templates/branches.tracetemplate": "33fc792b1574e1cb10ea218cdca57f3bed9b9428c6022b0e223386e4383f2f3b",
+    "showcase/lexer/arm-d/experiments/raw/pmu/templates/data.tracetemplate": "ec5f54b055952529db4a7de74ed10d3a7ad6b92be2ef2efe0f2e20c7b8621ed5",
+    "showcase/lexer/arm-d/experiments/raw/pmu/templates/dispatch.tracetemplate": "f242ef51fd4c9bc3d7c6ecd64a8abab56adf9a7c209945c29ece476ef35199bf",
+    "showcase/lexer/arm-d/experiments/raw/pmu/templates/fetch.tracetemplate": "44639d127c03105119aadcbfbb31d1a1c3d1bf0cd17ecdc7af0bc98093624d15",
+    "showcase/lexer/arm-d/experiments/raw/pmu/templates/indirect.tracetemplate": "13d107c385f691d1e526a4e0a03c19766dff29eda3e0e79986b3cf9eca8f2d90",
+    "showcase/lexer/arm-d/experiments/raw/pmu/templates/load-wait.tracetemplate": "ed6f2755e659d86cb31c11402adbdcfb883ffe036af8d4e670a6cdd9f8b95992",
+    "showcase/lexer/arm-d/experiments/raw/pmu/templates/pmi-branches.tracetemplate": "adbd70679782ac0daa654232319ee1f18c9a884c97305836f508ca659ae2c48f",
+    "showcase/lexer/arm-d/experiments/raw/pmu/templates/schedule.tracetemplate": "5aaa296593636c59fa1c844971fc863152f1ea6d250c5f2d819c0439090f9a53"
+  }
+}

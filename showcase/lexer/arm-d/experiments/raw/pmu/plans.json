@@ -1,0 +1,93 @@
+[
+  {
+    "name": "branches",
+    "events": [
+      "Cycles",
+      "Instructions",
+      "BRANCH_MISPRED_NONSPEC",
+      "BRANCH_COND_MISPRED_NONSPEC",
+      "BRANCH_INDIR_MISPRED_NONSPEC"
+    ],
+    "trigger": "time"
+  },
+  {
+    "name": "indirect",
+    "events": [
+      "Cycles",
+      "Instructions",
+      "BRANCH_BR_INDIR_MISPRED_NONSPEC",
+      "BRANCH_CALL_INDIR_MISPRED_NONSPEC",
+      "BRANCH_RET_INDIR_MISPRED_NONSPEC"
+    ],
+    "trigger": "time"
+  },
+  {
+    "name": "data",
+    "events": [
+      "Cycles",
+      "Instructions",
+      "L1D_CACHE_MISS_LD_NONSPEC",
+      "L1D_CACHE_MISS_ST_NONSPEC",
+      "ST_MEM_ORDER_VIOL_LD_NONSPEC"
+    ],
+    "trigger": "time"
+  },
+  {
+    "name": "fetch",
+    "events": [
+      "Cycles",
+      "Instructions",
+      "L1I_CACHE_MISS_DEMAND",
+      "MAP_DISPATCH_BUBBLE_IC",
+      "MAP_DISPATCH_BUBBLE_ITLB",
+      "FETCH_RESTART"
+    ],
+    "trigger": "time"
+  },
+  {
+    "name": "dispatch",
+    "events": [
+      "Cycles",
+      "Instructions",
+      "MAP_STALL",
+      "MAP_STALL_DISPATCH",
+      "MAP_STALL_NONRECOVERY",
+      "MAP_DISPATCH_BUBBLE"
+    ],
+    "trigger": "time"
+  },
+  {
+    "name": "load-wait",
+    "events": [
+      "Cycles",
+      "Instructions",
+      "LDST_UNIT_OLD_L1D_CACHE_MISS",
+      "LDST_UNIT_WAITING_OLD_L1D_CACHE_MISS",
+      "LD_UNIT_WAITING_YOUNG_L1D_CACHE_MISS"
+    ],
+    "trigger": "time"
+  },
+  {
+    "name": "schedule",
+    "events": [
+      "Cycles",
+      "Instructions",
+      "ARM_STALL_FRONTEND",
+      "ARM_STALL_BACKEND",
+      "SCHEDULE_EMPTY",
+      "SCHEDULE_UOP_ANY"
+    ],
+    "trigger": "time"
+  },
+  {
+    "name": "pmi-branches",
+    "events": [
+      "Cycles",
+      "Instructions",
+      "BRANCH_MISPRED_NONSPEC",
+      "BRANCH_COND_MISPRED_NONSPEC",
+      "BRANCH_INDIR_MISPRED_NONSPEC"
+    ],
+    "trigger": "pmi"
+  }
+]

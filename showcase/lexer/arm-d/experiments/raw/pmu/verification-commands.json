@@ -1,0 +1,143 @@
+[
+  {
+    "label": "verify-dev",
+    "argv": [
+      "node",
+      "showcase/lexer/bench/same-spans.mjs",
+      "showcase/lexer/arm-d/experiments/raw/regstate/bins/arm-b",
+      "showcase/lexer/arm-d/experiments/raw/regstate/bins/arm-c",
+      "showcase/lexer/arm-d/experiments/raw/regstate/bins/tables-scavenge",
+      "showcase/lexer/arm-d/experiments/raw/regstate/bins/ranges-predicates",
+      "showcase/lexer/arm-d/experiments/raw/regstate/bins/parity-ranges"
+    ],
+    "returncode": 0
+  },
+  {
+    "label": "verify-cat",
+    "argv": [
+      "node",
+      "showcase/lexer/bench/same-spans.mjs",
+      "showcase/lexer/arm-d/experiments/raw/regstate/bins/arm-b",
+      "showcase/lexer/arm-d/experiments/raw/regstate/bins/arm-c",
+      "showcase/lexer/arm-d/experiments/raw/regstate/bins/tables-scavenge",
+      "showcase/lexer/arm-d/experiments/raw/regstate/bins/ranges-predicates",
+      "showcase/lexer/arm-d/experiments/raw/regstate/bins/parity-ranges",
+      "--input",
+      "showcase/lexer/bench/raw/dev-accepted.cat"
+    ],
+    "returncode": 0
+  },
+  {
+    "label": "verify-golden-spans",
+    "argv": [
+      "node",
+      "showcase/lexer/bench/same-spans.mjs",
+      "showcase/lexer/arm-d/experiments/raw/regstate/bins/arm-b",
+      "showcase/lexer/arm-d/experiments/raw/regstate/bins/arm-c",
+      "showcase/lexer/arm-d/experiments/raw/regstate/bins/tables-scavenge",
+      "showcase/lexer/arm-d/experiments/raw/regstate/bins/ranges-predicates",
+      "showcase/lexer/arm-d/experiments/raw/regstate/bins/parity-ranges",
+      "--input",
+      "ladder/02-lexer/fixtures/public/c01_indent.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/public/c02_blank_comment_dedent.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/public/c03_bracket_multiline.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/public/c04_open_bracket_then_decl.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/public/c05_attributes_only_rule.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/public/c06_idents_hyphens_vendor.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/public/c07_numbers.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/public/c08_strings_escapes.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/public/c09_templates.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/public/c10_hex_colors.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/public/c11_punct.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/public/c12_empty.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/public/c13_only_comment.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/public/c17_bracket_block.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/public/e01_tab_indent.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/public/e02_bad_dedent.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/public/e03_number_overflow.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/public/e04_bad_escape.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/public/e05_unterminated_string.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/public/e07_unterminated_template.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/public/e08_hex_short.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/public/e10_unexpected_char.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/public/e11_multiple_errors_recovery.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/withheld/c14_bracket_ignores_indent.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/withheld/c15_trailing_comments.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/withheld/c16_comment_between_levels.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/withheld/c18_leading_indent.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/withheld/c19_blank_lines.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/withheld/c20_dedent_to_attributes_level.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/withheld/e06_slash_at_end.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/withheld/e09_hex_word.exact",
+      "--input",
+      "ladder/02-lexer/fixtures/withheld/e12_refusal_cap.exact"
+    ],
+    "returncode": 0
+  },
+  {
+    "label": "verify-goldens-arm-c",
+    "argv": [
+      "showcase/lexer/arm-d/experiments/raw/regstate/bins/arm-c",
+      "--goldens",
+      "ladder/02-lexer/fixtures"
+    ],
+    "returncode": 0
+  },
+  {
+    "label": "verify-goldens-tables-scavenge",
+    "argv": [
+      "showcase/lexer/arm-d/experiments/raw/regstate/bins/tables-scavenge",
+      "--goldens",
+      "ladder/02-lexer/fixtures"
+    ],
+    "returncode": 0
+  },
+  {
+    "label": "verify-goldens-ranges-predicates",
+    "argv": [
+      "showcase/lexer/arm-d/experiments/raw/regstate/bins/ranges-predicates",
+      "--goldens",
+      "ladder/02-lexer/fixtures"
+    ],
+    "returncode": 0
+  },
+  {
+    "label": "verify-goldens-parity-ranges",
+    "argv": [
+      "showcase/lexer/arm-d/experiments/raw/regstate/bins/parity-ranges",
+      "--goldens",
+      "ladder/02-lexer/fixtures"
+    ],
+    "returncode": 0
+  }
+]

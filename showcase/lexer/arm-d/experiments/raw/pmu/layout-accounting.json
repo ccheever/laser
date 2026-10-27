@@ -1,0 +1,20 @@
+[
+  {
+    "image": "tables-scavenge-trace-layout",
+    "allEdgesResolved": true,
+    "oldTakenBranches": 9906811,
+    "newTakenBranches": 4623080,
+    "oldDynamicBranches": 17788130,
+    "newDynamicBranches": 16758510,
+    "removedDynamicInstructions": 1029620
+  },
+  {
+    "image": "ranges-predicates-trace-layout",
+    "allEdgesResolved": true,
+    "oldTakenBranches": 9906728,
+    "newTakenBranches": 4622997,
+    "oldDynamicBranches": 17788047,
+    "newDynamicBranches": 16663964,
+    "removedDynamicInstructions": 1124083
+  }
+]
