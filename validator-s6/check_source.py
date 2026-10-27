@@ -164,6 +164,10 @@ def definition(text, name, declaration_id):
     if len(markers) != 1:
         raise ValueError(f'{name}: missing/duplicate top-level declaration id')
     marker_start = markers[0]
+    # The marker is excluded from the newline-preserving comparison, so its
+    # raw text must be exact: Laser rejects `#\n[id(...)]` (fail closed).
+    if text[lexemes[marker_start][1]:lexemes[marker_start+6][2]] != f'#[id("{declaration_id}")]':
+        raise ValueError(f'{name}: declaration id marker is not written exactly')
     # Current declarations start after a top-level body, or at the file start.
     # This rejects an attribute embedded in an unrelated top-level expression.
     if marker_start and not (words[marker_start-1] == '}' and depths[marker_start-1] == 1):
@@ -259,6 +263,7 @@ def self_test(root):
             ('let mut i = start\n  while', 'let mut i = start\r  while'),
             ('i < limit && (word', 'i <= limit && (word'),
             ('92c5abe951ec', '92c5abe951ed'),
+            ('#[id("92c5abe951ec")]', '#\n[id("92c5abe951ec")]'),
         ]
         for old, new in mutations:
             scan.write_bytes(original.replace(old, new, 1).encode('utf-8'))

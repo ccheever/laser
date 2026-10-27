@@ -12,7 +12,7 @@
 Each prints exactly `[propext, Classical.choice, Quot.sound]` through
 [`S6/Axioms.lean`](S6/Axioms.lean). Eight printer equalities cover the six
 functions plus the `Token` and `State` declarations. The independent byte/token
-checker passes 8/8 comparisons and 36/36 normalization/mutation regressions.
+checker passes 8/8 comparisons and 37/37 normalization/mutation regressions (36 after fix round 1; the orchestrator added an exact-marker regression in fix round 2).
 
 [observed] This does **not** remove the front end from the whole lexer's trusted
 base. The other sixteen functions and the whole-program composition are absent;
@@ -331,7 +331,7 @@ via `ps` was denied by the sandbox, so no process-memory measurement is claimed.
 
 | Command | Final result |
 |---|---|
-| `python3 validator-s6/check_source.py --self-test` | Exit 0; 8/8 source comparisons, 36/36 normalization/mutation regressions. |
+| `python3 validator-s6/check_source.py --self-test` | Exit 0; 8/8 source comparisons, 37/37 normalization/mutation regressions (after fix round 2). |
 | `env LEAN_NUM_THREADS=1 lake build` (package cwd) | Exit 0; 619 jobs, including all 16 kernel regression examples and the emit/identifier headlines. |
 | `env LEAN_NUM_THREADS=1 lake env lean S6/Axioms.lean` | Exit 0; 15 axiom reports. Both headlines have exactly the three permitted axioms; all other reports use subsets. |
 | `npm run check` (repository cwd) | Exit 0 in 5.97s; budgets pass, 22/22 caps tests, issue format passes, 129 LLP docs / 4,664 refs / 7,367 files; zero reference/metadata errors. |
