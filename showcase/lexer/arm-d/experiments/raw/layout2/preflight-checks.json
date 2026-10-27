@@ -1,0 +1,22 @@
+[
+  {
+    "session": 1,
+    "kind": "file",
+    "refusedBeforeAnyNode": true
+  },
+  {
+    "session": 1,
+    "kind": "symlink",
+    "refusedBeforeAnyNode": true
+  },
+  {
+    "session": 2,
+    "kind": "file",
+    "refusedBeforeAnyNode": true
+  },
+  {
+    "session": 2,
+    "kind": "symlink",
+    "refusedBeforeAnyNode": true
+  }
+]

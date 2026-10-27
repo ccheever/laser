@@ -1,0 +1,38 @@
+[
+  {
+    "name": "parity-ranges-trace-layout-align32",
+    "nonBranchInstructions": 3400,
+    "distinctInstructions": 1147,
+    "identical": true
+  },
+  {
+    "name": "loop-global-trace-layout-align32",
+    "nonBranchInstructions": 2751,
+    "distinctInstructions": 1170,
+    "identical": true
+  },
+  {
+    "name": "v2-copy-trace-layout-align32",
+    "nonBranchInstructions": 7391,
+    "distinctInstructions": 2675,
+    "identical": true
+  },
+  {
+    "name": "parity-ranges-trace-layout",
+    "nonBranchInstructions": 3400,
+    "distinctInstructions": 1147,
+    "identical": true
+  },
+  {
+    "name": "loop-global-trace-layout",
+    "nonBranchInstructions": 2751,
+    "distinctInstructions": 1170,
+    "identical": true
+  },
+  {
+    "name": "v2-copy-trace-layout",
+    "nonBranchInstructions": 7391,
+    "distinctInstructions": 2675,
+    "identical": true
+  }
+]
