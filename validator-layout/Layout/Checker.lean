@@ -119,19 +119,19 @@ def permutation (c : Certificate) : Bool :=
   (List.range c.blocks.size).all (fun i =>
     (c.order[i]?.bind fun p => c.positions[p]?) == some i)
 
-def partitions (c : Certificate) : Bool := Id.run do
-  let mut oldEnd := 0
-  for b in c.blocks do
-    if b.words == 0 || b.oldStart != oldEnd then return false
-    oldEnd := oldEnd+b.words
-  if oldEnd != c.oldCodeWords || c.blocks.isEmpty then return false
-  if !permutation c then return false
-  let mut newEnd := 0
-  for idx in c.order do
-    let some b := c.blocks[idx]? | return false
-    if b.newStart != newEnd then return false
-    newEnd := newEnd+b.newWords
-  return newEnd == c.newCodeWords
+/-- A recursive scan exposes the same finite adjacency checks to the kernel.
+Zero-sized new segments remain legal: deleting a lone jump creates one. -/
+def chain (start size : Block → Nat) : Nat → List Block → Nat → Bool
+  | cursor, [], finish => cursor == finish
+  | cursor, b::bs, finish => start b == cursor && chain start size (cursor+size b) bs finish
+
+def Certificate.physical (c : Certificate) : List Block :=
+  c.order.toList.filterMap fun i => c.blocks[i]?
+
+def partitions (c : Certificate) : Bool :=
+  chain Block.oldStart Block.words 0 c.blocks.toList c.oldCodeWords &&
+  c.blocks.all (fun b => b.words != 0) && !c.blocks.isEmpty && permutation c &&
+  chain Block.newStart Block.newWords 0 c.physical c.newCodeWords
 
 /-- A structural checker, not yet a proved semantic validator. In particular,
 it does not establish address opacity for ADR results or saved return links. -/
