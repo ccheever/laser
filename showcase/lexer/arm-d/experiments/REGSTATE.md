@@ -299,33 +299,67 @@ helper calls or original home protocol remain to explain them away.
 IPC is about **3.5 / 3.8**, versus clang's **5.13**.
 
 [inferred] The honest residual is **lower throughput in the remaining
-scalar control/address/load graph**, with an observed excess of address
-operations, not an established percentage of cycles spent spilling. Serial
-pointer/index recurrences, dependent source/output loads, branch behavior,
-code layout and fetch can still matter. Process-wide instructions/cycles
-cannot distinguish those causes. Fewer frame accesses and instructions than
-clang do not establish that the code has clang's dependency structure.
+scalar control/address/load graph**. It is not an established percentage of
+cycles spent spilling. Explicit address arithmetic is still an excess bin
+(+1.4 to +2.2 M against clang), but removing 0.81 M address instructions
+(`tables-addresses`) made both session medians slightly slower. That bin is
+therefore not a demonstrated cause. The one change that raised IPC was
+**branch shape**: the branchless ASCII classifier executes 2.18% more
+instructions but uses 4.6–5.2% fewer cycles, moving IPC from 3.53–3.54 to
+3.79–3.80. No counter here measures mispredictions, so this does not show
+that a branch was mispredicted. Other candidates remain:
 
-[inferred] Known techniques remain untried: allocation with live-range
-splitting/rematerialization; scheduling before allocation with renaming;
-loop-carried output pointers and stronger induction-variable reduction;
-and a smaller non-inlined caller/callee register ABI instead of cloning all
-helpers. Loop unrolling/software pipelining and profile-directed block layout
-also remain open. They might change the frontier; none has a measured gain
-here. Another front end or vectors are not required by this evidence.
+- serial pointer/index recurrences;
+- dependent source and output loads;
+- code layout and fetch.
+
+Process-wide instructions and cycles cannot distinguish them. Fewer frame
+accesses and instructions than clang do not establish that the code has
+clang's dependency structure. (Orchestrator correction after review; the
+earlier text named address operations as the observed residual.)
+
+[inferred] **The first follow-up is a measurement, not another pass.** Read
+hardware branch-miss, fetch and cache counters on arm (c) and the two best
+rows, and try block and loop alignment on both. These are the untried
+experiments that bear on the counter that actually moved. Compiler
+techniques also remain untried: allocation with live-range splitting and
+rematerialization, scheduling before allocation with renaming, loop-carried
+output pointers and stronger induction-variable reduction, a smaller
+non-inlined caller/callee register ABI, loop unrolling and
+profile-directed block layout. None has a measured gain here. Another front
+end or vectors are not required by this evidence.
 
 [inferred] Future proof work would need allocation-checker/live-placement
 relations for webs, spills, scratch borrowing and entry/ABI values;
 post-optimization relations for exact-body inlining, aliasing, clobbers,
 value numbering and scheduling; and shape or local recipe refinement for
 the ASCII tests and field aliases, reusing the proved wide-home representation.
-Reuse V2PROMO's priced
-layers, especially its conservative **28–60 lane-hour allocation scope**
-and **8–20 machine-inlining scope**, with substantial overlap and at least
-factor-two uncertainty. This experiment supplies no measured 1.1× image to
-price. Its canonical 1.22–1.23× endpoint adds obligations to V2PROMO's
-historical **45–125 h** table-free planning band; that band is not a proven
-price or a promise of parity. No proof budget was spent or allocated.
+**These images are not priced.** The proved route that LLP 0002.003.001
+§7.2 (decision 18) prices at roughly **45–125 lane-hours** produces a
+table-free image near **1.35–1.4×**: the `parity-ranges` control, timed here
+at 1.36–1.37×. That route's layers are:
+
+- IR inlining of `emit`, `ident_end` and `punct`;
+- ordinary private-home promotion;
+- the recipe bundle;
+- integration.
+
+The 1.22–1.23× row is that control **plus** several further unproved passes,
+each outside the rows that band adds up:
+
+- a global web allocator with 27 colors, spills, scratch borrowing and
+  measured block weights;
+- whole-helper-graph cloning into `lex_spans`;
+- value numbering;
+- list scheduling.
+
+V2PROMO's 28–60 h allocation row explicitly excludes a global copy-web
+allocator. Its 8–20 h machine-inlining row prices one helper instance. No
+hour figure exists for value numbering or scheduling. A proof of this
+1.22× image therefore costs **more than the 45–125 h band by an unpriced
+amount**. (Orchestrator correction after review; the earlier text tied this
+endpoint to the band and to those two rows.) This experiment supplies no
+measured 1.1× image to price. No proof budget was spent or allocated.
 
 ## Reproduction, checks and Studio A handoff
 
