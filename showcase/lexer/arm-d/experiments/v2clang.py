@@ -296,7 +296,9 @@ def manifest(names):
     for n in names:
         binary = checked(n)
         path = str(binary.relative_to(ROOT))
-        command = f'node showcase/lexer/bench/run.mjs {path} --input showcase/lexer/bench/raw/dev-accepted.cat --rounds 9 --iters 50 --warmup 5 --out {base}/studio-a-{n}.jsonl'
+        out = f'{base}/studio-a-{n}.jsonl'
+        # run.mjs truncates --out, so refuse to overwrite earlier evidence.
+        command = f'test ! -e {out} || {{ echo "refusing to overwrite {out}" >&2; exit 1; }}\nnode showcase/lexer/bench/run.mjs {path} --input showcase/lexer/bench/raw/dev-accepted.cat --rounds 9 --iters 50 --warmup 5 --out {out}'
         rows.append(dict(name=n, binary=path, sha256=digest(binary), command=command))
     (RAW / 'binaries.json').write_text(json.dumps(rows, indent=2)+'\n')
     (RAW / 'SHA256SUMS').write_text(''.join(r['sha256']+'  '+r['binary']+'\n' for r in rows))
@@ -305,7 +307,9 @@ def manifest(names):
     script = header
     for session, ns in [(1, names), (2, list(reversed(names)))]:
         bins = ' '.join(str(checked(n).relative_to(ROOT)) for n in ns)
-        script += f'node showcase/lexer/bench/run.mjs {bins} --input showcase/lexer/bench/raw/dev-accepted.cat --rounds 9 --iters 50 --warmup 5 --out {base}/studio-a-interleaved-{session}.jsonl\n'
+        out = f'{base}/studio-a-interleaved-{session}.jsonl'
+        script += f'test ! -e {out} || {{ echo "refusing to overwrite {out}" >&2; exit 1; }}\n'
+        script += f'node showcase/lexer/bench/run.mjs {bins} --input showcase/lexer/bench/raw/dev-accepted.cat --rounds 9 --iters 50 --warmup 5 --out {out}\n'
     (RAW / 'rerun-interleaved.sh').write_text(script)
 
 

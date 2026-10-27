@@ -5,15 +5,31 @@
 **Date:** 2026-10-27 UTC
 
 [inferred] **V2's shape does not reveal a large hidden advantage under
-clang.** Against the frozen program through the same translation, V2 saves
-**2.4% / 6.1% elapsed time**, **9.4% / 5.2% process cycles**, and **4.48%
-core instructions**. The proved compiler's image still takes **2.78× / 2.88×
-the elapsed time of clang-on-V2**, and **2.91× / 2.87× its cycles**. Thus the
-roughly 2.82× arm-(c) gap is predominantly a compiler gap. These are local,
-unofficial measurements, with the calibration limitation below; they do not
-establish an exact causal split of Studio A's elapsed time.
-Sources: `raw/v2clang/results.json`, `final-{1,2}.jsonl`,
+clang.** Against the frozen program through the same translation, V2
+executes **4.48% fewer core instructions** and uses **9.4% / 5.2% fewer
+process cycles**. In the two source-control sessions, V2 is faster than the
+control with non-overlapping ranges (2.845 vs 3.012 ms and 2.848 vs 3.035 ms).
+The proved compiler's image executes **3.583×** clang-on-V2's instructions
+and takes **2.91× / 2.87× its cycles**. The roughly 2.82× arm-(c) gap is
+therefore predominantly a compiler gap. Here "compiler" bundles inlining
+decisions, check policy and backend quality. These are local, unofficial
+measurements. Sources: `raw/v2clang/results.json`, `final-{1,2}.jsonl`,
 `cycles-{1,2}.jsonl`, and the basic-block counters.
+
+[observed] **Studio A** ([record](../../bench/recorded/2026-10-27-studio-a-v2clang.md),
+added by the orchestrator after this lane) gives the following, relative to
+recorded arm (c):
+
+| Image | Dev | Held-out |
+|---|---:|---:|
+| Route control (frozen IR → C → clang) | 1.033–1.035× | 1.041× |
+| Clang-on-V2 | 0.974–0.982× | 0.987× |
+| Clang-on-inlined-V2 | 0.914–0.920× | 0.921× |
+| Proved V2 | 2.795–2.799× | 2.821× |
+
+On Studio A, proved V2 takes **2.85–2.87×** clang-on-V2's time. V2 is
+5.1–5.8% faster than the control, with non-overlapping ranges in all three
+sessions.
 
 [observed] **The control matters:** the final translation of the frozen
 program is about **4.4–4.6% slower than arm (c)** in two additional, steadier
@@ -249,17 +265,31 @@ D/C = (D/V) × (V/F) × (F/C)
 | Process cycles, session 1 | 2.910× | 0.906× | 1.069× | 2.820× |
 | Process cycles, session 2 | 2.874× | 0.948× | 1.036× | 2.823× |
 
-[inferred] **The useful approximate split is a roughly 2.9× compiler
-penalty, partially offset by a small shape benefit, with a measured
-calibration residual.** A shape speedup divides a compiler slowdown; it is
-not a positive fraction of the 2.82×. The particularly stable local cycle
-analogue is **2.82 ≈ 2.91 × 0.906 × 1.069**, or
-**2.823 ≈ 2.874 × 0.948 × 1.036**. The Studio A **elapsed** ratio 2.82×
-comes from the existing [official record](../../bench/recorded/2026-10-27-studio-a-v2promo.md).
-Local process cycles are not a replacement for that elapsed measurement.
-Since F/C fails calibration, there is no defensible exact *two-factor*
-split of the official 2.82× yet. The bundle makes that missing measurement
-concrete rather than treating the local factors as portable constants.
+[inferred] **This accounting is an identity, not a causal split.**
+`D/C = (D/V) × (V/F) × (F/C)` holds for any four positive numbers. The
+labels name what each ratio compares, not a measured cause:
+
+- **D/V** bundles everything that differs between the proved recipe image
+  and clang on the same program. That includes clang inlining `scan_line`
+  and `ident_end` (which stay calls in the proved image), check policy
+  (clang keeps 329 `lsr_trap` and 161 `lsr_index` sites that the proved
+  lowering erases, so this ratio is if anything a lower bound on backend
+  quality), and backend quality proper.
+- **V/F** is the shape change measured within this translation.
+- **F/C** is the translation's own residual against Laser's emitter. Its
+  causes include whole-Token construction versus field stores, entry
+  assertions and the padded view.
+
+Elapsed session 2 has no stable route term, because its arm (c) median moved
+under load. The defensible local claims are these:
+
+- Clang-on-V2 is about arm (c) on instructions and cycles.
+- The proved image executes 3.583× clang-on-V2's instructions and 2.87–2.91×
+  its cycles.
+
+There is no exact causal split of Studio A's elapsed 2.82× (orchestrator
+correction after review; the earlier text presented
+2.82 ≈ 2.91 × 0.906 × 1.069 as the split).
 
 [inferred] **Arm (c) remains a useful approximate performance bar for the
 existing V2**, given the absence of a large clang-on-V2 gain. It is not an
@@ -299,8 +329,11 @@ sh showcase/lexer/arm-d/experiments/raw/v2clang/rerun-interleaved.sh
 [observed] This checks the eight hashes and runs two full-list sessions,
 reversing the list for session two, without `--unofficial`. `rerun.sh` runs
 the individual row commands. Local sessions always use `--unofficial`.
-No remote run has been made by this lane. Both scripts refuse existing
-timing output through the common driver.
+No remote run has been made by this lane. `run.mjs` truncates its `--out`
+file, so both generated scripts check that each output does not exist and
+refuse to run otherwise (orchestrator fix after review). The official
+Studio A run used the orchestrator's own script instead
+([record](../../bench/recorded/2026-10-27-studio-a-v2clang.md)).
 
 [observed] Construction commands, from the repository root, are below.
 `init` takes read-only warm paths; their exact values and input hashes are
