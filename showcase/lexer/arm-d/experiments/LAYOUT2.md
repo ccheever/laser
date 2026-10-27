@@ -19,7 +19,19 @@ These are ranges of session medians, not confidence intervals. Sources:
 unpriced images**, but it is substantially smaller on V2's words. This
 supports considering the incremental proved-layout layer for route (b).
 It is a weaker standalone proposition for current V2. Quiet Studio A
-confirmation is still needed; no proved image was changed or produced.
+No proved image was changed or produced.
+
+[observed] **Studio A confirms it** (orchestrator, after this lane;
+[record](../../bench/recorded/2026-10-27-studio-a-layout2.md)). Ratios to
+arm (c):
+
+| Image | Base, dev / held-out | With layout, dev / held-out |
+|---|---:|---:|
+| `parity-ranges` | 1.360 / 1.362 | **1.138–1.139 / 1.140** |
+| `loop-global` | 1.279–1.283 / 1.282 | **1.039–1.042 / 1.047** |
+| `v2-copy` | 2.794–2.797 / 2.829 | 2.684–2.686 / 2.694 |
+
+`v2-copy` times within 0.2% of the deployed `d-s4v2`.
 
 ## Boundary and governing context
 
@@ -166,8 +178,13 @@ for the route controls, but not a universal ~20% law. V2 removes more taken
 branches in absolute terms, yet retains **212.4 M instructions**, versus
 **77.1 M / 59.6 M** on the other layouts. Removed taken branches per 1,000
 original instructions are only **41.2 V2**, versus **73.4 ranges / 87.2
-loop-global**. Its much larger unchanged instruction stream plausibly
-dilutes layout's benefit. These counts do not establish which dependency,
+loop-global**.
+
+[inferred] *Review correction:* dilution does **not** explain V2's small
+gain. Scaling the route images' ~16.5% by 41.2/73.4 predicts about 9%,
+against an observed 3.1–3.9%. Each removed taken branch coincides with
+about 0.12 ns saved on `parity-ranges` but about 0.03 ns on V2. Why V2's
+removed branches matter less is **unexplained**. These counts do not establish which dependency,
 prediction or pipeline effect limits V2, and cannot assign a causal cycle
 share. In particular, a 63% reduction in taken branches is not evidence
 of a 63% reduction in branch misses.
@@ -202,13 +219,22 @@ alignment and held-out tuning were not performed.
 
 ## Prospective proved endpoint
 
-[inferred] If route (b)'s priced **1.35–1.4× c** target reproduces this
-layout/base factor **0.826–0.840×** after proof integration, the projected
-**proved route (b) + proved layout endpoint is roughly 1.12–1.18× c**.
-This multiplication is a projection, not a proved or official measurement.
-PMU prices layout at **8–20 + 2–6 lane-hours**; adding those to decision
-18's **45–125 h** gives an arithmetic **55–151 h**, with overlapping
-integration and at least factor-two uncertainty, not a newly priced total.
+[inferred] **Conditional arithmetic, not a forecast** (revised after
+review). The layout factor is a property of the words, not of route (b).
+The same planner bought 0.826–0.840× on `parity-ranges` but only
+0.961–0.969× on V2. The proved route-(b) image will be emitted by the
+proved pipeline, not copied from `gap-parity-ranges.s`. So:
+
+- **If** it keeps a 1.35–1.4× base **and** reproduces `parity-ranges`'
+  factor, proved route (b) plus proved layout lands near **1.12–1.18× c**.
+- **If** its layout payoff is V2-like, the endpoint stays near **1.30–1.36×**.
+
+Which applies can only be measured on that image: an unproved layout of
+the route-(b) image once sc-inline and its successors emit it.
+
+PMU's layout price, as corrected after review, is a borrowed **10–26 h
+floor**, plausibly up to about 4× that. It is not a derivation. Adding it
+to decision 18's **45–125 h** is arithmetic, not a newly priced total.
 The checker must cover function entries, call continuations, condition
 complements, fallthrough/jump changes, NZCV, PC/ADR relocation, literal
 bytes, public memory and ABI. A profile remains a performance input, not
@@ -326,3 +352,20 @@ All M1–M4 work is complete; official reruns and proofs remain external follow-
 
 [observed] End: **2026-10-27T17:43:36Z**; elapsed **22.97 minutes**,
 within the two-hour limit. No commit or index change was made.
+
+## Review fixes
+
+[observed] Grok 4.7 and GPT-6.1 Sol reviewed commit 49c6c136 blind
+(`llp/reviews/0002.003.001-s4-search-record.layout2.*`). Neither found a
+fidelity or measurement defect. Both regenerated or rechecked the layouts.
+Both confirmed `v2-copy` equals the deployed V2 pin, and both reconciled
+the 396 timing rows. The orchestrator fixed every finding:
+
+- **Grok, medium; Sol, the same point as a caveat.** The 1.12–1.18×
+  endpoint treated one assembly's layout factor as a property of route (b).
+  The projection is now stated as conditional arithmetic with both branches
+  (1.12–1.18× or about 1.30–1.36×). It names the measurement that decides
+  between them.
+- **Grok, low.** Dilution does not explain V2's small gain (it predicts
+  about 9%, not 3–4%). The explanation is withdrawn, and the cause is
+  marked unexplained.
