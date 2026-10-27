@@ -1,0 +1,7 @@
+START 2026-10-27T17:20:38Z (date -u); hard stop 2026-10-27T19:20:38Z
+M1 parity-ranges/loop-global laid out; all spans/goldens/multisets PASS: Tue Oct 27 17:24:15 UTC 2026
+M2 V2 exact roundtrip and layout checked, all spans/goldens/multiset PASS: Tue Oct 27 17:25:00 UTC 2026
+M3 two interleaved 99-row sessions, second reversed; 198/198 PASS: Tue Oct 27 17:28:10 UTC 2026
+M3 supplement: chain-work alignment pair complete, 396/396 total timing rows: Tue Oct 27 17:36:38 UTC 2026
+M4 report written; npm run check PASS (6.88 s): 2026-10-27T17:42:55Z
+END 2026-10-27T17:43:36Z; elapsed 22.97 minutes

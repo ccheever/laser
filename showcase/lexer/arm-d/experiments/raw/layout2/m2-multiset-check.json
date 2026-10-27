@@ -1,0 +1,8 @@
+[
+  {
+    "name": "v2-copy-trace-layout",
+    "nonBranchInstructions": 7391,
+    "distinctInstructions": 2675,
+    "identical": true
+  }
+]

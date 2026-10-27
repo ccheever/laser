@@ -1,0 +1,12 @@
+[
+  {
+    "name": "v2-copy",
+    "base": "v2-copy",
+    "change": {
+      "operation": "unchanged V2 words, ordinary unproved harness"
+    },
+    "sha256": "634fe26f02c9841a20531805409123cce6d42812b0a3b42c3587674c1fe00794",
+    "sourceSha256": "9807d72aad0f42edf128039673fab280c6e1f78238a8340b2ebc4f726b64d892",
+    "inputSha256": "eb0a89da0b4ae5c1847d8e9d2260e8cacfdbb8f00dab2a3fd031b54e087d470b"
+  }
+]

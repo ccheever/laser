@@ -1,0 +1,14 @@
+{
+  "showcase/lexer/arm-d/image/s4v2/lexer-image.json": "eaf3d5c3f55f208e26a386018e919201130fba3680aa4965562ae6c2725fbaf5",
+  "showcase/lexer/bench/raw/dev-accepted.cat": "eb0a89da0b4ae5c1847d8e9d2260e8cacfdbb8f00dab2a3fd031b54e087d470b",
+  "showcase/lexer/arm-d/experiments/raw/regstate/gap-parity-ranges.s": "9eb4ce60b0276215525ea0bd28201f67279079b516756178d0e0ccb127731cd4",
+  "showcase/lexer/arm-d/experiments/raw/regstate/gap-parity-ranges-blocks.json": "a8cf268fee41ed0b567c64b2ff9756c0bc1433c9ebc655e00ad54f0290b475d9",
+  "showcase/lexer/arm-d/experiments/raw/regstate/gap-parity-ranges-counts.txt": "ace4e8970d126a3cc636daf5b4a867351630bd996e6259f249841d2cd06321c4",
+  "showcase/lexer/arm-d/experiments/raw/regstate/gap-loop-global.s": "b135c81c78849d852bcbb05c4145a09a74ab2f906f5975a6dc0675606a6837bc",
+  "showcase/lexer/arm-d/experiments/raw/regstate/gap-loop-global-blocks.json": "df82913b81066aa7a892792f70f73bf9d920255975d1d1cf3615fe634a16967d",
+  "showcase/lexer/arm-d/experiments/raw/regstate/gap-loop-global-counts.txt": "ee829aea841c95ccf8583c529941b66666e068c3817a56a8b785ca218f7c1e61",
+  "showcase/lexer/arm-d/experiments/raw/v2promo/gap-v2.s": "9807d72aad0f42edf128039673fab280c6e1f78238a8340b2ebc4f726b64d892",
+  "showcase/lexer/arm-d/experiments/raw/v2promo/gap-v2-blocks.json": "0e45d85c7e032e87db20cd65ceded462995665c649cb9ab74f0609db1cf3756d",
+  "showcase/lexer/arm-d/experiments/raw/v2promo/gap-v2-counts.txt": "92b173b0574d69d8592ef6224e7d2b9e8a2e992d9911fe8e1002107893892f27",
+  "showcase/lexer/arm-d/experiments/raw/pmu/experiments.py": "e563f8bffcc8db069d959b7e218789e8b4fe733211306d36511d058a36451919"
+}
