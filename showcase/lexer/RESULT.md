@@ -3,28 +3,38 @@
 <!-- @ref LLP 0002.003#4-sequence-gates-and-cost — S5, the result: the statement, audit, held-out tables, ELF port and a write-up an outside reader can check -->
 
 [observed] This page reports one result and how to check it. Coding agents
-produced Arm64 machine code for a product lexer. A Lean 4 theorem, checked
-by Lean's kernel, says the machine code refines the lexer's specification on
-every valid input. No C compiler, LLVM, rustc, assembler or linker is
-trusted for that claim.
+produced Arm64 machine code for the core of a real lexer. A Lean 4 theorem,
+checked by Lean's kernel, says the machine code refines the lexer's frozen
+intermediate representation (IR) on every input that meets its contract.
+No backend compiler, C compiler, LLVM, rustc, assembler or linker is
+trusted for that step. The front end that produced the IR from Laser source
+is still trusted; removing it is the next stage, S6.
 
-On 1.45 MB of real source text, the fastest proved image runs in 7.6 ms.
-That is 2.8× slower than the same lexer compiled through C with `clang -O3`,
-and 5.2× slower than a hand-tuned Rust lexer that uses NEON. The plan, the
+The core finds token spans and refusals. The run excludes file reading,
+input validation, buffer setup, value conversion and JSON projection, and
+the theorem excludes value conversion and projection. On a 1,451,061-byte
+concatenation of real source files, in warmed repeated calls, the fastest
+proved image takes 7.598 ms. That is 2.79× the same lexer compiled through
+C with `clang -O3`, and 5.22× a hand-tuned Rust lexer that uses NEON. The plan, the
 decisions and the full records are in
 [LLP 0002.003](../../llp/0002.003-validated-native-backend.rfc.md) §11 and
 [LLP 0002.003.001](../../llp/0002.003.001-s4-search-record.research.md).
 
 ## 1. What is proved
 
-[observed] **The program.** It is the lexer of Laser's own toolchain
-(`ladder/02-lexer`). Its specification is its intermediate representation
-(IR) in a small systems fragment, frozen as Lean definitions in
-[`fragment/ir/`](fragment/ir/). The fragment's syntax tracks the Laser
-source ([`fragment/`](fragment/)) nearly one-to-one, so the two can be
-compared by eye. The interface is fixed by [CONTRACT.md](CONTRACT.md):
+[observed] **The program.** It is an indent-aware lexer for exact2's
+declarative language, written in Laser: ladder rung 2,
+[`ladder/02-lexer`](../../ladder/02-lexer/). Its frozen behavior differs from
+the current exact2 implementation in a few cases that CONTRACT.md documents,
+including whitespace, reset keywords and escapes. Its specification is its
+IR in a small systems fragment, frozen as Lean definitions in
+[`fragment/ir/`](fragment/ir/). The IR comes from the Laser source in
+[`fragment/`](fragment/) through named elaborations
+([FRAGMENT.md](../FRAGMENT.md) §4). The interface is fixed by
+[CONTRACT.md](CONTRACT.md):
 
-- UTF-8 source with 64 bytes of LF padding;
+- valid UTF-8 source of at most 16,777,214 bytes, with 64 bytes of LF
+  padding;
 - caller-supplied token, refusal and scratch buffers;
 - a private frame region;
 - at most 20 refusals.
@@ -36,33 +46,47 @@ compared by eye. The interface is fixed by [CONTRACT.md](CONTRACT.md):
 theorem lexer_shape_recipe_refines : Refines lexerS3 shapeRecipeImage.toArtifact
 ```
 
-`#print axioms` reports only `propext`, `Classical.choice` and `Quot.sound`.
-The package's admission audit finds no `sorry`, no added axiom and no
-implementation override in 43,544 reachable declarations.
+`#print axioms` reports only `propext`, `Classical.choice` and `Quot.sound`
+for the headline and for the literal theorem that pins the words. The
+admission audit traverses 43,544 reachable declarations. It finds no
+`sorry` and no added axiom, and no project declaration with an
+`implemented_by` or `extern` override.
 
 [observed] **What `Refines` says.**
 [`Refines`](../../validator/Validator/Showcase/FragmentV1Machine.lean) and
 [`RefinesAt`](../../validator/Validator/Showcase/FragmentV1Relation.lean)
-say the following. The image's words are fixed by a literal theorem, and the
-image is placed and entered as the contract says
-(`MachineEntry`, `ArtifactEntryFor`). Then, for every input that satisfies
-the contract, the specification and the machine code both run to completion.
-The machine runs under the Lean Arm64 instruction semantics in
-[`validator/Validator/Arm64/`](../../validator/Validator/Arm64/). The run
-reaches a normal return, with the same observation as the specification: the
-token buffer, the refusals in order, and the three result counts.
+say the following. `Refines` places and enters whatever words the image
+contains (`ArtifactEntryFor`, `MachineEntry`). A separate literal theorem,
+`shapeRecipeImage_words_literal`, pins those words, and the audit checks the
+image file against it.
+
+For every input that meets `InputContract`, `MachineEntry` and
+`ArtifactEntryFor`, the specification and the machine code both run to
+completion, and the machine returns normally. The machine runs under the
+Lean Arm64 instruction semantics in
+[`validator/Validator/Arm64/`](../../validator/Validator/Arm64/). Both
+return the same observation:
+
+- the three result counts;
+- the initialized token prefix of length `ntok` when there are no
+  refusals, or otherwise the refusal prefix of length `nref`.
+
+The other buffer, the unused capacity and the scratch arrays are not
+compared.
 
 Along the way, the machine code:
 
-- reads and writes only the contract's buffers and its private frame;
-- leaves read-only input unchanged;
+- writes only the token, refusal and scratch buffers and its private frame;
+- reads only those regions, the source, the image and its constant pools;
+- leaves every read-only region unchanged;
 - fetches only from the image;
 - keeps the stack pointer constant;
 - leaves the platform register x18 and the frame pointer x29 unchanged;
-- restores the callee-saved registers and the link register on return.
+- restores the callee-saved registers, the full v8–v15 vector registers and
+  the link register on return.
 
-Total correctness on valid inputs is part of the statement. The theorem
-says nothing about inputs that violate the contract.
+Termination on valid inputs is part of the statement. The theorem says
+nothing about inputs that violate the contract.
 
 [observed] **Other proved images.** Each has the same statement:
 
@@ -78,8 +102,10 @@ says nothing about inputs that violate the contract.
   lowering.
 - **homes and recipe** came from better register homes and two instruction
   recipes.
-- **V2-lite and V2** come from a reshaped lexer. Its changed functions are
-  separate programs proved to refine the frozen ones.
+- **V2-lite and V2** come from a reshaped lexer. `emit` and `ident_end`
+  are replacement functions proved to refine the frozen ones. `scan_line`
+  and `lex_spans` are proved by joint lockstep relations against the frozen
+  functions. Each image is then one `Refines lexerS3` theorem.
 
 ## 2. What is trusted
 
@@ -90,9 +116,12 @@ It follows LLP 0002.003 §3.1:
 1. **Lean's kernel** (v4.34.1).
 2. **The Arm64 instruction semantics** at a pinned revision. Its conformance
    record holds 49,152 random cases over the model's 192 instruction
-   forms, all agreeing with an Apple M5 Ultra
+   forms, all agreeing with an Apple M5 Ultra under macOS
    ([RECORD.md](../../validator/conformance/RECORD.md)). That is evidence,
-   not proof, that the model matches the hardware.
+   not proof, that the model matches the hardware. The model is a total
+   little-endian semantics. It assumes unaligned Normal-memory data
+   accesses do not fault at EL0. It omits exceptions, address translation,
+   alignment faults and system registers.
 3. **The fragment semantics and the theorem statement.**
 4. **The frozen IR as the specification.** The Laser source and 32 goldens
    are readable companions.
@@ -125,8 +154,11 @@ not prove the OS, the harness or the benchmark.
 [observed] **Inputs.** The corpus is the 620 `.contract` files of the exact2
 repository at `82556569`. They are split by the SHA-256 of their paths into
 310 development and 310 held-out files. All search and tuning used the
-development files only. The held-out split was generated and opened only
-after the result was fixed
+development files only. S0 allowed aggregate accepted and refused counts
+over the held-out files from the reference lexer. Beyond that, held-out
+inputs were kept out of tuning and search. Held-out evaluation was unsealed
+for S5 at 2026-10-26T20:00:05Z, after the result was fixed, when both
+splits were regenerated from the pin
 ([provenance](bench/recorded/2026-10-26-studio-a-heldout-s5.md)). One file
 in each split is refused by the reference lexer, and the accepted
 concatenations leave it out.
@@ -161,15 +193,20 @@ an Ubuntu VM (Linux 7.0) on the same machine:
 
 - all five images passed the ELF file and loaded-memory checks;
 - all 32 goldens passed;
-- 1,710 span comparisons against arm (b) on the dev files, and again on the
-  held-out files, gave 0 failures;
+- two runs each made 1,710 span comparisons of the five images against
+  arm (b), with 0 failures: 1,550 on 310 corpus files and 160 on the 32
+  goldens. The first run used the dev files, the second the held-out
+  files;
 - V2 took 5.464 ms on the held-out input, within 1% of macOS
   ([record](bench/recorded/2026-10-26-studio-a-linux-vm-s5.md)).
 
 The theorem is unchanged on Linux. The image makes no system calls. A scan
 of every code word ([`arm-d/scan_registers.py`](arm-d/scan_registers.py))
-finds no use of x18 or x29. The proved contract already gives the AAPCS64
-preservation guarantees.
+finds no use of x18 or x29. The theorem preserves the AAPCS64 callee-saved
+registers, plus x18 and the full v8–v15 vector registers. The caller must
+supply the stack pointer it wants preserved. The image is not a C function
+that returns a three-word struct: its arguments are in x0–x6, and the three
+counts come back in x0–x2.
 
 ## 4. How to check it
 
@@ -181,7 +218,8 @@ cargo run -q -p laser-cli -- audit s4v2 --human
 # The same, re-running Lean's audit and a bounded kernel replay.
 cargo run -q -p laser-cli -- audit s4v2 --check --human
 # Full-closure kernel replay of every declaration the audit imports.
-# 9,478 s and 67.2 GB peak resident on an M5 Ultra.
+# The replay alone, after `lake build`, took 9,478 s and 67.2 GB peak
+# resident on an M5 Ultra (Studio B, tree 23a3f32b).
 (cd validator-s4v2r && lake build && LEAN_NUM_THREADS=1 lake env leanchecker --fresh S4V2R.Axioms)
 # Build the timed binary. The build runs the receipt and the independent
 # Python literal check.
@@ -191,8 +229,9 @@ ARM_D_IMAGE=s4v2 RUSTFLAGS='-C target-cpu=native' \
 showcase/lexer/arm-d/target/s4v2/release/arm-d --goldens ladder/02-lexer/fixtures
 ```
 
-[observed] **Corpus and timing.** Regenerating the corpus needs the exact2
-repository at the pinned commit: `node showcase/lexer/bench/corpus.mjs`.
+[observed] **Corpus and timing.** Regenerating the corpus needs a clone of
+exact2 that contains commit `82556569`:
+`node showcase/lexer/bench/corpus.mjs /path/to/exact2`.
 After that, `showcase/lexer/bench/same-spans.mjs` checks span equality, and
 `showcase/lexer/bench/run.mjs` times the arms ([bench README](bench/README.md)).
 The Linux build and VM check are in the
@@ -214,10 +253,11 @@ passed an exact admission audit before it merged.
 | Stage | Work | Effort |
 |---|---|---|
 | S1 | One scanning step, proved to the words | About 2 hours |
-| S3 | The generic verified lowering and the first whole-lexer theorem | About 56 lane-hours over about 16 hours |
-| S4 | Four faster proved images | About 68 lane-hours |
+| S3 | The generic verified lowering and the first whole-lexer theorem | About 56 coding-lane hours over about 16 hours |
+| S4 | Four faster proved images | About 68 coding-lane hours |
 
-The S4 figure is an approximate sum that includes retried sessions.
+The S4 figure is an approximate sum that includes retried sessions. Neither
+figure includes orchestration, reviews or kernel replays.
 
 [observed] **Search with re-proof.** S4 searched for faster variants and
 proved each winner to the words before accepting it. The biggest gain came
@@ -227,14 +267,17 @@ from reshaping four lexer functions:
 - making `ident_end` range-based;
 - scalarizing the locals of `scan_line` and `lex_spans`.
 
-Each reshaped function is a separate program proved to refine the frozen
-one. The orchestrator also ruled that V2 changes code, not algorithm, so
+`emit` and `ident_end` are replacement functions proved to refine the
+frozen ones. `scan_line` and `lex_spans` are proved by joint lockstep
+relations against the frozen functions. The orchestrator also ruled that V2 changes code, not algorithm, so
 arm (b) needs no port of it (LLP 0002.003.001 decision 13).
 
 ## 6. Limits
 
-- [observed] **Speed.** The proved code is 2.8× slower than `clang -O3` on
-  the same lexer, and 5.3× slower than hand-tuned NEON Rust. The plan's
+- [observed] **Speed.** On the development input, the proved code takes
+  2.79× as long as `clang -O3` of the same lexer, and 5.22× as long as
+  hand-tuned NEON Rust. On the held-out input the ratios are 2.82× and
+  5.30×. The plan's
   parity bar against arm (c) is not met. All five proved images are scalar:
   the register scan found no SIMD instructions in them. The fragment's
   vector operations were proved for one scanning step in S1, but they are
@@ -243,8 +286,13 @@ arm (b) needs no port of it (LLP 0002.003.001 decision 13).
   frozen IR, not at the `.lsr` source.
 - [observed] **The instruction semantics are trusted.** They are checked
   against one core by finite random testing, not derived from Arm's
-  specification. Linux hardware conformance is not separately recorded,
+  specification. The model assumes unaligned Normal-memory accesses do not
+  fault at EL0. Linux hardware conformance is not separately recorded,
   though it is the same hardware.
+- [observed] **The theorem covers the span and refusal core only.** Value
+  conversion (string unescaping, template delimiters, f64 values), refusal
+  messages and JSON
+  projection happen outside `lex`, in the unverified harness.
 - [observed] **The audit relies on checked-in receipts** by default, and
   `--check` replays only a bounded set of modules. Full-closure replay is the
   separate, slow command above.
@@ -257,8 +305,10 @@ arm (b) needs no port of it (LLP 0002.003.001 decision 13).
 to the machine, or prove the compiler:
 
 - [CompCert](https://xavierleroy.org/publi/compcert-CACM.pdf) (Leroy, CACM
-  52(7), 2009) proves a C compiler correct in Coq. Laser instead proves each
-  output, and trusts no compiler.
+  52(7), 2009) proves a C compiler correct in Coq. Here, each native image
+  is instead proved against the frozen IR, without trusting the backend
+  compiler, encoder, assembler or linker. The front end that produces the IR
+  remains trusted until S6.
 - [CakeML's verified backend](https://cambridge.org/core/journals/journal-of-functional-programming/article/verified-cakeml-compiler-backend/E43ED3EA740D2DF970067F4E2BB9EF7D)
   (Tan et al., JFP 29, 2019) proves a compiler down to ARMv8 and other
   machine code in HOL4.
@@ -278,8 +328,8 @@ to the machine, or prove the compiler:
 - [LNSym](https://reservoir.lean-lang.org/@leanprover/lnsym) is an Armv8
   symbolic simulator in Lean, used to prove AWS-LC's SHA-2 assembly.
 
-[inferred] **What is different here.** The verified routines above are
-cryptographic and written by experts. This is a general-purpose lexer
-lowered from a high-level language, and agents produced both the code and
-its proofs. Further optimized variants were then found by search and
-re-proved to the machine words. The cost is the speed gap above.
+[inferred] **What is different here.** Several of these precedents verify
+cryptographic routines; CompCert and CakeML verify compilers. In this
+work, agents produced both a lexer core's machine code and its proofs. They
+then searched for faster variants and re-proved each one to the machine
+words. The cost is the speed gap above.
