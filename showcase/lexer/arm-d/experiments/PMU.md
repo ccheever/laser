@@ -4,26 +4,51 @@
 **Author:** Codex, lane sc-pmu
 **Date:** 2026-10-27 UTC
 
-[observed] **A cheap block-layout change closes the measured gap on this
-machine.** In the two less noisy targeted sessions, `tables-scavenge` falls
-from **3.538 / 3.502 ms** to **2.806 / 2.765 ms**; `ranges-predicates`
-falls from **3.613 / 3.566 ms** to **2.909 / 2.867 ms**. These are
-**20.7–21.0% / 19.5–19.6%** reductions against their respective bases.
-Arm (c) takes **2.989 / 2.921 ms**. The reordered images are therefore
-**0.939 / 0.947×** and **0.974 / 0.982×** clang in those sessions.
-Sources: `raw/pmu/experiments/final-{2,3}.jsonl`. All numbers are unofficial;
-Studio A confirmation is still required.
+[observed] **A cheap block-layout change closes the measured gap.** The
+official Studio A record (orchestrator, after this lane) times the two
+layout images against their bases and arm (c), on dev in two sessions and on
+held-out in one. Source:
+[2026-10-27-studio-a-pmu.md](../../bench/recorded/2026-10-27-studio-a-pmu.md).
 
-[inferred] **Answer: a named cause closes most of the gap — control-flow
-layout.** This is an experimentally isolated code change, not a complete
-microarchitectural diagnosis. The baseline PMU evidence shows substantially
-more empty-input map bubbles, without a corresponding excess of cache-miss
-waiting or dispatch back pressure. Reordering blocks cuts reconstructed
-taken branches from **9.907 M to 4.623 M/call**, while cutting instructions
-by only about **2%**. Reduced taken redirections are the leading explanation
-for the throughput gain. No winner PMU recording or precise miss-PC sample
-exists yet, so this report does **not** claim a measured reduction in winner
-mispredictions or map bubbles, or a particular branch-prediction mechanism.
+| Image | Base, × arm (c) | Layout, × arm (c), dev | Layout, × arm (c), held-out |
+|---|---:|---:|---:|
+| `tables-scavenge` | 1.196–1.210 | **0.952** | **0.937** |
+| `ranges-predicates` | 1.225–1.238 | **0.986–0.989** | **0.967** |
+
+In each of the three sessions, the layout images' min–max round medians lie
+entirely below arm (c)'s. The layout profile came from dev edge counts.
+Held-out was never used for tuning, and it shows the same or slightly
+larger gains.
+
+[observed] **This lane's own Studio B sessions** showed the same ~20% cut
+against each base (paired same-round layout/base medians 0.79–0.84). Against
+clang they were less clear:
+
+- Same-round ratios crossed 1.0 in some rounds of every session.
+- Clang's own median moved 19% between sessions.
+- In the process-accounting run (`raw/pmu/experiments/cycles.jsonl`),
+  `ranges-predicates-trace-layout` took **1.042×** clang's cycles and
+  **1.023×** its elapsed time (paired medians). `tables-scavenge-trace-layout`
+  took **0.928×** and **0.940×**.
+
+The comparison with clang therefore rests on the Studio A record. It does
+not rest on these sessions, and it is closest for the table-free image.
+
+[inferred] **Answer: a named code change closes most of the gap —
+control-flow layout.** It is an isolated experimental change, not a
+microarchitectural diagnosis. Reordering blocks cuts software-reconstructed
+taken branches from **9.907 M to 4.623 M/call**, with only about **2%**
+fewer instructions. Fewer taken branches is the most plausible reading. **No
+winner counters were recorded,** so it is **not** a measured cause:
+
+- Taken branches are not measured fetch redirections.
+- The baseline counters do not show a misprediction excess large enough to
+  explain the gap: about 13 k more captured misses per call than clang,
+  against a cycle gap of about 2.7 M.
+- The extra map bubbles account for less than half of that cycle gap.
+
+This report does not claim a measured reduction in winner mispredictions or
+map bubbles, or any particular branch-prediction mechanism.
 
 ## Boundary and governing context
 
@@ -285,7 +310,9 @@ rows across five sessions succeed with identical output counts.
 
 [observed] A separate rotating **45/45** process-accounting run, 100 calls
 per row, also reports lower cycles. Median paired layout/base cycle ratios
-are **0.814 tables / 0.853 ranges**. Median process instructions/call fall
+are **0.814 tables / 0.853 ranges**. Against clang in the same rounds, the
+layout images' paired cycle ratios are **0.928 tables / 1.042 ranges**
+(orchestrator recomputation from the same file). Median process instructions/call fall
 from **52.710 to 51.573 M** and **58.111 to 56.925 M**. Cycle ranges are
 wide on this shared machine, so these are corroboration, not official
 cycle prices or a replacement for the time-sampled PMU table. Source:
@@ -299,12 +326,30 @@ checker must cover entry/return correspondence, complement conditions,
 explicit versus implicit fallthrough, added/deleted unconditional jumps,
 NZCV preservation, relocated branch/ADR targets and unchanged literal bytes,
 public memory and ABI. Profile quality need not enter the correctness
-argument. A planning estimate is **8–20 lane-hours for the generic layer,
-plus 2–6 for integration and this instance**, with at least factor-two
-uncertainty. This is a new estimate by this lane, based on the relocation
-and simulation obligations discussed in [SEARCH.md](../../../SEARCH.md#price-the-proof-not-just-the-speed)
-and [PARITY.md](PARITY.md#which-proof-layer-would-carry-the-useful-changes),
-not measured proof work or an allocated budget.
+argument.
+
+[inferred] **The price is an analogy, not a derivation.** The lane proposed
+**8–20 lane-hours for the generic layer, plus 2–6 for integration.** Review
+found where both bands come from (orchestrator-verified):
+
+- 8–20 is V2PROMO.md's machine-inlining row;
+- 2–6 is GAP.md's integration guess for copy elimination.
+
+Neither prices a layout proof. A validated layout pass must cover every
+input, cold edges included:
+
+- each complemented condition;
+- each removed or inserted `b`;
+- fallthrough at every chain boundary;
+- NZCV across moved branches;
+- ADR targets after the move;
+- progress across inserted and deleted jumps;
+- composition with the existing theorem.
+
+That is a generic control-flow simulation, of the kind
+[SEARCH.md](../../../SEARCH.md#price-the-proof-not-just-the-speed) records
+being estimated at 6 h and costing 23 h. Treat **10–26 h as a floor, with a
+plausible range up to about 4× that,** until a short proof pilot prices it.
 
 [inferred] **That is only the incremental layout price.** REGSTATE's
 starting images still need their global web allocator, whole-graph cloning,
@@ -391,3 +436,29 @@ decision was made.
 [observed] M1–M4 are complete for the available evidence and bounded
 experiments. The two layout winners are ready for Studio A; optional
 repetition collection and winner PMU confirmation remain external follow-up.
+
+## Review fixes
+
+[observed] Grok 4.7 and GPT-6.1 Sol reviewed commit a565d57e blind
+(`llp/reviews/0002.003.001-s4-search-record.pmu.*`).
+
+Neither found a fidelity defect. Sol checked all 738 / 736 root blocks,
+including 345 / 344 that dev never visits, and reproduced all 423 timing
+rows. Grok independently confirmed the rewrite stays inside complemented
+conditions, inserted and deleted `b`, and block order.
+
+The orchestrator fixed every finding:
+
+- **Grok, high.** "At or slightly below clang" was not established by the
+  Studio B spreads, paired ratios or the cycle run. The lede now rests the
+  clang comparison on the Studio A record. It reports the 1.042× cycle
+  ratio for the table-free image.
+- **Grok, high; Sol, generalization.** The profile was trained and timed on
+  dev. The Studio A record adds held-out timing (0.937× / 0.967×).
+- **Grok and Sol, medium.** The mechanism was not measured. The answer
+  paragraph now says that taken branches are reconstructed, not measured
+  redirections. It also says that the baseline misprediction excess and
+  map bubbles do not account for the cycle gap.
+- **Grok and Sol, medium.** The proof price was borrowed. Its sources are
+  now named, and the band is stated as a floor, with SEARCH's 4× miss as the
+  plausible upper range.
