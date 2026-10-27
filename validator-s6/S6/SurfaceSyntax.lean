@@ -18,6 +18,10 @@ def IntTy.width : IntTy → Width
 def IntTy.max : IntTy → Nat
   | .u8 => 255 | .u32 => 4294967295 | .size | .i53 => 9007199254740991
 
+/-- Pilot shift counts use the source kind, not its storage width (numbers.rs). -/
+def IntTy.shiftBits : IntTy → Nat
+  | .u8 => 8 | .u32 => 32 | .size => 53 | .i53 => 54
+
 def IntTy.text : IntTy → String
   | .u8 => "u8" | .u32 => "u32" | .size => "size" | .i53 => "i53"
 

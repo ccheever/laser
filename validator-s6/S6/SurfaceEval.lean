@@ -76,7 +76,7 @@ def checkedBinary (op : Op) (a b : Val) : EvalM Val := do
     | .sub =>
       if yn ≤ xn then pure (Val.nat k (xn - yn)) else throw (.trap "E_OVERFLOW")
     | .shl =>
-      if yn < k.width.bits && xn * 2^yn ≤ k.max then
+      if yn < k.shiftBits && xn * 2^yn ≤ k.max then
         pure (Val.nat k (xn * 2^yn)) else throw (.trap "E_OVERFLOW")
     | .bitOr =>
       let v ← lift (evalBinary .or .unsigned x y)

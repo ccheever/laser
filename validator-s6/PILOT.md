@@ -12,12 +12,13 @@
 Each prints exactly `[propext, Classical.choice, Quot.sound]` through
 [`S6/Axioms.lean`](S6/Axioms.lean). Eight printer equalities cover the six
 functions plus the `Token` and `State` declarations. The independent byte/token
-checker passes 8/8 comparisons and 15/15 normalization/mutation regressions.
+checker passes 8/8 comparisons and 36/36 normalization/mutation regressions.
 
 [observed] This does **not** remove the front end from the whole lexer's trusted
 base. The other sixteen functions and the whole-program composition are absent;
-no existing audit, specification, IR, package, or proof was edited. All files are
-new under `validator-s6/`; nothing was staged or committed.
+no existing audit, specification, frozen IR, or `validator/` proof was edited.
+The initial pilot added `validator-s6/`; fix round 1 edits only that package.
+Nothing was staged or committed.
 
 ## Boundary and exact statement
 
@@ -71,25 +72,45 @@ memory and initialization. Source stores update those two common components.
 Neither headline promises trace equality, allocation equality, equal budgets,
 or equality of private temporaries.
 
-[inferred] **Annotation policy:** retain and print `invariant`/`decreases`, but
-erase them from source runtime execution. They are proof annotations; their
-successful IR checking is already included in the existing `Checked` segments.
-This avoids turning a failed proof annotation into a source runtime trap and
-permits completion to transfer from the more demanding IR. No correspondence is
-claimed for IR `annotationFailure`. This is a pilot policy, not a ratified change
-to general Pilot behavior.
+[observed] **Annotation behavior differs:** Pilot, the Rust interpreter, checks
+`invariant` and `decreases` at runtime and can trap with `E_INVARIANT_FAILED` or
+`E_DECREASES_FAILED` (`crates/laser-pilot/src/eval/expr.rs:422–440`,
+`eval/specification.rs:8–34`). The surface `Exec` rules retain and print these
+annotations but erase their evaluation.
+
+[inferred] This erasure is sound for the admitted normal-completion domain:
+`ident_end`'s annotations are pure, and `IdentIR.pilot_header_progress` proves
+the invariant and nonnegative, strictly decreasing rank checks along its whole
+admitted path (`ident_invariants`, `ident_rankchecks`, `ident_rank_value`).
+Erasing those successful checks changes no return or shared byte/init state.
+`emit` has no loop annotations. The headlines do not cover annotation-failing
+entries or claim equivalence to Pilot on arbitrary programs; there is no
+correspondence for IR `annotationFailure`. This bounded policy does not change
+Pilot's runtime behavior.
 
 [observed] Arithmetic checks precede representation truncation. `size` addition
 uses `2^53-1`; u32 conversion uses `2^32-1`; u32 left shift checks count and the
-mathematical shifted value. The positive i53 literal `8` is the only signed
-operand used. Negative i53 arithmetic, complement/sign extension, arbitrary
+mathematical shifted value. Shift counts follow the source kind: below 8 for
+u8, 32 for u32, 53 for size, and 54 for i53, independently of storage width
+(`crates/laser-pilot/src/numbers.rs:41–57`). Kernel regressions isolate the last
+valid and first invalid size/i53 counts using zero as the shifted value. The
+positive i53 literal `8` is the only signed operand used by the pilot functions.
+Negative i53 arithmetic, complement/sign extension, arbitrary
 signed shifts and other integer types are outside this semantics's supported
 pilot terms. `at` checks its length condition before loading. Stores reserve and
 check the target before evaluating a potentially trapping RHS.
 
 [inferred] **Source correspondence policy:** the printer operates on the source
 AST, never on the IR. The Python checker extracts the exact definitions from the
-checked-in files by unique declaration IDs and balanced braces. It compares
+checked-in files by top-level declaration IDs and lexically balanced braces.
+It skips strings, byte strings, templates (including nested holes/literals), and
+`//` comments before identifying scope. Each selected ID must be an attribute
+directly before its top-level function or record declaration (including the
+printed derive attribute), and the name must be unique among top-level named
+declarations in that file. Apostrophe/character-literal and block-comment forms
+are rejected outside the checker subset: Laser's lexer has apostrophe
+punctuation and `//` comments, not character literals or `/*` comments
+(`crates/laser-syntax/src/lexer.rs:62–136,335–438,440–446`). It compares
 lexical tokens while preserving newline boundaries, including those terminating
 statements. It discards horizontal ASCII spacing, blank lines and `//` comments;
 the enclosing `#[id]` line is excluded. It preserves parentheses, operators,
@@ -98,7 +119,11 @@ Ignoring indentation is safe for these explicitly braced definitions. Ignoring
 all whitespace would be unsafe: Laser newlines terminate statements
 (`crates/laser-syntax/src/parser.rs:20`, `parser/expr.rs:673`); the initial checker
 was corrected during the audit. The checker never calls that parser, `laser fmt`,
-sema, the producer or a decompiler.
+sema, the producer or a decompiler. Files are read as bytes and decoded as UTF-8,
+without universal newline translation. CR is horizontal whitespace; CRLF has
+one LF statement boundary; a line comment ends at either CR or LF, with only LF
+creating a boundary (`lexer.rs:63–94`). The lone-CR mutation after
+`let mut i = start` is rejected.
 
 [observed] Record declarations and derive attributes are also printed and
 compared. `state_schema` checks bundle names and integer kinds against the
@@ -162,15 +187,15 @@ not official benchmark results. The nine-hour deadline was 2026-10-27T15:21:13Z.
 | M4: report, final build and repository check | 2026-10-27T07:21:29Z | 6m 01s | 1h 00m 16s |
 | End | 2026-10-27T07:22:34Z | — | 1h 01m 21s |
 
-[observed] The new package has 20 Lean files, 1,896 Lean lines, and a 184-line
-Python checker, as counted at the audit checkpoint. Largest source file: 230
+[observed] After fix round 1 the package has 20 Lean files, 1,909 Lean lines,
+and a 340-line Python checker. Largest source file: 340
 lines. Build configuration adds `lakefile.toml`, `lake-manifest.json`, the matching
 `lean-toolchain`, and `.gitignore`. There are no external packages beyond the
 path dependency on `../validator` and no Rust crate.
 
 | File | Lines |
 |---|---:|
-| `S6/SurfaceSyntax.lean` | 143 |
+| `S6/SurfaceSyntax.lean` | 147 |
 | `S6/SurfaceEval.lean` | 230 |
 | `S6/SurfaceTerms.lean` | 97 |
 | `S6/SurfaceLemmas.lean` | 101 |
@@ -187,7 +212,7 @@ path dependency on `../validator` and no Rust crate.
 | `S6/EmitRefinement.lean` | 91 |
 | `S6/Completion.lean` | 34 |
 | `S6/SurfaceTraps.lean` | 150 |
-| `S6/SurfaceTests.lean` | 96 |
+| `S6/SurfaceTests.lean` | 105 |
 | `S6/Axioms.lean` | 22 |
 | `S6.lean` | 1 |
 
@@ -231,11 +256,14 @@ the six current function signatures contain no effect-set braces.
 
 ## Full S6 price
 
-[inferred] Budget **50–105 lane-hours total**, including this pilot, for all
-eighteen frozen functions, the source-to-words theorem and the audit change.
-This is a cost estimate, not a commitment or an implementer assignment. The
-following additional-work ranges sum to 48–102 hours; the pilot and rounding give
-the stated total.
+[inferred] The **likely band is 50–105 lane-hours total**, conditional on reusable
+call/control/effect rules handling the hard functions. The **risk-inclusive band
+is 50–220 lane-hours total**, including the open case where `scan_line` and
+`lex_spans` require per-branch histories and take the total into 120–220 hours.
+Both include this pilot, all eighteen frozen functions, the source-to-words
+theorem and the audit change. These are engineering estimates, not statistical
+bounds, a commitment or an implementer assignment. The following compositional
+plan sums to 48–102 additional hours; the pilot and rounding give the likely band.
 
 | Remaining work | Low | High |
 |---|---:|---:|
@@ -249,62 +277,81 @@ the stated total.
 | Review, replay and integration repairs | 5 | 10 |
 | **Additional lane-hours** | **48** | **102** |
 
-[inferred] This looks **closer to Grok's 35–80 than Astra's 120–220**, while
-justifying an upper bound above Grok's. The measured counterweight to the larger
-estimate is that independent source meaning, byte correspondence, finite-loop
-completion and a record-writing helper all closed in under one lane-hour before
-audit hardening, using existing IR facts. There was no need to bring the
-stage-0 loan/store semantics or a new front end into the trusted base.
+[observed] The measured pilot closes a read-only cursor loop and one record
+writer. `Stmt`/`Exec` still have no break, continue, impure call or early-return
+composition rule (`SurfaceSyntax.lean`, `SurfaceEval.lean`). The control and
+rollback obligations listed above have not been measured. This evidence does
+not distinguish the panel seats' full-stage estimates.
 
-[inferred] The low end assumes scoped source calls and effect histories factor
-cleanly, arithmetic rules are extended once, and existing IR certificates remain
-usable. The high end prices repeated concrete preparation work, richer histories
-for rollback/early exits and inout roots, precise source schema/binding coverage,
-and audit/replay repairs. The two root functions dominate; do **not** multiply
-34m40s by nine to budget S6. If their joint effect histories have to be rebuilt
-per branch instead of composed, 120+ hours becomes credible. This pilot has not
-settled that risk. A universal producer theorem, lanes, ISA changes and other
-showcases remain outside this estimate.
+[inferred] The likely band assumes scoped source calls and effect histories
+compose across branches, arithmetic rules are extended once, and existing IR
+certificates remain usable. Its upper end allows repeated preparation and
+integration repairs, but not extensive per-branch history reconstruction. The
+risk-inclusive upper end reserves roughly 115 further hours beyond that ceiling
+for branch-specific histories, nested exits, multiple inout roots and rollback,
+plus their root-composition/review repairs. The two root functions dominate;
+the easy functions' 34m40s is not a multiplier for the whole lexer.
+
+[inferred] An early discriminator for a full S6 is an **eight-lane-hour time box
+on `template_end`**, including `Option<size>`, early returns, continue, nested
+loops and scratch writes. Record whether one set of flow/call/effect rules
+handles multiple branches and transfers completion without duplicating their
+histories. A completed instance with that reuse supports the likely band. If
+each branch needs its own history, or the time box ends without a compositional
+completion proof, budget against the risk-inclusive band and re-estimate before
+starting the two roots. This is proposed follow-on work, not done by this pilot.
+A universal producer theorem, lanes, ISA changes and other showcases remain
+outside both bands.
 
 ## Verification and handoff
 
-[observed] Commands run during development included `lake build` and targeted
-`lake build S6.<module>` calls for each module in the file table, plus
-`lake env lean S6/SurfaceLemmas.lean` and `lake env lean S6/SurfaceTraps.lean`
-for focused proof diagnostics. Intermediate elaboration/simplifier failures were
-corrected; no failing or admitted theorem is retained. One mistaken `lake build S6.IdentRefinement` call
-from the repository root failed because there is no root Lake configuration;
-all successful Lean checks used `validator-s6/`. The first relative-path file
-write also failed before creating its file and was rerun in the correct directory.
+[observed] Fix round 1 addresses the four review findings: lexical declaration
+selection and name uniqueness; byte-preserving newline handling; source-kind
+shift-count limits; and conditional likely/risk-inclusive full-stage pricing.
+The template-copy and comment-copy attacks are mutation regressions. Additional
+cases cover quoted/byte-string and nested-declaration decoys, unattached IDs,
+duplicate function/type names, and harmless literals/comments/CRLF. Four new
+kernel examples check the size 52/53 and i53 53/54 count boundaries.
 
-[observed] Final verification results and M4 timestamp are recorded below after
-the final commands. `npm run check` sees tracked files only. The lane instruction
-forbids staging, so its result cannot certify these new untracked files; the
-orchestrator must rerun it after adding them. New source file sizes and the
-kernel/source checks were checked directly. No benchmark corpus or held-out input
-was inspected, and no global process, dependency, check or tracker was added.
+[inferred] Choices within this brief: reject unsupported apostrophe/character
+and block-comment forms rather than treating them as Laser literals/comments;
+keep declaration-boundary recognition restricted to these body-delimited pilot
+declarations; retain the compositional 50–105 likely estimate, add a 50–220
+risk-inclusive estimate, and propose an eight-hour `template_end` discriminator.
+No new source constructs or whole-S6 proofs were implemented.
+
+[observed] All commands below use the existing tracked pilot files. The lane
+did not stage or commit. No frozen IR, existing `validator/` proof, benchmark
+corpus or held-out input was changed or inspected for tuning. No dependency,
+global check or tracker was added; `.lake` was retained. Lean commands ran
+serially with `LEAN_NUM_THREADS=1`. The first rebuild failed because
+`u32_shift8_range` needed `IntTy.shiftBits` in its simplifier list; the one-line
+proof repair preserves its statement and the emit headline. Process inspection
+via `ps` was denied by the sandbox, so no process-memory measurement is claimed.
 
 | Command | Final result |
 |---|---|
-| `python3 validator-s6/check_source.py --self-test` | Exit 0; 8/8 source comparisons, 15/15 normalization/mutation regressions. |
-| `lake build S6.SurfaceTests` (package cwd) | Exit 0; all 12 kernel regression examples checked, including three executions of the frozen emit IR. |
-| Serial targeted rebuilds, then `lake build` | 7/7 final builds passed; default build exited 0 (619 build jobs, mostly cached dependencies). Earlier 10/10 serial module builds also passed. |
+| `python3 validator-s6/check_source.py --self-test` | Exit 0; 8/8 source comparisons, 36/36 normalization/mutation regressions. |
+| `env LEAN_NUM_THREADS=1 lake build` (package cwd) | Exit 0; 619 jobs, including all 16 kernel regression examples and the emit/identifier headlines. |
 | `env LEAN_NUM_THREADS=1 lake env lean S6/Axioms.lean` | Exit 0; 15 axiom reports. Both headlines have exactly the three permitted axioms; all other reports use subsets. |
-| `/usr/bin/time -l env LEAN_NUM_THREADS=1 lake env lean S6/Axioms.lean` | Lean printed the correct reports, but the wrapper exited 1 because sandboxed `sysctl kern.clockrate` was denied. The direct Lean command above was rerun successfully. No peak-memory number is claimed. |
-| `npm run check` (repository cwd) | Exit 0 in 10.36s; budgets pass, 22/22 caps tests, issue format passes, 129 LLP docs / 4,663 refs / 7,367 files, zero reference/metadata errors. |
-| `git diff --check` and `git status --short` | Whitespace check passes; only `?? validator-s6/` is reported. As with caps, tracked-only checking does not inspect the new files. |
-| Direct Python size/admission sanity check | 20 Lean files, 1,896 lines, largest 230; 12 examples; no `sorry`, added `axiom` or `native_decide` constructs after excluding comments/strings. The kernel axiom reports, not this text scan, are the proof-dependency evidence. |
+| `npm run check` (repository cwd) | Exit 0 in 5.97s; budgets pass, 22/22 caps tests, issue format passes, 129 LLP docs / 4,664 refs / 7,367 files; zero reference/metadata errors. |
+| `git diff --check` | Exit 0; changed files are confined to `validator-s6/`. |
+| `wc -l validator-s6/check_source.py validator-s6/S6/*.lean validator-s6/S6.lean` | 340 Python lines; 20 Lean files / 1,909 lines, largest Lean file 230. |
 
-[observed] One schema-mutation self-test initially changed `LexOut.ntok` rather
-than `State.ntok`; it correctly did not affect the eight selected definitions.
-The test was corrected to target the State declaration explicitly. The final
-15 regressions include rejection of both a State field-type change and a Token
-field-name change. An initial admission sanity scan also matched the word
-“axiom” in a comment; the corrected lexical scan passes. Neither diagnostic
-required weakening a source correspondence assertion.
+[observed] Both headline axiom sets are exactly
+`[propext, Classical.choice, Quot.sound]`. No `sorry`, `axiom` or `native_decide`
+was added. No whole-closure `leanchecker --fresh` replay was requested or run;
+the imported validator objects remain the existing checked dependency artifacts.
 
-[observed] All proof changes and the final checker were built/run before M4.
-M4 was reached 1h00m16s after start, well inside the nine-hour bound. Final report
-edits only record these measurements. No whole-closure `leanchecker --fresh`
-replay was requested or run; the imported validator objects remain the existing
-checked dependency artifacts, as with an ordinary Lake build.
+[observed] Fix-round checkpoints below were read with `date -u`; the hard stop
+is 2026-10-27T10:46:41Z, three hours after start. The earlier measurement table
+records the original pilot, not this repair round.
+
+| Fix-round checkpoint | UTC |
+|---|---|
+| Start | 2026-10-27T07:46:41Z |
+| Findings 1/2: checker and all 36 regressions passed | 2026-10-27T07:52:15Z |
+| Finding 3: corrected shift semantics and full build passed | 2026-10-27T07:53:24Z |
+| Axiom audit passed; finding 4 pricing and annotation disclosure drafted | 2026-10-27T07:54:44Z |
+| Repository check and final 8/8 + 36/36 source checks passed | 2026-10-27T07:56:09Z |
+| End | 2026-10-27T07:57:00Z |

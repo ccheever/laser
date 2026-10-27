@@ -26,6 +26,15 @@ example : checkedBinary .add (Val.nat .size 9007199254740991) (Val.nat .size 1) 
     .error (.trap "E_OVERFLOW") := rfl
 example : checkedBinary .shl (Val.nat .u32 16777216) (Val.nat .i53 8) =
     .error (.trap "E_OVERFLOW") := rfl
+-- Zero cannot overflow the result: these isolate the source shift-count limits.
+example : checkedBinary .shl (Val.nat .size 0) (Val.nat .i53 52) =
+    .ok (Val.nat .size 0) := rfl
+example : checkedBinary .shl (Val.nat .size 0) (Val.nat .i53 53) =
+    .error (.trap "E_OVERFLOW") := rfl
+example : checkedBinary .shl (Val.nat .i53 0) (Val.nat .i53 53) =
+    .ok (Val.nat .i53 0) := rfl
+example : checkedBinary .shl (Val.nat .i53 0) (Val.nat .i53 54) =
+    .error (.trap "E_OVERFLOW") := rfl
 example : Surface.eval layouts predicates 8 empty (.unwrap (.tryU32 (.num .size 4294967296))) =
     .error (.trap "E_UNWRAP_NONE") := rfl
 example : Surface.eval layouts predicates 8 empty (.unwrap (.tryU32 (.num .size 4294967295))) =

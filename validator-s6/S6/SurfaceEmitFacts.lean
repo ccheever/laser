@@ -18,7 +18,7 @@ theorem u32_shift8_range (n : Nat) (hn : n < 2^32) :
       if n*256 ≤ 4294967295 then .ok (Val.nat .u32 (256*n)) else .error (.trap "E_OVERFLOW") := by
   by_cases h : n*256 ≤ 4294967295
   all_goals simp [h,checkedBinary,Val.nat,Value.asNat,Surface.lift,Except.mapError,
-    Bind.bind,Except.bind,Pure.pure,Except.pure,IntTy.width,IntTy.max,Width.bits,
+    Bind.bind,Except.bind,Pure.pure,Except.pure,IntTy.width,IntTy.shiftBits,IntTy.max,Width.bits,
     Nat.mod_eq_of_lt hn,Nat.mul_comm,show (Op.shl != .shl) = false from rfl]
   all_goals rfl
 
