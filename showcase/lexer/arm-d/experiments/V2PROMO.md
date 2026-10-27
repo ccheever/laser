@@ -14,7 +14,19 @@ the recipe rerun executes **92.233 M instructions** and takes
 **4.762 / 5.119 ms**, or **1.632× / 1.703×**. Sources:
 `raw/v2promo/table-{1,2}.jsonl`, `results.json`, `gap-*-dynamic.json`.
 
-[inferred] **The measured V2 route buys about 1.7× arm (c), not ~1.3×.**
+[observed] **Studio A** ([record](../../bench/recorded/2026-10-27-studio-a-v2promo.md))
+gives the following, relative to arm (c):
+
+| Image | Dev | Held-out |
+|---|---:|---:|
+| `final-state` | 1.602–1.610× | 1.604× |
+| `parity-ranges` (table-free PARITY control) | 1.368–1.369× | 1.368× |
+
+[inferred] **The measured V2 route buys about 1.6× arm (c), not ~1.3×.**
+Two blind reviews (LLP 0002.003.001 §7.2) note that this is not a ceiling
+for a V2-based route. The promotion here missed scan_line's hot homes,
+about 6.7 M accesses, and the inliner keeps dead cloned-emit pointer
+stores, about 1.3 M.
 The final two rows have overlapping, noisy timing ranges; neither establishes
 a unique winner. The conservative planning price for the complete measured
 promotion/inlining/recipe route is **60–135 additional lane-hours**, with
@@ -324,11 +336,24 @@ factor of two, with an upward tail: S3's generic simulation took roughly
 four times a revised estimate. Apply the existing reassessment/stop rules
 to an actual attempt. No theorem, acceptance or speed budget is implied.
 
-[inferred] **There is no supported total price for “proved canonical V2 at
-~1.3×” from these ablations.** The table-free PARITY range control makes
-~1.35× interesting, but delivering that shape/placement from V2 and proving
-its exact accepted image is additional unmeasured work. Quoting the 60–135 h
-envelope as the price of that faster control would overstate the evidence.
+[inferred] **Correction (orchestrator, after two blind reviews):** the
+original sentence said there was no supported price for ~1.3×. That was too
+strong. Acceptance requires refining frozen `lexerS3` with the canonical
+pool. It does not require deriving the image from V2's words. The
+table-free `parity-ranges` control (1.37× on Studio A) has priced layers:
+
+- IR inlining of `emit`/`ident_end`/`punct` on top of the proved table-free
+  V2 shape, SHAPE's **4–10 h** inline row;
+- `all-postopt`'s ordinary promotion, SEARCH's **14–30 h**, or **28–60 h**
+  under §11.8's conservative allowance;
+- the useful recipe bundle, **20–45 h**;
+- integration, **4–10 h**.
+
+These estimates overlap, are not measured and carry at least factor-two
+uncertainty. As a planning band they suggest **roughly 45–125 lane-hours for
+a proved table-free image near 1.35–1.4×**. That is comparable to or below
+the 60–135 h price for the slower V2 assembly route above. Quoting 60–135 h
+as the only priced route would steer the choice toward the slower image.
 
 ## Reproduction, verification and handoff
 
