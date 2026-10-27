@@ -1,0 +1,15 @@
+name = "laser-inline"
+defaultTargets = ["SInline.Audit", "SInline.Export"]
+
+[[require]]
+name = "laser-s4shape"
+path = "../validator-s4shape"
+
+[[require]]
+name = "laser-s4v2r"
+path = "../validator-s4v2r"
+
+[[lean_lib]]
+name = "SInline"
+precompileModules = false
+moreLeanArgs = ["-M", "30000"]
