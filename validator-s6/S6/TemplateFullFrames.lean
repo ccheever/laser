@@ -3,8 +3,8 @@ import S6.TemplateEffects
 /-!
 [inferred] A single stronger relation records complete touched frames and exact
 untouched bytes. It is shared by every push/pop/brace branch; it contains no
-branch or exit history. Preservation through the complete IR/source loop remains
-an additional obligation.
+branch or exit history. TemplateFullLoop and TemplateLoopJoint prove preservation
+through the complete IR/source loop.
 -- @ref LLP 0002.003.001#8-the-s6-pilot — measure whether one effect relation can replace per-branch histories.
 -/
 namespace S6.Pilot

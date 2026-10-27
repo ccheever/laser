@@ -4,7 +4,7 @@ import S6.TemplateTests
 [observed] The S3 summary's frame map is not a byte/init reconstruction witness.
 These counterexamples concern the information in FramesAgree, not behavior of
 the checked IR; they do not exhibit an IR execution or a compiler defect.
--- @ref LLP 0002.003.001#8-the-s6-pilot — locate the unclosed completion bridge precisely.
+-- @ref LLP 0002.003.001#8-the-s6-pilot — demonstrate why the completed bridge needs full frame effects.
 -/
 namespace S6.Pilot.TemplateBoundary
 open Validator Validator.Showcase.FragmentV1

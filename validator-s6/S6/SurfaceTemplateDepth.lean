@@ -1,0 +1,145 @@
+import S6.SurfaceTemplateBranches
+
+-- @ref LLP 0002.003.001#8-the-s6-pilot — depth arms share one field-store rule and one exact frame relation.
+namespace S6.Pilot
+open Validator Validator.Showcase.FragmentV1
+open Hoare Hoare.Symbolic
+open Surface Validator.Showcase.FragmentV1.Lexer
+open Validator.Showcase.FragmentV1.Lexer.Simple Validator.Showcase.FragmentV1.Lexer.Scanners
+set_option backward.isDefEq.respectTransparency false
+set_option maxRecDepth 16384
+set_option maxHeartbeats 4000000
+set_option linter.unusedSimpArgs false
+variable {a : EntryInput} {ir : Config} {ctx : Surface.Context} {start limit scratch slots frames cursor : Nat}
+variable {model : Depths} {initial : State} {snapshot : Mem}
+
+theorem template_depth_store_source (h : TemplateBindings a ctx start limit scratch frames cursor)
+    (positive : 1 ≤ frames) (cap : scratch+frames ≤ a.tokenCapacity) (cap53 : a.tokenCapacity < 2^53)
+    (nowrap : a.tokens.toNat+a.tokenCapacity*16 ≤ 2^64) (align : a.tokens.toNat % 4 = 0)
+    (value : Surface.eval layouts templateProgram 4 ctx rhs = .ok (.scalar .u32 (.bits .w32 depth)))
+    (rest : Exec layouts templateProgram ss (sourceDepthContext ctx a (scratch+frames-1) depth) flow final) :
+    Exec layouts templateProgram (.set (.element "toks" templateTop "start") rhs :: ss) ctx flow final := by
+  apply record_store_scalarization (fuel := 4) (i := scratch+frames-1) (value := .bits .w32 depth)
+  · exact template_top_eval h.scratch h.frames positive (by change scratch+frames ≤ 9007199254740991; omega)
+  · omega
+  · exact token_address_surface a ctx _ "start" _ h.tokens (by rfl) (by omega) nowrap align
+  · exact value
+  · rfl
+  · exact rest
+
+theorem template_depth_up_source (h : TemplateBindings a ctx start limit scratch frames cursor)
+    (full : FullFrames a initial scratch slots ctx.heap model)
+    (read : ctx.read "c" = .ok (Val.nat .u8 123)) (rd : ctx.read "depth" = .ok (Val.nat .u32 depth))
+    (known : model (frames-1) = some (BitVec.ofNat 32 depth)) (positive : 1 ≤ frames) (small : frames ≤ slots)
+    (cap : scratch+slots ≤ a.tokenCapacity) (cap53 : a.tokenCapacity < 2^53)
+    (nowrap : a.tokens.toNat+a.tokenCapacity*16 ≤ 2^64) (align : a.tokens.toNat % 4 = 0)
+    (db : depth+1 ≤ 4294967295) (bound : cursor+1 ≤ 9007199254740991) :
+    SourceNext a initial start limit scratch slots frames (cursor+1) (setDepth model (frames-1) (BitVec.ofNat 32 (depth+1)))
+      (templateNonzero ++ [.addAssign (.local "i") (.num .size 1)]) ctx .normal := by
+  let stored := sourceDepthContext ctx a (scratch+frames-1) (BitVec.ofNat 32 (depth+1))
+  have sb : TemplateBindings a stored start limit scratch frames cursor := h.heap _
+  have effects : FullFrames a initial scratch slots stored.heap (setDepth model (frames-1) (BitVec.ofNat 32 (depth+1))) := by
+    have he : scratch+(frames-1) = scratch+frames-1 := by omega
+    simpa only [stored,sourceDepthContext,he] using (source_depth_full (ctx := ctx) full nowrap cap (by omega : frames-1 < slots) known (depth := BitVec.ofNat 32 (depth+1)))
+  refine ⟨stored.set "i" (Val.nat .size (cursor+1)),?_,sb.set_cursor _,effects⟩
+  apply Exec.elseIf
+  apply Exec.branch (fuel := 2) (b := true) (eval_local_eq (fuel := 0) read (by decide) (by decide) (by decide))
+  apply template_depth_store_source h positive (by omega) cap53 nowrap align
+    (eval_nat_add (lhs := .var "depth") (rhs := .num .u32 1) rd (eval_num (by decide)) (by change depth < 2^32; omega) (by decide) db)
+  exact exec_add_local sb.cursor (by change cursor < 2^64; omega) (by decide) (by decide) bound Exec.nil
+
+theorem template_depth_pop_source (h : TemplateBindings a ctx start limit scratch frames cursor)
+    (full : FullFrames a initial scratch slots ctx.heap model)
+    (read : ctx.read "c" = .ok (Val.nat .u8 125)) (rd : ctx.read "depth" = .ok (Val.nat .u32 1))
+    (positive : 1 ≤ frames) (fs : frames < 2^53) (bound : cursor+1 ≤ 9007199254740991) :
+    SourceNext a initial start limit scratch slots (frames-1) (cursor+1) model
+      (templateNonzero ++ [.addAssign (.local "i") (.num .size 1)]) ctx .normal := by
+  refine ⟨(ctx.set "frames" (Val.nat .size (frames-1))).set "i" (Val.nat .size (cursor+1)),?_,
+    (h.set_frames _).set_cursor _,full⟩
+  apply Exec.elseIf
+  apply Exec.branch (fuel := 2) (b := false) (eval_local_eq (fuel := 0) read (by decide) (by decide) (by decide))
+  apply Exec.elseIf
+  apply Exec.branch (fuel := 2) (b := true) (eval_local_eq (fuel := 0) read (by decide) (by decide) (by decide))
+  apply Exec.branch (fuel := 2) (b := true) (eval_local_eq (fuel := 0) rd (by decide) (by decide) (by decide))
+  apply exec_sub_local h.frames (by change frames < 2^64; omega) (by decide) (by decide) positive
+  exact exec_add_local (h.set_frames _).cursor (by change cursor < 2^64; omega) (by decide) (by decide) bound Exec.nil
+
+theorem template_depth_down_source (h : TemplateBindings a ctx start limit scratch frames cursor)
+    (full : FullFrames a initial scratch slots ctx.heap model)
+    (read : ctx.read "c" = .ok (Val.nat .u8 125)) (rd : ctx.read "depth" = .ok (Val.nat .u32 depth))
+    (known : model (frames-1) = some (BitVec.ofNat 32 depth)) (positive : 1 ≤ frames) (small : frames ≤ slots)
+    (cap : scratch+slots ≤ a.tokenCapacity) (cap53 : a.tokenCapacity < 2^53)
+    (nowrap : a.tokens.toNat+a.tokenCapacity*16 ≤ 2^64) (align : a.tokens.toNat % 4 = 0)
+    (db : 1 < depth) (ds : depth < 2^32) (bound : cursor+1 ≤ 9007199254740991) :
+    SourceNext a initial start limit scratch slots frames (cursor+1) (setDepth model (frames-1) (BitVec.ofNat 32 (depth-1)))
+      (templateNonzero ++ [.addAssign (.local "i") (.num .size 1)]) ctx .normal := by
+  let stored := sourceDepthContext ctx a (scratch+frames-1) (BitVec.ofNat 32 (depth-1))
+  have sb : TemplateBindings a stored start limit scratch frames cursor := h.heap _
+  have effects : FullFrames a initial scratch slots stored.heap (setDepth model (frames-1) (BitVec.ofNat 32 (depth-1))) := by
+    have he : scratch+(frames-1) = scratch+frames-1 := by omega
+    simpa only [stored,sourceDepthContext,he] using (source_depth_full (ctx := ctx) full nowrap cap (by omega : frames-1 < slots) known (depth := BitVec.ofNat 32 (depth-1)))
+  refine ⟨stored.set "i" (Val.nat .size (cursor+1)),?_,sb.set_cursor _,effects⟩
+  apply Exec.elseIf
+  apply Exec.branch (fuel := 2) (b := false) (eval_local_eq (fuel := 0) read (by decide) (by decide) (by decide))
+  apply Exec.elseIf
+  apply Exec.branch (fuel := 2) (b := true) (eval_local_eq (fuel := 0) read (by decide) (by decide) (by decide))
+  apply Exec.branch (fuel := 2) (b := false)
+    (eval_local_eq_false (fuel := 0) rd ds (by decide : 1 < 2^32) (by decide) (by omega))
+  apply template_depth_store_source h positive (by omega) cap53 nowrap align
+    (eval_nat_sub (lhs := .var "depth") (rhs := .num .u32 1) rd (eval_num (by decide)) ds (by decide) (by omega))
+  exact exec_add_local sb.cursor (by change cursor < 2^64; omega) (by decide) (by decide) bound Exec.nil
+
+theorem template_depth_push_source (h : TemplateBindings a ctx start limit scratch frames cursor)
+    (full : FullFrames a initial scratch slots ctx.heap model)
+    (read : ctx.read "c" = .ok (Val.nat .u8 96))
+    (hj : frames < slots) (cap : scratch+slots ≤ a.tokenCapacity) (cap53 : a.tokenCapacity < 2^53)
+    (nowrap : a.tokens.toNat+a.tokenCapacity*16 ≤ 2^64) (align : a.tokens.toNat % 4 = 0)
+    (bound : cursor+1 ≤ 9007199254740991) :
+    SourceNext a initial start limit scratch slots (frames+1) (cursor+1) (setDepth model frames 0)
+      (templateNonzero ++ [.addAssign (.local "i") (.num .size 1)]) ctx .normal := by
+  let pushed := sourceFrameContext ctx a (scratch+frames) 0
+  have pb : TemplateBindings a pushed start limit scratch frames cursor := h.heap _
+  have effects : FullFrames a initial scratch slots pushed.heap (setDepth model frames 0) := source_frame_full full nowrap cap hj
+  refine ⟨(pushed.set "frames" (Val.nat .size (frames+1))).set "i" (Val.nat .size (cursor+1)),?_,
+    (pb.set_frames _).set_cursor _,effects⟩
+  apply Exec.elseIf
+  apply Exec.branch (fuel := 2) (b := false) (eval_local_eq (fuel := 0) read (by decide) (by decide) (by decide))
+  apply Exec.elseIf
+  apply Exec.branch (fuel := 2) (b := false) (eval_local_eq (fuel := 0) read (by decide) (by decide) (by decide))
+  apply Exec.elseIf
+  apply Exec.branch (fuel := 2) (b := true) (eval_local_eq (fuel := 0) read (by decide) (by decide) (by decide))
+  apply template_frame_source h 0 (by decide) (by omega) cap53 nowrap align
+  apply exec_add_local pb.frames (by change frames < 2^64; omega) (by decide) (by decide)
+    (by change frames+1 ≤ 9007199254740991; omega)
+  exact exec_add_local (pb.set_frames _).cursor (by change cursor < 2^64; omega) (by decide) (by decide) bound Exec.nil
+
+theorem template_depth_plain_source (h : TemplateBindings a ctx start limit scratch frames cursor)
+    (full : FullFrames a initial scratch slots ctx.heap model)
+    (read : ctx.read "c" = .ok (Val.nat .u8 byte)) (small : byte < 256)
+    (brace : byte ≠ 123) (close : byte ≠ 125) (tick : byte ≠ 96) (quote : byte ≠ 34)
+    (bound : cursor+1 ≤ 9007199254740991) :
+    SourceNext a initial start limit scratch slots frames (cursor+1) model
+      (templateNonzero ++ [.addAssign (.local "i") (.num .size 1)]) ctx .normal := by
+  refine ⟨ctx.set "i" (Val.nat .size (cursor+1)),?_,h.set_cursor _,full⟩
+  apply Exec.elseIf
+  apply Exec.branch (fuel := 2) (b := false) (eval_local_eq_false (fuel := 0) read small (by decide : 123 < 256) (by decide) brace)
+  apply Exec.elseIf
+  apply Exec.branch (fuel := 2) (b := false) (eval_local_eq_false (fuel := 0) read small (by decide : 125 < 256) (by decide) close)
+  apply Exec.elseIf
+  apply Exec.branch (fuel := 2) (b := false) (eval_local_eq_false (fuel := 0) read small (by decide : 96 < 256) (by decide) tick)
+  apply Exec.branch (fuel := 2) (b := false) (eval_local_eq_false (fuel := 0) read small (by decide : 34 < 256) (by decide) quote)
+  exact exec_add_local h.cursor (by change cursor < 2^64; omega) (by decide) (by decide) bound Exec.nil
+
+theorem template_depth_quote_enter (read : ctx.read "c" = .ok (Val.nat .u8 34))
+    (run : Exec layouts templateProgram (templateQuote ++ [.addAssign (.local "i") (.num .size 1)]) ctx flow final) :
+    Exec layouts templateProgram (templateNonzero ++ [.addAssign (.local "i") (.num .size 1)]) ctx flow final := by
+  apply Exec.elseIf
+  apply Exec.branch (fuel := 2) (b := false) (eval_local_eq (fuel := 0) read (by decide) (by decide) (by decide))
+  apply Exec.elseIf
+  apply Exec.branch (fuel := 2) (b := false) (eval_local_eq (fuel := 0) read (by decide) (by decide) (by decide))
+  apply Exec.elseIf
+  apply Exec.branch (fuel := 2) (b := false) (eval_local_eq (fuel := 0) read (by decide) (by decide) (by decide))
+  apply Exec.branch (fuel := 2) (b := true) (eval_local_eq (fuel := 0) read (by decide) (by decide) (by decide))
+  exact run
+
+end S6.Pilot

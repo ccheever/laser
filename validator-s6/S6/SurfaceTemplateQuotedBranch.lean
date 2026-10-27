@@ -1,0 +1,69 @@
+import S6.SurfaceTemplateDepth
+
+-- @ref LLP 0002.003.001#8-the-s6-pilot — one nested-loop replay feeds both normal and early-None continuations.
+namespace S6.Pilot
+open Validator Validator.Showcase.FragmentV1
+open Hoare Hoare.Symbolic
+open Surface Validator.Showcase.FragmentV1.Lexer
+open Validator.Showcase.FragmentV1.Lexer.Simple Validator.Showcase.FragmentV1.Lexer.Scanners
+set_option backward.isDefEq.respectTransparency false
+set_option maxRecDepth 16384
+set_option maxHeartbeats 4000000
+set_option linter.unusedSimpArgs false
+variable {a : EntryInput} {ir : Config} {ctx : Surface.Context} {start limit scratch slots frames cursor : Nat}
+variable {model : Depths} {initial : State} {snapshot : Mem}
+
+theorem template_quote_next_source (source : Source a ir)
+    (h : TemplateSourceHeader a ir ctx start limit scratch frames cursor)
+    (same : SourceSame a snapshot ir.state.mem) (full : FullFrames a initial scratch slots ctx.heap model)
+    (read : ctx.read "c" = .ok (Val.nat .u8 34)) (more : cursor < limit) (hl : limit ≤ a.n)
+    (done : quoteEnd a snapshot limit (cursor+1) < limit) :
+    SourceNext a initial start limit scratch slots frames (quoteEnd a snapshot limit (cursor+1)+1) model
+      (templateNonzero ++ [.addAssign (.local "i") (.num .size 1)]) ctx .normal := by
+  have hn : a.n ≤ 16777214 := source.1.1.1
+  let q := quoteEnd a snapshot limit (cursor+1)
+  let advanced := ctx.set "i" (Val.nat .size (cursor+1))
+  have ah : TemplateSourceHeader a ir advanced start limit scratch frames (cursor+1) :=
+    ((TemplateBindings.of_header h).set_cursor _).header h.memory h.initialized
+  obtain ⟨last,loop,lb,heap⟩ := template_quote_loop_source source ah same (by omega) hl
+  have effects : FullFrames a initial scratch slots last.heap model := by
+    rw [heap]; exact full
+  refine ⟨last.set "i" (Val.nat .size (q+1)),?_,lb.set_cursor _,effects⟩
+  apply template_depth_quote_enter read
+  apply exec_add_local (template_read_cursor h) (by change cursor < 2^64; omega) (by decide) (by decide)
+    (by change cursor+1 ≤ 9007199254740991; omega)
+  apply exec_append loop
+  apply Exec.branch (fuel := 2) (b := false)
+  · change Surface.eval layouts templateProgram 2 last (.binary .ge (.var "i") (.var "limit")) = .ok (.bool false)
+    exact (eval_nat_ge (ls := layouts) (p := templateProgram) (fuel := 1) (lhs := .var "i") (rhs := .var "limit") lb.cursor lb.limit (by change q < 2^64; dsimp [q]; omega) (by change limit < 2^64; omega)).trans
+      (by rw [show decide (quoteEnd a snapshot limit (cursor+1) ≥ limit) = false from decide_eq_false (by omega)])
+  · exact exec_add_local lb.cursor (by change q < 2^64; dsimp [q]; omega) (by decide) (by decide)
+      (by change q+1 ≤ 9007199254740991; dsimp [q]; omega) Exec.nil
+
+theorem template_quote_none_source (source : Source a ir)
+    (h : TemplateSourceHeader a ir ctx start limit scratch frames cursor)
+    (same : SourceSame a snapshot ir.state.mem) (full : FullFrames a initial scratch slots ctx.heap model)
+    (read : ctx.read "c" = .ok (Val.nat .u8 34)) (more : cursor < limit) (hl : limit ≤ a.n)
+    (done : limit ≤ quoteEnd a snapshot limit (cursor+1)) :
+    SourceReturn a initial scratch slots model
+      (templateNonzero ++ [.addAssign (.local "i") (.num .size 1)]) ctx none := by
+  have hn : a.n ≤ 16777214 := source.1.1.1
+  have qb := quote_end_bounds a snapshot limit (cursor+1) (by omega)
+  let advanced := ctx.set "i" (Val.nat .size (cursor+1))
+  have ah : TemplateSourceHeader a ir advanced start limit scratch frames (cursor+1) :=
+    ((TemplateBindings.of_header h).set_cursor _).header h.memory h.initialized
+  obtain ⟨last,loop,lb,heap⟩ := template_quote_loop_source source ah same (by omega) hl
+  have effects : FullFrames a initial scratch slots last.heap model := by
+    rw [heap]; exact full
+  refine ⟨last,?_,effects⟩
+  apply template_depth_quote_enter read
+  apply exec_add_local (template_read_cursor h) (by change cursor < 2^64; omega) (by decide) (by decide)
+    (by change cursor+1 ≤ 9007199254740991; omega)
+  apply exec_append loop
+  apply Exec.branch (fuel := 2) (b := true)
+  · change Surface.eval layouts templateProgram 2 last (.binary .ge (.var "i") (.var "limit")) = .ok (.bool true)
+    exact (eval_nat_ge (ls := layouts) (p := templateProgram) (fuel := 1) (lhs := .var "i") (rhs := .var "limit") lb.cursor lb.limit (by change quoteEnd a snapshot limit (cursor+1) < 2^64; omega)
+      (by change limit < 2^64; omega)).trans (by rw [show decide (quoteEnd a snapshot limit (cursor+1) ≥ limit) = true from decide_eq_true done])
+  · exact Exec.earlyReturn (fuel := 1) none_size
+
+end S6.Pilot

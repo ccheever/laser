@@ -4,9 +4,9 @@ import Validator.Showcase.LexerLeaf.Scanners.TemplateEnd
 
 /-!
 [observed] Reuse the S3 initialization and whole-loop certificates without adding
-any branch histories. The remaining bridge is to the source execution, rather
-than to the weak frame-map postcondition.
--- @ref LLP 0002.003.001#8-the-s6-pilot — expose the discriminator's residual source-completion obligation.
+any branch histories. TemplateEntryJoint supplies the stronger joint source/IR
+completion proof alongside this original-summary interface.
+-- @ref LLP 0002.003.001#8-the-s6-pilot — retain the original IR completion interface beside its source refinement.
 -/
 namespace S6.Pilot
 open Validator Validator.Showcase.FragmentV1

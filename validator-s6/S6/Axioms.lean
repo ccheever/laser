@@ -8,6 +8,7 @@ import S6.SurfaceExecute
 import S6.TemplateBoundary
 import S6.TemplateFullIR
 import S6.SurfaceTemplateEscape
+import S6.TemplateRefinement
 
 -- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — explicit S6 pilot headline axiom audit.
 #print axioms S6.Pilot.ident_end_refines_surface
@@ -44,3 +45,8 @@ import S6.SurfaceTemplateEscape
 #print axioms S6.Pilot.template_loop_and_after_full
 #print axioms S6.Pilot.template_full_ir_joint
 #print axioms S6.Pilot.template_escape_source
+#print axioms S6.Pilot.template_end_refines_surface
+#print axioms S6.Pilot.template_body_joint
+#print axioms S6.Pilot.template_quote_loop_source
+#print axioms S6.Pilot.template_loop_and_after_joint
+#print axioms S6.Pilot.template_full_ir_source_joint
