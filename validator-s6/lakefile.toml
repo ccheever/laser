@@ -1,0 +1,10 @@
+name = "laser-s6"
+defaultTargets = ["S6"]
+
+[[require]]
+name = "laser-validator"
+path = "../validator"
+
+[[lean_lib]]
+name = "S6"
+precompileModules = false

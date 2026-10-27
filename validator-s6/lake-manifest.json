@@ -1,0 +1,13 @@
+{"version": "1.2.0",
+ "packagesDir": ".lake/packages",
+ "packages":
+ [{"type": "path",
+   "scope": "",
+   "name": "«laser-validator»",
+   "manifestFile": "lake-manifest.json",
+   "inherited": false,
+   "dir": "../validator",
+   "configFile": "lakefile.toml"}],
+ "name": "«laser-s6»",
+ "lakeDir": ".lake",
+ "fixedToolchain": false}
