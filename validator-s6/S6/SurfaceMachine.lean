@@ -35,8 +35,14 @@ inductive Kont where
   | returnValue
   | assertion (rest : List Stmt)
   | branch (yes no rest : List Stmt)
-  | whileTest (condition inv rank : Expr) (body rest : List Stmt)
-  | whileBody (condition inv rank : Expr) (body rest : List Stmt)
+  | whileInvariant (condition : Expr) (invariants remaining : List Expr) (rank : Expr)
+      (body rest : List Stmt) (previous : Option Int) (flow : Flow)
+  | whileTest (condition : Expr) (invariants : List Expr) (rank : Expr)
+      (body rest : List Stmt) (previous : Option Int)
+  | whileRank (condition : Expr) (invariants : List Expr) (rank : Expr)
+      (body rest : List Stmt) (previous : Option Int)
+  | whileBody (condition : Expr) (invariants : List Expr) (rank : Expr)
+      (body rest : List Stmt) (previous : Option Int)
   | rangeLo (name : String) (hi : Expr) (body rest : List Stmt)
   | rangeHi (name : String) (lo : Val) (body rest : List Stmt)
   | rangeBody (name : String) (kind : IntTy) (cursor limit : Int)
@@ -151,8 +157,23 @@ def prepareAssignment (m : Machine) (dst : Target) (op : Option Op)
   | .error e => m.next (.failed e)
   | .ok lhs => m.push (.assignment dst op lhs rest) rhs
 
-/-- One generic source transition. No fuel is used here. Annotation erasure is
-the inherited normal-IR-domain policy documented in PILOT.md. -/
+/-- Invariants run in written order. A body break checks them before leaving;
+returns and traps bypass them. The previous rank belongs to this loop instance.
+Pilot eval/expr.rs:422–451 and eval/specification.rs:8–34. -/
+def afterInvariants (m : Machine) (condition : Expr) (invariants : List Expr) (rank : Expr)
+    (body rest : List Stmt) (previous : Option Int) (flow : Flow) : Machine :=
+  match flow with
+  | .breakLoop => m.next (.statements rest)
+  | _ => m.push (.whileTest condition invariants rank body rest previous) condition
+
+def beginInvariants (m : Machine) (condition : Expr) (invariants remaining : List Expr) (rank : Expr)
+    (body rest : List Stmt) (previous : Option Int) (flow : Flow) : Machine :=
+  match remaining with
+  | [] => afterInvariants m condition invariants rank body rest previous flow
+  | clause :: remaining => m.push
+      (.whileInvariant condition invariants remaining rank body rest previous flow) clause
+
+/-- One generic source transition. No fuel is used here. -/
 def machineStep (layouts : List Layout) (p : Program) (m : Machine) : Machine := Id.run do
   let c := m.context
   match m.control with
@@ -183,9 +204,8 @@ def machineStep (layouts : List Layout) (p : Program) (m : Machine) : Machine :=
     | .continueLoop => return m.next (.flow .continueLoop)
     | .branch e yes no => return m.push (.branch yes no rest) e
     | .elseIf e yes next => return m.push (.branch yes [next] rest) e
-    | .loop e inv rank body => return m.push (.whileTest e inv rank body rest) e
-    | .annotatedLoop e inv rank body =>
-      return m.push (.whileTest e (inv.foldr (.binary .andThen) (.num .size 0)) rank body rest) e
+    | .loop e inv rank body => return beginInvariants m e [inv] [inv] rank body rest none .normal
+    | .annotatedLoop e inv rank body => return beginInvariants m e inv inv rank body rest none .normal
     | .forRange n lo hi body => return m.push (.rangeLo n hi body rest) lo
   | .expression e =>
     match e with
@@ -254,11 +274,23 @@ def machineStep (layouts : List Layout) (p : Program) (m : Machine) : Machine :=
         match v.asBool with
         | .ok b => return m.next (.statements ((if b then yes else no) ++ rest))
         | .error e => return m.next (.failed (.invalid e))
-      | .whileTest e inv rank body rest =>
+      | .whileInvariant e inv remaining rank body rest previous flow =>
         match v.asBool with
-        | .ok true => return {m with control := .statements body, stack := .whileBody e inv rank body rest :: ks}
+        | .ok true => return beginInvariants m e inv remaining rank body rest previous flow
+        | .ok false => return m.next (.failed (.trap "E_INVARIANT_FAILED"))
+        | .error e => return m.next (.failed (.invalid e))
+      | .whileTest e inv rank body rest previous =>
+        match v.asBool with
+        | .ok true => return m.push (.whileRank e inv rank body rest previous) rank
         | .ok false => return m.next (.statements rest)
         | .error e => return m.next (.failed (.invalid e))
+      | .whileRank e inv rank body rest previous =>
+        match v.asInt with
+        | .ok current =>
+          if current < 0 || previous.any (fun old => current >= old) then
+            return m.next (.failed (.trap "E_DECREASES_FAILED"))
+          return {m with control := .statements body, stack := .whileBody e inv rank body rest (some current) :: ks}
+        | .error e => return m.next (.failed e)
       | .rangeLo n hi body rest => return m.push (.rangeHi n v body rest) hi
       | .rangeHi n lo body rest =>
         match lo,v,lo.asInt,v.asInt with
@@ -312,10 +344,10 @@ def machineStep (layouts : List Layout) (p : Program) (m : Machine) : Machine :=
     | k :: ks =>
       let m := {m with stack := ks}
       match k with
-      | .whileBody e inv rank body rest =>
+      | .whileBody e inv rank body rest previous =>
         match flow with
-        | .normal | .continueLoop => return m.push (.whileTest e inv rank body rest) e
-        | .breakLoop => return m.next (.statements rest)
+        | .normal | .continueLoop | .breakLoop =>
+          return beginInvariants m e inv inv rank body rest previous flow
         | .returned _ => return m.next (.flow flow)
       | .rangeBody n kind cursor limit old body rest =>
         match flow with

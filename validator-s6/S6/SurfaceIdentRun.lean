@@ -14,10 +14,10 @@ set_option linter.unusedSimpArgs false
 variable {a : EntryInput} {ir : Config} {start limit cursor : Nat}
 
 theorem ident_body_exec (source : Source a ir) (hc : cursor ≤ a.n) :
-    Exec layouts predicates identBody (identContext a ir.state start limit cursor) .normal
+    ErasedExec layouts predicates identBody (identContext a ir.state start limit cursor) .normal
       (identContext a ir.state start limit (cursor+1)) := by
   have hn : a.n ≤ 16777214 := source.1.1.1
-  apply Exec.addAssign (fuel := 1) (dst := .local "i")
+  apply ErasedExec.addAssign (fuel := 1) (dst := .local "i")
     (x := Val.nat .size cursor) (y := Val.nat .size 1) (v := Val.nat .size (cursor+1))
   · rfl
   · rfl
@@ -34,10 +34,10 @@ theorem ident_source_completion (source : Source a ir)
     (hl : limit ≤ a.n) (hc : cursor ≤ limit)
     (history : Prefix (fun i => identAdmit a ir.state.mem i limit) start cursor)
     (stop : identAdmit a ir.state.mem cursor limit = false) :
-    Exec layouts predicates identEnd.body (identEntry a ir.state start limit)
+    ErasedExec layouts predicates identEnd.body (identEntry a ir.state start limit)
       (.returned (Val.nat .size cursor)) (identContext a ir.state start limit cursor) := by
-  apply Exec.letMut (fuel := 1) (v := Val.nat .size start) (by rfl)
-  change Exec layouts predicates
+  apply ErasedExec.letMut (fuel := 1) (v := Val.nat .size start) (by rfl)
+  change ErasedExec layouts predicates
     [.loop identCondition identInvariant identRank identBody,.result (.var "i")]
     (identContext a ir.state start limit start) _ _
   apply structured_while_prefix (fun i => identAdmit a ir.state.mem i limit)
@@ -54,9 +54,9 @@ theorem ident_source_completion (source : Source a ir)
       simp only [identAdmit,Bool.and_eq_true,decide_eq_true_eq] at h
       exact h.1
     exact ident_body_exec source (by omega)
-  · apply Exec.loopFalse (fuel := 40)
+  · apply ErasedExec.loopFalse (fuel := 40)
     · exact (ident_condition_eval source hc hl 0).trans (by rw [stop])
-    · exact Exec.result (fuel := 1) (by rfl)
+    · exact ErasedExec.result (fuel := 1) (by rfl)
 
 #print axioms ident_source_completion
 end S6.Pilot

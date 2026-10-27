@@ -45,7 +45,7 @@ def context (bytes : List Nat) (extra : List (String × Val)) : Surface.Context 
   let c : Surface.Context := {
     locals := [("s",stateValue),("bad_col",Val.nat .u32 0),("start",Val.nat .size 0),
       ("begin",Val.nat .size 0),("limit",Val.nat .size bytes.length),("end",Val.nat .size bytes.length),
-      ("finish",Val.nat .size bytes.length),("n",Val.nat .size bytes.length),
+      ("scratch",Val.nat .size 0),("finish",Val.nat .size bytes.length),("n",Val.nat .size bytes.length),
       ("tok_cap",Val.nat .size a.tokenCapacity),("i",Val.nat .size 0),
       ("c",Val.nat .u8 65),("next",Val.nat .u8 61),("kind",Val.nat .u32 1),("col",Val.nat .size 1)],
     buffers := entryBuffers lexerS3 a, heap := heap bytes }
@@ -108,6 +108,11 @@ structure Case where
   bytes : List Nat := []
   extra : List (String × Val) := []
   trap : Bool := false
+  expectedCode : Option String := none
+  -- Frozen IR safety clauses inside annotations collapse expression overflow
+  -- into annotationFailure; Pilot propagates E_OVERFLOW. Record that loss of
+  -- diagnostic detail explicitly, never change the surface code to hide it.
+  annotationExpressionTrap : Bool := false
   buffers : Option (List Buffer) := none
 
 def compare (test : Case) : Except String Nat := do
@@ -127,6 +132,14 @@ def compare (test : Case) : Except String Nat := do
   | .guardFailure _ code,.failed (.trap expected) =>
     if !test.trap then throw s!"unexpected trap: {code}"
     if code != expected then throw s!"trap mismatch: IR {code}, source {expected}"
+    if test.expectedCode != some expected then throw s!"wrong independently expected trap code: {expected}"
+  | .annotationFailure kind _,.failed (.trap expected) =>
+    let code := match kind with | .invariant => "E_INVARIANT_FAILED" | _ => "E_DECREASES_FAILED"
+    if !test.trap || test.expectedCode != some expected then
+      throw s!"annotation trap mismatch: IR {code}, source {expected}"
+    if test.annotationExpressionTrap then
+      if kind != .invariant || expected != "E_OVERFLOW" then throw "wrong annotation expression trap"
+    else if code != expected then throw s!"annotation code mismatch: IR {code}, source {expected}"
   | ir,source => throw s!"outcome mismatch: IR {reprStr ir}, source control tag {match source with
       | .failed e => reprStr e | .flow f => reprStr f | _ => "unfinished"}"
   compareInouts fn m.context {actual.config with frame := ir.frame}
@@ -156,21 +169,36 @@ def cases : List Case :=
    textCase "number_overflows" "1e-309",textCase "number_overflows" "0e99999",
    textCase "number_overflows" "9e99999",textCase "number_overflows" "1.2e+3",
    textCase "number_overflows" "1e6553500000000000",textCase "number_overflows" "000.000e99",
-   {textCase "number_overflows" "1e/" with trap := true},
+   {textCase "number_overflows" "1e/" with trap := true,expectedCode := some "E_OVERFLOW"},
+   textCase "scan_line" "-webkit-color = 1",textCase "scan_line" "-apple-color=2",
+   textCase "scan_line" "-exact-x = 3",textCase "scan_line" "-webkit-color==1",
+   textCase "scan_line" "-webkit-1=1",textCase "scan_line" "-unknown-x=1",
+   {textCase "scan_line" "a" with
+     name := "scan_line invariant before false condition",trap := true,
+     expectedCode := some "E_INVARIANT_FAILED",extra := [("end",Val.nat .size 66),("start",Val.nat .size 66)]},
+   {textCase "scan_line" "a" with
+     name := "scan_line end beyond source length",trap := true,
+     expectedCode := some "E_INVARIANT_FAILED",extra := [("end",Val.nat .size 66)]},
+   {textCase "template_end" "`x`" with
+     name := "template invariant checked addition overflow",trap := true,
+     expectedCode := some "E_OVERFLOW",annotationExpressionTrap := true,extra := [("limit",Val.nat .size 9007199254740991)]},
+   {textCase "ident_end" "abc" with
+     name := "identifier invariant at loop entry",trap := true,
+     expectedCode := some "E_INVARIANT_FAILED",extra := [("limit",Val.nat .size 68)]},
    textCase "scan_line" "font X",textCase "scan_line" "a=1.2e3 // comment",
    textCase "scan_line" "1e999",textCase "scan_line" "\"a\\n\" + #abc",
    textCase "scan_line" "`unclosed",textCase "scan_line" "`a ${\"b\"} c`",textCase "scan_line" "\"bad\\q\"",
    textCase "scan_line" "\"unclosed",textCase "scan_line" "#ab",
    {textCase "scan_line" "a" with
-     name := "scan_line subtraction trap",trap := true,
+     name := "scan_line subtraction trap",trap := true,expectedCode := some "E_OVERFLOW",
      extra := [("s",.record [("ntok",Val.nat .size 0),("nref",Val.nat .size 0),
        ("depth",Val.nat .size 0),("line",Val.nat .u32 1),("base",Val.nat .size 1),
        ("seen",Val.nat .size 0),("first",Val.nat .u32 0),("second",Val.nat .u32 0)])]},
    {textCase "scan_line" "a" with
-     name := "scan_line nested emit bounds trap",trap := true,
+     name := "scan_line nested emit bounds trap",trap := true,expectedCode := some "E_INDEX_OUT_OF_RANGE",
      buffers := some ((context (bytes "a") []).buffers.map (fun b => if b.name == "toks" then {b with length := 0} else b))},
    {textCase "emit" "a" with
-     name := "emit shift trap retains three stores",trap := true,
+     name := "emit shift trap retains three stores",trap := true,expectedCode := some "E_OVERFLOW",
      extra := [("col",Val.nat .size 16777216)]},
    textCase "lex_spans" "",textCase "lex_spans" "font X\n  a=1\n  b=2\nx=3\n",
    textCase "lex_spans" "font X\n  a=1\n",textCase "lex_spans" "a=(\nfont X\n",
@@ -179,7 +207,7 @@ def cases : List Case :=
    textCase "lex_spans" "font X\n\ta=1\nb=2\n",
    textCase "lex_spans" (String.join (List.replicate 22 "?@\n")),
    {textCase "lex_spans" "a" with
-     name := "lex_spans assertion trap",trap := true,
+     name := "lex_spans assertion trap",trap := true,expectedCode := some "E_ASSERT_FAILED",
      extra := [("tok_cap",Val.nat .size 0)]}]
 
 #eval do

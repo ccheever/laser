@@ -1,4 +1,6 @@
 import S6.SurfaceProgram
+import S6.SurfaceTyping
+import S6.SurfaceObservation
 import S6.SurfaceConstructTests
 import S6.SurfaceEvidence
 import S6.IdentRefinement
@@ -89,3 +91,34 @@ import S6.TemplateRefinement
 #print axioms S6.Surface.boolean_not
 #print axioms S6.Surface.cast_checked
 #print axioms S6.Surface.checked_int_range
+
+-- Review round 1: exact machine relation, permissions, annotation replay and literal inference.
+#print axioms S6.Surface.execute_complete
+#print axioms S6.Surface.execute_deterministic
+#print axioms S6.Surface.exec_complete
+#print axioms S6.Surface.exec_deterministic
+#print axioms S6.Surface.BodyPath.exec
+#print axioms S6.Surface.TrapPath.exec
+#print axioms S6.Surface.Typing.letter_typed
+#print axioms S6.Surface.Typing.digit_typed
+#print axioms S6.Surface.Typing.hexFn_typed
+#print axioms S6.Surface.Typing.spaceFn_typed
+#print axioms S6.Surface.Typing.word_typed
+#print axioms S6.Surface.Typing.atFn_typed
+#print axioms S6.Surface.Typing.identEnd_typed
+#print axioms S6.Surface.Typing.frame_typed
+#print axioms S6.Surface.Typing.templateEnd_typed
+#print axioms S6.Surface.Typing.declaration_typed
+#print axioms S6.Surface.Typing.vendorEnd_typed
+#print axioms S6.Surface.Typing.trimmedEnd_typed
+#print axioms S6.Surface.Typing.punct_typed
+#print axioms S6.Surface.Typing.emit_typed
+#print axioms S6.Surface.Typing.scanLine_typed
+#print axioms S6.Surface.Typing.lexSpans_typed
+#print axioms S6.Surface.Typing.thresholdDigit_typed
+#print axioms S6.Surface.Typing.numberOverflows_typed
+#print axioms S6.Surface.Typing.tokenDecl_typed
+#print axioms S6.Surface.Typing.stateDecl_typed
+#print axioms S6.Surface.Typing.refusalDecl_typed
+#print axioms S6.Surface.Typing.levelDecl_typed
+#print axioms S6.Surface.Typing.lexOutDecl_typed

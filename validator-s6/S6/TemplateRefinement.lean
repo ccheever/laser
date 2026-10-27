@@ -21,9 +21,10 @@ theorem template_end_refines_surface (a : EntryInput) (c : Config)
     (prefixTokens : TokenPrefix a c committed) (inputs : Inputs c (templateParamEnv start limit scratch))
     (callers : c.callers = []) (values : List Value)
     (normal : (run lexerS3 fuel {c with todo := .stmt LaserFragment.fn_947.body :: c.todo}).outcome = .returned values) :
-    ∃ result final,
-      Exec layouts templateProgram templateEnd.body (templateEntry a c.state start limit scratch)
-        (.returned (.optionSize result)) final ∧ values = optionSizeValues result ∧
+    ∃ result final afterReadonly,
+      BodyPath layouts templateProgram templateEnd.body
+        ⟨templateEntry a c.state start limit scratch,[],["b","start","limit","scratch"]⟩
+        (.returned (.optionSize result)) ⟨final,[],afterReadonly⟩ ∧ values = optionSizeValues result ∧
       (run lexerS3 fuel {c with todo := .stmt LaserFragment.fn_947.body :: c.todo}).config.state.mem = final.heap.mem ∧
       (run lexerS3 fuel {c with todo := .stmt LaserFragment.fn_947.body :: c.todo}).config.state.initialized = final.heap.initialized := by
   obtain ⟨result,last,final,checked,sourceRun,⟨model,rel⟩,mem,initialized⟩ := template_full_ir_source_joint a c start limit committed scratch slots
@@ -33,7 +34,8 @@ theorem template_end_refines_surface (a : EntryInput) (c : Config)
     (by rw [rel.1.1,ready.2.1]; cases result <;> exact ⟨rfl,rfl⟩)
   have actual := (completed_unique lexerS3 {c with todo := .stmt LaserFragment.fn_947.body :: c.todo}
     fuel madeFuel (by rw [normal]; intro bad; cases bad) (by rw [madeRun]; intro bad; cases bad)).trans madeRun
-  refine ⟨result,final,sourceRun,?_,?_,?_⟩
+  obtain ⟨afterReadonly,_,sourcePath⟩ := sourceRun ["b","start","limit","scratch"] (by simp [TemplateWritable])
+  refine ⟨result,final,afterReadonly,sourcePath,?_,?_,?_⟩
   · rw [actual] at normal
     exact (Outcome.returned.inj normal).symm
   · rw [actual]

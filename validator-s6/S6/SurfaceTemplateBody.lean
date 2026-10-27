@@ -27,39 +27,34 @@ theorem template_body_enter (source : Source a ir) (tokens : Tokens a ir)
     (known : model (frames-1) = some (BitVec.ofNat 32 depth)) (depthSmall : depth < 2^32)
     (positive : 1 ≤ frames) (small : frames ≤ slots) (more : cursor < limit) (hl : limit ≤ a.n)
     (escape : byteAt a snapshot cursor ≠ 92)
-    (rest : Exec layouts templateProgram
+    (rest : TemplateReplay layouts templateProgram
       ((if depth == 0 then templateZero else templateNonzero) ++ [.addAssign (.local "i") (.num .size 1)])
       (templateBranchContext ctx (byteAt a snapshot cursor) depth) flow final) :
-    Exec layouts templateProgram templateBody ctx flow final := by
+    TemplateReplay layouts templateProgram templateBody ctx flow final := by
   have hn : a.n ≤ 16777214 := source.1.1.1
   have byteSmall : byteAt a snapshot cursor < 256 := (snapshot _).isLt
   let cctx := ctx.set "c" (Val.nat .u8 (byteAt a snapshot cursor))
   have cbindings := (TemplateBindings.of_header h).set_aux "c" (Val.nat .u8 (byteAt a snapshot cursor)) (by decide)
   have ch : TemplateSourceHeader a ir cctx start limit scratch frames cursor := cbindings.header h.memory h.initialized
-  have byte := template_byte_snapshot (p := templateProgram) (fuel := 0) source h same (show cursor < a.n+64 by omega)
-  change Exec layouts templateProgram (.binding false "c" none (.index "b" (.var "i")) :: _) _ _ _
-  apply Exec.binding byte
-  apply Exec.branch (fuel := 2) (b := false)
-    (by
-      change Surface.eval layouts templateProgram 2 (ctx.set "c" (Val.nat .u8 (byteAt a snapshot cursor)))
-        (.binary .eq (.var "c") (.num .u8 92)) = .ok (.bool false)
-      exact (eval_local_eq (ls := layouts) (p := templateProgram) (fuel := 0)
-        (read_set_scalar ctx "c" .u8 _) byteSmall (by decide : 92 < 256) (by decide)).trans
-        (by rw [show (byteAt a snapshot cursor == 92) = false from beq_eq_false_iff_ne.mpr escape]))
-  apply Exec.binding (show Surface.eval layouts templateProgram 4 cctx (.element "toks" templateTop "start") = .ok (Val.nat .u32 depth) from
-    template_depth_eval ch tokens tail full known positive small)
-  apply Exec.branch (fuel := 2) (b := depth == 0)
-    (eval_local_eq (ls := layouts) (p := templateProgram) (fuel := 0) (read_set_scalar cctx "depth" .u32 _) depthSmall (by decide) (by decide))
+  have byte := pure_template_byte_snapshot (p := templateProgram) source h same (show cursor < a.n+64 by omega)
+  change TemplateReplay layouts templateProgram (.binding false "c" none (.index "b" (.var "i")) :: _) _ _ _
+  apply TemplateReplay.binding byte
+  apply TemplateReplay.branch (b := false)
+    (pure_local_eq_false (read_set_scalar ctx "c" .u8 _) byteSmall (by decide : 92 < 256) (by decide) escape)
+  apply TemplateReplay.binding (show PureValue layouts templateProgram cctx (.element "toks" templateTop "start") (Val.nat .u32 depth) from
+    pure_template_depth ch tokens tail full known positive small)
+  apply TemplateReplay.branch (b := depth == 0)
+    (pure_local_eq (ls := layouts) (p := templateProgram) (read_set_scalar cctx "depth" .u32 _) depthSmall (by decide) (by decide))
   exact rest
 
 def SourceNext (a : EntryInput) (initial : State) (start limit scratch slots frames cursor : Nat)
     (model : Depths) (body : List Surface.Stmt) (ctx : Surface.Context) (flow : Surface.Flow) : Prop :=
-  ∃ final, Exec layouts templateProgram body ctx flow final ∧
+  ∃ final, TemplateReplay layouts templateProgram body ctx flow final ∧
     TemplateBindings a final start limit scratch frames cursor ∧ FullFrames a initial scratch slots final.heap model
 
 def SourceReturn (a : EntryInput) (initial : State) (scratch slots : Nat) (model : Depths)
     (body : List Surface.Stmt) (ctx : Surface.Context) (result : Option (BitVec 64)) : Prop :=
-  ∃ final, Exec layouts templateProgram body ctx (.returned (.optionSize result)) final ∧
+  ∃ final, TemplateReplay layouts templateProgram body ctx (.returned (.optionSize result)) final ∧
     FullFrames a initial scratch slots final.heap model
 
 theorem source_frame_full (full : FullFrames a initial scratch slots ctx.heap model)

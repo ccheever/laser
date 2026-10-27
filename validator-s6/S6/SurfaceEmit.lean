@@ -65,6 +65,8 @@ theorem token_address_surface (a : EntryInput) (ctx : Surface.Context) (i : Nat)
     show tokenLayout.stride = 16 from rfl,show tokenLayout.alignment = 4 from rfl,Frame.buffer,tokenBuffer,Option.toExcept,List.find?,lookup,
     Validator.Showcase.FragmentV1.eval,Value.asNat,Width.bits,Nat.mod_eq_of_lt ix,
     Bind.bind,Except.bind,Pure.pure,Except.pure,hi,nowrap,align,bound,tokenAddress,
+    show (BufferRole.tokens == .source) = false from rfl,
+    show (BufferRole.tokens == .constant) = false from rfl,
     show (BufferRole.tokens != .source) = true from rfl,
     show (BufferRole.tokens != .constant) = true from rfl]
 
@@ -76,10 +78,10 @@ theorem record_store_scalarization (ctx : Surface.Context) (idx rhs : Surface.Ex
     (target : address layouts ctx buffer i field true = .ok (b,fld,addr))
     (rhsEval : Surface.eval layouts p fuel ctx rhs = .ok (.scalar .u32 value))
     (typed : fld.ty.accepts value = true)
-    (rest : Exec layouts p ss
+    (rest : ErasedExec layouts p ss
       {ctx with heap := ({ctx.heap with mem := value.write ctx.heap.mem addr}).markInitialized addr fld.ty.bytes} flow final) :
-    Exec layouts p (.set (.element buffer idx field) rhs :: ss) ctx flow final := by
-  apply Exec.set (fuel := fuel) (dst := .memory b fld addr) (v := .scalar .u32 value)
+    ErasedExec layouts p (.set (.element buffer idx field) rhs :: ss) ctx flow final := by
+  apply ErasedExec.set (fuel := fuel) (dst := .memory b fld addr) (v := .scalar .u32 value)
     (middle := {ctx with heap := ({ctx.heap with mem := value.write ctx.heap.mem addr}).markInitialized addr fld.ty.bytes})
   · simp [place,integer,Val.nat,Val.asNat,Value.asNat,IntTy.width,Width.bits,
       Nat.mod_eq_of_lt hi,Surface.lift,Except.mapError,Bind.bind,Except.bind,Pure.pure,Except.pure,target]

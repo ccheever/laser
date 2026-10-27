@@ -1,6 +1,6 @@
 import S6.Completion
 import S6.IdentIR
-import S6.SurfaceIdentRun
+import S6.SurfaceIdentExact
 
 -- @ref LLP 0002.003#4-sequence-gates-and-cost — S6 identifier completion and common heap refinement.
 namespace S6.Pilot
@@ -69,8 +69,8 @@ theorem ident_end_refines_surface (a : EntryInput) (c : Config) (start limit fue
     (callers : c.callers = []) (values : List Value)
     (normal : (run lexerS3 fuel {c with todo := .stmt LaserFragment.fn_945.body :: c.todo}).outcome = .returned values) :
     ∃ result final,
-      Surface.Exec layouts predicates identEnd.body (identEntry a c.state start limit)
-        (.returned (Surface.Val.nat .size result)) final ∧ values = [u64 result] ∧
+      Surface.BodyPath layouts predicates identEnd.body (identMachineEntry a c.state start limit)
+        (.returned (Surface.Val.nat .size result)) ⟨final,[],["b","start","limit"]⟩ ∧ values = [u64 result] ∧
       (run lexerS3 fuel {c with todo := .stmt LaserFragment.fn_945.body :: c.todo}).config.state.mem = final.heap.mem ∧
       (run lexerS3 fuel {c with todo := .stmt LaserFragment.fn_945.body :: c.todo}).config.state.initialized = final.heap.initialized := by
   obtain ⟨result,t,checked,frame,effect,hlo,hhi,stop,history⟩ :=
@@ -82,8 +82,8 @@ theorem ident_end_refines_surface (a : EntryInput) (c : Config) (start limit fue
     fuel madeFuel (by rw [normal]; intro bad; cases bad) (by rw [madeRun]; intro bad; cases bad)
   have actual : run lexerS3 fuel {c with todo := .stmt LaserFragment.fn_945.body :: c.todo} =
       ⟨.returned [u64 result],madeFinal⟩ := equal.trans madeRun
-  refine ⟨result,identContext a c.state start limit result,
-    ident_source_completion source hlimit hhi history stop,?_,?_,?_⟩
+  refine ⟨result,(identMachineScope a c.state start limit result).context,
+    ident_source_path source hlimit hhi history stop,?_,?_,?_⟩
   · rw [actual] at normal
     exact (Outcome.returned.inj normal).symm
   · rw [actual]

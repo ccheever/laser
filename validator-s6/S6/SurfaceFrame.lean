@@ -22,10 +22,10 @@ theorem frame_store_step (a : EntryInput) (heap : State) (index : Nat) (depth : 
     (lookup : tokenLayout.fields.find? (·.name == field) = some (tokenField field off))
     (rhsEval : Surface.eval layouts p 2 (frameContext a heap index depth) rhs =
       .ok (.scalar .u32 (.bits .w32 value)))
-    (rest : Exec layouts p ss
+    (rest : ErasedExec layouts p ss
       (frameContext a (storedState heap (tokenBuffer a) (tokenField field off)
         (tokenAddress a index off) (.bits .w32 value) default) index depth) flow final) :
-    Exec layouts p (.set (.element "toks" (.var "at") field) rhs :: ss)
+    ErasedExec layouts p (.set (.element "toks" (.var "at") field) rhs :: ss)
       (frameContext a heap index depth) flow final := by
   apply record_store_scalarization (fuel := 2) (i := index) (value := .bits .w32 value)
   · rfl
@@ -39,10 +39,10 @@ theorem frame_store_step (a : EntryInput) (heap : State) (index : Nat) (depth : 
 theorem frame_source_completion (a : EntryInput) (heap : State) (index : Nat) (depth : BitVec 32)
     (hi : index < a.tokenCapacity) (nowrap : a.tokens.toNat+a.tokenCapacity*16 ≤ 2^64)
     (align : a.tokens.toNat % 4 = 0) :
-    Exec layouts p frame.body (frameContext a heap index depth) .normal
+    ErasedExec layouts p frame.body (frameContext a heap index depth) .normal
       (frameContext a (frameModel a heap index depth) index depth) := by
   have ix : index < 2^64 := by omega
-  change Exec layouts p [_ ,_ ,_ ,_] _ _ _
+  change ErasedExec layouts p [_ ,_ ,_ ,_] _ _ _
   apply frame_store_step (field := "start") (off := 0) (value := depth) (a := a) (hi := hi) (nowrap := nowrap) (align := align)
     (ix := ix) (lookup := by rfl) (rhsEval := by rfl)
   apply frame_store_step (field := "end") (off := 4) (value := 0) (a := a) (hi := hi) (nowrap := nowrap) (align := align)
@@ -51,7 +51,7 @@ theorem frame_source_completion (a : EntryInput) (heap : State) (index : Nat) (d
     (ix := ix) (lookup := by rfl) (rhsEval := by rfl)
   apply frame_store_step (field := "col_kind") (off := 12) (value := 0) (a := a) (hi := hi) (nowrap := nowrap) (align := align)
     (ix := ix) (lookup := by rfl) (rhsEval := by rfl)
-  exact Exec.nil
+  exact ErasedExec.nil
 
 #print axioms frame_source_completion
 end S6.Pilot

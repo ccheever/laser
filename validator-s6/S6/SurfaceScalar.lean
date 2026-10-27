@@ -80,18 +80,18 @@ theorem buffer_read {c : Context} (buf : c.buffer name = .ok b) : c.read name = 
 
 theorem exec_add_local [Unsigned k] (read : c.read name = .ok (Val.nat k x))
     (hx : x < 2^k.width.bits) (hy : y < 2^k.width.bits) (literal : y ≤ k.max) (bound : x+y ≤ k.max)
-    (rest : Exec ls p ss (c.set name (Val.nat k (x+y))) flow final) :
-    Exec ls p (.addAssign (.local name) (.num k y) :: ss) c flow final := by
-  apply Exec.addAssign (fuel := 1) (dst := .local name) (x := Val.nat k x) (y := Val.nat k y) (v := Val.nat k (x+y))
+    (rest : ErasedExec ls p ss (c.set name (Val.nat k (x+y))) flow final) :
+    ErasedExec ls p (.addAssign (.local name) (.num k y) :: ss) c flow final := by
+  apply ErasedExec.addAssign (fuel := 1) (dst := .local name) (x := Val.nat k x) (y := Val.nat k y) (v := Val.nat k (x+y))
     rfl read (eval_num literal) _ rfl rest
   rw [checked_nat k x y hx hy]
   simp only [bound,↓reduceIte]
 
 theorem exec_sub_local [Unsigned k] (read : c.read name = .ok (Val.nat k x))
     (hx : x < 2^k.width.bits) (hy : y < 2^k.width.bits) (literal : y ≤ k.max) (bound : y ≤ x)
-    (rest : Exec ls p ss (c.set name (Val.nat k (x-y))) flow final) :
-    Exec ls p (.subAssign (.local name) (.num k y) :: ss) c flow final := by
-  apply Exec.subAssign (fuel := 1) (dst := .local name) (x := Val.nat k x) (y := Val.nat k y) (v := Val.nat k (x-y))
+    (rest : ErasedExec ls p ss (c.set name (Val.nat k (x-y))) flow final) :
+    ErasedExec ls p (.subAssign (.local name) (.num k y) :: ss) c flow final := by
+  apply ErasedExec.subAssign (fuel := 1) (dst := .local name) (x := Val.nat k x) (y := Val.nat k y) (v := Val.nat k (x-y))
     rfl read (eval_num literal) _ rfl rest
   rw [checked_nat k x y hx hy]
   simp only [bound,↓reduceIte]

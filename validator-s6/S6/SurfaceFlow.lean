@@ -11,9 +11,9 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 1000000
 
 /-- Executing a normal pre carries its entire final context into the suffix. -/
-theorem exec_append (first : Exec layouts p pre c .normal middle)
-    (last : Exec layouts p suffix middle flow final) :
-    Exec layouts p (pre ++ suffix) c flow final := by
+theorem exec_append (first : ErasedExec layouts p pre c .normal middle)
+    (last : ErasedExec layouts p suffix middle flow final) :
+    ErasedExec layouts p (pre ++ suffix) c flow final := by
   generalize hf : Flow.normal = f at first
   induction first generalizing suffix flow final with
   | nil => exact last
@@ -23,13 +23,13 @@ theorem exec_append (first : Exec layouts p pre c .normal middle)
   | letMutCall args body copy _ _ ih => exact .letMutCall args body copy (ih last hf)
   | setLocalCall args body copy _ _ ih => exact .setLocalCall args body copy (ih last hf)
   | machineNormal run _ ih =>
-    simpa only [List.append_assoc] using Exec.machineNormal run (ih last hf)
+    simpa only [List.append_assoc] using ErasedExec.machineNormal run (ih last hf)
   | machineExit _ exit_ => exact False.elim (exit_ hf.symm)
   | letMut value _ ih => exact .letMut value (ih last hf)
   | set target value write _ ih => exact .set target value write (ih last hf)
   | addAssign target lhs rhs sum write _ ih => exact .addAssign target lhs rhs sum write (ih last hf)
   | branch test _ ih =>
-    apply Exec.branch test
+    apply ErasedExec.branch test
     simpa only [List.append_eq,List.append_assoc] using ih last hf
   | loopFalse test _ ih => exact .loopFalse test (ih last hf)
   | loopTrue test body _ _ ih => exact .loopTrue test body (ih last hf)
@@ -65,7 +65,7 @@ inductive LoopTrace (test : σ → Bool → Prop) (body : σ → Flow → σ →
 def Resume (layouts : List Layout) (p : Program) (rest : List Stmt)
     (flow : Flow) (middle : Context) (out : Flow) (final : Context) : Prop :=
   match flow with
-  | .normal => Exec layouts p rest middle out final
+  | .normal => ErasedExec layouts p rest middle out final
   | _ => flow = out ∧ middle = final
 
 /-- One replay proof handles normal, continue, break and return with all effects.
@@ -73,10 +73,10 @@ The body simulation can itself use this rule for a nested loop. -/
 theorem replay_loop {σ : Type} {s0 sf : σ}
     {test : σ → Bool → Prop} {body : σ → Flow → σ → Prop} (view : σ → Context)
     (tests : ∀ s b, test s b → eval layouts p fuel (view s) condition = .ok (.bool b))
-    (bodies : ∀ s f t, body s f t → Exec layouts p statements (view s) f (view t))
+    (bodies : ∀ s f t, body s f t → ErasedExec layouts p statements (view s) f (view t))
     (history : LoopTrace test body s0 flow sf)
     (tail : Resume layouts p rest flow (view sf) out final) :
-    Exec layouts p (.loop condition inv rank statements :: rest) (view s0) out final := by
+    ErasedExec layouts p (.loop condition inv rank statements :: rest) (view s0) out final := by
   induction history with
   | stop negative => exact .loopFalse (tests _ _ negative) tail
   | next positive step back _ ih =>
@@ -127,17 +127,17 @@ theorem machine_steps_trans (first : MachineSteps layouts p a b)
 /-- Already-proved helper bodies compose without running a bounded body search.
 Only the ordered argument prefix needs a preparation certificate. -/
 theorem call_statement (arguments : CallReady layouts p fn args c caller bindings copies)
-    (body : Exec layouts p fn.body (callEntry caller bindings) .normal middle)
+    (body : ErasedExec layouts p fn.body (callEntry caller bindings) .normal middle)
     (copy : copyOut caller middle copies = .ok afterCall)
-    (rest : Exec layouts p ss afterCall flow final) :
-    Exec layouts p (.invoke fn.name args :: ss) c flow final :=
+    (rest : ErasedExec layouts p ss afterCall flow final) :
+    ErasedExec layouts p (.invoke fn.name args :: ss) c flow final :=
   .invokeRoots arguments body copy rest
 
 theorem call_binding (arguments : CallReady layouts p fn args c caller bindings copies)
-    (body : Exec layouts p fn.body (callEntry caller bindings) (.returned v) middle)
+    (body : ErasedExec layouts p fn.body (callEntry caller bindings) (.returned v) middle)
     (copy : copyOut caller middle copies = .ok afterCall)
-    (rest : Exec layouts p ss (afterCall.set n v) flow final) :
-    Exec layouts p (.binding mutable_ n ty (.call fn.name args) :: ss) c flow final :=
+    (rest : ErasedExec layouts p ss (afterCall.set n v) flow final) :
+    ErasedExec layouts p (.binding mutable_ n ty (.call fn.name args) :: ss) c flow final :=
   .bindingCall arguments body copy rest
 
 private theorem copy_fold_heap (copies : List (String × String)) (caller callee final : Context)

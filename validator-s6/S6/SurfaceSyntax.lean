@@ -10,7 +10,7 @@ open Validator.Showcase.FragmentV1
 
 inductive IntTy where
   | u8 | u32 | size | i53 | i64
-  deriving Repr, BEq
+  deriving Repr, BEq, DecidableEq
 
 def IntTy.width : IntTy → Width
   | .u8 => .w8 | .u32 => .w32 | .size | .i53 | .i64 => .w64
@@ -37,7 +37,7 @@ def STy.text : STy → String
 
 inductive Op where
   | add | sub | mul | eq | ne | lt | le | gt | ge | shl | shr | bitOr | andThen | orElse
-  deriving Repr, BEq
+  deriving Repr, BEq, DecidableEq
 
 def Op.text : Op → String
   | .add => "+" | .sub => "-" | .mul => "*" | .eq => "==" | .ne => "!=" | .lt => "<"
@@ -50,7 +50,7 @@ def Op.precedence : Op → Nat
 
 inductive Unary where
   | not | neg
-  deriving Repr, BEq
+  deriving Repr, BEq, DecidableEq
 
 inductive Expr where
   | boolean (value : Bool)

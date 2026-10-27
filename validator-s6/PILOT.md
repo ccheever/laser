@@ -59,10 +59,12 @@ failures. This is a material limit when reusing the results outside that domain.
 
 [inferred] The task authorizes a bounded sibling semantics, not a general Laser
 semantics. `SurfaceSyntax` retains names, parameter modes/types, record selection,
-source operators, calls, and explicit grouping. `SurfaceEval` gives short-circuit
-expression evaluation and finite inductive statement execution. Expression fuel
-bounds nesting/call depth; it is not a loop-iteration bound. The source loop
-condition is evaluated anew before each iteration, in written order.
+source operators, calls, and explicit grouping. `SurfaceRuntime.eval` retains pure expression certificates with nesting/call-
+depth fuel. Since review fix round 1, actual source execution is the finite
+`SurfaceMachine` path in `Surface.Exec`, with complete permissions and
+annotations. Search fuel counts machine transitions and is not a premise of
+source meaning. The loop condition is evaluated anew before each iteration,
+in written order.
 
 [observed] Source scalar values carry an explicit source kind and reuse
 FragmentV1 `Value`/bit vectors. Buffers, byte memory, layouts, initialization and
@@ -72,21 +74,16 @@ memory and initialization. Source stores update those two common components.
 Neither headline promises trace equality, allocation equality, equal budgets,
 or equality of private temporaries.
 
-[observed] **Annotation behavior differs:** Pilot, the Rust interpreter, checks
-`invariant` and `decreases` at runtime and can trap with `E_INVARIANT_FAILED` or
-`E_DECREASES_FAILED` (`crates/laser-pilot/src/eval/expr.rs:422–440`,
-`eval/specification.rs:8–34`). The surface `Exec` rules retain and print these
-annotations but erase their evaluation.
-
-[inferred] This erasure is sound for the admitted normal-completion domain:
-`ident_end`'s annotations are pure, and `IdentIR.pilot_header_progress` proves
-the invariant and nonnegative, strictly decreasing rank checks along its whole
-admitted path (`ident_invariants`, `ident_rankchecks`, `ident_rank_value`).
-Erasing those successful checks changes no return or shared byte/init state.
-`emit` has no loop annotations. The headlines do not cover annotation-failing
-entries or claim equivalence to Pilot on arbitrary programs; there is no
-correspondence for IR `annotationFailure`. This bounded policy does not change
-Pilot's runtime behavior.
+[observed] **Annotation behavior (review fix round 1):** the source machine now
+checks every invariant at entry and after normal, continue, and break bodies,
+and checks the nonnegative/strictly decreasing measure after a true condition.
+A returned body skips the post-body invariant. False predicates trap with
+`E_INVARIANT_FAILED` / `E_DECREASES_FAILED`; expression failures retain their
+original code (`crates/laser-pilot/src/eval/expr.rs:422–451`,
+`eval/specification.rs:8–34`, `eval/contracts.rs:124–151`). The previous erasure
+policy is withdrawn. The original replay calculus has been explicitly renamed
+`ErasedExec` and has no claim to be source execution; exact proof migration is
+reported in the stage-1 review-fix section below.
 
 [observed] Arithmetic checks precede representation truncation. `size` addition
 uses `2^53-1`; u32 conversion uses `2^32-1`; u32 left shift checks count and the
@@ -454,10 +451,11 @@ callee locals are private and its entire heap returns to the caller. Scalar or
 record inout, labelled/value breaks, impure expression calls and Option operations
 beyond these constructors remain outside this bounded extension.
 
-[inferred] The inherited annotation-erasure policy remains: printed invariant
-and decreases clauses are not evaluated by source `Exec`. The reused IR proof
-checks its real annotations, and the joint replay follows those admitted checked
-steps. No general Pilot adequacy claim is added.
+[observed] Review fix round 1 supersedes this discriminator's annotation policy.
+The exact source machine checks the annotations, and `Surface.Exec` denotes that
+machine alone. The discriminator's earlier replay derivations are explicitly
+named `ErasedExec`; they need a checked machine bridge before reuse as a source
+refinement. See the current fix report for the migration status.
 
 ### How the headline closes
 
@@ -578,7 +576,8 @@ refinement; strengthen the effect relation to complete known/unknown scratch
 records; use folded construct equations and shared source bindings; preserve
 private source heap fields explicitly; and strengthen the existing rank replay
 with source derivations rather than replaying a bounded test executor. The
-annotation erasure and byte/token identity policy were inherited. No directional
+annotation-erasure policy was inherited at that historical handoff and is
+withdrawn by review fix round 1; byte/token identity remains in force. No directional
 language change or new process apparatus was introduced.
 
 [observed] Final verification (commands run serially for Lean, with
@@ -638,8 +637,9 @@ Grok's only finding was the stale 51/51 count above. Fable was unavailable
 [inferred] Lane `sc-s6surf` follows the orchestrator's full-S6 stage-1 brief;
 this is not a new human ratification. Scope is `validator-s6/` only. The clock
 started **2026-10-27T14:55:32Z**, with a hard deadline of **20:55:32Z**.
-No staging or commits are authorized. Existing headline statements must remain
-byte-identical. Foundation is empty; the governing in-flight design is
+No staging or commits are authorized. The original stage-1 brief required
+byte-identical headlines; the review-fix brief below permits necessary exact-
+semantics repairs. Foundation is empty; the governing in-flight design is
 LLP 0002.003 §§3.1–3.3,4 and LLP 0002.003.001 §§6,8.1.
 
 ### M1: construct and declaration inventory
@@ -687,8 +687,9 @@ of search fuel. `SurfaceRuntime.lean` retains the pure expression certificates
 used by existing proofs. `SurfaceEval.lean` imports the complete machine and
 provides both the original construct rules and generic machine/call composition
 rules. No execution rule recognizes any of the eighteen function names.
-`execute_sound` retains its original statement and now extracts finite machine
-paths. `execute_traps` preserves the actual context at failure, including earlier
+At stage 1, `execute_sound` extracted finite machine paths through the
+old replay relation. Review fix round 1 replaces its conclusion with exact
+permission-carrying `Exec` and proves the reverse direction. `execute_traps` preserves the actual context at failure, including earlier
 stores and scalar/record updates across calls.
 
 [observed] Each addition follows the implementation below. Line numbers are
@@ -739,42 +740,21 @@ by the brief:
    negation, casts and shifts never silently wrap. Shift counts follow the
    source kind. Old natural-arithmetic lemmas now explicitly require
    `Unsigned kind`; their previous unrestricted kind parameter could not be
-   retained after adding signed interpretations. All original headlines still
-   have their exact statements.
+   retained after adding signed interpretations. Review fix round 1 preserves their entry/result domains but changes their
+   source witnesses as documented below.
 5. **Treat a trap effect row as permission, not a handler.** The two public
    rows are retained, printed and bound. They neither suppress overflow or
    assertion checks nor turn a trap into a return. Public visibility is also
    retained as signature metadata in this closed package.
-6. **Preserve the inherited annotation-erasure policy.** Invariant/decreases
-   text remains printed and bound. Source `Exec` still erases its evaluation on
-   the admitted normal-completion domain; no equivalence on annotation-failing
-   entries is claimed. `Exec.eraseLoopAnnotations` makes that existing
-   conversion available without invalid inversion of the extended inductive
-   relation. The old template proof's two inversions were repaired mechanically.
-   Follow-on proofs still owe the inherited entry/progress facts; this lane
-   does not broaden the claimed domain.
-7. **Capture range endpoints once.** The cursor is private, uses mathematical
-   arithmetic and restores the previous loop binding on exit. Break/continue
-   are consumed by the nearest loop, and returns cross loops and calls with
-   their actual effects. Successful source derivations have no search bound.
-8. **Prepare targets before RHS evaluation.** A target index may itself call a
-   helper; its effects precede target checking. The old compound value and
-   prepared address are retained across the RHS. An initial fixed-depth place
-   adapter was replaced with machine continuations, so even a 1,100-group index
-   is not limited by a semantic expression-depth constant. Clarification of
-   older prose: Pilot's ordinary assignment uses `check_write` and `hold_place`,
-   not a new exclusive whole-buffer call reservation (`stmt.rs:213–262`).
-9. **Field punning reads the written field name.** The AST's printing flag does
-   not allow an erased expression to change the value: a pun reads `.var name`
-   in both evaluators. Whole-record reads copy every declared field, while
-   padding and unused slots remain in the shared memory model. Bool fields
-   write their one-byte representation and exactly their initialized bit.
-10. **Assemble printer characters before encoding the final string.** Direct
-    String concatenation made a large kernel equality approach 40 GiB. The
-    character-list printer preserves every existing literal and checks the two
-    lexer functions in about five seconds with about 1.2 GiB observed peak RSS.
-    This is local checking-cost evidence, not an official runtime benchmark.
-    Terms were split by source file even though each file is below the cap.
+6. **Check annotations at Pilot's actual timing.** Invariants are evaluated
+   before the condition at loop entry and after every normal, continue, or break
+   body; returns and traps skip the post-body checks. Decreases is evaluated only
+   after a true condition, must be nonnegative, and must be strictly below the
+   previous admitted iteration's value. A fresh nested loop starts with no
+   previous value. False clauses use `E_INVARIANT_FAILED` or
+   `E_DECREASES_FAILED`; expression failures propagate their original codes.
+   `Surface.Exec` is the exact machine relation with complete permissions.
+   Historical `ErasedExec` derivations are not source execution certificates.
 
 ### M3: terms and independent binding
 
@@ -786,7 +766,9 @@ literal equality. `SurfaceProgram.lean` assembles all **18 functions and five
 declarations**, with declaration/layout schema facts. The source terms do not
 read or decompile the frozen IR.
 
-[observed] `check_source.py` now reads every `SurfaceTerms*.lean` file. It binds
+[observed] At stage 1, `check_source.py` read the `SurfaceTerms*.lean` files.
+Review fix round 1 replaces that text extraction with evaluated, certified Lean
+constant values and adds a Lean-side kind reconstruction checker. It binds
 **23/23 declarations: 18/18 functions plus 5/5 value types**. Its selector handles
 public functions and skips the signature effect-row braces before selecting the
 body. Its lexer handles `=>`, `..`, `*` and `!`, while preserving numeric-literal
@@ -875,8 +857,9 @@ complete closure and reports its new public certificates. Mechanical proof
 repairs are in SurfaceLemmas, SurfaceIdent, SurfaceCondition, SurfaceEmitFacts,
 SurfaceEmitRun, SurfaceTemplateFacts, SurfaceTemplateQuote and TemplateLoopJoint.
 The latter two use annotation conversion instead of invalid inductive inversion.
-All four headline **files**, not just their statements, are byte-identical to
-this worktree's starting HEAD. Only `validator-s6/` changed. No file was staged,
+At the stage-1 handoff all four headline files were byte-identical to that
+worktree's starting HEAD. Review fix round 1 changes their source witnesses
+to the exact permission-aware machine, as recorded below. Only `validator-s6/` changed. No file was staged,
 committed, stashed or reset.
 
 [observed] Final verification, with Lean invocations run sequentially and
@@ -913,7 +896,7 @@ preparation/body/effect lemmas, environment-adapter obligations, and disjoint
 locations for new helper and scan-line proof files. The remaining helper,
 scan_line, lex_spans and root-composition proofs are the follow-on work, not
 unfinished stage-1 semantics. Full S6 and general Laser adequacy are not claimed.
-The inherited annotation-failure boundary above remains explicit. The repository
+Annotation failures are now explicit source traps; the review-fix section below records the repaired proof boundary. The repository
 gate only sees tracked files: the orchestrator must rerun it after adding the
 new files. No additional gate, dependency or tracker was introduced.
 
@@ -935,3 +918,219 @@ stop remains 2026-10-27T20:55:32Z. Stage 1 finished early because M5 was complet
 | M4: final 2,282 executions, full-buffer comparisons and coverage audit | 2026-10-27T16:32:10Z |
 | M5: report, interface and all required commands pass | 2026-10-27T16:36:32Z |
 | End | 2026-10-27T16:37:48Z |
+
+
+### Review fix round 1
+
+[inferred] This round follows the orchestrator's F1–F7 brief, not a new human
+ratification. Both blind reviews (`s6surf.sol.md`, `s6surf.grok.md`) were read in
+full before edits. The four-hour clock began **2026-10-27T17:10:46Z** and ends
+at **2026-10-27T21:10:46Z**. All edits remain within `validator-s6/`; no staging
+or commit is performed. Earlier stage-1 counts above are historical.
+
+[observed] F1: `SourceValues.lean` evaluates each fully qualified actual String
+constant with its AST, kernel printer equality and kind certificate supplied
+to `boundFunction`/`boundDeclaration`. The
+checker rebuilds the imports and consumes fresh JSON, rejecting missing, extra,
+duplicate constants and duplicate object fields. It never selects Lean text by
+regex. The self-test reproduces Sol's live-definition reformat plus commented
+replacement literal and changed Laser body. It rebuilds a source-only temporary
+Lean package, verifies that the actual exported values are unchanged, and rejects
+the source mismatch. The generated fixture lives in a temporary `raw/` directory outside the
+repository and retains its Lean caches; the test does not delete a `.lake` directory.
+
+[observed] F2: every package `.lsr` is scanned recursively. The exact import
+allowlist is **empty** (there are no current imports). Import/alias/extension and
+other namespace forms are rejected; every scanned declaration is fenced against
+the source terms' free names and the exact current declaration set. Four
+existing driver/test auxiliaries are explicitly allowed: main/main.lsr,
+sample/tests.lsr, and short_circuit_reads plus directed_scalars/directed.lsr.
+They are not in any bound term's free names; the free-name fence still applies
+to them. Nested or unrelated new declarations are rejected conservatively. Relative paths prevent a nested basename from
+impersonating an allowed definition. Regressions reject `import shadow.{Some}`,
+a nested `Some` override, nested imports/types/impls and package symlinks.
+
+[observed] F3: `Surface.Exec` is now a finite path of the actual `machineStep`
+with a terminal endpoint and complete Scope/Machine permission state. Kernel
+proofs establish soundness, completeness (existence of sufficient search fuel)
+and deterministic results. `BodyPath`, `ExprPath`, `ArgumentsPath` and the loop
+path rules derive transitions of that same machine and quantify over arbitrary
+caller continuations. `callEntry` preserves outstanding reservations; calls
+install actual read-only parameter names and restore the caller's metadata.
+The historical weaker calculus and trap rules are explicitly `ErasedExec` and
+`ErasedTraps`, with no bridge claiming they imply source execution. A kernel
+regression proves that every exact execution of Sol's read-only-call attack has
+`E_ACCESS_CONFLICT`; a separate call-composition proof includes actual callee
+permissions, argument loans, copy-out and immutable caller result binding.
+Effectful calls and `for` use the actual machine path, as INTERFACE.md requires.
+
+[observed] F4: choice 6 and the previous annotation-erasure policy are withdrawn.
+The machine checks each invariant before the first condition and after normal,
+continue or break bodies; it checks nonnegative/strictly decreasing measures
+only on true conditions. Nested loops reset previous measures; returns skip
+post-body checks. False checks use Pilot's invariant/decreases codes; expression
+traps propagate unchanged. All four headline source proofs now derive exact
+body paths. The ident/template proofs establish each invariant and previous
+rank rather than erasing them. Tests cover failed entry/post-body invariants,
+normal/continue/break/return timing, false conditions, measure failures and
+annotation-expression overflow. Differential cases include two scan_line
+invariant failures and an ident_end invariant failure.
+
+[observed] The forbidden-to-edit frozen IR loses expression diagnostic detail
+inside annotation safety clauses: template_end's `limit+1` overflow at
+`2^53-1` is IR `annotationFailure invariant`, whereas Pilot and the surface
+report `E_OVERFLOW`. The differential case records and checks that distinction
+explicitly; it is not counted as equal-code correspondence. It lies outside
+the existing bounded headline entry contracts. No frozen IR was changed.
+
+[observed] F5: INTERFACE.md prescribes arbitrary-caller IR/source joints,
+complete return values and `SharedStateAgree` (entire heap/init functions and
+every scalarized inout read through the captured entry frame), plus same-code
+trap joints retaining partial effects. It names all eight State fields and
+bad_col, gives no angle-bracket conjunct placeholders, and states the call-tree
+composition argument. `SurfaceObservation.lean` defines these observations and
+an exact `TrapPath`. The interface lists what each later lane must add to the
+four existing root wrappers: full-program/environment adapters, joint packaging,
+and admitted trap paths. This fix does not claim those remaining S6 refinements.
+
+[observed] Necessary headline statement repairs: each old Context-only source
+execution conjunct becomes `BodyPath` with actual read-only parameter names.
+ident_end uses its actual parameter binding order; template_end additionally
+existentially names final read-only locals. All original entry hypotheses, IR
+run observations, return-value equalities, State-field equalities and full
+heap/init equalities are retained. Source completion remains a conclusion.
+The old source conjunct could not be retained as the trusted meaning after
+permissions and loop annotations were made binding.
+
+[observed] F6: `SurfaceTyping.lean` independently reconstructs literal/operand
+kinds using Laser's expected-type inference (`check/expr.rs:207–322,724–751`),
+including i53 defaults, sized opposite operands, typed lets, parameters, fields,
+returns, casts and shifts. The kernel checks all eighteen function and five
+declaration certificates. A one-literal u8→i64 mutation prints identically but
+fails with `literal kind: carried i64, inferred u8`; the self-test also asks Lean
+to certify that mutation and requires rejection. Printed syntax plus the
+reconstructed kinds identifies the term; the external filesystem comparison
+remains explicit evidence, not a theorem about Python.
+
+[observed] F7: six scan_line cases start with `-` and reach vendor detection;
+new invariant/overflow cases exercise F4. Read-only/source/constant descriptor
+writes report `E_ACCESS_CONFLICT`, separately from index failures. Independent, kernel-checked
+expected codes cover all eight trap codes and each trap-producing operation
+family, including the pure evaluator's separate literal/match sites, so agreement between
+two interpreters cannot hide a shared code typo. Complete buffer/init/inout and
+partial-effect comparisons remain enabled.
+
+[observed] Final verification and UTC timestamps follow the manifest below.
+
+[observed] File manifest for this round (19 new, 35 changed):
+
+| Created | Changed |
+|---|---|
+| `S6/SurfaceBytePaths.lean` | `INTERFACE.md` |
+| `S6/SurfaceCallPaths.lean` | `PILOT.md` |
+| `S6/SurfaceEmitExact.lean` | `S6/Axioms.lean` |
+| `S6/SurfaceExact.lean` | `S6/EmitRefinement.lean` |
+| `S6/SurfaceFrameExact.lean` | `S6/FrameRefinement.lean` |
+| `S6/SurfaceFrameRawExact.lean` | `S6/IdentRefinement.lean` |
+| `S6/SurfaceIdentExact.lean` | `S6/SurfaceConstructTests.lean` |
+| `S6/SurfaceLoopPaths.lean` | `S6/SurfaceControl.lean` |
+| `S6/SurfaceObservation.lean` | `S6/SurfaceEmit.lean` |
+| `S6/SurfacePaths.lean` | `S6/SurfaceEmitRun.lean` |
+| `S6/SurfacePredicatePaths.lean` | `S6/SurfaceEval.lean` |
+| `S6/SurfaceReplay.lean` | `S6/SurfaceEvidence.lean` |
+| `S6/SurfaceReplayLoops.lean` | `S6/SurfaceExecute.lean` |
+| `S6/SurfaceReplayValues.lean` | `S6/SurfaceFlow.lean` |
+| `S6/SurfaceScalarPaths.lean` | `S6/SurfaceFrame.lean` |
+| `S6/SurfaceTemplateValues.lean` | `S6/SurfaceIdentRun.lean` |
+| `S6/SurfaceTyping.lean` | `S6/SurfaceMachine.lean` |
+| `SourceValues.lean` | `S6/SurfaceRuntime.lean` |
+| `build_serial.py` | `S6/SurfaceScalar.lean` |
+|  | `S6/SurfaceSyntax.lean` |
+|  | `S6/SurfaceTemplateBody.lean` |
+|  | `S6/SurfaceTemplateBranches.lean` |
+|  | `S6/SurfaceTemplateDepth.lean` |
+|  | `S6/SurfaceTemplateEffects.lean` |
+|  | `S6/SurfaceTemplateEscape.lean` |
+|  | `S6/SurfaceTemplateQuote.lean` |
+|  | `S6/SurfaceTemplateQuotedBranch.lean` |
+|  | `S6/SurfaceTests.lean` |
+|  | `S6/SurfaceTraps.lean` |
+|  | `S6/TemplateBodyJoint.lean` |
+|  | `S6/TemplateEntryJoint.lean` |
+|  | `S6/TemplateLoopJoint.lean` |
+|  | `S6/TemplateRefinement.lean` |
+|  | `S6/TemplateTests.lean` |
+|  | `check_source.py` |
+
+[inferred] Implementation decisions not dictated by the brief: define the trusted
+relation directly over finite machine paths, keep the weaker historic auxiliaries
+under explicit Erased names, and derive compositional path/CPS replay lemmas from
+that machine. This permits kernel reuse of the existing finite IR histories
+without an extra source-completion premise. Export printer and typing certificates
+as required arguments of the same fully qualified term. Reject all non-bound
+package declarations (apart from four explicitly listed existing auxiliaries)
+and all symlinks conservatively. Raise only the template
+evidence search budget to 4,000 after annotation steps exceeded its old 500-step
+budget. Add a package-local serial build/RSS monitor; it never cleans caches.
+
+[observed] Early diagnostics included one brief accidental overlapping build
+while the evidence compiler was still active. I corrected the scheduling;
+subsequent builds and final verification ran sequentially. No observed process
+approached 40 GiB. Initial proof/elaboration failures, including two expensive
+reflexivity attempts in the template examples, were repaired using kernel `cbv`.
+No `sorry`, new axiom or `native_decide` remains. No cache was deleted.
+
+
+[observed] Final verification (Lean commands serialized with
+`LEAN_NUM_THREADS=1`; logs under `/tmp/s6-review-verification/`):
+
+| Command | Result | Completed UTC |
+|---|---|---|
+| `python3 validator-s6/build_serial.py S6` | Pass; all S6 imports, including the four exact headlines and tests; the exporter is checked separately by the source command below | 2026-10-27T18:53:35Z |
+| `cd validator-s6 && lake build` | Pass, **852 jobs**, including **70/70** construct and **14/14** template regressions | 2026-10-27T19:04:10Z |
+| `cd validator-s6 && lake env lean S6/Axioms.lean` plus set audit | Pass, **101/101** reports use permitted axioms; all four headlines have exactly `propext`, `Classical.choice`, `Quot.sound` | 2026-10-27T19:04:11Z |
+| `cd validator-s6 && lake env lean S6/SurfaceEvidence.lean` | Pass, **2,292/2,292** cases and **2,490,988** byte/init pairs | 2026-10-27T19:11:55Z |
+| `cd validator-s6 && lake env lean S6/SurfaceConstructTests.lean` | Pass, **70/70**, the kernel-evaluated code oracles and exact call/determinism examples | 2026-10-27T19:11:57Z |
+| `cd validator-s6 && lake env lean S6/TemplateTests.lean` | Pass, **14/14** and all eight kernel examples; loop-control examples now conclude exact Exec | 2026-10-27T19:11:59Z |
+| `python3 validator-s6/check_source.py --self-test` | Pass, **23/23** bindings and **104/104** regressions, including the freshly rebuilt Lean comment attack and rejected wrong-kind certificate | 2026-10-27T19:14:09Z |
+| `npm run check` | Pass, **22/22** caps regressions; issue format; **129 LLP docs / 4,736 refs / 7,446 files**, zero errors/unchecked | 2026-10-27T19:14:15Z |
+| `git diff --check` | Pass | 2026-10-27T19:14:16Z |
+| Scope/staging/source guards | Pass, **54 files** (19 created, 35 changed), all within validator-s6; no staged files; new sources below 1,500 lines; no proof escapes or source trailing whitespace | 2026-10-27T19:14:00Z |
+
+[observed] The differential total includes **2,291 matching normal/trap
+observations and one explicitly checked annotation diagnostic-loss case**.
+There are 2,283 normal entries and nine required failures; eight failures have
+matching codes/canonical annotation kinds, and the template overflow has the
+frozen IR limitation explained above. Every case compares all selected buffers,
+red zones, init bits and scalarized inouts. It is not an unrestricted equal-code
+refinement of the frozen IR outside the entry contracts.
+
+[observed] The final monitored verification peak was approximately **1.27 GiB**
+per process; the monitor stops a recorded process above 40 GiB. Final checks
+were sequential. No cache was deleted, and no file was staged or committed.
+The stricter namespace check initially exposed the four existing auxiliaries;
+its exact allowlist was corrected before the final 104/104 pass. All proof and
+checker failures encountered in this round were repaired. The orchestrator
+must re-run repository checks after adding the new files, since the caps gate
+only promises coverage of tracked files.
+
+[observed] Per-finding clock (from `date -u` and command completion records):
+
+| Milestone | UTC |
+|---|---|
+| Start | 2026-10-27T17:10:46Z |
+| F1/F2 initial exporter/import regressions, 97/97 | 2026-10-27T17:14:28Z |
+| F3 exact relation, reverse direction and all four migrated headlines built | 2026-10-27T18:53:35Z |
+| F4 annotation replay and expanded differential verification | 2026-10-27T19:11:55Z |
+| F5 complete joint/return/inout/trap interface and composition obligations recorded | 2026-10-27T19:09:36Z |
+| F7 all eight trap-code oracles, vendor and invariant cases checked | 2026-10-27T19:11:57Z |
+| F1 final rebuilt-comment attack, F2 recursive fence, F6 all 23 kind certificates and rejected mutation | 2026-10-27T19:14:09Z |
+| End | 2026-10-27T19:17:31Z |
+
+[observed] All F1–F7 repairs are closed in this tree. Remaining whole-program
+proof work is the later lanes' joint/environment/trap packaging listed in
+INTERFACE.md, not an assumed source-completion premise. The frozen annotation
+expression diagnostic loss outside the bounded contracts remains explicit.
+
+[observed] Post-report `npm run check` also passed (4.91 seconds, same counts);
+`git diff --check` passed again. Total wall clock: 2h 6m 45s, within the four-hour box.

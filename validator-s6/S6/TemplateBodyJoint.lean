@@ -72,9 +72,9 @@ theorem template_body_joint (source : Source a ir) (tokens : Tokens a ir)
   have dr : bc.read "depth" = .ok (Val.nat .u32 depth.toNat) := read_set_scalar _ _ _ _
   have byteSmall : byteAt a snapshot cursor < 256 := (snapshot _).isLt
   have enter (flow : Surface.Flow) (final : Surface.Context)
-      (run : Exec layouts templateProgram
+      (run : TemplateReplay layouts templateProgram
         ((if depth.toNat == 0 then templateZero else templateNonzero) ++ [.addAssign (.local "i") (.num .size 1)]) bc flow final) :
-      Exec layouts templateProgram templateBody ctx flow final :=
+      TemplateReplay layouts templateProgram templateBody ctx flow final :=
     template_body_enter source tokens h same tail full knownNat depth.isLt hframes small hc hl escape run
   have enterNext {count next : Nat} {newModel : Depths} {flow : Surface.Flow}
       (run : SourceNext a initial start limit scratch slots count next newModel
@@ -105,7 +105,7 @@ theorem template_body_joint (source : Source a ir) (tokens : Tokens a ir)
         apply enterReturn
         rw [one] at bb
         exact template_zero_close_source bb bf read (by omega)
-    · have dollarTest := template_dollar_test source bh same hc hl cr byteSmall
+    · have dollarTest := pure_template_dollar source bh same hc hl cr byteSmall
       by_cases dollar : byteAt a snapshot cursor = 36
       · by_cases look : byteAt a snapshot (cursor+1) = 123
         · obtain ⟨env,run,post⟩ := template_path_dollarpush a snapshot start limit scratch slots frames cursor model bounds known dollar look

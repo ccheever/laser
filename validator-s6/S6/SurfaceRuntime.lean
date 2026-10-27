@@ -190,6 +190,9 @@ def address (layouts : List Layout) (c : Context) (buf : String) (i : Nat)
   let f : Frame := ⟨"", [], [{descriptor with name := buf}], []⟩
   let (b, fld, addr, ok) ← lift (accessAddress p f c.heap buf
     (.lit (.bits .w64 (BitVec.ofNat 64 i))) field write)
+  -- Pilot heap.rs:293–297 distinguishes permission failure from bounds.
+  if write && (!descriptor.writable || descriptor.role == .source || descriptor.role == .constant) then
+    throw (.trap "E_ACCESS_CONFLICT")
   if ok then pure (b,fld,addr) else throw (.trap "E_INDEX_OUT_OF_RANGE")
 
 def readElement (layouts : List Layout) (c : Context) (b : String) (i : Nat) : EvalM Val := do
@@ -362,7 +365,7 @@ def capture (layouts : List Layout) (p : Program) (fuel : Nat) :
   | _, _, _ => throw (.invalid "call arity")
 
 def callEntry (caller : Context) (bindings : List (String × Val)) : Context :=
-  {locals := bindings, buffers := [], heap := caller.heap, reservations := []}
+  {locals := bindings, buffers := [], heap := caller.heap, reservations := caller.reservations}
 
 def callExit (caller callee : Context) : Context := {caller with heap := callee.heap}
 

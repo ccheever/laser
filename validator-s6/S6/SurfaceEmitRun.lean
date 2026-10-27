@@ -18,10 +18,10 @@ theorem emit_store_step (a : EntryInput) (heap : State) (s : LexState) (kind beg
     (lookup : tokenLayout.fields.find? (·.name == field) = some (tokenField field off))
     (rhsEval : Surface.eval layouts predicates 32 (emitContext a heap s kind begin finish col) rhs =
       .ok (.scalar .u32 (.bits .w32 value)))
-    (rest : Exec layouts predicates ss
+    (rest : ErasedExec layouts predicates ss
       (emitContext a (storedState heap (tokenBuffer a) (tokenField field off)
         (tokenAddress a s.ntok off) (.bits .w32 value) default) s kind begin finish col) flow final) :
-    Exec layouts predicates (.set (.element "toks" (.field "s" "ntok") field) rhs :: ss)
+    ErasedExec layouts predicates (.set (.element "toks" (.field "s" "ntok") field) rhs :: ss)
       (emitContext a heap s kind begin finish col) flow final := by
   apply record_store_scalarization (fuel := 32) (i := s.ntok) (b := tokenBuffer a)
     (fld := tokenField field off) (addr := tokenAddress a s.ntok off) (value := .bits .w32 value)
@@ -34,10 +34,10 @@ theorem emit_store_step (a : EntryInput) (heap : State) (s : LexState) (kind beg
 
 theorem emit_increment (a : EntryInput) (heap : State) (s : LexState) (kind begin finish col : Nat)
     (hsize : s.ntok+1 ≤ 9007199254740991) :
-    Exec layouts predicates [.addAssign (.field "s" "ntok") (.num .size 1)]
+    ErasedExec layouts predicates [.addAssign (.field "s" "ntok") (.num .size 1)]
       (emitContext a heap s kind begin finish col) .normal
       (emitContext a heap {s with ntok := s.ntok+1} kind begin finish col) := by
-  apply Exec.addAssign (fuel := 1) (dst := .field "s" "ntok")
+  apply ErasedExec.addAssign (fuel := 1) (dst := .field "s" "ntok")
     (x := Val.nat .size s.ntok) (y := Val.nat .size 1) (v := Val.nat .size (s.ntok+1))
   · rfl
   · rfl
@@ -53,7 +53,7 @@ theorem emit_source_completion (a : EntryInput) (heap : State) (s : LexState) (k
     (nowrap : a.tokens.toNat+a.tokenCapacity*16 ≤ 2^64) (align : a.tokens.toNat % 4 = 0)
     (hbegin : begin ≤ 4294967295) (hfinish : finish ≤ 4294967295)
     (hcol : col ≤ 16777215) :
-    Exec layouts predicates emit.body (emitContext a heap s kind begin finish col) .normal
+    ErasedExec layouts predicates emit.body (emitContext a heap s kind begin finish col) .normal
       (emitContext a (emitModel a heap s kind begin finish col)
         {s with ntok := s.ntok+(if s.nref = 0 then 1 else 0)} kind begin finish col) := by
   have test : Surface.eval layouts predicates 3 (emitContext a heap s kind begin finish col)
@@ -62,7 +62,7 @@ theorem emit_source_completion (a : EntryInput) (heap : State) (s : LexState) (k
       Val.nat,Value.asNat,IntTy.width,IntTy.max,Width.bits,Surface.lift,Except.mapError,
       Bind.bind,Except.bind,Pure.pure,Except.pure,Option.toExcept,List.find?,
       show (IntTy.size != .size) = false from rfl,Nat.mod_eq_of_lt hnref]
-  apply Exec.branch (fuel := 3) test
+  apply ErasedExec.branch (fuel := 3) test
   by_cases hz : s.nref = 0
   · simp only [hz,beq_self_eq_true,↓reduceIte,List.append_nil,emitBody]
     apply emit_store_step (a := a) (s := s) (kind := kind) (begin := begin) (finish := finish) (col := col) (field := "start") (off := 0) (value := BitVec.ofNat 32 begin) (hi := hindex hz) (nowrap := nowrap) (align := align) (lookup := by rfl)

@@ -46,28 +46,28 @@ private def state : LexState := ⟨0,0,0,0,0,0,0,0⟩
 
 -- The first invalid conversion traps after reserving the target, before a byte
 -- is written. This is outside the successful helper contract on purpose.
-example : Traps layouts predicates emit.body (emitContext a heap state 1 4294967296 0 1)
+example : ErasedTraps layouts predicates emit.body (emitContext a heap state 1 4294967296 0 1)
     "E_UNWRAP_NONE" (emitContext a heap state 1 4294967296 0 1) := by
-  apply Traps.branch (fuel := 3) (b := true) (by rfl)
-  apply Traps.head (fuel := 32)
-  apply StmtTrap.rhs (dst := .memory (tokenBuffer a) (tokenField "start" 0) 0)
+  apply ErasedTraps.branch (fuel := 3) (b := true) (by rfl)
+  apply ErasedTraps.head (fuel := 32)
+  apply ErasedStmtTrap.rhs (dst := .memory (tokenBuffer a) (tokenField "start" 0) 0)
   · rfl
   · rfl
 
 -- Target checks precede the invalid conversion if the list is empty.
 private def noTokens : EntryInput := {a with tokenCapacity := 0}
-example : Traps layouts predicates emit.body (emitContext noTokens heap state 1 4294967296 0 1)
+example : ErasedTraps layouts predicates emit.body (emitContext noTokens heap state 1 4294967296 0 1)
     "E_INDEX_OUT_OF_RANGE" (emitContext noTokens heap state 1 4294967296 0 1) := by
-  apply Traps.branch (fuel := 3) (b := true) (by rfl)
-  apply Traps.head (fuel := 32)
-  apply StmtTrap.place
+  apply ErasedTraps.branch (fuel := 3) (b := true) (by rfl)
+  apply ErasedTraps.head (fuel := 32)
+  apply ErasedStmtTrap.place
   rfl
 
 -- Refusal suppresses even invalid conversions and an empty output buffer.
-example : Exec layouts predicates emit.body
+example : ErasedExec layouts predicates emit.body
     (emitContext noTokens heap {state with nref := 1} 1 4294967296 0 1) .normal
     (emitContext noTokens heap {state with nref := 1} 1 4294967296 0 1) := by
-  apply Exec.branch (fuel := 3) (b := false) (by rfl)
+  apply ErasedExec.branch (fuel := 3) (b := false) (by rfl)
   exact .nil
 
 private def irProgram : Validator.Showcase.FragmentV1.Program :=
