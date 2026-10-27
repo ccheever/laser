@@ -24,10 +24,10 @@ theorem source_frame_store (a : EntryInput) (heap : State) (index : Nat) (depth 
     (align : a.tokens.toNat % 4 = 0)
     (lookup : tokenLayout.fields.find? (·.name == field) = some (tokenField field off))
     (rhsEval : Surface.eval layouts p 2 (rawFrameContext a heap index depth) rhs = .ok (.scalar .u32 (.bits .w32 value)))
-    (rest : Exec layouts p ss
+    (rest : ErasedExec layouts p ss
       (rawFrameContext a (sourceHeap heap (storedState heap (tokenBuffer a) (tokenField field off)
         (tokenAddress a index off) (.bits .w32 value) default)) index depth) flow final) :
-    Exec layouts p (.set (.element "toks" (.var "at") field) rhs :: ss)
+    ErasedExec layouts p (.set (.element "toks" (.var "at") field) rhs :: ss)
       (rawFrameContext a heap index depth) flow final := by
   apply record_store_scalarization (fuel := 2) (i := index) (value := .bits .w32 value)
   · rfl
@@ -40,9 +40,9 @@ theorem source_frame_store (a : EntryInput) (heap : State) (index : Nat) (depth 
 theorem source_frame_completion (a : EntryInput) (heap : State) (index : Nat) (depth : BitVec 32)
     (hi : index < a.tokenCapacity) (nowrap : a.tokens.toNat+a.tokenCapacity*16 ≤ 2^64)
     (align : a.tokens.toNat % 4 = 0) :
-    Exec layouts p frame.body (rawFrameContext a heap index depth) .normal
+    ErasedExec layouts p frame.body (rawFrameContext a heap index depth) .normal
       (rawFrameContext a (sourceHeap heap (frameModel a heap index depth)) index depth) := by
-  change Exec layouts p [_ ,_ ,_ ,_] _ _ _
+  change ErasedExec layouts p [_ ,_ ,_ ,_] _ _ _
   apply source_frame_store (field := "start") (off := 0) (value := depth)
     (hi := hi) (nowrap := nowrap) (align := align) (lookup := by rfl) (rhsEval := by rfl)
   apply source_frame_store (field := "end") (off := 4) (value := 0)
@@ -51,7 +51,7 @@ theorem source_frame_completion (a : EntryInput) (heap : State) (index : Nat) (d
     (hi := hi) (nowrap := nowrap) (align := align) (lookup := by rfl) (rhsEval := by rfl)
   apply source_frame_store (field := "col_kind") (off := 12) (value := 0)
     (hi := hi) (nowrap := nowrap) (align := align) (lookup := by rfl) (rhsEval := by rfl)
-  exact Exec.nil
+  exact ErasedExec.nil
 
 theorem frame_invoke_source (indexExpr depthExpr : Surface.Expr) (index : Nat) (depth : BitVec 32)
     (indexEval : Surface.eval layouts templateProgram (fuel+1) {ctx with reservations := [("toks",true)]} indexExpr = .ok (Val.nat .size index))
@@ -59,18 +59,18 @@ theorem frame_invoke_source (indexExpr depthExpr : Surface.Expr) (index : Nat) (
     (buf : ctx.read "toks" = .ok (.buffer (tokenBuffer a))) (unreserved : ctx.reservations = [])
     (hi : index < a.tokenCapacity) (nowrap : a.tokens.toNat+a.tokenCapacity*16 ≤ 2^64)
     (align : a.tokens.toNat % 4 = 0)
-    (rest : Exec layouts templateProgram ss
+    (rest : ErasedExec layouts templateProgram ss
       {ctx with heap := sourceHeap ctx.heap (frameModel a ctx.heap index depth)} flow final) :
-    Exec layouts templateProgram (.invoke "frame" [.var "toks",indexExpr,depthExpr] :: ss) ctx flow final := by
+    ErasedExec layouts templateProgram (.invoke "frame" [.var "toks",indexExpr,depthExpr] :: ss) ctx flow final := by
   let bindings : List (String × Val) := [("toks",.buffer (tokenBuffer a)),("at",Val.nat .size index),("depth",.scalar .u32 (.bits .w32 depth))]
   have arguments : capture layouts templateProgram (fuel+1) ctx frame.params [.var "toks",indexExpr,depthExpr] = .ok bindings := by
     simp only [frame,capture,eval_var,buf,tokenBuffer,unreserved,List.any_nil,Bool.not_true,
       Bool.false_or,Bool.false_and,↓reduceIte,Bind.bind,Except.bind,Pure.pure,Except.pure]
     simp only [indexEval,depthEval,capture,Bind.bind,Except.bind,Pure.pure,Except.pure]
     rfl
-  apply Exec.invoke (fn := frame) (bindings := bindings) (fuel := fuel+1)
+  apply ErasedExec.invoke (fn := frame) (bindings := bindings) (fuel := fuel+1)
       (middle := ⟨bindings,[],sourceHeap ctx.heap (frameModel a ctx.heap index depth),[]⟩) (by rfl) arguments
-  · exact source_frame_completion a ctx.heap index depth hi nowrap align
+  · simpa only [callEntry,unreserved,bindings,rawFrameContext] using source_frame_completion (p := templateProgram) a ctx.heap index depth hi nowrap align
   · exact rest
 
 end S6.Pilot

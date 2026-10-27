@@ -5,6 +5,7 @@ import S6.SurfaceEval
 signatures. The printer literals are checked independently by check_source.py.
 -- @ref LLP 0002.003#4-sequence-gates-and-cost — S6 round trip from surface terms.
 -/
+set_option cbv.maxSteps 2000000
 set_option maxRecDepth 16384
 
 namespace S6.Pilot
@@ -22,13 +23,13 @@ def digitExpr : Expr := binary .andThen (binary .ge c (byte 48)) (binary .le c (
 def wordExpr : Expr := binary .orElse
   (binary .orElse (.call "letter" [c]) (.call "digit" [c])) (binary .eq c (byte 95))
 
-def letter : Function := ⟨"letter", [⟨"c",.int .u8,false⟩], some .bool, [.result letterExpr]⟩
-def digit : Function := ⟨"digit", [⟨"c",.int .u8,false⟩], some .bool, [.result digitExpr]⟩
-def word : Function := ⟨"word", [⟨"c",.int .u8,false⟩], some .bool, [.result wordExpr]⟩
+def letter : Function := ⟨"letter", [⟨"c",.int .u8,false⟩], some .bool, [.result letterExpr],false,[]⟩
+def digit : Function := ⟨"digit", [⟨"c",.int .u8,false⟩], some .bool, [.result digitExpr],false,[]⟩
+def word : Function := ⟨"word", [⟨"c",.int .u8,false⟩], some .bool, [.result wordExpr],false,[]⟩
 
 def atFn : Function := ⟨"at", [⟨"b",.bytes,false⟩,⟨"i",.int .size,false⟩], some (.int .u8),
   [.branch (binary .lt (.var "i") (.len "b"))
-    [.result (.index "b" (.var "i"))] [.result (byte 0)]]⟩
+    [.result (.index "b" (.var "i"))] [.result (byte 0)]],false,[]⟩
 
 def identTail : Expr := binary .orElse (.call "word" [.index "b" (.var "i")])
   (binary .andThen (binary .eq (.index "b" (.var "i")) (byte 45))
@@ -46,7 +47,7 @@ def identBody : List Stmt := [.addAssign (.local "i") (size 1)]
 def identEnd : Function := ⟨"ident_end",
   [⟨"b",.bytes,false⟩,⟨"start",.int .size,false⟩,⟨"limit",.int .size,false⟩], some (.int .size),
   [.letMut "i" (.var "start"), .loop identCondition identInvariant identRank identBody,
-   .result (.var "i")]⟩
+   .result (.var "i")],false,[]⟩
 
 def conversion (name : String) : Expr := .unwrap (.tryU32 (.var name))
 
@@ -61,7 +62,7 @@ def emitBody : List Stmt := [
 def emit : Function := ⟨"emit",
   [⟨"toks",.tokens,true⟩,⟨"kind",.int .u32,false⟩,⟨"begin",.int .size,false⟩,
    ⟨"end",.int .size,false⟩,⟨"col",.int .size,false⟩,⟨"s",.state,true⟩], none,
-  [.branch (binary .eq (.field "s" "nref") (size 0)) emitBody []]⟩
+  [.branch (binary .eq (.field "s" "nref") (size 0)) emitBody []],false,[]⟩
 
 -- @ref LLP 0002.003.001#8-the-s6-pilot — discriminator terms are independent of the frozen IR.
 def frame : Function := ⟨"frame",
@@ -69,7 +70,7 @@ def frame : Function := ⟨"frame",
   [.set (.element "toks" (.var "at") "start") (.var "depth"),
    .set (.element "toks" (.var "at") "end") (.num .u32 0),
    .set (.element "toks" (.var "at") "line") (.num .u32 0),
-   .set (.element "toks" (.var "at") "col_kind") (.num .u32 0)]⟩
+   .set (.element "toks" (.var "at") "col_kind") (.num .u32 0)],false,[]⟩
 
 private def i : Expr := .var "i"
 private def frames : Expr := .var "frames"
@@ -126,7 +127,7 @@ def templateEnd : Function := ⟨"template_end",
    .invoke "frame" [.var "toks",scratch,u32 0],
    .letMut "i" (binary .add (.var "start") (size 1)),
    .annotatedLoop (binary .lt i limit) [templateCursorInv,templateFramesInv] templateRank templateBody,
-   .result .noneSize]⟩
+   .result .noneSize],false,[]⟩
 
 def tokenDecl : RecordDecl := ⟨"Token",true,["Eq","Clone","Debug"],
   [("start",.int .u32),("end",.int .u32),("line",.int .u32),("col_kind",.int .u32)]⟩
@@ -164,6 +165,6 @@ theorem frame_roundTrip : frame.print = frameText := rfl
 
 def templateEndText : String := "fn template_end(b: []u8, start: size, limit: size, scratch: size, inout toks: List<Token>) -> Option<size> {\nlet mut frames: size = 1\nframe(toks, scratch, 0)\nlet mut i = start + 1\nwhile i < limit invariant i <= limit + 1 && limit + 1 <= b.len() invariant frames >= 1 && frames <= limit - start decreases limit + 1 - i {\nlet c = b[i]\nif c == 92 {\ni += 2\ncontinue\n}\nlet depth = toks[scratch + frames - 1].start\nif depth == 0 {\nif c == 96 {\nframes -= 1\nif frames == 0 {\nreturn Some(i + 1)\n}\n} else if c == 36 && at(b, i + 1) == 123 {\nframe(toks, scratch + frames, 1)\nframes += 1\ni += 1\n}\n} else {\nif c == 123 {\ntoks[scratch + frames - 1].start = depth + 1\n} else if c == 125 {\nif depth == 1 {\nframes -= 1\n} else {\ntoks[scratch + frames - 1].start = depth - 1\n}\n} else if c == 96 {\nframe(toks, scratch + frames, 0)\nframes += 1\n} else if c == 34 {\ni += 1\nwhile i < limit && b[i] != 34 invariant i <= limit + 1 && limit + 1 <= b.len() decreases limit + 1 - i {\ni += if b[i] == 92 {\n2\n} else {\n1\n}\n}\nif i >= limit {\nreturn None\n}\n}\n}\ni += 1\n}\nNone\n}"
 set_option maxHeartbeats 2000000 in
-theorem template_end_roundTrip : templateEnd.print = templateEndText := by decide
+theorem template_end_roundTrip : templateEnd.print = templateEndText := by cbv
 
 end S6.Pilot

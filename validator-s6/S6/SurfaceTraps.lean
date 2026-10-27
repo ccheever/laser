@@ -1,7 +1,9 @@
 import S6.SurfaceEmitFacts
 
 /-!
-[inferred] Source traps retain the state reached before the failing operation.
+[inferred] Historical erased replay auxiliaries below are not source trap
+certificates; use SurfaceObservation.TrapPath for exact permissions and annotations.
+Source traps retain the state reached before the failing operation.
 Exhausted expression fuel and malformed terms are not runtime traps.
 -- @ref LLP 0002.003#4-sequence-gates-and-cost — S6 guard failure correspondence.
 -/
@@ -12,35 +14,36 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 1000000
 set_option linter.unusedSimpArgs false
 
-inductive StmtTrap (layouts : List Layout) (p : Program) (fuel : Nat) (c : Context) : Stmt → String → Prop where
-  | letMut (bad : eval layouts p fuel c e = .error (.trap code)) : StmtTrap layouts p fuel c (.letMut n e) code
-  | place (bad : place layouts p fuel c target = .error (.trap code)) : StmtTrap layouts p fuel c (.set target rhs) code
+inductive ErasedStmtTrap (layouts : List Layout) (p : Program) (fuel : Nat) (c : Context) : Stmt → String → Prop where
+  | letMut (bad : eval layouts p fuel c e = .error (.trap code)) : ErasedStmtTrap layouts p fuel c (.letMut n e) code
+  | place (bad : place layouts p fuel c target = .error (.trap code)) : ErasedStmtTrap layouts p fuel c (.set target rhs) code
   | rhs (targetOk : place layouts p fuel c target = .ok dst)
-      (bad : eval layouts p fuel c e = .error (.trap code)) : StmtTrap layouts p fuel c (.set target e) code
-  | addPlace (bad : place layouts p fuel c target = .error (.trap code)) : StmtTrap layouts p fuel c (.addAssign target rhs) code
+      (bad : eval layouts p fuel c e = .error (.trap code)) : ErasedStmtTrap layouts p fuel c (.set target e) code
+  | addPlace (bad : place layouts p fuel c target = .error (.trap code)) : ErasedStmtTrap layouts p fuel c (.addAssign target rhs) code
   | addRhs (targetOk : place layouts p fuel c target = .ok dst)
       (left : dst.read c = .ok x) (bad : eval layouts p fuel c e = .error (.trap code)) :
-      StmtTrap layouts p fuel c (.addAssign target e) code
+      ErasedStmtTrap layouts p fuel c (.addAssign target e) code
   | addRange (targetOk : place layouts p fuel c target = .ok dst)
       (left : dst.read c = .ok x) (right : eval layouts p fuel c e = .ok y)
-      (bad : checkedBinary .add x y = .error (.trap code)) : StmtTrap layouts p fuel c (.addAssign target e) code
-  | branch (bad : eval layouts p fuel c e = .error (.trap code)) : StmtTrap layouts p fuel c (.branch e yes no) code
-  | loop (bad : eval layouts p fuel c e = .error (.trap code)) : StmtTrap layouts p fuel c (.loop e inv rank body) code
-  | result (bad : eval layouts p fuel c e = .error (.trap code)) : StmtTrap layouts p fuel c (.result e) code
+      (bad : checkedBinary .add x y = .error (.trap code)) : ErasedStmtTrap layouts p fuel c (.addAssign target e) code
+  | branch (bad : eval layouts p fuel c e = .error (.trap code)) : ErasedStmtTrap layouts p fuel c (.branch e yes no) code
+  | loop (bad : eval layouts p fuel c e = .error (.trap code)) : ErasedStmtTrap layouts p fuel c (.loop e inv rank body) code
+  | result (bad : eval layouts p fuel c e = .error (.trap code)) : ErasedStmtTrap layouts p fuel c (.result e) code
 
-inductive Traps (layouts : List Layout) (p : Program) : List Stmt → Context → String → Context → Prop where
-  | head (failure : StmtTrap layouts p fuel c stmt code) : Traps layouts p (stmt :: rest) c code c
-  | after (done : Exec layouts p [stmt] c .normal middle) (bad : Traps layouts p rest middle code final) :
-      Traps layouts p (stmt :: rest) c code final
+inductive ErasedTraps (layouts : List Layout) (p : Program) : List Stmt → Context → String → Context → Prop where
+  | machine (path : MachineTraps layouts p ss c code final) : ErasedTraps layouts p ss c code final
+  | head (failure : ErasedStmtTrap layouts p fuel c stmt code) : ErasedTraps layouts p (stmt :: rest) c code c
+  | after (done : ErasedExec layouts p [stmt] c .normal middle) (bad : ErasedTraps layouts p rest middle code final) :
+      ErasedTraps layouts p (stmt :: rest) c code final
   | branch (test : eval layouts p fuel c e = .ok (.bool b))
-      (bad : Traps layouts p ((if b then yes else no) ++ rest) c code final) :
-      Traps layouts p (.branch e yes no :: rest) c code final
+      (bad : ErasedTraps layouts p ((if b then yes else no) ++ rest) c code final) :
+      ErasedTraps layouts p (.branch e yes no :: rest) c code final
   | loopBody (test : eval layouts p fuel c e = .ok (.bool true))
-      (bad : Traps layouts p body c code final) : Traps layouts p (.loop e inv rank body :: rest) c code final
+      (bad : ErasedTraps layouts p body c code final) : ErasedTraps layouts p (.loop e inv rank body :: rest) c code final
   | loopNext (test : eval layouts p fuel c e = .ok (.bool true))
-      (bodyOk : Exec layouts p body c .normal middle)
-      (bad : Traps layouts p (.loop e inv rank body :: rest) middle code final) :
-      Traps layouts p (.loop e inv rank body :: rest) c code final
+      (bodyOk : ErasedExec layouts p body c .normal middle)
+      (bad : ErasedTraps layouts p (.loop e inv rank body :: rest) middle code final) :
+      ErasedTraps layouts p (.loop e inv rank body :: rest) c code final
 
 /-- An IR range guard failure is a source arithmetic trap, for every pair of
 machine values in the representation domain, not just the pilot's increments. -/
@@ -104,11 +107,12 @@ theorem scalar_option_guard_trap (f : Frame) (s : State) (n : Nat) (hn : n < 2^6
 calculator as FragmentV1, so a false access guard is an immediate source trap. -/
 theorem memory_guard_trap (ctx : Context) (buffer field : String) (i : Nat) (write : Bool)
     (descriptor : ctx.buffer buffer = .ok b)
+    (permission : (write && (!b.writable || b.role == .source || b.role == .constant)) = false)
     (failure : accessAddress (memoryProgram layouts)
       ⟨"",[],[{b with name := buffer}],[]⟩ ctx.heap buffer
       (.lit (.bits .w64 (BitVec.ofNat 64 i))) field write = .ok (view,fld,addr,false)) :
     address layouts ctx buffer i field write = .error (.trap "E_INDEX_OUT_OF_RANGE") := by
-  simp only [address,descriptor,lift,Except.mapError,Bind.bind,Except.bind,Pure.pure,Except.pure,failure]
+  simp only [address,descriptor,lift,Except.mapError,Bind.bind,Except.bind,Pure.pure,Except.pure,failure,permission]
   rfl
 
 /-- Explicit producer bounds guards precede the shared access check. A failed
@@ -118,10 +122,11 @@ theorem index_guard_trap (ctx : Context) (buffer field : String) (i : Nat)
     (layout : (memoryProgram layouts).layout b.layout = .ok recordLayout)
     (valid : recordLayout.valid = true)
     (lookup : recordLayout.fields.find? (·.name == field) = some fld)
-    (hi : i < 2^64) (failed : ¬i < b.length) (write : Bool) :
+    (hi : i < 2^64) (failed : ¬i < b.length) (write : Bool)
+    (permission : (write && (!b.writable || b.role == .source || b.role == .constant)) = false) :
     address layouts ctx buffer i field write = .error (.trap "E_INDEX_OUT_OF_RANGE") := by
   simp [address,descriptor,accessAddress,Frame.buffer,Option.toExcept,List.find?,layout,valid,lookup,
-    Validator.Showcase.FragmentV1.eval,Value.asNat,Width.bits,Nat.mod_eq_of_lt hi,failed,
+    Validator.Showcase.FragmentV1.eval,Value.asNat,Width.bits,Nat.mod_eq_of_lt hi,failed,permission,
     lift,Except.mapError,Bind.bind,Except.bind,Pure.pure,Except.pure]
   rfl
 

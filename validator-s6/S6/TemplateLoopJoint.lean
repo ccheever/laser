@@ -15,6 +15,43 @@ variable {a : EntryInput} {before : Config} {start limit committed scratch slots
 def sourceTemplateLoop : Surface.Stmt := .annotatedLoop
   (.binary .lt (.var "i") (.var "limit")) [templateCursorInv,templateFramesInv] templateRank templateBody
 
+def sourceTemplatePrevious (previous : Option (List Nat)) : Option Int :=
+  (previous.bind List.head?).map (fun n => (n : Int))
+
+theorem source_template_previous_valid {previous : Option (List Nat)} {measure : Nat}
+    (h : previous = none ∨ ∃ old, previous = some [old] ∧ measure < old) :
+    (decide ((measure : Int) < 0) ||
+      (sourceTemplatePrevious previous).any (fun old => (measure : Int) >= old)) = false := by
+  rcases h with rfl | ⟨old,rfl,smaller⟩ <;> simp [sourceTemplatePrevious]
+  all_goals omega
+
+def TemplateLoopSource (previous : Option (List Nat)) (ctx : Surface.Context)
+    (result : Option (BitVec 64)) (final : Surface.Context) : Prop :=
+  ∃ mode : Surface.Flow,
+    ((mode = .normal ∧ result = none) ∨ mode = .returned (.optionSize result)) ∧
+    LoopReplay layouts templateProgram (.binary .lt (.var "i") (.var "limit"))
+      [templateCursorInv,templateFramesInv] templateRank templateBody [] (sourceTemplatePrevious previous)
+      ctx mode final
+
+/-- Close the actual source loop and its final None expression. The prefix
+certificate quantifies over the caller's suffix and all valid readonly names. -/
+theorem template_loop_source_completion
+    (invariants : PureClauses layouts templateProgram ctx [templateCursorInv,templateFramesInv])
+    (run : TemplateLoopSource none ctx result final) :
+    TemplateCompletion layouts templateProgram [sourceTemplateLoop,.result .noneSize]
+      ctx (.returned (.optionSize result)) final := by
+  intro readonly safe
+  obtain ⟨mode,compatible,execution⟩ := run
+  obtain ⟨afterReadonly,afterSafe,path⟩ := execution readonly safe [.result .noneSize]
+  refine ⟨afterReadonly,afterSafe,?_⟩
+  apply BodyPath.annotatedLoop (fun clause member => invariants clause member readonly)
+  apply path
+  rcases compatible with ⟨normal,rfl⟩ | returned
+  · rw [normal]
+    exact BodyPath.result (PureValue.noneSize afterReadonly)
+  · rw [returned]
+    exact ⟨rfl,rfl⟩
+
 private theorem joint_todo_eta {c : Config} {todo : List Task} (h : c.todo = todo) : {c with todo := todo} = c := by
   cases c; simp_all
 
@@ -30,7 +67,7 @@ theorem template_header_joint (source : Source a before) (tokens : Tokens a befo
       ((t.todo = tail ∧ result = none) ∨ PendingReturn (optionSizeValues result) t) ∧
       TemplateReturn start limit (optionSizeValues result) ∧
       (∃ model, FullTemplateRelation a before scratch slots t.frame t.state model) ∧
-      Exec layouts templateProgram [sourceTemplateLoop,.result .noneSize] ctx (.returned (.optionSize result)) final ∧
+      TemplateLoopSource previous ctx result final ∧
       t.state.mem = final.heap.mem ∧ t.state.initialized = final.heap.initialized := by
   generalize rankEq : limit+1-cursor = rank
   induction rank using Nat.strongRecOn generalizing c ctx cursor frames model previous with
@@ -44,9 +81,10 @@ theorem template_header_joint (source : Source a before) (tokens : Tokens a befo
     have hn : a.n ≤ 16777214 := source.1.1.1
     have sourceC := template_relation_source source facts.rel.1
     have tokensC := template_relation_tokens tokens facts.rel.1
-    have sourceTest : Surface.eval layouts templateProgram 2 ctx (.binary .lt (.var "i") (.var "limit")) =
-        .ok (.bool (cursor < limit)) :=
-      eval_nat_lt (template_read_cursor h) (template_read_limit h) (by change cursor < 2^64; omega) (by change limit < 2^64; omega)
+    have sourceTest := pure_template_test sourceC h hc hl
+    have sourceRank := pure_template_rank sourceC h hc hl
+    have sourceInteger := size_asInt (limit+1-cursor) (by omega)
+    have sourcePrevious := source_template_previous_valid hprevious
     let prepBase := {c with todo := .loopTest templatePrepCode templateCondCode templateAnnCode templateBodyCode previous :: tail}
     have headStep := step_loopHead (prep := templatePrepCode) (cond := templateCondCode) (body := templateBodyCode)
       (previous := previous) lexerS3 {c with todo := tail} (template_invariants sourceC tokensC facts.inputs hc hl hstart hp hf)
@@ -70,7 +108,7 @@ theorem template_header_joint (source : Source a before) (tokens : Tokens a befo
     have test := template_test_full middleFacts agreeMiddle source tokens hl
     by_cases more : cursor < limit
     · have htest : evalBool middle.frame middle.state templateCondCode = .ok true := by simpa [more] using test
-      have stest : Surface.eval layouts templateProgram 2 ctx (.binary .lt (.var "i") (.var "limit")) = .ok (.bool true) :=
+      have stest : PureValue layouts templateProgram ctx (.binary .lt (.var "i") (.var "limit")) (.bool true) :=
         sourceTest.trans (by rw [show decide (cursor < limit) = true from decide_eq_true more])
       let measure := limit+1-cursor
       let bodyBase := {middle with todo := .loopNext templatePrepCode templateCondCode templateAnnCode templateBodyCode [measure] :: tail}
@@ -96,7 +134,8 @@ theorem template_header_joint (source : Source a before) (tokens : Tokens a befo
         have equal := full_frames_unique lastRel.2 full
         refine ⟨result,last,final,prefix_.trans (testPath.trans (body.safePath lastFrame)),
           Or.inr body.pending_return,ret,⟨newModel,lastRel⟩,?_,equal⟩
-        exact Exec.annotatedLoop (Exec.loopReturn stest sourceBody)
+        exact ⟨.returned (.optionSize result),Or.inr rfl,
+          LoopReplay.return_ stest sourceRank sourceInteger sourcePrevious sourceBody⟩
       | next next count newModel continues env exec known nextInv advanced sourceRun =>
         obtain ⟨last,body,lastFrame,lastRel,lastAgree,stack⟩ := template_exec_sound_full (c := bodyBase) (env := (quoteEnv start limit scratch frames cursor,model))
           source tokens live tailRoom prefixTokens hl middleFacts.shape middleFacts.distinct middleFacts.rel middleFacts.scope
@@ -134,12 +173,13 @@ theorem template_header_joint (source : Source a before) (tokens : Tokens a befo
         obtain ⟨result,t,final,path,post,ret,rel,sourceRest,mem,init⟩ :=
           ih (limit+1-next) nextRank nextConfig sourceLast lastFacts lastHeader rfl previous rfl
         refine ⟨result,t,final,prefix_.trans (testPath.trans ((body.safePath lastFrame).trans (transfer.trans path))),post,ret,rel,?_,mem,init⟩
-        apply Exec.annotatedLoop
-        cases sourceRest with
-        | annotatedLoop rest =>
-          cases continues with
-          | false => exact Exec.loopTrue stest sourceBody rest
-          | true => exact Exec.loopContinue stest sourceBody rest
+        obtain ⟨mode,compatible,execution⟩ := sourceRest
+        refine ⟨mode,compatible,?_⟩
+        have nextSource : Source a nextConfig := template_relation_source source lastRel.1
+        exact LoopReplay.next stest sourceRank sourceInteger sourcePrevious sourceBody
+          (by cases continues with | false => exact Or.inl rfl | true => exact Or.inr rfl)
+          (pure_template_invariants nextSource lastHeader nextInv.2.1 hl hstart nextInv.2.2.1 nextInv.2.2.2.1)
+          execution
     · have htest : evalBool middle.frame middle.state templateCondCode = .ok false := by simpa [more] using test
       have stepFalse := step_loopTest_false (prep := templatePrepCode) (ann := templateAnnCode) (body := templateBodyCode)
         (previous := previous) lexerS3 {middle with todo := tail} htest
@@ -148,8 +188,8 @@ theorem template_header_joint (source : Source a before) (tokens : Tokens a befo
       rw [joint_todo_eta hmiddle] at stepFalse
       refine ⟨none,{middle with todo := tail},ctx,prefix_.trans (SafePath.todoStep lexerS3 a middle stepFalse),
         Or.inl ⟨rfl,rfl⟩,Or.inl rfl,⟨model,relMiddle⟩,?_,mh.memory.symm,mh.initialized.symm⟩
-      exact Exec.annotatedLoop (Exec.loopFalse (sourceTest.trans (by rw [show decide (cursor < limit) = false from decide_eq_false more]))
-        (Exec.result (fuel := 1) none_size))
+      exact ⟨.normal,Or.inl ⟨rfl,rfl⟩,
+        LoopReplay.stop (sourceTest.trans (by rw [show decide (cursor < limit) = false from decide_eq_false more])) TemplateReplay.nil⟩
 
 #print axioms template_header_joint
 
@@ -159,13 +199,18 @@ theorem template_loop_and_after_joint (source : Source a before) (tokens : Token
     (facts : FullTemplateState a before start limit scratch slots c cursor frames model)
     (h : TemplateSourceHeader a c ctx start limit scratch frames cursor) :
     ∃ result t final, Checked lexerS3 a (.seq templateLoopCode templateAfterCode) c .returned (optionSizeValues result) t ∧
-      Exec layouts templateProgram [sourceTemplateLoop,.result .noneSize] ctx (.returned (.optionSize result)) final ∧
+      TemplateCompletion layouts templateProgram [sourceTemplateLoop,.result .noneSize] ctx (.returned (.optionSize result)) final ∧
       (∃ model, FullTemplateRelation a before scratch slots t.frame t.state model) ∧
       t.state.mem = final.heap.mem ∧ t.state.initialized = final.heap.initialized := by
   let whileBase := {c with todo := .stmt templateAfterCode :: c.todo}
   let initial := {c with todo := .loopHead templatePrepCode templateCondCode templateAnnCode templateBodyCode none :: whileBase.todo}
   obtain ⟨result,t,final,path,post,_,rel,sourceRun,mem,init⟩ := template_header_joint source tokens live tailRoom prefixTokens room hl
     whileBase.todo initial ctx facts ((TemplateBindings.of_header h).header h.memory h.initialized) rfl (Or.inl rfl)
+  have inv := facts.inv
+  have fullSource : Source a c := template_relation_source source facts.rel.1
+  have annotations := pure_template_invariants fullSource h inv.2.1 hl (by have hp := inv.2.2.1; have hf := inv.2.2.2.1; omega)
+    inv.2.2.1 inv.2.2.2.1
+  have sourceCompletion := template_loop_source_completion annotations sourceRun
   obtain ⟨n,hp,hs,hm,hf,hcall⟩ := path
   have pathWhile : Steps lexerS3 (n+1) {whileBase with todo := .stmt templateLoopCode :: whileBase.todo} t :=
     .cons (step_while lexerS3 whileBase templatePrepCode templateBodyCode templateCondCode templateAnnCode) hp
@@ -179,11 +224,11 @@ theorem template_loop_and_after_joint (source : Source a before) (tokens : Token
     let last := {t with todo := .stmt templateAfterCode :: c.todo}
     have after : Checked lexerS3 a templateAfterCode {t with todo := c.todo} .returned [.bool false,u64 0] last :=
       checked_return lexerS3 a _ (by rfl)
-    exact ⟨none,last,final,checked_seq loop after,sourceRun,rel,mem,init⟩
+    exact ⟨none,last,final,checked_seq loop after,sourceCompletion,rel,mem,init⟩
   · obtain ⟨es,rest,pending,values⟩ := pendingReturn
     have loop : Checked lexerS3 a templateLoopCode whileBase .returned (optionSizeValues result) t :=
       ⟨n+1,.returned pathWhile pending hcall values,safeWhile,hm⟩
-    exact ⟨result,t,final,checked_seq_exit loop (by intro h; cases h),sourceRun,rel,mem,init⟩
+    exact ⟨result,t,final,checked_seq_exit loop (by intro h; cases h),sourceCompletion,rel,mem,init⟩
 
 #print axioms template_loop_and_after_joint
 end S6.Pilot

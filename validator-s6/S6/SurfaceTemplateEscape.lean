@@ -1,4 +1,4 @@
-import S6.SurfaceTemplateFacts
+import S6.SurfaceTemplateValues
 
 -- @ref LLP 0002.003.001#8-the-s6-pilot — instantiate generic continue propagation on an arbitrary admitted header.
 namespace S6.Pilot
@@ -19,22 +19,18 @@ exit-specific history. The generic continue rule skips all later depth reads. -/
 theorem template_escape_source (source : Source a ir)
     (h : TemplateSourceHeader a ir ctx start limit scratch frames cursor)
     (more : cursor < limit) (hl : limit ≤ a.n) (byte : byteAt a ir.state.mem cursor = 92) :
-    Exec layouts templateProgram templateBody ctx .continueLoop (escapeSourceContext ctx cursor) := by
+    TemplateReplay layouts templateProgram templateBody ctx .continueLoop (escapeSourceContext ctx cursor) := by
   have hn : a.n ≤ 16777214 := source.1.1.1
-  have read : Surface.eval layouts templateProgram 2 ctx (.index "b" (.var "i")) = .ok (Val.nat .u8 92) :=
-    (template_source_byte (fuel := 0) source h (by omega)).trans (by rw [byte])
-  change Exec layouts templateProgram (.binding false "c" none (.index "b" (.var "i")) :: _) _ _ _
-  apply Exec.binding read
-  apply Exec.branch (fuel := 2) (b := true) (by rfl)
-  apply Exec.addAssign (fuel := 1) (dst := .local "i")
-    (x := Val.nat .size cursor) (y := Val.nat .size 2) (v := Val.nat .size (cursor+2))
-  · rfl
-  · exact (read_set_other ctx "c" "i" _ (by decide)).trans (template_read_cursor h)
-  · rfl
-  · rw [size_add_range cursor 2 (by omega) (by decide)]
-    simp [IntTy.max,show cursor+2 ≤ 9007199254740991 by omega]
-  · rfl
-  · exact Exec.continueLoop
+  have read : PureValue layouts templateProgram ctx (.index "b" (.var "i")) (Val.nat .u8 92) :=
+    (pure_template_byte (p := templateProgram) source h (show cursor < a.n+64 by omega)).trans (by rw [byte])
+  change TemplateReplay layouts templateProgram (.binding false "c" none (.index "b" (.var "i")) :: _) _ _ _
+  apply TemplateReplay.binding read
+  apply TemplateReplay.branch (b := true)
+    (pure_local_eq (read_set_scalar ctx "c" .u8 _) (by decide) (by decide) (by decide))
+  exact TemplateReplay.add_local
+    ((read_set_other ctx "c" "i" _ (by decide)).trans (template_read_cursor h))
+    (by change cursor < 2^64; omega) (by decide : 2 < 2^64) (by decide)
+    (by change cursor+2 ≤ 9007199254740991; omega) TemplateReplay.continueLoop
 
 /-- Only the cursor changes among the five loop-header scalars. -/
 theorem template_escape_inputs

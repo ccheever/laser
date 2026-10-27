@@ -16,9 +16,9 @@ source completion is the conclusion, never a hypothesis. -/
 theorem structured_while_prefix (test : Nat → Bool) (states : Nat → Context)
     (history : Prefix test start finish)
     (tests : ∀ i, test i = true → eval layouts p fuel (states i) condition = .ok (.bool true))
-    (bodies : ∀ i, test i = true → Exec layouts p body (states i) .normal (states (i+1))) :
-    Exec layouts p (.loop condition inv rank body :: rest) (states finish) flow final →
-    Exec layouts p (.loop condition inv rank body :: rest) (states start) flow final := by
+    (bodies : ∀ i, test i = true → ErasedExec layouts p body (states i) .normal (states (i+1))) :
+    ErasedExec layouts p (.loop condition inv rank body :: rest) (states finish) flow final →
+    ErasedExec layouts p (.loop condition inv rank body :: rest) (states start) flow final := by
   induction history with
   | refl => exact id
   | snoc prior positive ih =>

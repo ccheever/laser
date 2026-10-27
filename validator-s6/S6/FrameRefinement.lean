@@ -1,4 +1,4 @@
-import S6.SurfaceFrame
+import S6.SurfaceFrameExact
 import S6.Completion
 
 -- @ref LLP 0002.003.001#8-the-s6-pilot — reuse frame_exec with exact bytes and initialized bits.
@@ -32,7 +32,8 @@ theorem frame_refines_surface (a : EntryInput) (c : Config) (index fuel : Nat) (
     (inputs : Inputs c [("at@1288",u64 index),("depth@1298",.bits .w32 depth)])
     (callers : c.callers = []) (values : List Value)
     (normal : (run lexerS3 fuel {c with todo := .stmt LaserFragment.fn_946.body :: c.todo}).outcome = .returned values) :
-    ∃ final, Exec layouts p frame.body (frameContext a c.state index depth) .normal final ∧
+    ∃ final, BodyPath layouts p frame.body (frameScope a c.state index depth ["at","depth"]) .normal
+      ⟨final,[],["at","depth"]⟩ ∧
       values = [] ∧
       (run lexerS3 fuel {c with todo := .stmt LaserFragment.fn_946.body :: c.todo}).config.state.mem = final.heap.mem ∧
       (run lexerS3 fuel {c with todo := .stmt LaserFragment.fn_946.body :: c.todo}).config.state.initialized = final.heap.initialized := by
@@ -45,7 +46,7 @@ theorem frame_refines_surface (a : EntryInput) (c : Config) (index fuel : Nat) (
   have align : a.tokens.toNat % 4 = 0 :=
     (tokens.1.1.2.2.2.2.2.2.1 _ (tokenRegion_member a)).2.2
   refine ⟨frameContext a (frameModel a c.state index depth) index depth,
-    frame_source_completion a c.state index depth hi (token_nowrap tokens) align,?_,?_,?_⟩
+    frame_source_path a c.state index depth ["at","depth"] hi (token_nowrap tokens) align,?_,?_,?_⟩
   · rw [actual] at normal
     exact (Outcome.returned.inj normal).symm
   · rw [actual]

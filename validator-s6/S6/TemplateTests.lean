@@ -34,7 +34,7 @@ private def resultValues : Surface.Flow → Option (List Value)
   | _ => none
 
 def compare (bytes : List Nat) : Bool :=
-  match execute layouts program 500 templateEnd.body (entry bytes),
+  match execute layouts program 4000 templateEnd.body (entry bytes),
     start lexerS3 "template_end"
       [("start@1450",u64 0),("limit@1463",u64 bytes.length),("scratch@1476",u64 0)]
       [sourceBuffer (input bytes),tokenBuffer (input bytes)] (heap bytes).mem (heap bytes).initialized with
@@ -71,35 +71,34 @@ def cases : List (String × List Nat) := [
 -- An early return in the inner loop bypasses both invalid suffixes.
 private def trueExpr : Surface.Expr := .binary .eq (.num .size 0) (.num .size 0)
 example (c : Surface.Context) : Exec layouts program
-    [.loop trueExpr trueExpr (.num .size 0)
+    {control := .statements
       [.loop trueExpr trueExpr (.num .size 0)
-        [.earlyReturn .noneSize,.set (.local "bad") (.var "absent")],
-       .set (.local "bad") (.var "absent")],.result (.someSize (.num .size 1))]
-    c (.returned (.optionSize none)) c := by
-  apply Exec.loopReturn (fuel := 2) (by rfl)
-  apply Exec.loopReturn (fuel := 2) (by rfl)
-  exact Exec.earlyReturn (fuel := 1) (by rfl)
+        [.loop trueExpr trueExpr (.num .size 0)
+          [.earlyReturn .noneSize,.set (.local "bad") (.var "absent")],
+         .set (.local "bad") (.var "absent")],.result (.someSize (.num .size 1))],context := c}
+    {control := .flow (.returned (.optionSize none)),context := c} := by
+  apply Exact.execute_sound (fuel := 200)
+  cbv
 
--- The inner break is consumed by that loop, leaving the outer return active.
+-- The inner break checks its invariant and leaves the outer return active.
 example (c : Surface.Context) : Exec layouts program
-    [.loop trueExpr trueExpr (.num .size 0)
-      [.loop trueExpr trueExpr (.num .size 0) [.breakLoop],.earlyReturn .noneSize]]
-    c (.returned (.optionSize none)) c := by
-  apply Exec.loopReturn (fuel := 2) (by rfl)
-  exact Exec.loopBreak (fuel := 2) (by rfl) Exec.breakLoop (Exec.earlyReturn (fuel := 1) (by rfl))
+    {control := .statements
+      [.loop trueExpr trueExpr (.num .size 0)
+        [.loop trueExpr trueExpr (.num .size 0) [.breakLoop],.earlyReturn .noneSize]],context := c}
+    {control := .flow (.returned (.optionSize none)),context := c} := by
+  apply Exact.execute_sound (fuel := 200)
+  cbv
 
--- Continue consumes the current body's suffix and retests the updated cursor.
+-- Continue checks the post-body invariant, then the false condition skips rank.
 private def counter (i : Nat) : Surface.Context := ⟨[("i",Val.nat .size i)],[],heap [],[]⟩
 example : Exec layouts program
-    [.loop (.binary .lt (.var "i") (.num .size 1)) trueExpr (.num .size 0)
-      [.addAssign (.local "i") (.num .size 1),.continueLoop,.result (.var "absent")],.result .noneSize]
-    (counter 0) (.returned (.optionSize none)) (counter 1) := by
-  apply Exec.loopContinue (fuel := 2) (middle := counter 1) (by rfl)
-  · apply Exec.addAssign (fuel := 1) (dst := .local "i")
-      (x := Val.nat .size 0) (y := Val.nat .size 1) (v := Val.nat .size 1)
-      (by rfl) (by rfl) (by rfl) (by rfl) (by rfl)
-    exact Exec.continueLoop
-  · exact Exec.loopFalse (fuel := 2) (by rfl) (Exec.result (fuel := 1) (by rfl))
+    {control := .statements
+      [.loop (.binary .lt (.var "i") (.num .size 1)) trueExpr (.num .size 0)
+        [.addAssign (.local "i") (.num .size 1),.continueLoop,.result (.var "absent")],.result .noneSize],
+      context := counter 0}
+    {control := .flow (.returned (.optionSize none)),context := counter 1} := by
+  apply Exact.execute_sound (fuel := 200)
+  cbv
 
 -- Conditional expressions evaluate only the chosen arm, including Option<size>.
 example (c : Surface.Context) : Surface.eval layouts program 4 c

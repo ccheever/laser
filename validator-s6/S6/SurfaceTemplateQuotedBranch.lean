@@ -30,15 +30,15 @@ theorem template_quote_next_source (source : Source a ir)
     rw [heap]; exact full
   refine ⟨last.set "i" (Val.nat .size (q+1)),?_,lb.set_cursor _,effects⟩
   apply template_depth_quote_enter read
-  apply exec_add_local (template_read_cursor h) (by change cursor < 2^64; omega) (by decide) (by decide)
+  apply TemplateReplay.add_local (template_read_cursor h) (by change cursor < 2^64; omega) (by decide) (by decide)
     (by change cursor+1 ≤ 9007199254740991; omega)
-  apply exec_append loop
-  apply Exec.branch (fuel := 2) (b := false)
-  · change Surface.eval layouts templateProgram 2 last (.binary .ge (.var "i") (.var "limit")) = .ok (.bool false)
-    exact (eval_nat_ge (ls := layouts) (p := templateProgram) (fuel := 1) (lhs := .var "i") (rhs := .var "limit") lb.cursor lb.limit (by change q < 2^64; dsimp [q]; omega) (by change limit < 2^64; omega)).trans
+  apply TemplateReplay.append loop
+  apply TemplateReplay.branch (b := false)
+  · change PureValue layouts templateProgram last (.binary .ge (.var "i") (.var "limit")) (.bool false)
+    exact (pure_nat_ge (ls := layouts) (p := templateProgram) (lhs := .var "i") (rhs := .var "limit") (PureValue.var lb.cursor) (PureValue.var lb.limit) (by change q < 2^64; dsimp [q]; omega) (by change limit < 2^64; omega)).trans
       (by rw [show decide (quoteEnd a snapshot limit (cursor+1) ≥ limit) = false from decide_eq_false (by omega)])
-  · exact exec_add_local lb.cursor (by change q < 2^64; dsimp [q]; omega) (by decide) (by decide)
-      (by change q+1 ≤ 9007199254740991; dsimp [q]; omega) Exec.nil
+  · exact TemplateReplay.add_local lb.cursor (by change q < 2^64; dsimp [q]; omega) (by decide) (by decide)
+      (by change q+1 ≤ 9007199254740991; dsimp [q]; omega) TemplateReplay.nil
 
 theorem template_quote_none_source (source : Source a ir)
     (h : TemplateSourceHeader a ir ctx start limit scratch frames cursor)
@@ -57,13 +57,13 @@ theorem template_quote_none_source (source : Source a ir)
     rw [heap]; exact full
   refine ⟨last,?_,effects⟩
   apply template_depth_quote_enter read
-  apply exec_add_local (template_read_cursor h) (by change cursor < 2^64; omega) (by decide) (by decide)
+  apply TemplateReplay.add_local (template_read_cursor h) (by change cursor < 2^64; omega) (by decide) (by decide)
     (by change cursor+1 ≤ 9007199254740991; omega)
-  apply exec_append loop
-  apply Exec.branch (fuel := 2) (b := true)
-  · change Surface.eval layouts templateProgram 2 last (.binary .ge (.var "i") (.var "limit")) = .ok (.bool true)
-    exact (eval_nat_ge (ls := layouts) (p := templateProgram) (fuel := 1) (lhs := .var "i") (rhs := .var "limit") lb.cursor lb.limit (by change quoteEnd a snapshot limit (cursor+1) < 2^64; omega)
+  apply TemplateReplay.append loop
+  apply TemplateReplay.branch (b := true)
+  · change PureValue layouts templateProgram last (.binary .ge (.var "i") (.var "limit")) (.bool true)
+    exact (pure_nat_ge (ls := layouts) (p := templateProgram) (lhs := .var "i") (rhs := .var "limit") (PureValue.var lb.cursor) (PureValue.var lb.limit) (by change quoteEnd a snapshot limit (cursor+1) < 2^64; omega)
       (by change limit < 2^64; omega)).trans (by rw [show decide (quoteEnd a snapshot limit (cursor+1) ≥ limit) = true from decide_eq_true done])
-  · exact Exec.earlyReturn (fuel := 1) none_size
+  · exact TemplateReplay.earlyReturn PureValue.noneSize
 
 end S6.Pilot

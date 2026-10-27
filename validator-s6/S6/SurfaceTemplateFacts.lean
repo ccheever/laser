@@ -76,7 +76,7 @@ theorem at_call_eval_for {p : Surface.Program} (a : EntryInput) (ctx : Surface.C
   rw [show fuel+9 = (fuel+8)+1 by omega,call]
   have test : Surface.eval layouts p (fuel+8) callee
       (.binary .lt (.var "i") (.len "b")) = .ok (.bool (n < a.n+64)) := by
-    simp [Surface.eval,callee,Surface.Context.read,Surface.Context.buffer,checkedBinary,
+    simp [Surface.eval,callee,Surface.Context.read,Surface.Context.buffer,checkedBinary,IntTy.signed,
       Val.nat,Value.asNat,Surface.lift,Bind.bind,Except.bind,Pure.pure,Except.pure,
       Except.mapError,IntTy.width,IntTy.max,Width.bits,Option.toExcept,List.find?,
       sourceBuffer,unreserved,show (IntTy.size != .size) = false from rfl,Nat.mod_eq_of_lt hn,

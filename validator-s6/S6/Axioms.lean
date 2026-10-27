@@ -1,3 +1,8 @@
+import S6.SurfaceProgram
+import S6.SurfaceTyping
+import S6.SurfaceObservation
+import S6.SurfaceConstructTests
+import S6.SurfaceEvidence
 import S6.IdentRefinement
 import S6.EmitRefinement
 import S6.SurfaceTraps
@@ -50,3 +55,70 @@ import S6.TemplateRefinement
 #print axioms S6.Pilot.template_quote_loop_source
 #print axioms S6.Pilot.template_loop_and_after_joint
 #print axioms S6.Pilot.template_full_ir_source_joint
+
+-- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — complete surface closure and generic machinery.
+#print axioms S6.Pilot.hex_roundTrip
+#print axioms S6.Pilot.space_roundTrip
+#print axioms S6.Pilot.declaration_roundTrip
+#print axioms S6.Pilot.vendor_end_roundTrip
+#print axioms S6.Pilot.trimmed_end_roundTrip
+#print axioms S6.Pilot.punct_roundTrip
+#print axioms S6.Pilot.threshold_digit_roundTrip
+#print axioms S6.Pilot.number_overflows_roundTrip
+#print axioms S6.Pilot.scan_line_roundTrip
+#print axioms S6.Pilot.lex_spans_roundTrip
+#print axioms S6.Pilot.refusalDecl_roundTrip
+#print axioms S6.Pilot.levelDecl_roundTrip
+#print axioms S6.Pilot.lexOutDecl_roundTrip
+#print axioms S6.Pilot.full_program_count
+#print axioms S6.Pilot.token_full_schema
+#print axioms S6.Pilot.state_schema
+#print axioms S6.Pilot.refusal_schema
+#print axioms S6.Pilot.level_schema
+#print axioms S6.Pilot.lexOut_schema
+#print axioms S6.Surface.runMachine_sound
+#print axioms S6.Surface.runUntil_sound
+#print axioms S6.Surface.prepare_call_sound
+#print axioms S6.Surface.execute_traps
+#print axioms S6.Surface.machine_steps_trans
+#print axioms S6.Surface.call_statement
+#print axioms S6.Surface.call_binding
+#print axioms S6.Surface.copy_out_heap
+#print axioms S6.Surface.copy_out_effect
+#print axioms S6.Surface.option_size_unwrap
+#print axioms S6.Surface.option_size_is_none
+#print axioms S6.Surface.match_nat_selected
+#print axioms S6.Surface.boolean_not
+#print axioms S6.Surface.cast_checked
+#print axioms S6.Surface.checked_int_range
+
+-- Review round 1: exact machine relation, permissions, annotation replay and literal inference.
+#print axioms S6.Surface.execute_complete
+#print axioms S6.Surface.execute_deterministic
+#print axioms S6.Surface.exec_complete
+#print axioms S6.Surface.exec_deterministic
+#print axioms S6.Surface.BodyPath.exec
+#print axioms S6.Surface.TrapPath.exec
+#print axioms S6.Surface.Typing.letter_typed
+#print axioms S6.Surface.Typing.digit_typed
+#print axioms S6.Surface.Typing.hexFn_typed
+#print axioms S6.Surface.Typing.spaceFn_typed
+#print axioms S6.Surface.Typing.word_typed
+#print axioms S6.Surface.Typing.atFn_typed
+#print axioms S6.Surface.Typing.identEnd_typed
+#print axioms S6.Surface.Typing.frame_typed
+#print axioms S6.Surface.Typing.templateEnd_typed
+#print axioms S6.Surface.Typing.declaration_typed
+#print axioms S6.Surface.Typing.vendorEnd_typed
+#print axioms S6.Surface.Typing.trimmedEnd_typed
+#print axioms S6.Surface.Typing.punct_typed
+#print axioms S6.Surface.Typing.emit_typed
+#print axioms S6.Surface.Typing.scanLine_typed
+#print axioms S6.Surface.Typing.lexSpans_typed
+#print axioms S6.Surface.Typing.thresholdDigit_typed
+#print axioms S6.Surface.Typing.numberOverflows_typed
+#print axioms S6.Surface.Typing.tokenDecl_typed
+#print axioms S6.Surface.Typing.stateDecl_typed
+#print axioms S6.Surface.Typing.refusalDecl_typed
+#print axioms S6.Surface.Typing.levelDecl_typed
+#print axioms S6.Surface.Typing.lexOutDecl_typed

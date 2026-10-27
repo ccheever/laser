@@ -9,10 +9,12 @@ formatter, frontend binary, IR decompiler, or redundant-parenthesis erasure runs
 import argparse
 import json
 import re
+import os
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TOKEN = re.compile(r'[A-Za-z_][A-Za-z_0-9]*|[0-9]+|->|<=|>=|==|!=|&&|\|\||<<|>>|\+=|-=|[#(){}\[\],.:+\-<>=|]')
+TOKEN = re.compile(r'[A-Za-z_][A-Za-z_0-9]*|[0-9]+|=>|\.\.|->|<=|>=|==|!=|&&|\|\||<<|>>|\+=|-=|[#(){}\[\],.:+\-*!<>=|]')
 BINDINGS = [
     ('letter', 'letterText', 'scan.lsr', 'a3fc2b4958a8'),
     ('digit', 'digitText', 'scan.lsr', '3b963f8c22a5'),
@@ -24,6 +26,19 @@ BINDINGS = [
     ('emit', 'emitText', 'lexer.lsr', '96948153ebe9'),
     ('Token', 'tokenDeclText', 'lexer.lsr', '3503ec920536'),
     ('State', 'stateDeclText', 'lexer.lsr', '3a35038c7670'),
+    ('hex', 'hexFnText', 'scan.lsr', 'f065771e86ab'),
+    ('space', 'spaceFnText', 'scan.lsr', '30d5dc1557a6'),
+    ('declaration', 'declarationText', 'scan.lsr', '37632399bc21'),
+    ('vendor_end', 'vendorEndText', 'scan.lsr', '163cdea9f898'),
+    ('trimmed_end', 'trimmedEndText', 'scan.lsr', '15b122d0aea5'),
+    ('punct', 'punctText', 'scan.lsr', '78a74ae6137e'),
+    ('threshold_digit', 'thresholdDigitText', 'number.lsr', '8bfb2be56eb8'),
+    ('number_overflows', 'numberOverflowsText', 'number.lsr', '0a00023dbd7e'),
+    ('scan_line', 'scanLineText', 'lexer.lsr', '0471490ad8e7'),
+    ('lex_spans', 'lexSpansText', 'lexer.lsr', '29fdd7acc573'),
+    ('Refusal', 'refusalDeclText', 'lexer.lsr', '2efcc59c88f5'),
+    ('Level', 'levelDeclText', 'lexer.lsr', '6ed51380518b'),
+    ('LexOut', 'lexOutDeclText', 'lexer.lsr', '7245425d956b'),
 ]
 
 
@@ -91,7 +106,7 @@ def source_lexemes(text):
     """Opaque literals and comment skipping follow laser-syntax/src/lexer.rs.
 
     This only locates declarations; tokens() still rejects literals and syntax
-    outside the ten printed terms. Laser has no character literals or block comments:
+    outside the printed terms. Laser has no character literals or block comments:
     reject apostrophe forms and /* rather than inventing lexical hiding rules.
     """
     result = []
@@ -142,7 +157,8 @@ def tokens(text):
             # Laser's number lexer absorbs adjacent letters, digits, `_` and `.`
             # into one literal (`34invariant` is E_BAD_LITERAL): fail closed.
             if match.group()[0].isdigit() and match.end() < len(text) and \
-                    (text[match.end()].isalnum() or text[match.end()] in '_.'):
+                    (text[match.end()].isalnum() or text[match.end()] in '_.') and \
+                    not text.startswith('..', match.end()):
                 raise ValueError(f'numeric literal continuation at {pos}: {text[pos:pos+20]!r}')
             result.append(match.group())
             pos = match.end()
@@ -180,13 +196,13 @@ def definition(text, name, declaration_id):
     if marker_start and not (words[marker_start-1] == '}' and depths[marker_start-1] == 1):
         raise ValueError(f'{name}: id is not at a top-level declaration boundary')
     start = marker_start + len(marker)
-    if name in ('Token', 'State'):
+    if name in ('Token', 'State', 'Refusal', 'Level', 'LexOut'):
         prefix = ['#', '[', 'derive', '(', 'Eq', ',', 'Clone', ',', 'Debug', ')', ']']
         if words[start+len(prefix):start+len(prefix)+1] == ['pub']:
             prefix += ['pub']
         prefix += ['value', 'type', name, '=', '{']
     else:
-        prefix = ['fn', name, '(']
+        prefix = (['pub'] if words[start] == 'pub' else []) + ['fn', name, '(']
     if words[start:start+len(prefix)] != prefix or depths[start] != 0:
         raise ValueError(f'{name}: id/name/attributes mismatch')
     # All supported top-level named declarations share the file's name space.
@@ -195,57 +211,125 @@ def definition(text, name, declaration_id):
     if declarations.count(name) != 1:
         raise ValueError(f'{name}: duplicate top-level declaration name')
     begin = next((i for i in range(start, len(words)) if words[i] == '{' and depths[i] == 0), None)
+    if begin is not None and words[begin-1] == '!':
+        # The effect row has its own top-level braces before the function body.
+        begin = closing[begin] + 1
+        if begin >= len(words) or words[begin] != '{' or depths[begin] != 0:
+            raise ValueError(f'{name}: effect row is not followed by a body')
     if begin is None:
         raise ValueError(f'{name}: missing declaration body')
     return text[lexemes[start][1]:lexemes[closing[begin]][2]]
 
 
 DECLARING = ('fn', 'type', 'const', 'enum', 'trait', 'resource', 'object')
+# [observed] No imports exist in the frozen package. New imports require an
+# explicit reviewed (relative path, exact token sequence) entry here.
+ALLOWED_IMPORTS = frozenset()
+# Existing driver/test declarations outside the proved call closure. None may
+# become a free name of a bound term; their bodies introduce no package names.
+ALLOWED_AUXILIARIES = frozenset({
+    ('main', 'main.lsr'), ('sample', 'tests.lsr'),
+    ('short_circuit_reads', 'directed.lsr'), ('directed_scalars', 'directed.lsr'),
+})
 
 
 def free_names(root, printed_terms):
-    """Fail closed on any package declaration that could rebind a printed name.
-
-    Surface evaluation gives prelude names (`Some`, `None`, `List`, ...) fixed
-    meaning, but Laser resolves module members before the prelude. So no
-    top-level declaration or enum variant in any fragment source file may use an
-    identifier that occurs in a printed term, except the checked bindings
-    themselves in their own files.
-    """
+    """Recursively fence every package declaration and name-introducing form."""
     used = {t for text in printed_terms for t in tokens(text) if t[0].isalpha() or t[0] == '_'}
     bound = {(name, file) for name, _, file, _ in BINDINGS}
     failures = []
-    for path in sorted((root / 'showcase/lexer/fragment').glob('*.lsr')):
-        words = [w for w, _, _ in source_lexemes(read_utf8(path))]
+    package = root / 'showcase/lexer/fragment'
+    for path in package.rglob('*'):
+        if path.is_symlink():
+            failures.append(f'{path.relative_to(package)}: package symlinks are outside the source-binding subset')
+    for path in sorted(package.rglob('*.lsr')):
+        relative = path.relative_to(package).as_posix()
+        lexemes = source_lexemes(read_utf8(path))
+        words = [w for w, _, _ in lexemes]
         depth, enum_depth = 0, None
         for i, word in enumerate(words):
+            # Imports bind names even if written after a checked declaration.
+            # Alias/extension/implementation forms are outside this frozen
+            # package; reject them rather than trying to infer their scope.
+            if word in ('import', 'export', 'use', 'using', 'impl', 'extend', 'extension', 'alias', 'module', 'namespace', 'struct', 'effect', 'capability', 'mod', 'extern', 'macro', 'include', 'open'):
+                if word != 'import' or (relative, tuple(words[i:])) not in ALLOWED_IMPORTS:
+                    failures.append(f'{relative}: unallowlisted name-introducing form {word}')
             if word in ('(', '[', '{'):
                 depth += 1
             elif word in (')', ']', '}'):
                 depth -= 1
                 if enum_depth is not None and depth < enum_depth:
                     enum_depth = None
-            elif depth == 0 and word in DECLARING and i + 1 < len(words):
+            elif word in DECLARING and i + 1 < len(words):
                 name = words[i+1]
                 if word == 'enum':
                     enum_depth = 1
-                if name in used and (name, path.name) not in bound:
-                    failures.append(f'{path.name}: declaration {word} {name} may rebind a printed name')
+                if depth != 0 or ((name, relative) not in bound and
+                                  (word != 'fn' or (name, relative) not in ALLOWED_AUXILIARIES)):
+                    failures.append(f'{relative}: unallowlisted declaration {word} {name}')
+                if name in used and (depth != 0 or (name, relative) not in bound):
+                    failures.append(f'{relative}: declaration {word} {name} may rebind a printed name')
             elif enum_depth is not None and depth == enum_depth and word in used:
-                failures.append(f'{path.name}: enum variant {word} may rebind a printed name')
+                failures.append(f'{relative}: enum variant {word} may rebind a printed name')
     return failures
 
 
-def check(root):
-    lean = read_utf8(root / 'validator-s6/S6/SurfaceTerms.lean')
-    failures = []
-    printed_terms = []
+def decode_values(output):
+    def unique_object(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f'duplicate JSON field: {key}')
+            result[key] = value
+        return result
+    entries = json.loads(output, object_pairs_hook=unique_object)
+    if not isinstance(entries, list):
+        raise ValueError('Lean export must be an array (duplicate keys must remain detectable)')
+    values = {}
+    for entry in entries:
+        if not isinstance(entry, dict) or set(entry) != {'constant', 'value'}:
+            raise ValueError('malformed Lean constant export')
+        name, value = entry['constant'], entry['value']
+        if not isinstance(name, str) or not isinstance(value, str) or name in values:
+            raise ValueError(f'duplicate/invalid Lean constant: {name!r}')
+        values[name] = value
+    expected = {'S6.Pilot.' + literal for _, literal, _, _ in BINDINGS}
+    if set(values) != expected:
+        raise ValueError(f'Lean constant set mismatch: missing {expected-set(values)}, extra {set(values)-expected}')
+    return values
+
+
+def lean_values(root):
+    """Build imports in dependency order, with at most one Lean job at a time.
+
+    No stale export is accepted: each invocation rebuilds the actual dependency
+    closure before evaluating the constants. JSON is generated, never checked in.
+    """
+    package = root / 'validator-s6'
+    env = {**os.environ, 'LEAN_NUM_THREADS': '1'}
+    visited = set()
+
+    def build(module):
+        if module in visited or not module.startswith('S6.'):
+            return
+        visited.add(module)
+        source = package / (module.replace('.', '/') + '.lean')
+        for dependency in re.findall(r'^import (S6\.[A-Za-z0-9_.]+)$', read_utf8(source), re.M):
+            build(dependency)
+        subprocess.run(['lake', 'build', module], cwd=package, env=env,
+                       check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
+    build('S6.SurfaceTyping')
+    result = subprocess.run(['lake', 'env', 'lean', '--run', 'SourceValues.lean'], cwd=package,
+                            env=env, check=True, capture_output=True, text=True)
+    return decode_values(result.stdout)
+
+
+def check(root, values=None):
+    values = lean_values(root) if values is None else values
+    failures, printed_terms = [], []
     for name, literal, file, declaration_id in BINDINGS:
-        matches = re.findall(r'^def ' + literal + r' : String := ("(?:[^"\\]|\\.)*")$', lean, re.M)
-        if len(matches) != 1:
-            failures.append(f'{name}: expected one string literal')
-            continue
-        printed = json.loads(matches[0])
+        printed = values['S6.Pilot.' + literal]
         printed_terms.append(printed)
         source = read_utf8(root / 'showcase/lexer/fragment' / file)
         if tokens(printed) != tokens(definition(source, name, declaration_id)):
@@ -258,7 +342,7 @@ def check(root):
     print(f'{len(BINDINGS)}/{len(BINDINGS)} source round trips passed')
 
 
-def self_test(root):
+def self_test(root, values):
     import contextlib
     import io
     import shutil
@@ -293,14 +377,30 @@ def self_test(root):
 
     # Run the actual checker against isolated copies. Never edit checked-in
     # evidence, and do not exercise a Rust parser or formatter even in tests.
-    with tempfile.TemporaryDirectory(prefix='s6-source-') as tmp:
+    fixture_dir = Path(tempfile.gettempdir()) / 'raw' / 's6-source-regressions'
+    fixture_dir.mkdir(parents=True, exist_ok=True)
+    # Keep generated Lean caches: the lane explicitly forbids deleting .lake.
+    with contextlib.nullcontext(tempfile.mkdtemp(prefix='source-regression-', dir=fixture_dir)) as tmp:
         copied = Path(tmp)
-        for file in ['validator-s6/S6/SurfaceTerms.lean',
-                     'showcase/lexer/fragment/scan.lsr',
-                     'showcase/lexer/fragment/lexer.lsr']:
+        # A complete source-only temporary package lets the comment-decoy
+        # regression rebuild and evaluate the altered Lean itself. Cached
+        # validator artifacts remain a read-only path dependency.
+        files = list((root / 'validator-s6/S6').rglob('*.lean')) + \
+            list((root / 'showcase/lexer/fragment').rglob('*.lsr')) + \
+            [root / 'validator-s6' / name for name in
+             ('SourceValues.lean', 'lakefile.toml', 'lake-manifest.json', 'lean-toolchain')]
+        for path in files:
+            file = path.relative_to(root)
             dst = copied / file
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(root / file, dst)
+        config = copied / 'validator-s6/lakefile.toml'
+        config.write_text(config.read_text().replace('path = "../validator"',
+                          'path = ' + json.dumps(str((root / 'validator').resolve()))))
+        manifest_path = copied / 'validator-s6/lake-manifest.json'
+        manifest = json.loads(manifest_path.read_text())
+        manifest['packages'][0]['dir'] = str((root / 'validator').resolve())
+        manifest_path.write_text(json.dumps(manifest))
         scan = copied / 'showcase/lexer/fragment/scan.lsr'
         original = read_utf8(scan)
         mutations = [
@@ -332,11 +432,98 @@ def self_test(root):
             scan.write_bytes(original.replace(old, new, 1).encode('utf-8'))
             try:
                 with contextlib.redirect_stdout(io.StringIO()):
-                    check(copied)
+                    check(copied, values)
             except (SystemExit, ValueError):
                 cases += 1
             else:
                 raise AssertionError(f'accepted mutation {old!r}')
+
+        scan.write_text(original)
+        kind_probe = copied / 'wrong_kind.lean'
+        kind_probe.write_text('import S6.SurfaceTyping\nopen S6.Surface.Typing S6.Pilot\n'
+                              'example : function declarations fullProgram wrongLiteral = .ok () := by cbv\n')
+        rejected = subprocess.run(['lake', 'env', 'lean', str(kind_probe)], cwd=root / 'validator-s6',
+                                  env={**os.environ, 'LEAN_NUM_THREADS': '1'}, capture_output=True, text=True)
+        if rejected.returncode == 0 or 'literal kind' not in rejected.stdout + rejected.stderr:
+            raise AssertionError('wrong literal-kind certificate was not rejected by Lean')
+        cases += 1
+        try:
+            decode_values('[{"constant":"x","constant":"y","value":""}]')
+        except ValueError:
+            cases += 1
+        else:
+            raise AssertionError('duplicate JSON object field was accepted')
+        nested = copied / 'showcase/lexer/fragment/symlinked'
+        nested.symlink_to(copied / 'showcase/lexer/fragment', target_is_directory=True)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                check(copied, values)
+        except SystemExit:
+            cases += 1
+        else:
+            raise AssertionError('package directory symlink was accepted')
+        finally:
+            nested.unlink()
+
+        # Sol F1: the live definition is reformatted; a comment contains a
+        # replacement literal matching altered Laser. Only evaluated values bind.
+        lexer = copied / 'showcase/lexer/fragment/lexer.lsr'
+        lexer_original = read_utf8(lexer)
+        terms = copied / 'validator-s6/S6/SurfaceTermsLexer.lean'
+        lean_original = read_utf8(terms)
+        if 'def scanLineText :' not in lean_original:
+            raise AssertionError('missing comment-attack live definition')
+        changed_text = values['S6.Pilot.scanLineText'].rsplit('0', 1)
+        decoy = changed_text[0] + '1' + changed_text[1]
+        terms.write_text(lean_original.replace('def scanLineText :', 'def scanLineText\n :') +
+                         '\n/-\ndef scanLineText : String := ' + json.dumps(decoy) + '\n-/\n')
+        lexer.write_text(lexer_original.replace('  0\n}', '  1\n}', 1))
+        actual_decoy_values = lean_values(copied)
+        expect(actual_decoy_values == values)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                check(copied, actual_decoy_values)
+        except SystemExit as failure:
+            if 'scan_line: source/printer token mismatch' not in str(failure):
+                raise AssertionError(f'wrong comment-attack rejection: {failure}')
+            cases += 1
+        else:
+            raise AssertionError('accepted commented-out Lean literal attack')
+        terms.write_text(lean_original)
+        lexer.write_text(lexer_original)
+        scan.write_text(original)
+        for entries in ([], [{'constant': k, 'value': v} for k, v in values.items()] +
+                        [{'constant': next(iter(values)), 'value': ''}]):
+            try:
+                decode_values(json.dumps(entries))
+            except ValueError:
+                cases += 1
+            else:
+                raise AssertionError('accepted missing/duplicate Lean constants')
+        for relative, payload in [
+            ('scan.lsr', original + '\nimport shadow.{Some}\n'),
+            ('shadow/override.lsr', 'pub fn Some(x: size) -> Option<size> {\n  None\n}\n'),
+            ('shadow/scan.lsr', 'fn letter(c: u8) -> bool {\n  false\n}\n'),
+            ('shadow/override.lsr', 'import shadow.{Some}\n'),
+            ('shadow/override.lsr', 'value type State = {\n  ntok: u32,\n}\n'),
+            ('shadow/override.lsr', 'impl State {}\n'),
+            ('shadow/override.lsr', 'fn unrelated() {\n  0\n}\n'),
+            ('shadow/override.lsr', 'trait Shadow {\n  fn Some(x: size) -> Option<size> { None }\n}\n'),
+        ]:
+            path = copied / 'showcase/lexer/fragment' / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(payload)
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    check(copied, values)
+            except (SystemExit, ValueError):
+                cases += 1
+            else:
+                raise AssertionError(f'accepted recursive/import attack {relative}')
+            if relative == 'scan.lsr':
+                scan.write_text(original)
+            else:
+                path.unlink()
 
         marker = '#[id("92c5abe951ec")]'
         payload = marker + '\n' + definition(original, 'ident_end', '92c5abe951ec')
@@ -362,7 +549,7 @@ def self_test(root):
             scan.write_bytes(attack.encode('utf-8'))
             try:
                 with contextlib.redirect_stdout(io.StringIO()):
-                    check(copied)
+                    check(copied, values)
             except (SystemExit, ValueError):
                 cases += 1
             else:
@@ -379,7 +566,7 @@ def self_test(root):
         for source in harmless:
             scan.write_bytes(source.encode('utf-8'))
             with contextlib.redirect_stdout(io.StringIO()):
-                check(copied)
+                check(copied, values)
             cases += 1
         lexer = copied / 'showcase/lexer/fragment/lexer.lsr'
         lexer_original = read_utf8(lexer)
@@ -389,17 +576,78 @@ def self_test(root):
             lexer.write_text(lexer_original.replace(old, new, 1))
             try:
                 with contextlib.redirect_stdout(io.StringIO()):
-                    check(copied)
+                    check(copied, values)
             except (SystemExit, ValueError):
                 cases += 1
             else:
                 raise AssertionError(f'accepted schema mutation {old!r}')
+        # Every newly admitted construct is bound, including public/effect
+        # signatures and each added declaration. Exercise actual full checks.
+        lexer.write_text(lexer_original)
+        scan.write_text(original)
+        construct_mutations = {
+            'scan.lsr': [
+                ('!letter', 'letter'),
+                ('end > begin', 'end >= begin'),
+                ('40 => 23,', '40 => 24,'),
+                ('_ => 0,', '_ => 1,'),
+                ('digit(c) || c >= 65', 'digit(c) && c >= 65'),
+            ],
+            'number.lsr': [
+                ('pub fn number_overflows', 'fn number_overflows'),
+                (' ! {trap}', ''),
+                ('integer_digits: i64', 'integer_digits: i53'),
+                ('comparison = -1', 'comparison = 1'),
+                ('exponent * 10', 'exponent + 10'),
+                ('as i64', 'as i53'),
+                ('exponent = -exponent', 'exponent = exponent'),
+                ('308 => 50,', '308 => 51,'),
+            ],
+            'lexer.lsr': [
+                ('inout bad_col: u32', 'bad_col: u32'),
+                ('inout s: State', 's: State'),
+                ('template.is_none()', 'template.unwrap()'),
+                ('i = template.unwrap()', 'i = template'),
+                ('if !closed', 'if closed'),
+                ('punct(c, if i + 1 < end', 'punct(c, if i < end'),
+                ('begin - s.base + 1, s)', 'begin - s.base + 1, bad_col)'),
+                ('assert n <= 16777214', 'assert n < 16777214'),
+                ('n * 2 + 1', 'n * 3 + 1'),
+                ('let mut s = State {ntok: 0', 'let mut s = State {ntok: 1'),
+                ('let last = toks[s.ntok - 1]', 'let last = toks[s.ntok]'),
+                ('last.col_kind >> 8', 'last.col_kind << 8'),
+                ('for j in 0..count', 'for j in 1..count'),
+                ('levels[0].attributes = true', 'levels[0].attributes = false'),
+                ('saved[j].indent = levels[j].indent', 'saved[j].indent = levels[j].attributes'),
+                ('}, nref: s.nref, consumed}', '}, nref: s.nref, consumed: n}'),
+                ('id: u32,', 'id: size,'),
+                ('attributes: bool,', 'attributes: u8,'),
+                ('consumed: size,', 'consumed: u32,'),
+                (' ! {trap}', ' ! {}'),
+            ],
+        }
+        for filename, mutations in construct_mutations.items():
+            path = copied / 'showcase/lexer/fragment' / filename
+            baseline = read_utf8(root / 'showcase/lexer/fragment' / filename)
+            for old, new in mutations:
+                if old not in baseline:
+                    raise AssertionError(f'missing construct mutation target {old!r}')
+                path.write_bytes(baseline.replace(old, new, 1).encode('utf-8'))
+                try:
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        check(copied, values)
+                except (SystemExit, ValueError):
+                    cases += 1
+                else:
+                    raise AssertionError(f'accepted construct mutation {old!r}')
+            path.write_bytes(baseline.encode('utf-8'))
         lexer.write_text(lexer_original)
         scan.write_text(original.replace('i += 1', 'i  +=  1 // harmless comment', 1))
         with contextlib.redirect_stdout(io.StringIO()):
-            check(copied)
+            check(copied, values)
         cases += 1
     print(f'{cases}/{cases} normalization and mutation regressions passed')
+    print(f'Source regression fixture retained (Lean caches preserved): {copied}')
 
 
 if __name__ == '__main__':
@@ -407,6 +655,7 @@ if __name__ == '__main__':
     parser.add_argument('--root', type=Path, default=ROOT)
     parser.add_argument('--self-test', action='store_true')
     args = parser.parse_args()
-    check(args.root)
+    evaluated = lean_values(args.root)
+    check(args.root, evaluated)
     if args.self_test:
-        self_test(args.root)
+        self_test(args.root, evaluated)

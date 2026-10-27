@@ -1,5 +1,5 @@
 import S6.Completion
-import S6.SurfaceEmitRun
+import S6.SurfaceEmitExact
 
 -- @ref LLP 0002.003#4-sequence-gates-and-cost — S6 record/scalar correspondence, including memory effects.
 namespace S6.Pilot
@@ -46,7 +46,9 @@ theorem emit_refines_surface (a : EntryInput) (c : Config) (s : LexState)
     (values : List Value)
     (normal : (run lexerS3 fuel {c with todo := .stmt LaserFragment.fn_933.body :: c.todo}).outcome = .returned values) :
     ∃ final,
-      Surface.Exec layouts predicates emit.body (emitContext a c.state s kind begin finish col) .normal final ∧
+      Surface.BodyPath layouts predicates emit.body
+        (emitScope a c.state s kind begin finish col ["kind","begin","end","col"]) .normal
+        ⟨final,[],["kind","begin","end","col"]⟩ ∧
       values = [] ∧
       (run lexerS3 fuel {c with todo := .stmt LaserFragment.fn_933.body :: c.todo}).config.state.mem = final.heap.mem ∧
       (run lexerS3 fuel {c with todo := .stmt LaserFragment.fn_933.body :: c.todo}).config.state.initialized = final.heap.initialized ∧
@@ -76,7 +78,7 @@ theorem emit_refines_surface (a : EntryInput) (c : Config) (s : LexState)
     (tokens.1.1.2.2.2.2.2.2.1 _ (tokenRegion_member a)).2.2
   refine ⟨emitContext a (emitModel a c.state s kind begin finish col)
       {s with ntok := s.ntok+(if s.nref = 0 then 1 else 0)} kind begin finish col,
-    emit_source_completion a c.state s kind begin finish col hnref hsize hindex
+    emit_source_path a c.state s kind begin finish col ["kind","begin","end","col"] rfl hnref hsize hindex
       (token_nowrap tokens) align (by omega) (by omega) (by omega),?_,?_,?_,rfl,?_⟩
   · rw [actual] at normal
     exact (Outcome.returned.inj normal).symm

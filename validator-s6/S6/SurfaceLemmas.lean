@@ -61,7 +61,7 @@ theorem size_add_range (x y : Nat) (hx : x < 2^64) (hy : y < 2^64) :
     checkedBinary .add (Val.nat .size x) (Val.nat .size y) =
       if x+y ≤ IntTy.size.max then .ok (Val.nat .size (x+y))
       else .error (.trap "E_OVERFLOW") := by
-  simp [Bind.bind,Except.bind,Pure.pure,Except.pure,Except.mapError,checkedBinary,Val.nat,IntTy.width,Value.asNat,lift,BitVec.toNat_ofNat,
+  simp [Bind.bind,Except.bind,Pure.pure,Except.pure,Except.mapError,checkedBinary,IntTy.signed,Val.nat,IntTy.width,Value.asNat,lift,BitVec.toNat_ofNat,
     Nat.mod_eq_of_lt hx,Nat.mod_eq_of_lt hy,Width.bits,
     show (IntTy.size != .size) = false from rfl]
   split <;> rfl

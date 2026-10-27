@@ -16,11 +16,11 @@ variable {model : Depths} {initial : State} {snapshot : Mem}
 theorem template_depth_store_source (h : TemplateBindings a ctx start limit scratch frames cursor)
     (positive : 1 ≤ frames) (cap : scratch+frames ≤ a.tokenCapacity) (cap53 : a.tokenCapacity < 2^53)
     (nowrap : a.tokens.toNat+a.tokenCapacity*16 ≤ 2^64) (align : a.tokens.toNat % 4 = 0)
-    (value : Surface.eval layouts templateProgram 4 ctx rhs = .ok (.scalar .u32 (.bits .w32 depth)))
-    (rest : Exec layouts templateProgram ss (sourceDepthContext ctx a (scratch+frames-1) depth) flow final) :
-    Exec layouts templateProgram (.set (.element "toks" templateTop "start") rhs :: ss) ctx flow final := by
-  apply record_store_scalarization (fuel := 4) (i := scratch+frames-1) (value := .bits .w32 depth)
-  · exact template_top_eval h.scratch h.frames positive (by change scratch+frames ≤ 9007199254740991; omega)
+    (value : PureValue layouts templateProgram ctx rhs (.scalar .u32 (.bits .w32 depth)))
+    (rest : TemplateReplay layouts templateProgram ss (sourceDepthContext ctx a (scratch+frames-1) depth) flow final) :
+    TemplateReplay layouts templateProgram (.set (.element "toks" templateTop "start") rhs :: ss) ctx flow final := by
+  apply TemplateReplay.store (index := scratch+frames-1) (raw := .bits .w32 depth)
+  · exact pure_template_top h.scratch h.frames positive (by change scratch+frames ≤ 9007199254740991; omega)
   · omega
   · exact token_address_surface a ctx _ "start" _ h.tokens (by rfl) (by omega) nowrap align
   · exact value
@@ -42,11 +42,11 @@ theorem template_depth_up_source (h : TemplateBindings a ctx start limit scratch
     have he : scratch+(frames-1) = scratch+frames-1 := by omega
     simpa only [stored,sourceDepthContext,he] using (source_depth_full (ctx := ctx) full nowrap cap (by omega : frames-1 < slots) known (depth := BitVec.ofNat 32 (depth+1)))
   refine ⟨stored.set "i" (Val.nat .size (cursor+1)),?_,sb.set_cursor _,effects⟩
-  apply Exec.elseIf
-  apply Exec.branch (fuel := 2) (b := true) (eval_local_eq (fuel := 0) read (by decide) (by decide) (by decide))
+  apply TemplateReplay.elseIf
+  apply TemplateReplay.branch (b := true) (pure_local_eq read (by decide) (by decide) (by decide))
   apply template_depth_store_source h positive (by omega) cap53 nowrap align
-    (eval_nat_add (lhs := .var "depth") (rhs := .num .u32 1) rd (eval_num (by decide)) (by change depth < 2^32; omega) (by decide) db)
-  exact exec_add_local sb.cursor (by change cursor < 2^64; omega) (by decide) (by decide) bound Exec.nil
+    (pure_nat_add (lhs := .var "depth") (rhs := .num .u32 1) (PureValue.var rd) (PureValue.num (by decide)) (by change depth < 2^32; omega) (by decide) db)
+  exact TemplateReplay.add_local sb.cursor (by change cursor < 2^64; omega) (by decide) (by decide) bound TemplateReplay.nil
 
 theorem template_depth_pop_source (h : TemplateBindings a ctx start limit scratch frames cursor)
     (full : FullFrames a initial scratch slots ctx.heap model)
@@ -56,13 +56,13 @@ theorem template_depth_pop_source (h : TemplateBindings a ctx start limit scratc
       (templateNonzero ++ [.addAssign (.local "i") (.num .size 1)]) ctx .normal := by
   refine ⟨(ctx.set "frames" (Val.nat .size (frames-1))).set "i" (Val.nat .size (cursor+1)),?_,
     (h.set_frames _).set_cursor _,full⟩
-  apply Exec.elseIf
-  apply Exec.branch (fuel := 2) (b := false) (eval_local_eq (fuel := 0) read (by decide) (by decide) (by decide))
-  apply Exec.elseIf
-  apply Exec.branch (fuel := 2) (b := true) (eval_local_eq (fuel := 0) read (by decide) (by decide) (by decide))
-  apply Exec.branch (fuel := 2) (b := true) (eval_local_eq (fuel := 0) rd (by decide) (by decide) (by decide))
-  apply exec_sub_local h.frames (by change frames < 2^64; omega) (by decide) (by decide) positive
-  exact exec_add_local (h.set_frames _).cursor (by change cursor < 2^64; omega) (by decide) (by decide) bound Exec.nil
+  apply TemplateReplay.elseIf
+  apply TemplateReplay.branch (b := false) (pure_local_eq read (by decide) (by decide) (by decide))
+  apply TemplateReplay.elseIf
+  apply TemplateReplay.branch (b := true) (pure_local_eq read (by decide) (by decide) (by decide))
+  apply TemplateReplay.branch (b := true) (pure_local_eq rd (by decide) (by decide) (by decide))
+  apply TemplateReplay.sub_local h.frames (by change frames < 2^64; omega) (by decide) (by decide) positive
+  exact TemplateReplay.add_local (h.set_frames _).cursor (by change cursor < 2^64; omega) (by decide) (by decide) bound TemplateReplay.nil
 
 theorem template_depth_down_source (h : TemplateBindings a ctx start limit scratch frames cursor)
     (full : FullFrames a initial scratch slots ctx.heap model)
@@ -79,15 +79,15 @@ theorem template_depth_down_source (h : TemplateBindings a ctx start limit scrat
     have he : scratch+(frames-1) = scratch+frames-1 := by omega
     simpa only [stored,sourceDepthContext,he] using (source_depth_full (ctx := ctx) full nowrap cap (by omega : frames-1 < slots) known (depth := BitVec.ofNat 32 (depth-1)))
   refine ⟨stored.set "i" (Val.nat .size (cursor+1)),?_,sb.set_cursor _,effects⟩
-  apply Exec.elseIf
-  apply Exec.branch (fuel := 2) (b := false) (eval_local_eq (fuel := 0) read (by decide) (by decide) (by decide))
-  apply Exec.elseIf
-  apply Exec.branch (fuel := 2) (b := true) (eval_local_eq (fuel := 0) read (by decide) (by decide) (by decide))
-  apply Exec.branch (fuel := 2) (b := false)
-    (eval_local_eq_false (fuel := 0) rd ds (by decide : 1 < 2^32) (by decide) (by omega))
+  apply TemplateReplay.elseIf
+  apply TemplateReplay.branch (b := false) (pure_local_eq read (by decide) (by decide) (by decide))
+  apply TemplateReplay.elseIf
+  apply TemplateReplay.branch (b := true) (pure_local_eq read (by decide) (by decide) (by decide))
+  apply TemplateReplay.branch (b := false)
+    (pure_local_eq_false rd ds (by decide : 1 < 2^32) (by decide) (by omega))
   apply template_depth_store_source h positive (by omega) cap53 nowrap align
-    (eval_nat_sub (lhs := .var "depth") (rhs := .num .u32 1) rd (eval_num (by decide)) ds (by decide) (by omega))
-  exact exec_add_local sb.cursor (by change cursor < 2^64; omega) (by decide) (by decide) bound Exec.nil
+    (pure_nat_sub (lhs := .var "depth") (rhs := .num .u32 1) (PureValue.var rd) (PureValue.num (by decide)) ds (by decide) (by omega))
+  exact TemplateReplay.add_local sb.cursor (by change cursor < 2^64; omega) (by decide) (by decide) bound TemplateReplay.nil
 
 theorem template_depth_push_source (h : TemplateBindings a ctx start limit scratch frames cursor)
     (full : FullFrames a initial scratch slots ctx.heap model)
@@ -102,16 +102,16 @@ theorem template_depth_push_source (h : TemplateBindings a ctx start limit scrat
   have effects : FullFrames a initial scratch slots pushed.heap (setDepth model frames 0) := source_frame_full full nowrap cap hj
   refine ⟨(pushed.set "frames" (Val.nat .size (frames+1))).set "i" (Val.nat .size (cursor+1)),?_,
     (pb.set_frames _).set_cursor _,effects⟩
-  apply Exec.elseIf
-  apply Exec.branch (fuel := 2) (b := false) (eval_local_eq (fuel := 0) read (by decide) (by decide) (by decide))
-  apply Exec.elseIf
-  apply Exec.branch (fuel := 2) (b := false) (eval_local_eq (fuel := 0) read (by decide) (by decide) (by decide))
-  apply Exec.elseIf
-  apply Exec.branch (fuel := 2) (b := true) (eval_local_eq (fuel := 0) read (by decide) (by decide) (by decide))
+  apply TemplateReplay.elseIf
+  apply TemplateReplay.branch (b := false) (pure_local_eq read (by decide) (by decide) (by decide))
+  apply TemplateReplay.elseIf
+  apply TemplateReplay.branch (b := false) (pure_local_eq read (by decide) (by decide) (by decide))
+  apply TemplateReplay.elseIf
+  apply TemplateReplay.branch (b := true) (pure_local_eq read (by decide) (by decide) (by decide))
   apply template_frame_source h 0 (by decide) (by omega) cap53 nowrap align
-  apply exec_add_local pb.frames (by change frames < 2^64; omega) (by decide) (by decide)
+  apply TemplateReplay.add_local pb.frames (by change frames < 2^64; omega) (by decide) (by decide)
     (by change frames+1 ≤ 9007199254740991; omega)
-  exact exec_add_local (pb.set_frames _).cursor (by change cursor < 2^64; omega) (by decide) (by decide) bound Exec.nil
+  exact TemplateReplay.add_local (pb.set_frames _).cursor (by change cursor < 2^64; omega) (by decide) (by decide) bound TemplateReplay.nil
 
 theorem template_depth_plain_source (h : TemplateBindings a ctx start limit scratch frames cursor)
     (full : FullFrames a initial scratch slots ctx.heap model)
@@ -121,25 +121,25 @@ theorem template_depth_plain_source (h : TemplateBindings a ctx start limit scra
     SourceNext a initial start limit scratch slots frames (cursor+1) model
       (templateNonzero ++ [.addAssign (.local "i") (.num .size 1)]) ctx .normal := by
   refine ⟨ctx.set "i" (Val.nat .size (cursor+1)),?_,h.set_cursor _,full⟩
-  apply Exec.elseIf
-  apply Exec.branch (fuel := 2) (b := false) (eval_local_eq_false (fuel := 0) read small (by decide : 123 < 256) (by decide) brace)
-  apply Exec.elseIf
-  apply Exec.branch (fuel := 2) (b := false) (eval_local_eq_false (fuel := 0) read small (by decide : 125 < 256) (by decide) close)
-  apply Exec.elseIf
-  apply Exec.branch (fuel := 2) (b := false) (eval_local_eq_false (fuel := 0) read small (by decide : 96 < 256) (by decide) tick)
-  apply Exec.branch (fuel := 2) (b := false) (eval_local_eq_false (fuel := 0) read small (by decide : 34 < 256) (by decide) quote)
-  exact exec_add_local h.cursor (by change cursor < 2^64; omega) (by decide) (by decide) bound Exec.nil
+  apply TemplateReplay.elseIf
+  apply TemplateReplay.branch (b := false) (pure_local_eq_false read small (by decide : 123 < 256) (by decide) brace)
+  apply TemplateReplay.elseIf
+  apply TemplateReplay.branch (b := false) (pure_local_eq_false read small (by decide : 125 < 256) (by decide) close)
+  apply TemplateReplay.elseIf
+  apply TemplateReplay.branch (b := false) (pure_local_eq_false read small (by decide : 96 < 256) (by decide) tick)
+  apply TemplateReplay.branch (b := false) (pure_local_eq_false read small (by decide : 34 < 256) (by decide) quote)
+  exact TemplateReplay.add_local h.cursor (by change cursor < 2^64; omega) (by decide) (by decide) bound TemplateReplay.nil
 
 theorem template_depth_quote_enter (read : ctx.read "c" = .ok (Val.nat .u8 34))
-    (run : Exec layouts templateProgram (templateQuote ++ [.addAssign (.local "i") (.num .size 1)]) ctx flow final) :
-    Exec layouts templateProgram (templateNonzero ++ [.addAssign (.local "i") (.num .size 1)]) ctx flow final := by
-  apply Exec.elseIf
-  apply Exec.branch (fuel := 2) (b := false) (eval_local_eq (fuel := 0) read (by decide) (by decide) (by decide))
-  apply Exec.elseIf
-  apply Exec.branch (fuel := 2) (b := false) (eval_local_eq (fuel := 0) read (by decide) (by decide) (by decide))
-  apply Exec.elseIf
-  apply Exec.branch (fuel := 2) (b := false) (eval_local_eq (fuel := 0) read (by decide) (by decide) (by decide))
-  apply Exec.branch (fuel := 2) (b := true) (eval_local_eq (fuel := 0) read (by decide) (by decide) (by decide))
+    (run : TemplateReplay layouts templateProgram (templateQuote ++ [.addAssign (.local "i") (.num .size 1)]) ctx flow final) :
+    TemplateReplay layouts templateProgram (templateNonzero ++ [.addAssign (.local "i") (.num .size 1)]) ctx flow final := by
+  apply TemplateReplay.elseIf
+  apply TemplateReplay.branch (b := false) (pure_local_eq read (by decide) (by decide) (by decide))
+  apply TemplateReplay.elseIf
+  apply TemplateReplay.branch (b := false) (pure_local_eq read (by decide) (by decide) (by decide))
+  apply TemplateReplay.elseIf
+  apply TemplateReplay.branch (b := false) (pure_local_eq read (by decide) (by decide) (by decide))
+  apply TemplateReplay.branch (b := true) (pure_local_eq read (by decide) (by decide) (by decide))
   exact run
 
 end S6.Pilot

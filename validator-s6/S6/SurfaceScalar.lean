@@ -22,7 +22,7 @@ theorem eval_binary (op : Op) (h1 : op ≠ .andThen) (h2 : op ≠ .orElse)
     eval ls p (fuel+1) c (.binary op lhs rhs) = checkedBinary op x y := by
   cases op <;> simp only [eval,left,right,Bind.bind,Except.bind] <;> contradiction
 
-theorem checked_nat (k : IntTy) (x y : Nat) (hx : x < 2^k.width.bits) (hy : y < 2^k.width.bits) :
+theorem checked_nat (k : IntTy) [Unsigned k] (x y : Nat) (hx : x < 2^k.width.bits) (hy : y < 2^k.width.bits) :
     checkedBinary op (Val.nat k x) (Val.nat k y) =
       match op with
       | .eq => .ok (.bool (x == y))
@@ -35,10 +35,10 @@ theorem checked_nat (k : IntTy) (x y : Nat) (hx : x < 2^k.width.bits) (hy : y < 
       | _ => checkedBinary op (Val.nat k x) (Val.nat k y) := by
   have same : (k != k) = false := by cases k <;> rfl
   cases op <;> first | rfl | (simp [checkedBinary,Val.nat,Value.asNat,
-    lift,Except.mapError,Bind.bind,Except.bind,Pure.pure,Except.pure,same,
+    lift,Except.mapError,Bind.bind,Except.bind,Pure.pure,Except.pure,same,Unsigned.nonsigned (k := k),
     BitVec.toNat_ofNat,Nat.mod_eq_of_lt hx,Nat.mod_eq_of_lt hy] <;> rfl)
 
-theorem eval_nat_binary (op : Op) (h1 : op ≠ .andThen) (h2 : op ≠ .orElse)
+theorem eval_nat_binary [Unsigned k] (op : Op) (h1 : op ≠ .andThen) (h2 : op ≠ .orElse)
     (left : eval ls p fuel c lhs = .ok (Val.nat k x))
     (right : eval ls p fuel c rhs = .ok (Val.nat k y))
     (hx : x < 2^k.width.bits) (hy : y < 2^k.width.bits) :
@@ -78,68 +78,68 @@ theorem buffer_read {c : Context} (buf : c.buffer name = .ok b) : c.read name = 
   | error e => simp only [h,Bind.bind,Except.bind] at buf; cases buf
   | ok v => cases v <;> simp only [h,Bind.bind,Except.bind,Pure.pure,Except.pure] at buf <;> cases buf; rfl
 
-theorem exec_add_local (read : c.read name = .ok (Val.nat k x))
+theorem exec_add_local [Unsigned k] (read : c.read name = .ok (Val.nat k x))
     (hx : x < 2^k.width.bits) (hy : y < 2^k.width.bits) (literal : y ≤ k.max) (bound : x+y ≤ k.max)
-    (rest : Exec ls p ss (c.set name (Val.nat k (x+y))) flow final) :
-    Exec ls p (.addAssign (.local name) (.num k y) :: ss) c flow final := by
-  apply Exec.addAssign (fuel := 1) (dst := .local name) (x := Val.nat k x) (y := Val.nat k y) (v := Val.nat k (x+y))
+    (rest : ErasedExec ls p ss (c.set name (Val.nat k (x+y))) flow final) :
+    ErasedExec ls p (.addAssign (.local name) (.num k y) :: ss) c flow final := by
+  apply ErasedExec.addAssign (fuel := 1) (dst := .local name) (x := Val.nat k x) (y := Val.nat k y) (v := Val.nat k (x+y))
     rfl read (eval_num literal) _ rfl rest
   rw [checked_nat k x y hx hy]
   simp only [bound,↓reduceIte]
 
-theorem exec_sub_local (read : c.read name = .ok (Val.nat k x))
+theorem exec_sub_local [Unsigned k] (read : c.read name = .ok (Val.nat k x))
     (hx : x < 2^k.width.bits) (hy : y < 2^k.width.bits) (literal : y ≤ k.max) (bound : y ≤ x)
-    (rest : Exec ls p ss (c.set name (Val.nat k (x-y))) flow final) :
-    Exec ls p (.subAssign (.local name) (.num k y) :: ss) c flow final := by
-  apply Exec.subAssign (fuel := 1) (dst := .local name) (x := Val.nat k x) (y := Val.nat k y) (v := Val.nat k (x-y))
+    (rest : ErasedExec ls p ss (c.set name (Val.nat k (x-y))) flow final) :
+    ErasedExec ls p (.subAssign (.local name) (.num k y) :: ss) c flow final := by
+  apply ErasedExec.subAssign (fuel := 1) (dst := .local name) (x := Val.nat k x) (y := Val.nat k y) (v := Val.nat k (x-y))
     rfl read (eval_num literal) _ rfl rest
   rw [checked_nat k x y hx hy]
   simp only [bound,↓reduceIte]
 
-theorem eval_nat_eq (left : eval ls p fuel c lhs = .ok (Val.nat k x))
+theorem eval_nat_eq [Unsigned k] (left : eval ls p fuel c lhs = .ok (Val.nat k x))
     (right : eval ls p fuel c rhs = .ok (Val.nat k y))
     (hx : x < 2^k.width.bits) (hy : y < 2^k.width.bits) :
     eval ls p (fuel+1) c (.binary .eq lhs rhs) = .ok (.bool (x == y)) :=
   eval_nat_binary .eq (by intro h; cases h) (by intro h; cases h) left right hx hy
 
-theorem eval_nat_ne (left : eval ls p fuel c lhs = .ok (Val.nat k x))
+theorem eval_nat_ne [Unsigned k] (left : eval ls p fuel c lhs = .ok (Val.nat k x))
     (right : eval ls p fuel c rhs = .ok (Val.nat k y))
     (hx : x < 2^k.width.bits) (hy : y < 2^k.width.bits) :
     eval ls p (fuel+1) c (.binary .ne lhs rhs) = .ok (.bool (x != y)) :=
   eval_nat_binary .ne (by intro h; cases h) (by intro h; cases h) left right hx hy
 
-theorem eval_nat_lt (left : eval ls p fuel c lhs = .ok (Val.nat k x))
+theorem eval_nat_lt [Unsigned k] (left : eval ls p fuel c lhs = .ok (Val.nat k x))
     (right : eval ls p fuel c rhs = .ok (Val.nat k y))
     (hx : x < 2^k.width.bits) (hy : y < 2^k.width.bits) :
     eval ls p (fuel+1) c (.binary .lt lhs rhs) = .ok (.bool (x < y)) :=
   eval_nat_binary .lt (by intro h; cases h) (by intro h; cases h) left right hx hy
 
-theorem eval_nat_ge (left : eval ls p fuel c lhs = .ok (Val.nat k x))
+theorem eval_nat_ge [Unsigned k] (left : eval ls p fuel c lhs = .ok (Val.nat k x))
     (right : eval ls p fuel c rhs = .ok (Val.nat k y))
     (hx : x < 2^k.width.bits) (hy : y < 2^k.width.bits) :
     eval ls p (fuel+1) c (.binary .ge lhs rhs) = .ok (.bool (x ≥ y)) :=
   eval_nat_binary .ge (by intro h; cases h) (by intro h; cases h) left right hx hy
 
-theorem eval_nat_add (left : eval ls p fuel c lhs = .ok (Val.nat k x))
+theorem eval_nat_add [Unsigned k] (left : eval ls p fuel c lhs = .ok (Val.nat k x))
     (right : eval ls p fuel c rhs = .ok (Val.nat k y))
     (hx : x < 2^k.width.bits) (hy : y < 2^k.width.bits) (bound : x+y ≤ k.max) :
     eval ls p (fuel+1) c (.binary .add lhs rhs) = .ok (Val.nat k (x+y)) := by
   rw [eval_nat_binary .add (by intro h; cases h) (by intro h; cases h) left right hx hy]
   simp only [bound,↓reduceIte]
 
-theorem eval_nat_sub (left : eval ls p fuel c lhs = .ok (Val.nat k x))
+theorem eval_nat_sub [Unsigned k] (left : eval ls p fuel c lhs = .ok (Val.nat k x))
     (right : eval ls p fuel c rhs = .ok (Val.nat k y))
     (hx : x < 2^k.width.bits) (hy : y < 2^k.width.bits) (bound : y ≤ x) :
     eval ls p (fuel+1) c (.binary .sub lhs rhs) = .ok (Val.nat k (x-y)) := by
   rw [eval_nat_binary .sub (by intro h; cases h) (by intro h; cases h) left right hx hy]
   simp only [bound,↓reduceIte]
 
-theorem eval_local_eq (read : c.read name = .ok (Val.nat k x))
+theorem eval_local_eq [Unsigned k] (read : c.read name = .ok (Val.nat k x))
     (hx : x < 2^k.width.bits) (hy : y < 2^k.width.bits) (literal : y ≤ k.max) :
     eval ls p (fuel+2) c (.binary .eq (.var name) (.num k y)) = .ok (.bool (x == y)) :=
   eval_nat_eq read (eval_num literal) hx hy
 
-theorem eval_local_eq_false (read : c.read name = .ok (Val.nat k x))
+theorem eval_local_eq_false [Unsigned k] (read : c.read name = .ok (Val.nat k x))
     (hx : x < 2^k.width.bits) (hy : y < 2^k.width.bits) (literal : y ≤ k.max) (different : x ≠ y) :
     eval ls p (fuel+2) c (.binary .eq (.var name) (.num k y)) = .ok (.bool false) := by
   rw [eval_local_eq read hx hy literal,beq_eq_false_iff_ne.mpr different]

@@ -21,18 +21,18 @@ def templateSourceInit : List Surface.Stmt := [
 
 theorem template_source_init (source : Source a c) (tokens : Tokens a c)
     (start limit scratch : Nat) (hs : start < limit) (hl : limit ≤ a.n) (hi : scratch < a.tokenCapacity) :
-    Exec layouts templateProgram templateSourceInit (templateEntry a c.state start limit scratch) .normal
+    TemplateReplay layouts templateProgram templateSourceInit (templateEntry a c.state start limit scratch) .normal
       (templatePreparedSource a c.state start limit scratch) := by
   have hn : a.n ≤ 16777214 := source.1.1.1
-  apply Exec.binding (fuel := 1) (v := Val.nat .size 1) (by rfl)
-  apply frame_invoke_source (fuel := 0) (index := scratch) (depth := 0)
+  apply TemplateReplay.binding (v := Val.nat .size 1) (PureValue.num (by decide))
+  apply frame_invoke_path (index := scratch) (depth := 0)
     (indexExpr := .var "scratch") (depthExpr := .num .u32 0)
-    (indexEval := by rfl) (depthEval := by rfl) (buf := by rfl) (unreserved := by rfl)
+    (indexValue := PureValue.var (by rfl)) (depthValue := PureValue.num (by decide)) (buf := by rfl) (unreserved := by rfl)
     hi (token_nowrap tokens) ((tokens.1.1.2.2.2.2.2.2.1 _ (tokenRegion_member a)).2.2)
-  apply Exec.letMut (fuel := 2) (v := Val.nat .size (start+1))
-  · exact eval_nat_add (lhs := .var "start") (rhs := .num .size 1) (by rfl) (eval_num (by decide))
+  apply TemplateReplay.letMut (v := Val.nat .size (start+1))
+  · exact pure_nat_add (lhs := .var "start") (rhs := .num .size 1) (PureValue.var (by rfl)) (PureValue.num (by decide))
       (by change start < 2^64; omega) (by decide) (by change start+1 ≤ 9007199254740991; omega)
-  · exact Exec.nil
+  · exact TemplateReplay.nil
 
 theorem template_prepared_bindings (a : EntryInput) (heap : State) (start limit scratch : Nat) :
     TemplateBindings a (templatePreparedSource a heap start limit scratch) start limit scratch 1 (start+1) := by
@@ -52,7 +52,7 @@ theorem template_full_ir_source_joint (a : EntryInput) (c : Config) (start limit
     (prefixTokens : TokenPrefix a c committed)
     (inputs : Inputs c (templateParamEnv start limit scratch)) :
     ∃ result last final, Checked lexerS3 a LaserFragment.fn_947.body c .returned (optionSizeValues result) last ∧
-      Exec layouts templateProgram templateEnd.body (templateEntry a c.state start limit scratch) (.returned (.optionSize result)) final ∧
+      TemplateCompletion layouts templateProgram templateEnd.body (templateEntry a c.state start limit scratch) (.returned (.optionSize result)) final ∧
       (∃ model, FullTemplateRelation a c scratch (limit-start) last.frame last.state model) ∧
       last.state.mem = final.heap.mem ∧ last.state.initialized = final.heap.initialized := by
   have live : Live c := by
@@ -104,7 +104,7 @@ theorem template_full_ir_source_joint (a : EntryInput) (c : Config) (start limit
     rw [template_code]
     exact checked_seq init (checked_seq prep (checked_seq assign loop))
   refine ⟨result,last,final,body,?_,relLast,mem,initialized⟩
-  exact exec_append (template_source_init source tokens start limit scratch hstart hlimit
+  exact TemplateReplay.prepend_completion (template_source_init source tokens start limit scratch hstart hlimit
     (by have cap := smallTail.2.1; omega)) sourceLoop
 
 #print axioms template_full_ir_source_joint
