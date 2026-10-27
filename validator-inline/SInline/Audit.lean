@@ -2,11 +2,12 @@ import SInline.All
 import S4V2R.SourceAudit
 
 /-!
-[inferred] Audit the currently closed roots, including all owned declarations.
-This is an audit of supporting lemmas and compilation, not an inline semantic
-headline. The unconditional lexer theorem is still an outstanding milestone.
+[observed] Audit the unconditional inline image refinement, its compilation
+and all owned declarations. The final headline is included in the exact
+axiom and implementation-override closure.
 -- @ref LLP 0002.003#31-the-theorem-and-its-trusted-base — no admissions, added axioms, execution overrides or skipped kernel checks.
 -/
+#print axioms SInline.lexer_inline_recipe_refines
 #print axioms SInline.call_substitution_with_source
 #print axioms SInline.Sites.emit_call_equivalent
 #print axioms SInline.Punct.call_equivalent
@@ -116,6 +117,7 @@ set_option maxHeartbeats 0
 set_option Elab.async false
 
 private def roots : Array Name := #[
+  ``SInline.lexer_inline_recipe_refines,
   ``SInline.ScanPunctEntry.enter,
   ``SInline.ExtendSymbolic.read,
   ``SInline.ScanRead.pair,
@@ -205,6 +207,11 @@ private def roots : Array Name := #[
   ``SInline.body_substitution,``SInline.Snapshots.execute,``SInline.Emit.body,``SInline.recipe_compiles]
 
 private def genericOwners : Array Name := #[
+  `SInline.HomeExtension.State,
+  `SInline.HomeExtension.Statements,
+  `SInline.HomeExtension.NoAllocation,
+  `SInline.HomeExtension.Steps,
+  `SInline.HomeExtension.ReadPath,
   `SInline.MaskEffect,
   `SInline.Arguments,
   `SInline.BorrowedEntries,
