@@ -365,7 +365,8 @@ same `Option<size>`, **every memory byte and every initialized bit**. There is
 no source-completion premise. Its kernel axiom report is exactly
 `[propext, Classical.choice, Quot.sound]`. The two original headline files are
 byte-for-byte unchanged from 47af6a97. The independent checker passes **10/10**
-source comparisons and **51/51** normalization/mutation regressions.
+source comparisons and **56/56** normalization/mutation regressions (51 at
+handoff; five added by the review fix round below).
 
 [inferred] **The measured call/control/effect rules compose per construct.**
 There are function-specific branch certificates, counted below, but **zero
@@ -589,7 +590,7 @@ language change or new process apparatus was introduced.
 | `lake env lean S6/Axioms.lean` | Pass, 38 reports; every axiom is permitted. All four source headlines have exactly the three standard axioms. |
 | `lake env lean /tmp/s6-all-new-axioms.lean` | Pass, 66 public continuation theorems audited; all use permitted subsets. The sole private todo-equality helper is included in the headline closure. The audit file is temporary and is not added to the package. |
 | `lake env lean S6/TemplateTests.lean` | Pass, 14/14 concrete source/frozen-IR comparisons and eight kernel construct examples. |
-| `python3 validator-s6/check_source.py --self-test` | Pass, 10/10 source matches and 51/51 regressions, retaining all 37 original regressions and 14 construct mutations. |
+| `python3 validator-s6/check_source.py --self-test` | Pass, 10/10 source matches and 51/51 regressions at handoff, retaining all 37 original regressions and 14 construct mutations; 56/56 after the review fix round. |
 | `npm run check` | Pass; budgets, 22/22 caps regressions, issue format and 129 LLP documents / 4,705 references / 7,411 files, zero reference/metadata errors. |
 | `git diff --check` and scope/staging audit | Pass; only `validator-s6/` changed, nothing staged, all source files below the cap. |
 | Byte comparison with 47af6a97 | Original identifier/emit headline files unchanged. |
@@ -607,3 +608,27 @@ tracked files: the orchestrator must rerun it after adding the 13 new files.
 [observed] All four requested milestones are complete. Full S6, general source
 adequacy, unmeasured call/rollback cases and the root proofs remain outside this
 lane. No commit or staging was performed.
+
+### Review fix round (orchestrator)
+
+[observed] Two blind reviews (GPT-6.1 Sol xhigh, Grok 4.7 xhigh) of 47af6a97
+and 7e897528 found no defect in either headline, the surface rules or the
+composition count. Sol found two gaps in the source binding, each reproduced
+with valid or near-valid Laser source that left 10/10 comparisons passing:
+
+- **Constructor shadowing.** Laser resolves module members before the prelude
+  (`crates/laser-sema/src/resolve.rs`), so a package declaration
+  `fn Some(x: size) -> Option<size> { None }` changes `template_end`'s meaning
+  while the surface term keeps fixed `Some` semantics. `check_source.py` now
+  rejects any top-level declaration or enum variant, in any fragment `.lsr`
+  file, whose name occurs in a printed term, except the checked bindings in
+  their own files.
+- **Numeric continuations.** Laser's number lexer absorbs adjacent letters,
+  digits, `_` and `.` (`crates/laser-syntax/src/lexer.rs`), so `34invariant`
+  is one bad literal, not `34` then `invariant`. The tokenizer now fails
+  closed on such a continuation.
+
+[observed] Five regressions cover them (`34invariant`, `1_0`, `fn Some`, an
+enum variant `None`, a duplicate `fn letter`); the self-test is **56/56**.
+Grok's only finding was the stale 51/51 count above. Fable was unavailable
+(weekly limit until 2026-10-31), so this Lean diff had two families, not three.

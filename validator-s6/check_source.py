@@ -139,6 +139,11 @@ def tokens(text):
             match = TOKEN.match(text, pos)
             if not match:
                 raise ValueError(f'unsupported lexical byte at {pos}: {text[pos:pos+20]!r}')
+            # Laser's number lexer absorbs adjacent letters, digits, `_` and `.`
+            # into one literal (`34invariant` is E_BAD_LITERAL): fail closed.
+            if match.group()[0].isdigit() and match.end() < len(text) and \
+                    (text[match.end()].isalnum() or text[match.end()] in '_.'):
+                raise ValueError(f'numeric literal continuation at {pos}: {text[pos:pos+20]!r}')
             result.append(match.group())
             pos = match.end()
     if result and result[-1] == "\n":
@@ -195,20 +200,59 @@ def definition(text, name, declaration_id):
     return text[lexemes[start][1]:lexemes[closing[begin]][2]]
 
 
+DECLARING = ('fn', 'type', 'const', 'enum', 'trait', 'resource', 'object')
+
+
+def free_names(root, printed_terms):
+    """Fail closed on any package declaration that could rebind a printed name.
+
+    Surface evaluation gives prelude names (`Some`, `None`, `List`, ...) fixed
+    meaning, but Laser resolves module members before the prelude. So no
+    top-level declaration or enum variant in any fragment source file may use an
+    identifier that occurs in a printed term, except the checked bindings
+    themselves in their own files.
+    """
+    used = {t for text in printed_terms for t in tokens(text) if t[0].isalpha() or t[0] == '_'}
+    bound = {(name, file) for name, _, file, _ in BINDINGS}
+    failures = []
+    for path in sorted((root / 'showcase/lexer/fragment').glob('*.lsr')):
+        words = [w for w, _, _ in source_lexemes(read_utf8(path))]
+        depth, enum_depth = 0, None
+        for i, word in enumerate(words):
+            if word in ('(', '[', '{'):
+                depth += 1
+            elif word in (')', ']', '}'):
+                depth -= 1
+                if enum_depth is not None and depth < enum_depth:
+                    enum_depth = None
+            elif depth == 0 and word in DECLARING and i + 1 < len(words):
+                name = words[i+1]
+                if word == 'enum':
+                    enum_depth = 1
+                if name in used and (name, path.name) not in bound:
+                    failures.append(f'{path.name}: declaration {word} {name} may rebind a printed name')
+            elif enum_depth is not None and depth == enum_depth and word in used:
+                failures.append(f'{path.name}: enum variant {word} may rebind a printed name')
+    return failures
+
+
 def check(root):
     lean = read_utf8(root / 'validator-s6/S6/SurfaceTerms.lean')
     failures = []
+    printed_terms = []
     for name, literal, file, declaration_id in BINDINGS:
         matches = re.findall(r'^def ' + literal + r' : String := ("(?:[^"\\]|\\.)*")$', lean, re.M)
         if len(matches) != 1:
             failures.append(f'{name}: expected one string literal')
             continue
         printed = json.loads(matches[0])
+        printed_terms.append(printed)
         source = read_utf8(root / 'showcase/lexer/fragment' / file)
         if tokens(printed) != tokens(definition(source, name, declaration_id)):
             failures.append(f'{name}: source/printer token mismatch')
         else:
             print(f'PASS {name} ({len(tokens(printed))} tokens)')
+    failures += free_names(root, printed_terms)
     if failures:
         raise SystemExit('\n'.join(failures))
     print(f'{len(BINDINGS)}/{len(BINDINGS)} source round trips passed')
@@ -281,6 +325,8 @@ def self_test(root):
             ('i < limit && (word', 'i <= limit && (word'),
             ('92c5abe951ec', '92c5abe951ed'),
             ('#[id("92c5abe951ec")]', '#\n[id("92c5abe951ec")]'),
+            ('b[i] != 34', 'b[i] != 34invariant'),
+            ('return Some(i + 1)', 'return Some(i + 1_0)'),
         ]
         for old, new in mutations:
             scan.write_bytes(original.replace(old, new, 1).encode('utf-8'))
@@ -307,6 +353,10 @@ def self_test(root):
             original + '\nvalue type ident_end = {\n  field: size,\n}\n',
             changed + '\n/*\n' + payload + '\n*/\n',
             changed + "\ntest \"character decoy\" {\n  let c = '{'\n" + payload + '\n}\n',
+            # Review attack: module members resolve before the prelude.
+            original + '\nfn Some(x: size) -> Option<size> {\n  None\n}\n',
+            original + '\nenum Shadow {\n  None,\n}\n',
+            original + '\nfn letter(c: u8) -> bool {\n  true\n}\n',
         ]
         for index, attack in enumerate(attacks, 1):
             scan.write_bytes(attack.encode('utf-8'))
