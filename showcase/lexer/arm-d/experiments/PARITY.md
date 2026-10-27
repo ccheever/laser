@@ -1,4 +1,4 @@
-# Scalar parity experiment: about 1.3× clang, with a memory and throughput residual
+# Scalar parity experiment: about 1.29× clang, not parity, with a memory and throughput residual
 
 **Status:** Unverified measurements and prospective proof pricing; no proofs
 **Author:** Codex, lane sc-parity
@@ -12,8 +12,12 @@ two final interleaved sessions on shared Studio B. `loop-global` takes
 already reaches **1.302× / 1.236×**, at **73,747,233 instructions**.
 Sources: `raw/parity/table-{1,2}.jsonl`, `results.json`, and the exact counters.
 
-[inferred] **Within about 1.3× of arm (c): verified parity looks reachable.**
-The demonstrated fixes are result/operand routing, newline predicate fusion,
+[inferred] **About 1.29× of arm (c), not parity.** Proving the measured
+stack would certify an image near 1.29× (Studio A,
+[record](../../bench/recorded/2026-10-27-studio-a-parity.md)). That is down
+from the proved V2's 2.82×. No measured row removes the remaining ~0.8 ms,
+so verified 1.00× parity stays a hypothesis that this experiment did not
+reach. The demonstrated fixes are result/operand routing, newline predicate fusion,
 indexed/shared addresses, state and descriptor reuse, direct flag branches,
 and loop-invariant address caching. The expensive global allocator removes
 many more copies but adds little elapsed improvement. Exact 1.00× parity
@@ -80,7 +84,10 @@ never opened. Sources: `inputs.json`, `checked.json`,
    had no spare register. Hoist immutable descriptors and table addresses
    across single-entry loop backedges; rebuild after calls when necessary.
    This includes the root newline source base and scanner identifier word
-   table. Eleven loops receive a cache; three have zero calls on this input.
+   table. Eleven loops receive a cache. Eight contain no static `bl`
+   (`call_reloads: 0`), including the hot root newline loop. Three contain
+   one call and rebuild their cache after it (`raw/parity/loop-cache-hoists.json`;
+   `call_reloads` is a static count).
 
 [observed] The upper-bound paths are `immediates → global → global-cache`
 and the cumulative **`loop-cache → loop-global → scheduled`**. The allocator
@@ -288,10 +295,15 @@ refinement only as an overlapping historical alternative, not as work already
 closed or an amount automatically chargeable again. A table-free retune must
 preserve this runtime gain before committing to its acceptance proofs.
 
-[inferred] The requested screen is positive: scalar lowering of this
-specification can get close enough to make verified parity plausible.
-Official timing, a canonical pool-compatible candidate, and the final
-~25–30% cycle excess are open. There is no measured reason to buy a new
+[inferred] The screen is **partly positive**. Scalar lowering of this
+specification reaches about 1.29× arm (c) without a new front end or vectors.
+Proving the useful rows would therefore buy roughly a 2.2× speedup over the
+proved V2. It would not buy parity. A canonical pool-compatible candidate and
+the final ~25–30% cycle excess are still open, and no measured row closes
+that excess. Official Studio A timing is recorded
+([record](../../bench/recorded/2026-10-27-studio-a-parity.md)):
+`loop-global` runs at 1.289×/1.290× on dev and 1.290× on held-out, and
+`loop-cache` at 1.295–1.299×. There is no measured reason to buy a new
 front end or vectors to remove this residual. A bounded proof attempt should
 target the reusable recipes/state facts first, with the existing one-hour
 reassessment/two-hour stop rule; the global-allocation row is a bound on copy
