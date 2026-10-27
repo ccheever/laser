@@ -1,8 +1,17 @@
 # IR inlining on the proved V2 shape
 
-**Status:** Time box ended; M0 go, M2 partial, M3 not achieved
+**Status:** Session 2 complete; M0–M4 pass, unconditional inline image refinement checked
 **Author:** Codex, lane sc-inline
 **Date:** 2026-10-27 UTC
+
+[observed] Session 2 closes
+`SInline.lexer_inline_recipe_refines : Refines lexerS3 inlineRecipeImage.toArtifact`
+without hypotheses. Its exact owned admission audit is **0**; the headline
+uses only `propext`, `Classical.choice`, and `Quot.sound`. The image and M0
+measurements are unchanged. Sources: [Complete.lean](SInline/Complete.lean),
+[Audit.lean](SInline/Audit.lean), and the session-2 evidence below.
+
+## Session 1 — historical checkpoint, retained
 
 [inferred] This lane implements the orchestrator's layer-1 assignment under
 [LLP 0002.003.001 §7.2](../llp/0002.003.001-s4-search-record.research.md#72-promotion-and-inlining-on-v2-and-the-table-free-control).
@@ -253,7 +262,7 @@ The Lean sources contain **31,368 lines**; the largest source is the
 **489-line** import aggregator. Every Lean file has an LLP reference; the
 manual check validates **494 source references**, all local report file links,
 new-file whitespace/newlines and Python syntax. The exact path inventory is
-`raw/inline/source-files.txt`. Source: `raw/inline/new-package-checks.json`.
+`raw/inline/session1-source-files.txt`. Source: `raw/inline/session1-new-package-checks.json`.
 
 [observed] The exact owned audit is **0 admissions / 5,491 declarations**,
 with no added axioms. It traverses **35,239 reachable declarations**, finds
@@ -346,3 +355,175 @@ report stamp is **2026-10-27 19:57:27 UTC**, with **10h 00m 25s** wall
 clock from the recorded start. M2 and M3 remain incomplete; the lane stops
 with the conditional result and the exact residual interface above. Source:
 `raw/inline/milestones.txt`.
+
+## Session 2 — remaining routes and unconditional headline
+
+[observed] Session 2 began **2026-10-27T21:11:13Z**, with a **12-hour**
+box ending **2026-10-28T09:11:13Z**. It continued the checked first-session
+modules from f48e24b3. It did not reconstruct the image, redo M0, or change
+any existing source proof, frozen IR, recipe compiler, canonical transport,
+or headline outside this package. All new route proofs and adapters are
+under `validator-inline/SInline/`. Sources: Git scope check, the milestone
+file `raw/inline/milestones-session2.txt`, and the new modules listed below.
+
+[observed] All residual rows are discharged by `ScanEdges.route`,
+`ScanDecimal.route`, and `ScanQuoted.route`. `Complete.lean` supplies those
+closed proofs to the existing `recipe_refines_of_remaining`; that theorem
+already composes the scanner, root, proved recipe lowering and canonical
+transport. The resulting requested headline has no hypotheses. The older
+conditional theorems and their statements remain unchanged. Sources:
+[Complete.lean](SInline/Complete.lean), [Remaining.lean](SInline/Remaining.lean),
+[Composition.lean](SInline/Composition.lean), [Lowering.lean](SInline/Lowering.lean).
+
+[observed] The slash route transports the existing checked lookahead into
+the enlarged caller frame and reaches ordinary punctuation. Dash routing
+executes the real `vendor_end` call: a longer endpoint reaches the checked
+identifier assignment; an endpoint equal to the cursor reaches punctuation.
+Decimal routing reuses the existing mantissa/fraction/exponent paths and
+executes the real `number_overflows` call. String and color reuse V2's
+existing joint loop proofs, then execute their local refusals or reach the
+common candidate. Template routing reuses its program-parametric helper
+refinement, real two-result assignment and token-buffer effect, then executes
+its Option tail. No emit/backedge or root proof was rebuilt. Sources:
+`ScanSlashRoute.lean`, `ScanDash.lean`, `ScanVendorCall.lean`,
+`ScanDecimal.lean`, `ScanStringLoop.lean`, `ScanColorPrefix.lean`,
+`ScanTemplateCall.lean`, and `ScanTemplateTail.lean`.
+
+[observed] One additional generic mechanism transports an already checked
+execution across unused private caller homes. Its balanced read-path form
+uses unchanged allocation and unchanged caller count to rule out frame
+transfers, so a checked nonallocating loop path can run under the enlarged
+frame and unchanged complete state. `ScanExtend` specializes that transport
+to the original 88-local prefix. Allocating helpers use the existing detached
+entry and stack-restoration method with `inlineProgram` instead. These
+adapters are proved over their constructs, rather than repeating loop
+inductions at each route. Sources: `HomeExtension/`, `ScanExtend.lean`,
+`ScanDetached.lean`, `ScanDetachedRuns.lean`, `ScanDetachedSource.lean`.
+
+[observed] An attempted target `FlowTasks endpointAllowed` certificate for
+`shapeIdent.body` is kernel-refuted by `decide`: that stricter closed-control
+predicate is false for the optimized helper. It is not a needed semantic
+interface. The checked alternative retains the actual target stack and
+restores only the isolated frozen run, exactly the approach already present
+in V2's `SitesEndpointSource`. The final proof uses that alternative and the
+existing vendor refinement. No required interface remains refuted or assumed.
+Sources: the failed `ScanVendorCall` log and subsequent passing logs in
+`raw/inline/proof-logs/`, `ScanDetachedSource.lean`, and V2's
+`S4Shape/V2/ScanJoint/SitesEndpointSource.lean`.
+
+[inferred] Choices made in session 2: transport nonallocating read paths
+with their complete states instead of rebuilding V2's loop inductions;
+factor common candidate, return, scalar and helper-resource adapters;
+retain the actual target stack for vendor's optimized nested helper; and
+keep all route-specific continuation proofs in this new package. No helper
+module was needed in an existing package. These are implementation choices
+within the orchestrator's brief, not human ratification of a new design.
+
+[observed] The image still has **9,045 words** and SHA-256
+`891e7d97ec0309c198bc34e0e5fe93773d4ecf72a630532a3e3d25273505084c`.
+The existing `raw/inline/inline.bin`, `raw/inline/bins/inline`, controls and
+17-file `SHA256SUMS` remain the Studio A handoff; every manifest entry passes.
+The session-1 M0 gains remain **10.76% / 10.68%**, unofficial shared Studio B
+measurements, with **11.46% fewer instructions** and **8.66% more words**.
+No new timing claim or 1.35–1.4× arm (c) claim is made by this proof completion.
+Sources: `ImageCheck.lean`, `raw/inline/results.json`, `SHA256SUMS`.
+
+[observed] Exact final audit: **0 admissions / 6,239 owned declarations**,
+**38,350 reachable declarations**, no added axioms, no project execution
+overrides, **551 Lean sources** checked. The unconditional headline's printed
+axioms are exactly `propext`, `Classical.choice`, `Quot.sound`. The one central
+generic call law and its **nine semantic helper-site instances** remain the
+same as session 1. The broader public theorem counts below include structural
+support, integration and compiler certificates; their categories are explicit
+in `Audit.lean`. Sources: `session2-default-build.log`, `session2-audit.log`.
+
+| Named theorem category | Session 1 | Final | Session-2 addition |
+|---|---:|---:|---:|
+| Generic/shared infrastructure | 238 | 294 | 56 |
+| Helper and caller integration | 2,103 | 2,530 | 427 |
+| Literal/site certificates | 150 | 150 | 0 |
+| Compiler/result checks | 714 | 714 | 0 |
+| Total | 3,205 | 3,688 | 483 |
+
+[observed] Files created in session 2 are the following **62 Lean modules**
+under `SInline/`. `All.lean` adds their imports; `Audit.lean` adds the final
+headline root and the generic owner classification; this report is updated.
+The exact source inventory is retained in `raw/inline/session2-source-files.txt`.
+
+- Generic execution transport: `HomeExtension/{State,Statements,NoAllocation,Steps,ReadPath}.lean`.
+- Shared scanner adapters: `Scan{Extend,Pure,Scalar,ScalarSync,TaskPair,ReadEffects,QuotedFacts,CallResources,CandidateEffect,CandidateRead,FinishEffect,Detached,DetachedRuns,DetachedSource}.lean`.
+- Slash: `Scan{RangeRead,Slash,SlashRoute}.lean`.
+- Dash/vendor: `Scan{VendorDetached,VendorCall,VendorFinish,VendorPair,VendorRouting,VendorPositive,Dash,Edges}.lean`.
+- Decimal: `Scan{DecimalNumber,DecimalPoint,DecimalNoExponent,DecimalCallPoint,NumberSetup,NumberDetached,NumberCall,DecimalAfterCall,Decimal}.lean`.
+- String: `ScanString{Setup,Loop,Interior}.lean`, `ScanString.lean`.
+- Color: `ColorAt.lean`, `ColorAtExec.lean`, `ScanColor{Prefix,Post,Counter,Point,Accept,Invalid,Select}.lean`, `ScanColor.lean`.
+- Template: `ScanTemplate{Setup,Prep,Detached,Run,Call,Tail}.lean`, `ScanTemplate.lean`.
+- Final joins: `ScanQuoted.lean`, `Complete.lean`.
+
+[observed] Route completion timestamps below are wall-clock checkpoints,
+not independent additive route durations: shared adapter work serves several
+routes. M0 and the original M1 site comparisons were already complete in
+session 1 and were reused. Sources: `milestones-session2.txt` and the
+archived per-command resource/exit records.
+
+| Session-2 event | UTC, 2026-10-27 | Elapsed from start |
+|---|---|---|
+| Start | 21:11:13 | 0 |
+| Slash route | 21:19:32 | 8m 19s |
+| Decimal, no-exponent exit | 21:38:19 | 27m 06s |
+| String route | 21:42:31 | 31m 18s |
+| Decimal, all routes | 21:49:57 | 38m 44s |
+| Color route | 21:58:13 | 47m 00s |
+| Template route | 22:00:10 | 48m 57s |
+| Dash/vendor; every remaining route | 22:04:06 | 52m 53s |
+| M2 complete / M3 unconditional headline | 22:04:26 | 53m 13s |
+| Full default build and exact audit | 22:05:15 | 54m 02s |
+| M4 / End | 22:09:06 | 0h 57m 53s |
+
+[observed] Verification commands run from `validator-inline/` unless noted:
+
+| Command / check | Result |
+|---|---|
+| `lake build SInline.Complete` through the atomic runner | PASS: 6,720 jobs; unconditional headline, standard axioms |
+| `lake build` through `python3 raw/inline/run-lean.py` | PASS: 6,740 jobs with warm dependency replay; complete owned/axiom/source/override audit |
+| `lake env lean -M 30000 SInline/Audit.lean` through the runner | PASS: same exact zero-admission audit |
+| `lake env lean -M 30000 SInline/ImageCheck.lean` through the runner | PASS: 9,045 words; exact unchanged image and SHA-256 |
+| `npm run check` (repository root) | PASS: 7 budget categories, 22/22 cap tests, issue format; 129 LLP docs, 5,235 references in 7,814 files; 0 errors/unchecked |
+| `shasum -a 256 -c SHA256SUMS` (raw bundle) | PASS: 17/17 |
+| `sh -n raw/inline/rerun-interleaved.sh` | PASS |
+| `python3 raw/inline/verify-new.py` | PASS: 558 source/config/report files, 551 Lean modules, 35,914 Lean lines, 556 source references, largest source 551 lines; whitespace/links/caps/Python/path dependencies/image/binary hashes/timing rows pass |
+| Git exact new-file inventory, ignored raw/build products, and released launch lock | PASS: exactly 62 new Lean files and 3 tracked edits, all in this package; no staged changes |
+| `git diff --check` (repository root) | PASS |
+| `git diff --exit-code -- . ':(exclude)validator-inline'` and `git diff --cached --exit-code` (repository root) | PASS: existing packages/IR/headlines unchanged; no staging |
+
+[observed] All Lean launches used the atomic owned-build lock and the
+existing one-thread runner, 30,000 MB Lean limit and conservative 40 GB RSS
+monitor, below the session's 80 GB stop ceiling. No owned launch overlapped,
+no process required a memory stop, and no `.lake` was cleaned or deleted.
+Peak observed owned RSS was **4,225,122,304 bytes**. The 79 retained Lean command records have 26 passes and 53 failed formulations, zero stopped computations and zero overlapping owned builds. The failed attempts precede the final passing build and audit; they are not admissions. Sources: `session2-verification-summary.json` and `session2-verification-commands.json`. Sources: `session2-default-resource.json`,
+`session2-audit-resource.json`, and session-2 records under `proof-logs/`.
+No subagent, remote command, staging operation or commit was used. The
+orchestrator must add the new files and rerun the tracked-file repository
+checks; the lane explicitly checks all new sources without staging them.
+
+[observed] **Session-2 measured wall clock: 0.965 hours
+(0h 57m 53s), versus the 12-hour remaining estimate.** The estimate
+was high by 11.035 hours. Both sessions together used
+10.972 hours (first session: 10h 00m 25s; second: 0h 57m 53s),
+versus the projected approximately 22 hours. The brief permits stopping
+when M3 closes; M4 validation and this report are also complete. No layer-1
+proof work remains. Sources: the two milestone files and final stamps.
+
+[inferred] Revise ordinary private-home promotion to **24–40 lane-hours**
+(previous session: 24–48), the useful recipe bundle to **28–56 lane-hours**
+(previous: 32–64), and cross-layer combination/audit/review/official-timing
+integration to **6–12 hours** (previous: 8–16), for **58–108 additional
+lane-hours** overall. Session 1's 10-hour mechanism-and-integration cost
+argues against returning to the original low prices. Session 2's short
+completion, with 56 shared lemmas supporting 427 integration theorems and
+no repeated loop inductions, argues for reducing the upper integration
+allowance. Promotion still changes homes/aliases and recipes still introduce
+new semantic transformations, so this is not a linear extrapolation from
+session-2 route speed. These are planning estimates, not approved budgets.
+Official Studio A timing, promotion and the useful recipe proofs remain
+subsequent-layer work; they are not open obligations of this layer's headline.
