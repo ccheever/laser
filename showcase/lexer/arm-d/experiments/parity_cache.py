@@ -142,11 +142,13 @@ def cache_function(code, f, slots):
     return rewritten, {str(v-VIRTUAL): r for v, r in allocation.items()}
 
 
-def build(source='addresses', name='state', resolve=True):
+def build(source='addresses', name='state', resolve=True, frames=None,
+          functions=('scan_line', 'lex_spans')):
     with parity.raw_at(parity.RAW):
         m, original, fs = instrument.load_generated('gap-'+source)
     code = dict(original)
-    frames = {f['name']: f for f in json.loads((parity.OLD / 'shape-all-base.json').read_text())['frames']}
+    if frames is None:
+        frames = {f['name']: f for f in json.loads((parity.OLD / 'shape-all-base.json').read_text())['frames']}
     if resolve:
         count, state = state_addresses(code, fs, frames)
     else:
@@ -158,10 +160,12 @@ def build(source='addresses', name='state', resolve=True):
     changes = {pc: [text] if text else [] for pc, text in code.items()}
     allocations = {}
     for f in fs:
-        if f['name'] not in ('scan_line', 'lex_spans'):
+        if f['name'] not in functions:
             continue
         data = frames[f['name']]
-        descriptors = set(range(data['frame']+8*len(data['homes']), min(data['results']), 8))
+        # @ref LLP 0002.003.001#7-the-unproved-parity-screen — V2 retains void emit/frame callees.
+        descriptors = set(range(data['frame']+8*len(data['homes']),
+                               min(data['results'] or data['temporaries']), 8))
         slots = descriptors | state
         # Pointer homes can still be used as actual arguments; these are
         # immutable addresses within the scanner invocation.

@@ -16,10 +16,11 @@ import parity
 import parity_recipes as recipes
 
 
-def hoist(source, name):
+def hoist(source, name, frames=None):
     with parity.raw_at(parity.RAW):
         m, original, fs = instrument.load_generated('gap-'+source)
-    frames = {f['name']: f for f in json.loads((parity.OLD / 'shape-all-base.json').read_text())['frames']}
+    if frames is None:
+        frames = {f['name']: f for f in json.loads((parity.OLD / 'shape-all-base.json').read_text())['frames']}
     code = dict(original)
     live, _ = optimize.liveness(code)
     changes = {pc: [text] for pc, text in code.items()}
@@ -46,7 +47,8 @@ def hoist(source, name):
                for q in optimize.successors(p, t, code)):
             continue
         data = frames[f['name']]
-        descriptors = set(range(data['frame']+8*len(data['homes']), min(data['results']), 8))
+        descriptors = set(range(data['frame']+8*len(data['homes']),
+                               min(data['results'] or data['temporaries']), 8))
         candidates = collections.defaultdict(list)
         for pc in sorted(pcs):
             pm = image.private_memory(code[pc])
