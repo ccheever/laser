@@ -43,7 +43,7 @@ theorem token_schema : tokenLayout.fields.map (fun field => (field.name,some fie
 def emitContext (a : EntryInput) (heap : State) (s : LexState) (kind begin finish col : Nat) : Surface.Context :=
   ⟨[("s",.record (stateFields s)),("kind",Val.nat .u32 kind),
     ("begin",Val.nat .size begin),("end",Val.nat .size finish),("col",Val.nat .size col)],
-    [tokenBuffer a],heapView heap⟩
+    [tokenBuffer a],heapView heap,[]⟩
 
 /-- Ordered record-field access uses the same layout, no-wrap and permission
 rules as the IR, independently of the scalar temporaries chosen by the producer. -/

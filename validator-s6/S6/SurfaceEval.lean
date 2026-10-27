@@ -11,6 +11,8 @@ open Validator.Showcase.FragmentV1
 inductive Val where
   | scalar (kind : IntTy) (value : Value)
   | bool (value : Bool)
+  | unit
+  | optionSize (value : Option (BitVec 64))
   | option32 (value : Option (BitVec 32))
   | buffer (descriptor : Buffer)
   | record (fields : List (String × Val))
@@ -36,13 +38,21 @@ structure Context where
   locals : List (String × Val)
   buffers : List Buffer
   heap : State
+  reservations : List (String × Bool) := []
 
 abbrev Program := List Function
 
 def Context.read (c : Context) (n : String) : EvalM Val := do
-  match c.locals.find? (·.1 == n) with
+  let v ← match c.locals.find? (·.1 == n) with
   | some (_,v) => pure v
   | none => pure (.buffer (← lift ((c.buffers.find? (·.name == n)).toExcept ("unknown source local: " ++ n))))
+
+  match v with
+  | .buffer b =>
+    if c.reservations.any (fun (region, exclusive) => region == b.region && exclusive) then
+      throw (.trap "E_ACCESS_CONFLICT")
+    else pure v
+  | _ => pure v
 
 def Context.buffer (c : Context) (n : String) : EvalM Buffer := do
   match ← c.read n with
@@ -61,13 +71,15 @@ def getField (v : Val) (f : String) : EvalM Val := do
 def checkedBinary (op : Op) (a b : Val) : EvalM Val := do
   match a, b with
   | .bool x, .bool y =>
-    if op == .eq then pure (.bool (x == y)) else throw (.invalid "bool operator")
+    if op == .eq then pure (.bool (x == y))
+    else if op == .ne then pure (.bool (x != y)) else throw (.invalid "bool operator")
   | .scalar k x, .scalar k' y =>
     let xn ← lift x.asNat
     let yn ← lift y.asNat
     if k != k' && op != .shl then throw (.invalid "source integer kind mismatch")
     match op with
     | .eq => pure (.bool (xn == yn))
+    | .ne => pure (.bool (xn != yn))
     | .lt => pure (.bool (xn < yn))
     | .le => pure (.bool (xn ≤ yn))
     | .ge => pure (.bool (xn ≥ yn))
@@ -132,6 +144,22 @@ def eval (layouts : List Layout) (p : Program) : Nat → Context → Expr → Ev
       if b.length ≤ IntTy.size.max then pure (Val.nat .size b.length)
       else throw (.trap "E_OVERFLOW")
     | .index b i => readElement layouts c b (← lift (← eval layouts p fuel c i).asNat)
+    | .element b i f =>
+      let (_, fld, addr) ← address layouts c b (← lift (← eval layouts p fuel c i).asNat) f false
+      let kind ← match fld.ty with
+        | .int .w8 .unsigned _ => pure IntTy.u8
+        | .int .w32 .unsigned _ => pure IntTy.u32
+        | .int .w64 .unsigned .size => pure IntTy.size
+        | _ => throw (.invalid "unsupported source field type")
+      pure (.scalar kind (fld.ty.read c.heap.mem addr))
+    | .someSize e =>
+      match ← eval layouts p fuel c e with
+      | .scalar .size (.bits .w64 v) => pure (.optionSize (some v))
+      | _ => throw (.invalid "Some requires size")
+    | .noneSize => pure (.optionSize none)
+    | .conditional test yes no =>
+      if ← lift (← eval layouts p fuel c test).asBool then eval layouts p fuel c yes
+      else eval layouts p fuel c no
     | .binary .andThen l r =>
       if ← lift (← eval layouts p fuel c l).asBool then
         pure (.bool (← lift (← eval layouts p fuel c r).asBool))
@@ -196,8 +224,38 @@ def Target.write (c : Context) (v : Val) : Target → EvalM Context
       pure { c with heap := heap }
     | _ => throw (.invalid "source scalar store required")
 
+/-- Whole-buffer borrowing for first-order calls. Scalars are captured by value;
+only writable named buffer roots support inout in this bounded subset. A read
+borrow conflicts with an earlier exclusive borrow in argument evaluation order. -/
+def capture (layouts : List Layout) (p : Program) (fuel : Nat) :
+    Context → List Param → List Expr → EvalM (List (String × Val))
+  | _, [], [] => pure []
+  | c, param :: params, arg :: args => do
+    let value ← eval layouts p fuel c arg
+    let (value, reservations) ← match value with
+      | .buffer b => do
+        if param.inout_ then
+          match arg with
+          | .var _ => pure ()
+          | _ => throw (.invalid "inout requires a named buffer root")
+        if param.inout_ && (!b.writable || c.reservations.any (fun r => r.1 == b.region)) then
+          throw (.trap "E_ACCESS_CONFLICT")
+        pure (.buffer {b with writable := param.inout_ && b.writable},
+          (b.region,param.inout_) :: c.reservations)
+      | _ =>
+        if param.inout_ then throw (.invalid "scalar inout outside bounded surface subset")
+        else pure (value,c.reservations)
+    let rest ← capture layouts p fuel {c with reservations := reservations} params args
+    pure ((param.name,value) :: rest)
+  | _, _, _ => throw (.invalid "call arity")
+
+def callEntry (caller : Context) (bindings : List (String × Val)) : Context :=
+  {locals := bindings, buffers := [], heap := caller.heap, reservations := []}
+
+def callExit (caller callee : Context) : Context := {caller with heap := callee.heap}
+
 inductive Flow where
-  | normal | returned (value : Val)
+  | normal | returned (value : Val) | breakLoop | continueLoop
   deriving Repr
 
 /-- Invariant/rank annotations are printed but erased for runtime meaning.
@@ -224,6 +282,43 @@ inductive Exec (layouts : List Layout) (p : Program) : List Stmt → Context →
       (bodyRun : Exec layouts p body c .normal middle)
       (rest : Exec layouts p (.loop e inv rank body :: ss) middle flow t) :
       Exec layouts p (.loop e inv rank body :: ss) c flow t
+  | binding (value : eval layouts p fuel c e = .ok v)
+      (rest : Exec layouts p ss (c.set n v) flow t) :
+      Exec layouts p (.binding mutable_ n type e :: ss) c flow t
+  | subAssign (target : place layouts p fuel c pl = .ok dst)
+      (lhs : dst.read c = .ok x) (rhs : eval layouts p fuel c e = .ok y)
+      (difference : checkedBinary .sub x y = .ok v) (write : dst.write c v = .ok middle)
+      (rest : Exec layouts p ss middle flow t) : Exec layouts p (.subAssign pl e :: ss) c flow t
+  | earlyReturn (value : eval layouts p fuel c e = .ok v) :
+      Exec layouts p (.earlyReturn e :: ss) c (.returned v) c
+  | breakLoop : Exec layouts p (.breakLoop :: ss) c .breakLoop c
+  | continueLoop : Exec layouts p (.continueLoop :: ss) c .continueLoop c
+  | loopContinue (test : eval layouts p fuel c e = .ok (.bool true))
+      (bodyRun : Exec layouts p body c .continueLoop middle)
+      (rest : Exec layouts p (.loop e inv rank body :: ss) middle flow t) :
+      Exec layouts p (.loop e inv rank body :: ss) c flow t
+  | loopBreak (test : eval layouts p fuel c e = .ok (.bool true))
+      (bodyRun : Exec layouts p body c .breakLoop middle)
+      (rest : Exec layouts p ss middle flow t) :
+      Exec layouts p (.loop e inv rank body :: ss) c flow t
+  | loopReturn (test : eval layouts p fuel c e = .ok (.bool true))
+      (bodyRun : Exec layouts p body c (.returned v) t) :
+      Exec layouts p (.loop e inv rank body :: ss) c (.returned v) t
+  | annotatedLoop (run : Exec layouts p
+      (.loop e (invariants.foldr (.binary .andThen) (.num .size 0)) rank body :: ss) c flow t) :
+      Exec layouts p (.annotatedLoop e invariants rank body :: ss) c flow t
+  | elseIf (run : Exec layouts p (.branch e yes [next] :: ss) c flow t) :
+      Exec layouts p (.elseIf e yes next :: ss) c flow t
+  | invoke (lookup : p.find? (·.name == name) = some fn)
+      (arguments : capture layouts p fuel c fn.params args = .ok bindings)
+      (body : Exec layouts p fn.body (callEntry c bindings) .normal middle)
+      (rest : Exec layouts p ss (callExit c middle) flow t) :
+      Exec layouts p (.invoke name args :: ss) c flow t
+  | invokeReturn (lookup : p.find? (·.name == name) = some fn)
+      (arguments : capture layouts p fuel c fn.params args = .ok bindings)
+      (body : Exec layouts p fn.body (callEntry c bindings) (.returned .unit) middle)
+      (rest : Exec layouts p ss (callExit c middle) flow t) :
+      Exec layouts p (.invoke name args :: ss) c flow t
   | result (value : eval layouts p fuel c e = .ok v) :
       Exec layouts p [.result e] c (.returned v) c
 

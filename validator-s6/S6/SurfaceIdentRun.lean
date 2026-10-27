@@ -28,7 +28,7 @@ theorem ident_body_exec (source : Source a ir) (hc : cursor ≤ a.n) :
   · exact .nil
 
 def identEntry (a : EntryInput) (s : State) (start limit : Nat) : Surface.Context :=
-  ⟨[("start",Val.nat .size start),("limit",Val.nat .size limit)], [sourceBuffer a], heapView s⟩
+  ⟨[("start",Val.nat .size start),("limit",Val.nat .size limit)], [sourceBuffer a], heapView s,[]⟩
 
 theorem ident_source_completion (source : Source a ir)
     (hl : limit ≤ a.n) (hc : cursor ≤ limit)

@@ -11,7 +11,7 @@ set_option maxRecDepth 16384
 set_option maxHeartbeats 2000000
 
 private def heap : State := {mem := fun _ => 0,initialized := fun _ => false}
-private def empty : Surface.Context := ⟨[],[],heap⟩
+private def empty : Surface.Context := ⟨[],[],heap,[]⟩
 
 -- A skipped operand would fail by reading an absent descriptor.
 example : Surface.eval layouts predicates 16 empty

@@ -23,7 +23,7 @@ def heapView (s : State) : State := { mem := s.mem, initialized := s.initialized
 
 def identContext (a : EntryInput) (s : State) (start limit cursor : Nat) : Surface.Context :=
   ⟨[("i",Val.nat .size cursor),("start",Val.nat .size start),("limit",Val.nat .size limit)],
-    [sourceBuffer a],heapView s⟩
+    [sourceBuffer a],heapView s,[]⟩
 
 theorem element_read (a : EntryInput) (c : Surface.Context) (index : Nat)
     (buf : c.buffer "b" = .ok (sourceBuffer a)) (hi : index < a.n+64)
@@ -143,11 +143,14 @@ theorem at_call_eval (a : EntryInput) (ctx : Surface.Context) (barg iarg : Surfa
     (bval : Surface.eval layouts predicates (fuel+8) ctx barg = .ok (.buffer (sourceBuffer a)))
     (ival : Surface.eval layouts predicates (fuel+8) ctx iarg = .ok (Val.nat .size n))
     (nowrap : a.source.toNat + (a.n+64) ≤ 2^64)
-    (initialized : ∀ i, i < a.n+64 → ctx.heap.initialized (a.source+BitVec.ofNat 64 i) = true) :
+    (initialized : ∀ i, i < a.n+64 → ctx.heap.initialized (a.source+BitVec.ofNat 64 i) = true)
+    (unreserved : ctx.reservations = []) :
     Surface.eval layouts predicates (fuel+9) ctx (.call "at" [barg,iarg]) =
       .ok (Val.nat .u8 (if n < a.n+64 then byteAt a ctx.heap.mem n else 0)) := by
   let callee : Surface.Context := {ctx with locals := [("b",.buffer (sourceBuffer a)),("i",Val.nat .size n)]}
-  have buf : callee.buffer "b" = .ok (sourceBuffer a) := rfl
+  have buf : callee.buffer "b" = .ok (sourceBuffer a) := by
+    simp [callee,Surface.Context.buffer,Surface.Context.read,unreserved,List.find?,
+      Bind.bind,Except.bind,Pure.pure,Except.pure]
   have read (h : n < a.n+64) := element_read a callee n buf h nowrap (initialized n h)
   have call := pure_call_branch (layouts := layouts) (p := predicates) (fuel := fuel+8)
     (c := ctx) (name := "at") (fn := atFn) (args := [barg,iarg])
@@ -159,7 +162,7 @@ theorem at_call_eval (a : EntryInput) (ctx : Surface.Context) (barg iarg : Surfa
     simp [Surface.eval,callee,Surface.Context.read,Surface.Context.buffer,checkedBinary,
       Val.nat,Value.asNat,Surface.lift,Bind.bind,Except.bind,Pure.pure,Except.pure,
       Except.mapError,IntTy.width,IntTy.max,Width.bits,Option.toExcept,List.find?,
-      sourceBuffer,show (IntTy.size != .size) = false from rfl,Nat.mod_eq_of_lt hn,
+      sourceBuffer,unreserved,show (IntTy.size != .size) = false from rfl,Nat.mod_eq_of_lt hn,
       show a.n+64 ≤ 9007199254740991 by omega,
       Nat.mod_eq_of_lt (show a.n+64 < 2^64 by omega)]
   have index : Surface.eval layouts predicates (fuel+8) callee (.var "i") = .ok (Val.nat .size n) := rfl

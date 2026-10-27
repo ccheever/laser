@@ -67,7 +67,7 @@ theorem ident_condition_eval (source : Source a ir) (hc : cursor ≤ limit) (hl 
     have result := at_call_eval a ctx (.var "b") (.binary .add (.var "i") (.num .size 1))
       (cursor+1) (fuel+26) (by omega) hn (by rfl)
       (ident_add_eval source (by omega) (fuel+31)) (source_nowrap source)
-      (source_initialized source)
+      (source_initialized source) (by rfl)
     simpa only [show cursor+1 < a.n+64 by omega,ite_true,ctx,identContext,heapView] using result
   have hletter : Surface.eval layouts predicates (fuel+36) ctx
       (.call "letter" [.call "at" [.var "b",.binary .add (.var "i") (.num .size 1)]]) =

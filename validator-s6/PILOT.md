@@ -355,3 +355,216 @@ records the original pilot, not this repair round.
 | Axiom audit passed; finding 4 pricing and annotation disclosure drafted | 2026-10-27T07:54:44Z |
 | Repository check and final 8/8 + 36/36 source checks passed | 2026-10-27T07:56:09Z |
 | End | 2026-10-27T07:57:00Z |
+
+## template_end discriminator
+
+[observed] **Partial result; M3 is not closed.** Lane sc-s6tmpl extended only
+`validator-s6/`. `frame_roundTrip` and `template_end_roundTrip` are kernel checked;
+the independent checker passes **10/10** comparisons and **51/51** regressions.
+`frame_refines_surface` proves actual source completion with the same complete
+byte/init heap on its admitted helper domain. There is **no theorem named
+`S6.Pilot.template_end_refines_surface`** in this handoff. The two original
+headline files are byte-for-byte unchanged.
+
+### Built and checked
+
+[observed] The package grew from 20 to 37 Lean files, 1,909 to 3,945 Lean lines
+(+2,036 net). `check_source.py` grew from 340 to 362 lines. The largest Lean
+source is `SurfaceEval.lean`, 325 lines. Existing build configuration, dependency
+versions and frozen IR are unchanged. New Lean files and their physical lines:
+
+| File under `S6/` | Lines | Result |
+|---|---:|---|
+| `SurfaceFlow.lean` | 116 | Generic sequence, four-flow loop replay, selected conditional, Option and call-effect lemmas |
+| `SurfaceExecute.lean` | 162 | Executable witness search; generic `execute_sound` for every supported construct |
+| `SurfaceContext.lean` | 38 | Named scalar updates preserve other reads and reservations |
+| `SurfaceFrame.lean` | 57 | Exact four-store source completion of `frame` |
+| `FrameRefinement.lean` | 57 | `frame_joint` and `frame_refines_surface`, reusing S3 `frame_exec` |
+| `TemplateEffects.lean` | 79 | Full Token readback and footprint determine every byte/init bit |
+| `TemplateFullFrames.lean` | 113 | One shared `FullFrames` relation; initialization, update, transport and uniqueness |
+| `TemplateFullStores.lean` | 60 | Complete start-field store readback and exact `frame` call effects |
+| `TemplateFullAtoms.lean` | 234 | Strengthened S3 source/depth reads, lookahead, quote loop, frame calls and depth stores |
+| `TemplateFullExec.lean` | 155 | The existing generic tracked-control proof carries that stronger relation |
+| `TemplateFullLoop.lean` | 203 | One whole outer-loop rank induction carries it across all branches and exits |
+| `TemplateFullIR.lean` | 71 | Universal `template_full_ir_joint` on the inherited helper entry contract |
+| `TemplateIR.lean` | 120 | Original-summary entry composition and arbitrary-budget normal completion |
+| `SurfaceTemplateFacts.lean` | 106 | Source header/read facts and generic-program pure lookahead |
+| `SurfaceTemplateEscape.lean` | 61 | Universal source escape/continue branch and resulting scalar bindings |
+| `TemplateBoundary.lean` | 59 | Kernel counterexamples to reconstructing bytes/init from `FramesAgree` alone |
+| `TemplateTests.lean` | 124 | Fourteen source/frozen-IR comparisons and eight kernel construct regressions |
+
+[observed] Existing files changed: `SurfaceSyntax.lean`, `SurfaceEval.lean`,
+`SurfaceTerms.lean`, `SurfaceIdent.lean`, `SurfaceIdentRun.lean`,
+`SurfaceCondition.lean`, `SurfaceEmit.lean`, `SurfaceTests.lean`, `Axioms.lean`,
+`check_source.py`, and this report. The old contexts acquire an empty reservation
+list; the old pure-lookahead helper explicitly requires it, discharged by `rfl`
+in the existing identifier proof. Neither original headline statement changed.
+
+[observed] New syntax/meaning covers unlabelled unit `break`, `continue`, early
+value return through nested loops, unit statement calls with named whole-buffer
+`inout` roots, `Option<size>` constructors, conditional expressions and `else if`.
+The terms also need immutable/typed bindings, multiple invariant clauses,
+indexed field reads, `!=`, and `-=`. There are twelve new generic `Exec`
+constructors. `execute_sound` checks their composition together with all old
+constructors, rather than introducing a function-recognizing execution rule.
+
+[observed] Semantics were checked against Pilot `eval/expr.rs:367–376,422–451,
+586–600`, argument preparation/reservation and release in `eval/call.rs:360–546,
+552–587`, enum payload construction at `call.rs:435–444`, and sema
+`check/expr.rs:434–471,626–686`. The nearest loop consumes a break/continue;
+returns cross both loops; only the chosen conditional arm runs. Argument capture
+reserves each buffer before evaluating later arguments. Exclusive/read conflicts
+and read-only inout roots fail; default buffer parameters become read-only;
+callee locals are private and its entire heap returns to the caller. Scalar or
+record inout, labelled/value breaks, impure expression calls and Option operations
+beyond these constructors remain outside this bounded extension.
+
+[inferred] The inherited annotation-erasure policy remains: printed invariant
+and decreases clauses are not evaluated by source `Exec`. S3's reused IR proof
+checks its real annotations; a completed source/IR bridge would still have to
+connect the admitted source trajectory to those checks, as the identifier pilot
+did. No claim of general Pilot adequacy is added here.
+
+### Where the headline stops
+
+[observed] `template_ir_completion` supplies the actual checked IR segment,
+`Option<size>` representation and the exact final byte/init heap for any normal
+IR budget, without a source-completion premise. `template_full_ir_joint`
+additionally proves `FullFrames` for that segment on the existing helper contract:
+`FrameReady`, `Source`, `Tokens`, `start < limit <= a.n`, `TemplateTail`, scratch
+room, committed-token prefix and matching input bindings. The source entry is
+`templateEntry`. `template_escape_source` gives an actual universal source body
+derivation for the escape/continue case. It uses the ordinary generic rules.
+
+[observed] The remaining obligation is **source-body correspondence for the
+non-escape cases, then a joint finite outer-loop history/source replay**. In
+particular: the source indexed top-depth read and its range/initialization checks;
+source `frame` invocation at arbitrary caller contexts; brace/pop and early-Some
+paths; and the nested quote source loop with both its terminating outcomes. A
+scratch-read adapter was attempted but not retained after unsuccessful proof
+passes: recursive simplification unfolded the prepared read/arithmetic terms
+before the correspondence equations could rewrite them, leaving expression and
+address-normalization obligations. This is an unfinished proof adapter, not a
+counterexample or a proof that any branch needs a separate history. No uncompiled
+adapter, `sorry`, added axiom, or surrogate headline is retained.
+
+[observed] A real interface gap was found and repaired on the IR side:
+`FramesAgree` records only a known slot's depth and full initialization. It does
+not record the other three fields, exact untouched-slot bytes, or untouched-slot
+initialized bits. The two `TemplateBoundary` counterexamples concern that weak
+predicate alone, not executions or the entire helper contract. `FullFrames`
+retains full known records, exact old bytes/bits for unknown slots, and the exact
+complement of scratch. `full_frames_unique` proves that two heaps with the same
+initial heap and this one relation are equal at **every address and initialized
+bit**, including popped frames. Its update rule handles both four-store pushes
+and single-field brace updates. All S3 action kinds and the entire outer loop
+preserve it. The original S3 branch certificates are reused unchanged.
+
+### Composition measurement
+
+[observed] Counts below are physical theorem-declaration spans (statement plus
+proof, excluding preceding comments/imports and following declaration comments).
+They include private proof helpers and projection lemmas, but exclude printer
+equalities, regression examples, definitions, and pre-existing pilot lemmas.
+The counts are mechanically partitioned across the new proof files.
+
+| Kind | Lemmas | Declaration-span lines |
+|---|---:|---:|
+| Generic source sequence and loop replay | 2 | 44 |
+| Generic conditional and Option | 4 | 12 |
+| Generic call boundary | 1 | 5 |
+| Executable witness adequacy | 2 | 88 |
+| Generic source context updates | 3 | 24 |
+| Token effect extensionality and shared frame relation | 7 | 129 |
+| `frame` source/IR/call and store instances | 6 | 116 |
+| IR action kinds and tracked-control composition | 9 | 340 |
+| One whole-function loop induction | 2 | 135 |
+| IR header bookkeeping and entry/completion wrappers | 12 | 168 |
+| Source header reads and pure lookahead | 7 | 71 |
+| Source escape branch certificates | 2 | 38 |
+| Weak-summary counterexamples | 2 | 27 |
+| **Total counted** | **59** | **1,197** |
+| **Per-branch or per-exit histories/relations** | **0** | **0** |
+
+[observed] There is one whole-function rank induction and one exact shared effect
+relation, with its wrapper around S3's existing relation. The 340 action/control
+lines are organized by action kind, not by selected byte branch. The two escape
+lemmas are branch-specific source certificates, not histories or new relations.
+The 14 concrete tests add no branch-specific source derivations: one executor
+and its one generic adequacy theorem serve them all. Those tests compare returns,
+all 512 token bytes/bits and the source's `n+64` bytes/bits on each input; they do
+**not** establish equality at all addresses or universal source completion.
+
+[inferred] **Verdict: effect composition across the frozen IR branches works
+with one relation; generic source exits/calls compose, but the complete S6
+composition discriminator is not closed.** This supports the per-construct
+approach for the obligations actually proved. It does not justify selecting the
+old likely band for the full stage: the missing universal source transfer could
+still require substantial branch work. No evidence here establishes that
+per-branch histories are necessary. Until M3 closes, allocate against the
+risk-inclusive band rather than converting concrete tests into a theorem claim.
+
+[inferred] **Revised full-S6 estimate: 50–120 lane-hours conditional likely,
+50–220 risk-inclusive.** The conditional ceiling adds up to 15 hours to the old
+50–105 for strengthening helper effect relations and completing source-body/
+loop adapters. The risk-inclusive ceiling is retained because the two roots,
+multiple inout roots and rollback are still unmeasured. This is an engineering
+estimate, not a statistical bound. This early partial handoff did not exhaust
+the eight-hour box, so it must not be treated as an eight-hour negative result.
+
+### Time, decisions and verification
+
+[observed] One agent, no subagents, no remote commands, no held-out inputs, no
+staging or commits. UTC values below were read with `date -u`. The hard deadline
+was 2026-10-27T16:27:46Z. Source-adapter work was reduced to the compiled partial
+result under the repository's three-round fix-loop rule; the eight-hour limit
+was not reached. Measurements are local shared-machine wall clock.
+
+| Event | UTC | Since start |
+|---|---|---:|
+| Start | 2026-10-27T08:27:46Z | 0 |
+| M1: terms, extensions, kernel equalities, 10/10 round trips | 2026-10-27T08:36:12Z | 8m 26s |
+| M2: generic exits/calls/Option and exact source `frame` | 2026-10-27T08:42:31Z | 14m 45s |
+| Stronger IR relation through the entire loop | 2026-10-27T09:06:11Z | 38m 25s |
+| M3 partial checkpoint; headline **not proved** | 2026-10-27T09:20:22Z | 52m 36s |
+| M4: report, build, axiom audit, source checks and repository gate | 2026-10-27T09:23:38Z | 55m 52s |
+
+[inferred] Decisions not dictated by the brief: extend the existing semantics;
+restrict new inout support to the named buffer roots `frame` needs; add a generic
+executable witness generator with a kernel adequacy proof; prove the additional
+`frame` refinement; strengthen S3 using full known/unknown scratch records rather
+than introducing branch histories; retain the compiled escape instance and expose
+the rest as unfinished. Existing annotation erasure and the byte/token identity
+policy were inherited, not new assertions of whole-language semantics.
+
+[observed] Verification completed before report finalization:
+
+- `lake build` in `validator-s6/`: pass, 814 jobs; both original headlines,
+  the new frame headline, full IR effect proof, all generic rules, printer
+  equalities and kernel regressions compile. Original headline files were
+  separately compared byte-for-byte with `HEAD`.
+- `lake env lean S6/Axioms.lean`: pass; 32 dependency reports and one axiom-free
+  report. Every reported dependency is among `propext`, `Classical.choice`,
+  `Quot.sound`. The new frame and full IR joint each print exactly those three.
+  There is no template source headline to audit.
+- `lake env lean S6/TemplateTests.lean`: pass, 14/14 concrete source/frozen-IR
+  comparisons and eight kernel construct examples. Cases cover exhaustion,
+  close, escape, zero/dollar plain, dollar push, brace up/down/pop, nested ticks,
+  quote success/failure/escape/overshoot, depth plain and boundary lookahead.
+- `python3 validator-s6/check_source.py --self-test`: pass, 10/10 source matches
+  and 51/51 regressions, retaining all 37 old regressions and adding 14 mutations
+  of the new constructs.
+- `npm run check`: pass in 5.92s on the final run (6.51s earlier), including
+  caps, 22/22 caps regressions, issue
+  formatting and LLP validation. As instructed, new files were not staged;
+  this tracked-file gate must be rerun by the orchestrator after staging them.
+- `git diff --check`: pass. A separate scope/staging audit confirms only
+  `validator-s6/` paths changed and nothing is staged. All 37 Lean files are
+  below the 1,500-line cap, including the untracked files.
+
+[observed] Intermediate `lake build` and standalone `lake env lean
+S6/SurfaceFlow.lean` / `S6/SurfaceExecute.lean` proof checks failed during
+construction and were repaired in the final build. The unretained source scratch
+adapter did not pass; its missing correspondence is included in the M3 gap above.
+
+[observed] End checkpoint (`date -u`): 2026-10-27T09:24:37Z. No commit or staging was performed.

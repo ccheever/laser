@@ -12,13 +12,15 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TOKEN = re.compile(r'[A-Za-z_][A-Za-z_0-9]*|[0-9]+|->|<=|>=|==|!=|&&|\|\||<<|>>|\+=|[#(){}\[\],.:+\-<>=|]')
+TOKEN = re.compile(r'[A-Za-z_][A-Za-z_0-9]*|[0-9]+|->|<=|>=|==|!=|&&|\|\||<<|>>|\+=|-=|[#(){}\[\],.:+\-<>=|]')
 BINDINGS = [
     ('letter', 'letterText', 'scan.lsr', 'a3fc2b4958a8'),
     ('digit', 'digitText', 'scan.lsr', '3b963f8c22a5'),
     ('word', 'wordText', 'scan.lsr', 'b0abd71ed059'),
     ('at', 'atText', 'scan.lsr', 'c345409adc67'),
     ('ident_end', 'identEndText', 'scan.lsr', '92c5abe951ec'),
+    ('frame', 'frameText', 'scan.lsr', 'a44f499e2732'),
+    ('template_end', 'templateEndText', 'scan.lsr', '1fd1690210f2'),
     ('emit', 'emitText', 'lexer.lsr', '96948153ebe9'),
     ('Token', 'tokenDeclText', 'lexer.lsr', '3503ec920536'),
     ('State', 'stateDeclText', 'lexer.lsr', '3a35038c7670'),
@@ -89,7 +91,7 @@ def source_lexemes(text):
     """Opaque literals and comment skipping follow laser-syntax/src/lexer.rs.
 
     This only locates declarations; tokens() still rejects literals and syntax
-    outside the eight printed terms. Laser has no character literals or block comments:
+    outside the ten printed terms. Laser has no character literals or block comments:
     reject apostrophe forms and /* rather than inventing lexical hiding rules.
     """
     result = []
@@ -258,6 +260,21 @@ def self_test(root):
         scan = copied / 'showcase/lexer/fragment/scan.lsr'
         original = read_utf8(scan)
         mutations = [
+            ('inout toks: List<Token>, at: size', 'toks: List<Token>, at: size'),
+            ('let mut frames: size = 1', 'let frames: size = 1'),
+            ('let mut frames: size = 1', 'let mut frames: u32 = 1'),
+            ('frame(toks, scratch, 0)', 'frame(toks, scratch, 1)'),
+            ('frame(toks, scratch + frames, 1)', 'frame(toks, scratch - frames, 1)'),
+            ('continue\n', 'break\n'),
+            ('frames -= 1', 'frames += 1'),
+            ('return Some(i + 1)', 'Some(i + 1)'),
+            ('return Some(i + 1)', 'return Some(i + 2)'),
+            ('return None', 'return Some(i)'),
+            ('} else if c == 36', '}\nif c == 36'),
+            ('b[i] != 34', 'b[i] == 34'),
+            ('i += if b[i] == 92', 'i += if b[i] == 93'),
+            ('toks[scratch + frames - 1].start = depth + 1',
+             'toks[scratch + frames - 1].end = depth + 1'),
             ('c >= 65', 'c >= 66'),
             ('let mut i = start\n  while', 'let mut i = start while'),
             ('let mut i = start\n  while', 'let mut i = start\r  while'),

@@ -26,24 +26,24 @@ def IntTy.text : IntTy → String
   | .u8 => "u8" | .u32 => "u32" | .size => "size" | .i53 => "i53"
 
 inductive STy where
-  | int (kind : IntTy) | bool | bytes | tokens | state
+  | int (kind : IntTy) | bool | bytes | tokens | state | optionSize
   deriving Repr
 
 def STy.text : STy → String
   | .int k => k.text | .bool => "bool" | .bytes => "[]u8"
-  | .tokens => "List<Token>" | .state => "State"
+  | .tokens => "List<Token>" | .state => "State" | .optionSize => "Option<size>"
 
 inductive Op where
-  | add | sub | eq | lt | le | ge | shl | bitOr | andThen | orElse
+  | add | sub | eq | ne | lt | le | ge | shl | bitOr | andThen | orElse
   deriving Repr, BEq
 
 def Op.text : Op → String
-  | .add => "+" | .sub => "-" | .eq => "==" | .lt => "<"
+  | .add => "+" | .sub => "-" | .eq => "==" | .ne => "!=" | .lt => "<"
   | .le => "<=" | .ge => ">=" | .shl => "<<" | .bitOr => "|"
   | .andThen => "&&" | .orElse => "||"
 
 def Op.precedence : Op → Nat
-  | .orElse => 1 | .andThen => 2 | .eq => 3 | .lt | .le | .ge => 4
+  | .orElse => 1 | .andThen => 2 | .eq | .ne => 3 | .lt | .le | .ge => 4
   | .bitOr => 5 | .shl => 6 | .add | .sub => 7
 
 inductive Expr where
@@ -52,6 +52,10 @@ inductive Expr where
   | field (record field : String)
   | len (buffer : String)
   | index (buffer : String) (index : Expr)
+  | element (buffer : String) (index : Expr) (field : String)
+  | someSize (value : Expr)
+  | noneSize
+  | conditional (condition yes no : Expr)
   | binary (op : Op) (lhs rhs : Expr)
   | call (name : String) (args : List Expr)
   | tryU32 (arg : Expr)
@@ -66,6 +70,11 @@ mutual
   | .field r f => r ++ "." ++ f
   | .len b => b ++ ".len()"
   | .index b i => b ++ "[" ++ i.printAt 0 ++ "]"
+  | .element b i f => b ++ "[" ++ i.printAt 0 ++ "]." ++ f
+  | .someSize v => "Some(" ++ v.printAt 0 ++ ")"
+  | .noneSize => "None"
+  | .conditional c y n => "if " ++ c.printAt 0 ++ " {\n" ++ y.printAt 0 ++
+      "\n} else {\n" ++ n.printAt 0 ++ "\n}"
   | .binary op l r =>
     let text := l.printAt op.precedence ++ " " ++ op.text ++ " " ++ r.printAt (op.precedence+1)
     if prec > op.precedence then "(" ++ text ++ ")" else text
@@ -91,6 +100,13 @@ def Place.print : Place → String
 
 inductive Stmt where
   | letMut (name : String) (value : Expr)
+  | binding (mutable_ : Bool) (name : String) (type : Option STy) (value : Expr)
+  | invoke (name : String) (args : List Expr)
+  | earlyReturn (value : Expr)
+  | breakLoop | continueLoop
+  | subAssign (place : Place) (value : Expr)
+  | annotatedLoop (condition : Expr) (invariants : List Expr) (rank : Expr) (body : List Stmt)
+  | elseIf (condition : Expr) (yes : List Stmt) (next : Stmt)
   | set (place : Place) (value : Expr)
   | addAssign (place : Place) (value : Expr)
   | branch (condition : Expr) (yes no : List Stmt)
@@ -101,6 +117,17 @@ inductive Stmt where
 mutual
  def Stmt.print : Stmt → String
   | .letMut n v => "let mut " ++ n ++ " = " ++ v.print
+  | .binding m n ty v => "let " ++ (if m then "mut " else "") ++ n ++
+      (match ty with | none => "" | some t => ": " ++ t.text) ++ " = " ++ v.print
+  | .invoke n args => Expr.print (.call n args)
+  | .earlyReturn v => "return " ++ v.print
+  | .breakLoop => "break"
+  | .continueLoop => "continue"
+  | .subAssign p v => p.print ++ " -= " ++ v.print
+  | .annotatedLoop c inv rank body => "while " ++ c.print ++
+      String.join (inv.map (fun e => " invariant " ++ e.print)) ++
+      " decreases " ++ rank.print ++ " {\n" ++ printStmts body ++ "\n}"
+  | .elseIf c y n => "if " ++ c.print ++ " {\n" ++ printStmts y ++ "\n} else " ++ n.print
   | .set p v => p.print ++ " = " ++ v.print
   | .addAssign p v => p.print ++ " += " ++ v.print
   | .branch c y n => "if " ++ c.print ++ " {\n" ++ printStmts y ++ "\n}" ++
