@@ -39,7 +39,7 @@ private def literalOwner (name : Name) : Bool :=
     `SPromote.LinkFacts,`SPromote.LinkChecks,`SPromote.OriginFacts,`SPromote.OriginChecks,
     `SPromote.FormsFacts,`SPromote.FormsChecks,`SPromote.PointerFacts,`SPromote.PointerChecks,`SPromote.Points,`SPromote.ImageTail,`SPromote.RewriteFacts,`SPromote.RewriteChecks,
     `SPromote.SourceFacts,`SPromote.SourceChecks,`SPromote.PrefixBlocks,`SPromote.PrefixAssembly,
-    `SPromote.InstanceCheck,`SPromote.ImagePlacement,`SPromote.ContextLookup,`SPromote.FrameKeys].contains name
+    `SPromote.TerminalFacts,`SPromote.InstanceCheck,`SPromote.ImagePlacement,`SPromote.ContextLookup,`SPromote.FrameKeys].contains name
 
 run_cmd do
   S4V2R.Audit.checkKernelOptions (← getOptions)

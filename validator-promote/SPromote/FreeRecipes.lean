@@ -1,4 +1,5 @@
 import SPromote.EntryScope
+import S4Homes.R3.Data.AddressCode
 
 /-!
 [inferred] Constants, moves and bounded private-home recipes have no ordinary
@@ -37,6 +38,10 @@ theorem constant (dst : Fin 31) (value : Addr) : (compactConstant dst value).all
 
 theorem move (dst src : Fin 31) : ([Recipe.move dst src]).all EntryScope.free = true := rfl
 
+theorem compact_address (dst base : Fin 31) (offset : Nat) :
+    (compactAddress dst base offset).all EntryScope.free = true := by
+  simp [compactAddress,List.all_append,constant,Recipe.add,EntryScope.free]
+
 theorem memory (load : Bool) (size : Arm64.Size) (rt base : Fin 31) (offset : Nat)
     (direct : directOffset size offset = true) (privateBase : base = 6 ∨ base = 16) :
     (compactMemoryAt load size rt base offset).all EntryScope.free = true := by
@@ -48,6 +53,14 @@ theorem frame (load : Bool) (rt : Fin 31) (offset : Nat) (aligned : offset%8 = 0
   apply memory load .x rt 6 offset _ (Or.inl rfl)
   simp only [directOffset,Arm64.Size.bytes,decide_eq_true_eq]
   omega
+
+theorem frame_length (load : Bool) (rt : Fin 31) (offset : Nat) (aligned : offset%8 = 0) (bound : offset < 32768) :
+    (compactMemoryAt load .x rt 6 offset).length = 1 := by
+  have direct : directOffset .x offset = true := by
+    simp only [directOffset,Arm64.Size.bytes,decide_eq_true_eq]
+    omega
+  rw [compactMemoryAt,direct]
+  rfl
 
 theorem borrowed (load : Bool) (rt : Fin 31) :
     (compactMemoryAt load .x rt 16 0).all EntryScope.free = true := by
@@ -114,6 +127,42 @@ theorem allocated_temporary (p : Program) (candidate : AllocationCandidate)
   apply allocated_slot p candidate allocation small layout member
   have temporary := S4Homes.R3.ExpressionProof.temporary_member layout depth bound
   simp only [FunctionFrame.slots,List.mem_append,temporary,or_true,true_or]
+
+theorem address_prefix (layout : Layout) : (S4Homes.R3.Data.addressPrefix layout).all EntryScope.free = true := by
+  simp [S4Homes.R3.Data.addressPrefix,List.all_append,constant,Recipe.mul,EntryScope.free]
+
+theorem address_suffix (field : Field) : (S4Homes.R3.Data.addressSuffix field).all EntryScope.free = true := by
+  simp only [S4Homes.R3.Data.addressSuffix,List.all_append,List.all_cons,List.all_nil,Recipe.add,EntryScope.free,Bool.true_and]
+  unfold fieldOffsetCode
+  split
+  · simp [List.all_append,constant,Recipe.add,EntryScope.free]
+  · rfl
+
+theorem descriptor_address (layout : Layout) (field : Field) (offset : Nat)
+    (aligned : offset%8 = 0) (bound : offset < 32768) :
+    (S4Homes.R3.Data.addressPrefix layout++compactMemoryAt true .x 1 6 offset++S4Homes.R3.Data.addressSuffix field).all EntryScope.free = true := by
+  simp only [List.all_append,address_prefix,address_suffix,frame true 1 offset aligned bound,Bool.true_and]
+
+theorem pool_address (layout : Layout) (field : Field) (start offset : Nat) :
+    (S4Homes.R3.Data.poolAddressCode layout field start offset).all EntryScope.free = true := by
+  simp only [S4Homes.R3.Data.poolAddressCode,List.all_append,address_prefix,address_suffix,List.all_cons,List.all_nil,EntryScope.free,Bool.true_and]
+
+theorem register_code (p : Program) (candidate : AllocationCandidate) (allocation : AllocationValid p candidate)
+    (small : p.entry.frameBytes ≤ 32768) (layout : FunctionFrame) (member : layout ∈ candidate.frames)
+    (load : Bool) (homes : List Home) (subset : ∀ home ∈ homes, home ∈ layout.homes) :
+    (Simulation.Frames.registerCode layout load homes).all EntryScope.free = true := by
+  induction homes with
+  | nil => rfl
+  | cons home homes ih =>
+    rw [Simulation.Frames.registerCode_cons]
+    have tail := ih (fun next present => subset next (List.mem_cons_of_mem _ present))
+    cases register : home.register with
+    | none => simpa only [register,List.nil_append] using tail
+    | some r =>
+      have slot : home.offset ∈ layout.slots := by
+        simp [FunctionFrame.slots,List.mem_map.mpr ⟨home,subset home List.mem_cons_self,rfl⟩]
+      have bounds := allocated_slot p candidate allocation small layout member home.offset slot
+      simp only [register,List.all_append,frame load r _ bounds.1 bounds.2,tail,Bool.true_and]
 
 #print axioms constant
 #print axioms read_home
