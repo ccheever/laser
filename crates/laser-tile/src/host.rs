@@ -129,6 +129,23 @@ pub fn validate_device_bindings(program: &ThreadgroupProgram, buffers: &Buffers)
 /// Run exactly one dispatch. Callers choose when to access a GPU; only the test
 /// suite uses LASER_TILE_DEVICE as its opt-in gate. Outputs change after success.
 pub fn run_device(program: &ThreadgroupProgram, buffers: &mut Buffers) -> Result<DeviceRun> {
+    let source = emit(program)?;
+    run_source(program, buffers, source)
+}
+
+/// DEBUG ONLY: runs unvalidated code, with no race or barrier guarantees.
+pub fn run_device_debug_unchecked(
+    program: &ThreadgroupProgram,
+    buffers: &mut Buffers,
+) -> Result<DeviceRun> {
+    run_source(program, buffers, print_msl_debug_unchecked(program))
+}
+
+fn run_source(
+    program: &ThreadgroupProgram,
+    buffers: &mut Buffers,
+    source: String,
+) -> Result<DeviceRun> {
     validate_device_bindings(program, buffers)?;
     if program.device_buffers.len() > 31 || program.grid.iter().any(|&x| x > u32::MAX as usize) {
         return Err(Diagnostic::new(
@@ -139,7 +156,7 @@ pub fn run_device(program: &ThreadgroupProgram, buffers: &mut Buffers) -> Result
     let driver_path = build_driver()?;
     let scratch = Scratch::new(&cache_dir())?;
     let msl = scratch.0.join("kernel.metal");
-    fs::write(&msl, print_msl(program)).map_err(io_error)?;
+    fs::write(&msl, source).map_err(io_error)?;
     let mut command = Command::new(&driver_path);
     command
         .arg(&msl)

@@ -223,14 +223,32 @@ fn block(out: &mut String, body: &[Instruction], depth: usize) {
     }
 }
 
-pub fn print_msl(program: &ThreadgroupProgram) -> String {
+/// Check the final program and directly print that same immutable borrow.
+pub fn emit(program: &ThreadgroupProgram) -> crate::Result<String> {
+    crate::check(program)?;
+    Ok(print_program(program))
+}
+
+pub fn print_msl(program: &ThreadgroupProgram) -> crate::Result<String> {
+    emit(program)
+}
+
+/// DEBUG ONLY: bypasses safety checks. Never use for shipped kernels.
+pub fn print_msl_debug_unchecked(program: &ThreadgroupProgram) -> String {
+    format!(
+        "// DEBUG ONLY: UNCHECKED kernel; race/barrier guarantees disabled.\n{}",
+        print_program(program)
+    )
+}
+
+fn print_program(program: &ThreadgroupProgram) -> String {
     let mut out = String::from(
         "#include <metal_stdlib>\n#include <metal_simdgroup_matrix>\nusing namespace metal;\n#pragma clang fp contract(off)\n#pragma clang fp reassociate(off)\n",
     );
     out.push_str(include_str!("numeric.metal"));
     writeln!(
         out,
-        "\n// threads_per_threadgroup = {}\n// grid = {:?}\nkernel void {}(",
+        "\n// execution contract: SIMD width 32; dispatch exactly the threads and grid below.\n// threads_per_threadgroup = {}\n// grid = {:?}\nkernel void {}(",
         program.options.threads_per_threadgroup, program.grid, program.entry
     )
     .unwrap();

@@ -67,14 +67,17 @@ pub fn lower(instance: &Instance, options: LoweringOptions) -> Result<Threadgrou
                 .kernel()
                 .buffers
                 .iter()
-                .map(|b| DeviceBuffer {
-                    name: device(&b.name),
-                    binding: b.name.clone(),
-                    element: b.element,
-                    shape: instance.buffer_types()[&b.name].shape,
-                    access: b.access,
+                .map(|b| {
+                    Ok(DeviceBuffer {
+                        name: device(&b.name),
+                        binding: b.name.clone(),
+                        element: b.element,
+                        shape: instance.buffer_types()[&b.name].shape,
+                        access: b.access,
+                        output_tile: b.tile.as_ref().map(|t| instance.shape(t)).transpose()?,
+                    })
                 })
-                .collect(),
+                .collect::<Result<_>>()?,
             threadgroup_buffers: Vec::new(),
             body: Vec::new(),
         },
@@ -167,15 +170,31 @@ impl Lowerer<'_> {
         len: usize,
         f: impl FnOnce(&mut Self, X) -> Result<Vec<S>>,
     ) -> Result<Vec<S>> {
+        let round = self.fresh("round");
         let index = self.fresh("i");
         let body = f(self, X::var(&index))?;
+        let threads = self.program.options.threads_per_threadgroup;
         Ok(vec![
             S::For {
-                index,
-                start: X::Builtin(Builtin::ThreadIndex),
-                end: n(len),
-                step: n(self.program.options.threads_per_threadgroup),
-                body,
+                index: round.clone(),
+                start: n(0),
+                end: n(len.div_ceil(threads)),
+                step: n(1),
+                body: vec![
+                    S::Let {
+                        name: index.clone(),
+                        ty: ScalarType::Index,
+                        value: add(
+                            mul(X::var(&round), n(threads)),
+                            X::Builtin(Builtin::ThreadIndex),
+                        ),
+                    },
+                    S::If {
+                        condition: X::var(&index).index(I::Less, n(len)),
+                        then_body: body,
+                        else_body: vec![],
+                    },
+                ],
             },
             S::Barrier,
         ])
@@ -529,6 +548,9 @@ impl Lowerer<'_> {
         let (bb, be, setup) = self.matrix_operand(rhs)?;
         out.extend(setup);
         let fragment = self.fresh("fragment");
+        let round = self.fresh("matrix_round");
+        let fragments = (a.shape[0] / 8) * (b.shape[1] / 8);
+        let groups = self.program.options.threads_per_threadgroup / 32;
         let k = self.fresh("k8");
         let ma = self.fresh("ma");
         let mb = self.fresh("mb");
@@ -536,64 +558,79 @@ impl Lowerer<'_> {
         let row = mul(div(X::var(&fragment), n(b.shape[1] / 8)), n(8));
         let col = mul(rem(X::var(&fragment), n(b.shape[1] / 8)), n(8));
         let co = add(mul(row.clone(), n(b.shape[1])), col.clone());
+        let body = vec![
+            S::MatrixDeclare {
+                name: ma.clone(),
+                element: ae,
+            },
+            S::MatrixDeclare {
+                name: mb.clone(),
+                element: be,
+            },
+            S::MatrixDeclare {
+                name: mc.clone(),
+                element: MatrixElement::F32,
+            },
+            S::MatrixLoad {
+                matrix: mc.clone(),
+                buffer: value(init),
+                offset: co.clone(),
+                stride: b.shape[1],
+                element: MatrixElement::F32,
+            },
+            S::For {
+                index: k.clone(),
+                start: n(0),
+                end: n(a.shape[1]),
+                step: n(8),
+                body: vec![
+                    S::MatrixLoad {
+                        matrix: ma.clone(),
+                        buffer: ab,
+                        offset: add(mul(row, n(a.shape[1])), X::var(&k)),
+                        stride: a.shape[1],
+                        element: ae,
+                    },
+                    S::MatrixLoad {
+                        matrix: mb.clone(),
+                        buffer: bb,
+                        offset: add(mul(X::var(&k), n(b.shape[1])), col),
+                        stride: b.shape[1],
+                        element: be,
+                    },
+                    S::MatrixMultiplyAccumulate {
+                        result: mc.clone(),
+                        lhs: ma,
+                        rhs: mb,
+                        accumulator: mc.clone(),
+                    },
+                ],
+            },
+            S::MatrixStore {
+                matrix: mc,
+                buffer: value(name),
+                offset: co,
+                stride: b.shape[1],
+            },
+        ];
         out.push(S::For {
-            index: fragment,
-            start: X::Builtin(Builtin::SimdGroupIndex),
-            end: n((a.shape[0] / 8) * (b.shape[1] / 8)),
-            step: n(self.program.options.threads_per_threadgroup / 32),
+            index: round.clone(),
+            start: n(0),
+            end: n(fragments.div_ceil(groups)),
+            step: n(1),
             body: vec![
-                S::MatrixDeclare {
-                    name: ma.clone(),
-                    element: ae,
+                S::Let {
+                    name: fragment.clone(),
+                    ty: ScalarType::Index,
+                    value: add(
+                        mul(X::var(&round), n(groups)),
+                        X::Builtin(Builtin::SimdGroupIndex),
+                    ),
                 },
-                S::MatrixDeclare {
-                    name: mb.clone(),
-                    element: be,
-                },
-                S::MatrixDeclare {
-                    name: mc.clone(),
-                    element: MatrixElement::F32,
-                },
-                S::MatrixLoad {
-                    matrix: mc.clone(),
-                    buffer: value(init),
-                    offset: co.clone(),
-                    stride: b.shape[1],
-                    element: MatrixElement::F32,
-                },
-                S::For {
-                    index: k.clone(),
-                    start: n(0),
-                    end: n(a.shape[1]),
-                    step: n(8),
-                    body: vec![
-                        S::MatrixLoad {
-                            matrix: ma.clone(),
-                            buffer: ab,
-                            offset: add(mul(row, n(a.shape[1])), X::var(&k)),
-                            stride: a.shape[1],
-                            element: ae,
-                        },
-                        S::MatrixLoad {
-                            matrix: mb.clone(),
-                            buffer: bb,
-                            offset: add(mul(X::var(&k), n(b.shape[1])), col),
-                            stride: b.shape[1],
-                            element: be,
-                        },
-                        S::MatrixMultiplyAccumulate {
-                            result: mc.clone(),
-                            lhs: ma,
-                            rhs: mb,
-                            accumulator: mc.clone(),
-                        },
-                    ],
-                },
-                S::MatrixStore {
-                    matrix: mc,
-                    buffer: value(name),
-                    offset: co,
-                    stride: b.shape[1],
+                S::If {
+                    condition: X::var(&fragment).index(I::Less, n(fragments)),
+                    then_body: body,
+                    else_body: vec![],
                 },
             ],
         });

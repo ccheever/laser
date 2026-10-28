@@ -244,7 +244,9 @@ reference for **that** instantiation, under LLP 0010 §5.3's declared envelope.
 ## TC2 lowering and inspection boundary
 
 [observed] The device path is `Instance -> lower(instance, options) ->
-ThreadgroupProgram -> print_msl(program)`. The public types in
+ThreadgroupProgram -> check -> print`. `emit(&program)` and
+`print_msl(&program)` return `Result<String>` and check the final program before
+printing. The public types in
 [`src/lowered.rs`](src/lowered.rs) are the last scheduling stage. The printer
 does not revisit the tile IR or select a lowering. No expression or instruction
 contains arbitrary MSL source. Its fixed scalar support library,
@@ -266,7 +268,8 @@ products cannot reintroduce signed overflow.
 
 [observed] Every SSA tile, including carry arguments and results, has a
 distinct threadgroup array. Each scalar operation uses indices
-`tid, tid+threads, ...`, then a full `Barrier` (printed as
+`tid, tid+threads, ...`, implemented with a uniform round loop and a per-thread
+guard, then a full `Barrier` (printed as
 `threadgroup_barrier(mem_flags::mem_threadgroup)`). Reduction/matmul output
 elements belong to one thread, which visits the reduction coordinate in
 ascending order. Loop bounds from the tile IR are threadgroup-uniform. Carry
@@ -292,14 +295,15 @@ is collective too. A full threadgroup barrier follows the fragment loop,
 including for SIMD groups with no fragments. Edge masking happens in staged
 loads and final stores; padded terms still participate in arithmetic.
 
-[inferred] TC3 should check this final data, then print the **same** data.
-It must reason about scalar memory indices, collective 8×8 footprints, and
-barrier convergence across all participating threads. This lane provides no
-race/barrier checker and claims no proof of functional preservation.
+[observed] TC3 checks this final data, then prints the **same** data. The
+frozen pattern, exact race/bounds checking, collective footprints, output
+ownership connection to TC5, cost caps, diagnostics, and debug-only escape are
+documented in [CHECKER.md](CHECKER.md). Functional preservation remains trusted.
 
 ## TC2 host driver and files
 
-[observed] `run_device(&program, &mut buffers)` checks bindings, writes a
+[observed] `run_device(&program, &mut buffers)` checks the final program and
+bindings, writes a
 temporary MSL file and little-endian buffer files, and invokes the driver in
 [`src/driver.m`](src/driver.m). Rust writes and builds that source using
 `clang -fobjc-arc -O2 -framework Metal -framework Foundation`. Complete driver
@@ -377,7 +381,8 @@ NaNs as agreement. Integer and packed outputs always remain bit-exact.
 instantiates with exactly the file's declared parameters. `check` performs
 full TC1 validation; it requires concrete values for a parameterized file,
 rather than guessing a schedule or claiming universal symbolic bounds.
-`emit` prints raw MSL. `run` runs the reference with deterministic nonzero
+`emit` prints checked MSL. `run` lowers and pattern-checks the final device
+program, then runs the reference with deterministic nonzero
 synthetic inputs by default. `--input NAME=FILE` replaces individual read
 bindings; `--output NAME=FILE` writes chosen output bindings. Unspecified
 read bindings remain synthetic. The JSON result includes output checksums.
@@ -386,6 +391,8 @@ read bindings remain synthetic. The JSON result includes output checksums.
 and reports its envelope and GPU timestamps. It writes device output files
 only after agreement. `--threads N` and `--scalar` select the lowering; the
 CLI's caller-side defaults are 32 threads and eligible SIMD matrices enabled.
+`--debug-skip-checks` explicitly bypasses TC3 for debugging only; source and
+run results are labeled `DEBUG ONLY: UNCHECKED`.
 `--human` selects prose, while piped output defaults to JSON as in the rest
 of the CLI. Device **tests**, including exhaustive numeric fixtures, execute
 only with `LASER_TILE_DEVICE=1`; explicit CLI `--device` needs no environment

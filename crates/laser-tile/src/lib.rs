@@ -3,6 +3,10 @@
 //! See `SEMANTICS.md` for the text grammar and numerical contract.
 
 mod agreement;
+pub mod check;
+mod check_affine;
+mod check_pattern;
+pub mod collective;
 mod envelope;
 mod host;
 mod interpret;
@@ -18,13 +22,16 @@ mod wire;
 pub use agreement::{
     Comparison, Envelope, compare_outputs, fp32_product_envelope, synthetic_buffers,
 };
+pub use check::{CheckLimits, CheckReport, check, check_with_limits};
 pub use envelope::comparison_envelopes;
-pub use host::{DeviceRun, build_driver, run_device, validate_device_bindings};
+pub use host::{
+    DeviceRun, build_driver, run_device, run_device_debug_unchecked, validate_device_bindings,
+};
 pub use interpret::{Buffer, Buffers, interpret};
 pub use lower::lower;
 pub use lowered::{LoweringOptions, ThreadgroupProgram};
 pub use model::*;
-pub use msl::print_msl;
+pub use msl::{emit, print_msl, print_msl_debug_unchecked};
 pub use numeric::{Q4Block, bf16_to_f32, f16_to_f32, f32_to_bf16, f32_to_f16};
 pub use text::{parse, print};
 pub use validate::{Instance, instantiate};

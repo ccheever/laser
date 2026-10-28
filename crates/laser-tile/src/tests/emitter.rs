@@ -38,8 +38,16 @@ fn matrix_schedule_and_scalar_fallback_are_visible_in_last_stage() {
     assert_eq!(scalar.matrix_operations(), 0);
     assert_eq!(simd.matrix_operations(), 1);
     assert_eq!(partial_group.matrix_operations(), 0);
-    assert!(!print_msl(&scalar).contains("simdgroup_multiply_accumulate("));
-    assert!(print_msl(&simd).contains("simdgroup_multiply_accumulate("));
+    assert!(
+        !print_msl(&scalar)
+            .unwrap()
+            .contains("simdgroup_multiply_accumulate(")
+    );
+    assert!(
+        print_msl(&simd)
+            .unwrap()
+            .contains("simdgroup_multiply_accumulate(")
+    );
     let different_shape = instance(
         include_str!("../../examples/gemm.tile"),
         &[
@@ -71,7 +79,8 @@ fn printer_prints_the_inspected_program_after_mutation() {
         },
         S::Barrier,
     ];
-    let text = print_msl(&program);
+    assert_eq!(print_msl(&program).unwrap_err().code, "E_CHECK_OWNERSHIP");
+    let text = print_msl_debug_unchecked(&program);
     assert!(text.contains("kernel void changed_entry("));
     assert!(text.contains("d_C[3L] = as_type<float>(0x3f800000u);"));
     assert_eq!(text.matches("threadgroup_barrier(").count(), 1);
@@ -128,7 +137,7 @@ fn affine_cancellation_is_normalized_before_printing() {
     );
     let inst = instance(&source, &[("N", 19), ("BN", 8)]);
     let program = lower(&inst, options(32, true)).unwrap();
-    assert!(!print_msl(&program).contains("9223372036854775807"));
+    assert!(!print_msl(&program).unwrap().contains("9223372036854775807"));
 }
 
 #[test]

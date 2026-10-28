@@ -148,6 +148,9 @@ pub struct DeviceBuffer {
     pub element: ElementType,
     pub shape: [usize; 2],
     pub access: Access,
+    /// Optional output-tile ownership from the validated tile IR. The checker
+    /// verifies final addresses against it; this is not a trusted certificate.
+    pub output_tile: Option<[usize; 2]>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
