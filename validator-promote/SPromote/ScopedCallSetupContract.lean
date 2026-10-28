@@ -35,5 +35,5 @@ def SetupCorrect (scopeFrame codeBase : Addr) (p : Program) (image : Image) : Pr
       PreparedBindings image a ir syn.callee prepared t ∧ PreparedDescriptors a syn.callee prepared t ∧
       (∀ home ∈ syn.ctx.frame.homes, ∀ r, home.register = some r →
         spilled.machine.mem.readLE (homeAddress a syn.ctx.frame home) 8 = s.machine.x r ∧ SlotInitialized spilled (homeAddress a syn.ctx.frame home)) ∧
-      LiveSlotsSame image a ir spilled t 
+      LiveSlotsSame image a ir spilled t
 end SPromote.ScopedCall

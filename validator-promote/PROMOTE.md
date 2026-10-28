@@ -1,66 +1,201 @@
 # Private-home promotion: lane report
 
-**Status:** Draft; supporting proofs only; requested unconditional headline open
+**Status:** Draft report; promotion-only M0–M4 pass, unconditional refinement checked
 **Author:** Codex, lane sc-promote
 **Date:** 2026-10-28 UTC
 
-[observed] The promotion-only image is fixed at **9,063 words**, SHA-256
+[observed] The unconditional theorem is closed:
+
+```lean
+SPromote.lexer_promoted_refines : Refines lexerS3 promotedImage.toArtifact
+```
+
+[observed] [Headline.lean](SPromote/Headline.lean) supplies the closed scoped
+call-entry proof to the existing canonical composition. Its printed type has
+no hypotheses. Printed axioms are exactly `propext`, `Classical.choice` and
+`Quot.sound`. The exact owned audit is **0 admissions / 7,494 declarations**,
+with no added axioms, **45,461 reachable declarations**, no project execution
+overrides, and **298 Lean source files** checked. Sources:
+[Audit.lean](SPromote/Audit.lean), `raw/promote/final-build.log`,
+`final-audit.log`, `final-headline.log`.
+
+[observed] The proved image is **9,063 words** (8,985 code words), SHA-256
 `a9fd84d5ef53959f37470ea4bd7293bbd264f76ee5848a0d46f280c52622159a`.
-It retains the canonical pool (309 bytes plus three padding bytes), introduces
-no identifier tables, and includes no forwarding, dead-code or layout pass.
-Sources: [DESIGN.md](DESIGN.md), `raw/promote/promotion-only-image.json`,
-`raw/promote/SHA256SUMS`.
+It has **309 canonical pool bytes + 3 padding bytes**, no identifier tables,
+and **no forwarding, dead-code or layout pass**. The checker reconstructs all
+image bytes and compares them with the timed image, including the unchanged
+pool and padding. Sources: [ImageCheck.lean](SPromote/ImageCheck.lean),
+`raw/promote/promotion-only.bin`, `promotion-only-image.json`,
+`final-image-check.log`, `SHA256SUMS`.
 
-[observed] M0 passed: promotion alone reduced unofficial Studio B medians by
-**11.79% / 10.87%** against inline. Promotion plus forwarding/dead cleanup
-reduced them by **26.76% / 27.19%**, satisfying the ten-percent go rule in both
-reversed interleaved sessions. Layout was diagnostic only. All eight ordinary
-and counter binaries passed 343 span comparisons and 32 expected goldens each;
-72 timing rows agreed on bytes, tokens and refusals. Full measurements and
-ablation costs are in DESIGN.md and `raw/promote/results.json`.
+## What was proved
 
-[observed] The requested theorem
-`SPromote.lexer_promoted_refines : Refines lexerS3 promotedImage.toArtifact`
-is **absent**. The composed supporting theorem is now
-`SPromote.lexer_promoted_refines_of_frames`: it retains **FrameScope** as an
-explicit argument. `FrameConditional.lean` closes its ordinary statement side;
-`ScopedStatementRows.lean` and the scoped expression/data/control modules
-supply every non-frame case. This is not M2/M3 or an unconditional refinement.
+[observed] The translation validator checks the existing allocator's proposed
+rewrites, complete static placement, live scalar placement, actual Arm64 steps,
+initialization, frame disjointness, call spills/reloads, borrowed pointers,
+link origins and control correspondence. The concrete demand certificate has
+**22 return-matched contexts / 8,607 positions / 135 checked blocks**; the
+complete image decoder has **141 blocks**. All source expressions, statements,
+call argument families, callee prologues, explicit/implicit nested returns,
+caller resumption, ingress and terminal execution now retain actual public
+access scope. Shifted source placement preserves the canonical pool addresses;
+finite execution, target safety, source observations and ABI compose into the
+frozen source refinement. Sources: [DESIGN.md](DESIGN.md), `ContextChecks`,
+`Trace`, `PublicLowering`, `ScopedStatementRows`, `ScopedCallSetupComplete`,
+`ScopedCallComplete`, `ScopedExplicitReturn`, `ScopedResumeComplete`,
+`ShiftedCompletion`, `Headline`.
 
-[observed] Closed supporting work includes the complete static image placement,
-demand-sensitive actual execution simulation, call-matched placement and
-borrowed-pointer checking, source fetch/location recovery, shifted entry and
-canonical pool transport, source observation replay, target safety and ABI
-composition, source ingress and terminal return, all expressions, assignments,
-scalar loads/stores, erased/structural transitions, tests and loop exits.
-Sources: the named modules imported by `SPromote/All.lean` and the build ledger
-under `raw/promote/proof-logs/`. The final inventory and checks are recorded below.
+[observed] Named owned theorem counts are **1,740 generic/shared** and
+**4,194 literal/integration**, **5,934 total**. The explicit `literalOwner`
+module list in Audit classifies generated block/site certificates; the other
+category includes shared semantic lemmas and concrete composition adapters,
+not 1,740 wholly program-parametric transformations. Per-site semantic
+instruction proofs were avoided by shared instruction, memory, control and
+recipe lemmas. Source: the compiled audit, not a textual theorem count.
 
-[inferred] Stage 2b remains gated: the promotion-only headline is open, so no
-forwarding/dead cleanup proof or changed executable was started. Existing
-packages, frozen IR and existing headlines were not edited by this lane.
-No commit or staging command was run by this lane; orchestration owns commits.
+[observed] All implementation files remain inside `validator-promote/`.
+There are **313 source/config/report files**, including **298 Lean modules**
+(27,559 lines), eight Python scripts, Lake/toolchain configuration, local
+ignore rules, DESIGN, this report and the historical STOPPED checkpoint.
+The largest source is 579 lines, below the 1,500-line cap. The exact full
+inventory is [source-inventory.tsv](raw/promote/source-inventory.tsv); the
+**257 changed/new paths** relative to the resumed `0b0e4ffd` checkpoint are listed in
+[resumed-source-files.txt](raw/promote/resumed-source-files.txt). Main groups:
 
-## Time and remaining work
+- Actual promotion execution and certificates: `Boundary`, `Context*`,
+  `Private*`, `Memory*`, `Call*`, `Return*`, `Pointer*`, `Step*`, `Chunk*`, `Trace`.
+- Source/canonical composition: `Shifted*`, `CanonicalPools`, `Public*`,
+  `Source*`, `Observation*`, `AbiTransport`, `MachineComposition`.
+- Closed scope adapters: `FreeRecipes`, `LinearUpgrade`, `ScopedExpr*`,
+  `ScopedData*`, `ScopedControl`, `ScopedEntries`, `ScopedTest*`, `ScopedLoop*`,
+  `ScopedCall*`, `ScopedReturn*`, `ScopedResume*`, `ScopedIngress`, `ScopedTerminal`.
+- Final connection and checks: `FrameConditional`, `CallResumeConditional`,
+  `EntryConditional`, `Headline`, `All`, `Audit`, DESIGN and PROMOTE.
 
-[observed] Original start: **02:12:12 UTC**. M0 GO: **02:15:38**.
-M1 core checkpoint: **03:05:56**. The orchestrator stopped the lane at 05:12;
-required resumed build started **05:14:18** and initially failed because Audit
-was missing. Mid-edit reserved binders, LR normalization and generic value
-quantification were repaired inside this package. Subsequent checkpoints:
-07:00:08 (M2 in progress), 07:21:46 (default build/audit), 08:00:27 (conditional
-trace), 09:28:33 (public-scope conditional composition), 10:49:54 (all ordinary
-statement scope, frame-conditional canonical refinement). No M2 or M3 completion
-stamp is claimed. Source: `raw/promote/milestones.txt` and archived runner logs.
+[observed] No existing validator package helper, frozen IR, existing headline,
+or other package was changed by this lane. No staging, commit, stash, checkout,
+reset, push, subagent, clone or remote command was used. Orchestration owns
+commits. The historical STOPPED file describes the earlier stop, not this result.
 
-[inferred] Remaining promotion-only work is scoped frame transfer, principally
-call setup/prologue, nested return preparation and caller resumption. All four
-families must compose with actual finite source execution before FrameScope
-can be discharged. No needed interface has been kernel-refuted. The original
-10-hour box ends at **12:12:12 UTC**, before the absolute 12:15 deadline.
+## Measured gain and handoff
 
-## Verification and inventory
+[observed] M0 passed the prescribed no-layout go rule in both reversed,
+interleaved Studio B sessions. These timings are unofficial:
 
-[observed] Final verification, theorem counts, revised layer estimates and end
-stamp will be filled from the final commands at the box boundary. Until then,
-this is an in-progress report, not an M4 pass.
+| Image | Words | Session 1 ms | Session 2 ms | Reduction against inline |
+|---|---:|---:|---:|---:|
+| Inline | 9,045 | 7.521 | 7.749 | — |
+| **Proved promotion only** | **9,063** | **6.634** | **6.907** | **11.79% / 10.87%** |
+| Promotion + forwarding/dead control | 6,105 | 5.508 | 5.642 | 26.76% / 27.19% |
+| Layout diagnostic | 5,885 | 5.407 | 5.514 | 28.11% / 28.84% |
+
+[observed] Forwarding/dead cleanup would save another **1.126 / 1.265 ms**
+(**16.97% / 18.31%** of promotion-only time). Layout after that saves
+**0.102 / 0.128 ms** (**1.85% / 2.27%**). These are cumulative ablations;
+forwarding and dead elimination were not timed independently. Promotion-only
+executes 191,393,388 instructions versus inline's 191,337,804; the eighteen
+static spill/reload words add 55,584 dynamic instructions. Source:
+`raw/promote/results.json` and DESIGN.
+
+[observed] All eight ordinary/counter binaries pass **343 span comparisons**
+(310 dev files, concatenation, 32 goldens) and **32/32 expected goldens each**.
+All **72/72 timing rows** agree on 1,451,061 bytes, 259,741 tokens and zero
+refusals. Final equality was rerun after proof completion; no held-out input
+was used. Source: `raw/promote/final-equality.log`, `checked.json`, timing JSONL.
+
+[observed] The Studio A bundle is `raw/promote/`: image bytes, `bins/inline`,
+`bins/promotion-only`, the diagnostic/cleanup controls and counters, metadata,
+**21-file SHA256SUMS**, and `rerun-interleaved.sh`. The script verifies hashes
+then invokes the unchanged harness for two reversed sessions. The bundle is
+git-ignored and must be transferred separately. No official Studio A result,
+accepted-image receipt or final route-(b) performance claim is issued here.
+
+## Decisions and remaining layers
+
+[inferred] Choices beyond the fixed brief, all confined to implementation:
+
+1. Prove promotion only first, leaving forwarding/dead cleanup as stage 2b.
+2. Validate the existing allocation rather than prove the Python allocator.
+3. Refine context-free live demand to return-matched contexts and retain
+   suspended values in their saved backing homes; the rejected earlier
+   relation was too strong, not a refutation of promotion.
+4. Shift the source code overlay by 72 bytes to keep canonical pool addresses
+   equal, then derive complete source placement and entry transport.
+5. Derive public access scope by strengthening generic lowering paths, buffer
+   provenance and actual recipe execution. `DataSafe` alone is insufficient.
+6. Reuse fixed-target linear recipe semantics through `LinearUpgrade`, and
+   port shared scope wrappers rather than duplicate each site's value proof.
+   No additive helper in an existing package was necessary.
+
+[observed] Promotion-only M0–M3 are complete. The final verification below
+completes its M4. **Stage 2b has not started**; forwarding/dead cleanup remains
+part of funded layer 2 under orchestrator decision 29. Block layout remains
+deferred. No required interface was kernel-refuted; failed formulations and
+interrupted computations remain in the command ledger.
+
+[inferred] **Remaining layer-2 estimate: 16 additional lane-hours**, for
+stage 2b's forwarding/dead validation, composition and its own M4. No proof
+obligation remains for this promotion-only headline. Reassessing the following
+layers retains **28–56 hours for recipes** and **6–12 hours for final cross-layer
+integration**, the layer-1 session-2 prices. The reusable access-scope and
+instruction boundary is now closed, but this session did not measure new
+recipe construction or cleanup correspondence; reducing those prices solely
+from this result would be unsupported. These are estimates, not new budgets.
+
+## Verification and wall clock
+
+[observed] Commands below ran from `validator-promote/` unless specified.
+Every retained Lean invocation, including failed attempts, has exact argv,
+exit, elapsed time and log in [verification-commands.tsv](raw/promote/verification-commands.tsv)
+and its JSON companion. M0 compiler/counter/harness argv are in
+`raw/promote/commands.txt`. Final commands:
+
+| Command | Result |
+|---|---|
+| `lake build SPromote.Headline` via `python3 raw/promote/run-lean.py SPromote.Headline` | PASS: 7,014 jobs; unconditional headline, standard axioms |
+| `lake build` via `python3 raw/promote/run-lean.py` | PASS: 7,022 jobs; exact whole-package audit above |
+| `lake env lean -M 30000 raw/promote/CheckHeadline.lean` via runner | PASS: printed exact type, body and three standard axioms |
+| `lake env lean -M 30000 SPromote/Audit.lean` via runner | PASS: identical zero-admission/source/override/axiom audit |
+| `lake env lean -M 30000 SPromote/ImageCheck.lean` via runner | PASS: typed construction equals all timed bytes, 9,063 words and pinned hash |
+| `python3 screen.py verify` | PASS: eight binaries, 343 comparisons and 32 expected goldens each |
+| `python3 screen.py manifest`; `shasum -a 256 -c SHA256SUMS` in raw bundle | PASS: 21/21 hashes |
+| `npm run check` at repository root | PASS: 22/22 cap regressions, issue format, 129 LLP docs / 5,877 refs / 8,474 files; zero errors/unchecked |
+| `python3 raw/promote/verify-final.py` | PASS: all source/import/whitespace/Python/pin/inventory and new-report links; historical missing link recorded below |
+| `sh -n raw/promote/rerun-interleaved.sh` | PASS |
+| `git diff --check`; `git diff --exit-code -- . ':(exclude)validator-promote'`; `git diff --cached --stat` at repository root | PASS; no outside-package working changes or staged changes |
+
+[observed] The tracked-file repository check cannot see this lane's untracked
+sources. The exact kernel source audit and explicit source checker cover them;
+the orchestrator must rerun `npm run check` after staging. A trailing space in
+`ScopedCallSetupContract` found by the explicit check was removed and the full
+build/audit rerun. No new test failure is hidden by the tracked-file limitation. The historical
+STOPPED document cites LLP 0010, which is absent from this worktree; the source
+checker records that pre-existing missing link separately. Its historical
+attribution was preserved rather than inventing a replacement design source.
+
+[observed] All archived owned Lean intervals are disjoint. Builds used one
+thread, a 30,000 MB Lean limit, atomic launch lock and conservative 40 GB RSS
+monitor. Peak archived owned RSS is **31,476,482,048 bytes**; no memory stop
+was needed. `.lake` was never cleaned or deleted. The final ledger has **367 records: 148 passes, 214 failed formulations and
+five intentionally interrupted computations**;
+those failures precede the final passing package, not admissions.
+
+[observed] UTC checkpoints on 2026-10-28 follow. M2/M3 work was interleaved;
+its supporting checkpoints are not claimed as independent completed milestones.
+Sources: `raw/promote/milestones.txt`, command/resource logs and `date -u` reads.
+
+| Event | UTC | Wall interval |
+|---|---|---|
+| Original start | 02:12:12 | — |
+| M0 screen GO; design continued alongside proof | 02:15:38 | 3m 26s |
+| M1 core checkpoint | 03:05:56 | 50m 18s after GO |
+| Orchestrator stop / required resumed build | 05:12 / 05:14:18 | Initial resumed build failed: missing Audit; repaired |
+| Conditional execution / canonical composition checkpoints | 08:00:27 / 09:28:33 | Supporting results |
+| All ordinary scoped rows / closed caller resumption | 10:49:54 / 11:03:24 | Supporting results |
+| **M2/M3 complete: unconditional headline** | **11:18:04** | **8h 12m 08s after M1 core** |
+| M4 / end | 11:27:52 | 0h 09m 48s since headline |
+
+[observed] Total wall clock: 9h 15m 40s. The ten-hour box ends **12:12:12**,
+before the absolute **12:15** deadline. This session stops under the authorized
+headline-plus-M4 completion rule. The report and language design remain Draft;
+proof completion does not ratify a language specification or start stage 2b.

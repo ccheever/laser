@@ -1,6 +1,6 @@
 # Ordinary private-home promotion: design and M0 decision
 
-**Status:** Draft; M0 GO, proof in progress
+**Status:** Draft design; promotion-only unconditional headline closed
 **Author:** Codex, lane sc-promote
 **Date:** 2026-10-28 UTC
 
@@ -204,9 +204,24 @@ literal instruction lists. Sources: `ScalarFrame`, `ContextPure`,
 `ContextPrivate`, `PrivateSteps`, `IndirectMemory`, `CopyMachine`,
 `CopySafety`, `CallPlacement`, `ContextLookup`, `SourceLookup`, `TargetLookup`.
 
-[inferred] These supporting results do not close M2 or M3. The remaining
-composition must retain the byte/initialization relation, source constant and
-LR-origin invariants, actual fetch/control correspondence, source indirect
-access scope, entry transport and final observation/ABI. `Audit.lean`
-explicitly warns when `lexer_promoted_refines` is absent. A passing supporting
-library audit is not M4 completion and does not unlock stage 2b.
+[observed] M2/M3 closed at **11:18:04 UTC** with
+`SPromote.lexer_promoted_refines : Refines lexerS3 promotedImage.toArtifact`
+in [Headline.lean](SPromote/Headline.lean), without hypotheses. The final
+adapter derives actual source public-access scope through all ordinary rows,
+call setup, nested returns, caller resumption, ingress and terminal execution;
+it never infers public scope merely from `DataSafe`. Shifted source execution
+keeps canonical pool addresses fixed while complete placement, initialized
+bytes, demand-sensitive scalar homes, LR origins, observation and ABI compose.
+The `LinearUpgrade` lemma recovers scoped linear recipe paths from the old
+fixed-target semantics; generic scoped expression/statement/frame wrappers
+reuse the old value and disjointness proofs. Existing packages remain unchanged.
+Sources: `PublicLowering`, `ScopedExpressions`, `ScopedStatementRows`,
+`ScopedCallSetupComplete`, `ScopedCallComplete`, `ScopedExplicitReturn`,
+`ScopedResumeComplete`, `ShiftedCompletion`, and `Headline`.
+
+[observed] The default build and direct audit report **0 admissions / 7,494
+owned declarations**, **45,461 reachable declarations**, no added axioms or
+project overrides, and **298 Lean source files** checked. The headline uses
+only `propext`, `Classical.choice` and `Quot.sound`. Full final verification,
+measured times, source inventory and remaining layer prices are in
+[PROMOTE.md](PROMOTE.md). Stage 2b was not started in this session.
