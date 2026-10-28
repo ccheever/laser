@@ -1,0 +1,17 @@
+// Q counts 32-weight blocks along K; BB counts blocks in a schedule tile.
+kernel q4_matvec {
+  params [M, Q, BM, BB];
+  read W: q4b32[M, Q];
+  read X: f32[Q * 32, 1];
+  write Y: f32[M, 1] tile [BM, 1];
+  grid [ceildiv(M, BM), 1];
+  zero = splat f32[BM, 1] 0;
+  for k in 0 .. ceildiv(Q, BB) carry (acc = zero -> result) {
+    packed = load W [pid0 * BM, k * BB] tile [BM, BB] masked;
+    w = dequant_q4b32 packed;
+    x = load X [k * BB * 32, 0] tile [BB * 32, 1] masked;
+    next = matmul w, x, acc as f32;
+    yield next;
+  }
+  store Y [pid0 * BM, pid1] = result masked;
+}
