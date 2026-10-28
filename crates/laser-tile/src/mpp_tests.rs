@@ -122,8 +122,7 @@ fn device_mpp_direct_and_staged_differential() {
     }
 }
 
-#[path = "../examples/gemm_reference/serial.rs"]
-mod serial;
+use crate::tune_reference as serial;
 
 fn widened(buffer: &Buffer) -> Vec<f32> {
     match buffer {

@@ -55,7 +55,7 @@ is preserved to match TC3's existing output-ownership convention.
 lowering; `--scalar` remains an alias and existing defaults remain SIMD/32
 threads. MPP needs `--threads 128`. Added a tangible
 [`gemm_bf16.tile`](examples/gemm_bf16.tile) example.
-[`tune_gemm`](examples/tune_gemm.rs) searches IR parameters, `MATMUL` and
+`tune_gemm` (since replaced by [`tune::search`](src/tune.rs)) searches IR parameters, `MATMUL` and
 `THREADS`; it defaults to three independent epochs of 25 device samples per
 candidate, each after at least five dispatches and 250 ms warmup. It retains
 all samples and loads, ranks the pooled median, and checks every output in

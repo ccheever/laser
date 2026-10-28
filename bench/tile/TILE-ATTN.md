@@ -1,5 +1,10 @@
 # TC4 split-KV decode attention
 
+[observed] Attention schedule search now uses `laser tile tune`, including
+both checked dispatches in each sample. [TILE-TUNE.md](TILE-TUNE.md) records
+the 24-candidate context-1024 search. `tile_attn_run.py` remains the paired
+handwritten baseline comparison below, not a separate schedule selector.
+
 All timings below are **unofficial (Studio B, shared)**, measured 2026-10-28.
 This delivers LLP 0010 §5.7.6 TC4 item 3 as a named tile primitive, with the
 reference, checked schedule, and numerical contract in
@@ -110,6 +115,8 @@ checked Rust API, rather than reconstructing a lookalike kernel.
 ## Reproduce offline
 
 ```sh
+cargo build -p laser-cli --release --offline
+python3 bench/tile/tune_shapes.py --family attention --output bench/tile/results/tc-tune/attention-reproduction
 LASER_TILE_DEVICE=1 cargo test -p laser-tile device_attention -- --nocapture --test-threads=1
 python3 bench/tile/tile_attn_run.py --output-dir bench/tile/results/tc-attn/reproduction --build --validate --time --epochs 5
 cargo run -p laser-cli --bin laser -- tile run crates/laser-tile/examples/attend_decode.tile --param L=1024 --param SPLITS=8 --param D=64 --threads 256 --device --human

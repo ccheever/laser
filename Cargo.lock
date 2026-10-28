@@ -54,3 +54,6 @@ dependencies = [
 [[package]]
 name = "laser-tile"
 version = "0.0.1"
+dependencies = [
+ "laser-core",
+]
