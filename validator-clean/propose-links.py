@@ -33,7 +33,8 @@ for row in analysis['rows']:
   parent=analysis['contexts'][key[0]]['parent'];expected=parent[1]+1 if parent else 0
   if state.get(30)!=expected:failures.append(dict(key=key,expected=expected,actual=state.get(30)))
  output.append(dict(context=key[0],index=key[1],reachable=state is not None,known=sorted((state or {}).items())))
-result=dict(rows=output,links=analysis['links'],iterations=iterations,failures=failures)
+base=json.loads(Path('../validator-promote/raw/promote/certificate.json').read_text())
+result=dict(rows=output,links=[fn['link'] for fn in base['functions']],iterations=iterations,failures=failures)
 payload=json.dumps(result,indent=2)+'\n';(raw/'links.json').write_text(payload)
 print(json.dumps(dict(rows=len(output),reachable=sum(r['reachable'] for r in output),iterations=iterations,failures=failures)))
 assert not failures

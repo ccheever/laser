@@ -14,44 +14,42 @@ theorem values (offset : Nat) (bound : offset < 16) :
   Tables.check (BlockData.blocks[864+offset]'(by rw [BlockCount.count]; omega)) = true := by
   have choices : offset = 0 ∨ offset = 1 ∨ offset = 2 ∨ offset = 3 ∨ offset = 4 ∨ offset = 5 ∨ offset = 6 ∨ offset = 7 ∨ offset = 8 ∨ offset = 9 ∨ offset = 10 ∨ offset = 11 ∨ offset = 12 ∨ offset = 13 ∨ offset = 14 ∨ offset = 15 := by omega
   rcases choices with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  all_goals first
-    | exact BlockFacts54.block0864
-    | exact BlockFacts54.block0865
-    | exact BlockFacts54.block0866
-    | exact BlockFacts54.block0867
-    | exact BlockFacts54.block0868
-    | exact BlockFacts54.block0869
-    | exact BlockFacts54.block0870
-    | exact BlockFacts54.block0871
-    | exact BlockFacts54.block0872
-    | exact BlockFacts54.block0873
-    | exact BlockFacts54.block0874
-    | exact BlockFacts54.block0875
-    | exact BlockFacts54.block0876
-    | exact BlockFacts54.block0877
-    | exact BlockFacts54.block0878
-    | exact BlockFacts54.block0879
+  · exact BlockFacts54.block0864
+  · exact BlockFacts54.block0865
+  · exact BlockFacts54.block0866
+  · exact BlockFacts54.block0867
+  · exact BlockFacts54.block0868
+  · exact BlockFacts54.block0869
+  · exact BlockFacts54.block0870
+  · exact BlockFacts54.block0871
+  · exact BlockFacts54.block0872
+  · exact BlockFacts54.block0873
+  · exact BlockFacts54.block0874
+  · exact BlockFacts54.block0875
+  · exact BlockFacts54.block0876
+  · exact BlockFacts54.block0877
+  · exact BlockFacts54.block0878
+  · exact BlockFacts54.block0879
 
 theorem flow (offset : Nat) (bound : offset < 16) :
   Flow.check (BlockData.blocks[864+offset]'(by rw [BlockCount.count]; omega)) = true := by
   have choices : offset = 0 ∨ offset = 1 ∨ offset = 2 ∨ offset = 3 ∨ offset = 4 ∨ offset = 5 ∨ offset = 6 ∨ offset = 7 ∨ offset = 8 ∨ offset = 9 ∨ offset = 10 ∨ offset = 11 ∨ offset = 12 ∨ offset = 13 ∨ offset = 14 ∨ offset = 15 := by omega
   rcases choices with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  all_goals first
-    | exact FlowFacts54.block0864
-    | exact FlowFacts54.block0865
-    | exact FlowFacts54.block0866
-    | exact FlowFacts54.block0867
-    | exact FlowFacts54.block0868
-    | exact FlowFacts54.block0869
-    | exact FlowFacts54.block0870
-    | exact FlowFacts54.block0871
-    | exact FlowFacts54.block0872
-    | exact FlowFacts54.block0873
-    | exact FlowFacts54.block0874
-    | exact FlowFacts54.block0875
-    | exact FlowFacts54.block0876
-    | exact FlowFacts54.block0877
-    | exact FlowFacts54.block0878
-    | exact FlowFacts54.block0879
+  · exact FlowFacts54.block0864
+  · exact FlowFacts54.block0865
+  · exact FlowFacts54.block0866
+  · exact FlowFacts54.block0867
+  · exact FlowFacts54.block0868
+  · exact FlowFacts54.block0869
+  · exact FlowFacts54.block0870
+  · exact FlowFacts54.block0871
+  · exact FlowFacts54.block0872
+  · exact FlowFacts54.block0873
+  · exact FlowFacts54.block0874
+  · exact FlowFacts54.block0875
+  · exact FlowFacts54.block0876
+  · exact FlowFacts54.block0877
+  · exact FlowFacts54.block0878
+  · exact FlowFacts54.block0879
 
 end SClean.CertificateChecks54

@@ -14,44 +14,42 @@ theorem values (offset : Nat) (bound : offset < 16) :
   Tables.check (BlockData.blocks[512+offset]'(by rw [BlockCount.count]; omega)) = true := by
   have choices : offset = 0 ∨ offset = 1 ∨ offset = 2 ∨ offset = 3 ∨ offset = 4 ∨ offset = 5 ∨ offset = 6 ∨ offset = 7 ∨ offset = 8 ∨ offset = 9 ∨ offset = 10 ∨ offset = 11 ∨ offset = 12 ∨ offset = 13 ∨ offset = 14 ∨ offset = 15 := by omega
   rcases choices with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  all_goals first
-    | exact BlockFacts32.block0512
-    | exact BlockFacts32.block0513
-    | exact BlockFacts32.block0514
-    | exact BlockFacts32.block0515
-    | exact BlockFacts32.block0516
-    | exact BlockFacts32.block0517
-    | exact BlockFacts32.block0518
-    | exact BlockFacts32.block0519
-    | exact BlockFacts32.block0520
-    | exact BlockFacts32.block0521
-    | exact BlockFacts32.block0522
-    | exact BlockFacts32.block0523
-    | exact BlockFacts32.block0524
-    | exact BlockFacts32.block0525
-    | exact BlockFacts32.block0526
-    | exact BlockFacts32.block0527
+  · exact BlockFacts32.block0512
+  · exact BlockFacts32.block0513
+  · exact BlockFacts32.block0514
+  · exact BlockFacts32.block0515
+  · exact BlockFacts32.block0516
+  · exact BlockFacts32.block0517
+  · exact BlockFacts32.block0518
+  · exact BlockFacts32.block0519
+  · exact BlockFacts32.block0520
+  · exact BlockFacts32.block0521
+  · exact BlockFacts32.block0522
+  · exact BlockFacts32.block0523
+  · exact BlockFacts32.block0524
+  · exact BlockFacts32.block0525
+  · exact BlockFacts32.block0526
+  · exact BlockFacts32.block0527
 
 theorem flow (offset : Nat) (bound : offset < 16) :
   Flow.check (BlockData.blocks[512+offset]'(by rw [BlockCount.count]; omega)) = true := by
   have choices : offset = 0 ∨ offset = 1 ∨ offset = 2 ∨ offset = 3 ∨ offset = 4 ∨ offset = 5 ∨ offset = 6 ∨ offset = 7 ∨ offset = 8 ∨ offset = 9 ∨ offset = 10 ∨ offset = 11 ∨ offset = 12 ∨ offset = 13 ∨ offset = 14 ∨ offset = 15 := by omega
   rcases choices with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  all_goals first
-    | exact FlowFacts32.block0512
-    | exact FlowFacts32.block0513
-    | exact FlowFacts32.block0514
-    | exact FlowFacts32.block0515
-    | exact FlowFacts32.block0516
-    | exact FlowFacts32.block0517
-    | exact FlowFacts32.block0518
-    | exact FlowFacts32.block0519
-    | exact FlowFacts32.block0520
-    | exact FlowFacts32.block0521
-    | exact FlowFacts32.block0522
-    | exact FlowFacts32.block0523
-    | exact FlowFacts32.block0524
-    | exact FlowFacts32.block0525
-    | exact FlowFacts32.block0526
-    | exact FlowFacts32.block0527
+  · exact FlowFacts32.block0512
+  · exact FlowFacts32.block0513
+  · exact FlowFacts32.block0514
+  · exact FlowFacts32.block0515
+  · exact FlowFacts32.block0516
+  · exact FlowFacts32.block0517
+  · exact FlowFacts32.block0518
+  · exact FlowFacts32.block0519
+  · exact FlowFacts32.block0520
+  · exact FlowFacts32.block0521
+  · exact FlowFacts32.block0522
+  · exact FlowFacts32.block0523
+  · exact FlowFacts32.block0524
+  · exact FlowFacts32.block0525
+  · exact FlowFacts32.block0526
+  · exact FlowFacts32.block0527
 
 end SClean.CertificateChecks32

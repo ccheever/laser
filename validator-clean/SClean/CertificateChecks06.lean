@@ -14,44 +14,42 @@ theorem values (offset : Nat) (bound : offset < 16) :
   Tables.check (BlockData.blocks[96+offset]'(by rw [BlockCount.count]; omega)) = true := by
   have choices : offset = 0 ∨ offset = 1 ∨ offset = 2 ∨ offset = 3 ∨ offset = 4 ∨ offset = 5 ∨ offset = 6 ∨ offset = 7 ∨ offset = 8 ∨ offset = 9 ∨ offset = 10 ∨ offset = 11 ∨ offset = 12 ∨ offset = 13 ∨ offset = 14 ∨ offset = 15 := by omega
   rcases choices with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  all_goals first
-    | exact BlockFacts06.block0096
-    | exact BlockFacts06.block0097
-    | exact BlockFacts06.block0098
-    | exact BlockFacts06.block0099
-    | exact BlockFacts06.block0100
-    | exact BlockFacts06.block0101
-    | exact BlockFacts06.block0102
-    | exact BlockFacts06.block0103
-    | exact BlockFacts06.block0104
-    | exact BlockFacts06.block0105
-    | exact BlockFacts06.block0106
-    | exact BlockFacts06.block0107
-    | exact BlockFacts06.block0108
-    | exact BlockFacts06.block0109
-    | exact BlockFacts06.block0110
-    | exact BlockFacts06.block0111
+  · exact BlockFacts06.block0096
+  · exact BlockFacts06.block0097
+  · exact BlockFacts06.block0098
+  · exact BlockFacts06.block0099
+  · exact BlockFacts06.block0100
+  · exact BlockFacts06.block0101
+  · exact BlockFacts06.block0102
+  · exact BlockFacts06.block0103
+  · exact BlockFacts06.block0104
+  · exact BlockFacts06.block0105
+  · exact BlockFacts06.block0106
+  · exact BlockFacts06.block0107
+  · exact BlockFacts06.block0108
+  · exact BlockFacts06.block0109
+  · exact BlockFacts06.block0110
+  · exact BlockFacts06.block0111
 
 theorem flow (offset : Nat) (bound : offset < 16) :
   Flow.check (BlockData.blocks[96+offset]'(by rw [BlockCount.count]; omega)) = true := by
   have choices : offset = 0 ∨ offset = 1 ∨ offset = 2 ∨ offset = 3 ∨ offset = 4 ∨ offset = 5 ∨ offset = 6 ∨ offset = 7 ∨ offset = 8 ∨ offset = 9 ∨ offset = 10 ∨ offset = 11 ∨ offset = 12 ∨ offset = 13 ∨ offset = 14 ∨ offset = 15 := by omega
   rcases choices with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  all_goals first
-    | exact FlowFacts06.block0096
-    | exact FlowFacts06.block0097
-    | exact FlowFacts06.block0098
-    | exact FlowFacts06.block0099
-    | exact FlowFacts06.block0100
-    | exact FlowFacts06.block0101
-    | exact FlowFacts06.block0102
-    | exact FlowFacts06.block0103
-    | exact FlowFacts06.block0104
-    | exact FlowFacts06.block0105
-    | exact FlowFacts06.block0106
-    | exact FlowFacts06.block0107
-    | exact FlowFacts06.block0108
-    | exact FlowFacts06.block0109
-    | exact FlowFacts06.block0110
-    | exact FlowFacts06.block0111
+  · exact FlowFacts06.block0096
+  · exact FlowFacts06.block0097
+  · exact FlowFacts06.block0098
+  · exact FlowFacts06.block0099
+  · exact FlowFacts06.block0100
+  · exact FlowFacts06.block0101
+  · exact FlowFacts06.block0102
+  · exact FlowFacts06.block0103
+  · exact FlowFacts06.block0104
+  · exact FlowFacts06.block0105
+  · exact FlowFacts06.block0106
+  · exact FlowFacts06.block0107
+  · exact FlowFacts06.block0108
+  · exact FlowFacts06.block0109
+  · exact FlowFacts06.block0110
+  · exact FlowFacts06.block0111
 
 end SClean.CertificateChecks06

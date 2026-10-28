@@ -15,8 +15,7 @@ for batch,first in enumerate(range(0,count,16)):
   text+=f'theorem {kind} (offset : Nat) (bound : offset < {size}) :\n  {checker} (BlockData.blocks[{first}+offset]\'(by rw [BlockCount.count]; omega)) = true := by\n'
   text+='  have choices : '+' ∨ '.join(f'offset = {i}' for i in range(size))+' := by omega\n'
   text+='  rcases choices with '+' | '.join('rfl' for _ in range(size))+'\n'
-  text+='  all_goals first\n'
-  for index in range(first,first+size):text+=f'    | exact {owner}{batch:02}.block{index:04}\n'
+  for index in range(first,first+size):text+=f'  · exact {owner}{batch:02}.block{index:04}\n'
   text+='\n'
  text+=f'end SClean.{name}\n'
  (Path('SClean')/(name+'.lean')).write_text(text)

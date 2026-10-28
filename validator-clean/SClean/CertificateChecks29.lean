@@ -14,44 +14,42 @@ theorem values (offset : Nat) (bound : offset < 16) :
   Tables.check (BlockData.blocks[464+offset]'(by rw [BlockCount.count]; omega)) = true := by
   have choices : offset = 0 ∨ offset = 1 ∨ offset = 2 ∨ offset = 3 ∨ offset = 4 ∨ offset = 5 ∨ offset = 6 ∨ offset = 7 ∨ offset = 8 ∨ offset = 9 ∨ offset = 10 ∨ offset = 11 ∨ offset = 12 ∨ offset = 13 ∨ offset = 14 ∨ offset = 15 := by omega
   rcases choices with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  all_goals first
-    | exact BlockFacts29.block0464
-    | exact BlockFacts29.block0465
-    | exact BlockFacts29.block0466
-    | exact BlockFacts29.block0467
-    | exact BlockFacts29.block0468
-    | exact BlockFacts29.block0469
-    | exact BlockFacts29.block0470
-    | exact BlockFacts29.block0471
-    | exact BlockFacts29.block0472
-    | exact BlockFacts29.block0473
-    | exact BlockFacts29.block0474
-    | exact BlockFacts29.block0475
-    | exact BlockFacts29.block0476
-    | exact BlockFacts29.block0477
-    | exact BlockFacts29.block0478
-    | exact BlockFacts29.block0479
+  · exact BlockFacts29.block0464
+  · exact BlockFacts29.block0465
+  · exact BlockFacts29.block0466
+  · exact BlockFacts29.block0467
+  · exact BlockFacts29.block0468
+  · exact BlockFacts29.block0469
+  · exact BlockFacts29.block0470
+  · exact BlockFacts29.block0471
+  · exact BlockFacts29.block0472
+  · exact BlockFacts29.block0473
+  · exact BlockFacts29.block0474
+  · exact BlockFacts29.block0475
+  · exact BlockFacts29.block0476
+  · exact BlockFacts29.block0477
+  · exact BlockFacts29.block0478
+  · exact BlockFacts29.block0479
 
 theorem flow (offset : Nat) (bound : offset < 16) :
   Flow.check (BlockData.blocks[464+offset]'(by rw [BlockCount.count]; omega)) = true := by
   have choices : offset = 0 ∨ offset = 1 ∨ offset = 2 ∨ offset = 3 ∨ offset = 4 ∨ offset = 5 ∨ offset = 6 ∨ offset = 7 ∨ offset = 8 ∨ offset = 9 ∨ offset = 10 ∨ offset = 11 ∨ offset = 12 ∨ offset = 13 ∨ offset = 14 ∨ offset = 15 := by omega
   rcases choices with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  all_goals first
-    | exact FlowFacts29.block0464
-    | exact FlowFacts29.block0465
-    | exact FlowFacts29.block0466
-    | exact FlowFacts29.block0467
-    | exact FlowFacts29.block0468
-    | exact FlowFacts29.block0469
-    | exact FlowFacts29.block0470
-    | exact FlowFacts29.block0471
-    | exact FlowFacts29.block0472
-    | exact FlowFacts29.block0473
-    | exact FlowFacts29.block0474
-    | exact FlowFacts29.block0475
-    | exact FlowFacts29.block0476
-    | exact FlowFacts29.block0477
-    | exact FlowFacts29.block0478
-    | exact FlowFacts29.block0479
+  · exact FlowFacts29.block0464
+  · exact FlowFacts29.block0465
+  · exact FlowFacts29.block0466
+  · exact FlowFacts29.block0467
+  · exact FlowFacts29.block0468
+  · exact FlowFacts29.block0469
+  · exact FlowFacts29.block0470
+  · exact FlowFacts29.block0471
+  · exact FlowFacts29.block0472
+  · exact FlowFacts29.block0473
+  · exact FlowFacts29.block0474
+  · exact FlowFacts29.block0475
+  · exact FlowFacts29.block0476
+  · exact FlowFacts29.block0477
+  · exact FlowFacts29.block0478
+  · exact FlowFacts29.block0479
 
 end SClean.CertificateChecks29

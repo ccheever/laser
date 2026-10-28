@@ -28,7 +28,7 @@ open Meta Elab Term in
   let json ← IO.ofExcept (Json.parse (← IO.FS.readFile "raw/clean/links.json"))
   let proposed ← IO.ofExcept (json.getObjValAs? (Array Json) "rows")
   let rows ← proposed.mapM fun row => do
-    return Facts.mk (← IO.ofExcept (row.getObjValAs? Nat "context"))
+    return SPromote.Links.Facts.mk (← IO.ofExcept (row.getObjValAs? Nat "context"))
       (← IO.ofExcept (row.getObjValAs? Nat "index")) (← IO.ofExcept (row.getObjValAs? Bool "reachable"))
       (← IO.ofExcept (row.getObjValAs? (List (Nat × Nat)) "known"))
   let links ← IO.ofExcept (json.getObjValAs? (List Nat) "links")
@@ -96,10 +96,11 @@ def initialCheck : Bool := (atRow 0 0).reachable && (atRow 0 0).known.all (fun p
   decide (proposal.links = SPromote.Context.links)
 
 #eval show IO Unit from do
+  IO.println s!"Link domain proposed {proposal.links}; base {SPromote.Context.links}; root {repr (atRow 0 0)}"
   let failed := (Array.range proposal.blocks.size).filter (fun i => !blockCheck i)
   IO.println s!"Clean link origins: {proposal.blocks.size} chunks; failures {failed.toList}; initial {initialCheck}"
   IO.FS.writeFile "raw/clean/link-result.json" (Json.mkObj [("chunks",toJson proposal.blocks.size),("failed",toJson failed.toList),("initial",toJson initialCheck)]).pretty
 
 end SClean.Links
 
--- Origin proposal SHA-256: b61feb4f79fa3db5f3f028a7b51c166de05bc3cfd235a15fd56a9997a5bfcb61
+-- Origin proposal SHA-256: c4897a0431989635ff28e9e122919b0c5b6eace5c394615ee55c382cab355fc4
