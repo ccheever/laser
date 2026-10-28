@@ -673,3 +673,110 @@ host plan and uses the attention envelope. There is no attention debug-check
 bypass. Device tests remain gated by `LASER_TILE_DEVICE=1`. TC5's existing
 output-stationary Lean export explicitly rejects attention; no Lean attention
 semantics or proof is claimed by this lane.
+
+## TC6 decode graph and reference composition
+
+[observed] [`layer::reference_ops`](src/layer_reference.rs) expresses the batch-one
+2048/8192, 32/8-head, dim-64 decode graph as eleven named reference operations.
+`layer::interpret_layer` dispatches them through the tile interpreter's named
+operation hook. The graph API is Rust data, as demonstrated by
+[`examples/layer_export.rs`](examples/layer_export.rs); there is no new text
+parser or language syntax. Its explicit fusion schedule lowers to six final
+threadgroup programs. It rejects other operation sequences instead of guessing
+fusion boundaries. The host plan's allocation/dispatch/dependency representation
+is separate from this decode-specific graph recognizer; a later prefill builder
+can supply another variant without changing the Metal host representation.
+
+[observed] These named graph ops extend the reference interpreter with the
+ordered-FMA meaning required by `bench/tile/decode_reference.h`. In particular,
+`Gemv` is **not** generic tile `Matmul` silently acquiring contraction: it uses
+ascending-column fp32 FMA after the existing exact `Q4Block::dequantize`.
+`Norm` uses ascending-channel fp32 FMA for squares, division by H, addition of
+`1e-5`, `1/sqrt`, then `(x*inverse)*gain`, with each fp32 rounding explicit.
+`RopeAppend` uses the supplied fp32 trig table, split-half pairs, separate
+multiply/add, and fp16 rounding before attention. The append position is the
+pre-append `len=1023`; capacity and attended length are 1024. `Attend` calls the
+existing tile `attend_decode` interpreter. Residual addition and
+`SiLU(gate)*up` have the order in the C++ reference. The two caches are separate,
+head-major fp16 `[8,1024,64]` allocations; their first 1023 positions are inputs.
+
+[observed] The compiler graph's reference matches every exported C++ reference
+coordinate exactly in the shared seed-`0xcafef00d` fixture (norm1, Q, attention,
+first residual, norm2, FFN, output). Device checks are gated by
+`LASER_TILE_DEVICE=1`. The opt-in test also uses a deterministic in-memory
+fixture, so it does not depend on locally installed baseline artifacts.
+
+### Automatic local envelopes
+
+[inferred] All bounds below are numerical arguments, not proofs of Metal's
+floating implementation. They assume finite, nonoverflowing fp32 arithmetic,
+correct rounding of ordinary arithmetic, a relative error at most `8u` for
+precise exp/rsqrt (`u=2^-24`), and the existing attention assumptions above.
+`gamma(n)=nu/(1-nu)`. Invalid/nonfinite budgets reject, and integer/raw-bit
+comparisons acquire no tolerance. These bounds are chosen independently of
+observed output error.
+
+[observed] [`layer_envelope.rs`](src/layer_envelope.rs) derives the budget from
+the collectives in the checked final program. A norm reassociation budget is
+present only when `NormSquares` is present, and a dot reassociation budget only
+when `Dot` is present. A regression removes the cooperative norm path and
+requires an all-zero automatic norm budget. The existing generic scalar,
+integer, matrix, and standalone GEMV envelope policies are unchanged.
+
+[inferred] For a dot with K inputs, the shared SIMD map has at most
+`2*ceil((K/32)/8)+2+31` rounded operations on a path: two vector FMAs per block,
+two horizontal additions, and any binary 32-lane reduction tree. The same
+conservative `gamma(2K)` source term used by standalone GEMV also bounds the
+named reference's K FMAs. With `S=sum(abs(w*x))`, the automatic local bound is
+`(gamma(2K)+gamma(device_depth))*S`, plus a derived fp32 flushing allowance.
+Hidden norm errors `e[i]` propagate as `sum(abs(w[i])*e[i])`, including that
+quantity in the device-rounding term. Positive f64 bound summation is inflated
+for its own rounding. A possible fp32 overflow rejects.
+
+[inferred] The staged norm uses H/threads FMAs per lane, a SIMD sum, a barrier,
+and another SIMD sum of the partials. With `S=sum(x²)`, its sum disagreement is
+bounded by `(gamma(H)+gamma(H/threads+31+31))*S`. Dividing that by H gives `d`.
+For `D=S/H+epsilon`, the inverse-scale perturbation is conservatively bounded
+by `sqrt(D/(D-d))-1`, plus `16u` for inverse square root and scalar arithmetic.
+Multiplication by `abs(x*gain)/sqrt(D-d)` and the remaining multiply-rounding
+terms gives a coordinate budget. This applies to exactly the cooperative path;
+no tolerance is added merely because an operation is called a norm.
+
+[inferred] RoPE propagates the two input bounds with `abs(cos)`/`abs(sin)` and
+adds the three-operation fp32 budget. fp16 append budgets use monotonic rounding
+of outward-rounded interval endpoints, covering exponent/subnormal boundaries;
+they are not a blanket fp16 relative tolerance. Every untouched cache bit must
+match exactly, including the sign of zero. Attention uses its separately declared
+head-wise envelope on the actual checked Q/K/V inputs. SiLU uses the conservative
+universal derivative bound `abs(SiLU') <= 2`, its declared exp budget and product
+error propagation; this implementation rejects gate/up magnitudes above 80.
+Residuals propagate the dot budget and the final rounded addition.
+
+### Composition and its limit
+
+[observed] `compare_layer` checks Q, all 1,048,576 cache values, attention, the
+first residual, FFN, and final output, then checks final output against the
+complete reference graph. Its total is 1,067,008 compared values (the final
+output is checked both locally and against the full graph). Every stage's
+reference replay consumes predecessors that have already passed their checks;
+it never consumes the output currently being judged to compute that output's
+local budget. Norms are fused and unmaterialized, so their automatic bounds
+propagate through their GEMVs instead of replaying an unavailable norm output.
+
+[inferred] This is an **a-posteriori composition certificate** for the particular
+run. Let `R` be the full reference output, `L` the final reference operation
+replayed on checked device predecessors, `Y` the device output, and `E` the
+independent final-stage automatic budget. The final comparison is
+`abs(Y-R) <= E + abs(L-R)`. The second term is a reference-computed propagation
+of already accepted predecessor differences, not a fitted tolerance or a
+measurement of Y's error. Local checks throughout the graph prevent arbitrary
+intermediate corruption from being excused by this replay. It is not a single
+input-only worst-case error bound for all possible runs, a formal refinement
+proof, or a token-agreement result for trained weights.
+
+[observed] Regressions add 0.125 to one final coordinate and require
+`E_AGREEMENT`; a one-bit change to an untouched cache prefix also rejects.
+Nonfinite device values reject even when a reference has the same bit pattern.
+On the shared fixture, the maximum full-reference output difference is about
+`3e-6`, while the composed maximum budget is about `0.01154`; the budgets were
+not widened to match those measurements.

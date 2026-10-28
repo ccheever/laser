@@ -42,6 +42,7 @@ pub fn operation(instruction: &Instruction) -> Option<CollectiveOperation<'_>> {
         Instruction::CooperativeMatmul { .. } => {
             return Some(crate::collective_mpp::operation(instruction));
         }
+        Instruction::Layer(a) => return Some(crate::layer_check::operation(a)),
         Instruction::Attention(a) => return Some(crate::attention_check::operation(a)),
         Instruction::MatrixLoad {
             buffer,
@@ -78,10 +79,12 @@ pub fn operation(instruction: &Instruction) -> Option<CollectiveOperation<'_>> {
             clipping: None,
         }),
         Instruction::MatrixMultiplyAccumulate { .. } => None,
-        Instruction::SimdSum { participants, .. } => return Some(CollectiveOperation {
-            participants: *participants,
-            footprints: vec![],
-        }),
+        Instruction::SimdSum { participants, .. } => {
+            return Some(CollectiveOperation {
+                participants: *participants,
+                footprints: vec![],
+            });
+        }
         Instruction::Let { .. }
         | Instruction::Assign { .. }
         | Instruction::Store { .. }

@@ -128,6 +128,7 @@ fn block(out: &mut String, body: &[Instruction], depth: usize) {
         let indent = "  ".repeat(depth);
         out.push_str(&indent);
         match stmt {
+            Instruction::Layer(a) => crate::layer_msl::instruction(out, a),
             Instruction::Attention(a) => crate::attention_msl::instruction(out, a, depth),
             Instruction::SimdSum { result, input, .. } => {
                 writeln!(out, "float {result} = simd_sum({input});").unwrap();
