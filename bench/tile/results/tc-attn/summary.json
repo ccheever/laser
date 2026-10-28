@@ -1,0 +1,43 @@
+{
+  "generated": {
+    "n": 125,
+    "median": 22.666645236313343,
+    "p10": 22.45826181024313,
+    "p90": 22.9167053475976,
+    "epochs": [
+      22.6249685510993,
+      22.500054910779,
+      22.666645236313343,
+      22.875028662383556,
+      22.74999860674143
+    ],
+    "host": 172.209
+  },
+  "handwritten": {
+    "n": 125,
+    "median": 31.04167990386486,
+    "p10": 30.87497316300869,
+    "p90": 31.374976970255375,
+    "epochs": [
+      31.000003218650818,
+      30.958326533436775,
+      31.12491685897112,
+      31.333300285041332,
+      31.000003218650818
+    ],
+    "host": 183.542
+  },
+  "load_range": [
+    5.6103515625,
+    5.6103515625
+  ],
+  "other_processes": [
+    "15442     1 /System/Library/Frameworks/Metal.framework/Versions/A/XPCServices/MTLCompilerService.xpc/Contents/MacOS/MTLCompilerService",
+    "23776     1 /System/Library/Frameworks/VideoToolbox.framework/Versions/A/XPCServices/VTDecoderXPCService.xpc/Contents/MacOS/VTDecoderXPCService",
+    "30918     1 /System/Library/Frameworks/VideoToolbox.framework/Versions/A/XPCServices/VTDecoderXPCService.xpc/Contents/MacOS/VTDecoderXPCService",
+    "39764     1 /System/Library/Frameworks/Metal.framework/Versions/A/XPCServices/MTLCompilerService.xpc/Contents/MacOS/MTLCompilerService",
+    "53891     1 /System/Library/Frameworks/Metal.framework/Versions/A/XPCServices/MTLCompilerService.xpc/Contents/MacOS/MTLCompilerService",
+    "643     1 /System/Library/Frameworks/Metal.framework/Versions/A/XPCServices/MTLCompilerService.xpc/Contents/MacOS/MTLCompilerService",
+    "795     1 /System/Library/Frameworks/VideoToolbox.framework/Versions/A/XPCServices/VTDecoderXPCService.xpc/Contents/MacOS/VTDecoderXPCService"
+  ]
+}

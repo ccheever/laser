@@ -59,6 +59,9 @@ fn literal(out: &mut String, e: ElementType, text: &str) {
 
 fn operation(out: &mut String, op: &Op, i: &Instance) {
     match op {
+        Op::AttendDecode(_) => {
+            panic!("TC5 export does not yet model the named attention primitive")
+        }
         Op::Splat {
             element,
             shape: s,

@@ -594,7 +594,10 @@ impl Executor<'_> {
                         self.epoch += 1;
                     }
                     MatrixDeclare { .. } => (),
-                    MatrixLoad { .. } | MatrixStore { .. } | MatrixMultiplyAccumulate { .. } => {
+                    Attention(_)
+                    | MatrixLoad { .. }
+                    | MatrixStore { .. }
+                    | MatrixMultiplyAccumulate { .. } => {
                         unreachable!("collective adapter is exhaustive")
                     }
                 }

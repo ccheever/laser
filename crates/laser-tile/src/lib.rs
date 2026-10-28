@@ -3,6 +3,12 @@
 //! See `SEMANTICS.md` for the text grammar and numerical contract.
 
 mod agreement;
+pub mod attention;
+mod attention_check;
+mod attention_envelope;
+mod attention_host;
+pub mod attention_lower;
+mod attention_msl;
 pub mod check;
 mod check_affine;
 mod check_pattern;
@@ -41,3 +47,9 @@ pub use wire::{buffer_bytes, buffer_from_bytes};
 mod device_tests;
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod attention_tests;
+
+#[cfg(test)]
+mod attention_fixture;

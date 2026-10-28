@@ -424,6 +424,13 @@ impl Validator<'_> {
     }
     fn op(&self, op: &Op, env: &Values, ranges: &Ranges) -> Result<TileType> {
         match op {
+            Op::AttendDecode(a) => crate::attention::validate_op(
+                a,
+                self.kernel,
+                self.parameters,
+                &self.buffers,
+                self.grid,
+            ),
             Op::Splat {
                 element,
                 shape: s,

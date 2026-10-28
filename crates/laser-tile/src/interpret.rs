@@ -247,6 +247,13 @@ impl Runner<'_> {
     ) -> Result<Tile> {
         let mut data = Vec::with_capacity(ty.shape[0] * ty.shape[1]);
         match op {
+            Op::AttendDecode(a) => {
+                data.extend(
+                    attention_head(a, self.instance, self.buffers, indices["pid0"] as usize)?
+                        .into_iter()
+                        .map(Scalar::F32),
+                );
+            }
             Op::Splat {
                 element,
                 literal: text,
@@ -401,4 +408,59 @@ impl Runner<'_> {
         }
         Ok(())
     }
+}
+
+// @ref LLP 0010#53-what-the-meaning-covers-and-floats — exact loop order from
+// bench/tile/decode_reference.h: ascending-dimension FMA, full-context softmax,
+// then ascending-token FMA of normalized weights. Splits do not affect meaning.
+fn attention_head(
+    a: &DecodeAttention,
+    instance: &Instance,
+    buffers: &Buffers,
+    head: usize,
+) -> Result<Vec<f32>> {
+    let (len, _) = crate::attention::dimensions(a, instance.parameters())?;
+    let (Buffer::F32(q), Buffer::F16(keys), Buffer::F16(vals)) =
+        (&buffers[&a.query], &buffers[&a.kcache], &buffers[&a.vcache])
+    else {
+        unreachable!("validated attention bindings")
+    };
+    let mut scores = vec![0.0f32; len];
+    let mut maxv = f32::NEG_INFINITY;
+    for (token, score) in scores.iter_mut().enumerate() {
+        let base = ((head / 4) * len + token) * 64;
+        let mut sum = 0.0f32;
+        for dim in 0..64 {
+            sum = q[head * 64 + dim].mul_add(f16_to_f32(keys[base + dim]), sum);
+        }
+        *score = sum * 0.125;
+        if !score.is_finite() {
+            return Err(Diagnostic::new(
+                "E_ATTENTION_NUMERIC",
+                "attention requires finite scores",
+            ));
+        }
+        maxv = maxv.max(*score);
+    }
+    let mut denom = 0.0f32;
+    for score in &mut scores {
+        *score = (*score - maxv).exp();
+        denom += *score;
+    }
+    let mut output = vec![0.0f32; 64];
+    for (dim, result) in output.iter_mut().enumerate() {
+        let mut sum = 0.0f32;
+        for (token, score) in scores.iter().enumerate() {
+            let v = f16_to_f32(vals[((head / 4) * len + token) * 64 + dim]);
+            if !v.is_finite() {
+                return Err(Diagnostic::new(
+                    "E_ATTENTION_NUMERIC",
+                    "attention requires finite values",
+                ));
+            }
+            sum = (score / denom).mul_add(v, sum);
+        }
+        *result = sum;
+    }
+    Ok(output)
 }

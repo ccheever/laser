@@ -15,20 +15,20 @@ pub struct DeviceRun {
     pub driver_path: PathBuf,
 }
 
-fn io_error(error: impl std::fmt::Display) -> Diagnostic {
+pub(crate) fn io_error(error: impl std::fmt::Display) -> Diagnostic {
     Diagnostic::new("E_DEVICE_IO", error.to_string())
 }
 
-fn cache_dir() -> PathBuf {
+pub(crate) fn cache_dir() -> PathBuf {
     let target = std::env::var_os("CARGO_TARGET_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target"));
     target.join("laser-tile")
 }
 
-struct Scratch(PathBuf);
+pub(crate) struct Scratch(pub(crate) PathBuf);
 impl Scratch {
-    fn new(parent: &Path) -> Result<Self> {
+    pub(crate) fn new(parent: &Path) -> Result<Self> {
         fs::create_dir_all(parent).map_err(io_error)?;
         for attempt in 0..100 {
             let stamp = SystemTime::now()
@@ -60,7 +60,10 @@ pub fn build_driver() -> Result<PathBuf> {
             "Metal host execution requires macOS",
         ));
     }
-    let source = include_str!("driver.m");
+    let source = include_str!("driver.m").replace(
+        "#include \"attention_driver.m\"",
+        include_str!("attention_driver.m"),
+    );
     let hash = source.bytes().fold(0xcbf29ce484222325u64, |a, b| {
         (a ^ u64::from(b)).wrapping_mul(0x100000001b3)
     });
@@ -72,7 +75,7 @@ pub fn build_driver() -> Result<PathBuf> {
     let scratch = Scratch::new(&cache)?;
     let input = scratch.0.join("driver.m");
     let output = scratch.0.join("driver");
-    fs::write(&input, source).map_err(io_error)?;
+    fs::write(&input, &source).map_err(io_error)?;
     let built = Command::new("clang")
         .args([
             "-fobjc-arc",

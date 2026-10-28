@@ -168,6 +168,7 @@ pub enum MatrixElement {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Instruction {
+    Attention(crate::attention_lower::AttentionInstruction),
     Let {
         name: String,
         ty: ScalarType,

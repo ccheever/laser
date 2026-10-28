@@ -407,3 +407,163 @@ laser tile run crates/laser-tile/examples/gemm.tile \
   --param M=13 --param N=17 --param K=19 \
   --param BM=8 --param BN=16 --param BK=8 --threads 32 --device --human
 ```
+
+## TC4 named decode attention
+
+[observed] `Op::AttendDecode(DecodeAttention)` is a separate primitive under
+[LLP 0010 §5.7.4](../../llp/0010-faster-than-rust-cpu-and-gpu.rfc.md#574-if-the-tile-compiler-is-built).
+Its text form is `a = attend_decode q, kc, vc, L, SPLITS;`. It consumes buffer
+bindings directly, rather than pretending its online state is a matmul tile.
+Batch is one, with 32 query heads, 8 KV heads, dimension 64, and KV head
+`query_head / 4`. Q is fp32 `[32,64]`; K and V are fp16 `[8*L,64]`, laid out
+`((kv_head*L + token)*64 + dim)`; output is fp32 `[32,64]`. L is in 1..=4096,
+SPLITS in 1..=64, both compile-time expressions. The sole operation must be
+followed by its store, with grid `[32,1]` and ownership tile `[1,64]`. Other
+shapes, cache dtypes, aliases, and fused operations are rejected. The general
+single-dispatch `lower` reports `E_MULTI_DISPATCH`; use `attention::lower`.
+See [`examples/attend_decode.tile`](examples/attend_decode.tile).
+
+[observed] `interpret.rs::attention_head` defines the reference, independent
+of split count and thread count. For each head, in ascending order:
+
+1. For token t ascending, set `s = +0`; for d=0..63 ascending, compute
+   `s = f32_fma(q[h,d], exact_f16_to_f32(k[h/4,t,d]), s)`. Set `score[t]=s/8`.
+2. Find the maximum over all L scores in ascending token order. Replace each
+   score by `f32_exp(score[t]-maximum)` and add those exponentials to an fp32
+   denominator, ascending t, starting at +0.
+3. For d ascending, start at +0 and visit t ascending, computing
+   `sum = f32_fma(exponential[t]/denominator, f32(v[h/4,t,d]), sum)`.
+
+[observed] This explicit FMA contract differs from the general tile matmul's
+separate multiply/add contract. It matches `bench/tile/decode_reference.h`;
+the C++ and Rust references matched all 6,144 output encodings for the three
+1024-token corpora. Nonfinite scores or values fail `E_ATTENTION_NUMERIC`.
+There is no cache append or RoPE in this primitive. Runtime bindings retain
+the existing exact-length/type checks before reference execution.
+
+### Split schedule and host sequence
+
+[observed] `attention::lower(instance, options)` returns an `AttentionPlan` of
+two mutable, inspectable `ThreadgroupProgram`s. The split thread count is one
+of 32/64/128/256; G=threads/32. `simdgroup_matrices` has no effect on attention.
+For split s, `chunk=ceil(L/SPLITS)` and SIMD group g visits tokens
+`s*chunk+g+r*G`, ascending r, below `min((s+1)*chunk,L)`. Each lane owns d=lane
+and d=lane+32. QK uses the tested `simd_sum(fma(q0,k0,q1*k1))*0.125` mapping.
+The ordered carry `(m,l,v0,v1)` begins `(-inf,0,0,0)` and consumes each score x:
+
+```text
+nm = max(m,x); alpha = exp(m-nm); beta = exp(x-nm)
+l = l*alpha + beta
+v0 = fma(beta, value0, v0*alpha)
+v1 = fma(beta, value1, v1*alpha)
+m = nm
+```
+
+[observed] The final IR uses typed `AttentionInstruction::{Init,Step,Publish,
+Merge}`. Step includes a statically sized, strided run of tokens, visited in
+ascending order. This exposes the whole read footprint without making TC3
+reenumerate index expressions inside every arithmetic iteration. Complete
+runs and the remainder use SIMD-uniform guards. The emitter prints that final
+instruction's offsets, counts, stride, state, and participants directly.
+There is no arbitrary MSL source field or later schedule choice.
+
+[observed] A SIMD group publishes one 66-float local record: values 0..63,
+maximum at 64, denominator at 65. One full threadgroup barrier precedes the
+ascending-G merge into a unique global record `(h*SPLITS+s)*66`. The merge
+first finds the maximum, then rescales denominators and numerators using
+ascending-record FMA. Empty groups/splits publish `(-inf,0,zero-vector)`;
+rescaling a zero-denominator record explicitly yields zero, avoiding
+`exp(-inf - -inf)`. Stage two merges exactly SPLITS records for one head in
+ascending s and divides the numerator by the denominator once.
+
+[observed] Stage one has grid `[32,SPLITS]` and stage two `[32,1]`, with 64
+threads for stage two. Threadgroup scratch is `G*66*4` bytes (2,112 at 256
+threads). The exact device bindings are:
+
+| Allocation | Bytes | Split slot | Combine slot |
+|---|---:|---:|---:|
+| Q | 8,192 | 0, read | — |
+| K | `8*L*64*2` | 1, read | — |
+| V | `8*L*64*2` | 2, read | — |
+| Split records | `32*SPLITS*66*4` | 3, write | 0, read |
+| Output | 8,192 | — | 1, write |
+
+[observed] `attention::check_plan` checks both final programs with TC3, plus
+the exact record allocation, the unconditional complete-record producer, the
+combine's head-specific record range, and distinct external bindings.
+`attention::emit_plan` rechecks and emits both stages. `attention::run_device`
+allocates poisoned resident records internally, binds every buffer at byte
+offset zero, and runs two dispatches in **one command buffer and one serial
+compute encoder**, separated by `memoryBarrierWithScope:MTLBarrierScopeBuffers`.
+The threadgroup barrier only synchronizes the first stage's local scratch;
+there is no cross-threadgroup barrier. The attention driver requests MSL 4.0,
+safe math, and precise floating functions. The existing one-dispatch driver
+keeps its previous MSL 3.1 setting. Caller output changes only after successful
+GPU completion and exact-length readback.
+
+### Attention envelope and its derivation
+
+[inferred] This is an explicit attention envelope, not the automatic matrix
+budget. `comparison_envelopes` rejects attention, including when a stage has
+zero matrix instructions. `attention::envelope` uses the same supported thread
+counts as attention lowering and produces one absolute bound per query head.
+It assumes finite input, fp32 round-to-nearest arithmetic without overflow,
+SIMD sum consisting of additions of its 32 inputs, and each precise `exp`
+having relative error at most `epsilon_exp=8*2^-24` for normal results. The exp
+bound is a **trusted assumption**, not a measured worst case or a proved Apple
+guarantee. The corpus tests the composite result on the recorded toolchain.
+
+[inferred] Let `u=2^-24`, `gamma(n)=n*u/(1-n*u)`, `S=SPLITS`,
+`T=ceil(ceil(L/S)/G)`, `A=max_t sum_d abs(q[h,d]*k[h/4,t,d])`, and
+`V=max_(t,d) abs(v[h/4,t,d])`. A 64-FMA reference dot and the lane-product/FMA
+plus any 32-input addition tree differ by at most
+`delta=(gamma(64)+gamma(33))*A/8`. The 33 counts one rounded product, one FMA,
+and at most 31 additions along a path; it does not assume a balanced hardware
+tree. Put `B=(1+gamma(64))*A/8` to bound score magnitudes.
+
+[inferred] Exact online rescaling telescopes to stable softmax. Along any
+weight's path, maxima only increase, so the total distance in rescaling
+exponents is bounded by the score range, rather than T times that range.
+The `8*u*B` term below bounds subtraction errors on the reference and device
+paths, including the two merges. A path uses at most T+4 exponential
+approximations; `2*(T+4)*epsilon_exp` conservatively converts their relative
+errors into a bound on log weight ratios. `gamma(4*T+4*G+4*S+8)` covers
+online products/adds and both merges; `gamma(L+3)` covers the full-context
+reference denominator and normalization. The factors of two cover conversion
+from arithmetic relative error to log ratios and normalization. If unnormalized
+weights have bounded ratios, dividing by their positive sums keeps normalized
+ratios within the corresponding exponentiated budget. Consequently a bound
+on their L1 difference gives an absolute weighted-value error through V.
+
+```text
+eta = 2*delta + 8*u*B + 2*(T+4)*epsilon_exp
+      + 2*gamma(4*T+4*G+4*S+8) + 2*gamma(L+3)
+absolute[h] = V * (expm1(eta) + 2*gamma(L+T+G+S+8))
+              + 64*(L+T+G+S+8)*2^-126*(1+V)
+```
+
+[inferred] The additional accumulation term covers signed weighted-value sums
+without relying on a small final value after cancellation. The absolute
+`2^-126` term allows fp32 flushing of tiny products, exponentials and partials;
+it is deliberately conservative for the finite tested domain. F16 storage
+widens exactly. This argument is not a formal refinement or transcendental
+error proof. The implementation rejects `eta > 1/16`, nonfinite inputs, and
+magnitude bounds near fp32 overflow instead of issuing an uninformative
+budget. It does not cover arbitrary extreme inputs or other schedules.
+
+[observed] `attention::compare` checks all 2,048 outputs against their head's
+absolute bound and rejects **all** nonfinite values, including matching NaNs
+or infinities. No relative tolerance or integer relaxation is added. CPU and
+opt-in device regressions add 0.125 to one output and require `E_AGREEMENT`.
+The envelope constants were chosen independently of the measured device
+errors; the SIMD term was conservatively derived without assuming a balanced
+tree. Measurements are in [`TILE-ATTN.md`](../../bench/tile/TILE-ATTN.md).
+
+[observed] `laser tile check|emit|run` accepts the attention example with
+`--param L=1024 --param SPLITS=8 --param D=64 --threads 256` (omit threads for
+`check`). `emit` prints one translation unit containing both checked entries;
+the source comments record each dispatch contract. `run --device` executes the
+host plan and uses the attention envelope. There is no attention debug-check
+bypass. Device tests remain gated by `LASER_TILE_DEVICE=1`. TC5's existing
+output-stationary Lean export explicitly rejects attention; no Lean attention
+semantics or proof is claimed by this lane.

@@ -15,6 +15,7 @@ pub(super) enum Scope {
 
 #[derive(Clone, Copy)]
 enum Value {
+    Attention,
     Index { scope: Scope, varying: bool },
     Data,
     Matrix(MatrixElement),
@@ -330,6 +331,13 @@ impl Pattern<'_> {
             let result = (|| {
                 use Instruction::*;
                 match stmt {
+                    Attention(a) => {
+                        if let Some(name) = crate::attention_check::declaration(a, |name| {
+                            matches!(env.get(name), Some(Value::Attention))
+                        })? {
+                            self.fresh(&mut env, name, Value::Attention)?;
+                        }
+                    }
                     Let { name, ty, value } => {
                         let v = self.expr(value, &env, 0)?;
                         self.fresh(
