@@ -74,16 +74,20 @@ theorem pool_read (a : EntryInput) (leftBase rightBase host : Addr)
     LoadInterpretation.value source.machine .b 0 0 =
       LoadInterpretation.value target.machine .b 0 0 := by
   have same := related.registers.data 9 (by simp [ignored,show (9 : Fin 31).val = 9 from rfl])
-  unfold LoadInterpretation.value
-  congr 1
-  apply ReadRelocation.read
-  intro byte byteBound
-  have zero : byte = 0 := by change byte < 1 at byteBound; omega
-  subst byte
   have equal := related.pool (source.machine.x 9).toNat bound
-  change source.machine.mem (source.machine.x 0+0+0) = target.machine.mem (target.machine.x 0+0+0)
-  rw [leftAddress,rightAddress,←same]
-  simpa only [BitVec.ofNat_toNat,BitVec.setWidth_eq,BitVec.add_zero] using equal
+  have byteEqual : source.machine.mem (source.machine.x 0) = target.machine.mem (target.machine.x 0) := by
+    rw [leftAddress,rightAddress,←same]
+    simpa only [BitVec.ofNat_toNat,BitVec.setWidth_eq] using equal
+  have single (memory : Mem) (address : Addr) : memory.readLE address 1 = memory address := by
+    have one := Showcase.readLE_byte memory address 1 0 (by decide)
+    change (memory.readLE address 1).extractLsb' 0 (8*1) = memory (address+0#64) at one
+    simpa only [BitVec.extractLsb'_eq_self,BitVec.add_zero] using one
+  simp only [LoadInterpretation.value,Arm64.Size.bytes]
+  rw [single,single]
+  have zeroLeft : source.machine.x 0+(0 : Addr) = source.machine.x 0 := by bv_omega
+  have zeroRight : target.machine.x 0+(0 : Addr) = target.machine.x 0 := by bv_omega
+  rw [zeroLeft,zeroRight]
+  exact congrArg (BitVec.setWidth 64) byteEqual
 
 #print axioms caller_read
 #print axioms pool_read
