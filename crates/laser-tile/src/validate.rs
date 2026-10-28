@@ -209,6 +209,27 @@ fn affine(expr: &Expr, parameters: &Parameters, ranges: &Ranges) -> Result<Affin
     }
 }
 
+/// Normalize an origin from an already checked Instance. Keep the same term
+/// order that the validator used for its checked range arithmetic: printing
+/// the original tree could reintroduce overflowing cancelled subexpressions.
+pub(crate) fn lowering_affine(expr: &Expr, parameters: &Parameters) -> Result<Affine> {
+    fn indices(expr: &Expr, parameters: &Parameters, ranges: &mut Ranges) {
+        match expr {
+            Expr::Name(name) if !parameters.contains_key(name) => {
+                ranges.insert(name.clone(), (0, 0));
+            }
+            Expr::Add(a, b) | Expr::Sub(a, b) | Expr::Mul(a, b) | Expr::CeilDiv(a, b) => {
+                indices(a, parameters, ranges);
+                indices(b, parameters, ranges);
+            }
+            _ => (),
+        }
+    }
+    let mut ranges = Ranges::new();
+    indices(expr, parameters, &mut ranges);
+    affine(expr, parameters, &ranges)
+}
+
 /// Evaluate an already validated affine origin at a particular program/loop id.
 pub(crate) fn origin(
     expr: &ShapeExpr,
