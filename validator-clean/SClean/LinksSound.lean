@@ -40,20 +40,20 @@ theorem call (values : Nat → Addr) (frame : Addr) (facts : Links.Facts) (deman
     (pointer : state.pc+4 = values (demand.index+1)) :
     ∀ q tag, Links.after facts demand (.branch true offset) q = some tag →
       SPromote.WordView.view 3238 frame (Arm64.exec (.branch true offset) state) q = values tag := by
-  simpa only [after,row] using SPromote.LinksSound.call_after values frame facts (row demand) state offset holds pointer
+  simpa only [after,row,SPromote.Links.view] using SPromote.LinksSound.call_after values frame facts (row demand) state offset holds pointer
 
 theorem load (values : Nat → Addr) (frame : Addr) (facts : Links.Facts) (demand : Demand.Row)
     (state : Arm64.State) (slot : Fin 3238) (holds : Holds values frame facts state) (frameBase : state.x 6 = frame) :
     ∀ q tag, Links.after facts demand (.memory true .x 30 6 (.offset (BitVec.ofNat 64 (8*slot.val)))) q = some tag →
       SPromote.WordView.view 3238 frame (Arm64.exec (.memory true .x 30 6 (.offset (BitVec.ofNat 64 (8*slot.val)))) state) q = values tag := by
-  simpa only [after] using SPromote.LinksSound.load_after values frame facts (row demand) state slot holds frameBase
+  simpa only [after,SPromote.Links.view] using SPromote.LinksSound.load_after values frame facts (row demand) state slot holds frameBase
 
 theorem store (values : Nat → Addr) (frame : Addr) (facts : Links.Facts) (demand : Demand.Row)
     (state : Arm64.State) (slot : Fin 3238) (holds : Holds values frame facts state) (frameBase : state.x 6 = frame)
     (nowrap : frame.toNat+25904 ≤ 2^64) :
     ∀ q tag, Links.after facts demand (.memory false .x 30 6 (.offset (BitVec.ofNat 64 (8*slot.val)))) q = some tag →
       SPromote.WordView.view 3238 frame (Arm64.exec (.memory false .x 30 6 (.offset (BitVec.ofNat 64 (8*slot.val)))) state) q = values tag := by
-  simpa only [after] using SPromote.LinksSound.store_after values frame facts (row demand) state slot holds frameBase nowrap
+  simpa only [after,SPromote.Links.view] using SPromote.LinksSound.store_after values frame facts (row demand) state slot holds frameBase nowrap
 
 #print axioms edge
 #print axioms call

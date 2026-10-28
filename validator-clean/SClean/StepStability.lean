@@ -107,6 +107,7 @@ theorem load (index : Nat) (after : List Nat) (size : Arm64.Size) (rt rn : Reg) 
         cases checked
         exact ⟨dynamic_update index 2 0 values.source stable.1 (by decide) rt.toNat,(later index values stable).2⟩
       | some instruction =>
+        dsimp only at checked
         by_cases same : instruction = .memory true size rt rn (.offset offset)
         · rw [if_pos same] at checked
           split at checked
@@ -131,6 +132,7 @@ theorem store (index : Nat) (after : List Nat) (size : Arm64.Size) (rt rn : Reg)
     · cases target with
       | none => contradiction
       | some instruction =>
+        dsimp only at checked
         by_cases same : instruction = .memory false size rt rn (.offset offset)
         · rw [if_pos same] at checked
           split at checked

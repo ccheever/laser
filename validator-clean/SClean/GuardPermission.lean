@@ -16,14 +16,15 @@ set_option backward.isDefEq.respectTransparency false
 theorem bytes_positive (ty : Ty) : 0 < ty.bytes := by
   cases ty with
   | bool => decide
-  | int width sign kind => cases width <;> decide
+  | int width sign kind => cases width <;> simp [Ty.bytes,Width.bits]
   | lane128 => decide
 
 theorem field_fits (layout : Layout) (field : Field) (valid : layout.valid = true) (member : field ∈ layout.fields) :
     field.offset+field.ty.bytes ≤ layout.stride := by
   simp only [Layout.valid,Bool.and_eq_true] at valid
   have checked := List.all_eq_true.mp valid.1.1.2 field member
-  exact of_decide_eq_true (Bool.and_eq_true.mp checked).2
+  simp only [Bool.and_eq_true,decide_eq_true_eq] at checked
+  exact checked.2
 
 theorem allowed (p : Program) (a : EntryInput) (memory : Mem) (contract : InputContract p a memory)
     (f : Frame) (s : State) (name fieldName : Name) (index : Expr) (write : Bool)
@@ -45,11 +46,12 @@ theorem allowed (p : Program) (a : EntryInput) (memory : Mem) (contract : InputC
     unfold AccessComputations.address
     rw [BitVec.toNat_ofNat,Nat.mod_eq_of_lt (by omega)]
   have multiple := Nat.mul_le_mul_right layout.stride (Nat.succ_le_of_lt indexBound)
-  rw [Nat.add_mul,Nat.one_mul] at multiple
+  rw [Nat.succ_mul] at multiple
   refine ⟨region,regionMember,regionName,regionRole,(contract.2.2.2.2.2.2.1 region regionMember).1,?_,?_,?_⟩
   · rw [regionBase,numeric]
     omega
-  · rw [regionBase,numeric,←extent]
+  · change addr.toNat+field.ty.bytes ≤ region.base.toNat+region.bytes
+    rw [regionBase,numeric,←extent]
     omega
   · cases write with
     | false =>
@@ -61,7 +63,11 @@ theorem allowed (p : Program) (a : EntryInput) (memory : Mem) (contract : InputC
     | true =>
       have permission := accepted.2
       simp only [↓reduceIte,Bool.and_eq_true,bne_iff_ne] at permission
-      exact ⟨mutable permission.1.2 permission.2,by rw [regionRole]; exact permission.1.2,by rw [regionRole]; exact permission.2⟩
+      have sourceRole : b.role ≠ .source := by
+        intro equal; rw [equal] at permission; cases permission.1.2
+      have constantRole : b.role ≠ .constant := by
+        intro equal; rw [equal] at permission; cases permission.2
+      exact ⟨mutable sourceRole constantRole,by rw [regionRole]; exact sourceRole,by rw [regionRole]; exact constantRole⟩
 
 #print axioms allowed
 end SClean.GuardPermission

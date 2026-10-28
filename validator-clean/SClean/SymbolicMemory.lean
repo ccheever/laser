@@ -10,6 +10,7 @@ namespace SClean.SymbolicMemory
 open Validator Showcase.FragmentV1 Lower.FragmentV1 Arm64
 set_option maxRecDepth 1000000
 set_option maxHeartbeats 1000000
+set_option backward.isDefEq.respectTransparency false
 
 def load (index : Nat) (size : Arm64.Size) (rt rn : Reg) (offset : Addr) (target : Option Instr) (values : Symbolic.Pair) : Option Symbolic.Pair :=
   if rn = 6 then Symbolic.pairedOrdinary (.memory true size rt rn (.offset offset)) target values else
@@ -38,9 +39,9 @@ def store (index : Nat) (after : List Nat) (size : Arm64.Size) (rt rn : Reg) (of
 
 theorem load_eq (index : Nat) (after : List Nat) (size : Arm64.Size) (rt rn : Reg) (offset : Addr) (target : Option Instr) (values : Symbolic.Pair) :
     Symbolic.step index after (.memory true size rt rn (.offset offset)) target values = load index size rt rn offset target values := by
-  simp [Symbolic.step,load]
+  cases target <;> simp [Symbolic.step,load]
 
 theorem store_eq (index : Nat) (after : List Nat) (size : Arm64.Size) (rt rn : Reg) (offset : Addr) (target : Option Instr) (values : Symbolic.Pair) :
     Symbolic.step index after (.memory false size rt rn (.offset offset)) target values = store index after size rt rn offset target values := by
-  simp [Symbolic.step,store,StoreInterpretation.reset]
+  cases target <;> simp [Symbolic.step,store] <;> rfl
 end SClean.SymbolicMemory
